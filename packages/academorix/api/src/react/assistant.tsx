@@ -86,6 +86,11 @@ export const assistantKeys = {
   /** The caller's own Assistant switches per channel (ACA-2755). */
   aiChannelConsents: ["assistant", "ai", "channel-consents"] as const,
   connectorStaffSwitch: ["assistant", "connectors", "staff-switch"] as const,
+  /** Linking a chat (ACA-2718): the page's view of a sign-in or step-up link, and Connected apps. */
+  // One page, one token: the token itself is never part of a key (nothing persists or logs it).
+  channelLinkRequest: ["assistant", "channel-links", "request"] as const,
+  channelStepUp: ["assistant", "channel-links", "step-up"] as const,
+  channelLinks: ["assistant", "channel-links"] as const,
   savedGuides: (app: string) => ["assistant", "guides", app] as const,
   /** The platform scope of the guides store: the apps' read (per app) and Ops' full list. */
   platformGuides: (app: string) => ["assistant", "guides", "platform", app] as const,
@@ -721,6 +726,95 @@ export function useSetConnectorStaffSwitch() {
       void qc.invalidateQueries({ queryKey: assistantKeys.connectorGrants });
       void qc.invalidateQueries({ queryKey: assistantKeys.connectorConsents });
     },
+  });
+}
+
+/**
+ * Linking a chat (ACA-2718): what the sign-in link in the chat would link, for the session's
+ * academy (switching academies resets and refetches it, useSwitchTenant). `token` is the URL fragment's; never retried on
+ * not_found (an unknown, used or expired link), never cached past the page.
+ */
+export function useChannelLinkRequest(token: string | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.channelLinkRequest,
+    queryFn: () => api.channelLinkRequest({ token: token ?? "" }),
+    enabled: !!token,
+    retry: false,
+    gcTime: 0,
+    meta: { persist: false },
+  });
+}
+
+/** Confirm a chat link: the code to type back in the chat (shown once). */
+export function useConfirmChannelLink() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (token: string) => api.confirmChannelLinkRequest({ token }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: assistantKeys.channelLinks });
+      void qc.invalidateQueries({ queryKey: assistantKeys.aiChannelConsents });
+    },
+  });
+}
+
+/** Connected apps: the caller's live chat links in this academy (WhatsApp, Telegram, email, Apple). */
+export function useChannelLinks(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.channelLinks,
+    queryFn: () => api.channelLinks(),
+    enabled,
+  });
+}
+
+/** Revoke one of the caller's chat links (the chat gets the sign-in reply again). */
+export function useRevokeChannelLink() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.revokeChannelLink({ id }),
+    onSuccess: (v) => {
+      qc.setQueryData(assistantKeys.channelLinks, v);
+      void qc.invalidateQueries({ queryKey: assistantKeys.aiChannelConsents });
+    },
+  });
+}
+
+/** Move the caller's link for a channel to the session's academy (it keeps its 90 days). */
+export function useMoveChannelLink() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (channel: AiAssistantChannel) => api.moveChannelLink({ channel }),
+    onSuccess: (v) => {
+      qc.setQueryData(assistantKeys.channelLinks, v);
+      void qc.invalidateQueries({ queryKey: assistantKeys.aiChannelConsents });
+    },
+  });
+}
+
+/** What a step-up link from the chat is for (the caller's own; not_found otherwise). */
+export function useChannelStepUp(token: string | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.channelStepUp,
+    queryFn: () => api.channelStepUp({ token: token ?? "" }),
+    enabled: !!token,
+    retry: false,
+    gcTime: 0,
+    meta: { persist: false },
+  });
+}
+
+/** Step up a chat link (needs a fresh second factor on this session). */
+export function useConfirmChannelStepUp() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (token: string) => api.confirmChannelStepUp({ token }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: assistantKeys.channelLinks }),
   });
 }
 

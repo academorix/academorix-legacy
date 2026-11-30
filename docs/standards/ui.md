@@ -3032,6 +3032,37 @@ stage and the email frame (5e "Frames").
   and, when parts stayed in the app, how many ("1 part opens in Academorix").
 - Right to left: the stage, bubbles and rows mirror with the page; each sent text keeps its own direction.
 
+### Linking a chat to the Assistant (ACA-2718)
+
+The Assistant answers an unknown sender on WhatsApp, Telegram, email or Apple Messages with one sign-in link
+(`/link/chat#r=<token>` on the sign-in host, `apps/console/src/routes/link-chat.tsx`) and a linked chat that was idle
+for 12 hours, or wants to make a change, with a step-up link (`#s=<token>`). The page is the `AppConsent` card of
+"Connecting an outside app" with the chat in place of the client; no new pattern.
+
+- **MUST** Inside the auth frame, one card: "Link <channel> to the Academorix Assistant", then "The chat ending" and the
+  chat's last four characters (`dir="ltr"` inside `bdi`). Never the full number or address.
+- **MUST** "Where it will act": the academy from the session; with more than one academy, the picker that switches the
+  session's academy (`useSwitchTenant`), never a request field. The academy's name comes from the person's memberships.
+- **MUST** On WhatsApp the phone check is a `Notice`: success "This chat's number is the verified phone on your
+  account", or warning for an unverified phone or a different number (and "Show my code" disabled). A closed academy,
+  channel or person is the warning `Notice` "Not available here" with the server's reason.
+- **MUST** "What it can do" (answers, prepares changes that wait for Approve in the chat and a confirm, asks again after
+  12 idle hours), the info `Notice` with the shield for what it never does, how long (90 days, removable in Connected
+  apps), "replaces" when the server says so, the account, then Cancel (secondary) and "Show my code" (primary, arrow
+  mirrored in right-to-left), and "Use another account" (ghost).
+- **MUST** The code view: the six digits in two groups of three, mono, left to right, read digit by digit to a screen
+  reader; "It works for 10 minutes, once"; Copy code (secondary). The page forgets its token once the code is shown.
+- **MUST** The step-up view: "Confirm it's you to keep using <channel>" and one primary that runs the shared Confirm it's
+  you dialog (`useConfirmThenRetry`); a session in another academy first gets the warning `Notice` and a switch button.
+- **MUST** A link that is unknown, used or expired, or opened inside an Impersonation Session, is the `StatePage` with the
+  `error` drawing; a cancelled link the `onboarding` drawing; a finished step-up the `security` drawing.
+- **MUST** The token is read from the fragment once, dropped from the address bar and kept for this tab only, so a
+  sign-in in between comes back to it; a family member keeps their session on this page (no console role needed).
+- **MUST** Connected apps lists the person's linked chats in this academy: console "Your settings" → Apps
+  (`components/dashboard/apps/connected-chats.tsx`) and mobile Connected apps. Each row: the channel and the last four
+  characters, linked and end dates, last used, and Remove (console `ConfirmDialog`, danger; mobile the native
+  destructive confirm). A person in more than one academy may move a chat's link here; it keeps its end date.
+
 ### Settings, split in two
 
 "Your settings" is for everyone: profile, sign-in and security, appearance,
@@ -4421,6 +4452,9 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 29 Nov 2026 | Approval controls in chat apps and the email approval page: Approve, Change and Cancel per channel form, fixed lines for typed text and refused buttons, a held preview approves in the app, and `/ai/approve` as the `ApprovalCard` in the auth frame with the link's one button (5e, ACA-2724) |
 | 29 Nov 2026 | Help Centre Assistant: one place in the search dialog ("Ask the Assistant, help pages only" with the typed words), the answer view with its cited pages and source numbers, no answer without a cited page, no entry point while off, no vote buttons (section 2, ACA-2732) |
 | 29 Nov 2026 | Channel previews: one kit for the plain channel form of every answer part (WhatsApp buttons and lists, Telegram keyboard, Apple list picker, the email kit), first names only, provider limits; the Settings > AI preview on the stage with no controls (5e, ACA-2731) |
+| 29 Nov 2026 | SSO-aware connections and step-up on the OAuth consent screen: the "sign in again" state page (through the academy's or organization's identity provider, or simply again), the confirm-first notice and "Confirm it's you" before Allow, the lifetime in hours (5e "Connecting an outside app", ACA-2715) |
+| 29 Nov 2026 | Connector grants v2: the area scope labels and the "academy changed" refusal on the OAuth consent screen, and the owner-only "Outside assistants for staff" switch in Sidekick settings → Academy (5e "Connecting an outside app", ACA-2716) |
+| 29 Nov 2026 | Linking a chat to the Assistant: the `/link/chat` page on the sign-in host (the `AppConsent` card with the chat, the session's academy, the WhatsApp phone check, the code view and the step-up view; gone links as state pages) and Connected chats with Remove on console and mobile (5e, ACA-2718) |
 | 29 Nov 2026 | Connecting an outside app: the OAuth consent screen on the sign-in host (client and its address, the session's academy, a switch per scope, what it can never do, how long, Cancel and Allow; refused links and a closed academy as state pages), board `AppConsent` (5e, ACA-2714) |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |
 | 28 Nov 2026 | Coach Studio on the approved canvas: the `StudioPage` hub frame and its section tabs, the Studio no-access state, editors as a focus modal over Studio, mode tabs as links, the header order and More menu, the offline and read-only save chips, zoom as one button group, counts on panel tabs, the plan and drill library frames, the comments head (Coach Studio v2) |

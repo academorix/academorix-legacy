@@ -45,11 +45,20 @@ export function writesAllowedWith(sources: readonly TurnSource[]): boolean {
   return !sources.some(isUntrustedSource);
 }
 
-/** The sources of a chat question: attachments make it untrusted (ACA-1513 files). */
-export function chatTurnSources(q: { attachments?: readonly string[] | null }): TurnSource[] {
-  return q.attachments?.length
+/**
+ * The sources of a chat question: attachments make it untrusted (ACA-1513 files), and so does
+ * content a channel adapter marked as written by someone else (ACA-2717: a forwarded message, an
+ * inbound email body).
+ */
+export function chatTurnSources(q: {
+  attachments?: readonly string[] | null;
+  untrusted?: readonly TurnSource[] | null;
+}): TurnSource[] {
+  const base: TurnSource[] = q.attachments?.length
     ? ["person", "own_records", "attachment"]
     : ["person", "own_records"];
+  const marked = (q.untrusted ?? []).filter((s) => isUntrustedSource(s) && !base.includes(s));
+  return [...base, ...new Set(marked)];
 }
 
 /** The tools a turn may be offered: every write removed while it holds untrusted content. */

@@ -23,6 +23,8 @@ import {
   AssistantWorkflowRunRow,
   MatchReportRow,
 } from "./entities";
+import { forgetPendingLink } from "./channels/link-pending";
+import { pruneRoutes } from "./channels/link-routes";
 import { getOrm } from "./orm";
 
 /*
@@ -30,10 +32,11 @@ import { getOrm } from "./orm";
  * asked for in every academy — saved chat prompts, the assistant waitlist entry, their saved
  * conversations (threads and their messages), their AI drafts and the feedback on them,
  * feedback they gave, their scheduled-workflow opt-ins and run records, and the consents they
- * gave outside assistants (connector grants), their chat channel links and channel consent records
- * (ACA-2755), the approvals outside assistants asked them for (ACA-2723), their approval controls in
- * chat apps (ACA-2724), their morning brief schedule and run records (ACA-2736), and the match report
- * drafts they made that no coach
+ * gave outside assistants (connector grants), their approval controls in chat apps (ACA-2724),
+ * their morning brief schedule and run records (ACA-2736), their chat channel links and channel
+ * consent records (ACA-2755) with the links' routes and a link they were confirming (ACA-2718),
+ * the approvals outside assistants asked them for (ACA-2723), and the
+ * match report drafts they made that no coach
  * approved (an approved report is the academy's record families read; it keeps ids only for who
  * made and approved it, and goes with its own retention). Idempotent (a redelivery deletes
  * nothing).
@@ -67,6 +70,8 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
     approvals: 0,
     briefs: 0,
   };
+  // A link they were confirming (ACA-2718): the pending code goes before any academy is visited.
+  await forgetPendingLink(msg.userId);
   for (const t of tenants) {
     const tenantID = toPublicId("tenant", t.tenant_id);
     try {
@@ -92,6 +97,8 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
         // Their morning brief: the schedule (nothing runs for them again) and the run records.
         out.briefs += await em.nativeDelete(AssistantBriefScheduleRow, { userId: msg.userId });
         await em.nativeDelete(AssistantBriefRunRow, { userId: msg.userId });
+        // Their links' routes (ACA-2718): no chat routes to an erased account.
+        await pruneRoutes(em, tenantID);
         // Guides they saved stay with the academy (no personal data in them); their name goes.
         await em.nativeUpdate(
           AssistantSavedGuideRow,

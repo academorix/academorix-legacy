@@ -27,6 +27,7 @@ import { DESKTOP_AUTHORIZE_PATH } from "./desktop-browser-sign-in";
 import { AI_APPROVE_PATH, aiApprovePending } from "./ai-approve";
 import { AI_BRIEF_STOP_PATH, aiBriefStopPending } from "./ai-brief-stop";
 import { OAUTH_AUTHORIZE_PATH, oauthConnectPending } from "./oauth-authorize";
+import { CHAT_LINK_PATH, chatLinkPending } from "./chat-link";
 import { invokeShell, isDesktop } from "./desktop-env";
 import {
   endDesktopSession,
@@ -81,6 +82,8 @@ const SIGN_IN_PAGES = new Set([
   AI_APPROVE_PATH,
   // A morning brief's opt-out link: what the brief is and its one button (ACA-2736).
   AI_BRIEF_STOP_PATH,
+  // Linking a chat to the Assistant: it shows the chat and the code to type back (ACA-2718).
+  CHAT_LINK_PATH,
 ]);
 
 /**
@@ -369,11 +372,13 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         // Nor a family member on their way to an outside assistant's consent screen (ACA-2714).
         // Nor a family member on their way to an email approval link (ACA-2724).
         // Nor one on their way to a morning brief's opt-out link (ACA-2736).
+        // Nor one on their way to linking their own chat to the Assistant (ACA-2718).
         if (
           !pendingInvite() &&
           !oauthConnectPending() &&
           !aiApprovePending() &&
-          !aiBriefStopPending()
+          !aiBriefStopPending() &&
+          !chatLinkPending()
         )
           refuseOnConsole(holdsConsoleSession(who));
       } catch {

@@ -331,11 +331,28 @@ Over an allowance MCP answers `MCP_RATE_LIMITED` with `data.retryAfter`; a chann
     is dropped too, so the assistant number's traffic never takes the relay and its STOP never reaches an academy.
     An assistant id equal to the messaging id is never an assistant sender. STOP on one number never stops the
     other.
+  - Linking (ACA-2718, `channels/link-rule.ts`, `channels/link.ts`): an unknown sender gets one fixed reply, a
+    sign-in link on the sign-in host (the token in the URL fragment, only its SHA-256 kept). The signed-in member
+    confirms in the session's academy (rule 10) and gets a 6-digit code to type back in that chat. `checkCode`:
+    single use (taken atomically), ten minutes, five wrong tries burn it, ten tries and five new links per sender an
+    hour; a wrong, expired, burned or replayed code gets the unknown sender's reply. `phoneCheck`: on WhatsApp the
+    chat's number must be the member's verified phone, compared as hashes. `stepUpNeed`: a link idle for 12 hours
+    carries nothing until the person signs in again with a fresh link, and a write needs a step-up (a fresh second
+    factor) in the last ten minutes; only then is the write AuthData issued (`ai.channel.approved_write`), turns
+    otherwise run on read-only AuthData (`ai.channel.linked_member`). Identity issues the write AuthData only for a
+    one-use grant the assistant makes for that one press (bound to the academy, person, link and pressed
+    confirmation, one minute, taken atomically; redeeming re-checks the link, the step-up and the press,
+    `channels/write-grant.ts`), so no other internal caller can borrow member write authority (threats CD, SA); the
+    AuthData carries the mark `aiChannelWrite` and the audit actor `via: assistant_<channel>`. A link carries 60 messages a minute and 2,000 a
+    day (`rateVerdict`).
 - **Tests:** `security/channel-rules.test.ts`, `security/red-team.test.ts`,
-  `services/platform/notifications/whatsapp-interactive.test.ts`.
+  `services/platform/notifications/whatsapp-interactive.test.ts`, `channels/link-rule.test.ts`,
+  `channels/link-scan.test.ts`, `channels/brain.test.ts`, `channels/link.test.ts` (Encore).
 - **Applied today:** `services/platform/notifications/whatsapp.ts` routes every WhatsApp webhook event by
   `whatsappSenderFor`; `whatsapp-interactive.ts` is the assistant sender (config, dedupe, STOP, sends).
-- **Must apply:** ACA-2717, ACA-2718 (linking), ACA-2735, ACA-2737, ACA-2738, ACA-2739.
+  `channels/link.ts` (`channelLinkPorts`: the brain's resolver and linking reply). No channel adapter carries
+  messages yet.
+- **Must apply:** ACA-2717, ACA-2735, ACA-2737, ACA-2738, ACA-2739.
 
 ### RP. Replay
 

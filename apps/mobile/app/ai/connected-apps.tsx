@@ -1,7 +1,10 @@
+import type { AiAssistantChannel, ChannelLink } from "@academorix/api";
 import {
   useAiChannelConsents,
+  useChannelLinks,
   useConnectorGrants,
   useOAuthGrants,
+  useRevokeChannelLink,
   useRevokeConnectorGrant,
   useRevokeOAuthGrant,
   useUnlinkAiChannel,
@@ -9,7 +12,7 @@ import {
 import { isolate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Button } from "heroui-native";
-import { Mail, MessageCircle, Plug } from "lucide-react-native";
+import { Mail, MessageCircle, MessagesSquare, Plug } from "lucide-react-native";
 import { Alert, RefreshControl, ScrollView, Text, View } from "react-native";
 
 import { AiPoster } from "@/components/ai/ai-poster";
@@ -41,6 +44,10 @@ import { useToast } from "@/lib/toast";
  * Connected apps (ACA-2726): every outside assistant the person allowed and every chat channel the
  * Assistant answers them on, in one list, each with its way to end it:
  *
+ *   - chats linked to the Academorix Assistant here (ACA-2718, `GET /assistant/channel-links`, live
+ *     links only), first: the channel and the chat's last four characters (never the number), when
+ *     the link ends and when it was last used, and Remove (the chat gets the sign-in reply again).
+ *     Linking itself happens in the chat and on the sign-in page;
  *   - apps connected with OAuth (`GET /identity/oauth/grants`, the person's own grants in each of
  *     their academies): the app, the address it returns to, the academy it acts in;
  *   - apps connected with a pasted code before OAuth (`GET /assistant/connectors/grants`), listed
@@ -52,11 +59,21 @@ import { useToast } from "@/lib/toast";
  *
  * The apps come newest first, then the channels in the server's order (a link has no date on the
  * wire). What an app may do, when access ends and when it was last used come from the server.
- * Revoke and Unlink ask with the native destructive confirm; the app or channel stops at once (an
- * OAuth grant takes every token with it). Where neither the older consent nor OAuth is on, the code
- * list answers not_found and is simply empty (with OAuth on it stays listed while a kept code can
- * still work, so it can be revoked); a channel list that answers not_found is empty the same way.
+ * Revoke, Remove and Unlink ask with the native destructive confirm; the app or channel stops at
+ * once (an OAuth grant takes every token with it). Where neither the older consent nor OAuth is on,
+ * the code list answers not_found and is simply empty (with OAuth on it stays listed while a kept
+ * code can still work, so it can be revoked); a channel list that answers not_found is empty the
+ * same way.
  */
+
+const CHANNEL_KEY: Readonly<
+  Record<AiAssistantChannel, `mobile.ai.chatLinks.channel.${AiAssistantChannel}`>
+> = {
+  whatsapp: "mobile.ai.chatLinks.channel.whatsapp",
+  telegram: "mobile.ai.chatLinks.channel.telegram",
+  email: "mobile.ai.chatLinks.channel.email",
+  apple: "mobile.ai.chatLinks.channel.apple",
+};
 
 const C = "mobile.ai.connectors";
 const key = (k: string) => `${C}.${k}` as AcademorixMessageKey;
@@ -68,6 +85,8 @@ export default function ConnectedAppsSheet() {
   const oauth = useOAuthGrants(true);
   const tokens = useConnectorGrants(true);
   const channels = useAiChannelConsents(true);
+  const chats = useChannelLinks(true);
+  const chatLinks = chats.data?.links ?? [];
   const online = useIsOnline();
   // Neither the older consent nor OAuth on answers not_found: no pasted-code grants, nothing failed.
   const tokensOff = tokens.isError && errorKind(tokens.error, online) === "notFound";
@@ -87,11 +106,14 @@ export default function ConnectedAppsSheet() {
       contentContainerClassName="gap-6 px-5 pb-10 pt-8"
       refreshControl={
         <RefreshControl
-          refreshing={oauth.isRefetching || tokens.isRefetching || channels.isRefetching}
+          refreshing={
+            oauth.isRefetching || tokens.isRefetching || channels.isRefetching || chats.isRefetching
+          }
           onRefresh={() => {
             void oauth.refetch();
             void tokens.refetch();
             void channels.refetch();
+            void chats.refetch();
           }}
         />
       }
@@ -103,6 +125,16 @@ export default function ConnectedAppsSheet() {
         title={t(key("appsTitle"))}
         body={t(key("appsIntroAll"))}
       />
+      {chatLinks.length ? (
+        <>
+          <Eyebrow>{t("mobile.ai.chatLinks.count", { count: chatLinks.length })}</Eyebrow>
+          {chatLinks.map((l, i) => (
+            <Rise key={l.id} index={1 + i}>
+              <ChatLinkCard link={l} />
+            </Rise>
+          ))}
+        </>
+      ) : null}
       {!oauth.data ? (
         // Loading, offline or failed: the shared state names what did not load and offers Try again.
         <QueryPending query={oauth} rows={2} title={t("mobile.queryState.title.connectedApps")} />
@@ -118,18 +150,18 @@ export default function ConnectedAppsSheet() {
         <>
           {apps.length ? <Eyebrow>{t(key("appsCount"), { count: apps.length })}</Eyebrow> : null}
           {apps.map((app, i) => (
-            <Rise key={`${app.kind}-${app.id}`} index={1 + i}>
+            <Rise key={`${app.kind}-${app.id}`} index={1 + chatLinks.length + i}>
               <AppCard app={app} />
             </Rise>
           ))}
           {links.length ? <Eyebrow>{t(key("channelsTitle"))}</Eyebrow> : null}
           {links.map((link, i) => (
-            <Rise key={`channel-${link.channel}`} index={1 + apps.length + i}>
+            <Rise key={`channel-${link.channel}`} index={1 + chatLinks.length + apps.length + i}>
               <ChannelCard link={link} />
             </Rise>
           ))}
         </>
-      ) : (
+      ) : chatLinks.length ? null : (
         <Empty
           compact
           icon={Plug}
@@ -304,6 +336,76 @@ function ChannelCard({ link }: { link: ConnectedChannel }) {
         <Button.Label className="font-body-semibold">{t(key("unlink"))}</Button.Label>
       </Button>
       {!online ? <NeedsConnection testID={`ai-channel-offline-${link.channel}`} /> : null}
+    </View>
+  );
+}
+
+function ChatLinkCard({ link }: { link: ChannelLink }) {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const revoke = useRevokeChannelLink();
+  const online = useIsOnline();
+  const channel = t(CHANNEL_KEY[link.channel]);
+
+  const confirm = () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Alert.alert(
+      t("mobile.ai.chatLinks.removeTitle", { channel }),
+      t("mobile.ai.chatLinks.removeBody", { hint: link.hint }),
+      [
+        { text: t(key("cancel")), style: "cancel" },
+        {
+          text: t("mobile.ai.chatLinks.remove"),
+          style: "destructive",
+          onPress: () =>
+            revoke.mutate(link.id, {
+              onSuccess: () => {
+                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                toast.show({
+                  variant: "success",
+                  label: t("mobile.ai.chatLinks.removed", { channel }),
+                });
+              },
+              onError: (e) => toastFailure(toast, t("mobile.ai.settings.saveFailed"), e),
+            }),
+        },
+      ],
+    );
+  };
+
+  return (
+    <View testID={`ai-chat-${link.id}`} className="gap-2 rounded-2xl bg-surface px-4 py-4">
+      <View className="flex-row items-center gap-3">
+        <View className="size-10 items-center justify-center rounded-xl bg-surface-secondary">
+          <Icon as={MessagesSquare} size={20} color="muted" />
+        </View>
+        <Text className="flex-1 font-heading-semibold text-base text-foreground">
+          {`${channel} ${link.hint}`}
+        </Text>
+      </View>
+      <Text className="font-body text-xs text-muted">
+        {t(key("expires"), { date: day(link.expiresAt) })}
+      </Text>
+      <Text className="font-body text-xs text-muted">
+        {link.lastUsedAt
+          ? t(key("lastUsed"), { date: relativeFromNow(link.lastUsedAt) })
+          : t(key("neverUsed"))}
+      </Text>
+      <Button
+        variant="danger-soft"
+        size="sm"
+        className="mt-1 min-h-11 self-start"
+        isDisabled={revoke.isPending || !online}
+        accessibilityLabel={t("mobile.ai.chatLinks.removeA11y", { channel, hint: link.hint })}
+        testID={`ai-chat-remove-${link.id}`}
+        onPress={confirm}
+      >
+        {revoke.isPending ? <ButtonSpinner /> : null}
+        <Button.Label className="font-body-semibold">
+          {t("mobile.ai.chatLinks.remove")}
+        </Button.Label>
+      </Button>
+      {!online ? <NeedsConnection testID={`ai-chat-offline-${link.id}`} /> : null}
     </View>
   );
 }

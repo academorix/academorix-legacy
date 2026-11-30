@@ -226,9 +226,10 @@ export interface TurnDeps {
   send(f: AgentOutFrame): Promise<void>;
   signal?: AbortSignal;
   /**
-   * The channel this question runs in, for its confirmations: `chat` (the in-app card, default)
-   * or the chat app a channel adapter answers in (ACA-2724), whose confirmation needs a press
-   * recorded from that app's approval controls (approvals/redeem.ts) before the write runs.
+   * The channel this question runs in, for its confirmations (ACA-2717, channels/adapter.ts
+   * `confirmChannelFor`): `chat` (the in-app card, default) or the chat app a channel adapter
+   * answers in (ACA-2724), whose confirmation needs a press recorded from that app's approval
+   * controls (approvals/redeem.ts) before the write runs.
    */
   confirmChannel?: ConfirmChannel;
   issueConfirmation(b: ConfirmBinding): Promise<{ token: string; expiresAt: number }>;

@@ -16,9 +16,11 @@ import type { AssistantChannel } from "./security/channel-rules";
 export const CONFIRM_MS = 15 * 60_000;
 
 /**
- * Where a confirmation was issued: `chat` (the in-app approval card), `mcp` (an outside
- * assistant), or a chat app the assistant answers in (ACA-2724; the approval controls there).
- * Every channel but `chat` needs a recorded press (`channelNeedsPress`).
+ * Where a confirmation was issued: `chat` (the in-app approval card, the token's return is the
+ * press), `mcp` (an outside assistant), or a chat app the assistant answers in (ACA-2724 approval
+ * controls; ACA-2717: a turn on WhatsApp, Telegram, email or Apple binds its cards to its channel).
+ * Every channel but `chat` needs a press recorded from an accepted source before the write runs
+ * (`channelNeedsPress`).
  */
 export type ConfirmChannel = "mcp" | "chat" | AssistantChannel;
 

@@ -1404,6 +1404,20 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
   ),
   "assistant.channel_unlinked": a("AI chat channel unlinked", "settings", "ai_channel", "delete"),
+  // Channel account linking (ACA-2718): ids only (the link, the member, the channel word).
+  "assistant.channel_linked": a("AI chat channel linked", "settings", "ai_channel", "create"),
+  "assistant.channel_link_moved": a(
+    "AI chat channel moved to another academy",
+    "settings",
+    "ai_channel",
+    "update",
+  ),
+  "assistant.channel_stepped_up": a(
+    "AI chat channel confirmed with a fresh sign-in",
+    "settings",
+    "ai_channel",
+    "update",
+  ),
   "assistant.channel_stopped": a(
     "AI chat channel stopped by STOP",
     "settings",

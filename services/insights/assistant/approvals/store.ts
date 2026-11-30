@@ -35,7 +35,7 @@ import { approvalWords } from "./words";
 
 /*
  * The approval controls' store and wiring (ACA-2724): assistant_approval_sets
- * (19_approval_sets.up.sql, RLS by the caller's academy), the person's paused question
+ * (25_approval_sets.up.sql, RLS by the caller's academy), the person's paused question
  * (chat-agent.ts), the confirmation store (confirmations.ts), the audit log and the decision topic.
  * The order and the checks are redeem.ts's; nothing here decides.
  *

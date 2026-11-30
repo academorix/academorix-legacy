@@ -9,6 +9,8 @@ import { cluster } from "../../lib/cache-cluster";
 import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
 import type { RateLimitKey } from "../../lib/rate-limit";
 import type { AiLimitKey } from "./policy/limits-rule";
+import type { LinkRequest, StepUpRequest } from "./channels/link-rule";
+import type { WriteGrant } from "./channels/write-grant-rule";
 
 /** Replay store for this service's writes (not money — best effort is enough here). */
 export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRecord>(cluster, {
@@ -102,4 +104,76 @@ export const aiLimitMinute = new IntKeyspace<AiLimitKey>(cluster, {
 export const aiLimitDay = new IntKeyspace<AiLimitKey>(cluster, {
   keyPattern: "assistant/ai-limit-d/:bucket/:key/:window",
   defaultExpiry: expireInHours(25),
+});
+
+/*
+ * Channel linking (ACA-2718, channels/link.ts). Pending links and step-ups live here, never in a
+ * table: they are short (ten minutes), single use, and hold no number, address or code (only the
+ * sender's SHA-256 and four-character hint, the token's SHA-256 and the code's SHA-256 over the
+ * request id). The person and academy a pending link is bound to are the page session's.
+ */
+
+/** One sender's pending link, by channel and sender hash (at most one). */
+export interface LinkRequestKey {
+  channel: string;
+  sender: string;
+}
+export const linkRequests = new StructKeyspace<LinkRequestKey, LinkRequest>(cluster, {
+  keyPattern: "assistant/link-request/:channel/:sender",
+  defaultExpiry: expireInMinutes(15),
+});
+
+/** A sign-in link's token hash → its sender's pending link (the page knows only the token). */
+export interface LinkTokenKey {
+  token: string;
+}
+export const linkTokens = new StructKeyspace<LinkTokenKey, LinkRequestKey>(cluster, {
+  keyPattern: "assistant/link-token/:token",
+  defaultExpiry: expireInMinutes(15),
+});
+
+/** The pending link a person confirmed (so their account's erasure drops it too). */
+export interface LinkOwnerKey {
+  user: string;
+}
+export const linkOwners = new StructKeyspace<LinkOwnerKey, LinkRequestKey>(cluster, {
+  keyPattern: "assistant/link-owner/:user",
+  defaultExpiry: expireInMinutes(15),
+});
+
+/** A pending step-up, by its token hash (single use). */
+export const stepUpRequests = new StructKeyspace<LinkTokenKey, StepUpRequest>(cluster, {
+  keyPattern: "assistant/link-step-up/:token",
+  defaultExpiry: expireInMinutes(15),
+});
+
+/**
+ * Counters for linking: new links and code tries per sender, page confirmations per member,
+ * step-up links per link (lib/rate-limit.ts keys: a salted hash of the value, never the value).
+ */
+export const linkCounter = new IntKeyspace<RateLimitKey>(cluster, {
+  keyPattern: "assistant/link-rate/:bucket/:key/:window",
+  defaultExpiry: expireInHours(2),
+});
+
+/** A link's messages per minute and per day (ACA-2746 defaults, `rateVerdict`). */
+export interface LinkUseKey {
+  link: string;
+  window: string;
+}
+export const linkUse = new IntKeyspace<LinkUseKey>(cluster, {
+  keyPattern: "assistant/link-use/:link/:window",
+  defaultExpiry: expireInHours(26),
+});
+
+/**
+ * A linked chat's one-use write grant (channels/write-grant.ts, verify D2), by its id's SHA-256:
+ * made after the person's press and step-up, taken once by identity's redeem within a minute.
+ */
+export interface WriteGrantKey {
+  grant: string;
+}
+export const channelWriteGrants = new StructKeyspace<WriteGrantKey, WriteGrant>(cluster, {
+  keyPattern: "assistant/link-write-grant/:grant",
+  defaultExpiry: expireInMinutes(2),
 });

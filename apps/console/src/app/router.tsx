@@ -394,6 +394,7 @@ const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "defa
 const OAuthAuthorize = named(() => import("@/routes/oauth-authorize"), "default");
 const AiApprove = named(() => import("@/routes/ai-approve"), "default");
 const AiBriefStop = named(() => import("@/routes/ai-brief-stop"), "default");
+const LinkChat = named(() => import("@/routes/link-chat"), "default");
 const SearchResults = named(() => import("@/routes/search"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // "Get the apps" (X19): a sub-page reached from the account menu and the help panel.
@@ -952,6 +953,9 @@ export const routes: RouteObject[] = [
         path: "ai/brief/stop",
         element: fullPage("auth.aiBriefStop.docTitle", <AiBriefStop />),
       },
+      // A chat linking to the Academorix Assistant, or stepping up (public; the token is in the
+      // fragment; confirming needs the session, ACA-2718).
+      { path: "link/chat", element: fullPage("auth.chatLink.docTitle", <LinkChat />) },
       // A plugin or app asking to connect a shop (public like sign-in; Allow needs the session).
       {
         path: "connect/:platform",

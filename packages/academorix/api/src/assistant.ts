@@ -657,6 +657,25 @@ export interface AssistantApi extends AiCreditsApi {
     input: OutsideApprovalDeclineInput,
   ): Promise<{ approval: OutsideApproval }>;
   /**
+   * Linking a chat (ACA-2718), the page `/link/chat#r=<token>` on the sign-in host: what the
+   * sign-in link would link (the chat's channel and hint), the academy it lands in (the session's;
+   * switch it with `useSwitchTenant`), whether it may be linked there now, and the phone check.
+   * The token is the URL fragment's; not_found when it is unknown, used or expired.
+   */
+  channelLinkRequest(input: { token: string }): Promise<ChannelLinkRequestView>;
+  /** Confirm: the 6-digit code to type back in the chat (shown once; never stored). */
+  confirmChannelLinkRequest(input: { token: string }): Promise<ChannelLinkCode>;
+  /** Connected apps: the caller's live chat links in the session's academy. */
+  channelLinks(): Promise<ChannelLinks>;
+  /** Revoke one of the caller's chat links (as unlinking its channel); anyone else's: not_found. */
+  revokeChannelLink(input: { id: string }): Promise<ChannelLinks>;
+  /** Move the caller's link for a channel from another of their academies to the session's one. */
+  moveChannelLink(input: { channel: AiAssistantChannel }): Promise<ChannelLinks>;
+  /** The page `/link/chat#s=<token>`: what a step-up link is for (the caller's own, else not_found). */
+  channelStepUp(input: { token: string }): Promise<ChannelStepUpView>;
+  /** Step up a link (a fresh second factor on this session; step_up_required otherwise). */
+  confirmChannelStepUp(input: { token: string }): Promise<ChannelStepUpDone>;
+  /**
    * The academy's saved AI guides for one app (`ai.guides`; not_found while off), each narrowed to
    * the caller by the server (steps they may not take are dropped; `stale` = anchors gone).
    */
@@ -918,6 +937,68 @@ export interface AiChannelConsent {
   linked: boolean | null;
   /** The linked sender's last four characters (•••4567), for the member to recognise it. */
   linkHint: string | null;
+}
+
+/** Why a chat can't be linked in the session's academy now (the server's answer). */
+export type ChannelLinkClosedReason = "academy_ai_off" | "channel_off" | "person_ai_off";
+
+/** Phone channels: whether the chat's number is the member's verified phone (never the number). */
+export type ChannelLinkPhoneCheck = "not_needed" | "match" | "mismatch" | "unverified";
+
+/** What a sign-in link would link (`channelLinkRequest`). */
+export interface ChannelLinkRequestView {
+  channel: AiAssistantChannel;
+  /** The chat's last four characters (•••4567), for the person to recognise it. */
+  senderHint: string;
+  /** The academy the link would be made in: the session's. */
+  academyId: string;
+  /** This member may link this channel in this academy now. */
+  available: boolean;
+  closedReason: ChannelLinkClosedReason | null;
+  phone: ChannelLinkPhoneCheck;
+  /** The member's live link for this channel here (another chat) would be replaced. */
+  replaces: boolean;
+  /** When the sign-in link stops working. */
+  expiresAt: Iso;
+}
+
+/** The code to type back in the chat (shown once). */
+export interface ChannelLinkCode {
+  code: string;
+  expiresAt: Iso;
+  academyId: string;
+}
+
+/** One of the caller's live chat links (Connected apps). */
+export interface ChannelLink {
+  id: string;
+  channel: AiAssistantChannel;
+  /** •••4567: never the full number or address. */
+  hint: string;
+  linkedAt: Iso;
+  expiresAt: Iso;
+  lastUsedAt: Iso | null;
+  steppedUpAt: Iso | null;
+}
+
+export interface ChannelLinks {
+  links: readonly ChannelLink[];
+}
+
+/** What a step-up link is for (`channelStepUp`). */
+export interface ChannelStepUpView {
+  channel: AiAssistantChannel;
+  /** The academy the link is in (the caller's own). */
+  academyId: string;
+  /** The session is in that academy (otherwise switch to it first). */
+  sameAcademy: boolean;
+  /** The session proved a second factor in the last few minutes (otherwise confirm it first). */
+  fresh: boolean;
+  expiresAt: Iso;
+}
+
+export interface ChannelStepUpDone {
+  steppedUpAt: Iso;
 }
 
 /** The caller's Assistant switches in this academy. */

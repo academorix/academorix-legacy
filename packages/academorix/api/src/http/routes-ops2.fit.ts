@@ -183,6 +183,19 @@ export const OPS2_ROUTE_SERVES = {
     fits<Serves<Wire<"assistant", "approveOutsideApproval">, Out<"approveOutsideApproval">>>(true),
   declineOutsideApproval:
     fits<Serves<Wire<"assistant", "declineOutsideApproval">, Out<"declineOutsideApproval">>>(true),
+  channelLinkRequest:
+    fits<Serves<Wire<"assistant", "viewChannelLinkRequest">, Out<"channelLinkRequest">>>(true),
+  confirmChannelLinkRequest:
+    fits<Serves<Wire<"assistant", "confirmChannelLinkRequest">, Out<"confirmChannelLinkRequest">>>(
+      true,
+    ),
+  channelLinks: fits<Serves<Wire<"assistant", "channelLinks">, Out<"channelLinks">>>(true),
+  revokeChannelLink:
+    fits<Serves<Wire<"assistant", "revokeChannelLink">, Out<"revokeChannelLink">>>(true),
+  moveChannelLink: fits<Serves<Wire<"assistant", "moveChannelLink">, Out<"moveChannelLink">>>(true),
+  channelStepUp: fits<Serves<Wire<"assistant", "viewChannelStepUp">, Out<"channelStepUp">>>(true),
+  confirmChannelStepUp:
+    fits<Serves<Wire<"assistant", "confirmChannelStepUp">, Out<"confirmChannelStepUp">>>(true),
   // A guide's steps are the wire's flat strings; the contract narrows them to the domain's
   // GuidePlan (route ids, step kinds), so the rest of each saved guide is checked here.
   savedGuides:

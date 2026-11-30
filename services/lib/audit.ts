@@ -69,6 +69,8 @@ export function actorOf(a: AuthData): AuditRecordedV1["actor"] {
     name: a.displayName,
     role: consoleRoleOf(a) ?? "staff",
     onBehalfOf: null,
+    // ACA-2718: an approved write from a linked chat says so ("through the Assistant on WhatsApp").
+    ...(a.aiChannelWrite ? { via: `assistant_${a.aiChannelWrite.channel}` } : {}),
   };
 }
 

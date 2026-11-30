@@ -1131,6 +1131,17 @@ export const SERVICE_ERROR_CODES = [
   "assistant_connector_scope_not_offered",
   "assistant_connectors_staff_off",
   "assistant_only_academy_owner_can_change",
+  // Channel account linking (services/insights/assistant/channels/link.ts, ACA-2718)
+  "assistant_channel_link_not_found",
+  "assistant_channel_link_not_while_acting",
+  "assistant_channel_link_phone_unverified",
+  "assistant_channel_link_phone_mismatch",
+  "assistant_channel_link_other_academy",
+  "assistant_channel_step_up_required",
+  "assistant_channel_rate_limited",
+  "assistant_channel_write_unavailable",
+  // A linked chat's one-use write grant, redeemed by identity only (channels/write-grant.ts)
+  "assistant_channel_write_grant_refused",
   "assistant_half_time_points_are_for_this_teams",
   "assistant_keep_captions_under_characters",
   "assistant_keep_english_caption",

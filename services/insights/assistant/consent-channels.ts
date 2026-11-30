@@ -19,6 +19,7 @@ import { aiAllowedAthletes } from "./ai-consent";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { takeAiLimit } from "./limits";
+import { pruneRoutes } from "./channels/link-routes";
 import {
   CHANNEL_CONSENT_TEXT_VERSION,
   CHANNEL_FLAG,
@@ -92,7 +93,9 @@ import type { AssistantChannel } from "./security/channel-rules";
  * Erasure: links and consent records go with the member's account (member-erasure.ts), with the
  * academy (tenant erasure: both are tenant-owned tables) and with the member leaving the academy
  * (`onGrantRevoked`, with their connector grants). Revoked or expired links are purged after the
- * connector window (30 days). Channel transcripts: thread-retention.ts (90 days at most).
+ * connector window (30 days). Channel transcripts: thread-retention.ts (90 days at most). A link's
+ * route (ACA-2718, channels/link-routes.ts) goes whenever its link stops being live here: unlink,
+ * STOP's UNLINK, the member leaving, the purge.
  */
 
 const DAY = 86_400_000;
@@ -218,7 +221,7 @@ async function recordsIn(em: EntityManager, userId: string): Promise<ChannelCons
 }
 
 /** Visit-list for erasure and for STOP: every academy this service holds rows for. */
-async function rememberTenant(em: EntityManager, tenantId: string): Promise<void> {
+export async function rememberTenant(em: EntityManager, tenantId: string): Promise<void> {
   await em.execute(
     "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
     [fromPublicId("tenant", tenantId)],
@@ -377,8 +380,11 @@ export const setAiChannelConsent = api(
     }),
 );
 
-/** Revoke a person's live links in one channel and withdraw that channel's consent. */
-async function unlinkIn(
+/**
+ * Revoke a person's live links in one channel and withdraw that channel's consent; the links'
+ * routes go with them (ACA-2718, channels/link-routes.ts).
+ */
+export async function unlinkIn(
   em: EntityManager,
   x: {
     tenantId: string;
@@ -409,6 +415,7 @@ async function unlinkIn(
       at: x.at,
     });
   await em.flush();
+  await pruneRoutes(em, x.tenantId);
   return { links: links.length, withdrew };
 }
 
@@ -454,7 +461,8 @@ export interface ChannelControlResult {
   academies: number;
 }
 
-const knownTenantIds = async (): Promise<string[]> => {
+/** Every academy this service holds rows for (known_tenants), as public ids. */
+export const knownTenantIds = async (): Promise<string[]> => {
   const rows = await (
     await getOrm()
   ).em
@@ -766,11 +774,16 @@ export async function eraseMemberChannels(
   tenantId: string,
   userId: string,
 ): Promise<MemberChannelsErased> {
-  return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => ({
-    links: await em.nativeDelete(AssistantChannelLinkRow, { userId }),
-    consents: await em.nativeDelete(AssistantChannelConsentRow, { userId }),
-    grants: await em.nativeDelete(AssistantConnectorGrantRow, { userId }),
-  }));
+  return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const out = {
+      links: await em.nativeDelete(AssistantChannelLinkRow, { userId }),
+      consents: await em.nativeDelete(AssistantChannelConsentRow, { userId }),
+      grants: await em.nativeDelete(AssistantConnectorGrantRow, { userId }),
+    };
+    // Their links' routes (ACA-2718): no chat routes to someone who left.
+    await pruneRoutes(em, tenantId);
+    return out;
+  });
 }
 
 /**
@@ -825,11 +838,13 @@ export const purgeChannelLinks = api(
     const out = { tenants: 0, links: 0 };
     for (const tenantID of await knownTenantIds()) {
       try {
-        out.links += await withTenant(orm, { tenantID }, (em) =>
-          em.nativeDelete(AssistantChannelLinkRow, {
+        out.links += await withTenant(orm, { tenantID }, async (em) => {
+          const n = await em.nativeDelete(AssistantChannelLinkRow, {
             $or: [{ expiresAt: { $lt: cutoff } }, { revokedAt: { $lt: cutoff } }],
-          }),
-        );
+          });
+          await pruneRoutes(em, tenantID);
+          return n;
+        });
         out.tenants++;
       } catch (e) {
         logError("assistant channel link purge failed for a tenant", {

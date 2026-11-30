@@ -434,6 +434,42 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     impl: (c) => (i) =>
       wire(c.enc.assistant.declineOutsideApproval(i.id, i.via !== undefined ? { via: i.via } : {})),
   },
+  // Linking a chat and Connected apps (ACA-2718): the token travels in the body, never a path.
+  channelLinkRequest: {
+    service: "assistant",
+    endpoint: "POST /assistant/channel-links/requests/view",
+    impl: (c) => (i) => wire(c.enc.assistant.viewChannelLinkRequest({ token: i.token })),
+  },
+  confirmChannelLinkRequest: {
+    service: "assistant",
+    endpoint: "POST /assistant/channel-links/requests/confirm",
+    impl: (c) => (i) => wire(c.enc.assistant.confirmChannelLinkRequest({ token: i.token })),
+  },
+  channelLinks: {
+    service: "assistant",
+    endpoint: "GET /assistant/channel-links",
+    impl: (c) => () => wire(c.enc.assistant.channelLinks()),
+  },
+  revokeChannelLink: {
+    service: "assistant",
+    endpoint: "DELETE /assistant/channel-links/:id",
+    impl: (c) => (i) => wire(c.enc.assistant.revokeChannelLink(i.id)),
+  },
+  moveChannelLink: {
+    service: "assistant",
+    endpoint: "POST /assistant/channel-links/move-here/:channel",
+    impl: (c) => (i) => wire(c.enc.assistant.moveChannelLink(i.channel)),
+  },
+  channelStepUp: {
+    service: "assistant",
+    endpoint: "POST /assistant/channel-links/step-up/view",
+    impl: (c) => (i) => wire(c.enc.assistant.viewChannelStepUp({ token: i.token })),
+  },
+  confirmChannelStepUp: {
+    service: "assistant",
+    endpoint: "POST /assistant/channel-links/step-up/confirm",
+    impl: (c) => (i) => wire(c.enc.assistant.confirmChannelStepUp({ token: i.token })),
+  },
   savedGuides: {
     service: "assistant",
     endpoint: "GET /assistant/guides",

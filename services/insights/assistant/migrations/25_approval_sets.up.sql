@@ -15,6 +15,12 @@
 -- opens; the hourly sweep clears it on expired sets and the daily purge deletes rows 30 days after
 -- expiry (jobs.ts). The member's own rows: erased with the member and with the academy.
 
+--
+-- Number 25 (19 before the ai-foundation merge).
+-- Encore skips a number at or below the applied one, and w4 (17, 18, 21, 23, 24) lands first, so
+-- the w6 and ai-foundation migrations sit above 24 (ACA-2736 merge, CTO 30 Nov; ACA-2851 rule): 25
+-- approval sets, 26 morning brief, 28 turn channel, 29 channel link routes. 27 is w7's ai_policies.
+
 CREATE TABLE assistant_approval_sets (
   id                 uuid PRIMARY KEY,
   tenant_id          uuid NOT NULL,

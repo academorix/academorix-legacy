@@ -234,14 +234,22 @@ export const THREATS: readonly Threat[] = [
       { module: "security/channel-rules", export: "secretTokenMatches" },
       { module: "security/channel-rules", export: "linkedSender" },
       { module: "security/channel-rules", export: "whatsappSenderFor" },
+      // ACA-2718: linking proves the chat both ways (sign-in link, code typed back), the phone
+      // against the verified one, and steps up after 12 idle hours and before writes.
+      { module: "channels/link-rule", export: "checkCode" },
+      { module: "channels/link-rule", export: "phoneCheck" },
+      { module: "channels/link-rule", export: "stepUpNeed" },
     ],
     tests: [
       "security/channel-rules.test.ts",
       "security/red-team.test.ts",
       "../../platform/notifications/whatsapp-interactive.test.ts",
+      "channels/link-rule.test.ts",
+      "channels/link-scan.test.ts",
+      "channels/brain.test.ts",
     ],
-    wiredIn: ["../../platform/notifications/whatsapp"],
-    nextIn: ["ACA-2717", "ACA-2718", "ACA-2735", "ACA-2737", "ACA-2738", "ACA-2739"],
+    wiredIn: ["../../platform/notifications/whatsapp", "channels/link"],
+    nextIn: ["ACA-2717", "ACA-2735", "ACA-2737", "ACA-2738", "ACA-2739"],
   },
   {
     id: "RP",

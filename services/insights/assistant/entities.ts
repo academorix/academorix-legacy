@@ -23,8 +23,8 @@ import type { DraftChecks } from "./checks";
  * (18_channel_consents.up.sql), approvals for writes outside assistants ask for
  * (23_outside_approvals.up.sql), the platform tours Ops manages (15_platform_guides.up.sql;
  * GLOBAL by design, no tenant column: access is code-enforced in guides-platform.ts), the
- * approval controls of writes previewed in chat apps (19_approval_sets.up.sql) and the morning
- * brief's schedules and runs (20_morning_brief.up.sql).
+ * approval controls of writes previewed in chat apps (25_approval_sets.up.sql) and the morning
+ * brief's schedules and runs (26_morning_brief.up.sql).
  */
 
 const ts = () => p.datetime().columnType("timestamptz");
@@ -82,6 +82,11 @@ export const AiDraftRow = defineEntity({
      * apps show the "Sample result" notice with it (14_sample_marks.up.sql).
      */
     sample: p.boolean().default(false),
+    /**
+     * The surface a chat turn was answered on: in_app | mcp | whatsapp | telegram | email | apple
+     * (ACA-2717, 28_turn_channel.up.sql); null for drafts that aren't chat turns or predate it.
+     */
+    channel: p.text().nullable(),
     createdAt: ts(),
   },
 });
@@ -229,7 +234,7 @@ export const AssistantConnectorGrantRow = defineEntity({
 
 /**
  * One write the assistant previewed in a chat app, with its three approval controls
- * (19_approval_sets.up.sql, ACA-2724, approvals/store.ts): hashes only (each control's id, the
+ * (25_approval_sets.up.sql, ACA-2724, approvals/store.ts): hashes only (each control's id, the
  * confirmation token, the channel and sender); the preview only while the set is open.
  */
 export const AssistantApprovalSetRow = defineEntity({
@@ -264,7 +269,7 @@ export const AssistantApprovalSetRow = defineEntity({
 });
 
 /**
- * A member switched the morning brief on here (20_morning_brief.up.sql, ACA-2736, brief/api.ts):
+ * A member switched the morning brief on here (26_morning_brief.up.sql, ACA-2736, brief/api.ts):
  * the time they chose in their own time zone, the extra channels and the language.
  */
 export const AssistantBriefScheduleRow = defineEntity({
@@ -384,6 +389,8 @@ export const AssistantChannelLinkRow = defineEntity({
     createdAt: ts(),
     expiresAt: ts(),
     lastUsedAt: ts().nullable(),
+    /** The person's last step-up for this link (ACA-2718: a fresh second factor on the page). */
+    steppedUpAt: ts().nullable(),
     revokedAt: ts().nullable(),
     revokedReason: p.text().nullable(),
   },

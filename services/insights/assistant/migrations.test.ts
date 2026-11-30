@@ -58,6 +58,14 @@ describe("assistant migrations", () => {
     });
   });
 
+  it("assistant_channel_routes is global by design (ACA-2718: ids and a hash, code-enforced access): tenant id, no RLS", async () => {
+    const s = await rlsState(await getOrm());
+    expect(s.get("assistant_channel_routes")).toMatchObject({
+      enabled: false,
+      has_tenant_id: true,
+    });
+  });
+
   it("entities and migrations agree", async () => {
     expect(await schemaDrift(await getOrm())).toBe("");
   });

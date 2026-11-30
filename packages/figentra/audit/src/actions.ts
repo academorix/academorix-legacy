@@ -59,6 +59,8 @@ export type AuditTargetType =
   | "dsl_nomination"
   // the 90-day owner confirmation for the safeguarding lead role (ACA-2885)
   | "dsl_grant_confirmation"
+  // a scheduled consistency check that found and repaired drift (ACA-2929): the check's name as the id
+  | "consistency_check"
   | "custom_role"
   | "sport"
   | "custom_attribute"
@@ -306,6 +308,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   ownership_transfer: "Ownership transfer",
   dsl_nomination: "Safeguarding lead request",
   dsl_grant_confirmation: "Safeguarding lead confirmation",
+  consistency_check: "Consistency check",
   sport: "Sport",
   custom_attribute: "Custom field",
   settings: "Settings",
@@ -1191,6 +1194,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "staff_photo.approved": a("Staff official photo approved", "structure", "staff", "transition"),
   "staff_photo.rejected": a("Staff official photo rejected", "structure", "staff", "transition"),
   "staff_photo.removed": a("Staff official photo removed", "structure", "staff", "transition"),
+  // ACA-2929: the staff photo check took down photos of people who no longer hold a staff role (an
+  // event that never arrived, or a grant that ended); counts only, never a person or a file. Ops alert.
+  "consistency.staff_photo_leavers_repaired": a(
+    "Leavers' staff photos taken down by the consistency check",
+    "structure",
+    "consistency_check",
+    "update",
+  ),
   // ACA-1473: the person copied their own approved photo from another academy (ids only).
   "staff_photo.reused": a(
     "Staff official photo copied from another academy",
@@ -1319,6 +1330,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "dsl_grant_confirmation",
     "transition",
     "security",
+  ),
+  // ACA-2929: safety's rota check found the safeguarding lead rota out of step with iam's `dsl`
+  // grants and repaired it from iam; counts only (added, removed), never a person, a case or a child.
+  // Routed to Ops (#acx-alerts-prod).
+  "consistency.dsl_rota_repaired": a(
+    "Safeguarding lead rota repaired from access grants",
+    "safety",
+    "consistency_check",
+    "update",
+    "safeguarding",
   ),
   // ACA-2894: a confirmer refused (not an owner, in the grant, or an owner made lately by someone
   // in it); ids, the rule and the outcome only

@@ -6,7 +6,7 @@ import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { recordAudit } from "./audit-publish";
 import { GrantRow, type Grant } from "./entities";
-import { publishGrant } from "./events";
+import { publishGrantChangesSoon, stageGrantChange } from "./grant-outbox";
 import { assertStaffLoginRoom } from "./founder";
 import { bumpVersion } from "./grants";
 import { getOrm } from "./orm";
@@ -120,6 +120,9 @@ export const syncOrganizationGrant = api(
             fromPublicId("tenant", a.tenantID),
             fromPublicId("user", req.subjectUserId),
           );
+          // ACA-2929: the events commit with the grants (iam's outbox), published just below.
+          for (const g of revoked) await stageGrantChange(em, a.tenantID, "revoked", g);
+          if (given) await stageGrantChange(em, a.tenantID, "given", given);
         }
         const [left] = await em.execute<{ n: number }[]>(
           `SELECT count(*)::int AS n FROM grants
@@ -129,6 +132,7 @@ export const syncOrganizationGrant = api(
         );
         return { keep, revoked, given, remaining: left?.n ?? 0 };
       });
+      if (out.revoked.length || out.given) await publishGrantChangesSoon(a.tenantID);
 
       for (const g of out.revoked) {
         await recordAudit(a, a.tenantID, {
@@ -139,7 +143,6 @@ export const syncOrganizationGrant = api(
           reason: "Organization role changed",
           dedupeKey: `grant.revoked:${g.id}`,
         });
-        await publishGrant(a.tenantID, "revoked", g);
       }
       if (out.given) {
         const g = out.given;
@@ -154,7 +157,6 @@ export const syncOrganizationGrant = api(
           ],
           reason: `Organization ${g.role}`,
         });
-        await publishGrant(a.tenantID, "given", g);
         return { outcome: "given", grantId: g.id, remaining: out.remaining };
       }
       if (out.keep) return { outcome: "kept", grantId: out.keep.id, remaining: out.remaining };

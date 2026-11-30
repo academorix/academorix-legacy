@@ -30,7 +30,7 @@ import { sendIntents } from "../../lib/notify-intents";
 import { requireFreshStrongSecondFactor } from "../../lib/step-up";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { publishGrant } from "./events";
+import { publishGrantChangesSoon, stageGrantChange } from "./grant-outbox";
 import { bumpVersion } from "./grants";
 import {
   acceptPlan,
@@ -364,12 +364,17 @@ async function giveRootRole(
   return factOf(row);
 }
 
-/** Audit and publish the grant changes a transfer made (after the transaction committed). */
+/**
+ * Publish and audit the grant changes a transfer made (after the transaction committed). The
+ * events were staged in that transaction (iam's outbox, ACA-2929); a failed publish is left to the
+ * `iam-grant-outbox-relay` cron.
+ */
 async function announceGrants(
   a: AuthData & { tenantID: string },
   changes: { given: readonly GrantFact[]; revoked: readonly GrantFact[] },
   transferId: string,
 ): Promise<void> {
+  if (changes.given.length || changes.revoked.length) await publishGrantChangesSoon(a.tenantID);
   for (const g of changes.given) {
     await recordAudit(a, a.tenantID, {
       action: "grant.given",
@@ -383,7 +388,6 @@ async function announceGrants(
       reason: `Ownership transfer ${transferId}`,
       dedupeKey: `grant.given:${g.id}`,
     });
-    await publishGrant(a.tenantID, "given", g);
   }
   for (const g of changes.revoked) {
     await recordAudit(a, a.tenantID, {
@@ -400,7 +404,6 @@ async function announceGrants(
       reason: `Ownership transfer ${transferId}`,
       dedupeKey: `grant.revoked:${g.id}`,
     });
-    await publishGrant(a.tenantID, "revoked", g);
   }
 }
 
@@ -674,6 +677,9 @@ async function decide(
       const note = `Ownership transfer ${transferId}`;
       given.push(await giveRootRole(em, a, root, to, "owner", note, now));
       if (plan.giveAdmin) given.push(await giveRootRole(em, a, root, from, "admin", note, now));
+      // ACA-2929: the events commit with the grants (iam's outbox), published after the commit.
+      for (const g of given) await stageGrantChange(em, a.tenantID, "given", g);
+      for (const g of revoked) await stageGrantChange(em, a.tenantID, "revoked", g);
       const tenantUuid = fromPublicId("tenant", a.tenantID);
       await bumpVersion(em, tenantUuid, fromPublicId("user", from));
       await bumpVersion(em, tenantUuid, fromPublicId("user", to));
@@ -836,6 +842,8 @@ export const releaseDirectOwnership = api(
           )
           .map((g) => g.id);
         const out = await revokeGrants(em, ids, a.userID, now);
+        // ACA-2929: the events commit with the revocations (iam's outbox), published after it.
+        for (const g of out) await stageGrantChange(em, a.tenantID, "revoked", g);
         if (out.length > 0)
           await bumpVersion(
             em,

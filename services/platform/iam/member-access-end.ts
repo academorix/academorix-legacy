@@ -24,7 +24,7 @@ import { tenancy } from "~encore/clients";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { recordAudit } from "./audit-publish";
-import { publishGrant } from "./events";
+import { publishGrantChangesSoon, stageGrantChange } from "./grant-outbox";
 import { bumpVersion } from "./grants";
 import { getOrm } from "./orm";
 
@@ -98,6 +98,15 @@ export const endMemberAccess = api(
           [actorUuid, tenantUuid, subjectUuid],
         );
         if (grants.length) await bumpVersion(em, tenantUuid, subjectUuid);
+        // ACA-2929: each revocation's event commits with it (iam's outbox), published just below.
+        for (const g of grants)
+          await stageGrantChange(em, a.tenantID, "revoked", {
+            id: toPublicId("grant", g.id),
+            subjectUserId,
+            role: g.role,
+            permission: g.permission,
+            scopePath: g.scope_path,
+          });
         const invites = await em.execute<RevokedInvite[]>(
           `UPDATE staff_invites SET status = 'revoked', revoked_at = now()
             WHERE tenant_id = ?::uuid AND status = 'pending'
@@ -107,6 +116,7 @@ export const endMemberAccess = api(
         );
         return { grants, invites };
       });
+      if (out.grants.length) await publishGrantChangesSoon(a.tenantID);
       if (out.grants.length || out.invites.length) {
         const root = await tenancy.rootScope();
         for (const g of out.grants) {
@@ -118,13 +128,6 @@ export const endMemberAccess = api(
             changes: [{ field: "revokedAt", after: new Date().toISOString(), class: "public" }],
             reason: REASON[req.cause],
             dedupeKey: `grant.revoked:${grantId}`,
-          });
-          await publishGrant(a.tenantID, "revoked", {
-            id: grantId,
-            subjectUserId,
-            role: g.role,
-            permission: g.permission,
-            scopePath: g.scope_path,
           });
         }
         for (const i of out.invites) {

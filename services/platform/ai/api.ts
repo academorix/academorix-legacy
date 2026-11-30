@@ -116,6 +116,7 @@ import {
   type ModelTier,
 } from "./routing";
 import { CREDIT_ROWS, countsAsCredit } from "./usage-fold";
+import { CHANNEL_INVALID, usageChannelOf } from "./channel-metering-rule";
 import {
   aiConfig,
   aiRuns,
@@ -566,6 +567,14 @@ export interface GenerateRequest {
    * runs on the vision tier (`ai.model.vision`); a text-only model is never sent one.
    */
   images?: AiImageInput[];
+  /**
+   * The channel this call serves (ACA-2751): "in_app" (default), "whatsapp", "telegram",
+   * "email", "apple" or "brief". Named by the calling service (these endpoints are internal),
+   * stored on the call's `ai_usage` row and audited; everything else is the in-app call's: the
+   * same switches, credits, caps, limits and platform budget check. Any other word is refused
+   * (`ai_channel_invalid`) before anything is spent.
+   */
+  channel?: string;
 }
 
 export interface AiToolDefinition {
@@ -924,6 +933,9 @@ async function admitPriced(
 
 async function prepare(req: GenerateRequest): Promise<Prepared> {
   const a = await gate(req.capability);
+  // ACA-2751: the channel is one of the words or the call is refused, before any credit.
+  if (usageChannelOf(req.channel) === null)
+    throw coded.invalidArgument("ai_channel_invalid", CHANNEL_INVALID);
   const tools = parseTools(req.tools);
   if (typeof req.system !== "string" || req.system.length > MAX_SYSTEM)
     throw coded.invalidArgument(
@@ -1020,7 +1032,7 @@ const TURN_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 /** One ai_usage row + one audit record. Counts only — never the prompt or the output. */
 export async function meter(
   x: Admitted & { redactions: number },
-  req: Pick<GenerateRequest, "capability" | "contextRecords">,
+  req: Pick<GenerateRequest, "capability" | "contextRecords" | "channel">,
   e: { provider: string; model: string },
   usage: EngineUsage,
   outcome: "ok" | "error" | "aborted",
@@ -1059,7 +1071,7 @@ export interface MeteredRow {
  */
 export async function meterRow(
   x: Admitted & { redactions: number },
-  req: Pick<GenerateRequest, "capability" | "contextRecords">,
+  req: Pick<GenerateRequest, "capability" | "contextRecords" | "channel">,
   e: { provider: string; model: string },
   usage: EngineUsage,
   outcome: "ok" | "error" | "aborted",
@@ -1069,6 +1081,8 @@ export async function meterRow(
 ): Promise<MeteredRow> {
   const id = newPublicId("aiCall");
   const contextRecords = Math.max(0, Math.trunc(req.contextRecords ?? 0));
+  // ACA-2751: the channel the call served (checked at admission; never anything but a word).
+  const channel = usageChannelOf(req.channel) ?? "in_app";
   const priced = isPriced(e.model, new Date(), x.region) ? e.model : x.model;
   const cost = costMicros(priced, meteredTokens(usage), {
     provider: x.provider,
@@ -1143,6 +1157,7 @@ export async function meterRow(
       tier: x.tier,
       fallbackFrom: opts.fallback?.fromModel ?? null,
       fallbackTrigger: opts.fallback?.trigger ?? null,
+      channel,
     });
     await em.flush();
   });
@@ -1197,6 +1212,7 @@ export async function meterRow(
         : []),
       { field: "credits", after: charged.credits, class: "internal" },
       { field: "keySource", after: ownKey ? "academy" : "platform", class: "internal" },
+      { field: "channel", after: channel, class: "internal" },
     ],
   });
   return { id, costMicros: paidMicros, credits: charged.credits };

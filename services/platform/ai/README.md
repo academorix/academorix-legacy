@@ -15,6 +15,10 @@ Product capabilities live in `services/insights/assistant`, which calls this ser
 | `GET /ai/credits/me`  | any member                                              | this month: used, remaining, cap, allowance, `nearCap`, reset date |
 | `GET /ai/credits/academy` | `settings.tenant.edit` or `settings.billing.manage` | by capability, by member (names from identity per request), allowance, top-ups left, limits |
 | `PUT /ai/credits/member-caps/:userId` | `settings.tenant.edit`; token pricing on | one member's cap (0 = none, null = the academy's); Idempotency-Key; audited ids + numbers |
+| `GET /ai/usage/channels/me` | any member                                     | this month by channel (in_app, whatsapp, telegram, email, apple, brief: questions + credits) and their outside-assistant calls per app (ACA-2751) |
+| `GET /ai/usage/channels/academy` | `settings.tenant.edit` or `settings.billing.manage` | the same for the academy with member counts, and what sending on chat apps and email cost (US cents) |
+| `ai.countOutsideCall` | internal, as the member whose grant called              | one outside-assistant MCP call counted (ran / refused), never charged |
+| `ai.recordChannelCost` | internal, as the member or the academy's system caller | one send's cost, priced from `CHANNEL_PRICES`, once per provider message id or run id |
 | `ai.turnCredits`      | internal, as the caller                                 | a question's credits (turn id or call ids) + remaining, for the `done` frame / run result |
 | `ai.callPriceVersions` | internal; operators, or a support session for its academy | the price table each call was charged with (feedback review) |
 | `ai.aiOperatorSpend`  | internal; platform operators (second factor; never in a session), served by support as `GET /support/operator/ai/spend` | credits + provider cost per academy per month; month totals with the cost of one credit and the platform's own calls; usage by provider / model / capability across academies (no tenant); the platform block (ACA-1400): the monthly ceiling read now against this month's spend, the 80% / 100% alerts sent, the public help chat's daily cap and today's spend |
@@ -65,6 +69,40 @@ search (`web_search_20260209`, ≤ 3 uses) and web fetch (`web_fetch_20260318`, 
 question only; with Bedrock in effect it answers "Web search is not available with this AI provider"
 before the credit. `source` parts come back
 (http(s) only); provider-run tool calls are counted into `server_tool_uses`, never forwarded.
+
+## Channels and outside assistants (ACA-2751)
+
+`channel-metering-rule.ts` (pure) and `channel-metering.ts`; migration 14.
+
+- **Our model on a channel is metered as in the app.** `ai.generate` and `ai.step` take `channel`
+  (`in_app` default, `whatsapp`, `telegram`, `email`, `apple`, `brief`), named by the calling
+  service (these endpoints are internal; never a client field). It is stored on the `ai_usage` row
+  (and audited on `ai.generated`); everything else is the in-app call's: the academy switch, the
+  credit gate (member cap → academy cap → plan allowance → top-ups), the rate limits and the
+  platform monthly budget check (`assertMonthlyBudget`). Any other word is refused
+  (`ai_channel_invalid`) before anything is spent. The retention fold keeps the channel
+  (`ai_usage_monthly.channel`, part of its key). `remoteModel({ channel })` sends it with every
+  step; the assistant's wiring test (`insights/assistant/channels/metering-wiring.test.ts`) fails on
+  any model call under `brief/` or `channels/` that names none.
+- **Outside assistants are counted, never charged.** Each MCP `tools/call` that reaches a tool
+  (the OAuth server and the billing endpoint) calls `ai.countOutsideCall` as the member: one atomic
+  upsert of `ai_outside_calls` per (member, app, month), `calls` or `refused`. No usage row, no
+  credit, hold, cap or platform spend: the model runs on the person's own plan with that app.
+  Best effort: a failure is logged and never stops the call.
+- **What sending costs the platform, per academy.** After a send on a chat app or email the
+  assistant calls `ai.recordChannelCost` (`channels/metering.ts` `recordChannelSend`): channel,
+  kind (`session` | `utility_template` for WhatsApp, `message` for the rest), the provider's
+  message id or our run id (unique per academy and channel: a redelivery adds nothing) and the
+  message count, priced from `CHANNEL_PRICES` (version `CHANNEL_PRICE_VERSION`) in integer
+  micro-US$, shown as integer US cents (`microsToMinor`, half up). WhatsApp session messages are
+  free and a UTILITY template outside the 24-hour window is Meta's per-message price; email is
+  the SES price; Telegram and Apple are 0. A new price is a new version; old rows never change.
+  The morning brief records its email once per run (`brief:<runId>`).
+- **Views.** The person: their channels and outside apps (no money). Owners / admins (the same
+  check as `GET /ai/credits/academy`): the academy's channels with member counts, the outside apps
+  with member counts and the sending costs. Ids, channel words, app names and counts only.
+- **Erasure.** An erased member's counters move to `ERASED_USER` (outside the table's unique key);
+  academy erasure deletes both tables with every other tenant table.
 
 ## Credits ledger (ADR 0038)
 

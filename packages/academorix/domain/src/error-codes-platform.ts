@@ -933,6 +933,10 @@ export const PLATFORM_ERROR_CODES = [
   "ai_bedrock_route_region_refused",
   "ai_claude_route_refused",
   "ai_route_legal_version_unknown",
+  // metering for every channel and outside assistant (ACA-2751, ai/channel-metering.ts)
+  "ai_channel_invalid",
+  "ai_channel_cost_invalid",
+  "ai_outside_call_invalid",
   "ai_provider_switch_only",
   // ai.provider.bedrock is never set for one academy or user (owner ruling 30 Nov 2026, ACA-2892)
   "ai_bedrock_platform_only",

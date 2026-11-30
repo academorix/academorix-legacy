@@ -1,5 +1,5 @@
 import { storageRefusalBytes } from "@academorix/domain";
-import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -10,7 +10,14 @@ import { academyRootOf, can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { readOnlyError } from "../../lib/read-only";
-import { assertRoomFor, fileObjectKeys, fileWire, storedBytes, type StoredFileWire } from "./api";
+import {
+  assertRoomFor,
+  fileObjectKeys,
+  fileWire,
+  SHOWCASE_OUTPUT_PURPOSE,
+  storedBytes,
+  type StoredFileWire,
+} from "./api";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { careFiles, errorClass, variantKey, variantMime } from "./bucket";
 import { idempotencyStore } from "./cache";
@@ -263,66 +270,82 @@ export const mediaLibrary = api(
     guard(async () => {
       const a = tenantCaller();
       requireManage(a);
-      const purposes: readonly MediaPurpose[] = req.purpose
-        ? [libraryPurpose(req.purpose)]
-        : MEDIA_LIBRARY_PURPOSES;
-      const limit = Math.min(MAX_LIMIT, Math.max(1, Math.trunc(req.limit ?? DEFAULT_LIMIT)));
-      const cursor = decodeCursor(req.cursor);
-      const rows = await withTenant(await getOrm(), a, (em) =>
-        em.find(
-          FileRow,
-          {
-            purpose: { $in: [...purposes] },
-            ownerId: { $ne: null },
-            status: "clean",
-            hiddenAt: null,
-            ...(cursor
-              ? {
-                  $or: [
-                    { createdAt: { $lt: cursor.at } },
-                    { createdAt: cursor.at, id: { $lt: cursor.id as never } },
-                  ],
-                }
-              : {}),
-          },
-          { orderBy: { createdAt: "desc", id: "desc" }, limit: limit + 1 },
-        ),
-      );
-      const page = rows.slice(0, limit);
-      const nextCursor = rows.length > limit ? encodeCursor(page[page.length - 1]!) : null;
-      const ready = page.filter((f) => f.variants.includes(THUMB));
-      const shown = new Set<string>();
-      for (const purpose of purposes) {
-        const items = ready
-          .filter((f) => f.purpose === purpose)
-          .map((f) => ({ fileId: f.id as string, ownerId: f.ownerId as string }));
-        for (const id of await shownByOwner(a.tenantID, purpose, items)) shown.add(id);
-      }
-      const expiresAt = new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString();
-      const items: MediaItemWire[] = [];
-      for (const f of ready) {
-        if (!shown.has(f.id)) continue;
-        const thumb = await careFiles.signedDownloadUrl(variantKey(f.objectKey, THUMB), {
-          ttl: DOWNLOAD_TTL_S,
-        });
-        const preview = f.variants.includes(PREVIEW)
-          ? await careFiles.signedDownloadUrl(variantKey(f.objectKey, PREVIEW), {
-              ttl: DOWNLOAD_TTL_S,
-            })
-          : thumb;
-        items.push({
-          id: f.id,
-          purpose: f.purpose,
-          mime: variantMime(THUMB),
-          uploadedAt: (f.uploadedAt ?? f.createdAt).toISOString(),
-          thumbnailUrl: thumb.url,
-          previewUrl: preview.url,
-          expiresAt,
-        });
-      }
-      return { items, nextCursor };
+      return listLibrary(a, req);
     }),
 );
+
+/**
+ * The library's listing for one caller (the media library page, and Showcase for `showcase.edit`):
+ * newest first, only clean attached items with their 256 px copy, each passing its owner's
+ * consent check now. Only derived copies are signed (5 minutes).
+ */
+async function listLibrary(
+  a: AuthData & { tenantID: string },
+  req: { purpose?: string; cursor?: string; limit?: number },
+): Promise<{ items: MediaItemWire[]; nextCursor: string | null }> {
+  const purposes: readonly MediaPurpose[] = req.purpose
+    ? [libraryPurpose(req.purpose)]
+    : MEDIA_LIBRARY_PURPOSES;
+  const limit = Math.min(MAX_LIMIT, Math.max(1, Math.trunc(req.limit ?? DEFAULT_LIMIT)));
+  const cursor = decodeCursor(req.cursor);
+  const rows = await withTenant(await getOrm(), a, (em) =>
+    em.find(
+      FileRow,
+      {
+        purpose: { $in: [...purposes] },
+        ownerId: { $ne: null },
+        status: "clean",
+        hiddenAt: null,
+        ...(cursor
+          ? {
+              $or: [
+                { createdAt: { $lt: cursor.at } },
+                {
+                  createdAt: cursor.at,
+                  id: { $lt: toPublicId("file", fromPublicId("file", cursor.id)) },
+                },
+              ],
+            }
+          : {}),
+      },
+      { orderBy: { createdAt: "desc", id: "desc" }, limit: limit + 1 },
+    ),
+  );
+  const page = rows.slice(0, limit);
+  const last = page[page.length - 1];
+  const nextCursor = rows.length > limit && last ? encodeCursor(last) : null;
+  const ready = page.filter((f) => f.variants.includes(THUMB));
+  const shown = new Set<string>();
+  for (const purpose of purposes) {
+    const items = ready
+      .filter((f) => f.purpose === purpose)
+      .map((f) => ({ fileId: String(f.id), ownerId: f.ownerId ?? "" }));
+    for (const id of await shownByOwner(a.tenantID, purpose, items)) shown.add(id);
+  }
+  const expiresAt = new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString();
+  const items: MediaItemWire[] = [];
+  for (const f of ready) {
+    if (!shown.has(f.id)) continue;
+    const thumb = await careFiles.signedDownloadUrl(variantKey(f.objectKey, THUMB), {
+      ttl: DOWNLOAD_TTL_S,
+    });
+    const preview = f.variants.includes(PREVIEW)
+      ? await careFiles.signedDownloadUrl(variantKey(f.objectKey, PREVIEW), {
+          ttl: DOWNLOAD_TTL_S,
+        })
+      : thumb;
+    items.push({
+      id: f.id,
+      purpose: f.purpose,
+      mime: variantMime(THUMB),
+      uploadedAt: (f.uploadedAt ?? f.createdAt).toISOString(),
+      thumbnailUrl: thumb.url,
+      previewUrl: preview.url,
+      expiresAt,
+    });
+  }
+  return { items, nextCursor };
+}
 
 /**
  * `POST /files/media/:fileId/takedown` — staff with `media.manage` take an item down: hidden at
@@ -578,5 +601,356 @@ export const takeDownOwnedMedia = api(
           dedupeKey: `file.taken_down:${f.id}`,
         });
       return { hidden: r.hidden.length };
+    }),
+);
+
+// --- Showcase (spec 059, services/comms/showcase) -------------------------------------------------
+
+/**
+ * The library as Showcase lists it for its makers (`showcase.edit`; Showcase checks the
+ * permission and its module before calling): the same items through the same owner consent
+ * checks, without `media.manage` and never a take-down (requirement 7.2).
+ */
+export const showcaseLibrary = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/files/media/showcase-library" },
+  async (req: {
+    purpose?: string;
+    cursor?: string;
+    limit?: number;
+  }): Promise<{ items: MediaItemWire[]; nextCursor: string | null }> =>
+    guard(async () => listLibrary(tenantCaller(), req)),
+);
+
+const fileIdOf = (id: string) =>
+  tryFromPublicId("file", id) === null ? null : toPublicId("file", fromPublicId("file", id));
+
+/**
+ * Which of these files the library lists right now (clean, attached, not taken down, a derived
+ * copy made, the owner's consent check passing), with their purpose and owner record. Showcase
+ * asks at every moment the spec names (adding, queueing, rendering, publishing, every read).
+ */
+export const libraryMediaShown = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/files/media/shown" },
+  async (req: {
+    fileIds: string[];
+  }): Promise<{ items: { fileId: string; purpose: string; ownerId: string }[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.fileIds.slice(0, 500).map(fileIdOf))].filter(
+        (x): x is NonNullable<typeof x> => x !== null,
+      );
+      if (ids.length === 0) return { items: [] };
+      const rows = await withTenant(await getOrm(), a, (em) =>
+        em.find(FileRow, {
+          id: { $in: ids },
+          purpose: { $in: [...MEDIA_LIBRARY_PURPOSES] },
+          ownerId: { $ne: null },
+          status: "clean",
+          hiddenAt: null,
+        }),
+      );
+      const ready = rows.filter((f) => f.variants.includes(THUMB));
+      const shown = new Set<string>();
+      for (const purpose of MEDIA_LIBRARY_PURPOSES) {
+        const items = ready
+          .filter((f) => f.purpose === purpose)
+          .map((f) => ({ fileId: String(f.id), ownerId: f.ownerId ?? "" }));
+        for (const id of await shownByOwner(a.tenantID, purpose, items)) shown.add(id);
+      }
+      return {
+        items: ready
+          .filter((f) => shown.has(f.id))
+          .map((f) => ({ fileId: String(f.id), purpose: f.purpose, ownerId: f.ownerId ?? "" })),
+      };
+    }),
+);
+
+/**
+ * The bytes of a listed item's derived copy (the EXIF-free 1024 px WebP, else the 256 px one),
+ * for Showcase's renderer only: checked again here, never the original, never stored by the caller.
+ */
+export const libraryMediaContent = api(
+  {
+    expose: false,
+    auth: true,
+    sensitive: true, // a child's photo: never in a trace
+    method: "POST",
+    path: "/internal/files/media/content",
+  },
+  async (req: { fileId: string }): Promise<{ mime: string; base64: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const id = fileIdOf(req.fileId);
+      if (!id) throw coded.notFound("files_file_not_found", "file not found");
+      const f = await withTenant(await getOrm(), a, (em) => em.findOne(FileRow, { id }));
+      const purpose = f?.purpose ?? "";
+      if (!f || !isMediaPurpose(purpose) || !f.ownerId || f.hiddenAt || f.status !== "clean")
+        throw coded.notFound("files_file_not_found", "file not found");
+      const variant = f.variants.includes(PREVIEW)
+        ? PREVIEW
+        : f.variants.includes(THUMB)
+          ? THUMB
+          : null;
+      if (!variant)
+        throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
+      const shown = await shownByOwner(a.tenantID, purpose, [
+        { fileId: String(f.id), ownerId: f.ownerId },
+      ]);
+      if (!shown.has(f.id)) throw coded.notFound("files_file_not_found", "file not found");
+      const bytes = await careFiles.download(variantKey(f.objectKey, variant));
+      return { mime: variantMime(variant), base64: Buffer.from(bytes).toString("base64") };
+    }),
+);
+
+const SHOWCASE_TAKEDOWN_REASONS: readonly string[] = [
+  "source_taken_down",
+  "consent_withdrawn",
+  "athlete_archived",
+  "post_removed",
+];
+
+/**
+ * A Showcase take-down (spec 059 requirement 6): the outputs' files are hidden at once on every
+ * route, with every copy made from them (the community copy of a published output included), and
+ * deleted after the files retention window, unless Showcase holds them for an open review
+ * (`holdShowcaseOutputs`, requirement 6.6). Audited as the system, with the reason code only.
+ */
+export const takeDownShowcaseOutputs = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/files/showcase/take-down",
+    tags: ["writes-as-caller"],
+  },
+  async (req: { outputIds: string[]; reason: string }): Promise<{ hidden: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!SHOWCASE_TAKEDOWN_REASONS.includes(req.reason))
+        throw coded.invalidArgument("files_invalid_argument", "unknown take-down reason");
+      const ownerIds = [...new Set(req.outputIds)].slice(0, 500);
+      if (ownerIds.length === 0) return { hidden: 0 };
+      const days = await takedownDays();
+      const now = new Date();
+      const deleteAfter = new Date(now.getTime() + days * DAY_MS);
+      const r = await withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.find(FileRow, {
+          purpose: SHOWCASE_OUTPUT_PURPOSE,
+          ownerId: { $in: ownerIds },
+          hiddenAt: null,
+        });
+        return hideMedia(em, a.tenantID, rows, days, now);
+      });
+      for (const f of r.hidden)
+        await recordSystemAudit(a.tenantID, "Showcase", {
+          action: "file.taken_down",
+          scopePath: "",
+          target: { type: "file", id: String(f.id), label: f.purpose },
+          changes: takedownChanges(f, deleteAfter, r.sourceOf),
+          reason: req.reason,
+          dedupeKey: `file.taken_down:${f.id}`,
+        });
+      return { hidden: r.hidden.length };
+    }),
+);
+
+/**
+ * A Showcase review hold (spec 059 requirement 6.6, spec 055 CD-19): a taken-down output whose
+ * community post is under an open report, a child-safety hold or an escalation to the safeguarding
+ * lead is kept, hidden, with its objects, until the review closes. `held: true` keeps the objects
+ * of the outputs' files and of every copy made from them out of the `media_takedown` cleanup (due
+ * never, recorded ahead if the hide has not landed yet); `held: false` lets them go
+ * `files.media.takedownDays` from now (closing starts the window again), and drops a held entry
+ * for a file not hidden yet so its hide records the window as usual. Hidden stays hidden either
+ * way. Showcase decides when; files only keeps or lets go.
+ */
+export const holdShowcaseOutputs = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/files/showcase/hold",
+    tags: ["writes-as-caller"],
+  },
+  async (req: { outputIds: string[]; held: boolean }): Promise<{ objects: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ownerIds = [...new Set(req.outputIds)].slice(0, 500);
+      if (ownerIds.length === 0) return { objects: 0 };
+      const days = req.held ? 0 : await takedownDays();
+      const due = new Date(Date.now() + days * DAY_MS);
+      const objects = await withTenant(await getOrm(), a, async (em) => {
+        const roots = await em.find(FileRow, {
+          purpose: SHOWCASE_OUTPUT_PURPOSE,
+          ownerId: { $in: ownerIds },
+        });
+        const all = await withCopies(em, roots);
+        return req.held
+          ? holdCleanup(em, a.tenantID, all)
+          : releaseCleanup(em, a.tenantID, all, due);
+      });
+      return { objects };
+    }),
+);
+
+/** These files and every copy made from them (copies of copies to `MAX_COPY_DEPTH`), hidden or not. */
+async function withCopies(em: EntityManager, roots: readonly FileEntity[]): Promise<FileEntity[]> {
+  const all: FileEntity[] = [];
+  const seen = new Set<string>();
+  let wave: readonly FileEntity[] = roots;
+  for (let depth = 0; wave.length > 0 && depth <= MAX_COPY_DEPTH; depth++) {
+    const fresh = wave.filter((f) => !seen.has(f.id));
+    if (fresh.length === 0) break;
+    for (const f of fresh) {
+      seen.add(f.id);
+      all.push(f);
+    }
+    wave = await em.find(FileRow, {
+      mediaSourceId: { $in: fresh.map((f) => toPublicId("file", fromPublicId("file", f.id))) },
+    });
+  }
+  return all;
+}
+
+/** The SQL row list `(bucket, object_key) IN (...)` and its parameters for these files' objects. */
+function objectKeyList(files: readonly FileEntity[]): { list: string; params: string[] } {
+  const keys = files.flatMap(fileObjectKeys);
+  return {
+    list: keys.map(() => "(?, ?)").join(", "),
+    params: keys.flatMap((k) => [k.bucket, k.objectKey]),
+  };
+}
+
+/** Keep these files' objects out of the take-down cleanup until released. Returns the key count. */
+async function holdCleanup(
+  em: EntityManager,
+  tenantId: string,
+  files: readonly FileEntity[],
+): Promise<number> {
+  const rows = cleanupRows(tenantId, "media_takedown", files.flatMap(fileObjectKeys));
+  if (rows.length === 0) return 0;
+  const values = rows.map(() => "(?, ?, ?::uuid, ?, 'infinity'::timestamptz)").join(", ");
+  await em.execute(
+    `INSERT INTO object_cleanup (bucket, object_key, tenant_id, reason, next_attempt_at)
+     VALUES ${values}
+     ON CONFLICT (bucket, object_key) DO UPDATE SET next_attempt_at = 'infinity'::timestamptz
+     WHERE object_cleanup.reason = 'media_takedown'`,
+    rows.flatMap((r) => [r.bucket, r.objectKey, fromPublicId("tenant", r.tenantId), r.reason]),
+  );
+  return rows.length;
+}
+
+/** Let held objects go at `due`; a held entry for a file not hidden yet is dropped. */
+async function releaseCleanup(
+  em: EntityManager,
+  tenantId: string,
+  files: readonly FileEntity[],
+  due: Date,
+): Promise<number> {
+  const tenant = fromPublicId("tenant", tenantId);
+  const held = `tenant_id = ?::uuid AND reason = 'media_takedown'
+     AND next_attempt_at = 'infinity'::timestamptz AND (bucket, object_key) IN`;
+  const hidden = objectKeyList(files.filter((f) => f.hiddenAt));
+  const visible = objectKeyList(files.filter((f) => !f.hiddenAt));
+  if (hidden.params.length)
+    await em.execute(
+      `UPDATE object_cleanup SET next_attempt_at = ? WHERE ${held} (${hidden.list})`,
+      [due, tenant, ...hidden.params],
+    );
+  if (visible.params.length)
+    await em.execute(`DELETE FROM object_cleanup WHERE ${held} (${visible.list})`, [
+      tenant,
+      ...visible.params,
+    ]);
+  return (hidden.params.length + visible.params.length) / 2;
+}
+
+/**
+ * The community copy of a Showcase output (spec 059 requirement 3.4): a new `community_media`
+ * file for the caller (the Publisher), unattached until the community post takes it, remembering
+ * its source so the output's take-down reaches it. Pictures only.
+ */
+export const copyShowcaseOutput = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/files/showcase/copy",
+    tags: ["writes-as-caller"],
+  },
+  async (req: { fileId: string; outputId: string }): Promise<{ file: StoredFileWire }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (a.tenantReadOnly === true) throw readOnlyError();
+      const id = fileIdOf(req.fileId);
+      if (!id) throw coded.notFound("files_file_not_found", "file not found");
+      const orm = await getOrm();
+      const src = await withTenant(orm, a, (em) =>
+        em.findOne(FileRow, { id, purpose: SHOWCASE_OUTPUT_PURPOSE, ownerId: req.outputId }),
+      );
+      if (!src || src.hiddenAt || src.status !== "clean")
+        throw coded.notFound("files_file_not_found", "file not found");
+      if (!src.mime.startsWith("image/"))
+        throw coded.failedPrecondition(
+          "files_media_cannot_be_used_here",
+          "Only pictures go to the academy community.",
+        );
+      const bytes = Buffer.from(await careFiles.download(src.objectKey));
+      const allowance = storageRefusalBytes((await tenancy.planLimits()).plan);
+      const newId = newPublicId("file");
+      const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", newId)}`;
+      await careFiles.upload(key, bytes, { contentType: src.mime });
+      const now = new Date();
+      const row = await withTenant(orm, a, async (em) => {
+        const still = await em.findOne(FileRow, { id: src.id, hiddenAt: null });
+        if (!still) throw coded.notFound("files_file_not_found", "file not found");
+        if (allowance !== null)
+          assertRoomFor("community_media", allowance, await storedBytes(em), bytes.length);
+        return em.create(FileRow, {
+          id: newId,
+          tenantId: toPublicId("tenant", fromPublicId("tenant", a.tenantID)),
+          purpose: "community_media",
+          ownerId: null,
+          name: "showcase.png",
+          mime: src.mime,
+          sizeBytes: bytes.length,
+          sha256: sha256Of(bytes),
+          durationSeconds: null,
+          objectKey: key,
+          status: "clean",
+          uploadedBy: toPublicId("user", fromPublicId("user", a.userID)),
+          requestKey: `showcase:${req.outputId}`,
+          readers: [],
+          variants: [],
+          createdAt: now,
+          uploadedAt: now,
+          // The source's verdict: the copy is the same rendered picture, never re-scanned.
+          scannedAt: src.scannedAt ?? now,
+          hiddenAt: null,
+          mediaSourceId: src.id,
+        });
+      }).catch(async (e: unknown) => {
+        await careFiles.remove(key).catch(() => undefined);
+        throw e;
+      });
+      await recordAudit(a, a.tenantID, {
+        action: "file.uploaded",
+        scopePath: a.grantedPaths[0] ?? "",
+        target: { type: "file", id: String(row.id), label: row.purpose },
+        changes: [
+          { field: "mime", after: row.mime, class: "internal" },
+          { field: "sizeBytes", after: row.sizeBytes, class: "internal" },
+          { field: "mediaSource", after: String(src.id), class: "internal" },
+        ],
+        idempotencyKey: `showcase-copy:${String(src.id)}:${String(row.id)}`,
+      });
+      if (isDerivable(row))
+        await fileDerive.publish({
+          version: 1,
+          dedupeKey: `file-derive:${row.id}`,
+          tenantId: a.tenantID,
+          fileId: String(row.id),
+        });
+      return { file: fileWire(row) };
     }),
 );

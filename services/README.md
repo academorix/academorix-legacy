@@ -15,7 +15,7 @@ services/
   coaching/             development, studio, studio-sync, wearables, video-analysis, mediaday
   care/                 safety, medical, documents
   money/                commerce, finance
-  comms/                messaging, marketing, community, site-sync
+  comms/                messaging, marketing, community, site-sync, showcase
   insights/             reports, assistant
   oversight/            oversight (Academorix Oversight: authority figures, ACA-845)
   oversight/            handshake (the inspection handshake of Academorix Oversight)

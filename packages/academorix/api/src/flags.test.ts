@@ -147,6 +147,7 @@ const ALL_ON_2026_11_28: readonly ModuleKey[] = [
   "payroll",
   "performance",
   "privateSessions",
+  "showcase",
   "studio",
   "trials",
 ];

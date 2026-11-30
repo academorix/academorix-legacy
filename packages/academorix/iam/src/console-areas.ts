@@ -167,6 +167,8 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/workforce"],
     anyOf: ["workforce.view", "workforce.manage"],
   },
+  // Showcase (spec 059): its makers, never implied by the workspace or by `marketing.view`.
+  { id: "showcase", what: "Showcase", paths: ["/marketing/showcase"], anyOf: ["showcase.edit"] },
   {
     id: "fixtures",
     what: "fixtures",

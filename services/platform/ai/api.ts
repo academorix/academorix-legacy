@@ -7,17 +7,22 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { safety, tenancy } from "~encore/clients";
 import {
+  ATHLETE_DATA_REFUSED,
+  ATHLETE_DATA_REFUSED_CODE,
   byCapabilityFrom,
   capabilityExceptions,
   choiceOf,
+  dataClassOf,
   defaultProviderFrom,
   environmentDefaultProvider,
   flagOnFromStore,
   noticeNamesBedrock,
+  providerShown,
   resolveProvider,
   PROVIDER_CHOICES,
   selectableChoices,
   selectableProviders,
+  type AiDataClass,
 } from "./provider-policy";
 import {
   NOT_WITH_PROVIDER,
@@ -148,6 +153,12 @@ import { costMicros, isPriced, meteredTokens, modelNotConfigured } from "./price
  * Every call: the caller's tenant (AuthData), the academy's switch on, the provider's secret
  * set, per-user and per-academy rate limits, the monthly cap, PII redaction of everything sent,
  * one ai_usage row (counts only) and one audit record (ids + counts, never text).
+ *
+ * ACA-2892 (CTO, 30 Nov 2026; Anthropic declined zero data retention): a call that carries athlete
+ * data (provider-policy.ts `dataClassOf`: every capability not on `NO_ATHLETE_DATA_CAPABILITIES`,
+ * and every call with an image or a file) never runs on the Claude API because Bedrock is off,
+ * and never falls back to it, unless the academy chose the Claude API itself in Settings → AI:
+ * it is refused with `ai_athlete_data_needs_bedrock` before anything is spent or sent.
  */
 
 export const AI_OFF = "Academorix AI is turned off for this academy";
@@ -209,10 +220,7 @@ async function providerFlags(): Promise<{
   ]);
   return {
     bedrockAllowed: true,
-    platformDefault: defaultProviderFrom(
-      d.value,
-      environmentDefaultProvider(appMeta().environment.name),
-    ),
+    platformDefault: defaultProviderFrom(d.value, environmentDefaultProvider()),
     byCapability: byCapabilityFrom(c.value),
   };
 }
@@ -303,7 +311,9 @@ export interface ProviderPick {
 /**
  * The provider decision for one call (provider-policy.ts `resolveProvider`), then the checks that
  * hold whichever provider it is, before anything is spent or sent: what the product needs
- * (web search, vision) is there, the model and Region are allowed, the secret is set.
+ * (web search, vision) is there, the model and Region are allowed, the secret is set. A call that
+ * carries athlete data while Bedrock is off, for an academy that did not choose the Claude API,
+ * is refused here (`ai_athlete_data_needs_bedrock`, ACA-2892): nothing is spent or sent.
  */
 export async function pickProvider(
   stored: string | null | undefined,
@@ -312,10 +322,32 @@ export async function pickProvider(
   needs: readonly RequirableFeature[] = [],
   /** Providers the academy holds its own key for (AI-D11): no platform secret needed for them. */
   own: ReadonlySet<AiProvider> = new Set(),
+  /** Whether the call carries athlete data (`dataClassOf`); unknown counts as athlete data. */
+  dataClass: AiDataClass | null = null,
 ): Promise<ProviderPick> {
-  const { provider } = resolveProvider({ stored, ...(await providerFlags()), capability });
-  return pickFor(provider, tier, needs, own, capability);
+  const decision = resolveProvider({
+    stored,
+    ...(await providerFlags()),
+    capability,
+    dataClass,
+  });
+  if (decision.provider === null)
+    throw coded.failedPrecondition(ATHLETE_DATA_REFUSED_CODE, ATHLETE_DATA_REFUSED);
+  return pickFor(decision.provider, tier, needs, own, capability);
 }
+
+/**
+ * A call's data class as the engine knows it (ACA-2892): its capability, and whether it carries an
+ * image or a file (an image in the request, or `needs: ["vision"]` for a step's attachments).
+ */
+const callDataClass = (opts: {
+  capability?: string | null;
+  needs?: readonly RequirableFeature[];
+  images?: boolean;
+}): AiDataClass =>
+  dataClassOf(opts.capability ?? null, {
+    media: Boolean(opts.images) || (opts.needs ?? []).includes("vision"),
+  });
 
 /**
  * The checks that hold whichever provider a call runs on, before anything is spent or sent: what
@@ -743,7 +775,8 @@ export async function admit(
   const cfg = await aiConfig(a.tenantID, legacy);
   // The switch on and the current notice accepted (a switch saved any other way reads as off).
   if (!aiRuns(cfg)) throw coded.failedPrecondition("ai_off", AI_OFF);
-  // An academy stored as "bedrock" runs on the Claude API while Bedrock is not allowed.
+  // An academy stored as "bedrock" runs on the Claude API while Bedrock is not allowed, for a
+  // call without athlete data only; one with athlete data is refused then (ACA-2892).
   const own = await academyKeysOf();
   const pick = await pickProvider(
     cfg.provider,
@@ -751,6 +784,7 @@ export async function admit(
     opts.tier ?? "main",
     opts.needs,
     ownSet(own),
+    callDataClass(opts),
   );
   // The academy's own key (AI-D11): billed by its provider, so no credit, cap or allowance.
   const ownKey = onAcademyKey(a, pick.provider, own);
@@ -807,6 +841,7 @@ async function admitPriced(
     opts.tier ?? "main",
     opts.needs,
     ownSet(own),
+    callDataClass(opts),
   );
   // The academy's own key (AI-D11): billed by its provider, so no hold, cap or allowance.
   const ownKey = onAcademyKey(a, pick.provider, own);
@@ -1221,6 +1256,8 @@ export async function fallbackFor(
       legalVersion: liveLegalVersion(),
       bedrockRegion: regionFlag.value,
       inferenceGeo: geo,
+      // ACA-2892: athlete data never falls back to the Claude API the academy did not choose.
+      dataClass: callDataClass(x.route),
     });
     if (!target) return null;
     const pick = await pickFor(target, x.route.tier, x.route.needs, new Set(), x.route.capability);
@@ -1541,7 +1578,9 @@ export const providerFeatures = api(
         legacyOf(await em.findOne(AiSettingsRow, {})),
       );
       const cfg = await aiConfig(a.tenantID, legacy);
-      const { provider } = resolveProvider({
+      // What a call for this capability runs on (shown only; each real call is decided again
+      // with its own data class, and refused there when athlete data meets Bedrock off).
+      const provider = providerShown({
         stored: cfg.provider,
         ...(await providerFlags()),
         capability: req.capability,
@@ -1808,8 +1847,9 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
     const credits = rows.filter((r) => countsAsCredit(r.step));
     return {
       ...base,
-      // What calls actually use: the Claude API while Bedrock is not allowed.
-      provider: resolveProvider({ stored: cfg.provider, ...picked }).provider,
+      // What calls without athlete data use (the Claude API while Bedrock is not allowed); one
+      // with athlete data is refused then unless the academy chose the Claude API (ACA-2892).
+      provider: providerShown({ stored: cfg.provider, ...picked }),
       providerChoice: choiceOf(cfg.provider),
       capabilityProviders: capabilityExceptions({ stored: cfg.provider, ...picked }),
       defaultProvider: picked.platformDefault,
@@ -2131,7 +2171,9 @@ export const checkAiProvider = api(
             legacyOf(await em.findOne(AiSettingsRow, {})),
           );
           const cfg = await aiConfig(a.tenantID, legacy);
-          const { provider } = resolveProvider({
+          // The check sends one fixed word, no academy data: the provider a call without athlete
+          // data runs on (`providerShown`).
+          const provider = providerShown({
             stored: cfg.provider,
             ...(await providerFlags()),
           });

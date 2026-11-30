@@ -235,10 +235,10 @@ describe("the Ops provider switch", () => {
 });
 
 describe("production", () => {
-  it("keeps Bedrock off by default", () => {
+  it("keeps Bedrock off by default; once allowed, Bedrock is the platform default (ACA-2892)", () => {
     expect(FLAG_CATALOGUE["ai.provider.bedrock"].default.production).toBe(false);
     expect(switchFromOverrides([]).bedrock).toBe(false);
-    expect(environmentDefaultProvider("production")).toBe("anthropic");
+    expect(environmentDefaultProvider()).toBe("bedrock");
   });
 
   it("decides per call: Bedrock is picked only in a Region the legal text in force names", () => {

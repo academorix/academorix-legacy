@@ -1,3 +1,8 @@
+/*
+ * The flag catalogue's defaults and rules per environment (flags.ts): module flags, launch scope,
+ * the AI day-1 set, the provider defaults (Amazon Bedrock is the platform default since ACA-2892)
+ * and who may override what.
+ */
 import { BUSINESS_TYPES } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
@@ -327,10 +332,10 @@ describe("Bedrock provider flag (the Claude API at launch)", () => {
     );
   });
 
-  it("defaults to the Claude API, the tier defaults in eu-north-1, and no per-capability override (safe)", () => {
+  it("defaults to Amazon Bedrock (ACA-2892), the tier defaults in eu-north-1, and no per-capability override (safe)", () => {
     for (const env of ["development", "staging", "production"] as const) {
       const f = defaultFlags(env);
-      expect(f["ai.provider.default"], env).toBe("anthropic");
+      expect(f["ai.provider.default"], env).toBe("bedrock");
       expect(f["ai.provider.byCapability"], env).toBe("");
       expect(f["ai.model.deep"], env).toBe("moonshotai.kimi-k2.5");
       expect(f["ai.model.main"], env).toBe("zai.glm-5");
@@ -820,7 +825,8 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
     expect(ENVS.map((e) => at(e, "pay.requireBusinessVerification"))).toEqual([false, true, false]);
     for (const env of ENVS) {
       expect(at(env, "video.analysis.runner")).toBe("fake");
-      expect(at(env, "ai.provider.default")).toBe("anthropic");
+      // ACA-2892 (CTO, 30 Nov 2026): Amazon Bedrock is the platform default everywhere.
+      expect(at(env, "ai.provider.default")).toBe("bedrock");
     }
   });
 });
@@ -841,12 +847,12 @@ describe('AI on from day 1 in production (owner decision 2026-11-25, "enable all
     expect(prod["video.analysis.runner"]).toBe("fake");
   });
 
-  it("keeps routing, caching, the US inference location and the Claude models in production", () => {
+  it("keeps routing, caching, the US inference location and the Claude models in production; Bedrock is the default (ACA-2892)", () => {
     const prod = defaultFlags("production") as Record<string, unknown>;
     expect(prod["ai.routing.smallModel"]).toBe(true);
     expect(prod["ai.promptCaching"]).toBe(true);
     expect(prod["ai.anthropic.inferenceGeo"]).toBe("us");
-    expect(prod["ai.provider.default"]).toBe("anthropic");
+    expect(prod["ai.provider.default"]).toBe("bedrock");
     expect(prod["ai.anthropic.model"]).toBe("claude-sonnet-5-5");
     expect(prod["ai.anthropic.smallModel"]).toBe("claude-haiku-5-5");
     // Web search domains are the seeded list (ACA-1423); web search itself is off in production.

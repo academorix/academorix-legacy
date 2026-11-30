@@ -143,7 +143,8 @@ export const aiProviderSwitchPlan = api(
       const current = switchFromOverrides(overrides);
       const version = switchVersion(current);
       const envName = appMeta().environment.name;
-      const environmentDefault = environmentDefaultProvider(envName);
+      // Bedrock in every environment since ACA-2892 (it no longer reads the environment name).
+      const environmentDefault = environmentDefaultProvider();
       const namesBedrock = noticeNamesBedrock(AI_NOTICE_VERSION);
       const legalVersion = liveLegalVersion();
       const bedrockFlagOn = flagOnFromStore({

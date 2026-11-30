@@ -6,6 +6,17 @@ geography `us`. Amazon Bedrock (Z.ai GLM-5) is the test and fallback provider be
 `ai.provider.bedrock`, **off in production**. Staging, dev and previews default to Bedrock with the
 Claude API second. Names only; no secret values.
 
+**Changed 30 Nov 2026 (ACA-2892, CTO):** Anthropic declined zero data retention, so Claude API calls
+run under Anthropic's standard API retention. Amazon Bedrock is now the platform default in **every**
+environment (`ai.provider.default` defaults to `bedrock`), and a request that carries athlete data is
+**refused** while Bedrock is off, unless the academy itself chose the Claude API in Settings → AI (it
+is never moved to the Claude API as a fallback either). Requests without athlete data (onboarding,
+the academy website's words, the venue draft: `NO_ATHLETE_DATA_CAPABILITIES` in
+`services/platform/ai/provider-policy.ts`) keep the Claude API when Bedrock is off. So, in any
+environment where academies use AI: `BedrockApiKey` set and synced, and `ai.provider.bedrock` **on**;
+otherwise coach, family and athlete features answer "AI isn't available right now for this request"
+(`ai_athlete_data_needs_bedrock`). Sections 1, 2 and 4 below are read with this change.
+
 Related: `docs/runbooks/ai-operator.md` (credits, pause, spend), `docs/runbooks/ai-incidents.md`
 (provider outage, rejected key), `docs/runbooks/integrations-and-secrets.md` "Academorix AI providers".
 
@@ -16,9 +27,9 @@ environment name while `ai.provider.default` is unset (blank):
 
 | Encore environment | Default provider | Second |
 | --- | --- | --- |
-| `production-gcp`, `prod-aws`, `production` (any name containing `prod`) | Claude API (`anthropic`) | Bedrock, only if allowed |
-| `staging-gcp`, `staging-aws`, `staging`, `dev`, `pr<N>` previews | Bedrock (`zai.glm-5`) | Claude API |
-| `local`, `encore test`, anything else | Claude API | Bedrock |
+| every environment (since ACA-2892, 30 Nov 2026) | Bedrock, wherever `ai.provider.bedrock` is on | Claude API: requests without athlete data, or an academy that chose it |
+
+Before ACA-2892 production defaulted to the Claude API and only staging, dev and previews to Bedrock.
 
 No manual flag is needed for these defaults. An explicit `ai.provider.default` of `anthropic` or
 `bedrock` (Operator app → Flags, global override, reason required, audited) always wins; a typo
@@ -38,10 +49,11 @@ Owner steps, in this order. Nothing here is done by an agent.
    by hand. An empty value means the provider is off.
 3. **Credit.** console.anthropic.com → Billing → top up credit on the production organisation. With
    no credit every call fails and Settings → AI says "no credit left"; set a low-balance alert there.
-4. **Leave Bedrock off.** `ai.provider.bedrock` stays **off** in production (the default). Do not set
-   `BedrockApiKey` for production unless the owner decides a fallback is wanted.
-5. **Flags** (Operator app → Flags, global): leave `ai.provider.default` unset (production follows
-   its environment: Claude API). Then turn `ai.engine` **on** with a reason. This is the only
+4. **Bedrock on (ACA-2892).** Set and sync `BedrockApiKey` for production and turn
+   `ai.provider.bedrock` **on** (Ops provider switch). While it is off, a request with athlete data is
+   refused for every academy that did not choose the Claude API itself.
+5. **Flags** (Operator app → Flags, global): leave `ai.provider.default` unset (it defaults to
+   Bedrock). Then turn `ai.engine` **on** with a reason. This is the only
    switch that starts AI; setting the key alone turns nothing on.
 6. **Spend cap.** The platform cap is US$ 200 a month by default and counts Claude API and Bedrock
    cost together (`ai_usage.cost_micros`, one ledger for both providers). Check Operator app →

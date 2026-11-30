@@ -12,6 +12,7 @@ import { AiUsageRow } from "./entities";
 import { fakeAi } from "./fake-ai";
 import { getOrm } from "./orm";
 import { NOT_WITH_PROVIDER } from "./provider-features";
+import { ATHLETE_DATA_REFUSED } from "./provider-policy";
 
 /*
  * Amazon Bedrock (Z.ai GLM-5 in eu-north-1) as the second provider, through the real endpoints
@@ -456,8 +457,18 @@ describe("the provider switch (ai.provider.default, ai.provider.byCapability)", 
     await globalFlag("ai.provider.bedrock", false);
     try {
       llm.scriptBedrock([{ text: "should not run" }]);
-      expect((await gen(B.coach)).provider).not.toBe("bedrock");
-      expect((await gen(D.coach)).provider).not.toBe("bedrock");
+      // ACA-2892: a coach brief carries athlete data, so with Bedrock off it is refused, never
+      // moved to the Claude API (neither academy chose the Claude API itself).
+      for (const who of [B.coach, D.coach])
+        await expect(gen(who)).rejects.toMatchObject({
+          code: "failed_precondition",
+          message: ATHLETE_DATA_REFUSED,
+        });
+      expect(llm.bedrockCalls()).toHaveLength(0);
+      // A call without athlete data still runs on the Claude API, never on Bedrock.
+      expect(
+        (await gen(D.coach, "Plan the setup", { capability: "onboarding.structure" })).provider,
+      ).not.toBe("bedrock");
       expect(llm.bedrockCalls()).toHaveLength(0);
       const s = await ai.aiSettings({ authData: B.owner });
       expect(s.provider).toBe("anthropic");
@@ -487,7 +498,8 @@ describe("the provider switch (ai.provider.default, ai.provider.byCapability)", 
     expect(s).toMatchObject({
       provider: "bedrock",
       providerChoice: "bedrock",
-      defaultProvider: "anthropic",
+      // `ai.provider.default` unset: the platform default is Amazon Bedrock (ACA-2892).
+      defaultProvider: "bedrock",
       canChooseProvider: true,
       choices: ["default", "anthropic", "bedrock"],
     });

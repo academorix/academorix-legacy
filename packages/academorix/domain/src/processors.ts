@@ -112,7 +112,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     name: "Anthropic (Claude API)",
     category: "ai",
     purpose:
-      "Academorix AI: drafts, answers and summaries for staff and families, when the academy chooses it instead of the default, for web searches, or when Amazon Bedrock is unavailable.",
+      "Academorix AI: drafts, answers and summaries for staff and families, when the academy chooses it instead of the default, for web searches, or, for requests without athlete data, when Amazon Bedrock is unavailable.",
     where: "us",
     location: "us",
     selfHosted: false,
@@ -123,7 +123,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     ],
     status: "off",
     turnedOnBy: "academy",
-    note: "Off until the academy turns it on, and available only after the data protection sign-off. Processing is pinned to the United States (inference_geo us); nothing is stored there. The second provider since 26 Nov 2026 (ACA-2391): used when the academy chooses it, for web searches (Amazon Bedrock cannot search), and, for an academy that has not chosen a provider, as the automatic fallback when Amazon Bedrock is unavailable.",
+    note: "Off until the academy turns it on, and available only after the data protection sign-off. Processing is pinned to the United States (inference_geo us). Zero data retention: declined by Anthropic, 30 Nov 2026; standard API retention applies. The second provider since 26 Nov 2026 (ACA-2391): used when the academy chooses it, for web searches (Amazon Bedrock cannot search), and, for an academy that has not chosen a provider, as the automatic fallback when Amazon Bedrock is unavailable, for requests without athlete data only (ACA-2892).",
     evidence: "services/platform/ai/inference-geo.ts",
     regionKey: "anthropic",
   }),
@@ -139,9 +139,9 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     personalData: ["the same as Anthropic"],
     status: "off",
     turnedOnBy: "academy",
-    note: "The default AI provider since 26 Nov 2026 (ACA-2391), off until the academy turns AI on; the same recorded exception as Anthropic. Processing stays in eu-north-1 (Stockholm); for an academy that has not chosen a provider, a call Amazon Bedrock cannot answer (a timeout, an overload or a server error) is tried once on Anthropic.",
+    note: "The default AI provider since 26 Nov 2026 (ACA-2391), off until the academy turns AI on; the same recorded exception as Anthropic. Processing stays in eu-north-1 (Stockholm), and Amazon Bedrock does not pass inputs or outputs to the model maker. For an academy that has not chosen a provider, a call without athlete data that Amazon Bedrock cannot answer (a timeout, an overload or a server error) is tried once on Anthropic; a call with athlete data never is (ACA-2892).",
     evidence:
-      "services/platform/ai/bedrock-policy.ts, services/platform/ai/fallback.ts, services/platform/ai/bedrock-route-gate.ts",
+      "services/platform/ai/bedrock-policy.ts, services/platform/ai/fallback.ts, services/platform/ai/bedrock-route-gate.ts, services/platform/ai/provider-policy.ts",
     regionKey: "bedrock",
   }),
   E({

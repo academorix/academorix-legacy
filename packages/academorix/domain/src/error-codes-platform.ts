@@ -849,6 +849,8 @@ export const PLATFORM_ERROR_CODES = [
   "ai_image_invalid",
   "ai_image_consent_missing",
   "ai_image_text_only_model",
+  // athlete data never goes to the Claude API because Bedrock is off (ACA-2892, provider-policy.ts)
+  "ai_athlete_data_needs_bedrock",
   // the Ops provider switch (ACA-1386)
   "ai_bedrock_model_not_in_region",
   "ai_provider_switch_capability_invalid",

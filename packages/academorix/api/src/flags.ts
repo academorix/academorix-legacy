@@ -874,16 +874,18 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * The platform's AI provider: "anthropic" (the Claude API) or "bedrock" (Z.ai GLM-5 on Amazon
-   * Bedrock). Used by academies whose Settings → AI says "Platform default". "bedrock" applies
-   * only while `ai.provider.bedrock` is on; anything else reads as "anthropic". Read per call, so
+   * The platform's AI provider: "bedrock" (Amazon Bedrock, the default in every environment since
+   * ACA-2892, 30 Nov 2026: Anthropic declined zero data retention) or "anthropic" (the Claude API).
+   * Used by academies whose Settings → AI says "Platform default", and only while
+   * `ai.provider.bedrock` is on; while it is off, a call with athlete data is refused unless the
+   * academy chose the Claude API itself (services/platform/ai/provider-policy.ts). Read per call, so
    * switching needs no deploy. Global only.
    */
   "ai.provider.default": {
     label: "Academorix AI: platform provider (anthropic | bedrock)",
     kind: "capability",
     type: "string",
-    default: { development: "anthropic", staging: "anthropic", production: "anthropic" },
+    default: { development: "bedrock", staging: "bedrock", production: "bedrock" },
     format: { kind: "enum", values: ["anthropic", "bedrock"] },
     tenantOverridable: false,
     userOverridable: false,

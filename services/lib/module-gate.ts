@@ -34,6 +34,8 @@ import { MAX_ENTRIES, TTL_MS, typeAnswers, type FailOpenSink, type TypeRead } fr
  *      gate answers the last value the store gave for that academy and module, then the catalogue
  *      default for the environment, never an implicit OFF, and logs one `module_flag_unreadable`
  *      warn line per decision. The last-known answers are per academy, bounded, never shared.
+ *      A fallback answer is cached like any other, so it can last up to 30 s after config
+ *      recovers (accepted by the CTO, 30 Nov, 22d round 4).
  *
  * Two gates share the cache and the read:
  *
@@ -41,7 +43,11 @@ import { MAX_ENTRIES, TTL_MS, typeAnswers, type FailOpenSink, type TypeRead } fr
  *                    `module_off`; `requireModuleForAcademy` answers for a public endpoint (no
  *                    member signed in) with the academy's own answer. The key is a string literal
  *                    at every call site: tools/scripts/module-gates.mjs reads them against
- *                    MODULE_SERVER_GATES (packages/academorix/api/src/flags.gates.ts).
+ *                    MODULE_SERVER_GATES (packages/academorix/api/src/flags.gates.ts). The two
+ *                    `own` gates (comms/messaging and comms/community `gate.ts`, 22d round 4)
+ *                    answer through it too and keep their own refusal codes; community's
+ *                    switch-off purge asks the store itself (`{ fresh: true }`), which throws
+ *                    rather than answer a fallback.
  *   makeMoneyGate    the money pilot gate (ACA-2235): `payments` and `expenses` refuse with
  *                    `money_module_off` (a stable code is never renamed). D2 switched both off
  *                    for the Oryx pilot; both are on again by default since the owner's "all on
@@ -77,6 +83,15 @@ export const MODULE_OFF_CODE = "money_module_off";
 
 /** The generic gate's code (ACA-2583). */
 export const GENERIC_MODULE_OFF_CODE = "module_off";
+
+/** A read from the store itself (`{ fresh: true }`) found config serving the catalogue only. */
+export class FlagStoreUnreadable extends Error {
+  override name = "FlagStoreUnreadable";
+
+  constructor(key: string) {
+    super(`the ${key} flag could not be read from the store`);
+  }
+}
 
 const OFF_MESSAGE: Record<MoneyModule, string> = {
   payments: "Orders and refunds aren't switched on for this academy",
@@ -146,12 +161,54 @@ function flagCache(read: FlagRead, sink: FlagUnreadableSink, env: () => AppEnv) 
       kind === "module"
         ? moduleVerdict(flag, tenantId, r, { memory, env: env(), sink })
         : r.ok && r.source === "store" && r.on;
+    keep(cacheKey, on);
+    return on;
+  }
+
+  /** Keeps one answer for 30 seconds; past the bound the oldest entry goes first. */
+  function keep(cacheKey: string, on: boolean): void {
     cache.set(cacheKey, { on, at: Date.now() });
     if (cache.size > MAX_ENTRIES) {
       const oldest = cache.keys().next();
       if (!oldest.done) cache.delete(oldest.value);
     }
+  }
+
+  /**
+   * The store's own answer for a module: never the 30-second cache, the last-known answer or the
+   * catalogue default. For a decision that deletes something (community's switch-off purge):
+   * while config can't answer from its store (the call threw, or it served the catalogue only)
+   * this throws, so the caller tries again instead of taking a fallback for the academy's state.
+   * A core module is on without a read (rule 1). The answer refreshes the cache and the
+   * last-known memory like any store answer.
+   */
+  async function askStore(
+    cacheKey: string,
+    tenantId: string,
+    flag: string,
+    authData?: AuthData,
+  ): Promise<boolean> {
+    if (isCoreModule(flag)) return true;
+    const r = await read("module", flag, authData);
+    if (r.source !== "store") throw new FlagStoreUnreadable(flag);
+    const on = moduleVerdict(
+      flag,
+      tenantId,
+      { ok: true, on: r.on, source: "store" },
+      { memory, env: env(), sink },
+    );
+    keep(cacheKey, on);
     return on;
+  }
+
+  /**
+   * Drops one academy's 30-second answers (every member's and its own), so the next ask reads
+   * config again. Its last-known answers stay: they are the store's own.
+   */
+  function forget(tenantId: string): void {
+    if (!tenantId) return;
+    const prefix = `${tenantId}\u0000`;
+    for (const k of cache.keys()) if (k.startsWith(prefix)) cache.delete(k);
   }
 
   /** Is the module on for the signed-in caller in `tenantId`? */
@@ -164,6 +221,8 @@ function flagCache(read: FlagRead, sink: FlagUnreadableSink, env: () => AppEnv) 
 
   return {
     ask,
+    askStore,
+    forget,
     moduleOn,
     reset: () => {
       cache.clear();
@@ -192,16 +251,22 @@ export function makeModuleGate(
 ) {
   const flags = flagCache(read, sink, env);
 
-  /** The academy's own answer (no member's override), for a public endpoint or a job. */
-  async function moduleOnForAcademy(key: ModuleKey, tenantId: string): Promise<boolean> {
-    return flags.ask(
-      gateKey(tenantId, ACADEMY, key),
-      tenantId,
-      "module",
-      key,
-      // A fresh synthetic user: it holds no override, so the answer is the academy's own.
-      authAs({ tenantID: tenantId, name: "Module gate" }),
-    );
+  /**
+   * The academy's own answer (no member's override), for a public endpoint or a job. With
+   * `fresh`, config's store itself (no cached answer and no fallback): it throws while the store
+   * can't answer, for a decision that deletes something.
+   */
+  async function moduleOnForAcademy(
+    key: ModuleKey,
+    tenantId: string,
+    opts: { fresh?: boolean } = {},
+  ): Promise<boolean> {
+    const cacheKey = gateKey(tenantId, ACADEMY, key);
+    // A fresh synthetic user: it holds no override, so the answer is the academy's own.
+    const academy = authAs({ tenantID: tenantId, name: "Module gate" });
+    return opts.fresh === true
+      ? flags.askStore(cacheKey, tenantId, key, academy)
+      : flags.ask(cacheKey, tenantId, "module", key, academy);
   }
 
   return {
@@ -209,6 +274,9 @@ export function makeModuleGate(
     moduleOn: (key: ModuleKey, tenantId: string) => flags.moduleOn(key, tenantId),
 
     moduleOnForAcademy,
+
+    /** Drops one academy's cached answers (it was just switched off): members see it at once. */
+    forgetTenant: flags.forget,
 
     /**
      * Refuses with `module_off` while the module is off for the caller. Call it first. Never

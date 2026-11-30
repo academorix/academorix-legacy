@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthData } from "./auth-data";
 import { coreModules, FLAG_UNREADABLE_CODE, type FlagUnreadableSink } from "./flag-answer";
 import {
+  FlagStoreUnreadable,
   GENERIC_MODULE_OFF_CODE,
   makeModuleGate,
   makeMoneyGate,
@@ -228,5 +229,191 @@ describe("makeMoneyGate", () => {
     pastTheCache();
     expect(await outcome(gate.requireModuleForAcademy("payments", A))).toBe(MODULE_OFF_CODE);
     expect(await outcome(gate.requireModuleForAcademy("payments", B))).toBe("ok");
+  });
+});
+
+/*
+ * The two `own` gates (comms/messaging and comms/community `gate.ts`, CTO ruling 30 Nov, 22d
+ * round 4) answer through makeModuleGate with their own key: the same rules, never a copy. Both
+ * are optional, so only a stored OFF refuses; `community` is shipped off in production, so a
+ * config outage with nothing known opens nothing there. `messages` is on in production by
+ * default since the owner's "all on now" (28 Nov 2026, FIG-88), so an outage answers what the
+ * store answers for an academy without an OFF of its own.
+ */
+describe("the own gates: messages and community", () => {
+  const OWN = ["messages", "community"] satisfies ModuleKey[];
+
+  it("a stored OFF refuses with module_off; a stored ON passes", async () => {
+    for (const key of OWN) {
+      const cfg = scripted({ [`${A}:${key}`]: STORE_OFF, [`${B}:${key}`]: STORE_ON });
+      const { gate } = gateFor(cfg.read);
+      expect({ key, r: await outcome(gate.requireModuleForAcademy(key, A)) }).toEqual({
+        key,
+        r: GENERIC_MODULE_OFF_CODE,
+      });
+      expect({ key, r: await outcome(gate.requireModuleForAcademy(key, B)) }).toEqual({
+        key,
+        r: "ok",
+      });
+    }
+  });
+
+  it("config down, nothing known: the catalogue default; community stays off in production", async () => {
+    const prod = gateFor(scripted().read, "production");
+    expect(await prod.gate.moduleOnForAcademy("community", A)).toBe(false);
+    expect(await prod.gate.moduleOnForAcademy("messages", A)).toBe(true);
+    const staging = gateFor(scripted().read, "staging");
+    expect(await staging.gate.moduleOnForAcademy("community", A)).toBe(true);
+    expect(await staging.gate.moduleOnForAcademy("messages", A)).toBe(true);
+    const dev = gateFor(scripted().read, "development");
+    expect(await dev.gate.moduleOnForAcademy("community", A)).toBe(true);
+    expect(await dev.gate.moduleOnForAcademy("messages", A)).toBe(true);
+    expect(prod.log).toHaveBeenCalledWith({
+      code: FLAG_UNREADABLE_CODE,
+      module: "community",
+      reason: "config_error",
+      answer: "catalogue_default",
+      on: false,
+      tenantId: A,
+      error: "ConfigDown",
+    });
+  });
+
+  it("config serving defaults (its own forced off) is not a stored OFF", async () => {
+    for (const key of OWN) {
+      const { gate } = gateFor(scripted({ [`*:${key}`]: DEFAULTS }).read, "development");
+      expect({ key, on: await gate.moduleOnForAcademy(key, A) }).toEqual({ key, on: true });
+    }
+  });
+
+  it("config down after a stored answer: that academy's last-known answer, never another's", async () => {
+    for (const key of OWN) {
+      const cfg = scripted({ [`${A}:${key}`]: STORE_OFF, [`${B}:${key}`]: STORE_ON });
+      const { gate } = gateFor(cfg.read, "development");
+      expect(await gate.moduleOnForAcademy(key, A)).toBe(false);
+      expect(await gate.moduleOnForAcademy(key, B)).toBe(true);
+      cfg.set(A, key, "down");
+      cfg.set(B, key, DEFAULTS);
+      pastTheCache();
+      // A's stored OFF holds through the outage although the default (development) is on ...
+      expect({ key, on: await gate.moduleOnForAcademy(key, A) }).toEqual({ key, on: false });
+      // ... and is A's alone.
+      expect({ key, on: await gate.moduleOnForAcademy(key, B) }).toEqual({ key, on: true });
+      const c = "ten_gaterulesc";
+      expect({ key, on: await gate.moduleOnForAcademy(key, c) }).toEqual({ key, on: true });
+    }
+  });
+
+  it("a stored ON for community holds through an outage in production", async () => {
+    const cfg = scripted({ [`${A}:community`]: STORE_ON });
+    const { gate } = gateFor(cfg.read, "production");
+    expect(await gate.moduleOnForAcademy("community", A)).toBe(true);
+    cfg.set(A, "community", "down");
+    pastTheCache();
+    expect(await gate.moduleOnForAcademy("community", A)).toBe(true);
+    // Another academy, never seen: the production default.
+    expect(await gate.moduleOnForAcademy("community", B)).toBe(false);
+  });
+
+  it("a fallback answer is cached like any other: up to 30 s after config recovers", async () => {
+    const cfg = scripted();
+    const { gate } = gateFor(cfg.read, "development");
+    expect(await gate.moduleOnForAcademy("community", A)).toBe(true);
+    cfg.set(A, "community", STORE_OFF);
+    vi.setSystemTime(Date.now() + TTL_MS - 1);
+    expect(await gate.moduleOnForAcademy("community", A)).toBe(true);
+    vi.setSystemTime(Date.now() + 2);
+    expect(await gate.moduleOnForAcademy("community", A)).toBe(false);
+  });
+});
+
+describe("makeModuleGate: a fresh read (community's switch-off purge and facts copy)", () => {
+  it("skips the cached answer and answers the store", async () => {
+    const cfg = scripted({ [`${A}:community`]: STORE_ON });
+    const { gate } = gateFor(cfg.read);
+    expect(await gate.moduleOnForAcademy("community", A)).toBe(true);
+    cfg.set(A, "community", STORE_OFF);
+    expect(await gate.moduleOnForAcademy("community", A)).toBe(true);
+    expect(await gate.moduleOnForAcademy("community", A, { fresh: true })).toBe(false);
+    // The fresh answer replaces the cached one.
+    expect(await gate.moduleOnForAcademy("community", A)).toBe(false);
+  });
+
+  it("throws while config serves the catalogue only, never answering a fallback", async () => {
+    const cfg = scripted({ [`${A}:community`]: STORE_OFF });
+    const { gate, log } = gateFor(cfg.read, "development");
+    expect(await gate.moduleOnForAcademy("community", A)).toBe(false);
+    cfg.set(A, "community", DEFAULTS);
+    await expect(gate.moduleOnForAcademy("community", A, { fresh: true })).rejects.toBeInstanceOf(
+      FlagStoreUnreadable,
+    );
+    // Nothing known for B: the default (on in development) is not an answer either.
+    cfg.set(B, "community", DEFAULTS);
+    await expect(gate.moduleOnForAcademy("community", B, { fresh: true })).rejects.toThrow(
+      "the community flag could not be read from the store",
+    );
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("passes a failed config call on, never reading it as off or as the last-known answer", async () => {
+    const cfg = scripted({ [`${A}:community`]: STORE_ON });
+    const { gate } = gateFor(cfg.read);
+    expect(await gate.moduleOnForAcademy("community", A)).toBe(true);
+    cfg.set(A, "community", "down");
+    await expect(gate.moduleOnForAcademy("community", A, { fresh: true })).rejects.toBeInstanceOf(
+      ConfigDown,
+    );
+  });
+
+  it("a fresh store answer is remembered: an outage after it answers that", async () => {
+    const cfg = scripted({ [`${A}:community`]: STORE_ON });
+    const { gate } = gateFor(cfg.read, "development");
+    expect(await gate.moduleOnForAcademy("community", A)).toBe(true);
+    cfg.set(A, "community", STORE_OFF);
+    expect(await gate.moduleOnForAcademy("community", A, { fresh: true })).toBe(false);
+    cfg.set(A, "community", "down");
+    pastTheCache();
+    expect(await gate.moduleOnForAcademy("community", A)).toBe(false);
+  });
+
+  it("a core module is on without a read", async () => {
+    const cfg = scripted({ "*:structure": STORE_OFF });
+    const { gate } = gateFor(cfg.read);
+    expect(await gate.moduleOnForAcademy("structure", A, { fresh: true })).toBe(true);
+    expect(cfg.calls).toEqual([]);
+  });
+});
+
+describe("makeModuleGate: forgetTenant", () => {
+  it("drops one academy's cached answers and keeps every other academy's", async () => {
+    const cfg = scripted({ [`${A}:community`]: STORE_ON, [`${B}:community`]: STORE_ON });
+    const { gate } = gateFor(cfg.read);
+    expect(await gate.moduleOnForAcademy("community", A)).toBe(true);
+    expect(await gate.moduleOnForAcademy("community", B)).toBe(true);
+    cfg.set(A, "community", STORE_OFF);
+    cfg.set(B, "community", STORE_OFF);
+    gate.forgetTenant(A);
+    expect(await gate.moduleOnForAcademy("community", A)).toBe(false);
+    // B's 30-second answer stands until it runs out.
+    expect(await gate.moduleOnForAcademy("community", B)).toBe(true);
+    expect(cfg.calls).toEqual([`${A}:community`, `${B}:community`, `${A}:community`]);
+  });
+
+  it("keeps the academy's last-known answer (the store's own)", async () => {
+    const cfg = scripted({ [`${A}:community`]: STORE_OFF });
+    const { gate } = gateFor(cfg.read, "development");
+    expect(await gate.moduleOnForAcademy("community", A)).toBe(false);
+    cfg.set(A, "community", "down");
+    gate.forgetTenant(A);
+    expect(await gate.moduleOnForAcademy("community", A)).toBe(false);
+  });
+
+  it("an empty academy id forgets nothing", async () => {
+    const cfg = scripted({ [`${A}:community`]: STORE_ON });
+    const { gate } = gateFor(cfg.read);
+    expect(await gate.moduleOnForAcademy("community", A)).toBe(true);
+    gate.forgetTenant("");
+    expect(await gate.moduleOnForAcademy("community", A)).toBe(true);
+    expect(cfg.calls).toEqual([`${A}:community`]);
   });
 });

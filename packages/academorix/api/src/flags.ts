@@ -259,7 +259,7 @@ export const MODULE_FLAGS = {
   community: {
     label: "Academy community",
     pilot: false,
-    note: "spec 055: feed, stories, comments, reactions, live. On in staging; off in production until the owner signs docs/policies/dpia-academy-community.md (decision CD-9, 2026-11-12: one pilot academy at a time, switched on by an operator once it has a moderation contact and a safeguarding lead). The server also refuses every new post, comment, reaction and live room while an academy has no moderation contact or no safeguarding lead (readiness gate), and the config store failing leaves it off.",
+    note: "spec 055: feed, stories, comments, reactions, live. On in staging; off in production until the owner signs docs/policies/dpia-academy-community.md (decision CD-9, 2026-11-12: one pilot academy at a time, switched on by an operator once it has a moderation contact and a safeguarding lead). The server also refuses every new post, comment, reaction and live room while an academy has no moderation contact or no safeguarding lead (readiness gate), and while the config store can't be read the server answers the academy's last-known value, then this default (off in production).",
   },
   marketing: {
     label: "Marketing",

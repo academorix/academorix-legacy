@@ -328,3 +328,67 @@ describe("readFlag", () => {
     ).toEqual({ ok: false, error: down });
   });
 });
+
+/*
+ * The messaging and community gates (CTO ruling 30 Nov, 22d round 4) decide through the same
+ * verdict: both are optional, so the rules are 2 and 3. What an outage can open is what the
+ * catalogue says for the environment, nothing more.
+ */
+describe("messages and community (the own gates)", () => {
+  const OWN: readonly string[] = ["messages", "community"];
+
+  it("neither is core, and config takes an academy's OFF for each", () => {
+    for (const key of OWN) {
+      expect({ key, core: isCoreModule(key) }).toEqual({ key, core: false });
+      expect({ key, r: overrideRefusal(FLAG_CATALOGUE, key, "tenant", false) }).toEqual({
+        key,
+        r: null,
+      });
+    }
+  });
+
+  it("community is shipped off in production; messages is on there since FIG-88 (28 Nov)", () => {
+    expect(ENVS.map((env) => catalogueDefault("community", env))).toEqual([true, true, false]);
+    expect(ENVS.map((env) => catalogueDefault("messages", env))).toEqual([true, true, true]);
+  });
+
+  it("config down with nothing known opens community nowhere in production", () => {
+    const c = ctx("production");
+    expect(moduleVerdict("community", TENANT, DOWN, c)).toBe(false);
+    expect(moduleVerdict("community", TENANT, DEFAULTS, c)).toBe(false);
+    expect(moduleVerdict("messages", TENANT, DOWN, c)).toBe(true);
+  });
+
+  it("a stored OFF refuses and holds through an outage, for that academy only", () => {
+    for (const key of OWN)
+      for (const env of ENVS) {
+        const c = ctx(env);
+        expect({ key, env, on: moduleVerdict(key, TENANT, STORE_OFF, c) }).toEqual({
+          key,
+          env,
+          on: false,
+        });
+        for (const read of [DOWN, DEFAULTS])
+          expect({ key, env, on: moduleVerdict(key, TENANT, read, c) }).toEqual({
+            key,
+            env,
+            on: false,
+          });
+        expect({ key, env, on: moduleVerdict(key, OTHER, DOWN, c) }).toEqual({
+          key,
+          env,
+          on: catalogueDefault(key, env),
+        });
+      }
+  });
+
+  it("an unreadable config in development or staging answers the default (on), not OFF", () => {
+    for (const key of OWN)
+      for (const env of ["development", "staging"] satisfies AppEnv[])
+        expect({ key, env, on: moduleVerdict(key, TENANT, DEFAULTS, ctx(env)) }).toEqual({
+          key,
+          env,
+          on: true,
+        });
+  });
+});

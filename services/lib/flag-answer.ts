@@ -9,7 +9,8 @@ import {
 /*
  * The flag gate's answer, free of Encore so it is tested as plain code (CTO ruling D2 (a),
  * ACA-2630; CTO ruling 30 Nov, 22d round 3). makeModuleGate and makeMoneyGate (./module-gate.ts)
- * decide through it.
+ * decide through it, and so do the messaging and community gates through makeModuleGate (22d
+ * round 4).
  *
  * 1. A `core` module (a `server` row with `core` in packages/academorix/api/src/flags.gates.ts:
  *    structure, staff, athletes, the registers…) is on everywhere and the server gate never

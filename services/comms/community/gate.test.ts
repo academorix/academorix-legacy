@@ -254,13 +254,56 @@ describe("community gate: the flag store is unreadable (S1, owner review 2026-11
     await setCommunity(W.tenantId, null);
   });
 
-  it("an academy switched off stays off when only catalogue defaults are known", async () => {
+  it("an academy switched off stays off when only catalogue defaults are known (last-known)", async () => {
     await setCommunity(W.tenantId, false);
+    // The store answers OFF once (the owner's request): the gate remembers it for the academy.
+    expect(await code(community.communityHome(as(W.owner)))).toBe("failed_precondition");
+    flagStoreUnreachableForTest(true);
+    try {
+      // A member whose answer is not cached yet, and the academy's own work: still off.
+      expect(await code(community.communityHome(as(W.guardian)))).toBe("failed_precondition");
+      expect(await communityOnForAcademy(W.tenantId)).toBe(false);
+    } finally {
+      flagStoreUnreachableForTest(false);
+      resetGateCache();
+    }
+  });
+
+  it("a thrown config call after a stored OFF is off too (last-known)", async () => {
+    await setCommunity(W.tenantId, false);
+    expect(await code(community.communityHome(as(W.owner)))).toBe("failed_precondition");
+    const spy = vi.spyOn(config, "moduleFlag").mockRejectedValue(new Error("config is down"));
+    try {
+      expect(await communityOnForAcademy(W.tenantId)).toBe(false);
+      expect(await code(community.communityHome(as(W.guardian)))).toBe("failed_precondition");
+    } finally {
+      spy.mockRestore();
+      resetGateCache();
+    }
+  });
+
+  it("nothing known: the catalogue default answers (on in development and test), not off", async () => {
+    await setCommunity(W.tenantId, null);
     flagStoreUnreachableForTest(true);
     try {
       resetGateCache();
-      for (const who of [W.owner, W.guardian])
-        expect(await code(community.communityHome(as(who)))).toBe("failed_precondition");
+      expect(await communityOnForAcademy(W.tenantId)).toBe(true);
+      expect(await code(community.communityHome(as(W.owner)))).not.toBe("failed_precondition");
+    } finally {
+      flagStoreUnreachableForTest(false);
+      resetGateCache();
+    }
+  });
+
+  it("one academy's remembered OFF is never another academy's answer", async () => {
+    const O = await communityWorld("cmgatestore2");
+    await setCommunity(W.tenantId, false);
+    expect(await code(community.communityHome(as(W.owner)))).toBe("failed_precondition");
+    flagStoreUnreachableForTest(true);
+    try {
+      expect(await code(community.communityHome(as(W.guardian)))).toBe("failed_precondition");
+      expect(await communityOnForAcademy(O.tenantId)).toBe(true);
+      expect(await code(community.communityHome(as(O.owner)))).not.toBe("failed_precondition");
     } finally {
       flagStoreUnreachableForTest(false);
       resetGateCache();

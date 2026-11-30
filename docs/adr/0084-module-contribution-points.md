@@ -1,12 +1,14 @@
 # 0084 — Module contribution points: every module declares what it adds; gen writes the registries; shells and the assistant only register them
 
-- Status: Proposed (ACA-2961, ACA-2959, ACA-2962). The CTO reviews it. Nothing is built or moved by this ADR. The
-  build is after the Window B merge, one product per wave, with the edge wave ideally before ACA-2928 w3 (section 10)
+- Status: Proposed (ACA-2961, ACA-2959, ACA-2962, ACA-2963). The CTO reviews it. Nothing is built or moved by this
+  ADR. The build is after the Window B merge, one product per wave, with the edge wave ideally before ACA-2928 w3
+  (section 11)
 - Date: 2026-12-01
 - Deciders: the owner (1 Dec 2026: "split each AI tools, actions, capabilities per module so each module defines
   its stuff and the app registers them. One rule: no one module has multiple modules' logic. Total isolation and
   microservice architecture", then "this is applicable for all other stuff, e.g. settings, reports, widgets, UI
-  components and so on"); the CTO (widened brief, 1 Dec ~07:00Z); drafted by Claude
+  components and so on"); the CTO (widened brief, 1 Dec ~07:00Z; edge needs ~07:30Z; locale namespaces ~08:45Z);
+  drafted by Claude
 - Builds on: ACA-2850 (product isolation, rules 1 to 7, approved 29 Nov), ADR 0054 (AI writes behind approval
   cards, generated tools off by default, never special-category), ADR 0037 (client UI tools and the typed route
   registry), ADR 0050 (the API catalogue from code, `defineAction`), ADR 0053 (apps catalogue row and `assertApp`),
@@ -14,10 +16,15 @@
   widget, on `design/aca-2942-ai-widget-2026-11-30`, not yet on development); for edge needs (section 9): ACA-2088
   (the edge Worker), ACA-2177 (one host, one owner), ACA-2171 (single-level staging hosts), ACA-2928 (maintenance
   mode and the host moves), the runway v2 schema (`ci/schemas/runway.v2.schema.json`) and the runbook
-  `docs/runbooks/edge.md`
+  `docs/runbooks/edge.md`; for locale namespaces (section 10): ADR 0085 ("One i18n system for every surface",
+  ACA-2963; drafted on `docs/adr-0085-i18n-2026-12-01`, not yet on development), the repo-layout standard
+  (`docs/standards/repo-layout.md` section 3, `assets/lang/<locale>/<module>.json`) and the locale-coverage ratchet
+  (`tools/scripts/locale-coverage-baseline.mjs`)
 - Follows Stackra: ADR 0111 ("the module is the unit of contribution; services and apps only host modules"),
   ADR 0350 (slots, inert contributions), ADR 0360 (one AI spine, approval modes, the never-bypass floor), ADR 0436
-  (products ship packages, shells register them), ADR 0099 (risk L0 to L4). Read from the local `stackra/core`
+  (products ship packages, shells register them), ADR 0099 (risk L0 to L4), ADR 0080 with `@stackra/i18n`
+  (`assets/lang/<locale>/<namespace>.json` catalogues, `<namespace>::<path>` keys, gen's loaders in
+  `#stackra/i18n`). Read from the local `stackra/core`
   checkout at `de40b3c75` (26 Nov); re-check against origin before the build
 - Adds: rule 8 to ACA-2850, "everything a module contributes mounts through the generated manifest"
 
@@ -34,7 +41,9 @@ items. The assistant is the extreme case: `services/insights/assistant/agent/too
 tools and the rules for development, scheduling, attendance, commerce, finance, front desk, people, reports,
 facilities, Studio and video analysis. The edge is the infra case: `apps/edge/src/table.ts`, `owned.ts` and
 `detach.ts` name every app's hosts by hand, and the same hosts are written again in each app's `wrangler.jsonc` and
-`runway.yaml`.
+`runway.yaml`. The words are the widest case: one catalogue per language in `@academorix/i18n` holds every product's
+text, keyed by the shell that shows it (`console.*`, `mobile.*`, `ops.*`) instead of the module that owns it, and
+several apps and services keep their own word tables beside it.
 
 That breaks three things:
 
@@ -104,10 +113,18 @@ and modules whose items the file lists.
 | 32 | `apps/*/wrangler.jsonc` `custom_domain` entries; `apps/*/runway.yaml` `environments.<env>.hosts` | each app's own hosts, written a second and third time beside rows 27 to 29 | each app | 20 Custom Domain lines in 7 apps (console 5, docs 5, web 4, operator 3, oversight, pitch and sites 1 each); `hosts` in 20 runway files | the app that serves the host |
 | 33 | `apps/console/worker/custom-host.ts`: `PLATFORM_SUFFIXES` | our own domains, never an academy's own domain; a copy of the edge's list | console | 6 suffixes | platform |
 
+| 34 | `packages/figentra/i18n/locales/<code>.json` (15 files) | the product catalogue: one flat file per language, every key fully dotted | i18n package | `en` 37,899 keys under 41 first segments; `ar` 37,899, `ru` 37,569, `es` and `pt-BR` 37,553, `fr` 37,536, `hi` and `ur` 37,322, `de`, `tr`, `fa` and `fil` 34,890, `bn` 25,596, `ml` 7,331, `zh-Hans` 7,318 | keyed by shell, not by module: `console` 21,727 (website 2,517, settings 1,539, commerce 1,339, care 1,069, studio 993, ops 927, finance 834, enrollment 729, athletes 675, development 625 …), `mobile` 6,713, `ops` 3,127, `help` 1,477, `marketing` 1,083, `setting` 986, `auth` 569, then 34 small segments (`nav`, `error`, `theming`, `settings`, `support`, `assistant`, `ai`, `notifications`, `familyConsent`, `consent` …) shared by every product |
+| 35 | `packages/figentra/i18n/locales/<code>/oversight.json`, `locales/oversight-coverage.json` | Oversight's own module catalogue and the coverage manifest its language picker reads | i18n package (written for Oversight) | `en` 9,629, `ar` 9,629, `ru` 262 | oversight; already one namespace per module, in the wrong unit |
+| 36 | `packages/figentra/i18n/definitions/` (`locales.ts`, `index.ts`), `check.config.json`, `readiness.config.json`, `scripts/split-catalogs.mjs` | the locale list and the message key types; the coverage scopes, the shell files that must read every string from the catalogue, the English-only legal keys (ACA-2125); a dry-run splitter by first key segment | i18n package | 15 locales; 11 full and 3 partial targets | platform (the locale list stays the package's; the key types and scopes name every product's keys) |
+| 37 | `apps/web/public/i18n/<code>.json`, `apps/web/lib/i18n/` | the landing's own catalogue, outside the package | web | 14 files; `ar` 12,952 entries | web (landing), with product-page sections for every product |
+| 38 | word tables beside the catalogue: `packages/academorix/emails/src/i18n.ts`; `apps/sites/lib/words.ts`, `last-good-words.ts`, `locales.ts`; `apps/docs/lib/i18n.ts`; `apps/operator/src/lib/website/catalogue-words.ts`, `i18n.ts`; `services/insights/assistant/approvals/words.ts`; `apps/edge/src/state-page.ts` `WORDS`, `apps/edge/src/outage-words.json` | words a unit keeps in its own code or JSON | each unit | emails 262 lines; sites 211; docs 46; Ops website 61; assistant approvals 316 (the approval-card wording of every module whose writes it approves); edge state page `en` and `ar`, outage words in 15 languages | emails (every product's templates), sites, docs, Ops, assistant (every approving module), edge |
+
 Rows 1, 18 and 26 are already partly module-owned or generated. Every other row is a hand list in a shell or a
-shared package that names other modules' items. Rows 27 to 33 are the edge's hand lists (section 9). After Window
-B the edge files move to `workers/platform/edge/src/functions/` (`table.function.ts`, `owned.function.ts`,
-`detach.function.ts`); the rows follow them.
+shared package that names other modules' items. Rows 27 to 33 are the edge's hand lists (section 9). Rows 34 to 38
+are today's catalogues and word tables (section 10); the Shopify extension's `locales/` (30 files) stays as it is,
+because Shopify requires that format. After Window B the edge files move to `workers/platform/edge/src/functions/`
+(`table.function.ts`, `owned.function.ts`, `detach.function.ts`) and the i18n package to its Window B home; the rows
+follow them.
 
 ## Decision
 
@@ -148,7 +165,8 @@ Academorix kit's `define*` form; Window C converts each one mechanically to Stac
 | Connector | `<name>.connector.ts`: id, capability, the module's status query | settings › Connectors | replaces row 21 |
 | AI tool, action, capability | the `ai` block on the module's own `defineAction` / `defineQuery` (section 4) | the assistant registry (chat, MCP, widget) | replaces rows 16 to 20 |
 | UI tool for the assistant (ADR 0037) | on the `Route` or the sheet: `uiTool` id and its record kind | the assistant's UI tools on every client | replaces row 20's lists |
-| Permission, flag, module flag, cron, topic, event, analytics event, locale namespace, meter, monitor | as rule 5 scans them today, declared in the module (`<name>.permission.ts`, `<name>.flag.ts` …) in the wave that moves the product | the platform | the central catalogues (rows 22 to 24) become generated roll-ups |
+| Locale namespace | the module's words in `assets/lang/<locale>/<namespace>.json` at its unit's root (the repo-layout standard), and one `<namespace>.locale.ts` declaration in the module: namespace id, the surfaces that load it, `visibility` (section 10) | every shell's i18n loader, the email and PDF renderers, the server-side translator, the edge | replaces rows 34 to 38; the i18n system itself is ADR 0085's |
+| Permission, flag, module flag, cron, topic, event, analytics event, meter, monitor | as rule 5 scans them today, declared in the module (`<name>.permission.ts`, `<name>.flag.ts` …) in the wave that moves the product | the platform | the central catalogues (rows 22 to 24) become generated roll-ups |
 | Edge needs: hosts, routes, Access, maintenance, headers, cache | the `edge:` block of the unit's own `runway.yaml` (section 9); declared per runway unit (an app or a service), not per module | the edge Worker (the bundled generated table) and the deploy scripts | replaces rows 27 to 33 |
 
 A contribution that needs data uses a query or action **of its own module**. When an item must combine several
@@ -293,6 +311,8 @@ this order:
   recomputes a permission (AGENTS rule 5).
 - The contributed action or query still checks its own permission, tenant and scope on every call. Hiding is
   presentation; the action's check is the guard.
+- Locale namespaces are the one kind that is not filtered by permission: words are public text, bundled per surface,
+  and carry no personal or sensitive data (section 10.1).
 
 #### 5.1 One deviation from Stackra
 
@@ -345,6 +365,8 @@ from the first wave, against a baseline that may only shrink (the ACA-2850 rule 
 | `ai-never-line` | an `ai` block on a sensitive action, a never-tool service, a special field, or with L3 / L4 risk |
 | `edge-host-two-owners` | two units' `edge:` blocks claim one host, family, route pattern, or the slug or custom-domain catch-all in one environment (section 9.2) |
 | `edge-hand-host-list` | a host list is written by hand outside `.generated/edge/` (section 9.5) |
+| `locale-foreign-namespace` | code in one module reads a key of a namespace another module owns: a key literal or typed key path (`I18n.<ns>…`, `"<ns>::…"`), or an import of another unit's `assets/lang`; a `public` namespace (section 10.3) and a key handed over by a generated registry entry are allowed |
+| `locale-undeclared` | an `assets/lang/<locale>/<namespace>.json` with no declaration, a declaration with no English file, or a language file with keys the English file does not have |
 
 `turbo boundaries` tags back the import rules at package level. CI runs the check on every pull request; the hourly
 gates do not change.
@@ -445,7 +467,7 @@ console both import.
   `PENDING_WORKERS`, `SWITCHED_APPS`, `NEVER_SWITCHED`) is declared again;
 - the edge's `wrangler.jsonc` carries a route pattern that is not generated.
 
-Its baseline is rows 27 to 33 and reaches zero in the edge wave (section 10).
+Its baseline is rows 27 to 33 and reaches zero in the edge wave (section 11).
 
 #### 9.6 What does not change
 
@@ -456,10 +478,82 @@ Its baseline is rows 27 to 33 and reaches zero in the edge wave (section 10).
   on every request stay as they are. The `access` field declares the need and the deploy job reports a host whose
   Access application is missing (read-only); creating an Access application stays a separate step.
 
-### 10. Migration plan
+### 10. Locale namespaces: each module owns its words (ACA-2963)
+
+The same rule, applied to text. ADR 0085 decides the i18n **system**: one `@academorix/i18n` for every runtime (with
+its `./edge` entry), the one locale list, `negotiate()`, the formats, the fonts, the pseudo-locale, the coverage
+ratchet, the translation track and the guards against inline translations, hand-written locale lists, home-made
+Accept-Language parsers and right-to-left lists. This section decides only how a module **contributes** its words,
+how gen indexes them, and how one module is kept out of another's words. Where the two meet: the catalogue index of
+section 10.2 is the one input ADR 0085's loaders read, and ADR 0085 keeps no second list of namespaces.
+
+#### 10.1 The declaration
+
+- **The words** sit in `assets/lang/<locale>/<namespace>.json` at the unit's root (the repo-layout standard and
+  Stackra ADR 0080), nested by path, ICU messages. English is the source and is required; any other language may
+  hold part of a namespace, and a missing entry falls back along ADR 0085's chain. A regional overlay holds only the
+  entries that differ.
+- **The declaration** is one `<namespace>.locale.ts` in the module (`defineLocaleNamespace({...})`; Window C
+  converts it to Stackra's class form), literals only:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | the namespace: `<module>` by default, unique in its product; its full id is `<product>.<module>`, or `<product>.<module>.<part>` when a module splits a large namespace (for example its legal texts) |
+| `surfaces` | where it is loaded: `console`, `mobile`, `ops`, `oversight`, `desktop`, `sites`, `web`, `docs`, `emails`, `pdf`, `push`, `assistant`, `server`, `edge`; gen bundles it only there |
+| `visibility` | `module` (the default: only the owning module's code names its keys) or `public` (section 10.3) |
+| `legal` | the keys that are legal or consent text and the rule that holds them (for example ACA-2125's English-only data-hosting claims); the coverage ratchet, the review packs and the legal-text tests read this instead of `check.config.json`'s central list |
+
+- **Keys in code** are `<namespace>::<path>` through gen's typed tree (`I18n.<namespace>.<path>`), never a free
+  string. A shell shows a contribution's text from the key its registry entry carries (a menu's or a command's label,
+  a notification's title, a widget's heading); that key is the owning module's, and the shell never writes it.
+- **Not catalogue entries:** the academy's own words for its levels (`tenantLabelOverrides`, runtime tenancy data),
+  and a record's own per-locale text (a programme or product name: a translated field on the record, Stackra
+  ADR 0162).
+- **No personal data in words.** A name, a date or a child's detail is an ICU argument filled at render time.
+  Catalogues are public text bundled to clients and never filtered by permission, so they carry no academy name, no
+  tenant-specific word and nothing that would matter if a family app bundle held it.
+
+#### 10.2 Gen builds the catalogue index and the bundles
+
+- The `contributions` step (section 3) reads every declaration and every `assets/lang` file and writes the
+  **catalogue index**, `.generated/registries/locale-namespaces.json`: per namespace its owning product, unit and
+  module, its surfaces and visibility, the locales present with their entry counts and coverage against English, its
+  legal keys, and a content hash per file.
+- **Per shell** it writes the loaders in the shell's own `.generated/` (in `#stackra/i18n` after Window C): the
+  namespaces whose `surfaces` name that shell and whose product the shell registers, the shell's own chrome
+  namespace and the `public` ones. One bundle per surface, split per namespace: the edge loads only the edge pages'
+  words, the family app does not carry the console's, and a carved product takes its words with it.
+- `--check` fails when the index or a loader is stale. Gen refuses, for every namespace (today's
+  `oversight-catalogs.mjs` rules, generalised): an entry a language has that English lacks, an ICU message whose
+  arguments differ from English, plural categories the language does not have, and a namespace id declared twice
+  (`contribution-duplicate-id`).
+- The coverage reports (`readiness.mjs`, `tracker.mjs`, the review packs, `locale-coverage-baseline.mjs`) read the
+  index instead of the flat files. A move never changes a language's coverage numbers.
+
+#### 10.3 Public namespaces
+
+Some words every surface needs: common actions (Save, Cancel), error codes and validation messages, status words,
+the locale names. Each such namespace is declared `public` by the platform module that owns it (the i18n package
+for the common words and locale names, the error contract's module for the error codes). `public` is a short,
+reviewed list read from the index; a new public namespace is an ADR 0085 change the CTO reviews. A product's own
+words are never public: a word two products both need is either a platform common word or written in each
+product's own namespace.
+
+#### 10.4 The boundary
+
+`locale-foreign-namespace` and `locale-undeclared` (section 7). A module shows another module's text only through
+that module's contract (a label its query returns) or a generated registry entry; it never names another module's
+key, and it never imports another unit's `assets/lang`. The assistant follows the same rule: the approval-card
+wording (row 38) moves to the module whose action the card approves, and the card takes the key from the registry
+entry. Server-side text (notifications, emails, PDFs, push, SMS and WhatsApp templates, export headers, error
+messages) is rendered from the owning module's namespace in the recipient's language, chosen by ADR 0085's
+`negotiate()` chain.
+
+### 11. Migration plan
 
 **Before:** Window B merged (files move), the gen registry of Window C available. Nothing moves before that. The
-edge wave (below) needs only Window B, because runway's generator exists today.
+edge wave (below) needs only Window B, because runway's generator exists today. ADR 0085's first steps (the `./edge`
+entry and `negotiate()`) do not wait for this ADR.
 
 **Wave 0, the mechanism (no product moves):**
 
@@ -468,6 +562,11 @@ edge wave (below) needs only Window B, because runway's generator exists today.
 - the visible-ids answer in `GET /me/config`;
 - the assistant's registry reader and generated dispatcher beside today's hand list;
 - `contribution-boundaries` with today's baseline (the inventory rows), blocking new entries only;
+- the locale namespace declaration, the catalogue index and the per-shell loaders beside today's flat catalogues
+  (the loaders read the generated namespaces and the flat files, and `contribution-duplicate-id` fails a key that is
+  in both); `locale-foreign-namespace` and `locale-undeclared` with rows 34 to 38 as their baseline; and a
+  read-only **key-ownership map**: every flat key, the files that read it, and their units and modules from the
+  product map (see "Locale namespaces in the waves" below);
 - a **parity snapshot** per kind: the ids each shell shows for a fixed set of personas, written before the first
   wave and compared after every wave.
 
@@ -518,6 +617,34 @@ still answers the branded 404.
 detach-pending is computed only from the live read; the edge serves the bundled generated table in staging and in
 production; a host moves by changing one `runway.yaml`.
 
+**Locale namespaces in the waves (ACA-2963).** They ride the product waves; there is no separate words wave.
+
+1. In each product wave, the product's keys leave the flat catalogue (row 34) for its modules' `assets/lang`, using
+   the key-ownership map: a key one module reads goes to that module; a key several modules read is decided in the
+   wave (a platform `public` word, or one copy per module); a key nothing reads is listed for the CTO and deleted
+   only with his yes.
+2. One commit per namespace moves its keys **in all 15 languages at once** (never English alone), rewrites the reads
+   to the typed key, and deletes the keys from the flat files.
+3. A **catalogue parity check** runs on every move: per language, the merged catalogue (generated plus flat) renders
+   the same messages as before through the key rename map, the counts match, and the locale-coverage ratchet holds.
+   The legal-text tests in `packages/figentra/i18n/src/check/` (family consent wording, data-hosting claims, the AI
+   notices) move with their namespace and stay green.
+4. Words are not children's data, so a words move adds no adversarial verify of its own; the wave's verify covers its
+   other kinds as before.
+5. The translation track of ACA-2963 (about 106,000 missing entries) is not blocked: a translation lands in whichever
+   file holds the key at that time, and a move carries every language. A namespace move and a translation batch for
+   the same keys never ride the same train.
+6. The other catalogues follow their owners: Oversight's (row 35) moves unchanged into the Oversight units in wave
+   12; the landing's (row 37) in wave 10 with sites; the emails' word table (row 38) splits by template as the
+   templates move (row 14); the assistant's approval words go to each approving module in that module's wave; the
+   edge's state page and outage words become the edge's own chrome namespace in wave E or with ADR 0085's `./edge`
+   entry, whichever lands first.
+
+**Done for locale namespaces:** the flat `locales/<code>.json` files are gone (only `public` platform namespaces
+remain, as namespace files); rows 34, 35, 37 and 38 are generated or gone, and row 36 keeps only the locale list
+(its scopes and legal keys come from the index); `locale-foreign-namespace` and `locale-undeclared` block at a zero
+baseline; every shell loads only the namespaces the index gives it; no language's coverage went down.
+
 **Side by side, never registered twice:**
 
 - In a wave, each item moves in one commit: the declaration is added in the module and the hand entry is deleted in
@@ -540,7 +667,8 @@ the product's inventory rows are gone from the hand lists; its tests and evals a
 channel, a replayed and a self-approved write, planted names that must never reach the model).
 
 **Done for the programme:** the assistant has no domain tool, rule or facts file; chat, MCP and the widget read one
-registry; no central file lists another module's items (every inventory row is generated or gone);
+registry; no central file lists another module's items (every inventory row is generated or gone); every word lives
+in its owning module's namespace;
 `contribution-boundaries` is green at a zero baseline; ACA-2850's carve test builds each product with its own
 contributions.
 
@@ -570,6 +698,17 @@ contributions.
 10. **R2 for the edge table.** Rejected: R2 is for files; a small config read on every isolate belongs in KV.
 11. **Keep `DETACH_PENDING` by hand, with the check that fails when it goes stale.** Rejected: Cloudflare already
     holds the fact; a hand copy is one more list to keep and the owner's question was why it is kept by hand.
+12. **Keep one flat catalogue per language, keyed by shell (today).** Rejected: no product can be carved with its
+    words, a module's text is split across `console.*`, `mobile.*` and `ops.*`, every surface loads every word, and a
+    reviewer can't see a module's text in the module.
+13. **One namespace per shell** (`console`, `mobile`, `ops`, as `split-catalogs.mjs` would cut today). Rejected: it
+    files the words by who shows them, not who owns them, so the same module's text stays in three places.
+14. **A translation service as the source of truth, fetched at run time.** Rejected: unreviewed text would reach
+    production without a pull request, offline and edge use would need a network call, and the drift checks would
+    have nothing to compare. A translation service may later sync to and from the namespace files; the files stay the
+    source.
+15. **Every namespace readable by every module.** Rejected: it is today's shared catalogue under a new layout; a
+    module would come to depend on another's wording. Only the short `public` list is shared.
 
 ## Consequences
 
@@ -592,10 +731,17 @@ contributions.
   signing key and a verification path to the edge's request path (read at most once per 15 seconds per isolate).
 - Risk: production routing. Mitigated by the parity test, staging first, one environment per switch commit, the
   owner's approval for production, and the bundled table as the fallback for every KV failure.
+- Words: a module's text is reviewed and translated in the module, a carved product takes its words with it, and
+  each surface loads only its own namespaces (the edge and the family app get much smaller catalogues). Cost: about
+  38,000 keys in 15 languages are rekeyed over the waves, every read is rewritten to a typed key, and the parity check
+  and index add CI time. Risk: a lost or mistranslated message in a move. Mitigated by moving all languages in one
+  commit, the parity check, the unchanged coverage ratchet and the legal-text tests.
 
 ## Revival trigger
 
 Revisit if Stackra's gen changes how it records contributions (ADR 0111 or 0350 amended), if the owner moves to
 "every action is a tool by default", or if a product is carved out and a shell must read a published registry from
 another repository at run time (Figentra OS registry, Stackra ADR 0436). For the edge: revisit if Cloudflare's
-precedence between a zone route and a Custom Domain changes (ACA-2032), or if the edge moves off Workers routes.
+precedence between a zone route and a Custom Domain changes (ACA-2032), or if the edge moves off Workers routes. For
+locale namespaces: revisit if ADR 0085 is amended to a different catalogue layout, if Stackra ADR 0080 changes its
+catalogue or key form, or if a translation service becomes the source of truth.

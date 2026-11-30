@@ -2,6 +2,10 @@
  * Wire types of the Support Service (spec 046). Ids are public prefixed ids; times ISO 8601.
  */
 
+import type { OperatorUsageCountersWire } from "./operator-academy-usage";
+
+export type { OperatorUsageCountersWire } from "./operator-academy-usage";
+
 export interface PersonRefWire {
   userId: string;
   name: string;
@@ -151,6 +155,21 @@ export interface OperatorTenantWire {
    * null when the care service could not say.
    */
   noSafeguardingLead: boolean | null;
+  /**
+   * ACA-2633 (board OpsAcademies "Monthly"): what the academy pays a month for its plan, integer
+   * minor units (a yearly plan spread over 12, as the MRR tile counts it); `amountMinor` 0 while
+   * it is not billed (trial, cancelled). Null when billing could not be read.
+   */
+  monthly: { amountMinor: number; currency: string } | null;
+  /** When anyone in the academy was last active (a time only, never who); null when unknown. */
+  lastActiveAt: string | null;
+  /**
+   * The organization's owner (founding owner first) as a name only, the person an operator
+   * contacts; null when none is recorded or identity could not say.
+   */
+  owner: { userId: string; name: string } | null;
+  /** The founding offer key the academy holds (L13), or null without one. */
+  foundingOffer: string | null;
 }
 
 export interface OperatorGrantWire {
@@ -504,11 +523,48 @@ export interface OperatorTenantDetailWire {
   dpa: OperatorDpaAcceptanceWire | null;
   /** The academy's business type and the modules added to it (ACA-2583); null when tenancy could not say. */
   typeModules: OperatorTypeModulesWire | null;
+  /** ACA-2634: AI credits and text messages used this month (each null when its service could not say). */
+  usageCounters: OperatorUsageCountersWire;
+  /** ACA-2634: the subscription's price, held price and card, and its invoices; null when billing could not say. */
+  billing: OperatorBillingCardWire | null;
   /**
    * Stacking governance for this academy (ACA-2492): its add-ons against every higher plan that
    * includes them, and the Ops exception in force. Null when tenancy did not answer.
    */
   stacking: OperatorStackingWire | null;
+}
+
+/**
+ * ACA-2634 (board OpsAcademy Subscription card and Recent payments): the academy's Academorix
+ * subscription as billing answered it. Money in integer minor units; a card is its brand, last four
+ * and expiry only; an invoice is its number, status, amounts, date and Stripe's hosted page.
+ */
+export interface OperatorBillingCardWire {
+  /** Whether this environment can take subscription payments. */
+  configured: boolean;
+  price: {
+    amountMinor: number;
+    currency: string;
+    interval: "month" | "year";
+    /** The list price in force when the academy's own price is held below it; null otherwise. */
+    heldListMinor: number | null;
+    /** When a held price ends (YYYY-MM-DD); null when not held or no end is set. */
+    heldUntil: string | null;
+  } | null;
+  card: { brand: string; last4: string; expMonth: number; expYear: number } | null;
+  /** Newest first, drafts left out; null when Stripe could not be read. */
+  invoices: OperatorInvoiceWire[] | null;
+}
+
+/** One of the academy's own Academorix subscription invoices. */
+export interface OperatorInvoiceWire {
+  id: string;
+  number: string | null;
+  status: string;
+  amountDue: { amountMinor: number; currency: string };
+  amountPaid: { amountMinor: number; currency: string };
+  createdAt: string;
+  hostedUrl: string | null;
 }
 
 /**

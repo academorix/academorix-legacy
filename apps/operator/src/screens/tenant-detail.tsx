@@ -1,5 +1,6 @@
 import type {
   OperatorDpaAcceptance,
+  OperatorInvoice,
   OperatorOwner,
   OperatorPayout,
   OperatorTenantDetail,
@@ -33,16 +34,20 @@ import {
   Input,
   Label,
   Link as HeroLink,
+  Tabs,
   TextArea,
   TextField,
 } from "@heroui/react";
+import { ArrowRight } from "@gravity-ui/icons";
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { BillingLabel, LifecycleChip } from "@/components/academy-state";
 import { DataRegionName } from "@/components/data-region";
 import { AiAction } from "@/components/ai-action";
 import { AiMark } from "@/components/ai-mark";
+import { CountChip } from "@/components/count-chip";
+import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
 import { OpsDialogFrame, OpsReasonField } from "@/components/ops-dialog";
 import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
@@ -52,6 +57,15 @@ import { AcademyAddOnsSection } from "@/components/academy-add-ons";
 import { ModuleFlags } from "@/components/module-flags";
 import { SafeguardingLeadConfirmations } from "@/components/safeguarding-lead-confirmations";
 import { TypeModules } from "@/components/type-modules";
+import {
+  cardBrandName,
+  cardExpired,
+  cardExpiry,
+  invoiceStatusKey,
+  invoiceTone,
+} from "@/lib/academy-billing";
+import { academyBrief, toneOf, type BriefAction, type BriefFact } from "@/lib/academy-brief";
+import { ACADEMY_TABS, academyTabOf, memberCount, withAcademyTab } from "@/lib/academy-tabs";
 import { canDo } from "@/lib/capabilities";
 import { creditAmountMinor } from "@/lib/credit-amount";
 import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/lib/go-live";
@@ -80,6 +94,18 @@ import { CountryReview, hasCountryMismatch } from "./country-review";
  * ACA-2501), open support access, flag overrides and the operator trail — and the account
  * actions, each with a reason the server audits. No member or athlete
  * data: that needs a Support Grant, which this page can only REQUEST from the owners.
+ *
+ * Board OpsAcademy: the plan and the region sit beside the lifecycle in the header, "Change plan" is
+ * a header button, and the page is six tabs (Overview, Subscription, Payments, Members, Switches,
+ * Activity) whose choice lives in the address (`?tab=`, `lib/academy-tabs.ts`).
+ *
+ * ACA-2634: the Overview opens with the Assistant brief (worked out from the academy's figures,
+ * `lib/academy-brief.ts`, with up to three next steps that only open a tab, draft an internal note or
+ * ask for the health summary) and four tiles: athletes, staff logins, AI credits used and text
+ * messages used this month. The Subscription tab adds the price, a held price and the card; the
+ * Payments tab the academy's own subscription invoices. "Start support session" opens the Support
+ * page on this academy's open access, or the access request when there is none (starting the
+ * session from Ops itself is ACA-2638).
  */
 
 type Kind =
@@ -100,11 +126,18 @@ export function TenantDetailScreen() {
   // What this operator is offered (presentation; the server checks the roster on every write).
   const caps = useSupportSession().data?.capabilities;
   const health = useOperatorAcademyAiHealth();
+  const [params, setParams] = useSearchParams();
+  const tab = academyTabOf(params.get("tab"));
+  const chooseTab = (next: string) =>
+    setParams(new URLSearchParams(withAcademyTab(params.toString(), next)), { replace: true });
   const [open, setOpen] = useState<{ kind: Kind; owner?: OperatorOwner } | null>(null);
   // The server's answer to "Mark live" in this visit, for the notice (marked now, or live
   // already). Whether the academy is live comes from the academy itself (`tenant.live`), which
   // the mutation refetches; this only hides the button until that refetch lands.
   const [live, setLive] = useState<LiveResult | null>(null);
+  // A note the brief drafted for the Activity tab's note box (the operator edits and adds it).
+  const [draft, setDraft] = useState<{ body: string; n: number } | null>(null);
+  const navigate = useNavigate();
 
   if (q.isPending) return <Loading />;
   if (q.isError) return <LoadError onRetry={() => void q.refetch()} />;
@@ -119,6 +152,25 @@ export function TenantDetailScreen() {
   const lifecycle = lifecycleOf(a);
   const can = accountActions(a, d.subscription);
   const line = lifecycle === "live" ? liveLine(a, d.liveMarkedBy) : null;
+  const markLiveShown = can.markLive && !live && canDo(caps, "live");
+  const supportShown = canDo(caps, "accessRequest");
+  // Open access goes to the Support page (sessions start in the console's operator view); without
+  // any, the request to the owners is the way in.
+  const startSupport = () =>
+    d.grants.length > 0
+      ? void navigate(`/support?q=${encodeURIComponent(a.name)}`)
+      : setOpen({ kind: "accessRequest" });
+  const runBrief = (action: BriefAction) => {
+    if (action.kind === "health") health.mutate(id);
+    else if (action.kind === "openTab") chooseTab(action.tab);
+    else {
+      setDraft((prev) => ({
+        body: t(`ops.detail.brief.draft.${action.topic}`, { name: a.name }),
+        n: (prev?.n ?? 0) + 1,
+      }));
+      chooseTab("activity");
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -148,7 +200,8 @@ export function TenantDetailScreen() {
                   onAction={(key) => setOpen({ kind: String(key) as Kind })}
                 >
                   {/* Only the actions the server would accept for this academy (lib/lifecycle.ts). */}
-                  {(["trial", "plan", "credit", "coupon", "accessRequest"] as const)
+                  {/* "Change plan" is its own header button (board OpsAcademy). */}
+                  {(["trial", "credit", "coupon", "accessRequest"] as const)
                     .filter((k) => canDo(caps, k) && (k === "accessRequest" || can[k]))
                     .map((k) => (
                       <Dropdown.Item key={k} id={k} textValue={t(`ops.detail.action.${k}`)}>
@@ -158,7 +211,21 @@ export function TenantDetailScreen() {
                 </Dropdown.Menu>
               </Dropdown.Popover>
             </Dropdown>
-            {can.markLive && !live && canDo(caps, "live") ? (
+            {can.plan && canDo(caps, "plan") ? (
+              <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "plan" })}>
+                {t("ops.detail.action.plan")}
+              </Button>
+            ) : null}
+            {supportShown ? (
+              <Button
+                size="sm"
+                variant={markLiveShown ? "secondary" : "primary"}
+                onPress={startSupport}
+              >
+                {t("ops.detail.action.startSupport")}
+              </Button>
+            ) : null}
+            {markLiveShown ? (
               <Button size="sm" variant="primary" onPress={() => setOpen({ kind: "live" })}>
                 {t("ops.detail.action.live")}
               </Button>
@@ -174,7 +241,15 @@ export function TenantDetailScreen() {
             ) : null}
           </>
         }
-        badge={<LifecycleChip lifecycle={lifecycle} size="md" />}
+        badge={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <LifecycleChip lifecycle={lifecycle} size="md" />
+            {isAcademyPlanId(a.plan) ? <TagChip>{planName(a.plan)}</TagChip> : null}
+            <TagChip>
+              <DataRegionName id={a.dataRegion} />
+            </TagChip>
+          </span>
+        }
         description={t("ops.desc.tenantDetail", { slug: a.slug })}
         title={a.name}
       />
@@ -204,244 +279,599 @@ export function TenantDetailScreen() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Section title={t("ops.detail.overview")}>
-          <Facts
-            items={[
-              { label: t("ops.tenants.col.slug"), value: <span dir="ltr">{a.slug}</span> },
-              {
-                label: t("ops.lifecycle.label"),
-                value: (
-                  <span className="inline-flex flex-wrap items-center gap-2">
-                    <LifecycleChip lifecycle={lifecycle} />
-                    {lifecycle === "live" && a.liveAt ? (
-                      <span className="text-muted">{date(a.liveAt)}</span>
-                    ) : null}
-                  </span>
-                ),
-              },
-              { label: t("ops.tenants.col.country"), value: a.country ?? "—" },
-              { label: t("ops.tenants.col.region"), value: <DataRegionName id={a.dataRegion} /> },
-              { label: t("ops.tenants.col.created"), value: date(a.createdAt) },
-              { label: t("ops.detail.dpa.label"), value: <DpaAccepted dpa={d.dpa} /> },
-            ]}
-          />
-        </Section>
+      <Tabs selectedKey={tab} onSelectionChange={(k) => chooseTab(String(k))}>
+        <Tabs.ListContainer className="overflow-x-auto">
+          <Tabs.List aria-label={t("ops.detail.tabs")}>
+            {ACADEMY_TABS.map((tabId) => (
+              <Tabs.Tab key={tabId} id={tabId}>
+                {t(`ops.detail.tab.${tabId}`)}
+                {tabId === "members" ? (
+                  // The count is part of the tab's name ("Members 23"), read out with it.
+                  <CountChip className="ms-1" n={format.number(memberCount(d.owners, d.staff))} />
+                ) : null}
+                <Tabs.Indicator />
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
+        </Tabs.ListContainer>
 
-        <Section title={t("ops.detail.plan")}>
-          <Facts
-            items={[
-              { label: t("ops.tenants.col.plan"), value: planName(a.plan) },
-              {
-                label: t("ops.billing.label"),
-                value: <BillingLabel billing={billingOf(a, d.subscription)} />,
-              },
-              {
-                label: t("ops.subs.col.trialEnds"),
-                value: a.planStatus === "trialing" ? date(a.trialEndsAt) : "—",
-              },
-              {
-                label: t("ops.subs.col.billing"),
-                value: <code dir="ltr">{d.subscription?.billingStatus ?? "—"}</code>,
-              },
-              {
-                label: t("ops.subs.col.interval"),
-                value:
-                  d.subscription?.interval === "month"
-                    ? t("ops.subs.interval.month")
-                    : d.subscription?.interval === "year"
-                      ? t("ops.subs.interval.year")
-                      : "—",
-              },
-              { label: t("ops.subs.col.renews"), value: date(d.subscription?.currentPeriodEnd) },
-            ]}
+        <Tabs.Panel className="space-y-4 pt-4" id="overview">
+          <BriefSection
+            detail={d}
+            health={{
+              summary: health.data?.summary ?? null,
+              error: health.error,
+              isPending: health.isPending,
+            }}
+            onAction={runBrief}
           />
-          {hasCountryMismatch(d.subscription) ? (
-            <CountryReview name={a.name} note={d.subscription.reviewNote} tenantId={a.id} />
-          ) : null}
-        </Section>
-
-        <Section
-          actions={
-            <AiAction
-              action={t("ops.ai.assist.health")}
-              isPending={health.isPending}
-              onPress={() => health.mutate(id)}
-            />
-          }
-          title={t("ops.detail.usage")}
-        >
-          {health.data ? (
-            <div
-              aria-live="polite"
-              className="mb-3 space-y-1 rounded-surface border border-separator p-3"
-            >
-              <p className="flex items-center gap-2 text-xs text-muted">
-                <AiMark height={12} width={12} />
-                {t("ops.ai.assist.healthLabel")}
-              </p>
-              <p className="whitespace-pre-wrap text-sm" dir="auto">
-                {health.data.summary}
-              </p>
-            </div>
-          ) : null}
-          <ActionError error={health.error} />
-          <Facts
-            items={(["athletes", "branches", "staffLogins"] as const).map((k) => ({
-              label: t(`ops.tenants.col.${k}`),
-              value: <span className="tabular-nums">{ratio(a.usage[k], a.limits[k])}</span>,
-            }))}
-          />
-        </Section>
-
-        <Section title={t("ops.detail.pay")}>
-          {d.payments?.available ? (
+          <UsageTiles detail={d} planName={planName(a.plan)} />
+          <Section title={t("ops.detail.overview")}>
             <Facts
               items={[
+                { label: t("ops.tenants.col.slug"), value: <span dir="ltr">{a.slug}</span> },
                 {
-                  label: t("ops.pay.col.connect"),
-                  value: t(`ops.pay.state.${d.payments.connectState}`),
+                  label: t("ops.lifecycle.label"),
+                  value: (
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      <LifecycleChip lifecycle={lifecycle} />
+                      {lifecycle === "live" && a.liveAt ? (
+                        <span className="text-muted">{date(a.liveAt)}</span>
+                      ) : null}
+                    </span>
+                  ),
+                },
+                { label: t("ops.tenants.col.country"), value: a.country ?? "—" },
+                {
+                  label: t("ops.tenants.col.region"),
+                  value: <DataRegionName id={a.dataRegion} />,
+                },
+                { label: t("ops.tenants.col.created"), value: date(a.createdAt) },
+                {
+                  label: t("ops.tenants.col.branches"),
+                  value: (
+                    <span className="tabular-nums">
+                      {ratio(a.usage.branches, a.limits.branches)}
+                    </span>
+                  ),
+                },
+                { label: t("ops.detail.dpa.label"), value: <DpaAccepted dpa={d.dpa} /> },
+              ]}
+            />
+          </Section>
+        </Tabs.Panel>
+        <Tabs.Panel className="space-y-4 pt-4" id="subscription">
+          <Section title={t("ops.detail.plan")}>
+            <Facts
+              items={[
+                { label: t("ops.tenants.col.plan"), value: planName(a.plan) },
+                {
+                  label: t("ops.billing.label"),
+                  value: <BillingLabel billing={billingOf(a, d.subscription)} />,
                 },
                 {
-                  label: t("ops.pay.col.charges"),
-                  value: d.payments.chargesEnabled ? t("ops.pay.yes") : t("ops.pay.no"),
+                  label: t("ops.subs.col.trialEnds"),
+                  value: a.planStatus === "trialing" ? date(a.trialEndsAt) : "—",
                 },
                 {
-                  label: t("ops.pay.col.payouts"),
-                  value: d.payments.payoutsEnabled ? t("ops.pay.yes") : t("ops.pay.no"),
+                  label: t("ops.subs.col.billing"),
+                  value: <code dir="ltr">{d.subscription?.billingStatus ?? "—"}</code>,
                 },
                 {
-                  label: t("ops.pay.col.requirements"),
-                  value: format.number(d.payments.currentlyDueCount),
+                  label: t("ops.subs.col.interval"),
+                  value:
+                    d.subscription?.interval === "month"
+                      ? t("ops.subs.interval.month")
+                      : d.subscription?.interval === "year"
+                        ? t("ops.subs.interval.year")
+                        : "—",
                 },
                 {
-                  label: t("ops.pay.col.disputes"),
-                  value: format.number(d.payments.openDisputes),
+                  label: d.subscription?.cancelAtPeriodEnd
+                    ? t("ops.detail.sub.ends")
+                    : t("ops.subs.col.renews"),
+                  value: date(d.subscription?.currentPeriodEnd),
                 },
               ]}
             />
-          ) : (
-            <p className="text-sm text-muted">{t("ops.pay.unavailable")}</p>
-          )}
-        </Section>
-      </div>
-
-      <FoundingOfferSection detail={d} />
-
-      <StackingSection detail={d} />
-      <AcademyAddOnsSection detail={d} />
-      <SafeguardingLeadConfirmations canAct={canDo(caps, "safeguardingLead")} tenantId={a.id} />
-
-      <LiveMoney detail={d} />
-
-      <Section title={t("ops.detail.owners")}>
-        {d.owners.length === 0 ? (
-          <Empty>{t("ops.detail.noOwners")}</Empty>
-        ) : (
-          <ul className="divide-y divide-separator">
-            {d.owners.map((o) => (
-              <li key={o.userId} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <div>
-                  <p className="text-sm font-medium">{o.name}</p>
-                  <p className="text-xs text-muted" dir="ltr">
-                    {o.emailMasked}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <EmailVerifiedChip verified={o.emailVerified} />
-                  {o.emailVerified ? null : (
-                    <Button
-                      aria-label={t("ops.detail.action.ownerEmailOf", { name: o.name })}
-                      size="sm"
-                      variant="secondary"
-                      onPress={() => setOpen({ kind: "ownerEmail", owner: o })}
-                    >
-                      {t("ops.detail.action.ownerEmail")}
-                    </Button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      <Section title={t("ops.detail.staff")}>
-        {d.staff.length === 0 ? (
-          <Empty>{t("ops.detail.noStaff")}</Empty>
-        ) : (
-          <ul className="divide-y divide-separator">
-            {d.staff.map((m) => (
-              <li
-                key={`${m.userId}:${m.role}`}
-                className="flex flex-wrap items-center justify-between gap-2 py-2"
-              >
-                <div>
-                  <p className="text-sm font-medium">{m.name}</p>
-                  <p className="text-xs text-muted" dir="ltr">
-                    {m.emailMasked}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <TagChip>{t(`ops.detail.role.${m.role}`)}</TagChip>
-                  <EmailVerifiedChip verified={m.emailVerified} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Section title={t("ops.detail.grants")}>
-          {d.grants.length === 0 ? (
-            <p className="text-sm text-muted">{t("ops.detail.noGrants")}</p>
-          ) : (
-            <ul className="space-y-2 text-sm">
-              {d.grants.map((g) => (
-                <li key={g.id}>
-                  <p className="font-medium">
-                    {t("ops.detail.grantBy", {
-                      name: g.grantorName,
-                      until: format.date(g.expiresAt),
-                    })}
-                  </p>
-                  <p className="text-muted">{g.reason}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
-        <Section title={t("ops.detail.modules")}>
-          <ModuleFlags canEdit={canDo(caps, "flags")} flags={d.flags} tenantId={d.tenant.id} />
-          <p className="text-xs text-muted">{t("ops.detail.modulesHint")}</p>
-        </Section>
-        <Section title={t("ops.typeModules.title")}>
-          <TypeModules
-            canEdit={canDo(caps, "flags")}
-            tenantId={d.tenant.id}
-            typeModules={d.typeModules}
-          />
-        </Section>
-        <Section title={t("ops.detail.flags")}>
-          {d.flags.length === 0 ? (
-            <p className="text-sm text-muted">{t("ops.detail.noFlags")}</p>
-          ) : (
-            <Facts
-              items={d.flags.map((f) => ({
-                label: f.key,
-                value: <code dir="ltr">{String(f.value)}</code>,
-              }))}
-            />
-          )}
-          <p className="text-xs text-muted">{t("ops.detail.flagsHint")}</p>
-        </Section>
-      </div>
-
-      <TrailSection detail={d} />
+            <PriceFacts detail={d} />
+            {hasCountryMismatch(d.subscription) ? (
+              <CountryReview name={a.name} note={d.subscription.reviewNote} tenantId={a.id} />
+            ) : null}
+          </Section>
+          <FoundingOfferSection detail={d} />
+          <StackingSection detail={d} />
+          <AcademyAddOnsSection detail={d} />
+        </Tabs.Panel>
+        <Tabs.Panel className="space-y-4 pt-4" id="payments">
+          <Section title={t("ops.detail.pay")}>
+            {d.payments?.available ? (
+              <Facts
+                items={[
+                  {
+                    label: t("ops.pay.col.connect"),
+                    value: t(`ops.pay.state.${d.payments.connectState}`),
+                  },
+                  {
+                    label: t("ops.pay.col.charges"),
+                    value: d.payments.chargesEnabled ? t("ops.pay.yes") : t("ops.pay.no"),
+                  },
+                  {
+                    label: t("ops.pay.col.payouts"),
+                    value: d.payments.payoutsEnabled ? t("ops.pay.yes") : t("ops.pay.no"),
+                  },
+                  {
+                    label: t("ops.pay.col.requirements"),
+                    value: format.number(d.payments.currentlyDueCount),
+                  },
+                  {
+                    label: t("ops.pay.col.disputes"),
+                    value: format.number(d.payments.openDisputes),
+                  },
+                ]}
+              />
+            ) : (
+              <p className="text-sm text-muted">{t("ops.pay.unavailable")}</p>
+            )}
+          </Section>
+          <InvoicesSection detail={d} />
+          <LiveMoney detail={d} />
+        </Tabs.Panel>
+        <Tabs.Panel className="space-y-4 pt-4" id="members">
+          <Section title={t("ops.detail.owners")}>
+            {d.owners.length === 0 ? (
+              <Empty>{t("ops.detail.noOwners")}</Empty>
+            ) : (
+              <ul className="divide-y divide-separator">
+                {d.owners.map((o) => (
+                  <li
+                    key={o.userId}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2"
+                  >
+                    <div>
+                      <p className="text-sm font-medium">{o.name}</p>
+                      <p className="text-xs text-muted" dir="ltr">
+                        {o.emailMasked}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <EmailVerifiedChip verified={o.emailVerified} />
+                      {o.emailVerified ? null : (
+                        <Button
+                          aria-label={t("ops.detail.action.ownerEmailOf", { name: o.name })}
+                          size="sm"
+                          variant="secondary"
+                          onPress={() => setOpen({ kind: "ownerEmail", owner: o })}
+                        >
+                          {t("ops.detail.action.ownerEmail")}
+                        </Button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+          <Section title={t("ops.detail.staff")}>
+            {d.staff.length === 0 ? (
+              <Empty>{t("ops.detail.noStaff")}</Empty>
+            ) : (
+              <ul className="divide-y divide-separator">
+                {d.staff.map((m) => (
+                  <li
+                    key={`${m.userId}:${m.role}`}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2"
+                  >
+                    <div>
+                      <p className="text-sm font-medium">{m.name}</p>
+                      <p className="text-xs text-muted" dir="ltr">
+                        {m.emailMasked}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <TagChip>{t(`ops.detail.role.${m.role}`)}</TagChip>
+                      <EmailVerifiedChip verified={m.emailVerified} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+          <SafeguardingLeadConfirmations canAct={canDo(caps, "safeguardingLead")} tenantId={a.id} />
+          <Section title={t("ops.detail.grants")}>
+            {d.grants.length === 0 ? (
+              <p className="text-sm text-muted">{t("ops.detail.noGrants")}</p>
+            ) : (
+              <ul className="space-y-2 text-sm">
+                {d.grants.map((g) => (
+                  <li key={g.id}>
+                    <p className="font-medium">
+                      {t("ops.detail.grantBy", {
+                        name: g.grantorName,
+                        until: format.date(g.expiresAt),
+                      })}
+                    </p>
+                    <p className="text-muted">{g.reason}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+        </Tabs.Panel>
+        <Tabs.Panel className="space-y-4 pt-4" id="switches">
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Section title={t("ops.detail.modules")}>
+              <ModuleFlags canEdit={canDo(caps, "flags")} flags={d.flags} tenantId={d.tenant.id} />
+              <p className="text-xs text-muted">{t("ops.detail.modulesHint")}</p>
+            </Section>
+            <Section title={t("ops.typeModules.title")}>
+              <TypeModules
+                canEdit={canDo(caps, "flags")}
+                tenantId={d.tenant.id}
+                typeModules={d.typeModules}
+              />
+            </Section>
+            <Section title={t("ops.detail.flags")}>
+              {d.flags.length === 0 ? (
+                <p className="text-sm text-muted">{t("ops.detail.noFlags")}</p>
+              ) : (
+                <Facts
+                  items={d.flags.map((f) => ({
+                    label: f.key,
+                    value: <code dir="ltr">{String(f.value)}</code>,
+                  }))}
+                />
+              )}
+              <p className="text-xs text-muted">{t("ops.detail.flagsHint")}</p>
+            </Section>
+          </div>
+        </Tabs.Panel>
+        <Tabs.Panel className="space-y-4 pt-4" id="activity">
+          <TrailSection key={draft?.n ?? 0} detail={d} draft={draft?.body} />
+        </Tabs.Panel>
+      </Tabs>
 
       <ActionDialog detail={d} open={open} onClose={() => setOpen(null)} onLive={setLive} />
     </div>
+  );
+}
+
+/**
+ * The Assistant brief (board OpsAcademy): lines worked out from this academy's figures and up to
+ * three next steps. Nothing here sends or changes anything: a step opens a tab, puts a draft in the
+ * note box (the operator edits and adds it) or asks Academorix AI for the health summary, which
+ * reads the academy's roll-up counts only.
+ */
+function BriefSection({
+  detail,
+  health,
+  onAction,
+}: {
+  detail: OperatorTenantDetail;
+  health: { summary: string | null; error: unknown; isPending: boolean };
+  onAction: (action: BriefAction) => void;
+}) {
+  const { t } = useI18n();
+  const [now] = useState(() => new Date());
+  const brief = academyBrief(detail, now);
+  return (
+    <Section title={t("ops.detail.brief.title")}>
+      <div aria-live="polite" className="space-y-2">
+        <p className="text-sm font-medium">
+          {brief.healthy
+            ? t("ops.detail.brief.healthy", { name: detail.tenant.name })
+            : t("ops.detail.brief.attention", { name: detail.tenant.name })}
+        </p>
+        {brief.facts.length > 0 ? (
+          <ul className="list-disc space-y-1 ps-5 text-sm">
+            {brief.facts.map((f) => (
+              <li key={f.kind}>
+                <BriefLine fact={f} />
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {health.summary ? (
+          <div className="space-y-1 rounded-surface border border-separator p-3">
+            <p className="flex items-center gap-2 text-xs text-muted">
+              <AiMark height={12} width={12} />
+              {t("ops.ai.assist.healthLabel")}
+            </p>
+            <p className="whitespace-pre-wrap text-sm" dir="auto">
+              {health.summary}
+            </p>
+          </div>
+        ) : null}
+        <ActionError error={health.error} />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {brief.actions.map((action) =>
+          action.kind === "health" ? (
+            <AiAction
+              key="health"
+              action={t("ops.ai.assist.health")}
+              isPending={health.isPending}
+              onPress={() => onAction(action)}
+            />
+          ) : (
+            <Button
+              key={action.kind === "openTab" ? `tab:${action.tab}` : `note:${action.topic}`}
+              size="sm"
+              variant="secondary"
+              onPress={() => onAction(action)}
+            >
+              {action.kind === "openTab"
+                ? t(`ops.detail.brief.open.${action.tab}`)
+                : t(`ops.detail.brief.note.${action.topic}`)}
+            </Button>
+          ),
+        )}
+      </div>
+      <p className="text-xs text-muted">{t("ops.detail.brief.rule")}</p>
+    </Section>
+  );
+}
+
+/** One line of the brief, in words (a figure near or over its allowance says so). */
+function BriefLine({ fact: f }: { fact: BriefFact }) {
+  const { t, format } = useI18n();
+  switch (f.kind) {
+    case "athletes":
+      return t(`ops.detail.brief.athletes.${f.tone}`, {
+        used: format.number(f.used),
+        limit: format.number(f.limit),
+      });
+    case "aiCredits":
+      return t(`ops.detail.brief.credits.${f.tone}`, {
+        used: format.number(f.used),
+        limit: format.number(f.allowance),
+        resets: format.date(f.resetsAt),
+      });
+    case "texts":
+      return t(`ops.detail.brief.texts.${f.tone}`, {
+        used: format.number(f.used),
+        limit: format.number(f.limit),
+        resets: format.date(f.resetsAt),
+      });
+    case "paymentFailed":
+      return t("ops.detail.brief.paymentFailed", { at: format.date(f.at) });
+    case "trialEnds":
+      return t("ops.detail.brief.trialEnds", { at: format.date(f.at) });
+    case "cancels":
+      return t("ops.detail.brief.cancels", { at: format.date(f.at) });
+    case "priceHeld":
+      return f.until
+        ? t("ops.detail.brief.priceHeldUntil", { at: format.date(f.until) })
+        : t("ops.detail.brief.priceHeld");
+    case "noSafeguardingLead":
+      return t("ops.detail.brief.noSafeguardingLead");
+  }
+}
+
+/**
+ * The four tiles of the board: athletes and staff logins against the plan, and this month's AI
+ * credits and text messages against the plan's allowance. A figure at 80 percent of its allowance
+ * or more says so in words with the warning tone. A tile whose service could not answer shows "—".
+ */
+function UsageTiles({ detail, planName }: { detail: OperatorTenantDetail; planName: string }) {
+  const { t, format } = useI18n();
+  const a = detail.tenant;
+  const counters = detail.usageCounters;
+  const ofPlan = (limit: number | null) =>
+    limit === null
+      ? t("ops.detail.tile.unlimitedOn", { plan: planName })
+      : t("ops.detail.tile.ofOn", { limit: format.number(limit), plan: planName });
+  const credits = counters?.aiCredits ?? null;
+  const texts = counters?.texts ?? null;
+  return (
+    <KpiTiles label={t("ops.detail.tile.label")}>
+      <KpiTile
+        hint={ofPlan(a.limits.athletes)}
+        label={t("ops.tenants.col.athletes")}
+        state={a.usage.athletes === null ? "error" : "ready"}
+        value={format.number(a.usage.athletes ?? 0)}
+        warning={toneOf(a.usage.athletes ?? 0, a.limits.athletes) !== "ok"}
+      />
+      <KpiTile
+        hint={ofPlan(a.limits.staffLogins)}
+        label={t("ops.tenants.col.staffLogins")}
+        state={a.usage.staffLogins === null ? "error" : "ready"}
+        value={format.number(a.usage.staffLogins ?? 0)}
+        warning={toneOf(a.usage.staffLogins ?? 0, a.limits.staffLogins) !== "ok"}
+      />
+      <KpiTile
+        hint={
+          credits
+            ? credits.allowance === null
+              ? t("ops.detail.tile.unlimitedResets", { at: format.date(credits.resetsAt) })
+              : t(`ops.detail.tile.creditsOf.${toneOf(credits.used, credits.allowance)}`, {
+                  limit: format.number(credits.allowance),
+                  at: format.date(credits.resetsAt),
+                })
+            : undefined
+        }
+        label={t("ops.detail.tile.credits")}
+        state={credits ? "ready" : "error"}
+        value={format.number(credits?.used ?? 0)}
+        warning={!!credits && toneOf(credits.used, credits.allowance) !== "ok"}
+      />
+      <KpiTile
+        hint={
+          texts
+            ? texts.ownAccount
+              ? t("ops.detail.tile.textsOwn")
+              : texts.limit === null
+                ? t("ops.detail.tile.unlimitedResets", { at: format.date(texts.resetsAt) })
+                : t(`ops.detail.tile.textsOf.${toneOf(texts.used, texts.limit)}`, {
+                    limit: format.number(texts.limit),
+                    at: format.date(texts.resetsAt),
+                  })
+            : undefined
+        }
+        label={t("ops.detail.tile.texts")}
+        state={texts ? "ready" : "error"}
+        value={format.number(texts?.used ?? 0)}
+        warning={!!texts && toneOf(texts.used, texts.limit) !== "ok"}
+      />
+    </KpiTiles>
+  );
+}
+
+/**
+ * The subscription's price, a held price and the card that pays it (board OpsAcademy Subscription
+ * card). Money from integer minor units; the card is its brand, last four and expiry only.
+ */
+function PriceFacts({ detail }: { detail: OperatorTenantDetail }) {
+  const { t, format } = useI18n();
+  const [now] = useState(() => new Date());
+  const billing = detail.billing;
+  if (billing === undefined) return null;
+  if (billing === null)
+    return <p className="text-sm text-muted">{t("ops.detail.sub.unavailable")}</p>;
+  const price = billing.price;
+  const card = billing.card;
+  const per = (interval: "month" | "year") =>
+    interval === "month" ? t("ops.detail.sub.perMonth") : t("ops.detail.sub.perYear");
+  const items = [
+    {
+      label: t("ops.detail.sub.price"),
+      value: price ? (
+        <span className="tabular-nums">
+          {format.money({ amountMinor: price.amountMinor, currency: price.currency })}{" "}
+          {per(price.interval)}
+        </span>
+      ) : (
+        "—"
+      ),
+    },
+    ...(price && price.heldListMinor !== null
+      ? [
+          {
+            label: t("ops.detail.sub.held"),
+            value: (
+              <span className="inline-flex flex-col gap-0.5">
+                <span>
+                  {price.heldUntil
+                    ? t("ops.detail.sub.heldUntil", { at: format.date(price.heldUntil) })
+                    : t("ops.detail.sub.heldNoEnd")}
+                </span>
+                <span className="text-xs text-muted tabular-nums">
+                  {t("ops.detail.sub.listNow", {
+                    amount: format.money({
+                      amountMinor: price.heldListMinor,
+                      currency: price.currency,
+                    }),
+                  })}
+                </span>
+              </span>
+            ),
+          },
+        ]
+      : []),
+    {
+      label: t("ops.detail.sub.paidBy"),
+      value: card ? (
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <span>
+            {t("ops.detail.sub.card", {
+              brand: cardBrandName(card.brand) ?? t("ops.detail.sub.cardGeneric"),
+              last4: card.last4,
+            })}
+          </span>
+          {cardExpired(card.expMonth, card.expYear, now) ? (
+            <ToneChip
+              label={t("ops.detail.sub.cardExpired", {
+                at: cardExpiry(card.expMonth, card.expYear),
+              })}
+              tone="danger"
+            />
+          ) : (
+            <span className="text-xs text-muted" dir="ltr">
+              {t("ops.detail.sub.cardExpires", { at: cardExpiry(card.expMonth, card.expYear) })}
+            </span>
+          )}
+        </span>
+      ) : (
+        <span className="text-muted">{t("ops.detail.sub.noCard")}</span>
+      ),
+    },
+  ];
+  return <Facts items={items} />;
+}
+
+/**
+ * The academy's own Academorix subscription invoices (board OpsAcademy "Recent payments"): date,
+ * amount, status in words and the invoice number, which opens Stripe's hosted invoice in a new tab.
+ */
+function InvoicesSection({ detail }: { detail: OperatorTenantDetail }) {
+  const { t, format } = useI18n();
+  const billing = detail.billing;
+  if (billing === undefined) return null;
+  const invoices = billing?.invoices ?? null;
+  const columns: DataGridColumn<OperatorInvoice>[] = [
+    {
+      id: "date",
+      header: t("ops.detail.invoices.col.date"),
+      isRowHeader: true,
+      cell: (i) => format.date(i.createdAt),
+    },
+    {
+      id: "amount",
+      header: t("ops.detail.invoices.col.amount"),
+      cell: (i) => (
+        <span className="tabular-nums">
+          {format.money({ amountMinor: i.amountDue.amountMinor, currency: i.amountDue.currency })}
+        </span>
+      ),
+    },
+    {
+      id: "status",
+      header: t("ops.detail.invoices.col.status"),
+      cell: (i) => (
+        <ToneChip
+          label={t(`ops.detail.invoices.status.${invoiceStatusKey(i.status)}`)}
+          tone={invoiceTone(i.status)}
+        />
+      ),
+    },
+    {
+      id: "number",
+      header: t("ops.detail.invoices.col.number"),
+      cell: (i) =>
+        i.hostedUrl ? (
+          <HeroLink
+            className="inline-flex items-center gap-1"
+            href={i.hostedUrl}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            <span dir="ltr">{i.number ?? t("ops.detail.invoices.noNumber")}</span>
+            <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
+            <span className="sr-only">{t("ops.access.newTab")}</span>
+          </HeroLink>
+        ) : (
+          <span dir="ltr">{i.number ?? t("ops.detail.invoices.noNumber")}</span>
+        ),
+    },
+  ];
+  return (
+    <Section title={t("ops.detail.invoices.title")}>
+      {billing === null || invoices === null ? (
+        <p className="text-sm text-muted">{t("ops.detail.invoices.unavailable")}</p>
+      ) : !billing.configured ? (
+        <p className="text-sm text-muted">{t("ops.detail.invoices.notConfigured")}</p>
+      ) : invoices.length === 0 ? (
+        <Empty>{t("ops.detail.invoices.empty")}</Empty>
+      ) : (
+        <OpsGrid<OperatorInvoice>
+          aria-label={t("ops.detail.invoices.title")}
+          columns={columns}
+          contentClassName="min-w-[560px]"
+          data={[...invoices]}
+          getRowId={(i) => i.id}
+        />
+      )}
+    </Section>
   );
 }
 
@@ -611,10 +1041,10 @@ function EmailVerifiedChip({ verified }: { verified: boolean }) {
 }
 
 /** The academy's timeline: created, live, notes and every operator action, newest first, with a note box. */
-function TrailSection({ detail }: { detail: OperatorTenantDetail }) {
+function TrailSection({ detail, draft }: { detail: OperatorTenantDetail; draft?: string }) {
   const { t, format } = useI18n();
   const act = useOperatorTenantAction();
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(draft ?? "");
   const add = () => {
     const body = note.trim();
     if (!body) return;

@@ -659,6 +659,9 @@ export const ID_PREFIX = {
   showcaseOutputSource: "sos",
   /** Showcase: one hand-off still owed after a take-down (community removal, files hide). */
   showcaseHandoff: "shh",
+  // --- Ops sales leads (ACA-2636) ---
+  /** Support: a school or club the sales team talks to before an academy exists (Ops leads board). */
+  salesLead: "sld",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

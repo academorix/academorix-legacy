@@ -421,7 +421,11 @@ function OperatorGate({
   return (
     <LockGate lockScreen={<OpsLockScreen onSignOut={onSignOut} />} store={sessionLock}>
       <ReasonRuleProvider>
-        <AppShell caps={support.data.capabilities} onSignOut={onSignOut}>
+        <AppShell
+          caps={support.data.capabilities}
+          operatorName={support.data.self?.name ?? null}
+          onSignOut={onSignOut}
+        >
           {policy ? (
             <IdleLock
               expiresAt={policy.expiresAt}

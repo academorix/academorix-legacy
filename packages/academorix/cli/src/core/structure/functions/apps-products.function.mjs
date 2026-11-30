@@ -50,8 +50,12 @@ export function pruneEmptyDirs(dir, keep = []) {
   if (readdirSync(dir).length === 0 && !keep.includes(dir)) rmdirSync(dir);
 }
 
-/** Where a repo path is after the placements (a longest-prefix map: `apps/cms/x` to `apps/academorix/cms/x`). */
+/**
+ * Where a repo path is after the placements (a longest-prefix map: `apps/cms/x` to `apps/academorix/cms/x`). A path that is already in
+ * a placed folder stays (`apps/sites/sites/x` is not moved into `apps/sites/sites/sites`), so mapping twice changes nothing.
+ */
 export function placeOf(path, placements) {
+  if (placements.some((p) => path === p.to || path.startsWith(`${p.to}/`))) return path;
   let best = null;
   for (const p of placements)
     if (

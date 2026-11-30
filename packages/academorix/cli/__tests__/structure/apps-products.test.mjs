@@ -22,6 +22,9 @@ test("a path follows the longest placement that covers it", () => {
   assert.equal(placeOf("apps/edge", placements), "workers/platform/edge");
   assert.equal(placeOf("apps/console-kit/x", placements), "apps/console-kit/x");
   assert.equal(placeOf("packages/a/b", placements), "packages/a/b");
+  // a path already in a placed folder stays, also when the new folder starts with the old one
+  assert.equal(placeOf("apps/sites/sites/src/x.ts", placements), "apps/sites/sites/src/x.ts");
+  assert.equal(placeOf("apps/sites/src/x.ts", placements), "apps/sites/sites/src/x.ts");
 });
 
 const LOCK = [

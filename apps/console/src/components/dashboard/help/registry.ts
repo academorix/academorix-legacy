@@ -180,6 +180,7 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   // Venue in 3D (help-content.test: every live top-level page has a help page).
   venue: ["/venue", ["calendar", "facilities", "bookings"]],
   "venue-bench": ["/academy/facilities/venue-bench", ["facilities", "venue", "bookings"]],
+  vision: ["/vision", ["venue", "consents", "fixtures"]],
 };
 
 /** Console routes the Related tab links to (page routes plus two settings pages). */

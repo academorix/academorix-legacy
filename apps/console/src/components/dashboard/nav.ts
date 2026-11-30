@@ -348,6 +348,17 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["venue", "live", "3d", "digital twin", "plan", "spaces", "now"],
       },
       {
+        id: "vision",
+        label: "Vision", // i18n-ignore: English fallback, catalog key by id
+        // The Vision home (ACA-2830): camera health, the next recorded sessions and "Add a stream". Listed only while the
+        // server says venue cameras are on for the academy (lib/access.ts) and the role reads camera health.
+        href: `${D}/vision`,
+        pictogram: "venue",
+        module: "M11",
+        status: "live",
+        keywords: ["cameras", "add a stream", "recording", "video", "stream", "phone camera"],
+      },
+      {
         id: "training",
         label: "Training", // i18n-ignore: English fallback, catalog key by id
         // The schedule's list view (training sessions are schedule events).
@@ -1402,6 +1413,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     pages: [
       { id: "calendar" },
       { id: "venue" },
+      { id: "vision" },
       { id: "training" },
       { id: "matches" },
       { id: "private-sessions" },

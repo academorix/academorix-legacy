@@ -7,7 +7,12 @@ import { toPublicId } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
 import { authAs } from "../../lib/testing";
-import { organizationUuid, refuseUntilOrgSignIn } from "./org-sign-in-gate";
+import type { AuthData } from "../../lib/auth-data";
+import {
+  organizationUuid,
+  refuseApiKeyOnOrganization,
+  refuseUntilOrgSignIn,
+} from "./org-sign-in-gate";
 
 const UUID = "0193b1d7-c3a7-7e5f-9b2d-6a5c3e8f1d20";
 const OTHER = "0193b1d7-c3a7-7e5f-9b2d-6a5c3e8f1d21";
@@ -40,6 +45,21 @@ describe("the organization sign-in gate", () => {
         toPublicId("account", OTHER).toUpperCase().replace("ACC_", "acc_"),
       ),
     ).not.toThrow();
+  });
+
+  it("refuses an academy API key on every organization, read or write", () => {
+    // D5: a key acts as its creator but is never judged by the organization's rule.
+    const key: AuthData = {
+      ...authAs({ tenantID: "ten_a" }),
+      method: "api_key",
+      apiKeyAccess: "write",
+    };
+    expect(() => refuseApiKeyOnOrganization(key)).toThrow(/API keys/);
+    expect(() =>
+      refuseApiKeyOnOrganization({ ...authAs({ tenantID: "ten_a" }), apiKeyAccess: "read" }),
+    ).toThrow(/API keys/);
+    // A person's own session is left to the membership check and the sign-on rule.
+    expect(() => refuseApiKeyOnOrganization(authAs({ tenantID: null }))).not.toThrow();
   });
 
   it("reads one organization behind its public id in any letter case and its raw uuid", () => {

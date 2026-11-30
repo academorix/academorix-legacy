@@ -41,7 +41,7 @@ import {
   revokeAcademyAccess,
   rootPathOf,
 } from "./org-access";
-import { refuseUntilOrgSignIn } from "./org-sign-in-gate";
+import { refuseApiKeyOnOrganization, refuseUntilOrgSignIn } from "./org-sign-in-gate";
 import { getOrm } from "./orm";
 import { orgMemberNotice } from "./org-member-notices";
 import { readRollup } from "./rollups";
@@ -103,6 +103,10 @@ async function membership(
   accountId: string,
   action?: OrgAction,
 ): Promise<{ org: { id: string; name: string }; me: AccountMember }> {
+  // ACA-2778 D5: an academy API key acts as its creator but is the academy's credential, never
+  // judged by the organization's single sign-on rule; refused before the lookup, the same answer
+  // for every organization id (nothing to learn).
+  refuseApiKeyOnOrganization(a);
   const out = await withGlobal(await getOrm(), async (em) => {
     let org;
     try {

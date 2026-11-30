@@ -578,8 +578,11 @@ Now the realm **in use** judges every request and every switch, whatever host th
   r5's audit line and the owners' alert). If the record can't be written the request is refused.
 - **Derived sessions** (console hand-off, desktop exchange; realm hosts already did) carry the
   parent's `signInMethod` and `providerMfa`, so they are judged by the sign-in they came from.
-- **Not judged:** API keys (the academy's own credential) and Impersonation Sessions (the operator's
-  sign-in is not the member's; support access has its own grant).
+- **Not judged:** Impersonation Sessions (the operator's sign-in is not the member's; support access
+  has its own grant) and API keys (the academy's own credential). A key acts as its creator, so
+  every organization endpoint refuses it outright (`api_key_not_allowed`: tenancy's organization
+  guards `membership` / `requireOrgPermission` / `orgRole`, identity's `humanOnly`): a key never
+  reaches an organization's sign-in rule, hosts, members or academies.
 - **Failure.** Academy policy reads never throw (last known values or the older settings). The
   organization read is cached 30 s per person and way in; while tenancy can't answer, the value read
   in the last hour applies, past that the request is refused, never let through.

@@ -36,6 +36,7 @@ import { clearConsoleJourneys } from "@/components/onboarding/local-cache";
 import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flows/flow-draft";
 
 import { identity } from "./identity";
+import { sessionLock } from "./session-lock";
 import { isNetworkFailure } from "./network-error";
 import { browserPeers, startupSessionState } from "./session-check";
 import {
@@ -229,7 +230,10 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       check: async () => {
         if (__DESKTOP__ && isDesktop() && (await resumePendingEnd(desktopEnd())) !== "none")
           return false;
-        return (await identity.session()) !== null;
+        const session = await identity.session();
+        // The lock store follows this session (ACA-2901): another session starts unlocked.
+        if (session) sessionLock.setSession(session.sessionId);
+        return session !== null;
       },
       peers: browserPeers(),
       sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
@@ -273,6 +277,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         void api.signOut().catch(() => undefined);
       }
       setSignedIn(false);
+      // The session lock ends with the session (ACA-2901): whoever signs in next starts unlocked.
+      sessionLock.reset();
       void qc.cancelQueries().catch(() => undefined);
       qc.clear();
       clearSignedInHint();
@@ -349,6 +355,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       }
       setEnded(null);
       sessionHeld.current = true;
+      // A new session starts unlocked, whatever the last one left in the lock store (ACA-2901).
+      sessionLock.setSession(outcome.session.sessionId);
       // A new session never inherits the last academy's stored brand (A then B: no flash of A).
       // Storage only: the page's own (workspace) brand stays as the person sees it now.
       clearAcademyBrand({ keepLive: true });

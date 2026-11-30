@@ -82,6 +82,43 @@ export function storeUrl(path, prefix, origin) {
   return `${prefix}/${STORE_SEGMENT}${p}`;
 }
 
+/**
+ * A content link to the store (ACA-2608): `store:/` is the store's home, `store:/category/x` a
+ * page of it. Content never stores an environment's origin (as `console:/` links do not): the link is
+ * resolved per build with the store origin and the language prefix, and is left out wherever the
+ * store does not serve, so no page links to an address that answers 404.
+ */
+export const STORE_LINK = "store:";
+
+/** The store's home as a content link. */
+export const STORE_HOME_HREF = "store:/";
+
+/** Whether `href` is a content link to the store. */
+export const isStoreLink = (href) => typeof href === "string" && href.startsWith(STORE_LINK);
+
+/**
+ * The address of a store link for this build, or null when the store does not serve here (`open`
+ * false: production while `APPS_STORE_IN_PRODUCTION` is off) or `href` is not a store link. The path
+ * keeps only what a store page is (no query, no fragment, no `//`).
+ */
+export function resolveStoreLink(href, prefix, origin, open) {
+  if (!open || !isStoreLink(href)) return null;
+  const raw = href.slice(STORE_LINK.length) || "/";
+  const path = raw.split(/[?#]/)[0] || "/";
+  if (!path.startsWith("/") || path.startsWith("//")) return null;
+  return storeUrl(path, prefix, origin);
+}
+
+/** The host name a visitor reads under a store link ("apps.academorix.com"), or null without an origin. */
+export function storeHostName(origin) {
+  if (!origin) return null;
+  try {
+    return new URL(origin).hostname;
+  } catch {
+    return null;
+  }
+}
+
 const escapeHost = (host) => host.replaceAll(".", "\\.");
 
 /**

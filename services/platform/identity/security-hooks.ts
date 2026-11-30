@@ -3,6 +3,7 @@ import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/a
 
 import { toPublicId } from "@academorix/db";
 
+import { rememberReportChallenge } from "./passkey-report-challenges";
 import { recordSecurityEvent, type SecurityAction } from "./security-events-store";
 
 /*
@@ -50,6 +51,17 @@ export function securityHooksPlugin() {
         },
       ],
       after: [
+        {
+          // ACA-2765: a sign-in passkey challenge Better Auth just issued (its SHA-256 only), so
+          // the signed-out page that runs the ceremony may report its failure once.
+          matcher: (ctx) => ctx.path === "/passkey/generate-authenticate-options",
+          handler: createAuthMiddleware(async (ctx) => {
+            const returned: unknown = ctx.context.returned;
+            if (returned === null || typeof returned !== "object" || returned instanceof Error)
+              return;
+            await rememberReportChallenge(Reflect.get(returned, "challenge"));
+          }),
+        },
         {
           matcher: (ctx) => Object.hasOwn(BY_PATH, ctx.path ?? ""),
           handler: createAuthMiddleware(async (ctx) => {

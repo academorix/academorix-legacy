@@ -1167,7 +1167,7 @@ export const CONTRACT_METHODS = {
   reportContent: { part: "CommunityApi", service: "community", endpoint: "POST /community/reports", encore: ["community.reportContent"], idempotent: true, resource: null, sensitive: false },
   reportIncident: { part: "SafetyApi", service: "safety", endpoint: "POST /safety/incidents", encore: ["safety.reportIncident"], idempotent: true, resource: null, sensitive: false },
   reportMessage: { part: "MessagingApi", service: "messaging", endpoint: "POST /messages/:messageId/report", encore: ["messaging.reportMessage"], idempotent: true, resource: null, sensitive: false },
-  reportPasskeyFailure: { part: "SessionLockApi", service: "identity", endpoint: "POST /identity/me/step-up/passkey/failed", encore: ["identity.reportPasskeyFailure"], idempotent: true, resource: null, sensitive: false },
+  reportPasskeyFailure: { part: "SessionLockApi", service: "identity", endpoint: "POST /identity/passkey/client-failed", encore: ["identity.reportPasskeyClientFailure"], idempotent: false, resource: null, sensitive: false },
   reportRecipients: { part: "ReportsApi", service: "reports", endpoint: "GET /reports/recipients", encore: ["reports.reportRecipients"], idempotent: false, resource: null, sensitive: false },
   reportSchedules: { part: "ReportsApi", service: "reports", endpoint: "GET /reports/schedules", encore: ["reports.reportSchedules"], idempotent: false, resource: null, sensitive: false },
   requestAccountDeletion: { part: "CoreApi", service: "identity", endpoint: "POST /identity/me/deletion", encore: ["identity.requestDeletion"], idempotent: true, resource: "me", sensitive: false },

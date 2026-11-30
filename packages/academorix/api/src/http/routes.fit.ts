@@ -77,9 +77,9 @@ export const ROUTE_FITS = {
     fits<Serves<Wire<"identity", "passkeyStepUpVerify">, Out<"confirmSecondFactorWithPasskey">>>(
       true,
     ),
-  // ACA-2707: the passkey ceremony report and operator recovery.
+  // ACA-2765: the value-free passkey failure report; ACA-2707: operator recovery.
   reportPasskeyFailure:
-    fits<Serves<Wire<"identity", "reportPasskeyFailure">, Out<"reportPasskeyFailure">>>(true),
+    fits<Serves<Wire<"identity", "reportPasskeyClientFailure">, Out<"reportPasskeyFailure">>>(true),
   myOperatorRecovery:
     fits<Serves<Wire<"identity", "myOperatorRecovery">, Out<"myOperatorRecovery">>>(true),
   requestOperatorRecovery:

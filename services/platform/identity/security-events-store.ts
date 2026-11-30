@@ -36,6 +36,9 @@ export const SECURITY_ACTIONS = [
   // ACA-2707: a passkey ceremony that failed in the browser (the error name only), backup codes
   // (issued, used: never a code) and operator recovery (requested, decided, refused, used, lapsed).
   "passkey.ceremony_failed",
+  // ACA-2765: a passkey ceremony that failed in any app, from the one value-free client report
+  // (ceremony, error name, app, host); replaces passkey.ceremony_failed for new rows.
+  "passkey.client_failed",
   "backup_codes.issued",
   "backup_code.used",
   // ACA-2764: the person made a new set after a fresh second factor (the old set is void).

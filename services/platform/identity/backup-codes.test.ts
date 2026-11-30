@@ -579,7 +579,7 @@ describe("step-up with each factor", () => {
     expect(cleared?.n ?? 0).toBe(0);
   });
 
-  it("a passkey step-up offers this account's passkeys only; an account without one is told to use a code", async () => {
+  it("a passkey step-up offers this account's passkeys only; an account without one is refused with its own code", async () => {
     const who = await account("supasskey");
     await addPasskey(who.uuid);
     const s = await plainSession(who.uuid);
@@ -599,14 +599,21 @@ describe("step-up with each factor", () => {
     await addPasskey(who.uuid);
     const s = await plainSession(who.uuid);
     const a = await resolveAuth({ authorization: `Bearer ${s.token}` });
-    expect(await identity.reportPasskeyFailure({ code: "SecurityError" }, { authData: a })).toEqual(
-      { recorded: true },
+    // ACA-2765: the one value-free client report (`passkey.client_failed`).
+    expect(
+      await identity.reportPasskeyClientFailure(
+        { ceremony: "step_up", name: "SecurityError", app: "ops" },
+        { authData: a },
+      ),
+    ).toEqual({ recorded: true });
+    await identity.reportPasskeyClientFailure(
+      { ceremony: "step_up", name: "a message with a name in it", app: "ops" },
+      { authData: a },
     );
-    await identity.reportPasskeyFailure({ code: "a message with a name in it" }, { authData: a });
     const rows = await db.queryAll<{ details: unknown }>`
       SELECT details FROM security_events
-      WHERE actor_id = ${who.userId} AND action = 'passkey.ceremony_failed' ORDER BY at`;
-    expect(rows.map((r) => fieldOf(r.details, "code"))).toEqual(["SecurityError", "other"]);
+      WHERE actor_id = ${who.userId} AND action = 'passkey.client_failed' ORDER BY at`;
+    expect(rows.map((r) => fieldOf(r.details, "name"))).toEqual(["SecurityError", "UnknownError"]);
     expect(
       (await resolveAuth({ authorization: `Bearer ${s.token}` })).secondFactor ?? null,
     ).toBeNull();

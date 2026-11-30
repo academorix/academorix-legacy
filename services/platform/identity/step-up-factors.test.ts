@@ -257,10 +257,10 @@ describe("step-up with each factor (ACA-2707 wave 0)", () => {
         )
       ).stable,
     ).toBe("identity_step_up_bad_passkey");
-    // A ceremony that failed in the browser (the page reports the error name only).
+    // A ceremony that failed in the browser (the page reports the error name only, ACA-2765).
     expect(
-      await identity.reportPasskeyFailure(
-        { idempotencyKey: idem(), code: "NotAllowedError" },
+      await identity.reportPasskeyClientFailure(
+        { ceremony: "step_up", name: "NotAllowedError", app: "ops" },
         { authData: s.authData },
       ),
     ).toEqual({ recorded: true });
@@ -278,8 +278,8 @@ describe("step-up with each factor (ACA-2707 wave 0)", () => {
       "signature",
       "challenge",
     ]);
-    const ceremony = await eventsOf(op.userId, "passkey.ceremony_failed");
-    expect(ceremony.map((e) => fieldOf(e.details, "code"))).toEqual(["NotAllowedError"]);
+    const ceremony = await eventsOf(op.userId, "passkey.client_failed");
+    expect(ceremony.map((e) => fieldOf(e.details, "name"))).toEqual(["NotAllowedError"]);
   });
 });
 
@@ -291,8 +291,8 @@ describe("Use another way (the wave 0 exit)", () => {
     const s = await linkSession(op.uuid);
 
     // The passkey fails: the browser cancels, then a wrong key answers.
-    await identity.reportPasskeyFailure(
-      { idempotencyKey: idem(), code: "NotAllowedError" },
+    await identity.reportPasskeyClientFailure(
+      { ceremony: "step_up", name: "NotAllowedError", app: "ops" },
       { authData: s.authData },
     );
     const { options } = await identity.passkeyStepUpOptions({ authData: s.authData });
@@ -318,7 +318,7 @@ describe("Use another way (the wave 0 exit)", () => {
     expect(proved.secondFactor).toBe("backup_code");
     expect((await support.supportSession({ authData: proved })).operatorFactor).toBe(true);
     // Every failure on the way left an event.
-    expect(await eventsOf(op.userId, "passkey.ceremony_failed")).toHaveLength(1);
+    expect(await eventsOf(op.userId, "passkey.client_failed")).toHaveLength(1);
     expect(await eventsOf(op.userId, "step_up.failed")).toHaveLength(1);
     expect(await eventsOf(op.userId, "backup_code.used")).toHaveLength(1);
   });

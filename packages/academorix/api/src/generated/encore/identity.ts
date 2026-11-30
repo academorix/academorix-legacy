@@ -55,20 +55,6 @@ export namespace identity {
         nextCursor: string | null
     }
 
-    export interface AddDeviceKeyRequest {
-        idempotencyKey: string
-        purpose: DeviceProofPurpose
-        /**
-         * A name the person gives this device ("Work phone"); at most 60 characters.
-         */
-        label?: string
-
-        /**
-         * RegistrationResponseJSON from the platform passkey API.
-         */
-        response: NativePasskeyRegistrationWire
-    }
-
     export type ApiKeyAccess = "read" | "write"
 
     export interface ApiKeyList {
@@ -182,52 +168,12 @@ export namespace identity {
         expiresAt: string
     }
 
-    export interface BeginSsoStepUpRequest {
-        /**
-         * Accepted so every write carries one; a step-up start is a new provider round trip each time.
-         */
-        idempotencyKey?: string
-
-        /**
-         * The realm host the person is on (`oversight.nysa.example`); it must be one the realm owns.
-         */
-        returnHost: string
-
-        /**
-         * Where on that host to come back (a plain path; anything else is `/`).
-         */
-        returnPath?: string
-    }
-
-    export interface BeginSsoStepUpResponse {
-        /**
-         * The provider's sign-in page for this confirmation.
-         */
-        startUrl: string
-
-        /**
-         * The connection's label ("NYSA single sign-on", "Microsoft Entra ID"), for the button.
-         */
-        provider: string
-    }
-
     export interface ChangeMemberRequest {
         idempotencyKey: string
         role?: string
         admin?: boolean
         reach?: src.AuthorityReach
         status?: "active" | "suspended"
-    }
-
-    export interface ConfirmWebDeletionRequest {
-        /**
-         * From the emailed link (`/delete-account/<token>`).
-         */
-        token: string
-    }
-
-    export interface ConfirmWebDeletionResponse {
-        outcome: WebDeletionOutcome
     }
 
     export interface CreateApiKeyRequest {
@@ -377,47 +323,6 @@ export namespace identity {
 
         userId: string
     }
-
-    export interface DeviceKeyOptionsRequest {
-        purpose: DeviceProofPurpose
-    }
-
-    export interface DeviceKeyOptionsResponse {
-        /**
-         * PublicKeyCredentialCreationOptionsJSON: hand it to the platform passkey API as is.
-         */
-        options: PasskeyCreationOptionsWire
-    }
-
-    export interface DeviceKeyWire {
-        /**
-         * The WebAuthn credential id (base64url): the handle to revoke this key by.
-         */
-        credentialId: string
-
-        purpose: DeviceProofPurpose
-        label: string | null
-        createdAt: string
-        lastUsedAt: string | null
-        /**
-         * The platform's attestation format (`none`, `apple`, `android-key`, `packed` ...).
-         */
-        attestationFormat: string
-
-        /**
-         * False for `none` (a browser usually gives none): never "ok" for a missing attestation.
-         */
-        attestationVerified: boolean
-
-        /**
-         * `singleDevice`: the key never leaves this device; `multiDevice`: a synced passkey.
-         */
-        deviceType: string
-
-        backedUp: boolean
-    }
-
-    export type DeviceProofPurpose = "oversight" | "workforce"
 
     export interface DiscoverWire {
         /**
@@ -836,6 +741,25 @@ export namespace identity {
         usableUntil: string | null
     }
 
+    export interface PasskeyClientFailureRequest {
+        /**
+         * Read only to name which of our hosts the report came from; never trusted for anything.
+         */
+        origin?: string
+
+        ceremony: src.PasskeyCeremony
+        /**
+         * The browser's error name (`DOMException.name`, or the app's mapped name).
+         */
+        name: string
+
+        app: src.PasskeyApp
+        /**
+         * Signed out only: the WebAuthn challenge of the sign-in ceremony that failed.
+         */
+        challenge?: string
+    }
+
     /**
      * PublicKeyCredentialCreationOptionsJSON (what the platform passkey API takes).
      */
@@ -1251,30 +1175,6 @@ export namespace identity {
         updatedAt: string
     }
 
-    /**
-     * What the confirm did:
-     * requested             the account is marked for deletion (or already was): sessions ended;
-     * owner_must_transfer   the account owns an academy: transfer ownership in the console first;
-     * operator_must_sign_in an Ops operator: sign in with a second factor and delete it there.
-     */
-    export type WebDeletionOutcome = "requested" | "owner_must_transfer" | "operator_must_sign_in"
-
-    export interface WebDeletionRequest {
-        /**
-         * The address of the account to delete.
-         */
-        email: string
-
-        /**
-         * The site language the visitor asked in: the email and the page it links to use it.
-         */
-        locale?: string
-    }
-
-    export interface WebDeletionRequestResponse {
-        status: "link_sent"
-    }
-
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -1283,7 +1183,6 @@ export namespace identity {
             this.academySignIns = this.academySignIns.bind(this)
             this.academySsoDomain = this.academySsoDomain.bind(this)
             this.acceptAuthorityInvitation = this.acceptAuthorityInvitation.bind(this)
-            this.addDeviceKey = this.addDeviceKey.bind(this)
             this.authorityInvitation = this.authorityInvitation.bind(this)
             this.authorityMe = this.authorityMe.bind(this)
             this.authorityMembers = this.authorityMembers.bind(this)
@@ -1293,17 +1192,14 @@ export namespace identity {
             this.authorizeCustomHost = this.authorizeCustomHost.bind(this)
             this.authorizeDesktop = this.authorizeDesktop.bind(this)
             this.authorizeRealmHostCode = this.authorizeRealmHostCode.bind(this)
-            this.beginSsoStepUp = this.beginSsoStepUp.bind(this)
             this.betterAuth = this.betterAuth.bind(this)
             this.cancelMyOperatorRecovery = this.cancelMyOperatorRecovery.bind(this)
             this.changeAuthorityMember = this.changeAuthorityMember.bind(this)
-            this.confirmWebDeletion = this.confirmWebDeletion.bind(this)
             this.createApiKey = this.createApiKey.bind(this)
             this.createConsoleHandoff = this.createConsoleHandoff.bind(this)
             this.dataExportStatus = this.dataExportStatus.bind(this)
             this.demoAccounts = this.demoAccounts.bind(this)
             this.devSignIn = this.devSignIn.bind(this)
-            this.deviceKeyOptions = this.deviceKeyOptions.bind(this)
             this.discoverSignIn = this.discoverSignIn.bind(this)
             this.exchangeCustomHostCode = this.exchangeCustomHostCode.bind(this)
             this.exchangeDesktop = this.exchangeDesktop.bind(this)
@@ -1314,7 +1210,6 @@ export namespace identity {
             this.getOrganizationSso = this.getOrganizationSso.bind(this)
             this.inviteAuthorityMember = this.inviteAuthorityMember.bind(this)
             this.listApiKeys = this.listApiKeys.bind(this)
-            this.listDeviceKeys = this.listDeviceKeys.bind(this)
             this.lockMySession = this.lockMySession.bind(this)
             this.lockOperatorAuthority = this.lockOperatorAuthority.bind(this)
             this.lookup = this.lookup.bind(this)
@@ -1337,12 +1232,10 @@ export namespace identity {
             this.passwordPolicy = this.passwordPolicy.bind(this)
             this.registerAccount = this.registerAccount.bind(this)
             this.removeAuthorityMember = this.removeAuthorityMember.bind(this)
-            this.removeDeviceKey = this.removeDeviceKey.bind(this)
-            this.reportPasskeyFailure = this.reportPasskeyFailure.bind(this)
+            this.reportPasskeyClientFailure = this.reportPasskeyClientFailure.bind(this)
             this.requestDataExport = this.requestDataExport.bind(this)
             this.requestDeletion = this.requestDeletion.bind(this)
             this.requestOperatorRecovery = this.requestOperatorRecovery.bind(this)
-            this.requestWebDeletion = this.requestWebDeletion.bind(this)
             this.resendVerification = this.resendVerification.bind(this)
             this.resetPassword = this.resetPassword.bind(this)
             this.revokeApiKey = this.revokeApiKey.bind(this)
@@ -1420,27 +1313,6 @@ export namespace identity {
         name: string
     }
 }
-        }
-
-        /**
-         * `POST /identity/me/device-keys` — verify and store the key the platform made.
-         */
-        public async addDeviceKey(params: AddDeviceKeyRequest): Promise<DeviceKeyWire> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
-            const body: Record<string, any> = {
-                label:    params.label,
-                purpose:  params.purpose,
-                response: params.response,
-            }
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/device-keys`, JSON.stringify(body), {headers})
-            return await resp.json() as DeviceKeyWire
         }
 
         /**
@@ -1555,26 +1427,6 @@ export namespace identity {
         }
 
         /**
-         * `POST /identity/me/step-up/sso` — start a single sign-on confirmation for this session.
-         */
-        public async beginSsoStepUp(params: BeginSsoStepUpRequest): Promise<BeginSsoStepUpResponse> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
-            const body: Record<string, any> = {
-                returnHost: params.returnHost,
-                returnPath: params.returnPath,
-            }
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/step-up/sso`, JSON.stringify(body), {headers})
-            return await resp.json() as BeginSsoStepUpResponse
-        }
-
-        /**
          * Better Auth, mounted at /auth (sign-in, sign-up, sessions, passkeys, 2FA, magic link, JWKS).
          */
         public async betterAuth(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", path: string[], body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
@@ -1623,12 +1475,6 @@ export namespace identity {
             return await resp.json() as {
     member: AuthorityMemberWire
 }
-        }
-
-        public async confirmWebDeletion(params: ConfirmWebDeletionRequest): Promise<ConfirmWebDeletionResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/identity/deletion-requests/confirm`, JSON.stringify(params))
-            return await resp.json() as ConfirmWebDeletionResponse
         }
 
         /**
@@ -1688,15 +1534,6 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/dev/sign-in`, JSON.stringify(params))
             return await resp.json() as DevSignInResult
-        }
-
-        /**
-         * `POST /identity/me/device-keys/options` — creation options for binding this device.
-         */
-        public async deviceKeyOptions(params: DeviceKeyOptionsRequest): Promise<DeviceKeyOptionsResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/device-keys/options`, JSON.stringify(params))
-            return await resp.json() as DeviceKeyOptionsResponse
         }
 
         /**
@@ -1824,26 +1661,6 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/identity/api-keys`)
             return await resp.json() as ApiKeyList
-        }
-
-        /**
-         * `GET /identity/me/device-keys?purpose=` — the person's own live keys for a purpose.
-         */
-        public async listDeviceKeys(params: {
-    purpose: DeviceProofPurpose
-}): Promise<{
-    keys: DeviceKeyWire[]
-}> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                purpose: String(params.purpose),
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/identity/me/device-keys`, undefined, {query})
-            return await resp.json() as {
-    keys: DeviceKeyWire[]
-}
         }
 
         public async lockMySession(params: LockSessionRequest): Promise<{
@@ -2147,54 +1964,29 @@ export namespace identity {
         }
 
         /**
-         * `DELETE /identity/me/device-keys/:credentialId?purpose=` — revoke one of the person's own keys.
+         * `POST /identity/passkey/client-failed` — a passkey ceremony failed in the browser or the app
+         * (ACA-2765): the ceremony, the error name and the app, value-free, recorded as a
+         * `passkey.client_failed` security event. Needs a session or the single-use challenge of a sign-in
+         * ceremony this server issued; rate-limited; a report it does not admit answers `recorded: false`.
          */
-        public async removeDeviceKey(credentialId: string, params: {
-    purpose: DeviceProofPurpose
-}): Promise<{
-    removed: boolean
-}> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                purpose: String(params.purpose),
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("DELETE", `/identity/me/device-keys/${encodeURIComponent(credentialId)}`, undefined, {query})
-            return await resp.json() as {
-    removed: boolean
-}
-        }
-
-        /**
-         * `POST /identity/me/step-up/passkey/failed` — the page says a passkey ceremony failed in the
-         * browser and with which error name (ACA-2707: a ceremony that never reaches `verify` was invisible
-         * in the traces). Recorded as a `passkey.ceremony_failed` security event and an info log line with
-         * the name and the relying party id only. Changes nothing for the session and is not a failed
-         * step-up (it never counts against the step-up or code limits). Its own limit keeps the trail
-         * small; a report over it is dropped quietly.
-         */
-        public async reportPasskeyFailure(params: {
-    idempotencyKey?: string
-    /**
-     * The browser's error name (`DOMException.name`).
-     */
-    code: string
-}): Promise<{
+        public async reportPasskeyClientFailure(params: PasskeyClientFailureRequest): Promise<{
     recorded: boolean
 }> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
+                origin: params.origin,
             })
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                code: params.code,
+                app:       params.app,
+                ceremony:  params.ceremony,
+                challenge: params.challenge,
+                name:      params.name,
             }
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/step-up/passkey/failed`, JSON.stringify(body), {headers})
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/passkey/client-failed`, JSON.stringify(body), {headers})
             return await resp.json() as {
     recorded: boolean
 }
@@ -2218,15 +2010,14 @@ export namespace identity {
         }
 
         /**
-         * `POST /identity/me/deletion` — request account deletion (the app's Me > Settings > Delete
-         * account and the console's Sign-in & security > Delete your account).
+         * `POST /identity/me/deletion` — request account deletion.
          * 
-         * Marks the caller (from AuthData, never from input) for deletion through
-         * {@link markDeletionRequested}: every session is deleted, `account-deletion-requested` is
-         * published, sign-in is refused from now on and the account data is erased within 30 days. A
-         * second call is a no-op (200). An academy owner is refused (`failed_precondition`,
-         * {@link OWNER_DELETION_REFUSED}) until ownership is transferred in the console, so no academy is
-         * left without an owner.
+         * Sets `deletion_requested_at = now()` for the caller (from AuthData, never from input),
+         * deletes all the caller's sessions, and publishes `account-deletion-requested`.
+         * A second call is a no-op (200). Sign-in is refused for users with this flag set.
+         * A daily cron erases the account data 30 days later. An academy owner is refused
+         * (`failed_precondition`, {@link OWNER_DELETION_REFUSED}) until ownership is transferred in the
+         * console, so no academy is left without an owner.
          */
         public async requestDeletion(params: {
     idempotencyKey: string
@@ -2254,12 +2045,6 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/operator-recovery`, undefined, {headers})
             return await resp.json() as OperatorRecoveryWire
-        }
-
-        public async requestWebDeletion(params: WebDeletionRequest): Promise<WebDeletionRequestResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/identity/deletion-requests`, JSON.stringify(params))
-            return await resp.json() as WebDeletionRequestResponse
         }
 
         public async resendVerification(params: ResendRequest): Promise<{

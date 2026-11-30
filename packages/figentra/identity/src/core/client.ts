@@ -1,3 +1,4 @@
+import type { PasskeyFailureReport } from "./passkey-errors";
 import type { PasswordPolicy } from "./password-policy";
 import type { PhoneChallenge } from "./phone-code";
 import type {
@@ -201,6 +202,13 @@ export interface IdentityClient {
   registerPasskey(input?: { name?: string }): Promise<RegisteredPasskey>;
   listPasskeys(): Promise<readonly PasskeySummary[]>;
   removePasskey(id: string): Promise<void>;
+  /**
+   * A passkey ceremony failed (ACA-2765): report it value-free (`POST /identity/passkey/client-failed`:
+   * the ceremony, the error name and the app; never a credential id, an email or a message). With
+   * a session the session admits it; signed out, the challenge of the sign-in ceremony this client
+   * last fetched does (once). Best effort: never throws; `true` when the server recorded it.
+   */
+  reportPasskeyFailure(report: PasskeyFailureReport): Promise<boolean>;
 
   /**
    * Starts TOTP enrolment; the password re-proves identity. An account with no password (it

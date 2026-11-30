@@ -202,8 +202,13 @@ const str = (v: unknown): string | null =>
 /** Wraps a Better Auth client (real or fake) as an `IdentityClient`. */
 export function fromBetterAuthClient(
   ba: BetterAuthClientLike,
-  opts: Omit<BetterAuthIdentityOptions, "baseURL"> & { apiBaseURL: string },
+  opts: Omit<BetterAuthIdentityOptions, "baseURL"> & {
+    apiBaseURL: string;
+    /** The sign-in passkey challenge this client last fetched (ACA-2765: a signed-out report). */
+    passkeyChallenge?: PasskeyChallengeSeen;
+  },
 ): IdentityClient {
+  const seen: PasskeyChallengeSeen = opts.passkeyChallenge ?? { challenge: null };
   const doFetch = opts.fetch ?? fetch;
   const method: AuthMethod = opts.bearer ? "bearer" : "session_cookie";
 
@@ -297,6 +302,8 @@ export function fromBetterAuthClient(
         "/identity/passkeys/native/sign-in/options",
         {},
       );
+      const issued = start.options["challenge"];
+      seen.challenge = typeof issued === "string" ? issued : null;
       const response = await opts.nativePasskeyGet(start.options);
       const r = await api<{ token: string }>("/identity/passkeys/native/sign-in/verify", {
         challenge: start.challenge,
@@ -547,6 +554,23 @@ export function fromBetterAuthClient(
       await unwrap(ba.passkey.deletePasskey({ id }));
     },
 
+    async reportPasskeyFailure(report) {
+      // Spent with this report: a challenge admits one signed-out report and is never resent.
+      const challenge = seen.challenge;
+      seen.challenge = null;
+      try {
+        const r = await api<{ recorded?: unknown }>("/identity/passkey/client-failed", {
+          ceremony: report.ceremony,
+          name: report.name,
+          app: report.app,
+          ...(challenge && report.ceremony === "sign_in" ? { challenge } : {}),
+        });
+        return r.recorded === true;
+      } catch {
+        return false;
+      }
+    },
+
     async enrollTwoFactor({ password }) {
       const r = await unwrap(ba.twoFactor.enable(password ? { password } : {}));
       return { totpURI: r.totpURI, backupCodes: r.backupCodes };
@@ -604,8 +628,21 @@ function toPasskey(r: Loose): PasskeySummary {
  * surface this adapter uses. Better Auth's inferred client type is too large to write into a
  * declaration file (TS7056 in the tsdown dts build) and names zod internals.
  */
-export function createBetterAuthClient(opts: BetterAuthIdentityOptions): BetterAuthClientLike {
+export function createBetterAuthClient(
+  opts: BetterAuthIdentityOptions,
+  seen?: PasskeyChallengeSeen,
+): BetterAuthClientLike {
   const bearer = opts.bearer;
+  /** ACA-2765: keep the challenge of the browser's sign-in passkey options (never sent on its own). */
+  const notePasskeyOptions = (ctx: { data?: unknown; request?: unknown; response: Response }) => {
+    if (!seen) return;
+    const url = passkeyOptionsURL(ctx.request) || ctx.response.url;
+    if (!url.endsWith("/passkey/generate-authenticate-options")) return;
+    const data = ctx.data;
+    const challenge =
+      data !== null && typeof data === "object" ? Reflect.get(data, "challenge") : undefined;
+    seen.challenge = typeof challenge === "string" ? challenge : null;
+  };
   const client = createAuthClient({
     baseURL: opts.baseURL,
     plugins: [
@@ -621,12 +658,17 @@ export function createBetterAuthClient(opts: BetterAuthIdentityOptions): BetterA
         ? {
             credentials: "omit" as const,
             auth: { type: "Bearer" as const, token: async () => (await bearer.get()) ?? "" },
-            onSuccess: async (ctx: { response: Response }) => {
+            onSuccess: async (ctx: { data?: unknown; request?: unknown; response: Response }) => {
+              notePasskeyOptions(ctx);
               const t = ctx.response.headers.get("set-auth-token");
               if (t) await bearer.set(t);
             },
           }
-        : { credentials: "include" as const }),
+        : {
+            credentials: "include" as const,
+            onSuccess: (ctx: { data?: unknown; request?: unknown; response: Response }) =>
+              notePasskeyOptions(ctx),
+          }),
     },
   });
   // ACA-2199: a one-time link is never consumed by a GET. Better Auth's own `magicLink.verify` is a GET, so the
@@ -655,8 +697,26 @@ export function createBetterAuthClient(opts: BetterAuthIdentityOptions): BetterA
 
 /** `IdentityClient` over Better Auth. Pass `bearer` for native, omit it for web cookies. */
 export function createBetterAuthIdentityClient(opts: BetterAuthIdentityOptions): IdentityClient {
-  return fromBetterAuthClient(createBetterAuthClient(opts), {
+  const passkeyChallenge: PasskeyChallengeSeen = { challenge: null };
+  return fromBetterAuthClient(createBetterAuthClient(opts, passkeyChallenge), {
     ...opts,
     apiBaseURL: opts.apiBaseURL ?? new URL(opts.baseURL).origin,
+    passkeyChallenge,
   });
+}
+
+/** The sign-in passkey challenge a client last fetched, shared by its two halves (ACA-2765). */
+export interface PasskeyChallengeSeen {
+  challenge: string | null;
+}
+
+/** The URL of a better-fetch request context, when it has one. */
+function passkeyOptionsURL(request: unknown): string {
+  if (request === null || typeof request !== "object") return "";
+  const url: unknown = Reflect.get(request, "url");
+  return typeof url === "string"
+    ? (url.split("?")[0] ?? "")
+    : url instanceof URL
+      ? url.pathname
+      : "";
 }

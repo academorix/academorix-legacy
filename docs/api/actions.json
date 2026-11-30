@@ -17,7 +17,7 @@
   "exposedWritesWithPermission": 662,
   "exposedWritesWithGuardOnly": 169,
   "exposedWritesWithAudit": 494,
-  "exposedWritesIdempotent": 842,
+  "exposedWritesIdempotent": 841,
   "withRisk": 1110,
   "withResource": 331,
   "withApp": 20,
@@ -44234,19 +44234,19 @@
    "source": "services/platform/identity/api.ts"
   },
   {
-   "key": "identity.reportPasskeyFailure",
+   "key": "identity.reportPasskeyClientFailure",
    "service": "identity",
-   "name": "reportPasskeyFailure",
+   "name": "reportPasskeyClientFailure",
    "endpoint": {
     "method": "POST",
-    "path": "/identity/me/step-up/passkey/failed",
+    "path": "/identity/passkey/client-failed",
     "kind": "typed",
     "expose": true,
-    "auth": true
+    "auth": false
    },
    "write": true,
    "actors": [
-    "user"
+    "anonymous"
    ],
    "permission": [],
    "permissionSource": "none",
@@ -44254,7 +44254,7 @@
    "guards": [],
    "roleGates": [],
    "risk": null,
-   "idempotency": "optional",
+   "idempotency": "none",
    "audit": [],
    "resource": null,
    "invalidates": [],
@@ -44262,19 +44262,19 @@
    "live": false,
    "sensitive": false,
    "tool": {
-    "name": "identity_report_passkey_failure",
+    "name": "identity_report_passkey_client_failure",
     "default": false
    },
    "input": {
-    "type": "{ idempotencyKey?: Header<\"Idempotency-Key\">; /** The browser's error name (`DOMException.name`). */ code: string; }",
-    "fields": 2,
-    "hash": "1f25cf582abe"
+    "type": "PasskeyClientFailureRequest",
+    "fields": 5,
+    "hash": "db93be207feb"
    },
    "output": {
     "type": null,
     "hash": "d76f0b65afd1"
    },
-   "source": "services/platform/identity/step-up-passkey.ts"
+   "source": "services/platform/identity/passkey-client-report.ts"
   },
   {
    "key": "identity.requestDataExport",

@@ -147251,56 +147251,6 @@
   },
   {
    "service": "identity",
-   "endpoint": "reportPasskeyFailure",
-   "kind": "typed",
-   "methods": [
-    "POST"
-   ],
-   "path": "/identity/me/step-up/passkey/failed",
-   "auth": true,
-   "expose": true,
-   "raw": false,
-   "tags": [
-    "personal",
-    "lock-open"
-   ],
-   "pathParams": [],
-   "idempotencyKey": true,
-   "fields": [
-    {
-     "name": "idempotencyKey",
-     "wireName": "Idempotency-Key",
-     "in": "header",
-     "required": false,
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "code",
-     "wireName": "code",
-     "in": "body",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    }
-   ],
-   "response": {
-    "type": "object",
-    "properties": {
-     "recorded": {
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "recorded"
-    ]
-   },
-   "source": "services/platform/identity/step-up-passkey.ts:237"
-  },
-  {
-   "service": "identity",
    "endpoint": "passkeyStepUpOptions",
    "kind": "typed",
    "methods": [
@@ -147371,7 +147321,7 @@
     ],
     "name": "PasskeyStepUpOptionsResponse"
    },
-   "source": "services/platform/identity/step-up-passkey.ts:86"
+   "source": "services/platform/identity/step-up-passkey.ts:88"
   },
   {
    "service": "identity",
@@ -147477,7 +147427,7 @@
      "confirmedAt"
     ]
    },
-   "source": "services/platform/identity/step-up-passkey.ts:140"
+   "source": "services/platform/identity/step-up-passkey.ts:142"
   },
   {
    "service": "identity",
@@ -147795,6 +147745,96 @@
   },
   {
    "service": "identity",
+   "endpoint": "reportPasskeyClientFailure",
+   "kind": "typed",
+   "methods": [
+    "POST"
+   ],
+   "path": "/identity/passkey/client-failed",
+   "auth": false,
+   "expose": true,
+   "raw": false,
+   "tags": [
+    "personal",
+    "lock-open"
+   ],
+   "pathParams": [],
+   "idempotencyKey": false,
+   "fields": [
+    {
+     "name": "origin",
+     "wireName": "Origin",
+     "in": "header",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "ceremony",
+     "wireName": "ceremony",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "register",
+       "sign_in",
+       "step_up"
+      ]
+     }
+    },
+    {
+     "name": "name",
+     "wireName": "name",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "app",
+     "wireName": "app",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "console",
+       "desktop",
+       "mobile",
+       "ops",
+       "oversight",
+       "realm"
+      ]
+     }
+    },
+    {
+     "name": "challenge",
+     "wireName": "challenge",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "recorded": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "recorded"
+    ]
+   },
+   "source": "services/platform/identity/passkey-client-report.ts:95"
+  },
+  {
+   "service": "identity",
    "endpoint": "nativePasskeySignInOptions",
    "kind": "typed",
    "methods": [
@@ -147866,7 +147906,7 @@
     ],
     "name": "NativePasskeySignInOptionsResponse"
    },
-   "source": "services/platform/identity/passkey-sign-in.ts:95"
+   "source": "services/platform/identity/passkey-sign-in.ts:96"
   },
   {
    "service": "identity",
@@ -147970,7 +148010,7 @@
     ],
     "name": "NativePasskeySignInResponse"
    },
-   "source": "services/platform/identity/passkey-sign-in.ts:114"
+   "source": "services/platform/identity/passkey-sign-in.ts:119"
   },
   {
    "service": "identity",

@@ -193,12 +193,25 @@ holds since:
   the first factor) and offers each enrolled way: a passkey, an authenticator code, a backup code, with a "Use
   another way" switch between them (`@academorix/web-ui/lock`, the one panel the lock screen, Ops's "Confirm it's
   you" and the console share). "Use a code" words appear only when a code path exists.
-- **WebAuthn failures in plain words** (`passkeyFailureOf`, unlock-flow.ts): `NotAllowedError` / abort / timeout
-  is "try again"; `SecurityError` is "this passkey belongs to another Academorix address"; `InvalidStateError` or
-  `NotFoundError` is "no passkey for this address on this device"; anything else is generic, with "Use another
-  way". The page reports the error NAME (nothing else) to `POST /identity/me/step-up/passkey/failed`: a
-  `passkey.ceremony_failed` security event and an info log with the rp id, so a ceremony that never reached
-  `verify` shows up next time.
+- **WebAuthn failures in plain words, one map for every app** (ACA-2765: `passkeyFailure` in
+  `@academorix/domain`, re-exported by `@academorix/identity`; Ops, the console, the realm pages' sign-in host,
+  Oversight and the app, whose `react-native-passkey` codes are renamed first): `NotAllowedError` / `AbortError` /
+  `TimeoutError` is "the passkey prompt was closed or timed out", announced as a status; `SecurityError` is "this
+  passkey belongs to another Academorix address"; `InvalidStateError` while adding is "this device already has a
+  passkey for you", while signing in (and `NotFoundError`) "no passkey for this account on this device";
+  `NotSupportedError` is "this browser can't use passkeys"; anything else, and the server refusing the assertion,
+  is generic. "…or use another way" only when the account has one (`canUseCode`); the server's own passkey refusal
+  never offers a code.
+- **Every failed ceremony is reported, value-free** (`passkey-client-report.ts`):
+  `POST /identity/passkey/client-failed` with the ceremony, the error name and the app, each read against the
+  shared lists; the server adds the host it was called from (ours, else "other"; the app: "app") and records a
+  `passkey.client_failed` security event and an info log. Admitted with a session (a locked one too, not in a
+  support session) or, signed out, with the single-use challenge of a sign-in ceremony this server issued
+  (`passkey-report-challenges.ts`: its SHA-256 for 10 minutes, remembered by Better Auth's options hook and the
+  native options route); rate-limited per member and per network; anything not admitted answers
+  `recorded: false`. The console and the app add the same three facts as one Sentry breadcrumb (category
+  `passkey`). It replaces `POST /identity/me/step-up/passkey/failed` and its `passkey.ceremony_failed` rows
+  (the action stays for rows already written).
 - **Backup codes are identity's own and hashed** (`backup-codes.ts`, `backup-code-rule.ts`, migrations 38 and 39).
   Ten codes ("k7m2q-x9p4t"), made at every enrolment (the answer of `/two-factor/enable` and
   `/passkey/verify-registration` carries them, so enrolment cannot finish without them; Ops shows them, with

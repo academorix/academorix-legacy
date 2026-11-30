@@ -331,8 +331,16 @@ export const HTTP_ROUTES: HttpRoutes = {
   },
   reportPasskeyFailure: {
     service: "identity",
-    endpoint: "POST /identity/me/step-up/passkey/failed",
-    impl: (c) => (input) => wire(c.enc.identity.reportPasskeyFailure({ code: input.code })),
+    endpoint: "POST /identity/passkey/client-failed",
+    // ACA-2765: the three value-free facts only; never a credential id, an email or a message.
+    impl: (c) => (input) =>
+      wire(
+        c.enc.identity.reportPasskeyClientFailure({
+          ceremony: input.ceremony,
+          name: input.name,
+          app: input.app,
+        }),
+      ),
   },
   // Operator recovery (ACA-2707): the requester's own side; the Ops side is in routes-support.ts.
   myOperatorRecovery: {

@@ -257,6 +257,54 @@ describe("sign-in context by host", () => {
     ).toBe(host);
   });
 
+  it("refuses that session under every spelling of the organization's id", async () => {
+    // ACA-2778: the database reads acc_ with its body in upper case as the same organization, so
+    // the rule must too; the raw uuid isn't an organization id here (not_found, as for a stranger).
+    const D = await organization("rv");
+    const refused = { authData: { ...D.owner.auth, orgSignInRequired: [D.id] } };
+    const host = `sso-${testSlug("v")}.example.org`;
+    const view = await tenancy.getOrganizationSignIn({ id: D.id }, { authData: D.owner.auth });
+    const save = (id: string) =>
+      tenancy.saveOrganizationSignIn(
+        {
+          idempotencyKey: idem(),
+          id,
+          revision: view.revision,
+          // Single sign-on no longer required.
+          policy: { ...view.policy, methods: { allowed: ["password", "sso"], required: [] } },
+          branding: view.branding,
+        },
+        refused,
+      );
+    const upper = `acc_${D.id.slice("acc_".length).toUpperCase()}`;
+    expect(upper).not.toBe(D.id);
+    expect(await code(tenancy.getOrganizationSignIn({ id: upper }, refused))).toBe(
+      "failed_precondition",
+    );
+    expect(await code(save(upper))).toBe("failed_precondition");
+    expect(await code(tenancy.addOrganizationHost({ id: upper, host }, refused))).toBe(
+      "failed_precondition",
+    );
+    expect(
+      await code(
+        tenancy.setOrganizationAddress(
+          { idempotencyKey: idem(), id: upper, slug: testSlug("rvx") },
+          refused,
+        ),
+      ),
+    ).toBe("failed_precondition");
+    const uuid = fromPublicId("account", D.id);
+    for (const id of [uuid, uuid.toUpperCase()]) {
+      expect(await code(tenancy.getOrganizationSignIn({ id }, refused))).toBe("not_found");
+      expect(await code(save(id))).toBe("not_found");
+    }
+    // Nothing changed.
+    const after = await tenancy.getOrganizationSignIn({ id: D.id }, { authData: D.owner.auth });
+    expect(after.revision).toBe(view.revision);
+    expect(after.policy.methods).toEqual(view.policy.methods);
+    expect(after.hosts.map((h) => h.host)).not.toContain(host);
+  });
+
   it("saves the profile under its revision and the context follows it", async () => {
     const policy = { ...defaultSignInPolicy("organization") };
     policy.session = { idleMinutes: 60, absoluteHours: 24 };

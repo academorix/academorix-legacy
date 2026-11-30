@@ -118,8 +118,9 @@ async function membership(
     return me ? { org: { id: org.id as string, name: org.name }, me } : null;
   });
   if (!out) throw coded.notFound("tenancy_not_found", NOT_FOUND);
-  // ACA-2778: a member whose session the organization's single sign-on rule refuses.
-  refuseUntilOrgSignIn(a, accountId);
+  // ACA-2778: a member whose session the organization's single sign-on rule refuses. The found
+  // row's canonical id, never the path's spelling (acc_ in another case or the raw uuid).
+  refuseUntilOrgSignIn(a, out.org.id);
   if (action && !orgCan(out.me.role as OrgRole, action))
     throw coded.permissionDenied(
       "tenancy_permission_denied",

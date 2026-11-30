@@ -695,8 +695,9 @@ async function orgRole(a: AuthData, accountId: string): Promise<{ uuid: string; 
       )
     : null;
   if (!uuid || !row) throw coded.notFound("tenancy_not_found", "organization not found");
-  // After the membership check: a stranger still gets not_found.
-  refuseUntilOrgSignIn(a, accountId);
+  // After the membership check: a stranger still gets not_found. The canonical id of the
+  // organization the uuid names, never the path's spelling (acc_ in another letter case).
+  refuseUntilOrgSignIn(a, toPublicId("account", uuid));
   return { uuid, role: row.role as OrgRole };
 }
 

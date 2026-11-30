@@ -86,7 +86,7 @@ export function listUnits(root, files = trackedFiles(root)) {
     }
   }
   // The shared parts of the one Encore app that are not services.
-  add("services/lib", "shared");
+  add("services/platform/service-kit", "shared");
   add("services/scripts", "shared");
   add("services", "root");
   return [...units.values()].sort((a, b) => (a.id < b.id ? -1 : 1));

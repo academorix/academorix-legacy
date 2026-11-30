@@ -8,7 +8,13 @@ import { existsSync, readFileSync, readdirSync, rmdirSync, statSync, writeFileSy
 import { join } from "node:path";
 import { KIND_FOLDERS, OWNER_MOVES } from "../../config/structure/layout-rules.config.mjs";
 import { productKeys, productOfUnits } from "./layout-units.function.mjs";
-import { applyPlan, planMove, unitFiles, verifyResolves } from "./move-engine.function.mjs";
+import {
+  applyPlan,
+  applyStringPaths,
+  planMove,
+  unitFiles,
+  verifyResolves,
+} from "./move-engine.function.mjs";
 import { readerEdits } from "./services-apply.function.mjs";
 import { listServices } from "./services-plan.function.mjs";
 import { repairStaleReferences } from "./stale-paths.function.mjs";
@@ -251,9 +257,30 @@ function trackedText(repo) {
 const TOKEN =
   /(?<![\w@./-])((?:\.{1,2}\/)*)(services\/[A-Za-z0-9_.@()[\]-]+(?:\/[A-Za-z0-9_.@()[\]-]+)*)/g;
 
+/** Where a path of the services is written without its `services/` (a key, a test list, a relative string): the files that name services that way. */
+const BARE_SCOPE = [
+  "services/",
+  "packages/academorix/api/src/",
+  "packages/figentra/audit/src/",
+  `${CLI}/src/scripts/`,
+  `${CLI}/src/core/`,
+  `${CLI}/src/commands/`,
+  ".generated/money-endpoints-baseline.json",
+  ".generated/write-permissions.json",
+];
+const TEST_WEIGHTS = "services/scripts/test-weights.json";
+/** Historical codemod data keeps the old paths on purpose. */
+const BARE_SKIP = [`${CLI}/src/config/codemod/`];
+const BARE =
+  /(?<![\w@./-])((?:\.\.\/)*)([a-z][a-z0-9-]*\/[a-z][a-z0-9_-]*(?:\/[A-Za-z0-9_.@()[\]-]+)*)/g;
+const RELATIVE_LIB =
+  /(?<![\w@./-])((?:\.\.\/)+)lib\/([A-Za-z0-9_.@()[\]-]+(?:\/[A-Za-z0-9_.@()[\]-]+)*)/g;
+
 /**
  * Rewrites every `services/...` path in the text files of the repository: an exact old file path becomes its new one (also without its extension),
  * and a path under a moved folder follows the folder. Docs are left alone unless `docs` is set, and frozen records never change.
+ * Where a path is written without the leading `services/` (a service key, a test list, a path relative to services/), the files in BARE_SCOPE
+ * follow it too, and a path `../../lib/...` that reaches the shared code from a service folder follows the lib to its new home.
  * @param rows - `{ files: Map(oldPath -> newPath), units: [{ from, to }] }`, repo-relative.
  * @returns the repo-relative files changed.
  */
@@ -274,24 +301,46 @@ export function rewriteServicePaths(repo, rows, { docs = false, dryRun = false }
       }
     return null;
   };
+  const kit = rows.units.find((u) => u.from === SERVICE_KIT_FROM);
   const changed = [];
   for (const f of trackedText(repo)) {
     if (NO_REWRITE.some((p) => f.startsWith(p)) || FROZEN.some((p) => f.startsWith(p))) continue;
     if (!docs && DOCS.some((p) => f.startsWith(p))) continue;
     const file = join(repo, f);
-    let text;
+    let before;
     try {
       if (statSync(file).size > 2_000_000) continue;
-      text = readFileSync(file, "utf8");
+      before = readFileSync(file, "utf8");
     } catch {
       continue;
     }
-    if (!text.includes("services/")) continue;
-    const next = text.replace(TOKEN, (all, up, path) => {
-      const to = swap(path);
-      return to === null ? all : up + to;
-    });
-    if (next !== text) {
+    let next = before;
+    if (next.includes("services/"))
+      next = next.replace(TOKEN, (all, up, path) => {
+        const to = swap(path);
+        return to === null ? all : up + to;
+      });
+    if (BARE_SCOPE.some((p) => f.startsWith(p)) && !BARE_SKIP.some((p) => f.startsWith(p))) {
+      next = next.replace(BARE, (all, up, path) => {
+        // `lib/...` is a word in too many places: only the weights file names a test as `lib/<file>`, the rest is the relative-lib pass below
+        if (path.startsWith("lib/") && !(f === TEST_WEIGHTS && up === "")) return all;
+        const to = swap(`services/${path}`);
+        return to === null ? all : up + to.slice("services/".length);
+      });
+      if (
+        kit &&
+        f.startsWith("services/") &&
+        !f.startsWith(`${kit.from}/`) &&
+        !f.startsWith(`${kit.to}/`)
+      ) {
+        const depth = f.split("/").length - 2; // folders between services/ and the file
+        const to = kit.to.slice("services/".length);
+        next = next.replace(RELATIVE_LIB, (all, ups, rest) =>
+          ups.length / 3 === depth ? `${ups}${to}/${rest}` : all,
+        );
+      }
+    }
+    if (next !== before) {
       changed.push(f);
       if (!dryRun) writeFileSync(file, next);
     }
@@ -339,6 +388,7 @@ export function moveBatch(repo, moves, units = [], { docs = false } = {}) {
     }
   }
   applyPlan(plan, { repo, git: true });
+  applyStringPaths(plan.stringPaths, movesAbs);
   pruneEmpty(repo, moves);
   const strings = rewriteServicePaths(repo, rowsOf(moves, units), { docs });
   const touched = new Set(plan.edits.map((e) => movesAbs.get(e.file) ?? e.file));
@@ -407,6 +457,93 @@ export function repairStale(repo, { under = ["services/"], dryRun = false } = {}
   return fixed.map((f) => f.path);
 }
 
+/** The three places the shared code is named by a folder that no path string covers: the compiler alias and the test runner alias. */
+export const UNIT_FIXUPS = [
+  {
+    file: "services/tsconfig.json",
+    from: '"#lib/*": ["./lib/*"]',
+    to: '"#lib/*": ["./platform/service-kit/*"]',
+  },
+  {
+    file: "services/vite.config.ts",
+    from: '"#lib": path.resolve(import.meta.dirname, "./lib")',
+    to: '"#lib": path.resolve(import.meta.dirname, "./platform/service-kit")',
+  },
+];
+
+/** Applies the fixups: a text that holds `to` already is done, a text that holds neither is an error (the fixup no longer fits). */
+export function applyFixups(repo, fixups = UNIT_FIXUPS) {
+  const changed = [];
+  for (const f of fixups) {
+    const file = join(repo, f.file);
+    const text = readFileSync(file, "utf8");
+    if (text.includes(f.to)) continue;
+    if (!text.includes(f.from)) throw new Error(`fixup no longer fits ${f.file}: ${f.from}`);
+    writeFileSync(file, text.replace(f.from, f.to));
+    changed.push(f.file);
+  }
+  return changed;
+}
+
+/** The test weights are keyed by path and written sorted (`test-weights.mjs` does the same): a moved key keeps its place in the order. */
+export function sortTestWeights(repo) {
+  const file = join(repo, TEST_WEIGHTS);
+  if (!existsSync(file)) return false;
+  const text = readFileSync(file, "utf8");
+  const doc = JSON.parse(text);
+  doc.files = Object.fromEntries(
+    Object.entries(doc.files ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)),
+  );
+  const next = `${JSON.stringify(doc, null, 2)}\n`;
+  if (next === text) return false;
+  writeFileSync(file, next);
+  return true;
+}
+
+const PLACEMENT = `${CLI}/src/config/structure/product-units.json`;
+export const PLACEMENT_STATUS = "owner accepted 29 Nov";
+
+/**
+ * The placement table follows the moves: unit ids (keys and values) are the new folders, a moved unit holds its product, the status says
+ * the owner accepted the placement, and `folders` records every unit's old folder and its new one.
+ * @returns whether the file changed.
+ */
+export function rewritePlacement(repo, units) {
+  const file = join(repo, PLACEMENT);
+  const before = readFileSync(file, "utf8");
+  const doc = JSON.parse(before);
+  const byFrom = new Map(units.map((u) => [u.from, u]));
+  const swapText = (text) =>
+    text.replace(TOKEN, (all, up, path) => {
+      const bare = path.replace(/[.,;:)]+$/, "");
+      const u = byFrom.get(bare);
+      return u ? up + u.to + path.slice(bare.length) : all;
+    });
+  const walk = (v) => {
+    if (typeof v === "string") return swapText(v);
+    if (Array.isArray(v)) return v.map(walk);
+    if (v && typeof v === "object")
+      return Object.fromEntries(
+        Object.entries(v).map(([k, x]) => [byFrom.get(k)?.to ?? k, walk(x)]),
+      );
+    return v;
+  };
+  const { folders = {}, ...rest } = doc;
+  const next = walk(rest);
+  next.status = PLACEMENT_STATUS;
+  for (const u of units) {
+    if (u.to === SERVICE_KIT_TO) continue;
+    next.units[u.to] = { ...next.units[u.to], product: u.product };
+  }
+  // the record of old folders and new ones is data, never followed by a move
+  next.folders = { ...folders, ...Object.fromEntries(units.map((u) => [u.from, u.to])) };
+  const text = `${JSON.stringify(next, null, 2)}\n`;
+  if (text === before) return false;
+  writeFileSync(file, text);
+  formatFiles(repo, [PLACEMENT]);
+  return readFileSync(file, "utf8") !== before;
+}
+
 /** Every file of the unit moves still pending, as `[{ from, to }]`. */
 export function unitFileRows(repo, plan) {
   const rows = [];
@@ -425,6 +562,13 @@ export function applyProductsPlan(repo, plan, { phase = "all", docs = false } = 
   if (phase === "units" || phase === "all") {
     const rows = unitFileRows(repo, plan);
     out.units = rows.length ? moveBatch(repo, rows, pendingUnits(repo, plan), { docs }) : null;
+    if (plan.units.length) {
+      const fixed = [...applyFixups(repo)];
+      if (rewritePlacement(repo, plan.units)) fixed.push(PLACEMENT);
+      if (sortTestWeights(repo)) fixed.push(TEST_WEIGHTS);
+      formatFiles(repo, fixed);
+      out.wiring = fixed;
+    }
   }
   if (phase === "renames" || phase === "all") {
     const rows = pendingRenames(repo, plan).map((r) => ({

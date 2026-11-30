@@ -52,7 +52,7 @@ export default defineCommand({
         const r = applyProductsPlan(repo, plan, { phase, docs: Boolean(ctx.options.docs) });
         for (const [name, batch] of Object.entries(r)) {
           if (Array.isArray(batch)) {
-            ctx.io.out(`${name}: ${batch.length} file(s) with a stale reference rewritten`);
+            ctx.io.out(`${name}: ${batch.length} file(s) rewritten`);
             continue;
           }
           if (!batch) {

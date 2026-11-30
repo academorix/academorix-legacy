@@ -7,6 +7,8 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { stalePathFindings } from "../../src/core/structure/stale-paths.function.mjs";
 import {
+  UNIT_FIXUPS,
+  applyFixups,
   applyProductsPlan,
   buildProductsPlan,
   leftovers,
@@ -14,8 +16,10 @@ import {
   pendingCount,
   planUnitRenames,
   placementOf,
+  rewritePlacement,
   rewriteServicePaths,
   rowsOf,
+  sortTestWeights,
 } from "../../src/core/structure/services-products.function.mjs";
 import { resourceInventory } from "../../src/core/structure/services-resources.function.mjs";
 
@@ -83,6 +87,17 @@ function fixture() {
         { id: "services/platform/identity", product: "platform" },
       ],
     }),
+  );
+  put(root, "services/tsconfig.json", '{ "paths": { "#lib/*": ["./lib/*"] } }\n');
+  put(
+    root,
+    "services/vite.config.ts",
+    'export default { alias: { "#lib": path.resolve(import.meta.dirname, "./lib") } };\n',
+  );
+  put(
+    root,
+    "packages/academorix/cli/src/config/structure/product-units.json",
+    JSON.stringify({ version: 1, status: "proposed", units: {} }),
   );
   execFileSync("git", ["init", "-q"], { cwd: root });
   execFileSync("git", ["add", "-A"], { cwd: root });
@@ -278,4 +293,125 @@ test("resources: keyed by name, the inventory is the same before and after the p
   execFileSync("git", ["add", "-A"], { cwd: root });
   applyProductsPlan(root, buildProductsPlan(root));
   assert.deepEqual(resourceInventory(root, { byName: true }), before);
+});
+
+test("bare paths: a key, a relative string and the weights follow the units; a relative lib import of the CLI does not", () => {
+  const root = fixture();
+  put(
+    root,
+    "services/scripts/help.ts",
+    'const t = resolve(here, "../academy/people/generated/x.ts");\nconst k = "academy/people";\n',
+  );
+  put(
+    root,
+    "services/scripts/test-weights.json",
+    JSON.stringify({
+      unit: "ms",
+      files: {
+        "lib/errors.test.ts": 100,
+        "academy/people/src/modules/people/functions/rules.test.ts": 200,
+      },
+    }),
+  );
+  put(
+    root,
+    "services/platform/identity/README.md",
+    "Reads `../../lib/errors.ts` and `../lib/errors.ts`.\n",
+  );
+  put(
+    root,
+    "packages/academorix/cli/src/scripts/check/x.script.mjs",
+    'import { f } from "../lib/findings.mjs";\nconst s = "platform/identity";\n',
+  );
+  put(root, "apps/web/note.ts", 'const a = "platform/identity";\n');
+  execFileSync("git", ["add", "-A"], { cwd: root });
+  const plan = buildProductsPlan(root);
+  applyProductsPlan(root, plan, { phase: "units" });
+  assert.equal(
+    text(root, "services/scripts/help.ts"),
+    'const t = resolve(here, "../academorix/people/generated/x.ts");\nconst k = "academorix/people";\n',
+  );
+  assert.equal(
+    text(root, "services/id/identity/README.md"),
+    "Reads `../../platform/service-kit/errors.ts` and `../lib/errors.ts`.\n",
+  );
+  assert.match(
+    text(root, "packages/academorix/cli/src/scripts/check/x.script.mjs"),
+    /"\.\.\/lib\/findings\.mjs"/,
+  );
+  assert.match(
+    text(root, "packages/academorix/cli/src/scripts/check/x.script.mjs"),
+    /"id\/identity"/,
+  );
+  assert.match(
+    text(root, "apps/web/note.ts"),
+    /"platform\/identity"/,
+    "outside the scope a bare word is left alone",
+  );
+  const weights = JSON.parse(text(root, "services/scripts/test-weights.json"));
+  assert.deepEqual(Object.keys(weights.files), [
+    "academorix/people/src/modules/people/functions/rules.test.ts",
+    "platform/service-kit/errors.test.ts",
+  ]);
+});
+
+test("fixups: the compiler and test runner aliases follow the lib, once; a fixup that no longer fits is an error", () => {
+  const root = fixture();
+  assert.deepEqual(applyFixups(root), ["services/tsconfig.json", "services/vite.config.ts"]);
+  assert.match(text(root, "services/tsconfig.json"), /\.\/platform\/service-kit\/\*/);
+  assert.deepEqual(applyFixups(root), []);
+  put(root, "services/tsconfig.json", "{}\n");
+  assert.throws(() => applyFixups(root, UNIT_FIXUPS), /no longer fits/);
+});
+
+test("placement: keys and values follow the moves, a moved unit holds its product, the status and the folders are written, and a second run changes nothing", () => {
+  const root = fixture();
+  const file = "packages/academorix/cli/src/config/structure/product-units.json";
+  put(
+    root,
+    file,
+    JSON.stringify({
+      version: 1,
+      status: "proposed",
+      units: {
+        "services/academy/people": {
+          product: "academorix",
+          note: "next to services/platform/identity",
+        },
+        "services/platform/identity": { product: "platform" },
+        "services/lib": { product: "shared" },
+      },
+      fileRules: [{ unit: "services/lib", match: "^errors$", product: "platform" }],
+    }),
+  );
+  const plan = buildProductsPlan(root);
+  assert.equal(rewritePlacement(root, plan.units), true);
+  const doc = JSON.parse(text(root, file));
+  assert.equal(doc.status, "owner accepted 29 Nov");
+  assert.deepEqual(Object.keys(doc.units), [
+    "services/academorix/people",
+    "services/id/identity",
+    "services/platform/service-kit",
+  ]);
+  assert.equal(doc.units["services/id/identity"].product, "id");
+  assert.equal(
+    doc.units["services/platform/service-kit"].product,
+    "shared",
+    "the shared code keeps its own product",
+  );
+  assert.match(doc.units["services/academorix/people"].note, /services\/id\/identity/);
+  assert.equal(doc.fileRules[0].unit, "services/platform/service-kit");
+  assert.equal(doc.folders["services/academy/people"], "services/academorix/people");
+  assert.equal(rewritePlacement(root, plan.units), false);
+});
+
+test("weights: a moved key keeps the sorted order the writer uses", () => {
+  const root = fixture();
+  put(root, "services/scripts/test-weights.json", JSON.stringify({ files: { b: 1, a: 2 } }));
+  assert.equal(sortTestWeights(root), true);
+  assert.deepEqual(
+    Object.keys(JSON.parse(text(root, "services/scripts/test-weights.json")).files),
+    ["a", "b"],
+  );
+  assert.equal(sortTestWeights(root), false);
 });

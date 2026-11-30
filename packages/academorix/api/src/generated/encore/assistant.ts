@@ -54,8 +54,7 @@ export namespace assistant {
     }
 
     /**
-     * An assistant chat channel on the wire: the same four as `AssistantChannel`
-     * (security/channel-rules.ts); `ASSISTANT_CHANNELS` is typed by that one, so the two can't drift.
+     * An assistant chat channel on the wire (the rule's and `AssistantChannel`, member for member).
      */
     export type AiAssistantChannel = "whatsapp" | "telegram" | "email" | "apple"
 
@@ -287,7 +286,7 @@ export namespace assistant {
     }
 
     /**
-     * The AI providers an approved route can name (platform/ai `AiProviderId`).
+     * The AI providers an approved route can name, on the wire (the rule's `AiInferenceProvider`).
      */
     export type AiInferenceProvider = "anthropic" | "bedrock"
 
@@ -1176,7 +1175,7 @@ export namespace assistant {
     }
 
     /**
-     * Why a call may not go ahead, in the order the rules run.
+     * Why a call may not go ahead (the rule's `ResidencyRefusal`, declared here for the wire).
      */
     export type ResidencyRefusal = "region_unknown" | "region_not_open" | "storage_elsewhere" | "legal_version_unknown" | "no_approved_provider" | "provider_not_approved" | "channel_provider_not_in_register" | "channel_location_unconfirmed" | "channel_provider_not_recorded" | "channel_provider_changed" | "children_switch_off" | "children_consent_missing"
 

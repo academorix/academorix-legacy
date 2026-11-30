@@ -101,6 +101,7 @@ import { AiSettingsRow, AiUsageRow } from "./entities";
 import { flags, withFlagReads } from "./flag-reads";
 import { getOrm } from "./orm";
 import { redactPii } from "./redact";
+import { academyResidency, assertAcademyResidency } from "./residency-gate";
 import {
   anthropicTierFor,
   bedrockCallTier,
@@ -750,6 +751,9 @@ export async function admit(
     opts.needs,
     ownSet(own),
   );
+  // Data residency (ACA-2747 D3, residency-gate.ts): the academy's region is known, open and
+  // served here, and allows this provider at this place, or nothing is spent or sent.
+  await assertAcademyResidency(a, aiRouteOf(pick.provider, pick.region, pick.inferenceGeo));
   // The academy's own key (AI-D11): billed by its provider, so no credit, cap or allowance.
   const ownKey = onAcademyKey(a, pick.provider, own);
   let fromTopUp = false;
@@ -806,6 +810,8 @@ async function admitPriced(
     opts.needs,
     ownSet(own),
   );
+  // Data residency (ACA-2747 D3, residency-gate.ts), before any hold, cap or provider.
+  await assertAcademyResidency(a, aiRouteOf(pick.provider, pick.region, pick.inferenceGeo));
   // The academy's own key (AI-D11): billed by its provider, so no hold, cap or allowance.
   const ownKey = onAcademyKey(a, pick.provider, own);
   const { model, region } = pick;
@@ -1223,6 +1229,12 @@ export async function fallbackFor(
     if (!target) return null;
     const pick = await pickFor(target, x.route.tier, x.route.needs, new Set(), x.route.capability);
     if (x.tokenPriced && !isPriced(pick.model, new Date(), pick.region)) return null;
+    // The academy's region must allow the other provider at its place too (ACA-2747 D3).
+    const residency = await academyResidency(
+      x.a,
+      aiRouteOf(pick.provider, pick.region, pick.inferenceGeo),
+    );
+    if (!residency.allowed) return null;
     const status = await modelStatusOf(pick.provider, pick.model);
     if (status !== "unknown" && status !== "callable") return null;
     warn("ai provider fallback", {

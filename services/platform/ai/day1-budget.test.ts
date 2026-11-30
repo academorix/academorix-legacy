@@ -274,12 +274,13 @@ describe("public help chat daily cap (ai.publicHelp.dailyCapCredits)", () => {
       await expect(publicAsk()).rejects.toMatchObject(refused);
       await globalFlag("ai.publicHelp.dailyCapCredits", 0);
       await expect(publicAsk()).rejects.toMatchObject(refused);
-      // The operator bucket is not capped by the public chat's figure.
+      // The operator bucket is not capped by the public chat's figure. (The operator's assistant
+      // with no academy chosen: triage names its ticket's academy, ACA-2747.)
       await expect(
         ai.generatePlatform(
           {
             bucket: "operator",
-            capability: "operator.ticket-triage",
+            capability: "operator.assistant",
             system: "Triage.",
             prompt: "A ticket",
           },

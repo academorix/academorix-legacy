@@ -26,6 +26,8 @@ import {
 } from "./platform-rule";
 import { costMicros, meteredTokens } from "./prices";
 import { redactPii } from "./redact";
+import { routeOf } from "./bedrock-route-gate";
+import { assertTenantResidency } from "./residency-gate";
 import { tierOf } from "./routing";
 
 /*
@@ -36,7 +38,9 @@ import { tierOf } from "./routing";
  * tools, the platform's monthly spend ceiling and (public bucket) the daily cap (budget.ts). The
  * caller checks its own feature flag (`ai.operator.assist`, `ai.publicHelp`) and who
  * may ask before calling. Metered in `ai_platform_usage` (counts only), never in an academy's
- * credits.
+ * credits. A call about one academy's data names it (`tenantId`; platform-rule.ts
+ * `ACADEMY_DATA_CAPABILITIES` must): its data region is checked like every academy call
+ * (ACA-2747 D3, residency-gate.ts `assertTenantResidency`) before anything is spent or sent.
  */
 
 export interface PlatformGenerateRequest {
@@ -47,6 +51,12 @@ export interface PlatformGenerateRequest {
   maxOutputTokens?: number;
   /** "main" (default) or "small" / "fast" (the small model, only with the operator's routing flag on). */
   tier?: string;
+  /**
+   * The academy (`ten_…`) whose data the call carries, set by the calling service from its own
+   * server-side record (a ticket's academy, the academy an operator opened), never from a client.
+   * Required for `ACADEMY_DATA_CAPABILITIES`; absent for a call about no academy.
+   */
+  tenantId?: string;
 }
 
 export interface PlatformGenerateResult {
@@ -97,6 +107,10 @@ export const generatePlatform = api(
       if (await capabilityOff(req.capability))
         throw coded.failedPrecondition("ai_platform_off", AI_PLATFORM_OFF);
       const provider = DEFAULT_PROVIDER;
+      const geo = await inferenceGeo();
+      // Data residency for a call about one academy: refused before any spend, limit or send.
+      if (typeof req.tenantId === "string")
+        await assertTenantResidency(req.tenantId, routeOf(provider, null, geo));
       if (!providerConfigured(provider))
         throw coded.failedPrecondition(
           "ai_provider_not_configured",
@@ -111,7 +125,6 @@ export const generatePlatform = api(
         bucket,
       );
       const { model } = await routedModel(provider, tierOf(req.tier), req.capability);
-      const geo = await inferenceGeo();
       const engine = engineFor(provider, model, geo);
       const system = redactPii(req.system).text;
       const prompt = redactPii(req.prompt).text;

@@ -23,6 +23,7 @@ const css = readFileSync(
     "..",
     "..",
     "..",
+    "..",
     "packages",
     "academorix",
     "brand",

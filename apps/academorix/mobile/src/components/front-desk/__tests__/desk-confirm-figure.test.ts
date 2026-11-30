@@ -10,10 +10,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const root = fileURLToPath(new URL("../../../..", import.meta.url));
-const screen = readFileSync(
-  join(root, "src", "src", "app", "staff", "(desk)", "payment.tsx"),
-  "utf8",
-);
+const screen = readFileSync(join(root, "src", "app", "staff", "(desk)", "payment.tsx"), "utf8");
 
 describe("desk payment Confirm", () => {
   it("names no figure for cash and says the till rounds", () => {

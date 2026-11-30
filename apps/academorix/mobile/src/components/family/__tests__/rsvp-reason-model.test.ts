@@ -37,10 +37,7 @@ describe("RSVP reason send", () => {
 });
 
 describe("RSVP reason sheet source", () => {
-  const src = readFileSync(
-    join(__dirname, "..", "..", "..", "src", "app", "rsvp-reason.tsx"),
-    "utf8",
-  );
+  const src = readFileSync(join(__dirname, "..", "..", "..", "app", "rsvp-reason.tsx"), "utf8");
 
   it("goes through sendReason, re-enables the button and keeps the typed reason on failure", () => {
     expect(src).toMatch(/void sendReason\(/);

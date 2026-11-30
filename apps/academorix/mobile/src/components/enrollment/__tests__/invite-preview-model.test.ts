@@ -53,10 +53,7 @@ describe("accept plan (F14)", () => {
 });
 
 describe("join screen source", () => {
-  const src = readFileSync(
-    join(__dirname, "..", "..", "..", "src", "app", "join", "[token].tsx"),
-    "utf8",
-  );
+  const src = readFileSync(join(__dirname, "..", "..", "..", "app", "join", "[token].tsx"), "utf8");
 
   it("uses the two decisions", () => {
     expect(src).toMatch(/invitePreviewFailure\(q\.error, online\)/);
@@ -66,10 +63,7 @@ describe("join screen source", () => {
 });
 
 describe("join screen: the date of birth is the person's own answer (98, 99, 100)", () => {
-  const src = readFileSync(
-    join(__dirname, "..", "..", "..", "src", "app", "join", "[token].tsx"),
-    "utf8",
-  );
+  const src = readFileSync(join(__dirname, "..", "..", "..", "app", "join", "[token].tsx"), "utf8");
 
   it("the Choose button only opens the calendar, it never writes a date", () => {
     expect(src).not.toContain('onChange("2000-01-01")');

@@ -6,10 +6,7 @@ import { describe, expect, it } from "vitest";
 // Verdict M14 (rule 4): a failed invite answer is surfaced through the one failure path, which shows
 // the server's message and maps "aborted" to the changed-meanwhile text. Source test.
 
-const src = readFileSync(
-  join(__dirname, "..", "..", "..", "src", "app", "join", "[token].tsx"),
-  "utf8",
-);
+const src = readFileSync(join(__dirname, "..", "..", "..", "app", "join", "[token].tsx"), "utf8");
 
 describe("invite failure toast", () => {
   it("goes through toastFailure with the error", () => {

@@ -45,7 +45,7 @@ describe("dark mode", () => {
   });
 
   it("the root layout gives React Navigation a theme built from the app's tokens", () => {
-    const src = readFileSync(join(ROOT, "src", "src", "app", "_layout.tsx"), "utf8");
+    const src = readFileSync(join(ROOT, "src", "app", "_layout.tsx"), "utf8");
     // Without it every native stack / NativeTabs container is the light DefaultTheme.
     expect(src).toMatch(/<ThemeProvider value=\{navTheme\}>/);
     expect(src).toMatch(/dark \? DarkTheme : DefaultTheme/);

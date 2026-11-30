@@ -17,6 +17,7 @@ const dir = resolve(
   "..",
   "..",
   "..",
+  "..",
   "packages",
   "figentra",
   "i18n",
@@ -51,7 +52,7 @@ describe("photo consent wording promises no blur (M3)", () => {
 
   it("the consent screen no longer says the photo consent decides a blur", () => {
     const src = readFileSync(
-      resolve(__dirname, "..", "..", "..", "src", "app", "safety", "consents", "[athleteId].tsx"),
+      resolve(__dirname, "..", "..", "..", "app", "safety", "consents", "[athleteId].tsx"),
       "utf8",
     );
     expect(src).not.toContain("decides the blur");
@@ -100,7 +101,7 @@ describe("photo consent says what it covers (M3 part 2)", () => {
 
   it("the withdraw dialog passes the first name to its text", () => {
     const src = readFileSync(
-      resolve(__dirname, "..", "..", "..", "src", "app", "safety", "consents", "[athleteId].tsx"),
+      resolve(__dirname, "..", "..", "..", "app", "safety", "consents", "[athleteId].tsx"),
       "utf8",
     );
     expect(src).toContain('t("mobile.cardPhoto.withdrawBody", { first })');
@@ -120,7 +121,7 @@ describe("photo consent says what it covers (M3 part 2)", () => {
  */
 describe("the generic Photos row reads the versioned words (MV4)", () => {
   const src = readFileSync(
-    resolve(__dirname, "..", "..", "..", "src", "app", "safety", "consents", "[athleteId].tsx"),
+    resolve(__dirname, "..", "..", "..", "app", "safety", "consents", "[athleteId].tsx"),
     "utf8",
   );
 

@@ -7,10 +7,7 @@ import { describe, expect, it } from "vitest";
  * F36 (the part I can place): the amount due on the pay sheet and the receipt is one line that shrinks to
  * fit, never cut off at a large text size or with a long amount.
  */
-const src = readFileSync(
-  resolve(__dirname, "..", "..", "..", "src", "app", "pay-split.tsx"),
-  "utf8",
-);
+const src = readFileSync(resolve(__dirname, "..", "..", "..", "app", "pay-split.tsx"), "utf8");
 
 describe("the pay amounts fit on one line", () => {
   for (const id of ["pay.amount", "pay.receipt.amount"])

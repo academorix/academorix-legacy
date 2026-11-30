@@ -18,6 +18,7 @@ const LOCALE = join(
   "..",
   "..",
   "..",
+  "..",
   "packages",
   "figentra",
   "i18n",

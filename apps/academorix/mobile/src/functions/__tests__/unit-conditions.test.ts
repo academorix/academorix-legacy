@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { ROUTE_MODULES } from "../route-modules.function";
 
 const app = fileURLToPath(new URL("../../..", import.meta.url));
-const repo = join(app, "..", "..");
+const repo = join(app, "..", "..", "..");
 const read = (p: string) => readFileSync(join(app, p), "utf8");
 const catalogue = (lang: string): Record<string, string> =>
   JSON.parse(

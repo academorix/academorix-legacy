@@ -13,15 +13,15 @@ const read = (p: string) => readFileSync(resolve(root, p), "utf8");
 const screen = read("src/app/staff/(me)/expense-new.tsx");
 const model = read("src/components/staff/expense-new-model.ts");
 const catalogues = {
-  en: JSON.parse(read("../../packages/figentra/i18n/assets/lang/en.json")) as Record<
+  en: JSON.parse(read("../../../packages/figentra/i18n/assets/lang/en.json")) as Record<
     string,
     string
   >,
-  ar: JSON.parse(read("../../packages/figentra/i18n/assets/lang/ar.json")) as Record<
+  ar: JSON.parse(read("../../../packages/figentra/i18n/assets/lang/ar.json")) as Record<
     string,
     string
   >,
-  ru: JSON.parse(read("../../packages/figentra/i18n/assets/lang/ru.json")) as Record<
+  ru: JSON.parse(read("../../../packages/figentra/i18n/assets/lang/ru.json")) as Record<
     string,
     string
   >,

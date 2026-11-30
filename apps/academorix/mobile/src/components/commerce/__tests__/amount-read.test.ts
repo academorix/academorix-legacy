@@ -20,6 +20,7 @@ const catalogue = (l: string) =>
         "..",
         "..",
         "..",
+        "..",
         "packages",
         "figentra",
         "i18n",
@@ -64,7 +65,10 @@ describe("the unit tests run in verify (F58)", () => {
     };
     expect(pkg.scripts.test).toBe("vitest run");
     const root = JSON.parse(
-      readFileSync(resolve(__dirname, "..", "..", "..", "..", "..", "..", "package.json"), "utf8"),
+      readFileSync(
+        resolve(__dirname, "..", "..", "..", "..", "..", "..", "..", "package.json"),
+        "utf8",
+      ),
     ) as { scripts: Record<string, string> };
     expect(root.scripts.verify).toContain("turbo run lint typecheck test build");
   });

@@ -20,7 +20,7 @@ import {
 import { describe, expect, it } from "vitest";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = join(here, "..", "..", "..", "..", "..");
+const root = join(here, "..", "..", "..", "..", "..", "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
 const en = JSON.parse(read("packages/figentra/i18n/assets/lang/en.json")) as Record<string, string>;
 

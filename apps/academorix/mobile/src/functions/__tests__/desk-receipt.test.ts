@@ -72,8 +72,9 @@ describe("desk receipt (M8: the server's recorded amount, never a client figure)
 });
 
 describe("the contract carries the till's figure (MV6)", () => {
-  const root = resolve(__dirname, "..", "..", "..", "..", "..");
-  const api = (p: string) => readFileSync(resolve(root, "packages/academorix/api/src", p), "utf8");
+  const root = resolve(__dirname, "..", "..", "..", "..", "..", "..");
+  const api = (p: string) =>
+    readFileSync(resolve(root, "packages/academorix/api/src/core", p), "utf8");
 
   it("recordDeskPayment returns the till movement's amount as deskTaken, rounding included", () => {
     const routes = api("http/routes-money.ts");

@@ -281,7 +281,7 @@ describe("no screen draws a person's letters, in any spelling", () => {
 });
 
 describe("the bundled cast heads", () => {
-  const web = join(app, "..", "web", "public", "cast");
+  const web = join(app, "..", "landing", "public", "cast");
   const bundled = join(app, "src", "assets", "cast");
 
   it("one per CAST_IDS, byte-equal to the landing's, each in the require table", () => {
@@ -291,7 +291,7 @@ describe("the bundled cast heads", () => {
       expect(readFileSync(join(bundled, f)).equals(readFileSync(join(web, f))), f).toBe(true);
     const table = read("src/components/ui/cast-heads.ts");
     for (const id of CAST_IDS)
-      expect(table).toContain(`"${id}": require("@/assets/cast/${id}.webp")`);
+      expect(table).toContain(`"${id}": require("@/src/assets/cast/${id}.webp")`);
   });
 
   it("the default is picked from the public id, the same on every call", () => {

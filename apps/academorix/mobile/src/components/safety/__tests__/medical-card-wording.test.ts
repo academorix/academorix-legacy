@@ -17,6 +17,7 @@ const dir = resolve(
   "..",
   "..",
   "..",
+  "..",
   "packages",
   "figentra",
   "i18n",

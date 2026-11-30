@@ -34,15 +34,7 @@ describe("receiptStatus", () => {
 
   it("there is no part payment: the screen pays the whole amount due (wallet + card)", () => {
     const src = readFileSync(
-      join(
-        fileURLToPath(new URL(".", import.meta.url)),
-        "..",
-        "..",
-        "..",
-        "src",
-        "app",
-        "pay-split.tsx",
-      ),
+      join(fileURLToPath(new URL(".", import.meta.url)), "..", "..", "..", "app", "pay-split.tsx"),
       "utf8",
     );
     expect(src).toContain("const onCard = due - fromWallet;");
@@ -56,15 +48,7 @@ describe("receiptStatus", () => {
 
 describe("pay-split receipt wiring", () => {
   const src = readFileSync(
-    join(
-      fileURLToPath(new URL(".", import.meta.url)),
-      "..",
-      "..",
-      "..",
-      "src",
-      "app",
-      "pay-split.tsx",
-    ),
+    join(fileURLToPath(new URL(".", import.meta.url)), "..", "..", "..", "app", "pay-split.tsx"),
     "utf8",
   );
 

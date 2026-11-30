@@ -108,6 +108,7 @@ describe("safety writes are always tried (F40 check condition)", () => {
         "..",
         "..",
         "..",
+        "..",
         "packages",
         "academorix",
         "api",

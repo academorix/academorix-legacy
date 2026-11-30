@@ -2565,6 +2565,251 @@
           "from": "\"main\": \"expo-router/entry\",",
           "to": "\"main\": \"expo-router/entry\",\n  \"expo\": {\n    \"autolinking\": {\n      \"nativeModulesDir\": \"./src/build/modules\"\n    }\n  },",
           "unless": "\"nativeModulesDir\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/wallet/__tests__/pass-wording.test.ts",
+          "from": "resolve(\n  __dirname,\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\"",
+          "to": "resolve(\n  __dirname,\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/wallet/__tests__/hand-off.test.ts",
+          "from": "join(ROOT, \"src\", \"src\", ",
+          "to": "join(ROOT, \"src\", "
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/commerce/__tests__/amount-read.test.ts",
+          "from": "resolve(\n        __dirname,\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"packages\"",
+          "to": "resolve(\n        __dirname,\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/illustration-set.test.ts",
+          "from": "join(\n  dirname(fileURLToPath(import.meta.url)),\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\"",
+          "to": "join(\n  dirname(fileURLToPath(import.meta.url)),\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/default-avatar-set.test.ts",
+          "from": "join(\n  dirname(fileURLToPath(import.meta.url)),\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\"",
+          "to": "join(\n  dirname(fileURLToPath(import.meta.url)),\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/dark-mode.test.ts",
+          "from": "join(ROOT, \"src\", \"src\", ",
+          "to": "join(ROOT, \"src\", "
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/assistant-sheet-host.test.ts",
+          "from": "join(__dirname, \"..\", \"..\", \"src\", \"app\"",
+          "to": "join(__dirname, \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/ai-mark-set.test.ts",
+          "from": "join(\n  dirname(fileURLToPath(import.meta.url)),\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\"",
+          "to": "join(\n  dirname(fileURLToPath(import.meta.url)),\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/constants/__tests__/motion-tokens.test.ts",
+          "from": "join(\n    __dirname,\n    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"packages\"",
+          "to": "join(\n    __dirname,\n    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/walkthroughs/__tests__/stories.test.ts",
+          "from": "`../../../../../../packages/",
+          "to": "`../../../../../../../packages/"
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/video/__tests__/video-who-flag.test.ts",
+          "from": "join(__dirname, \"..\", \"..\", \"..\", \"src\", \"app\"",
+          "to": "join(__dirname, \"..\", \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/__tests__/tab-stack-layouts.test.ts",
+          "from": "join(\n  dirname(fileURLToPath(import.meta.url)),\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\"",
+          "to": "join(\n  dirname(fileURLToPath(import.meta.url)),\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/shop/__tests__/family-orders.test.ts",
+          "from": "join(ROOT, \"src\", \"src\", ",
+          "to": "join(ROOT, \"src\", "
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/security/__tests__/account-deletion-wording.test.ts",
+          "from": "resolve(\n  __dirname,\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\"",
+          "to": "resolve(\n  __dirname,\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/security/__tests__/account-deletion-wording.test.ts",
+          "from": "resolve(__dirname, \"..\", \"..\", \"..\", \"src\", \"app\"",
+          "to": "resolve(__dirname, \"..\", \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/safety/__tests__/medical-card-wording.test.ts",
+          "from": "resolve(\n  __dirname,\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\"",
+          "to": "resolve(\n  __dirname,\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/safety/__tests__/incident-kind-change.test.ts",
+          "from": "resolve(__dirname, \"..\", \"..\", \"..\", \"src\", \"app\"",
+          "to": "resolve(__dirname, \"..\", \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/safety/__tests__/consent-wording.test.ts",
+          "from": "resolve(\n  __dirname,\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\"",
+          "to": "resolve(\n  __dirname,\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/safety/__tests__/consent-wording.test.ts",
+          "from": "resolve(__dirname, \"..\", \"..\", \"..\", \"src\", \"app\"",
+          "to": "resolve(__dirname, \"..\", \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/pilot-states/__tests__/safeguarding-offline.test.ts",
+          "from": "resolve(\n        __dirname,\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"packages\"",
+          "to": "resolve(\n        __dirname,\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"..\",\n        \"packages\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/messages/__tests__/member-role-line.test.ts",
+          "from": "resolve(__dirname, \"..\", \"..\", \"..\", \"src\", \"app\"",
+          "to": "resolve(__dirname, \"..\", \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/family/__tests__/rsvp-reason-model.test.ts",
+          "from": "join(__dirname, \"..\", \"..\", \"..\", \"src\", \"app\"",
+          "to": "join(__dirname, \"..\", \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/enrollment/__tests__/invite-preview-model.test.ts",
+          "from": "join(__dirname, \"..\", \"..\", \"..\", \"src\", \"app\"",
+          "to": "join(__dirname, \"..\", \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/enrollment/__tests__/invite-failure.test.ts",
+          "from": "join(__dirname, \"..\", \"..\", \"..\", \"src\", \"app\"",
+          "to": "join(__dirname, \"..\", \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/commerce/__tests__/receipt-status-model.test.ts",
+          "from": "join(\n        fileURLToPath(new URL(\".\", import.meta.url)),\n        \"..\",\n        \"..\",\n        \"..\",\n        \"src\",\n        \"app\"",
+          "to": "join(\n        fileURLToPath(new URL(\".\", import.meta.url)),\n        \"..\",\n        \"..\",\n        \"..\",\n        \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/commerce/__tests__/receipt-status-model.test.ts",
+          "from": "join(\n      fileURLToPath(new URL(\".\", import.meta.url)),\n      \"..\",\n      \"..\",\n      \"..\",\n      \"src\",\n      \"app\"",
+          "to": "join(\n      fileURLToPath(new URL(\".\", import.meta.url)),\n      \"..\",\n      \"..\",\n      \"..\",\n      \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/commerce/__tests__/pay-amount-fit.test.ts",
+          "from": "resolve(__dirname, \"..\", \"..\", \"..\", \"src\", \"app\"",
+          "to": "resolve(__dirname, \"..\", \"..\", \"..\", \"app\""
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/messages/__tests__/unread-label.test.ts",
+          "from": "const root = join(import.meta.dirname, \"..\", \"..\", \"..\", \"..\", \"..\", \"..\");",
+          "to": "const root = join(import.meta.dirname, \"..\", \"..\", \"..\", \"..\", \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/video/__tests__/processed-in-notice.test.ts",
+          "from": "read(`../../../../../../packages/figentra/i18n/assets/lang/",
+          "to": "read(`../../../../../../../packages/figentra/i18n/assets/lang/"
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/video/__tests__/sample-result-notice.test.ts",
+          "from": "`../../../../../../packages/figentra/i18n/assets/lang/",
+          "to": "`../../../../../../../packages/figentra/i18n/assets/lang/"
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/security/__tests__/two-factor-no-password.test.ts",
+          "from": "const LOCALES = join(ROOT, \"..\", \"..\", \"packages\", \"figentra\", \"i18n\", \"assets\", \"lang\");",
+          "to": "const LOCALES = join(ROOT, \"..\", \"..\", \"..\", \"packages\", \"figentra\", \"i18n\", \"assets\", \"lang\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/unit-conditions.test.ts",
+          "from": "const repo = join(app, \"..\", \"..\");",
+          "to": "const repo = join(app, \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/sms-runbook.test.ts",
+          "from": "const ROOT = join(fileURLToPath(new URL(\".\", import.meta.url)), \"..\", \"..\", \"..\", \"..\", \"..\");",
+          "to": "const ROOT = join(fileURLToPath(new URL(\".\", import.meta.url)), \"..\", \"..\", \"..\", \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/desk-receipt.test.ts",
+          "from": "  const root = resolve(__dirname, \"..\", \"..\", \"..\", \"..\", \"..\");",
+          "to": "  const root = resolve(__dirname, \"..\", \"..\", \"..\", \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/desk-receipt.test.ts",
+          "from": "resolve(root, \"packages/academorix/api/src\", p)",
+          "to": "resolve(root, \"packages/academorix/api/src/core\", p)"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/ai-states.test.ts",
+          "from": "const root = join(here, \"..\", \"..\", \"..\", \"..\", \"..\");",
+          "to": "const root = join(here, \"..\", \"..\", \"..\", \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/staff/__tests__/expense-new-level.test.ts",
+          "from": "read(\"../../packages/figentra/i18n/",
+          "to": "read(\"../../../packages/figentra/i18n/"
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/commerce/__tests__/amount-read.test.ts",
+          "from": "readFileSync(resolve(__dirname, \"..\", \"..\", \"..\", \"..\", \"..\", \"..\", \"package.json\"), \"utf8\"),",
+          "to": "readFileSync(resolve(__dirname, \"..\", \"..\", \"..\", \"..\", \"..\", \"..\", \"..\", \"package.json\"), \"utf8\"),"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/illustration-set.test.ts",
+          "from": "const SHEET = join(BRAND, \"docs/generated/illustrations.html\");",
+          "to": "const SHEET = join(BRAND, \"assets/docs/generated/illustrations.html\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/illustration-set.test.ts",
+          "from": "const TOKENS_CSS = join(BRAND, \"illustrations.css\");",
+          "to": "const TOKENS_CSS = join(BRAND, \"assets/css/illustrations.css\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/default-avatar-set.test.ts",
+          "from": "const SHEET = join(BRAND, \"docs/generated/avatars.html\");",
+          "to": "const SHEET = join(BRAND, \"assets/docs/generated/avatars.html\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/default-avatar-set.test.ts",
+          "from": "const TOKENS_CSS = join(BRAND, \"avatars.css\");",
+          "to": "const TOKENS_CSS = join(BRAND, \"assets/css/avatars.css\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/ai-mark-set.test.ts",
+          "from": "const AI_CSS = join(BRAND, \"ai.css\");",
+          "to": "const AI_CSS = join(BRAND, \"assets/css/ai.css\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/people-avatars.test.ts",
+          "from": "const web = join(app, \"..\", \"web\", \"public\", \"cast\");",
+          "to": "const web = join(app, \"..\", \"landing\", \"public\", \"cast\");"
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/commerce/__tests__/card-failure-model.test.ts",
+          "from": "      here,\n      \"..\",\n      \"..\",\n      \"..\",\n      \"..\",\n      \"..\",\n      \"..\",\n      \"packages\",",
+          "to": "      here,\n      \"..\",\n      \"..\",\n      \"..\",\n      \"..\",\n      \"..\",\n      \"..\",\n      \"..\",\n      \"packages\","
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/front-desk/__tests__/desk-confirm-figure.test.ts",
+          "from": "join(root, \"src\", \"src\", \"app\",",
+          "to": "join(root, \"src\", \"app\","
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/front-desk/__tests__/desk-payer-resolve.test.ts",
+          "from": "resolve(root, \"src\", \"src\", \"app\",",
+          "to": "resolve(root, \"src\", \"app\","
+        },
+        {
+          "file": "apps/academorix/mobile/src/components/front-desk/__tests__/pickup-offline-notice.test.ts",
+          "from": "join(root, \"src\", \"src\", \"app\",",
+          "to": "join(root, \"src\", \"app\","
+        },
+        {
+          "file": "apps/academorix/mobile/src/functions/__tests__/people-avatars.test.ts",
+          "from": "require(\"@/assets/cast/${id}.webp\")",
+          "to": "require(\"@/src/assets/cast/${id}.webp\")"
         }
       ]
     },

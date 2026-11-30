@@ -34,12 +34,13 @@ const BRAND = join(
   "..",
   "..",
   "..",
+  "..",
   "packages",
   "academorix",
   "brand",
 );
 const ASSET_DIR = join(BRAND, "assets/ai");
-const AI_CSS = join(BRAND, "ai.css");
+const AI_CSS = join(BRAND, "assets/css/ai.css");
 const UPDATE = process.env.UPDATE_AI_MARK === "1";
 
 const THEMES = ["light", "dark"] as const;

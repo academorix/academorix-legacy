@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
  * outside ToastProvider. The root layout must mount AssistantSheetHost INSIDE ToastProvider.
  */
 describe("assistant sheet host", () => {
-  const layout = readFileSync(join(__dirname, "..", "..", "src", "app", "_layout.tsx"), "utf8");
+  const layout = readFileSync(join(__dirname, "..", "..", "app", "_layout.tsx"), "utf8");
   it("mounts AssistantSheetHost between <ToastProvider> and </ToastProvider>", () => {
     const open = layout.indexOf("<ToastProvider");
     const close = layout.indexOf("</ToastProvider>");

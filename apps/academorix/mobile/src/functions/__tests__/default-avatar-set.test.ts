@@ -75,13 +75,14 @@ const BRAND = join(
   "..",
   "..",
   "..",
+  "..",
   "packages",
   "academorix",
   "brand",
 );
 const SET_DIR = join(BRAND, "assets/avatars");
-const SHEET = join(BRAND, "docs/generated/avatars.html");
-const TOKENS_CSS = join(BRAND, "avatars.css");
+const SHEET = join(BRAND, "assets/docs/generated/avatars.html");
+const TOKENS_CSS = join(BRAND, "assets/css/avatars.css");
 const UPDATE = process.env.UPDATE_AVATAR_SET === "1";
 const B = AVATAR_BOX;
 /** A fixed sample theme for the `club` colourway: each academy's own colours replace it. */

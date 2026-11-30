@@ -73,10 +73,9 @@ describe("anySampleResult", () => {
 
 describe("the label's words", () => {
   const catalogue = (lang: string) =>
-    JSON.parse(read(`../../../../../../packages/figentra/i18n/assets/lang/${lang}.json`)) as Record<
-      string,
-      string
-    >;
+    JSON.parse(
+      read(`../../../../../../../packages/figentra/i18n/assets/lang/${lang}.json`),
+    ) as Record<string, string>;
   it("are in English and every full catalogue", () => {
     const en = catalogue("en");
     expect(en["mobile.video.sampleResult.title"]).toBe("Sample result");
@@ -108,7 +107,7 @@ describe("a sample never leaves video-analysis (G-15 follow-up)", () => {
   it("the words are in English and every full catalogue", () => {
     const catalogue = (lang: string) =>
       JSON.parse(
-        read(`../../../../../../packages/figentra/i18n/assets/lang/${lang}.json`),
+        read(`../../../../../../../packages/figentra/i18n/assets/lang/${lang}.json`),
       ) as Record<string, string>;
     const keys = ["mobile.video.moment.sampleRefused", "mobile.skills.acceptedSample"];
     const en = catalogue("en");

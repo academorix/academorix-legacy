@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
  * even if some state were left behind: what is sent about a child is what the coach saw.
  */
 const src = readFileSync(
-  resolve(__dirname, "..", "..", "..", "src", "app", "safety", "report-incident.tsx"),
+  resolve(__dirname, "..", "..", "..", "app", "safety", "report-incident.tsx"),
   "utf8",
 );
 

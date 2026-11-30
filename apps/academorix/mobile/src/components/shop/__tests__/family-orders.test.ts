@@ -81,7 +81,7 @@ describe("family orders never use the staff order endpoints", () => {
 
   it("check-out places nothing until the server has the family endpoints", () => {
     expect(FAMILY_ORDER_ENDPOINTS_AVAILABLE).toBe(false);
-    const route = code(join(ROOT, "src", "src", "app", "shop", "checkout.tsx"));
+    const route = code(join(ROOT, "src", "app", "shop", "checkout.tsx"));
     expect(route).toContain("ShopUnavailable");
     expect(route).not.toMatch(/mutateAsync|useCreateOrder|useOrderQuote/);
   });

@@ -96,7 +96,7 @@ describe("the walk-in hand-off names the same params the payment screen reads", 
     "utf8",
   );
   const payment = readFileSync(
-    resolve(root, "src", "src", "app", "staff", "(desk)", "payment.tsx"),
+    resolve(root, "src", "app", "staff", "(desk)", "payment.tsx"),
     "utf8",
   );
 

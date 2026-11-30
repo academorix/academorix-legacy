@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { readSource } from "@/src/components/pilot-states/contract";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..", "..", "..", "..");
-const LOCALES = join(ROOT, "..", "..", "packages", "figentra", "i18n", "assets", "lang");
+const LOCALES = join(ROOT, "..", "..", "..", "packages", "figentra", "i18n", "assets", "lang");
 const KEYS = ["mobile.security.noPassword.body", "mobile.security.noPassword.setPassword"];
 
 describe("two-step screen for an account without a password", () => {

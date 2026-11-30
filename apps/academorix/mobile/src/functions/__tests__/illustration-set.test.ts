@@ -34,13 +34,14 @@ const BRAND = join(
   "..",
   "..",
   "..",
+  "..",
   "packages",
   "academorix",
   "brand",
 );
 const SET_DIR = join(BRAND, "assets/illustrations");
-const SHEET = join(BRAND, "docs/generated/illustrations.html");
-const TOKENS_CSS = join(BRAND, "illustrations.css");
+const SHEET = join(BRAND, "assets/docs/generated/illustrations.html");
+const TOKENS_CSS = join(BRAND, "assets/css/illustrations.css");
 const UPDATE = process.env.UPDATE_ILLUSTRATION_SET === "1";
 
 const THEMES = ["light", "dark"] as const;

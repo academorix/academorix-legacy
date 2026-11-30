@@ -12,7 +12,7 @@ const locales = Object.fromEntries(
     l,
     JSON.parse(
       readFileSync(
-        join(__dirname, `../../../../../../packages/figentra/i18n/assets/lang/${l}.json`),
+        join(__dirname, `../../../../../../../packages/figentra/i18n/assets/lang/${l}.json`),
         "utf8",
       ),
     ) as Record<string, string>,

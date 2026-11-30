@@ -1,9 +1,8 @@
-# runway.yaml (version 2): the build box's own housekeeping, as it is TODAY.
-# Purpose: infra/build-box/cleanup, the hourly /work inode cleanup for the build box (ACA-2389): a Python script and
-#          systemd user units, installed on the box through the normal box change path.
-# Scope: infra/build-box. Not part of the product: it runs on the build box, never in an Academorix environment.
+# runway.yaml (version 2): the deploy description of the build box's own files, as it is TODAY (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# Purpose: files that run on the build box itself, today the hourly /work clean-up (ACA-2389, infra/build-box/cleanup).
+# Scope: infra/build-box.
 # Owner: build-lane (proposed; no CODEOWNERS file exists)
-# Secrets: none
+# Secrets: names only, never a value. It has none in the repository (work-cleanup.env.example names the settings).
 # yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
 version: 2
 unit: build-box
@@ -15,27 +14,23 @@ paths:
   own: [infra/build-box]
 
 ci:
-  # test: python unittest for the cleanup (cleanup/test_work_cleanup.py).
   stages: [test]
 
 environments:
-  production:
-    trigger: manual; a person installs the systemd user units on the build box (infra/build-box/cleanup/README.md), no workflow deploys it
-    target: the build box (systemd user timer work-cleanup.timer)
+  dev:
+    trigger: manual, by the normal box change path (the systemd user units in infra/build-box/cleanup are installed on the box by hand); no workflow deploys it
+    target: the build box (systemd user units work-cleanup.service and work-cleanup.timer)
+    region: none
     data: none
     approval: none
 
-health:
-  today: none; the service logs to the box's journal.
-
 legacy:
   checks:
-    - cd infra/build-box/cleanup && python3 -I -m unittest test_work_cleanup
+    - python3 -m unittest infra/build-box/cleanup/test_work_cleanup.py
   deploy:
     by: manual
-    manual: install work-cleanup.service and work-cleanup.timer as systemd user units on the box (README)
-  triggers:
-    - infra/build-box/**
+    manual: install the systemd user units of infra/build-box/cleanup on the box, as its README says (ships with --dry-run)
 
 notes:
-  - "Added 30 Nov 2026 so every deployable folder has a unit (rule R3). It holds no data and serves nothing."
+  - On the existing none driver (kind external), like the desktop shell; the tool plans and checks this unit and runs nothing for it.
+  - Data none - the clean-up removes idle worktrees and caches under /work; it keeps and sends nothing but a heartbeat.

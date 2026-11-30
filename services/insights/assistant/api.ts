@@ -5,8 +5,10 @@ import { randomUUID } from "node:crypto";
 import { ai, config } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
+import { envConfig } from "../../lib/env-config";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { oauthDiscoveryOn } from "../../platform/identity/oauth/config";
 import { idempotencyStore } from "./cache";
 import { profileOf } from "./agent/profile";
 import { videoAskOn } from "./agent/tools/video-ask";
@@ -201,7 +203,10 @@ export interface AssistantFeaturesWire {
   dictation: boolean;
   /** What Academorix AI may do for me (`ai.permissions`). */
   permissions: boolean;
-  /** Outside assistant consent and Connected apps (`ai.connectors.consent`). */
+  /**
+   * Outside assistant consent and Connected apps (`ai.connectors.consent`, or `ai.oauth` where this
+   * environment serves the OAuth server: Connected apps then lists the OAuth grants, ACA-2726).
+   */
   connectors: boolean;
   /** AI drives the interface through the UI registry (`ai.uiTools`, ADR 0037). */
   uiTools: boolean;
@@ -276,6 +281,7 @@ async function featuresFor(a: ReturnType<typeof tenantCaller>): Promise<Assistan
       "match.eventLog",
       "stories.auto",
       "video.analysis",
+      "ai.oauth",
     ],
   });
   const staff = profileOf(a).staff;
@@ -285,6 +291,8 @@ async function featuresFor(a: ReturnType<typeof tenantCaller>): Promise<Assistan
     string,
   ][])
     f[feature] = on[key] === true && (staff || !STAFF_ONLY.has(feature));
+  // ACA-2726: where outside assistants connect with OAuth, Connected apps lists those grants too.
+  f.connectors = f.connectors || (oauthDiscoveryOn(envConfig()) && on["ai.oauth"] === true);
   // The web choice needs the flags AND a provider with web search (not Bedrock).
   f.webSearch =
     (await webSearchOn(a as Parameters<typeof webSearchOn>[0])) &&

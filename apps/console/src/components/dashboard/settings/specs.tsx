@@ -9,6 +9,7 @@ import type { useT } from "@/lib/i18n";
 
 import type { SettingsScope } from "./scope";
 import { AddOnRows } from "../plan/add-on-rows";
+import { AiChannelRows } from "./ai-channel-usage";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { BalanceAndPayoutsEntry, StripeConnectRows } from "./connect-card";
 import { PayEntryRows } from "./pay-parts";
@@ -221,6 +222,13 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           helper: t("console.settings.billing.ai.helper"),
           flush: true,
           render: () => <AiCreditRows />,
+        },
+        {
+          id: "ai-channels",
+          title: t("console.ai.channels.title"),
+          helper: t("console.ai.channels.helper"),
+          flush: true,
+          render: () => <AiChannelRows />,
         },
         {
           id: "invoices",

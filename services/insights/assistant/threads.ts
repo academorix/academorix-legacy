@@ -15,6 +15,7 @@ import { idempotencyStore } from "./cache";
 import { specialTerms } from "./checks";
 import { AiFeedbackRow, AssistantMessageRow, AssistantThreadRow } from "./entities";
 import { getOrm } from "./orm";
+import type { AssistantChannel } from "./security/channel-rules";
 import type { NewThreadMessage, ThreadStore } from "./thread-turns";
 import { cleanTitle, NEW_CHAT, THREAD_TITLE_MAX, threadTitle } from "./title";
 
@@ -136,9 +137,23 @@ async function consentChecked(a: Caller, threadId?: string): Promise<boolean> {
   }
 }
 
+export interface ThreadStoreOptions {
+  /**
+   * ACA-2717: the chat channel the conversations are held on. A channel's store creates its
+   * conversations with that channel (a channel transcript, 90 days at most) and finds only that
+   * channel's; absent = the app's store, exactly as before.
+   */
+  channel?: AssistantChannel;
+}
+
 /** The Postgres ThreadStore for one caller (their own threads in their active academy). */
-export function threadStore(a: Caller): ThreadStore {
+export function threadStore(a: Caller, opts: ThreadStoreOptions = {}): ThreadStore {
   const tx = async <T>(fn: (em: EntityManager) => Promise<T>) => withTenant(await getOrm(), a, fn);
+  /** The caller's thread, and on a channel's store only one held on that channel. */
+  const own = async (em: EntityManager, threadId: string) => {
+    const t = await ownThread(em, a, threadId);
+    return t && (!opts.channel || t.channel === opts.channel) ? t : null;
+  };
   return {
     create: (title) =>
       tx(async (em) => {
@@ -154,6 +169,7 @@ export function threadStore(a: Caller): ThreadStore {
           userId: a.userID,
           title,
           titleSource: "question",
+          channel: opts.channel ?? null,
           createdAt: at,
           updatedAt: at,
           lastMessageAt: at,
@@ -164,13 +180,13 @@ export function threadStore(a: Caller): ThreadStore {
 
     find: (threadId) =>
       tx(async (em) => {
-        const t = await ownThread(em, a, threadId);
+        const t = await own(em, threadId);
         return t ? { id: t.id, title: t.title, sample: t.sample === true } : null;
       }),
 
     markSample: (threadId) =>
       tx(async (em) => {
-        const t = await ownThread(em, a, threadId);
+        const t = await own(em, threadId);
         if (!t || t.sample) return;
         em.assign(t, { sample: true });
         await em.flush();
@@ -237,7 +253,7 @@ export function threadStore(a: Caller): ThreadStore {
 
     append: (threadId, m: NewThreadMessage) =>
       tx(async (em) => {
-        const t = await ownThread(em, a, threadId);
+        const t = await own(em, threadId);
         if (!t) throw coded.notFound("assistant_conversation_not_found", "conversation not found");
         const at = nextAt();
         const row = em.create(AssistantMessageRow, {
@@ -285,7 +301,7 @@ export function threadStore(a: Caller): ThreadStore {
 
     retitle: (threadId, title) =>
       tx(async (em) => {
-        const t = await ownThread(em, a, threadId);
+        const t = await own(em, threadId);
         // A rename by the owner (title_source "user") always wins over a model title.
         if (!t || t.titleSource !== "question") return false;
         em.assign(t, { title, titleSource: "model", updatedAt: nextAt() });

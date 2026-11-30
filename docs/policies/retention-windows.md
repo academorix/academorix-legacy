@@ -26,7 +26,7 @@ settings with floors (`tenancy/settings.ts`, `erasure.ts`).
 | --- | --- | --- | --- |
 | `retention.account.deletionGraceDays` | 30 | 30 to 90 (**lengthen only**) | identity `account-erase-job.ts` |
 | `retention.academy.erasureGraceDays` | 30 | 7 to 90 | tenancy `erasure.ts` (stored per academy as `erase_after`) |
-| `retention.ai.workingCopyDays` | 90 | 7 to 365 | assistant drafts, saved prompts, saved conversations, workflow runs |
+| `retention.ai.workingCopyDays` | 90 | 7 to 90 (**DPIA C7 ceiling**, shorten only) | assistant drafts, saved prompts, saved conversations, workflow runs |
 | `retention.connectors.purgeDays` | 30 | 1 to 90 | assistant connector grants |
 | `retention.stories.days` | 90 | 1 to 365 | assistant story drafts |
 | `retention.ocr.fieldDays` | 30 | 1 to 90 | ocr sweep |
@@ -44,6 +44,12 @@ description says so.
 A failed settings read never gives zero or "keep forever": the reader falls back to the last good value, else the code
 default (`services/lib/retention-window.ts`). The test `apps/web/scripts/retention-published.test.mjs`
 pins every default to a sentence that states it in a published text, so a changed default fails until the text changes.
+
+## Why the AI working copies can only be shortened
+
+DPIA C7 (`dpia-ai-agent-addendum.md`) promises that AI drafts, saved prompts, saved conversations and workflow runs are
+kept 90 days at most (ACA-2709). 90 is the default and the ceiling: the settings validator refuses a longer number, and a
+value stored above 90 before the cap reads as the default, so the next sweep deletes what is older than 90 days.
 
 ## Why the account grace can only be lengthened
 

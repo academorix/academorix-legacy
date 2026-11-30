@@ -116,6 +116,9 @@ export const OPS2_ROUTE_SERVES = {
   aiProviderHealth: fits<Serves<Wire<"ai", "providerHealthLines">, Out<"aiProviderHealth">>>(true),
   myAiCredits: fits<Serves<Wire<"ai", "myAiCredits">, Out<"myAiCredits">>>(true),
   academyAiCredits: fits<Serves<Wire<"ai", "academyAiCredits">, Out<"academyAiCredits">>>(true),
+  myAiChannelUsage: fits<Serves<Wire<"ai", "myAiChannelUsage">, Out<"myAiChannelUsage">>>(true),
+  academyAiChannelUsage:
+    fits<Serves<Wire<"ai", "academyAiChannelUsage">, Out<"academyAiChannelUsage">>>(true),
   aiAllowances: fits<Serves<Wire<"ai", "aiAllowances">, Out<"aiAllowances">>>(true),
   setMemberAiCap: fits<Serves<Wire<"ai", "setMemberAiCap">, Out<"setMemberAiCap">>>(true),
   aiOperatorSpend: fits<Serves<Wire<"support", "operatorAiSpend">, Out<"aiOperatorSpend">>>(true),
@@ -152,6 +155,65 @@ export const OPS2_ROUTE_SERVES = {
   connectorGrants: fits<Serves<Wire<"assistant", "connectorGrants">, Out<"connectorGrants">>>(true),
   revokeConnectorGrant:
     fits<Serves<Wire<"assistant", "revokeConnectorGrant">, Out<"revokeConnectorGrant">>>(true),
+  aiDataFlow: fits<Serves<Wire<"assistant", "aiDataFlowView">, Out<"aiDataFlow">>>(true),
+  recordAiChannelProvider:
+    fits<Serves<Wire<"assistant", "recordAiChannelProvider">, Out<"recordAiChannelProvider">>>(
+      true,
+    ),
+  removeAiChannelProvider:
+    fits<Serves<Wire<"assistant", "removeAiChannelProvider">, Out<"removeAiChannelProvider">>>(
+      true,
+    ),
+  aiPolicy: fits<Serves<Wire<"assistant", "aiPolicy">, Out<"aiPolicy">>>(true),
+  setAiPolicy: fits<Serves<Wire<"assistant", "setAiPolicy">, Out<"setAiPolicy">>>(true),
+  aiConnectOptions:
+    fits<Serves<Wire<"assistant", "aiConnectOptions">, Out<"aiConnectOptions">>>(true),
+  aiPolicyCeiling: fits<Serves<Wire<"assistant", "aiPolicyCeiling">, Out<"aiPolicyCeiling">>>(true),
+  setAiPolicyCeiling:
+    fits<Serves<Wire<"assistant", "setAiPolicyCeiling">, Out<"setAiPolicyCeiling">>>(true),
+  aiChannelConsents:
+    fits<Serves<Wire<"assistant", "aiChannelConsents">, Out<"aiChannelConsents">>>(true),
+  setAiChannelConsent:
+    fits<Serves<Wire<"assistant", "setAiChannelConsent">, Out<"setAiChannelConsent">>>(true),
+  unlinkAiChannel: fits<Serves<Wire<"assistant", "unlinkAiChannel">, Out<"unlinkAiChannel">>>(true),
+  connectorStaffSwitch:
+    fits<Serves<Wire<"assistant", "connectorStaffSwitch">, Out<"connectorStaffSwitch">>>(true),
+  setConnectorStaffSwitch:
+    fits<Serves<Wire<"assistant", "setConnectorStaffSwitch">, Out<"setConnectorStaffSwitch">>>(
+      true,
+    ),
+  outsideApprovals:
+    fits<Serves<Wire<"assistant", "outsideApprovals">, Out<"outsideApprovals">>>(true),
+  operatorAiClientBlocks:
+    fits<Serves<Wire<"assistant", "operatorAiClientBlocks">, Out<"operatorAiClientBlocks">>>(true),
+  blockAiClient: fits<Serves<Wire<"assistant", "blockAiClient">, Out<"blockAiClient">>>(true),
+  unblockAiClient: fits<Serves<Wire<"assistant", "unblockAiClient">, Out<"unblockAiClient">>>(true),
+  outsideApproval: fits<Serves<Wire<"assistant", "outsideApproval">, Out<"outsideApproval">>>(true),
+  approveOutsideApproval:
+    fits<Serves<Wire<"assistant", "approveOutsideApproval">, Out<"approveOutsideApproval">>>(true),
+  declineOutsideApproval:
+    fits<Serves<Wire<"assistant", "declineOutsideApproval">, Out<"declineOutsideApproval">>>(true),
+  channelLinkRequest:
+    fits<Serves<Wire<"assistant", "viewChannelLinkRequest">, Out<"channelLinkRequest">>>(true),
+  confirmChannelLinkRequest:
+    fits<Serves<Wire<"assistant", "confirmChannelLinkRequest">, Out<"confirmChannelLinkRequest">>>(
+      true,
+    ),
+  channelLinks: fits<Serves<Wire<"assistant", "channelLinks">, Out<"channelLinks">>>(true),
+  revokeChannelLink:
+    fits<Serves<Wire<"assistant", "revokeChannelLink">, Out<"revokeChannelLink">>>(true),
+  moveChannelLink: fits<Serves<Wire<"assistant", "moveChannelLink">, Out<"moveChannelLink">>>(true),
+  startChannelLink:
+    fits<Serves<Wire<"assistant", "startChannelLink">, Out<"startChannelLink">>>(true),
+  channelLinkStart:
+    fits<Serves<Wire<"assistant", "channelLinkStart">, Out<"channelLinkStart">>>(true),
+  confirmChannelLinkStart:
+    fits<Serves<Wire<"assistant", "confirmChannelLinkStart">, Out<"confirmChannelLinkStart">>>(
+      true,
+    ),
+  channelStepUp: fits<Serves<Wire<"assistant", "viewChannelStepUp">, Out<"channelStepUp">>>(true),
+  confirmChannelStepUp:
+    fits<Serves<Wire<"assistant", "confirmChannelStepUp">, Out<"confirmChannelStepUp">>>(true),
   // A guide's steps are the wire's flat strings; the contract narrows them to the domain's
   // GuidePlan (route ids, step kinds), so the rest of each saved guide is checked here.
   savedGuides:

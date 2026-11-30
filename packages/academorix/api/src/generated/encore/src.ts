@@ -6,6 +6,8 @@
 /* jshint ignore:start */
 /*jslint-disable*/
 
+import type { attendance } from "./attendance";
+import type { people } from "./people";
 import type { studio } from "./studio";
 import type { reports } from "./reports";
 import type { finance } from "./finance";
@@ -94,6 +96,11 @@ export namespace src {
     export type AgreementKind = "terms" | "dpa" | "founding_agreement" | "privacy_notice"
 
     /**
+     * The same words as ACA-2723's `OutsideApprovalMode` (insights/assistant approvals/outside-rule.ts).
+     */
+    export type AiApprovalMode = "elicitation_or_app" | "app_only" | "off"
+
+    /**
      * The AI part of a member's awareness (ADR 0039): where their AI is working, in board metres,
      * and the ids of the elements it is drafting on. Ephemeral like the cursor; never persisted,
      * never a draft's content.
@@ -103,10 +110,82 @@ export namespace src {
         drafting: string[]
     }
 
+    export interface AiConnectAction {
+        kind: AiConnectActionKind
+        /**
+         * `open`: the https page or the app link; `copy`: the text copied.
+         */
+        value: string
+
+        /**
+         * Set for `copy` only.
+         */
+        format: AiConnectCopyFormat | null
+    }
+
     /**
-     * What an outside assistant may be granted. Paying is never a scope.
+     * What a button does: open a page or an app link, or copy a text (an address or a command).
      */
-    export type AiConnectorScope = "billing.read" | "bookings.with_confirmation"
+    export type AiConnectActionKind = "open" | "copy"
+
+    /**
+     * What a copied text is, so the button can say so ("Copy address", "Copy command").
+     */
+    export type AiConnectCopyFormat = "url" | "command"
+
+    /**
+     * Why the server shows no connect buttons (the person sees one line, never the reason's detail).
+     */
+    export type AiConnectHiddenReason = "server_off" | "oauth_off" | "mcp_off" | "policy_channel_off" | "policy_role_cannot_connect" | "nothing_to_share" | "no_address"
+
+    /**
+     * An outside assistant with a connect button. Explicit unions (not `(typeof X)[number]`): the
+     * Encore parser reads these on wire types.
+     */
+    export type AiConnectHost = "claude" | "chatgpt" | "cursor" | "codex"
+
+    export interface AiConnectHostOption {
+        host: AiConnectHost
+        /**
+         * The main button first, "Copy address" last.
+         */
+        actions: AiConnectAction[]
+    }
+
+    /**
+     * The area scopes (v2): what a new grant may hold.
+     */
+    export type AiConnectorAreaScope = "family.read" | "family.book" | "schedule.read" | "attendance.write" | "people.read" | "finance.read" | "finance.remind" | "reports.read" | "drafts.write" | "help.read"
+
+    /**
+     * Which catalogue a consent screen offers: v1 (guardians, pasted token) or the area scopes.
+     */
+    export type AiConnectorCatalogue = "legacy" | "area"
+
+    /**
+     * The v1 billing scopes: still valid on the guardian grants that hold them, never offered by v2.
+     */
+    export type AiConnectorLegacyScope = "billing.read" | "bookings.with_confirmation"
+
+    /**
+     * Any scope a stored grant may hold.
+     */
+    export type AiConnectorScope = AiConnectorAreaScope | AiConnectorLegacyScope
+
+    /**
+     * The switch a scope comes through: families and adult athletes, or staff.
+     */
+    export type AiConnectorSide = "family" | "staff"
+
+    /**
+     * What a generated tool is (the catalogue's safety lines decide; anything else is no tool).
+     */
+    export type AiGeneratedToolKind = "read" | "approved_act"
+
+    /**
+     * How far an organization lets its academies switch generated tools on.
+     */
+    export type AiGeneratedToolsCeiling = "off" | "reads" | "reads_and_acts"
 
     /**
      * Never on any setting: the AI points to the control and the person presses it.
@@ -118,7 +197,7 @@ export namespace src {
     /**
      * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
      */
-    export type AiPermissionId = "answers.ask" | "schedule.read" | "schedule.drafts" | "athletes.read" | "athletes.drafts" | "messages.drafts" | "messages.send" | "goals.checkin" | "finance.read" | "finance.remind" | "billing.read" | "billing.book" | "studio.drafts" | "reports.drafts" | "setup.drafts" | "app.navigate" | "app.appearance" | "app.ask_first" | "app.guides" | "web.search" | "briefs.scheduled"
+    export type AiPermissionId = "answers.ask" | "schedule.read" | "schedule.drafts" | "attendance.mark" | "leads.act" | "athletes.read" | "athletes.drafts" | "messages.drafts" | "messages.send" | "goals.checkin" | "finance.read" | "finance.remind" | "billing.read" | "billing.book" | "studio.drafts" | "reports.drafts" | "setup.drafts" | "app.navigate" | "app.appearance" | "app.ask_first" | "app.guides" | "web.search" | "briefs.scheduled"
 
     /**
      * read = answers from records; draft = text the person reviews; act = an action (approval card).
@@ -126,6 +205,11 @@ export namespace src {
     export type AiPermissionKind = "read" | "draft" | "act"
 
     export type AiPermissionPreset = "read_only" | "ask_first" | "custom"
+
+    /**
+     * The roles a policy names (several grant roles map to one: branch manager → admin).
+     */
+    export type AiPolicyRole = "owner" | "admin" | "finance" | "front_desk" | "coach" | "guardian" | "athlete"
 
     /**
      * Filters over guardians and adult athletes (3.1, Phase 1 subset).

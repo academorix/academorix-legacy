@@ -1,61 +1,76 @@
-# runway.yaml (version 2): the Terraform root for the Academorix app projects on Google Cloud, as it is TODAY.
-# Purpose: infra/gcp-app (the upload scanner academorix-scan beside the backend's care-files bucket) and the shared
-#          modules in infra/gcp-modules; applied by CI only (.github/workflows/infra-gcp.yml, runbook docs/runbooks/gcp-infra.md).
-# Scope: infra/gcp-app and infra/gcp-modules (the modules are deployed only through the roots that use them).
+# runway.yaml (version 2): the deploy description of the Google Cloud Terraform roots of infra-gcp.yml, as it is TODAY (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# Purpose: Terraform on Google Cloud (ACA-2103): infra/gcp-app (the upload scanner in the app projects academorix-staging and
+#          academorix-prod), infra/figentra-ops (Figentra Errors, Desk and CRM in their own project figentra-ops, production
+#          only; ACA-2121, ACA-2119, ACA-2122) and their shared modules.
+# Scope: infra/gcp-app, infra/gcp-modules, infra/figentra-ops. infra/gcp-bootstrap.sh is the owner's one-time step per project, not part of a deploy.
 # Owner: build-lane (proposed; no CODEOWNERS file exists)
-# Secrets: none; Google Cloud access is Workload Identity Federation, the workflow reads repository VARIABLES only
+# Secrets: names only, never a value. Google Cloud access is Workload Identity Federation only, so there is no secret.
 # yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
 version: 2
-unit: gcp-app
+unit: infra-gcp
 kind: external
 owner:
   lane: build-lane
 
 paths:
-  own: [infra/gcp-app, infra/gcp-modules]
+  own: [infra/gcp-app, infra/gcp-modules, infra/figentra-ops]
   extra:
     - .github/workflows/infra-gcp.yml
 
 ci:
-  # test: terraform fmt and validate, the scanner image's unit tests, build and smoke (infra-gcp.yml, no cloud).
-  stages: [test]
+  stages: [lint, test]
 
 environments:
   staging:
-    trigger: push to main (infra-gcp.yml apply-staging, GitHub Environment staging), or workflow_dispatch action=apply
-    target: the Google Cloud project academorix-staging (Encore env staging-gcp)
+    trigger: push to main (paths infra/gcp-*, infra/figentra-ops and the workflow) or workflow_dispatch action=apply (infra-gcp.yml apply-staging, gcp-app only); skipped with a notice until the staging project is bootstrapped
+    target: Terraform root infra/gcp-app in project academorix-staging (Cloud Run service academorix-scan)
     region: europe-west1
     data: none
     approval: none
   production:
-    trigger: the same run after approve-production (infra-gcp.yml apply-production, GitHub Environment production)
-    target: the Google Cloud project academorix-prod (Encore env production-gcp)
+    trigger: gcp-app after apply-staging and approve-production on the same run (infra-gcp.yml apply-production); figentra-ops side by side, only while the repository variable FIGENTRA_OPS_APPLY is 'true' (approve-ops-production, then apply-ops-production), else ops-apply-off runs a read-only plan
+    target: Terraform root infra/gcp-app in project academorix-prod (Cloud Run service academorix-scan); Terraform root infra/figentra-ops in project figentra-ops (Cloud SQL for the Desk and CRM)
     region: me-central1
-    data: none
+    data: personal
     approval: approve-production
 
 variables:
   - GCP_STAGING_WIF_PROVIDER
   - GCP_STAGING_DEPLOY_SA
+  - GCP_STAGING_PLAN_SA
   - GCP_PRODUCTION_WIF_PROVIDER
   - GCP_PRODUCTION_DEPLOY_SA
+  - GCP_PRODUCTION_PLAN_SA
   - GCP_PRODUCTION_SCAN_APPLY_OK
+  - FIGENTRA_OPS_PRODUCTION_WIF_PROVIDER
+  - FIGENTRA_OPS_PRODUCTION_DEPLOY_SA
+  - FIGENTRA_OPS_PRODUCTION_PLAN_SA
+  - FIGENTRA_OPS_APPLY
+  - PRODUCTION_APPROVERS
+
+backup:
+  what: gcp-app keeps nothing to back up; figentra-ops's Cloud SQL instance (a database per app) has automated backups and point-in-time recovery, kept in the data region (infra/figentra-ops/database.tf)
+  every: daily automated backup, 14 kept, transaction logs 7 days
 
 health:
-  today: none beyond the image smoke test in CI; the scanner has no public route (no invoker but the backend).
+  today: the workflow builds the scanner image and smoke-tests it before a push; no URL is checked after an apply. The nightly drift job plans each root and environment and opens an infra-drift issue on a difference.
 
 legacy:
-  checks:
-    - terraform -chdir=infra/gcp-app fmt -check -recursive
   deploy:
     by: workflow
     workflows: [infra-gcp.yml]
   triggers:
-    - infra/gcp-app/**
-    - infra/gcp-modules/**
+    - infra/gcp-*
+    - infra/gcp-*/**
+    - infra/figentra-ops/**
     - .github/workflows/infra-gcp.yml
 
 notes:
-  - "Residency (30 Nov 2026, ACA-96): production is the project academorix-prod in me-central1 (Doha); variables.tf refuses any other region (europe-west1 for staging, me-central1 for production). The scanner reads uploads in the backend's care-files bucket in the same region and stores nothing itself, so this unit holds no data of its own (data none); the files are the backend's (services/runway.yaml)."
-  - "AWS me-central-1 (account ks) stays the PLANNED UAE option (ACA-96); nothing here deploys to it."
-  - "infra/gcp-modules (cloud-run-service, cloud-run-worker-pool) has no state of its own; infra-gcp.yml's path filter (infra/gcp-*/**) covers it."
+  - On the existing none driver (kind external), like the desktop shell; the tool plans and checks this unit and runs nothing for it. infra-gcp.yml applies it (runbook docs/runbooks/gcp-infra.md).
+  - Data - the gcp-app root stores nothing (staging none); figentra-ops holds the Desk and CRM databases (personal, production only); the scanner only reads the care-files bucket that the backend owns (a bucket-level objectViewer binding) and writes to no bucket.
+  - infra/figentra-ops (formerly infra/gcp-ops) is production only (owner decision 27 Nov) in its own project, the IAM boundary (CTO ruling 27 Nov); its apply waits for FIGENTRA_OPS_APPLY, which the owner sets after the cost yes (runbooks docs/runbooks/gcp-glitchtip.md, gcp-chatwoot.md, gcp-twenty.md).
+  - infra/gcp-vision has its own unit (infra/gcp-vision/runway.yaml, infra-gcp-vision.yml).
+  - "Residency (30 Nov 2026, ACA-96): production is the project academorix-prod in me-central1 (Doha); infra/gcp-app/variables.tf refuses any other region (europe-west1 for staging, me-central1 for production). The scanner reads uploads in the backend's care-files bucket in the same region and stores nothing itself; the files are the backend's (services/runway.yaml)."
+  - "Residency (30 Nov 2026, ACA-96): Ops personal data (support conversations, CRM contacts, error events) lives in the project figentra-ops in me-central1 (Doha); infra/figentra-ops/variables.tf refuses any other region and the backups stay in the data region (database.tf)."
+  - "AWS me-central-1 (account ks) stays the PLANNED UAE option (ACA-96); nothing here deploys to it. The backend runs as the Encore env production-gcp in academorix-prod (services/runway.yaml)."
+  - "The root file's shared entries chatwoot, twenty and glitchtip still point at the AWS unit infra-platform; changing them is not part of the residency fix-forward."

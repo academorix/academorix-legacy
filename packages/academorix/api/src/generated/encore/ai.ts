@@ -17,6 +17,18 @@ import type { src } from "./src";
  * `ai.stream` through `~encore/clients`; this service never calls them back.
  */
 export namespace ai {
+    export interface AcademyAiChannelUsageWire {
+        tokenPriced: boolean
+        month: string
+        resetsAt: string
+        byChannel: AiChannelUsageLineWire[]
+        outside: AiOutsideCallsWire
+        /**
+         * What sending on chat apps and email cost this month, per channel and kind.
+         */
+        messageCosts: AiChannelCostsWire
+    }
+
     export interface AcademyAiCreditsWire {
         tokenPriced: boolean
         month: string
@@ -126,6 +138,70 @@ export namespace ai {
          * Null while `ai.video.allowance` is off.
          */
         video: VideoMeterWire | null
+    }
+
+    export interface AiChannelCostLineWire {
+        channel: string
+        kind: string
+        messages: number
+        /**
+         * Integer minor units of `currency` (US cents).
+         */
+        amountMinor: number
+    }
+
+    export interface AiChannelCostsWire {
+        /**
+         * "USD": the providers bill the platform in US dollars.
+         */
+        currency: string
+
+        totalMinor: number
+        /**
+         * The price table sends are recorded with now.
+         */
+        priceVersion: string
+
+        lines: AiChannelCostLineWire[]
+    }
+
+    export interface AiChannelUsageLineWire {
+        /**
+         * in_app | whatsapp | telegram | email | apple | brief
+         */
+        channel: string
+
+        questions: number
+        credits: number
+        /**
+         * Distinct members (academy view; 0 in the person's own).
+         */
+        members: number
+    }
+
+    export interface AiOutsideCallLineWire {
+        clientId: string
+        /**
+         * The app's public name, else null (the id, or "personal_token" for a pasted token).
+         */
+        clientName: string | null
+
+        calls: number
+        refused: number
+        /**
+         * Distinct members (academy view; 0 in the person's own).
+         */
+        members: number
+    }
+
+    export interface AiOutsideCallsWire {
+        /**
+         * Calls that ran, every app together: counted, never charged.
+         */
+        calls: number
+
+        refused: number
+        byClient: AiOutsideCallLineWire[]
     }
 
     /**
@@ -453,6 +529,26 @@ export namespace ai {
      * What Settings → AI shows for a provider whose secret is set.
      */
     export type ModelStatus = "callable" | "not_callable" | "key_rejected" | "no_credit" | "unknown"
+
+    export interface MyAiChannelUsageWire {
+        /**
+         * Credits are priced from tokens (ADR 0038); false = one credit per question (legacy).
+         */
+        tokenPriced: boolean
+
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        resetsAt: string
+        /**
+         * Channels with any use this month, in a fixed order.
+         */
+        byChannel: AiChannelUsageLineWire[]
+
+        outside: AiOutsideCallsWire
+    }
 
     export interface MyAiCreditsWire {
         /**
@@ -927,12 +1023,14 @@ export namespace ai {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.academyAiChannelUsage = this.academyAiChannelUsage.bind(this)
             this.academyAiCredits = this.academyAiCredits.bind(this)
             this.academyKey = this.academyKey.bind(this)
             this.aiAllowances = this.aiAllowances.bind(this)
             this.aiSettings = this.aiSettings.bind(this)
             this.checkAiProvider = this.checkAiProvider.bind(this)
             this.checkModels = this.checkModels.bind(this)
+            this.myAiChannelUsage = this.myAiChannelUsage.bind(this)
             this.myAiCredits = this.myAiCredits.bind(this)
             this.providerHealthLines = this.providerHealthLines.bind(this)
             this.removeAcademyKey = this.removeAcademyKey.bind(this)
@@ -941,6 +1039,12 @@ export namespace ai {
             this.testAcademyKey = this.testAcademyKey.bind(this)
             this.tierSmoke = this.tierSmoke.bind(this)
             this.updateAiSettings = this.updateAiSettings.bind(this)
+        }
+
+        public async academyAiChannelUsage(): Promise<AcademyAiChannelUsageWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/usage/channels/academy`)
+            return await resp.json() as AcademyAiChannelUsageWire
         }
 
         public async academyAiCredits(): Promise<AcademyAiCreditsWire> {
@@ -1002,6 +1106,12 @@ export namespace ai {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/ai/operator/check-models`)
             return await resp.json() as ModelCheckWire
+        }
+
+        public async myAiChannelUsage(): Promise<MyAiChannelUsageWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/usage/channels/me`)
+            return await resp.json() as MyAiChannelUsageWire
         }
 
         public async myAiCredits(): Promise<MyAiCreditsWire> {

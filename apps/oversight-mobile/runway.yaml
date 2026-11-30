@@ -1,12 +1,12 @@
-# runway.yaml (version 2): Oversight on the phone and the tablet, as it is TODAY.
-# Purpose: apps/oversight-mobile, one Expo app for inspectors and officials, on sample data (REMAINING-TASKS 21.6).
+# runway.yaml (version 2): the deploy description of the Oversight phone and tablet app, as it is TODAY (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# Purpose: Academorix Oversight on the phone and the tablet (Expo, sample data first; REMAINING-TASKS 21.6).
 # Scope: apps/oversight-mobile.
 # Owner: oversight (proposed; no CODEOWNERS file exists)
-# Secrets: none
+# Secrets: names only, never a value. It has none today.
 # yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
 version: 2
 unit: oversight-mobile
-kind: expo-app
+kind: external
 product: oversight
 owner:
   lane: oversight
@@ -23,14 +23,12 @@ ci:
   stages: [typecheck, lint, test, format]
 
 environments:
-  dev:
-    trigger: none; no eas.json and no workflow builds or submits it yet, a person runs it locally (expo start / expo run)
-    target: none
+  demo:
+    trigger: manual, a person builds it on a simulator or device (npx expo run:ios or run:android in apps/oversight-mobile); no workflow, EAS profile or store release exists
+    target: local development builds on the Oversight sample world
+    region: none
     data: none
     approval: none
-
-health:
-  today: none; the app is not deployed.
 
 legacy:
   checks:
@@ -40,9 +38,9 @@ legacy:
     - pnpm --filter @academorix/oversight-mobile format:check
   deploy:
     by: manual
-    manual: none; not built for a store yet (no eas.json)
-  triggers:
-    - apps/oversight-mobile/**
+    manual: npx expo run:ios or npx expo run:android in apps/oversight-mobile (local builds only)
 
 notes:
-  - "Added 30 Nov 2026 so every deployable folder has a unit (rule R3). It runs on sample data only; when it gets an EAS project, this file gains its channels and the account expo."
+  - On the existing none driver (kind external), like the desktop shell; the tool plans and checks this unit and runs nothing for it.
+  - No eas.json and no workflow builds or releases it yet; a store release would make it an expo-app unit with its own EAS profiles.
+  - The data is the Oversight sample world (@academorix/oversight-api/fixture); nothing is kept on the device between launches.

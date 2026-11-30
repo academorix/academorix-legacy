@@ -1,48 +1,47 @@
-# runway.yaml (version 2): the venue recorder box, as it is TODAY.
-# Purpose: workers/venue-recorder, the box in a venue's equipment room that records the venue's IP cameras for
-#          Academorix (ACA-2832; DPIA addendum docs/policies/dpia-venue-recorder-addendum-2026-11-29.md).
-# Scope: workers/venue-recorder. It runs on the academy's own premises, not on Academorix infrastructure.
-# Owner: build-lane (proposed; no CODEOWNERS file exists)
-# Secrets: none in this file; the box's pairing credential is made on the box at pairing and never leaves it
+# runway.yaml (version 2): the deploy description of the venue recorder, as it is TODAY (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# Purpose: the box in a venue's equipment room that records its IP cameras for booked, consented sessions and uploads the
+#          files to the academy's private video storage (ACA-2832; DPIA addendum docs/policies/dpia-venue-recorder-addendum-2026-11-29.md).
+# Scope: workers/venue-recorder.
+# Owner: vision (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value. None in the repository; the camera login lives in the box's own config file.
 # yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
 version: 2
 unit: venue-recorder
 kind: external
-product: venue
 owner:
-  lane: build-lane
+  lane: vision
 
 paths:
   own: [workers/venue-recorder]
+  extra:
+    - package.json
+    - .github/workflows/ci.yml
 
 ci:
-  # test: the recorder's unit tests (workers/venue-recorder/__tests__) run in ci.yml; no package.json, no build.
-  stages: [test]
+  stages: [typecheck, test]
 
 environments:
   production:
-    trigger: manual; the installer runs image/install.sh on the venue's mini PC and pairs it with one venue (README "Install")
-    target: the recorder box in the academy's venue
+    trigger: manual, an installer runs image/install.sh on the venue's mini PC and pairs it from Venue - Cameras - Pair a recorder; no workflow builds or ships it
+    target: a paired recorder box at a venue (Debian 12, Node 24, ffmpeg)
     region: on-premises
     exception: venue-premises
     data: personal
     approval: none
 
-health:
-  today: none from this repository; the box reports to Academorix over outbound HTTPS and nothing connects to it.
-
 backup:
-  # The box is a buffer, not a store of record.
-  what: nothing; the encrypted ring buffer on the box keeps video for 30 days at most and uploads it into the academy's private video store in me-central1 (infra/gcp-vision), which is the only copy Academorix keeps
-  every: never (on purpose)
-  restore-tested: never
+  what: none on purpose - the ring buffer holds files only until upload; a refused (unpaired) box deletes them
+  every: never; nothing older than 30 days stays in the buffer
 
 legacy:
+  checks:
+    - pnpm recorder:test
   deploy:
     by: manual
-    manual: sh image/install.sh /dev/<buffer-partition> on the venue's Debian 12 mini PC, then the Pair screen (workers/venue-recorder/README.md)
-  triggers:
-    - workers/venue-recorder/**
+    manual: sh image/install.sh on the box, write /etc/academorix-recorder/config.json, reboot and pair (workers/venue-recorder/README.md)
 
 notes:
+  - On the existing none driver (kind external), like the desktop shell; the tool plans and checks this unit and runs nothing for it.
+  - Not a workspace (no package.json, nothing from npm); CI runs pnpm recorder:test in ci.yml's repository checks.
   - "Residency (30 Nov 2026, ACA-96): venue recorders keep video on the academy's own premises (region on-premises, the root's exception venue-premises): an encrypted ring buffer (LUKS2 sealed to the TPM) in the box at the venue, 30 days at most. The box uploads each file itself over outbound HTTPS straight into the private video store in GCP me-central1 (Doha); nothing is stored on Academorix infrastructure anywhere else."
+  - Data - recorded session video waits in the box's encrypted ring buffer (sealed to its TPM, 30 days at most) until it is uploaded to the academy's private video storage; no audio.

@@ -138,6 +138,22 @@ export interface EnvConfig {
   readonly whatsapp: {
     /** The sending number's Phone Number ID (WhatsApp Manager → API setup). */
     readonly phoneNumberId: string;
+    /**
+     * The Academorix Assistant's own sending number (ACA-2733): a second Phone Number ID on the same
+     * Meta app, kept apart from the academy messaging number above. Inbound messages to it go only to
+     * the assistant channel adapter, never to a staff-family message thread. Its token is the secret
+     * `WhatsAppAssistantAccessToken`; the app secret and the webhook are shared. "" = no assistant
+     * sender here (an inbound message naming the messaging number, or none, is messaging's; one
+     * naming any other number is dropped, never relayed). Never equal to
+     * `phoneNumberId` (an equal id counts as not configured).
+     */
+    readonly assistantPhoneNumberId: string;
+    /**
+     * ACA-2748: the assistant number above as people dial it, international digits without "+"
+     * (`https://wa.me/<number>`): the WhatsApp connect button opens a chat with it. Public, not a
+     * secret. "" = no WhatsApp button here.
+     */
+    readonly assistantNumber: string;
     /** The WhatsApp Business Account id (WhatsApp Manager): its template catalogue is synced (13.5). */
     readonly businessAccountId: string;
     /** The approved utility template used outside the 24-hour window: {{1}} academy, {{2}} text. */
@@ -149,6 +165,16 @@ export interface EnvConfig {
      * the ids: off in every environment until the template is approved in WhatsApp Manager.
      */
     readonly templateSync: boolean;
+  };
+  /**
+   * ACA-2737 / ACA-2748: the Academorix Assistant's Telegram bot. Its token and webhook secret are
+   * secrets (`TelegramAssistantBotToken`, `TelegramAssistantWebhookSecret`); its username is public
+   * (`https://t.me/<username>`): the Telegram connect button opens a chat with it. "" = no Telegram
+   * button here.
+   */
+  readonly telegram: {
+    /** The bot's username, without "@" (BotFather; it ends in "bot"). */
+    readonly assistantBotUsername: string;
   };
   /**
    * The host an academy's custom domain points its CNAME at (Settings → Domains, ADR 0014 §7:
@@ -248,6 +274,14 @@ export interface EnvConfig {
       /** The SNS topic name the webhook trusts ("" = any topic of the account; "" in sandbox). */
       readonly topic: string;
     };
+    /**
+     * ACA-2738, the Academorix Assistant by email: `address` is where people write to the assistant
+     * (SES receives it in `email.ses.region`; a receipt rule for that address publishes the whole
+     * message, UTF-8, to the SNS topic named `topic` in the same account), and the Reply-To of its
+     * answers. The SES webhook hands that topic's "Received" notifications to the assistant and
+     * nothing else's. "" = off (received mail is ignored; the assistant answers none). Not a secret.
+     */
+    readonly assistantInbound: { readonly address: string; readonly topic: string };
   };
 }
 
@@ -316,6 +350,18 @@ const EMAIL_SES_TOPIC: Record<EmailEnvKey, string> = {
   production: "",
   stagingAws: "",
   prodAws: "",
+};
+/**
+ * `email.assistantInbound` (ACA-2738): the assistant's inbound address and the SNS topic NAME its
+ * SES receipt rule publishes to, per environment. "" = off. The owner fills them once SES receiving
+ * is set up (docs/runbooks/integrations-and-secrets.md, "Assistant email"); production stays off
+ * while `ai.channels.email` is off.
+ */
+const EMAIL_ASSISTANT_INBOUND: Record<EmailEnvKey, { address: string; topic: string }> = {
+  staging: { address: "", topic: "" },
+  production: { address: "", topic: "" },
+  stagingAws: { address: "", topic: "" },
+  prodAws: { address: "", topic: "" },
 };
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -515,6 +561,24 @@ const STRIPE_PUBLISHABLE_KEY = {
  * is registered.
  */
 const WHATSAPP_PHONE_NUMBER_ID = { staging: "1544926162031118", production: "" } as const;
+/**
+ * The Academorix Assistant's own WhatsApp Phone Number IDs (ACA-2733; public Meta ids, not
+ * secrets), per environment. The owner sets each value: staging gets a number added to the test
+ * account (Meta's test number above stays the academy messaging sender), production waits for the
+ * production assistant number (owner step ACA-2758). "" = no assistant sender in that environment.
+ */
+const WHATSAPP_ASSISTANT_PHONE_NUMBER_ID = { staging: "", production: "" } as const;
+/**
+ * ACA-2748: the assistant numbers above as people dial them (international digits, no "+"), per
+ * environment, for the WhatsApp connect button. Public, not secrets; the owner sets each value with
+ * its Phone Number ID (owner step ACA-2758). "" = no WhatsApp button in that environment.
+ */
+const WHATSAPP_ASSISTANT_NUMBER = { staging: "", production: "" } as const;
+/**
+ * ACA-2737 / ACA-2748: the assistant's Telegram bot username per environment (public; the owner
+ * creates the bot and sets its token, owner step ACA-2759). "" = no Telegram button there.
+ */
+const TELEGRAM_ASSISTANT_BOT_USERNAME = { staging: "", production: "" } as const;
 /**
  * The WhatsApp Business Account ids (public Meta ids, not secrets). Staging is the test account
  * (owner, 27 Nov); production stays "" until the real account is registered.
@@ -925,12 +989,23 @@ export function configFor(
       phoneNumberId: sandbox
         ? ""
         : WHATSAPP_PHONE_NUMBER_ID[name === "production" ? "production" : "staging"],
+      assistantPhoneNumberId: sandbox
+        ? ""
+        : WHATSAPP_ASSISTANT_PHONE_NUMBER_ID[name === "production" ? "production" : "staging"],
+      assistantNumber: sandbox
+        ? ""
+        : WHATSAPP_ASSISTANT_NUMBER[name === "production" ? "production" : "staging"],
       businessAccountId: sandbox
         ? ""
         : WHATSAPP_BUSINESS_ACCOUNT_ID[name === "production" ? "production" : "staging"],
       templateName: WHATSAPP_TEMPLATE.name,
       templateLanguages: WHATSAPP_TEMPLATE.languages,
       templateSync: WHATSAPP_TEMPLATE_SYNC,
+    },
+    telegram: {
+      assistantBotUsername: sandbox
+        ? ""
+        : TELEGRAM_ASSISTANT_BOT_USERNAME[name === "production" ? "production" : "staging"],
     },
     customDomainTarget: CUSTOM_DOMAIN_TARGET[hosts],
     cloudflareZoneId: CLOUDFLARE_ZONE_ID[hosts],
@@ -954,6 +1029,9 @@ export function configFor(
         accountId: sandbox ? "" : EMAIL_SES_ACCOUNT_ID[emailKey],
         topic: sandbox ? "" : EMAIL_SES_TOPIC[emailKey],
       },
+      assistantInbound: sandbox
+        ? { address: "", topic: "" }
+        : { ...EMAIL_ASSISTANT_INBOUND[emailKey] },
     },
     // Never from a developer machine or a test run.
     adConversions: sandbox

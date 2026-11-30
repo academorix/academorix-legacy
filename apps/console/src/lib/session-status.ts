@@ -1,6 +1,19 @@
 /** Pages that run with a session that has no console role yet: sign-up, invite, onboarding. */
 export const roleless = (path: string) =>
-  path === "/sign-up" || path === "/invite/accept" || path.startsWith("/onboarding/");
+  path === "/sign-up" ||
+  path === "/invite/accept" ||
+  path.startsWith("/onboarding/") ||
+  // The OAuth consent screen (ACA-2714): a family member connects their own assistant with no
+  // console role; the server decides what they may allow.
+  path === "/oauth/authorize" ||
+  // An email approval link (ACA-2724): a family member approves a change the assistant proposed
+  // to them with no console role; the server decides whose link it is.
+  path === "/ai/approve" ||
+  // A morning brief's opt-out link (ACA-2736): a family member stops their own brief with no
+  // console role; the server decides whose brief it is.
+  path === "/ai/brief/stop" ||
+  // Linking a chat to the Assistant (ACA-2718): a family member links their own chat the same way.
+  path === "/link/chat";
 
 /** The gate's view of the session. A signed-in person is never "signed_out" because of a missing role. */
 export function sessionStatus(i: {

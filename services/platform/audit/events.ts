@@ -15,6 +15,11 @@ export interface AuditActorV1 {
   /** A role key, or "system" for jobs and webhooks. */
   role: string;
   onBehalfOf: { userId: string; name: string } | null;
+  /**
+   * How a member's own action reached us when it was not their session (ACA-2718): an approved
+   * write from a linked chat is `assistant_<channel>`. Absent = the member's session.
+   */
+  via?: string | null;
 }
 
 export interface AuditTargetV1 {

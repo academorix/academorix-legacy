@@ -34,15 +34,15 @@ paths:
     - tools/scripts/oryx-import-rehearsal.mjs
     - tools/scripts/oryx-prepare-athletes.mjs
     - apps/operator/src/styles.css
+    - ci/scripts/console-hex-check.mjs
+    - tools/scripts/check-console-deep-imports.mjs
     - apps/sites/public/embed/versions.json
     - ci/scripts/check-state-illustrations.mjs
     - ci/scripts/console-deploy-env.json
-    - ci/scripts/console-hex-check.mjs
     - docs/standards/ui.md
     - integrations/wordpress/academorix-widgets/includes/widgets.php
     - services/insights/assistant/generated/platform-tours-seed.ts
     - tests/e2e/support/sites-revamp/matrix.ts
-    - tools/scripts/check-console-deep-imports.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build, preview, e2e]

@@ -684,6 +684,8 @@ function RootStack() {
             ["ai/permissions", "mobile.ai.permissions.title", [0.9, 1]],
             ["ai/connect", "mobile.ai.connectors.title", [0.9, 1]],
             ["ai/connected-apps", "mobile.ai.connectors.appsTitle", [0.75, 1]],
+            // Approving a change an outside assistant asked for (ACA-2723); the push opens it.
+            ["ai/approvals", "assistant.outsideApprovals.title", [0.9, 1]],
           ])}
           {/* Native consent sheet for analytics (PostHog) — nothing leaves the phone before a choice. */}
           {sheetScreens(t, [["consent", "mobile.header.privacyChoices", [0.75, 1]]])}

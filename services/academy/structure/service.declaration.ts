@@ -63,6 +63,7 @@ data. \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery del
       response: "{ items: CustomAttributeWire[]; canManage: boolean }",
       typeImports: [{ from: "./custom-attributes", names: ["CustomAttributeWire"] }],
       handler: { file: "./custom-attributes", export: "listCustomAttributesHandler" },
+      // the academy's field definitions: no person in them
       meta: { risk: "L0", module: "structure" },
     },
     {

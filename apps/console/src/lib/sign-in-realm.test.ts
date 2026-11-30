@@ -410,6 +410,27 @@ describe("single sign-on round trip", () => {
     assert.equal(decodeSsoNote(JSON.stringify({ host: "no spaces allowed" })), null);
   });
 
+  it("keeps an outside assistant's OAuth request through the provider and back (ACA-2715)", () => {
+    const next = "/oauth/authorize?response_type=code&client_id=abc&state=s1";
+    const note = { host: "auth.academorix.com", next, back: "/sign-in" };
+    assert.deepEqual(decodeSsoNote(encodeSsoNote(note)), note);
+    // It continues on this sign-in host, never on a workspace's origin.
+    assert.equal(
+      afterSsoTarget({
+        returnHost: "elitegroup.academorix.com",
+        note: { host: "elitegroup.academorix.com", next, back: "/sign-in" },
+        apex: APEX,
+      }),
+      next,
+    );
+    // Only this page's own path: a look-alike is dropped.
+    assert.equal(
+      decodeSsoNote(JSON.stringify({ host: "auth.academorix.com", next: "/oauth/authorizex?x=1" }))
+        ?.next,
+      "/",
+    );
+  });
+
   it("continues to a realm host's hand-off, the person's own address, or stays here", () => {
     const next = handoff("oversight.nysa.example");
     assert.equal(

@@ -555,10 +555,10 @@ test("the real repository tree: residency follows the owner's decisions (Doha to
   assert.equal(backend.production.region, "me-central1");
   assert.equal(backend.production.account, "gcp-prod");
   assert.equal(backend["production-aws"].state, "planned");
-  assert.equal(
-    unit("infra/figentra-ops/runway.yaml").environments.production.region,
-    "me-central1",
-  );
+  // infra/figentra-ops is part of the infra-gcp unit (infra/gcp-app/runway.yaml, ACA-2504's units).
+  const gcp = unit("infra/gcp-app/runway.yaml");
+  assert.ok(gcp.paths.own.includes("infra/figentra-ops"));
+  assert.equal(gcp.environments.production.region, "me-central1");
   assert.equal(unit("infra/gcp-vision/runway.yaml").environments.production.region, "me-central1");
   const recorder = unit("workers/venue-recorder/runway.yaml").environments.production;
   assert.equal(recorder.region, "on-premises");

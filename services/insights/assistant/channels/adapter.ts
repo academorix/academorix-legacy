@@ -1,4 +1,5 @@
 import type { AgentOutFrame, ApprovalPreview } from "../agent/types";
+import type { IssueResult } from "../approvals/redeem";
 import type { ChatInFrame, ChatOutFrame } from "../chat-dispatch";
 import type { ConfirmChannel } from "../confirm-rule";
 import type { AcceptedApprovalSource } from "../security/approval-source";
@@ -28,6 +29,12 @@ import type { TurnSource } from "../security/turn-sources";
  * The in-app adapter (`inAppAdapter`) is the console / mobile Assistant socket; the MCP adapter is
  * channels/mcp-adapter.ts; WhatsApp, Telegram, email and Apple implement `ChannelAdapter` in their own
  * issues (ACA-2735, ACA-2737 to ACA-2739) and run through channels/brain.ts `runChannelMessage`.
+ *
+ * ACA-2737: a chat app with reply buttons draws a write's approval as the ACA-2724 controls
+ * (Approve, Change, Cancel, each a server-issued single-use id, approvals/): the adapter's
+ * `renderControls` draws the issued set, and a pressed key comes back as `InboundPress` with the
+ * id the provider returned. The adapter never learns which control an id is; the brain redeems it
+ * as the linked person.
  */
 
 /** A surface whose turns the server-side agent answers (in-app or a chat channel). */
@@ -124,6 +131,20 @@ export interface InboundApproval {
   via: InboundApprovalVia;
 }
 
+/**
+ * ACA-2737: a press of one of the ACA-2724 approval controls (a chat app's reply button, key or
+ * list item). `controlId` is the id the provider returned for the pressed control, never typed
+ * text; whether it approves, changes or cancels is the server's stored set's answer, never the
+ * adapter's.
+ */
+export interface InboundPress {
+  kind: "press";
+  controlId?: string;
+  via: InboundApprovalVia;
+  /** The provider's language hint for the reply. */
+  locale?: string;
+}
+
 export interface InboundUiResult {
   kind: "ui_result";
   turnId?: string;
@@ -142,6 +163,7 @@ export type InboundMessage =
   | InboundStart
   | InboundAnswer
   | InboundApproval
+  | InboundPress
   | InboundUiResult
   | InboundCancel;
 
@@ -188,6 +210,12 @@ export interface ChannelAdapter<In, Out, Msg = InboundMessage, Part = ReplyPart>
   sender?(raw: In): string | null;
   parse(raw: In): Msg | null;
   render(part: Part, raw: In | null): Out[];
+  /**
+   * ACA-2737 (chat apps with reply buttons): the ACA-2724 controls the server issued for one
+   * approval request (`kind: "controls"`), or the "approve in the app" line it answered instead.
+   * Without it (or without the caller's control ports) the approval part goes through `render`.
+   */
+  renderControls?(issued: IssueResult, raw: In | null): Out[];
 }
 
 // --- identity: never from an adapter --------------------------------------------------------------
@@ -370,6 +398,21 @@ export function cleanInbound(channel: TurnChannel, m: InboundMessage): Accepted 
         }),
       };
     }
+    case "press":
+      // ACA-2737: approval controls live in chat apps only (the in-app card is its own press).
+      if (!chat) return { ok: false, code: CHANNEL_UNSUPPORTED_CODE, message: CHANNEL_UNSUPPORTED };
+      // Threat SA: a press counts only from the channel's own reply type, never typed text.
+      if (m.via !== approvalSourceFor(channel))
+        return { ok: false, code: APPROVAL_SOURCE_REFUSED_CODE, message: APPROVAL_SOURCE_REFUSED };
+      return {
+        ok: true,
+        message: defined<InboundPress>({
+          kind: "press",
+          controlId: str(m.controlId),
+          via: m.via,
+          locale: channelLocale(m.locale),
+        }),
+      };
     case "ui_result":
       if (chat) return { ok: false, code: CHANNEL_UNSUPPORTED_CODE, message: CHANNEL_UNSUPPORTED };
       return {
@@ -408,9 +451,14 @@ export function acceptInbound<In, Out>(adapter: ChannelAdapter<In, Out>, raw: In
   return cleanInbound(channel, m);
 }
 
-/** The brain's message as the agent session reads it (chat-dispatch.ts `ChatInFrame`). */
-export function toSessionFrame(m: InboundMessage): ChatInFrame {
+/**
+ * The brain's message as the agent session reads it (chat-dispatch.ts `ChatInFrame`). Null for a
+ * control press (ACA-2737): the brain redeems it first and resumes with the server's own token.
+ */
+export function toSessionFrame(m: InboundMessage): ChatInFrame | null {
   switch (m.kind) {
+    case "press":
+      return null;
     case "ask":
     case "regenerate":
       return defined<ChatInFrame>({

@@ -96,6 +96,8 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "StripeTestSecretKey",
   "StripeTestWebhookSecret",
   "StripeWebhookSecret",
+  "TelegramAssistantBotToken",
+  "TelegramAssistantWebhookSecret",
   "TurnstileSecretKey",
   "TurnstileSiteKey",
   "TwentyApiKey",

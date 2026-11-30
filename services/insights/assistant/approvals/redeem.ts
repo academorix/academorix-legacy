@@ -291,6 +291,22 @@ async function checkedSet<C>(
   return { ok: true, set, action: verdict.action, source: verdict.source };
 }
 
+/**
+ * ACA-2737: which control a press would be, after every check but the take, or null when it would
+ * be refused. Reads only: nothing is taken, pressed, dropped or audited (the brain asks before an
+ * Approve so a step-up can come first while the set stays unused; `redeemControl` checks it all
+ * again). Not for email links (their page has `viewLink`).
+ */
+export async function peekControl<C>(
+  deps: ApprovalDeps<C>,
+  caller: C,
+  press: RedeemPress,
+): Promise<ControlAction | null> {
+  if (press.channel === "email") return null;
+  const checked = await checkedSet(deps, caller, press);
+  return checked.ok ? checked.action : null;
+}
+
 const AUDITED_REFUSALS: ReadonlySet<PressRefusal> = new Set([
   "expired",
   "used",

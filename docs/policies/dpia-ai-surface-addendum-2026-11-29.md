@@ -318,6 +318,14 @@ assistant is a separate sender, never the academy's messaging number (ACA-2733).
 - **Control in code, built by the issue named:** ACA-2737 (a webhook with the secret-token header check; inline
   keyboards for approvals; the shared linking flow of ACA-2718; the bot token is a `secret()` set by the owner and
   read only through `readAppSecret()`; a fake provider for tests). ACA-2755, ACA-2747 as in R4.
+- **Built (ACA-2737, 30 Nov 2026, behind the flag):** `services/insights/assistant/channels/telegram.ts` and
+  `channels/telegram-rule.ts`: the webhook refuses any request without the secret-token header (unset secret = every
+  request refused); private chats with the person only, text and key presses only (no file is downloaded), a message
+  processed once and only while fresh; the sender is the Telegram user id, matched to a live link through the shared
+  ACA-2718 flow; approvals are the ACA-2724 inline-keyboard controls, redeemed once as the linked person, Approve after a
+  step-up; typed text never approves; the bot token and the webhook secret are `secret()` names
+  (`TelegramAssistantBotToken`, `TelegramAssistantWebhookSecret`) read through `readAppSecret()`, values set by the
+  owner (ACA-2759); tests use a fake bot. Not a brief channel until the test track passes it.
 - **Flag:** `ai.channels.telegram`: OFF in production. The bot and its token are owner step ACA-2759; until then
   a fake provider only.
 - **Residual risk:** Medium to High until Telegram's terms and counsel's view are on file. Telegram is the channel

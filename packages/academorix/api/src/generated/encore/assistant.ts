@@ -1412,6 +1412,7 @@ export namespace assistant {
             this.shareAssistantTermDraft = this.shareAssistantTermDraft.bind(this)
             this.sidekickSettings = this.sidekickSettings.bind(this)
             this.storyDrafts = this.storyDrafts.bind(this)
+            this.telegramWebhook = this.telegramWebhook.bind(this)
             this.unblockAiClient = this.unblockAiClient.bind(this)
             this.unlinkAiChannel = this.unlinkAiChannel.bind(this)
         }
@@ -2430,6 +2431,13 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/stories/drafts`, undefined, {query})
             return await resp.json() as stories.StoryDraftsWire
+        }
+
+        /**
+         * `POST /assistant/channels/telegram/webhook` — PUBLIC (Telegram → us), secret-token header.
+         */
+        public async telegramWebhook(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/assistant/channels/telegram/webhook`, body, options)
         }
 
         public async unblockAiClient(params: policy.AiClientBlockRequest): Promise<{

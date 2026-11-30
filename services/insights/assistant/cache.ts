@@ -177,3 +177,15 @@ export const channelWriteGrants = new StructKeyspace<WriteGrantKey, WriteGrant>(
   keyPattern: "assistant/link-write-grant/:grant",
   defaultExpiry: expireInMinutes(2),
 });
+
+/**
+ * ACA-2737: the Telegram webhook's updates seen in the last ten minutes, by `update_id` (a number
+ * Telegram assigns; no user, chat or text), so a resent update runs no second turn.
+ */
+export interface TelegramUpdateKey {
+  update: string;
+}
+export const telegramUpdates = new IntKeyspace<TelegramUpdateKey>(cluster, {
+  keyPattern: "assistant/telegram-update/:update",
+  defaultExpiry: expireInMinutes(10),
+});

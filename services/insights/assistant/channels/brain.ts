@@ -1,3 +1,5 @@
+import type { ControlAction } from "../approvals/control-rule";
+import type { IssueResult, RedeemResult } from "../approvals/redeem";
 import type { ChatInFrame, ChatSession } from "../chat-dispatch";
 import type { AcceptedApprovalSource } from "../security/approval-source";
 import { LINK_FIRST, type AssistantChannel } from "../security/channel-rules";
@@ -12,6 +14,8 @@ import {
   type AdapterChannel,
   type ApprovalRequest,
   type ChannelAdapter,
+  CHANNEL_UNSUPPORTED,
+  CHANNEL_UNSUPPORTED_CODE,
   type InboundMessage,
   type ReplyPart,
 } from "./adapter";
@@ -39,7 +43,28 @@ import { STEP_UP_REQUIRED_CODE, type ReplyLocale } from "./link-rule";
  *      yes also needs a step-up in the last ten minutes, and only then is the write session (the
  *      member's AuthData without the read-only mark) built for the resumed question;
  *   7. every reply part rendered by the adapter; the approval requests listed beside them.
+ *
+ * ACA-2737, the ACA-2724 approval controls in a chat app with reply buttons (Telegram first; the
+ * WhatsApp and Apple adapters reuse it): when the adapter draws controls (`renderControls`) and the
+ * linked person's side issues them (`LinkedCaller.controls`), each approval request is drawn as a
+ * stored set of three single-use ids (Approve, Change, Cancel), never the confirmation token. A
+ * pressed key (`InboundPress`, from the provider's reply fields only) is, in order: peeked as the
+ * person (reads only), and for Approve held for a step-up in the last ten minutes (the set stays
+ * unused); then redeemed (the set's member, channel, sender and expiry; taken once; Approve
+ * records the press on the confirmation, Change and Cancel drop it); then the paused question
+ * resumes with the server's own token: Approve in the write session (`forWrite`), Change and
+ * Cancel as a decline. Every refusal answers the set's fixed line. Typed text never reaches this.
  */
+
+/** ACA-2737: the linked person's side of the ACA-2724 approval controls (channels/ports.ts). */
+export interface ControlPorts {
+  /** Draw and store the controls for one approval request sent to this sender. */
+  issue(request: ApprovalRequest, senderId: string, locale: ReplyLocale): Promise<IssueResult>;
+  /** The control a pressed id is, checked as the person (reads only), or null when it is not one. */
+  peek(controlId: string, senderId: string): Promise<ControlAction | null>;
+  /** Redeem a press as the person (approvals/store.ts `redeemApprovalControl`). */
+  redeem(controlId: string, senderId: string, locale: ReplyLocale): Promise<RedeemResult>;
+}
 
 /** Content marks the adapter reported for a question (threat PI: no write on such a turn). */
 export interface TurnExtras {
@@ -86,6 +111,13 @@ export function partOutcome(part: ReplyPart): TurnOutcomeWord | null {
   }
 }
 
+/** The outcome the last settling part says, or null when none settled the turn. */
+const lastOutcome = (parts: readonly ReplyPart[]): TurnOutcomeWord | null =>
+  [...parts]
+    .reverse()
+    .map(partOutcome)
+    .find((o) => o !== null) ?? null;
+
 /** Every reply that settles a turn is recorded with its channel (ACA-2717: every turn). */
 export function recordingEmit(
   channel: AdapterChannel,
@@ -117,7 +149,8 @@ export async function* inAppInbound<In, Out>(
       await emit({ t: "error", code: accepted.code, message: accepted.message });
       continue;
     }
-    yield toSessionFrame(accepted.message);
+    const frame = toSessionFrame(accepted.message);
+    if (frame) yield frame;
   }
 }
 
@@ -149,6 +182,8 @@ export interface LinkedCaller {
    * the assistant makes for that press (channels/write-grant.ts).
    */
   forWrite?(confirmationToken: string): Promise<LinkedCaller | null>;
+  /** ACA-2737: the ACA-2724 approval controls for this person on this channel. */
+  controls?: ControlPorts;
 }
 
 /** What an unlinked sender is answered (channels/link.ts `linkReply`). */
@@ -197,7 +232,9 @@ const textOf = (m: InboundMessage | null): string | null =>
 
 /** The language to answer a chat message in (the adapter's hint, English otherwise). */
 const localeOf = (m: InboundMessage): ReplyLocale =>
-  m.kind === "ask" || m.kind === "regenerate" ? channelLocale(m.locale) : "en";
+  m.kind === "ask" || m.kind === "regenerate" || m.kind === "press"
+    ? channelLocale(m.locale)
+    : "en";
 
 /** One message from a chat channel, answered by the one brain. */
 export async function runChannelMessage<In, Out>(
@@ -209,11 +246,21 @@ export async function runChannelMessage<In, Out>(
   const channel = adapter.channel;
   if (!isChatChannel(channel)) throw new Error("runChannelMessage is for chat channels");
   const parts: ReplyPart[] = [];
-  const reply = (outcome: TurnOutcomeWord): ChannelReply<Out> => {
+  /** ACA-2737: set once the sender is a linked person whose side issues approval controls. */
+  let drawControls: ((req: ApprovalRequest) => Promise<IssueResult>) | null = null;
+  const renderPart = async (p: ReplyPart): Promise<Out[]> => {
+    const req = approvalRequestOf(p);
+    if (req && drawControls && adapter.renderControls)
+      return adapter.renderControls(await drawControls(req), raw);
+    return adapter.render(p, raw);
+  };
+  const reply = async (outcome: TurnOutcomeWord): Promise<ChannelReply<Out>> => {
     ports.record?.({ channel, outcome });
+    const out: Out[] = [];
+    for (const p of parts) out.push(...(await renderPart(p)));
     return {
       outcome,
-      out: parts.flatMap((p) => adapter.render(p, raw)),
+      out,
       approvals: parts.map(approvalRequestOf).filter((a): a is ApprovalRequest => a !== null),
     };
   };
@@ -286,7 +333,46 @@ export async function runChannelMessage<In, Out>(
     parts.push(part);
   };
   const session = caller.session(emit);
+  const controls = caller.controls;
+  if (controls) drawControls = (req) => controls.issue(req, senderId, locale);
+  if (m.kind === "press") {
+    // ACA-2737: a pressed ACA-2724 control (never typed text).
+    if (!controls) {
+      say(CHANNEL_UNSUPPORTED_CODE, CHANNEL_UNSUPPORTED);
+      return reply("refused");
+    }
+    const id = m.controlId ?? "";
+    // Approve waits for a step-up in the last ten minutes; the peek reads only, so the set stays
+    // unused for the press after it.
+    if (caller.stepUp && (await controls.peek(id, senderId)) === "approve") {
+      const before = await caller.stepUp("write", locale);
+      if (before !== null) {
+        say(STEP_UP_REQUIRED_CODE, before);
+        return reply("step_up");
+      }
+    }
+    const r = await controls.redeem(id, senderId, locale);
+    if (r.kind === "refused") {
+      say(APPROVAL_NOT_OPEN_CODE, r.reply);
+      return reply("refused");
+    }
+    parts.push({ t: "delta", text: r.reply });
+    if (r.kind === "approved") {
+      // The write runs in the person's write session, built only now for this press.
+      const writer = caller.forWrite ? await caller.forWrite(r.token) : caller;
+      if (!writer) {
+        say(WRITE_SESSION_UNAVAILABLE_CODE, WRITE_SESSION_UNAVAILABLE);
+        return reply("refused");
+      }
+      await (writer === caller ? session : writer.session(emit)).resume(
+        { t: "approve", turnId: r.turnId, token: r.token },
+        signal,
+      );
+    } else await session.resume({ t: "deny", turnId: r.turnId, token: r.token }, signal);
+    return reply(lastOutcome(parts) ?? "answered");
+  }
   const frame = toSessionFrame(m);
+  if (!frame) return reply("ignored");
   switch (m.kind) {
     case "ask":
     case "regenerate":
@@ -330,9 +416,5 @@ export async function runChannelMessage<In, Out>(
       // Refused by `cleanInbound` on a chat channel; kept for the type's sake.
       return reply("ignored");
   }
-  const last = [...parts]
-    .reverse()
-    .map(partOutcome)
-    .find((o) => o !== null);
-  return reply(last ?? "answered");
+  return reply(lastOutcome(parts) ?? "answered");
 }

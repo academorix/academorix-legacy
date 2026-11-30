@@ -1,9 +1,15 @@
 import type { AuthData } from "../../../lib/auth-data";
-import { agentFlag, agentSession } from "../chat-agent";
+import {
+  issueApprovalControls,
+  peekApprovalControl,
+  redeemApprovalControl,
+} from "../approvals/store";
+import { approvalWords } from "../approvals/words";
+import { agentFlag, agentSession, pendingApprovalOf } from "../chat-agent";
 import { pressConfirmation } from "../confirmations";
 import { applyChannelControl, channelDelivery } from "../consent-channels";
 import type { AssistantChannel } from "../security/channel-rules";
-import type { ChannelPorts, LinkedCaller } from "./brain";
+import type { ChannelPorts, ControlPorts, LinkedCaller } from "./brain";
 import { logTurn } from "./turn-log";
 
 /*
@@ -18,7 +24,12 @@ import { logTurn } from "./turn-log";
  * - `channelPorts`  both, with a sender → person resolver. The channel linking (ACA-2718) builds
  *                   the real ports on these (channels/link.ts `channelLinkPorts`: the live link, the
  *                   linking reply, the step-ups, the link's limits and the write session); the real
- *                   channel adapters (ACA-2735, ACA-2737 to ACA-2739) wire their webhook to those.
+ *                   channel adapters (ACA-2735, ACA-2737 to ACA-2739) wire their webhook to those;
+ * - `linkedControls` ACA-2737: the ACA-2724 approval controls as the linked person (approvals/
+ *                   store.ts): issued only for the person's own paused question and its pending
+ *                   confirmation (the request's token must be the one the question waits on; the
+ *                   tool call id comes from the question, never the reply part), peeked and redeemed
+ *                   with the provider's sender id. Each answers nothing while the channel is off.
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -42,6 +53,46 @@ export function linkedCaller(channel: AssistantChannel, a: Caller): LinkedCaller
       return v.allowed ? { allowed: true } : { allowed: false, code: v.code, message: v.message };
     },
     press: (token, source) => pressConfirmation(a, token, source),
+    controls: linkedControls(channel, a),
+  };
+}
+
+/** ACA-2737: the ACA-2724 approval controls for one linked person on one channel. */
+export function linkedControls(channel: AssistantChannel, a: Caller): ControlPorts {
+  return {
+    issue: async (req, senderId, locale) => {
+      const pending = await pendingApprovalOf(a, req.turnId).catch(() => null);
+      if (!pending || pending.token !== req.token)
+        return { kind: "in_app", text: approvalWords(locale).inApp, reason: "expired" };
+      const expiresAt = Date.parse(req.expiresAt);
+      return issueApprovalControls(a, {
+        channel,
+        senderId,
+        turnId: req.turnId,
+        toolCallId: pending.toolCallId,
+        tool: req.tool,
+        confirmationToken: pending.token,
+        confirmationExpiresAt: Number.isFinite(expiresAt) ? expiresAt : 0,
+        preview: {
+          title: req.preview.title,
+          lines: req.preview.lines,
+          amount: req.preview.amount ?? null,
+        },
+        locale,
+      });
+    },
+    peek: (controlId, senderId) =>
+      peekApprovalControl(a, { channel, kind: "button", presentedId: controlId, senderId }).catch(
+        () => null,
+      ),
+    redeem: (controlId, senderId, locale) =>
+      redeemApprovalControl(a, {
+        channel,
+        kind: "button",
+        presentedId: controlId,
+        senderId,
+        locale,
+      }),
   };
 }
 

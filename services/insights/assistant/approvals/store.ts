@@ -16,10 +16,11 @@ import { AssistantApprovalSetRow } from "../entities";
 import { getOrm } from "../orm";
 import { contactDetailsIn } from "../security/exfiltration-rules";
 import type { AssistantChannel } from "../security/channel-rules";
-import { CONTROL_CHANNELS, type ControlOutcome } from "./control-rule";
+import { CONTROL_CHANNELS, type ControlAction, type ControlOutcome } from "./control-rule";
 import { assistantApprovalDecided } from "./events";
 import {
   issueControls,
+  peekControl,
   redeemControl,
   viewLink,
   type ApprovalAuditEvent,
@@ -250,6 +251,18 @@ export async function redeemApprovalControl(a: Caller, press: RedeemPress): Prom
   if (!(await channelOn(a, press.channel)))
     return { kind: "refused", reason: "unknown", reply: approvalWords(press.locale).expired };
   return redeemControl(approvalDeps, a, press);
+}
+
+/**
+ * ACA-2737: which control a press would be, as the linked person, without taking it (null while the
+ * channel is off, or when the press would be refused). Reads only.
+ */
+export async function peekApprovalControl(
+  a: Caller,
+  press: RedeemPress,
+): Promise<ControlAction | null> {
+  if (!(await channelOn(a, press.channel))) return null;
+  return peekControl(approvalDeps, a, press);
 }
 
 /** The email page's read (approvals/api.ts). */

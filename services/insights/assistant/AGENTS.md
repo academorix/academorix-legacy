@@ -165,6 +165,23 @@
   `POST /assistant/channel-links/move-here/:channel` (to the session's academy; the link keeps its 90 days). The number
   is never logged, audited (ids only), sent to analytics or notified (`channels/link-scan.test.ts`). Routes go with
   their link (unlink, revoke, STOP's UNLINK, leaver, account and academy erasure, the 30-day purge: `pruneRoutes`).
+- Telegram (ACA-2737, `channels/telegram-rule.ts` pure / `channels/telegram.ts` Encore, `ai.channels.telegram`, off in
+  production): `POST /assistant/channels/telegram/webhook` is public and answers 401 unless the
+  `X-Telegram-Bot-Api-Secret-Token` header matches `secret("TelegramAssistantWebhookSecret")` (constant time,
+  `secretTokenMatches`; unset = every request refused). Then: a text message or a key press in the person's own private
+  chat only (no group, channel, bot or edit; no file is ever downloaded), a message only while fresh (five minutes) and
+  every update once (`update_id` in the cache `assistant/telegram-update`, ten minutes; a store that can't record it
+  processes nothing), then `runChannelMessage(telegramAdapter, update, channelLinkPorts())`: the sender is the Telegram
+  user id (never a name, username or phone), a forwarded message is untrusted (no write), `/start <payload>` carries its
+  payload. Replies are plain text through the Bot API (`secret("TelegramAssistantBotToken")`, read only through
+  `readAppSecret()`, value set by the owner, ACA-2759; unset = nothing is processed); the agent's answer goes through
+  the channel kit after `heldReasons`, its own reply keys left off until a pressed one maps back to the stored answer.
+  Approvals are the ACA-2724 controls as an inline keyboard: the brain draws them for the person's own paused question
+  (`LinkedCaller.controls`, `channels/ports.ts` `linkedControls`), and a key press (`InboundPress`, callback data shaped
+  like a control id only) is peeked (reads only), held for a step-up when it is Approve, redeemed once as the linked
+  person, then resumes the question with the server's token (Approve in the write session, Change / Cancel as a
+  decline). Typed text never approves. Never log a Telegram user id, chat id, text, token or Bot API URL. Telegram joins
+  `BRIEF_SENDABLE_CHANNELS` only after the test track passes this adapter.
 - AI permissions (`permissions.ts`, `ai.permissions`, on from launch): `aiPermissionsFor` is the one check —
   the academy's ceiling (`ai.academy.features`) ∩ the caller's grants (their server profile) ∩ their
   own choice (`ai.permissions`). The chat agent's tools (`agent/profile.ts` `permittedTools`), card

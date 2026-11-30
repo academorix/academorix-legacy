@@ -134,6 +134,18 @@ Set in staging and prod; **not** in local/development (by design).
 9. Payment method on the WhatsApp account (conversation-based billing) — otherwise sends fail after the free tier.
 10. Verify: console → Settings → Messaging → WhatsApp → send a test template to your number.
 
+### Telegram (Academorix Assistant bot, ACA-2737) — `TelegramAssistantBotToken`, `TelegramAssistantWebhookSecret`
+Owner step ACA-2759. Staging first, for the demo academy; production stays unset while `ai.channels.telegram` is off
+(unset token = the webhook processes nothing; unset webhook secret = it refuses every request).
+1. In Telegram, open @BotFather → `/newbot` → name "Academorix Assistant" and a username → copy the token →
+   `TelegramAssistantBotToken` (Infisical only; never in a file, a chat or a command line that is logged).
+2. `TelegramAssistantWebhookSecret`: generate yourself (`openssl rand -hex 32`; letters, digits, `_` and `-` only).
+3. Register the webhook (Telegram calls `setWebhook`): URL `{API}/assistant/channels/telegram/webhook`,
+   `secret_token` = the value from step 2, `allowed_updates` = `["message","callback_query"]`. Run it from a shell that
+   reads both values from Infisical, so neither is typed or echoed.
+4. Verify: message the bot from a phone; it answers with the sign-in link to link the chat (ACA-2718), and nothing else
+   until the chat is linked and the academy's `ai.channels.telegram` is on.
+
 ### Email — Resend: `ResendApiKey`, `ResendWebhookSecret`
 1. resend.com → Domains → add `academorix.com` (or a subdomain like `mail.academorix.com`) → add the SPF, DKIM
    and return-path DNS records in Cloudflare → Verify. Add a DMARC record (`_dmarc`, start with `p=none; rua=…`); reports, Postmaster and BIMI: `email-deliverability.md`.

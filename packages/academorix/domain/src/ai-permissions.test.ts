@@ -80,6 +80,36 @@ describe("the permission catalogue", () => {
     expect(AI_TOOL_PERMISSION.send_payment_reminder).toBe("finance.remind");
     expect(AI_TOOL_PERMISSION.goal_checkin).toBe("goals.checkin");
   });
+
+  it("the role tool set's writes are staff acts that read only removes (ACA-2722)", () => {
+    const leads = AI_PERMISSIONS.find((p) => p.id === "leads.act");
+    expect(leads).toMatchObject({ kind: "act", audiences: ["staff"], group: "schedule" });
+    expect(presetAllows({ preset: "read_only", custom: {} }, "leads.act")).toBe(false);
+    expect(AI_TOOL_PERMISSION.book_trial).toBe("leads.act");
+    expect(AI_TOOL_PERMISSION.register_lead).toBe("leads.act");
+    expect(AI_TOOL_PERMISSION.mark_attendance).toBe("attendance.mark");
+    // Every role tool read maps to a read permission, never to an act.
+    for (const t of [
+      "today_overview",
+      "attendance_report",
+      "trials_pipeline",
+      "athlete_lookup",
+      "credentials_expiring",
+      "help_search",
+      "todays_sessions",
+      "trials_today",
+      "checkin_list",
+      "payment_status",
+      "revenue_summary",
+    ]) {
+      const id = AI_TOOL_PERMISSION[t];
+      expect({ t, kind: AI_PERMISSIONS.find((p) => p.id === id)?.kind }).not.toEqual({
+        t,
+        kind: "act",
+      });
+      expect(isAiPermissionId(id), t).toBe(true);
+    }
+  });
 });
 
 describe("presets", () => {

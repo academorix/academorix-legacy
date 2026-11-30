@@ -66,6 +66,7 @@ export type AiPermissionId =
   | "schedule.read"
   | "schedule.drafts"
   | "attendance.mark"
+  | "leads.act"
   | "athletes.read"
   | "athletes.drafts"
   | "messages.drafts"
@@ -125,6 +126,15 @@ export const AI_PERMISSIONS: readonly AiPermissionDef[] = [
   // exact marks on the server-built card (ACA-2716: the connector scope `attendance.write`).
   {
     id: "attendance.mark",
+    group: "schedule",
+    kind: "act",
+    audiences: ["staff"],
+    feature: "chat",
+  },
+  // The front desk (role tool set, ACA-2722): register a lead or book a lead into a trial
+  // session, only after the person approves exactly that on the server-built card.
+  {
+    id: "leads.act",
     group: "schedule",
     kind: "act",
     audiences: ["staff"],
@@ -276,6 +286,21 @@ export const AI_TOOL_PERMISSION: Readonly<Record<string, AiPermissionId>> = {
   // Facilities, read-only (agent/tools/venue.ts, ACA-1512); facilities.view is still checked.
   venue_bookings: "schedule.read",
   venue_occupancy: "schedule.read",
+  // The hand-written role tool set (ACA-2722), only with `ai.tools.roleSet` on.
+  today_overview: "reports.drafts",
+  attendance_report: "reports.drafts",
+  trials_pipeline: "schedule.read",
+  athlete_lookup: "athletes.read",
+  credentials_expiring: "reports.drafts",
+  help_search: "answers.ask",
+  todays_sessions: "schedule.read",
+  trials_today: "schedule.read",
+  checkin_list: "schedule.read",
+  book_trial: "leads.act",
+  register_lead: "leads.act",
+  payment_status: "finance.read",
+  revenue_summary: "finance.read",
+  mark_attendance: "attendance.mark",
 };
 
 /** Every capability the engine is called with (cards, chat, web, workflows) → its permission. */

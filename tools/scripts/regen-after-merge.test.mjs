@@ -69,6 +69,8 @@ const FULL_CHECKS_GENERATED = [
   "gen:spec:check",
   "api:inventory",
   "api:catalogue:check",
+  "api:mcp-manifest:check",
+  "ai:tool-table:check",
   "events:catalogue:check",
   "ids:types:check",
   "measures:check",

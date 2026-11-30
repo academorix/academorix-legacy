@@ -885,6 +885,9 @@ describe("the request tool cap (ACA-2131: the engine refuses more than 12 tools)
     "ai.personas.athlete",
     "ai.personas.owner",
     "ai.personas.finance",
+    // The role tool set and the front desk (ACA-2722): the worst case grows by their tools.
+    "ai.personas.frontdesk",
+    "ai.tools.roleSet",
   ];
   const everyAction = [...UI_ACTION_NAMES];
   const onPage = (question: string, route: string, kind: string | null = null): ChatInFrame => ({

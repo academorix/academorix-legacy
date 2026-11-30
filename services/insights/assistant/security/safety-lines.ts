@@ -11,7 +11,8 @@
  *   whatever its level says;
  * - never a tool: medical (clearances, injuries), safeguarding and everything else in care/safety
  *   (pickup people and codes, consents), documents and signatures, comms/messaging (message
- *   bodies), marketing sends, the audit log (reveal), identity and sign-in, support access;
+ *   bodies), marketing sends, the audit log (reveal), identity and sign-in, support access, OCR
+ *   (platform/ocr: what was read from a passport, an ID card, a visa or a certificate);
  *   payroll and bank details, identity document numbers, documents and their file URLs,
  *   signatures, consents (a consent write is the person's own act, never the model's), message
  *   sends (a body to one person or many), exports, video frames, secrets and deletes wherever they
@@ -60,6 +61,8 @@ export type ToolRefusal =
   | "signature"
   | "consent"
   | "message_send"
+  | "channel_text"
+  | "argument_line"
   | "special_field";
 
 /** Services no row of which is ever a tool. */
@@ -72,6 +75,11 @@ export const NEVER_TOOL_SERVICES: readonly string[] = [
   "platform/audit",
   "platform/identity",
   "platform/support",
+  // An OCR job holds what was read from a passport, a national ID, a visa or a certificate
+  // (surname, given names, document number, date of birth), in full and unmasked under generic
+  // keys (`fields[].value`), so no name or path check can see it: identity documents are never
+  // tools wherever they live (ACA-2721 D8).
+  "platform/ocr",
 ];
 
 /** Patterns over a row's key, name and path, each with the line it enforces. */
@@ -83,6 +91,13 @@ const NEVER_PATTERNS: readonly { refusal: ToolRefusal; re: RegExp }[] = [
   {
     refusal: "identity_document",
     re: /identity-?doc|document-?number|passport|emirates-?id|national-?id/i,
+  },
+  // OCR and machine-readable zones read identity documents in any service (`ocr.getJob`,
+  // `/ocr/jobs/:id`, `scanOcr`, `mrzLines`, a Textract job; ACA-2721 D8). Case-sensitive, as a
+  // word or a camelCase part, so a word that holds the letters (`mediocre`, `democracy`) stays out.
+  {
+    refusal: "identity_document",
+    re: /(^|[^a-zA-Z])([Oo]cr|OCR|[Mm]rz|MRZ)([^a-z]|$)|[a-z](Ocr|OCR|Mrz|MRZ)([^a-z]|$)|[Tt]extract/,
   },
   { refusal: "export", re: /export|download|csv|backup|dump|bulk/i },
   { refusal: "video_frames", re: /frame|still|thumbnail/i },
@@ -104,6 +119,16 @@ const NEVER_PATTERNS: readonly { refusal: ToolRefusal; re: RegExp }[] = [
     re: /[Mm]essag|MESSAG|[Bb]roadcast|[Ww]hats[Aa]pp|(^|[^a-zA-Z])sms|[a-z]Sms|SMS/,
   },
 ];
+
+/**
+ * The never-pattern a text crosses (a row's key, name and path, or an answer field's name), or
+ * null. The output allow-lists (security/tool-output.ts) apply it to every answer field too, so a
+ * `pickupList` or a `consentStatus` never reaches the model through an eligible row.
+ */
+export function neverLineOf(words: string): ToolRefusal | null {
+  for (const p of NEVER_PATTERNS) if (p.re.test(words)) return p.refusal;
+  return null;
+}
 
 /** The service of a catalogue row (`care/medical` for `services/care/medical/api.ts`). */
 export function rowService(row: Pick<CatalogueRow, "source">): string {
@@ -133,7 +158,8 @@ export function toolRowRefusal(
   if (NEVER_TOOL_SERVICES.includes(rowService(row))) return "service_never";
   if (row.endpoint.method?.toUpperCase() === "DELETE") return "delete";
   const words = [row.key, row.name, row.endpoint.path ?? "", row.tool?.name ?? ""].join(" ");
-  for (const p of NEVER_PATTERNS) if (p.re.test(words)) return p.refusal;
+  const line = neverLineOf(words);
+  if (line) return line;
   if ((row.tool?.fields ?? []).some((f) => specialFields.has(f))) return "special_field";
   return null;
 }
@@ -143,4 +169,198 @@ export function toolKind(row: CatalogueRow): "read" | "approved_act" | null {
   if (row.write === null || row.riskSource === "unknown") return null;
   if (row.write) return "approved_act";
   return row.risk !== null && READ_RISKS.has(row.risk) ? "read" : null;
+}
+
+// --- channel writes (ACA-2721) -------------------------------------------------------------------
+
+/*
+ * Threat SL: message bodies and message sends are never tools or channel content. The never-patterns
+ * catch a send by its key, name or path (`people.messageLeads`); a write can still send under any
+ * name (`studio.sendStudioPlanToCoaches` starts a Messages conversation with the model's `note`),
+ * so a generated tool is refused as well when:
+ * - its handler reaches the Messages service (`sendsMessages`, read from source by
+ *   tools/scripts/lib/messaging-facts.mjs): `message_send`;
+ * - it reaches people outside the academy's screens (the `external_communication` effect: invites,
+ *   notifications, emails, publishing) and takes an argument of free text (a note, a body, a
+ *   subject, a message, a title …): `channel_text`. The model never writes what a channel carries.
+ */
+
+/** Argument names (any letter case, or a camelCase ending) whose value is text a person reads. */
+const TEXT_ARGUMENT =
+  /^(note|notes|body|subject|message|messages|text|comment|comments|content|caption|description|details|summary|reason|title|headline|intro|greeting|copy|html|markdown|prompt|question|answer|preview)$|[a-z0-9](Note|Notes|Body|Subject|Message|Messages|Text|Comment|Comments|Content|Caption|Description|Details|Summary|Reason|Title|Headline|Intro|Greeting|Copy|Html|Markdown|Preview)$/i;
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Whether a schema node can hold free text: a string (or string list) that is not an enum or const. */
+function holdsText(s: Record<string, unknown>): boolean {
+  if (Array.isArray(s.enum) || s.const !== undefined) return false;
+  const types = typeof s.type === "string" ? [s.type] : Array.isArray(s.type) ? s.type : [];
+  if (types.includes("string")) return true;
+  if (types.includes("array") && isObject(s.items)) return holdsText(s.items);
+  const alts = [s.anyOf, s.oneOf].find(Array.isArray);
+  return alts ? alts.some((a) => isObject(a) && holdsText(a)) : types.length === 0;
+}
+
+/**
+ * The argument paths of an input schema (JSON Schema, as the manifest writes it) that take free
+ * text (`note`, `blocks[].notes`, `certificate.body`), at any depth. Pure.
+ */
+export function textArgumentPaths(schema: unknown, path = "", depth = 0): string[] {
+  if (!isObject(schema) || depth > 8) return [];
+  const out: string[] = [];
+  if (isObject(schema.properties))
+    for (const [k, v] of Object.entries(schema.properties)) {
+      const at = path ? `${path}.${k}` : k;
+      if (TEXT_ARGUMENT.test(k) && isObject(v) && holdsText(v)) out.push(at);
+      out.push(...textArgumentPaths(v, at, depth + 1));
+    }
+  if (isObject(schema.items)) out.push(...textArgumentPaths(schema.items, `${path}[]`, depth + 1));
+  for (const alts of [schema.anyOf, schema.oneOf, schema.allOf])
+    if (Array.isArray(alts))
+      for (const a of alts) out.push(...textArgumentPaths(a, path, depth + 1));
+  return [...new Set(out)];
+}
+
+/** What a channel-write check reads of a tool: its write flag, effects, input and sends. */
+export interface ChannelWriteFacts {
+  write: boolean | null;
+  effects: readonly string[];
+  input: unknown;
+  /**
+   * Its handler reaches the Messages service. The manifest reads it from source and counts a source
+   * it can't read as a send; the table and the runtime see only rows that passed.
+   */
+  sendsMessages?: boolean;
+}
+
+/** Why this write can never be a tool as a channel write, or null (a read is never one). */
+export function channelWriteRefusal(t: ChannelWriteFacts): ToolRefusal | null {
+  if (t.write !== true) return null;
+  if (t.sendsMessages === true) return "message_send";
+  if (t.effects.includes("external_communication") && textArgumentPaths(t.input).length)
+    return "channel_text";
+  return null;
+}
+
+// --- argument lines (ACA-2721) -------------------------------------------------------------------
+
+/*
+ * Threat SL: what a tool lets the model write is held to the same lines as what the tool is called
+ * and what it answers. An approved act still writes the value the model chose, so a generated tool
+ * is refused (`argument_line`) when any of its input arguments, at any depth, is named for:
+ * - a never line (`neverLineOf`): `consents`, `marketingConsent`, `canPickUp`, `documents`,
+ *   `documentFileIds`, a message, a CSV, WPS routing, frames …;
+ * - a medical, safeguarding or custody fact (`CARE_ARGUMENT`): `medicalNotes`, `custodyNote`,
+ *   `allergies`, an emergency contact … A consent, a pickup person and a medical fact are never
+ *   written by the model, whichever endpoint takes them;
+ * - or when an argument's names can't be read at all (`open`, ACA-2721 D9): an open map (an
+ *   object whose `additionalProperties` is a schema or `true`: an academy's custom fields, a
+ *   settings matrix), an untyped value (`{}`), a list whose rows are untyped, or a schema nested
+ *   deeper than the check reads. Their keys are the model's to pick at call time, so `allergies`
+ *   or `photo_consent` could be written under any of them: fail closed, as the output allow-lists
+ *   do for open maps.
+ * At call time the runtime also checks every key of the arguments it is handed against the same
+ * lines (`argumentValueLines`), so a key no schema names never reaches the endpoint.
+ */
+
+/** Argument names (any letter case, any part of the name) that carry a medical, safeguarding or custody fact. */
+const CARE_ARGUMENT =
+  /medic|allerg|condition|injur|diagnos|clearance|safeguard|custod|health|disabilit|illness|symptom|treatment|therap|immuni[sz]|vaccin|emergency/i;
+
+/** Which line an argument of this name crosses, or null. */
+export function argumentLineOf(name: string): ToolRefusal | "care" | null {
+  return neverLineOf(name) ?? (CARE_ARGUMENT.test(name) ? "care" : null);
+}
+
+/**
+ * One input argument that crosses a line: its path (`guardians[].consents`, an open map's
+ * `values{}`) and the line (`open` when its names can't be read).
+ */
+export interface ArgumentLine {
+  path: string;
+  line: ToolRefusal | "care" | "open";
+}
+
+/** How deep `argumentLines` reads a schema; anything deeper is `open` (fail closed). */
+const MAX_ARGUMENT_DEPTH = 8;
+
+/** The JSON Schema `type` of a node as a list (empty when it names none). */
+function typesOf(s: Record<string, unknown>): readonly unknown[] {
+  return typeof s.type === "string" ? [s.type] : Array.isArray(s.type) ? s.type : [];
+}
+
+/** Whether a schema node says nothing of its value's shape (`{}`): it takes anything. */
+function untyped(s: Record<string, unknown>): boolean {
+  return (
+    typesOf(s).length === 0 &&
+    s.enum === undefined &&
+    s.const === undefined &&
+    s.properties === undefined &&
+    s.items === undefined &&
+    s.anyOf === undefined &&
+    s.oneOf === undefined &&
+    s.allOf === undefined
+  );
+}
+
+/**
+ * Every argument path of an input schema (JSON Schema, as the manifest writes it) whose name crosses
+ * a line (`argumentLineOf`), at any depth: object properties, list rows (`[]`) and the branches of
+ * `anyOf` / `oneOf` / `allOf`; and every argument whose names it can't read (`open`: an open map,
+ * an untyped value, a list of untyped rows, or deeper than it reads). Pure; fails closed.
+ */
+export function argumentLines(schema: unknown, path = "", depth = 0): ArgumentLine[] {
+  const here = path || "(arguments)";
+  if (!isObject(schema) || untyped(schema)) return [{ path: here, line: "open" }];
+  if (depth > MAX_ARGUMENT_DEPTH) return [{ path: here, line: "open" }];
+  const out: ArgumentLine[] = [];
+  const add = schema.additionalProperties;
+  if (add === true || isObject(add)) out.push({ path: `${path}{}`, line: "open" });
+  if (isObject(schema.properties))
+    for (const [k, v] of Object.entries(schema.properties)) {
+      const at = path ? `${path}.${k}` : k;
+      const line = argumentLineOf(k);
+      if (line) out.push({ path: at, line });
+      out.push(...argumentLines(v, at, depth + 1));
+    }
+  if (isObject(schema.items)) out.push(...argumentLines(schema.items, `${path}[]`, depth + 1));
+  else if (typesOf(schema).includes("array")) out.push({ path: `${path}[]`, line: "open" });
+  for (const alts of [schema.anyOf, schema.oneOf, schema.allOf])
+    if (Array.isArray(alts)) for (const a of alts) out.push(...argumentLines(a, path, depth + 1));
+  return [...new Map(out.map((a) => [a.path, a])).values()];
+}
+
+/**
+ * Every key of a call's arguments (the values the model sent, not their schema), at any depth and
+ * inside lists, whose name crosses a line (`argumentLineOf`). The runtime refuses a call with any
+ * (`argument_line`), whatever its schema says: the last check on a key no schema names. Pure.
+ */
+export function argumentValueLines(value: unknown, path = "", depth = 0): ArgumentLine[] {
+  if (depth > 32) return [{ path: path || "(arguments)", line: "open" }];
+  if (Array.isArray(value))
+    return value.flatMap((v, i) => argumentValueLines(v, `${path}[${i}]`, depth + 1));
+  if (!isObject(value)) return [];
+  const out: ArgumentLine[] = [];
+  for (const [k, v] of Object.entries(value)) {
+    const at = path ? `${path}.${k}` : k;
+    const line = argumentLineOf(k);
+    if (line) out.push({ path: at, line });
+    out.push(...argumentValueLines(v, at, depth + 1));
+  }
+  return out;
+}
+
+/** `argument_line` when any input argument crosses a line (`argumentLines`), else null. */
+export function argumentLineRefusal(schema: unknown): ToolRefusal | null {
+  return argumentLines(schema).length ? "argument_line" : null;
+}
+
+/**
+ * Why a tool's input can never be a tool's: an argument across a line (`argument_line`, reads and
+ * writes alike), else a channel write (`channelWriteRefusal`). The manifest, the tool table, the
+ * committed-manifest check and the runtime all call this one function.
+ */
+export function toolInputRefusal(t: ChannelWriteFacts): ToolRefusal | null {
+  return argumentLineRefusal(t.input) ?? channelWriteRefusal(t);
 }

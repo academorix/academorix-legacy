@@ -213,7 +213,10 @@ export function connectorScopeDef(scope: AiConnectorAreaScope): AiConnectorScope
   return AI_CONNECTOR_SCOPE_DEFS.find((d) => d.scope === scope) ?? null;
 }
 
-/** The billing MCP tools (services/insights/assistant/mcp.ts) → the area scope each needs. */
+/**
+ * The billing MCP tools (services/insights/assistant/mcp/billing-tools.ts) → the area scope each
+ * needs.
+ */
 export const AI_CONNECTOR_TOOL_SCOPE: Readonly<Record<string, AiConnectorAreaScope>> = {
   child_balances: "family.read",
   explain_charges: "family.read",

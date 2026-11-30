@@ -37,7 +37,7 @@
   "withResource": 331,
   "withApp": 20,
   "live": 241,
-  "sensitive": 123,
+  "sensitive": 124,
   "tools": 0
  },
  "actions": [
@@ -3140,7 +3140,7 @@
    },
    "output": {
     "type": "AiPermissionsWire",
-    "hash": "43c40937f187"
+    "hash": "885a06f6ae37"
    },
    "source": "services/insights/assistant/permissions.ts"
   },
@@ -7012,7 +7012,7 @@
    },
    "output": {
     "type": "AiPermissionsWire",
-    "hash": "43c40937f187"
+    "hash": "885a06f6ae37"
    },
    "source": "services/insights/assistant/permissions.ts"
   },
@@ -65490,7 +65490,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "ocr_get_job",
     "default": false

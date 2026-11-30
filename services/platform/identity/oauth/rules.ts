@@ -367,6 +367,8 @@ export const NEVER_SCOPE_WORDS: readonly string[] = [
   "audit",
   "identity",
   "support",
+  // platform/ocr (ACA-2721 D8): what was read from a passport, an ID card, a visa or a certificate
+  "ocr",
 ];
 
 const neverScope = (s: string): boolean => {

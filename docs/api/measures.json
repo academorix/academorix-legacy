@@ -3,10 +3,10 @@
  "version": 1,
  "totals": {
   "services": 48,
-  "sourceFiles": 2195,
-  "sourceLines": 456632,
-  "testFiles": 1291,
-  "testLines": 293869,
+  "sourceFiles": 2208,
+  "sourceLines": 461098,
+  "testFiles": 1299,
+  "testLines": 297657,
   "endpoints": 2515
  },
  "casts": {
@@ -393,8 +393,8 @@
    }
   },
   "assistant": {
-   "sourceLines": 30075,
-   "testLines": 23797,
+   "sourceLines": 34525,
+   "testLines": 27583,
    "casts": {
     "asAny": 0,
     "asNever": 53,
@@ -597,7 +597,7 @@
   },
   "config": {
    "sourceLines": 2949,
-   "testLines": 3343,
+   "testLines": 3345,
    "casts": {
     "asAny": 0,
     "asNever": 0,
@@ -1758,7 +1758,7 @@
    }
   },
   "@lib": {
-   "sourceLines": 19308,
+   "sourceLines": 19324,
    "testLines": 9220,
    "casts": {
     "asAny": 0,

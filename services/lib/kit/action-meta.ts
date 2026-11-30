@@ -30,6 +30,20 @@ export type ActionActor =
   | "anonymous"
   | "operator";
 
+/**
+ * What an action does besides its write, in Stackra's closed set of effect tags (ADR 0099 there):
+ * money moves, security changes, personal data, reaching people outside the academy, a change that
+ * can't be undone, many records at once. The MCP manifest (tools/scripts/mcp-manifest.mjs) joins
+ * them to the tags it derives, refuses any other word, and derives the tool's hints from them.
+ */
+export type ActionEffect =
+  | "financial"
+  | "security"
+  | "pii"
+  | "external_communication"
+  | "irreversible"
+  | "bulk";
+
 export interface ActionToolMeta {
   /** The tool's name as the model sees it: lower snake, unique across the catalogue. */
   name: string;
@@ -72,5 +86,7 @@ export interface ActionMeta {
   liveResource?: string;
   /** It reads or writes special-category data: never an AI tool, audited on read. */
   sensitive?: boolean;
+  /** Its effect tags; the MCP manifest adds the ones it can derive (`irreversible` makes a tool destructive). */
+  effects?: readonly ActionEffect[];
   tool?: ActionToolMeta;
 }

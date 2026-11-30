@@ -6,8 +6,16 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import {
+  argumentLineOf,
+  argumentLineRefusal,
+  argumentLines,
+  argumentValueLines,
+  channelWriteRefusal,
   NEVER_TOOL_SERVICES,
+  neverLineOf,
   rowService,
+  textArgumentPaths,
+  toolInputRefusal,
   toolKind,
   toolRowRefusal,
   type CatalogueRow,
@@ -133,6 +141,22 @@ describe("the safety lines over one row", () => {
       [{ key: "finance.wpsFile", name: "wpsFile" }, "payroll_or_bank"],
       [{ key: "people.identityDocument", name: "identityDocument" }, "identity_document"],
       [{ key: "people.passportScan", name: "passportScan" }, "identity_document"],
+      // ACA-2721 D8: an OCR job reads identity documents under generic keys.
+      [
+        { key: "ocr.getJob", name: "getJob", endpoint: { expose: true, auth: true, path: "/x" } },
+        "identity_document",
+      ],
+      [
+        {
+          key: "jobs.get",
+          name: "get",
+          endpoint: { expose: true, auth: true, path: "/ocr/jobs/:id" },
+        },
+        "identity_document",
+      ],
+      [{ key: "people.scanOcr", name: "scanOcr" }, "identity_document"],
+      [{ key: "people.mrzLines", name: "mrzLines" }, "identity_document"],
+      [{ key: "files.textractResult", name: "textractResult" }, "identity_document"],
       [{ key: "reports.exportAttendance", name: "exportAttendance" }, "export"],
       [{ key: "people.downloadRoster", name: "downloadRoster" }, "export"],
       [{ key: "people.rosterCsv", name: "rosterCsv" }, "export"],
@@ -170,6 +194,13 @@ describe("the safety lines over one row", () => {
     // Look-alikes stay eligible: design, assign, prisms.
     for (const name of ["sessionDesign", "assignSessionCoach", "prismsReport"])
       expect(toolRowRefusal(row({ key: `x.${name}`, name })), name).toBeNull();
+  });
+
+  it("the never-patterns read any text: a row's words or an answer field's name", () => {
+    expect(neverLineOf("frontdesk.deskCheckIn /front-desk/check-in")).toBeNull();
+    expect(neverLineOf("pickupList")).toBe("pickup");
+    expect(neverLineOf("videoConsent")).toBe("consent");
+    expect(neverLineOf("lastMessageAt")).toBe("message_send");
   });
 
   it("only a member-facing endpoint: exposed, signed in, callable by a user", () => {
@@ -283,5 +314,205 @@ describe("the denylist over the whole catalogue (docs/api/actions.json)", () => 
     );
     expect(never.length).toBeGreaterThan(0);
     expect(never.filter((r) => toolRowRefusal(r) === null).map((r) => r.key)).toEqual([]);
+  });
+});
+
+describe("channel writes: message sends and bodies are never tools (ACA-2721 verify D3, D5)", () => {
+  const text = { type: "string" };
+  const input = (properties: Record<string, unknown>) => ({ type: "object", properties });
+
+  it("finds free-text arguments at any depth, not codes, ids or flags", () => {
+    expect(
+      textArgumentPaths(
+        input({
+          id: text,
+          note: { type: "string", maxLength: 500 },
+          subject: { type: ["string", "null"] },
+          status: { type: "string", enum: ["draft", "published"] },
+          reasonCode: text,
+          nearMinors: { type: "boolean" },
+          blocks: { type: "array", items: input({ title: text, minutes: { type: "number" } }) },
+          certificate: input({ body: text }),
+          lines: {
+            type: "array",
+            items: { anyOf: [input({ coachNote: text }), { type: "null" }] },
+          },
+        }),
+      ),
+    ).toEqual(["note", "subject", "blocks[].title", "certificate.body", "lines[].coachNote"]);
+    expect(textArgumentPaths(null)).toEqual([]);
+  });
+
+  it("refuses a write that reaches people outside the app with free text, or reaches Messages", () => {
+    const ext = ["external_communication"];
+    // studio.sendStudioPlanToCoaches: a note the model writes, sent through Messages.
+    expect(
+      channelWriteRefusal({ write: true, effects: ext, input: input({ id: text, note: text }) }),
+    ).toBe("channel_text");
+    // notifications.saveTemplateCopy: a template's subject and body.
+    expect(
+      channelWriteRefusal({
+        write: true,
+        effects: ext,
+        input: input({ subject: text, body: text }),
+      }),
+    ).toBe("channel_text");
+    // Any write whose handler reaches the Messages service, whatever it is called.
+    expect(
+      channelWriteRefusal({ write: true, effects: [], input: input({}), sendsMessages: true }),
+    ).toBe("message_send");
+  });
+
+  it("an argument across a line refuses a read or a write before the channel check (D7)", () => {
+    expect(toolInputRefusal({ write: false, effects: [], input: input({ consents: text }) })).toBe(
+      "argument_line",
+    );
+    expect(
+      toolInputRefusal({
+        write: true,
+        effects: ["external_communication"],
+        input: input({ note: text, canPickUp: { type: "boolean" } }),
+      }),
+    ).toBe("argument_line");
+    expect(
+      toolInputRefusal({
+        write: true,
+        effects: ["external_communication"],
+        input: input({ note: text }),
+      }),
+    ).toBe("channel_text");
+    expect(toolInputRefusal({ write: true, effects: [], input: input({ id: text }) })).toBeNull();
+  });
+
+  it("an invite with no free text, an internal note and every read stay eligible", () => {
+    const ext = ["external_communication"];
+    expect(
+      channelWriteRefusal({ write: true, effects: ext, input: input({ id: text }) }),
+    ).toBeNull();
+    expect(
+      channelWriteRefusal({ write: true, effects: [], input: input({ note: text }) }),
+    ).toBeNull();
+    expect(
+      channelWriteRefusal({
+        write: false,
+        effects: ext,
+        input: input({ note: text }),
+        sendsMessages: true,
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("argument lines: the model never writes a consent, a pickup person or a medical fact (D7)", () => {
+  const text = { type: "string" };
+  const flag = { type: "boolean" };
+  const input = (properties: Record<string, unknown>) => ({ type: "object", properties });
+
+  it("names the line each argument name crosses", () => {
+    expect(argumentLineOf("consents")).toBe("consent");
+    expect(argumentLineOf("marketingConsent")).toBe("consent");
+    expect(argumentLineOf("canPickUp")).toBe("pickup");
+    expect(argumentLineOf("documents")).toBe("document");
+    expect(argumentLineOf("documentFileIds")).toBe("document");
+    expect(argumentLineOf("csv")).toBe("export");
+    expect(argumentLineOf("wpsEmployerRoutingCode")).toBe("payroll_or_bank");
+    for (const k of ["medicalNotes", "custodyNote", "allergies", "emergencyContacts", "injuryId"])
+      expect(argumentLineOf(k), k).toBe("care");
+    for (const k of ["athleteId", "firstName", "teamId", "groupBy", "period", "startsAt"])
+      expect(argumentLineOf(k), k).toBeNull();
+  });
+
+  it("finds them at any depth: objects, list rows and branches", () => {
+    // people.upsertGuardianLink and people.createAthlete, as the manifest writes their inputs.
+    expect(
+      argumentLines(
+        input({
+          athleteId: text,
+          canPickUp: flag,
+          custodyNote: { type: ["string", "null"] },
+          consents: input({ photo: flag, medical: flag, transport: flag }),
+          athlete: input({ firstName: text, medicalNotes: text }),
+          guardians: {
+            type: "array",
+            items: input({ consents: input({ photo: flag }), canPickUp: flag }),
+          },
+          child: { anyOf: [input({ medicalNotes: text }), { type: "null" }] },
+        }),
+      ).map((a) => `${a.path}:${a.line}`),
+    ).toEqual([
+      "canPickUp:pickup",
+      "custodyNote:care",
+      "consents:consent",
+      "consents.medical:care",
+      "athlete.medicalNotes:care",
+      "guardians[].consents:consent",
+      "guardians[].canPickUp:pickup",
+      "child.medicalNotes:care",
+    ]);
+    expect(argumentLineRefusal(input({ marketingConsent: flag }))).toBe("argument_line");
+    expect(argumentLineRefusal(input({ athleteId: text, firstName: text }))).toBeNull();
+    expect(argumentLines(null)).toEqual([{ path: "(arguments)", line: "open" }]);
+  });
+
+  it("fails closed on arguments whose names it can't read: open maps, untyped values (D9)", () => {
+    const anyScalar = { anyOf: [text, { type: "number" }, flag, { type: "null" }] };
+    const lines = (schema: unknown) => argumentLines(schema).map((a) => `${a.path}:${a.line}`);
+    // people.setEnrollmentCustomAttributes and people.enrollAthlete: staff name the keys, so the
+    // model could write `allergies` or `photo_consent` under any of them.
+    expect(
+      lines(
+        input({ enrollmentId: text, values: { type: "object", additionalProperties: anyScalar } }),
+      ),
+    ).toEqual(["values{}:open"]);
+    expect(
+      lines(input({ customAttributes: { type: "object", additionalProperties: true } })),
+    ).toEqual(["customAttributes{}:open"]);
+    // planner.createPlan and facilities.saveVenueDraft: untyped values take anything.
+    expect(lines(input({ title: text, plot: {}, evidence: { description: "free" } }))).toEqual([
+      "plot:open",
+      "evidence:open",
+    ]);
+    // A list of untyped rows, an untyped branch, the root itself.
+    expect(lines(input({ rows: { type: "array" } }))).toEqual(["rows[]:open"]);
+    expect(lines(input({ x: { anyOf: [{}, { type: "null" }] } }))).toEqual(["x:open"]);
+    expect(lines({})).toEqual(["(arguments):open"]);
+    // Deeper than it reads.
+    let deep: Record<string, unknown> = text;
+    for (let i = 0; i < 12; i++) deep = input({ a: deep });
+    expect(lines(deep).some((l) => l.endsWith(":open"))).toBe(true);
+    expect(
+      argumentLineRefusal(input({ values: { type: "object", additionalProperties: text } })),
+    ).toBe("argument_line");
+    // Closed shapes stay eligible: declared properties, an object with none, enums, typed lists.
+    expect(
+      lines(
+        input({
+          teamId: text,
+          filters: { type: "object", properties: {}, additionalProperties: false },
+          empty: { type: "object" },
+          groupBy: { type: "string", enum: ["team", "venue"] },
+          ids: { type: "array", items: text },
+          kind: { const: "weekly" },
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("checks every key a call sends, at any depth and in lists, whatever the schema (D9)", () => {
+    expect(
+      argumentValueLines({
+        enrollmentId: "enr_1",
+        values: { allergies: "nuts", photo_consent: true, shirtSize: "M" },
+        rows: [{ ok: 1 }, { medicalNote: "x" }],
+      }).map((a) => `${a.path}:${a.line}`),
+    ).toEqual([
+      "values.allergies:care",
+      "values.photo_consent:consent",
+      "rows[1].medicalNote:care",
+    ]);
+    expect(
+      argumentValueLines({ teamId: "t_1", values: { shirtSize: "M" }, list: [1, "a"] }),
+    ).toEqual([]);
+    expect(argumentValueLines("text")).toEqual([]);
   });
 });

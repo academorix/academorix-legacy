@@ -140,7 +140,7 @@ export namespace src {
     /**
      * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
      */
-    export type AiPermissionId = "answers.ask" | "schedule.read" | "schedule.drafts" | "attendance.mark" | "athletes.read" | "athletes.drafts" | "messages.drafts" | "messages.send" | "goals.checkin" | "finance.read" | "finance.remind" | "billing.read" | "billing.book" | "studio.drafts" | "reports.drafts" | "setup.drafts" | "app.navigate" | "app.appearance" | "app.ask_first" | "app.guides" | "web.search" | "briefs.scheduled"
+    export type AiPermissionId = "answers.ask" | "schedule.read" | "schedule.drafts" | "attendance.mark" | "leads.act" | "athletes.read" | "athletes.drafts" | "messages.drafts" | "messages.send" | "goals.checkin" | "finance.read" | "finance.remind" | "billing.read" | "billing.book" | "studio.drafts" | "reports.drafts" | "setup.drafts" | "app.navigate" | "app.appearance" | "app.ask_first" | "app.guides" | "web.search" | "briefs.scheduled"
 
     /**
      * read = answers from records; draft = text the person reviews; act = an action (approval card).

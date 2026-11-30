@@ -54,6 +54,10 @@ export const STEPS = [
     gen: "privacy:field-classes",
     check: "privacy:field-classes:check",
   },
+  // The MCP manifest (ACA-2719) reads the action catalogue and the field classes, so it comes after both.
+  { id: "mcp-manifest", pkg: null, gen: "api:mcp-manifest", check: "api:mcp-manifest:check" },
+  // The generated AI tool table (ACA-2721) reads the manifest, so it comes right after it.
+  { id: "ai-tool-table", pkg: null, gen: "ai:tool-table", check: "ai:tool-table:check" },
   { id: "guide-anchors", pkg: null, gen: "guides:gen", check: "guides:check" },
   {
     id: "oversight-spec",

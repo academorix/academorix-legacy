@@ -84,6 +84,11 @@
   `security/channel-rules.ts`; limits and minimising follow `security/exfiltration-rules.ts`. New
   OAuth, MCP, channel and tool code imports these rules, never a copy, and adds its attacks to
   `security/red-team-corpus.ts` / `evals/cases/red-team.json` (`pnpm ai:red-team`, in CI).
+- Generated AI tools (ACA-2721, `agent/tools/generated.ts`, `generated/tool-table.ts`, flag
+  `ai.tools.generated` off): one tool per catalogue row the safety lines allow, written by `pnpm ai:tool-table` from
+  the MCP manifest, each with its output allow-list and an eval case (`evals/generated/tool-cases.json`). Off unless
+  the flag AND the academy's `ai.tools.generated.on` name it; the gate (`generated-gate.ts`) is read from the session
+  on every use. Never edit the table by hand; a new tool needs `pnpm ai:tool-table --evals` and a reviewed case.
 - AI surface DPIA (ACA-2752, `docs/policies/dpia-ai-surface-addendum-2026-11-29.md`, a draft: counsel reviews, the owner
   signs): one row per new surface (staff connectors, the OAuth registry, generated tools, WhatsApp, Telegram, the Apple
   messaging provider, email, the morning brief, channel transcripts), each naming what is sent, to whom, for how long and
@@ -252,4 +257,5 @@
 | Channel transcripts (ACA-2755): a saved conversation held on a chat channel | `assistant_threads.channel` + `assistant_messages` | personal | the member only; 90 days at most whatever the working-copy window (`thread-retention.ts`); erased with the account and the academy |
 | Outside assistant app block list (ACA-2746): the app's client id (a connector id or an OAuth client id), the operator's reason and user id, the time | `assistant_ai_client_blocks` (`policy/client-blocks.ts`, `24_ai_client_blocks.up.sql`; GLOBAL by design, code-enforced) | internal | no academy or member data; every operator reads, `platform_config` writes with a fresh second factor and a reason; each change in the operator trail (client id and reason); read on every MCP message; unblocking deletes the row |
 | AI call counters (ACA-2746): counts per grant or link, academy and client per UTC minute and day | cache `assistant/ai-limit-m/…` (3 minutes), `assistant/ai-limit-d/…` (25 hours) (`limits.ts`) | internal | numbers only; the key holds a hash of the subject (never a grant, link or client id, never a person); the academy's lower policy is the tenant settings `ai.limits.perMinute` / `ai.limits.perDay` |
+| Generated AI tools (`ai.tools.generated`, off; ACA-2721): the tool table (catalogue keys, descriptions, input schemas, output allow-lists) and the tool names each academy switched on | `generated/tool-table.ts` (code); settings service, tenant scope `ai.tools.generated.on` | internal | no personal data in either; a tool's answer is cut to its output allow-list (no name, contact, free text, special / secret / personal field, link or picture), passes `guardModelFacts`, lives in memory only and is never stored; a child is only counted; owners / admins switch tools on (`settings.tenant.edit`, re-checked by settings) |
 | Tenant ids the retention job visits | `known_tenants` | internal | global by design (ids only); backfilled from requests, waitlist and drafts (migration 3) |

@@ -87,8 +87,11 @@ write their own copy.
 - **Tests:** `security/tool-output.test.ts`, `security/turn-sources.test.ts`, `security/red-team.test.ts`,
   `evals/cases/red-team.json`.
 - **Applied today:** `agent/turn.ts` (every read and write result), the MCP server (`mcp/billing-tools.ts` and
-  `mcp/agent-tools.ts`: every result, ACA-2725), `chat-agent.ts` (attachments).
-- **Must apply:** ACA-2717 channel adapter (forwarded messages); ACA-2738 email (bodies); ACA-2721 generated tools;
+  `mcp/agent-tools.ts`: every result, ACA-2725), `chat-agent.ts` (attachments). The generated tools (ACA-2721,
+  `agent/tools/generated.ts`): every answer passes its output allow-list, then `guardModelFacts` (`generatedFacts`),
+  and the allow-list itself leaves out every free-text field, description, subject, preview, draft and file name
+  (`outputAllowList`).
+- **Must apply:** ACA-2717 channel adapter (forwarded messages); ACA-2738 email (bodies);
   ACA-2735 WhatsApp.
 
 ### EX. Exfiltration
@@ -110,17 +113,31 @@ write their own copy.
   - `minimiseChildren` keeps a consented child's first name and handle and counts the rest.
   - `contactDetailsIn` finds an email address or phone number in text bound for a channel.
   - `toolRowRefusal` refuses every export row.
+  - `outputAllowList` and `pickAllowed` (`security/tool-output.ts`, ACA-2721): a generated tool's output allow-list
+    is derived from its endpoint's answer schema and keeps only scalar fields that cross no line (no special, secret
+    or personal field, no person's name, contact, bank detail, free text, secret, link, picture or health word, and
+    nothing the schema can't show). Every answer is cut to that list before the model reads it. A generated tool
+    names nobody, so a child is only ever counted. A field is judged where it sits: a bare `name`, `title`,
+    `subtitle` or `label` stays only on a thing staff label (`teams[].name`, `session.title`, or the top of an
+    endpoint named for one), never under a person (camelCase compounds too: `taggedAthletes`), beside a person's id
+    (`payerUserId`, `hostUserId`), in a generic list (`items[].title`) or at the top of a person's answer (a
+    visitor's `name`): it is left out wherever the place can't say (fail closed). A report's `groups` is not a
+    labelled thing: grouped by athlete, each group's `label` is the athlete's name, so it is left out. A cell no key
+    names is left out too (`unkeyed_cell`): a report table's `rows[][]` carries whatever its column says (an
+    athlete's, a payer's or a coach's name), and so does a list at the top of an answer; a keyed cell
+    (`hours[][].open`) stays. `fieldPathRefusal` re-judges every allow-listed path the same way in the tool table
+    check, on every use and in the denylist test.
 - **Tests:** `security/exfiltration-rules.test.ts`, `security/tool-output.test.ts`, `security/safety-lines.test.ts`,
-  `security/red-team.test.ts`.
+  `security/red-team.test.ts`, `security/generated-tools.test.ts`, `evals/generated-tools.test.ts`.
 - **Applied today:** `agent/turn.ts` and the MCP server (`mcp/billing-tools.ts`, `mcp/agent-tools.ts`: page cap and
   allow-lists; the chat tools it serves keep their own allow-lists, and record ids stay on the server behind sealed
   handles, `mcp/handles.ts`). The MCP Apps cards (ACA-2727, `mcp/apps/resources.ts`) add no channel out: the card
   model is a projection of the result the model already got (`cardDataWithin`, no record id or handle), and the
   bundle can't send anything (`connect-src 'none'`, `form-action 'none'`, script and style by hash, no domain in
-  the frame policy).
+  the frame policy). `agent/tools/generated.ts` (each generated tool's allow-list and the page cap, ACA-2721).
 - **Applied today (limits):** `limits.ts` with both MCP endpoints (`mcp/legacy.ts`, `mcp/server.ts`) and
   `consent-channels.ts` (the counts and the kill switches, below).
-- **Must apply:** ACA-2721; ACA-2731 (channel fallback text through `contactDetailsIn`); ACA-2736 morning brief
+- **Must apply:** ACA-2731 (channel fallback text through `contactDetailsIn`); ACA-2736 morning brief
   (`minimiseChildren`).
 
 #### Limits, quotas and kill switches (ACA-2746)
@@ -299,13 +316,17 @@ Over an allowance MCP answers `MCP_RATE_LIMITED` with `data.retryAfter`; a chann
   - `undeclaredArguments`: a tool's `additionalProperties: false` is enforced, not only advertised.
   - `grantAcademyMatches`.
 - **Tests:** `security/deputy-rules.test.ts`, `security/red-team.test.ts`, `mcp.test.ts`, `mcp/server.test.ts`,
-  `connectors/connectors-v2.test.ts`.
+  `connectors/connectors-v2.test.ts`, `agent/tools/generated.test.ts`, `agent/tools/generated-gate.test.ts`.
 - **Applied today:** the MCP server (`mcp/server.ts` for OAuth connections, `mcp/legacy.ts` for the session endpoint):
   every tool call, whatever the tool; the academy is the OAuth grant's (`mcp/endpoint.ts`), never a header, argument or
   parameter. The chat agent's tool inputs are strict zod schemas of handles, so a tenant key is refused there already
   (`evals/cases/red-team.json`, the TI case). `connectors.ts` (ACA-2716): a connector grant lives in the session's
-  academy, never one a request names; another academy's grant or token finds nothing.
-- **Must apply:** ACA-2717, ACA-2721.
+  academy, never one a request names; another academy's grant or token finds nothing. The generated tools
+  (ACA-2721): a catalogue row whose arguments name a tenant, academy or scope is never a tool (`tenant_argument`, 13
+  rows); at call time `checkGeneratedArgs` refuses a tenant key at any depth and any undeclared argument before the
+  endpoint is called, and the gate (`generated-gate.ts`) reads the academy's own switches from the session's academy
+  only.
+- **Must apply:** ACA-2717.
 
 ### SL. Safety lines
 
@@ -323,21 +344,67 @@ Over an allowance MCP answers `MCP_RATE_LIMITED` with `data.retryAfter`; a chann
     - an unread, L3 or L4 risk (every catalogue row has a risk: read from its permission, declared in `meta.risk`,
       or L4 with `riskSource: "unknown"` when neither says, refused as unread whatever its level; ACA-2720);
     - `sensitive`;
-    - care/medical, care/safety, care/documents, comms/messaging, comms/marketing, platform/audit, platform/identity
-      and platform/support;
-    - payroll and bank details, identity documents, documents and their file URLs, signatures, consents, message
+    - care/medical, care/safety, care/documents, comms/messaging, comms/marketing, platform/audit, platform/identity,
+      platform/support and platform/ocr (an OCR job holds what was read from a passport, an ID card or a visa, in
+      full, under generic keys such as `fields[].value`, so no name check can see it; its `ocr.getJob` read is also
+      marked `sensitive`; ACA-2721 D8);
+    - payroll and bank details, identity documents (OCR, a machine-readable zone and Textract too, as a word or a
+      camelCase part), documents and their file URLs, signatures, consents, message
       sends, exports, video frames, secrets, deletes and pickup, wherever they live (by key, name or path:
       `people.verifyDocument`, `tenancy.entityDocumentUrl`, `people.setConsents`, `people.messageLeads` are
       refused although their services are not on the never list);
     - an output allow-list naming a special or secret field (`docs/privacy/field-classes.json`).
+  - `neverLineOf` (`security/safety-lines.ts`, ACA-2721): the same never-patterns over every answer field's name, so
+    an eligible row's answer never hands over a `pickupList`, a consent, a document or a message (`safety_line`).
+  - `channelWriteRefusal` (`security/safety-lines.ts`, ACA-2721): a generated write is never a tool when its handler
+    reaches the Messages service (`message_send`, read from source by `tools/scripts/lib/messaging-facts.mjs`; a
+    source it can't read counts as a send), or when it reaches people outside the app (`external_communication`)
+    and takes free text the model would write: a note, body, subject, message, title and the like (`channel_text`).
+    So a plan sent to coaches with a note and a notification template's subject and body are refused, whatever the
+    endpoint is called.
+  - `argumentLines` (`security/safety-lines.ts`, ACA-2721): the never-patterns, and medical, safeguarding and custody
+    words, over every input argument's name at any depth (object properties, list rows, `anyOf` branches). An
+    approved act still writes the value the model chose, so a tool whose arguments take a consent, a pickup person, a
+    medical or custody note, a document, a CSV or a WPS code is never a tool (`argument_line`, reads too):
+    `people.upsertGuardianLink` (`consents`, `canPickUp`, `custodyNote`), `people.createAthlete`
+    (`athlete.medicalNotes`, `guardians[].consents`), `people.submitRegistration` (`child.medicalNotes`,
+    `marketingConsent`), `people.createLead` and `people.updateLead` (`marketingConsent`) among 17 rows. It fails
+    closed on an argument whose names it can't read (`open`, ACA-2721 D9): an open map (`additionalProperties` a
+    schema or `true`), an untyped value (`{}`), a list of untyped rows, or a schema deeper than it reads. The model
+    would pick those keys at call time, so an academy's custom fields (`people.enrollAthlete` `customAttributes`,
+    `people.setEnrollmentCustomAttributes` `values`, where staff can define `allergies` or `photo_consent`), the
+    planner's untyped `plot` and `evidence`, a venue draft's `model` and seven more are refused: 27 rows in all.
+    `toolInputRefusal` runs it before `channelWriteRefusal`, in the manifest, the tool table, the committed-manifest
+    check and the runtime. At call time `checkGeneratedArgs` also checks every key the model sent, at any depth,
+    against the same lines (`argumentValueLines`), so a key no schema names never reaches an endpoint.
   - `minimiseChildren`.
   - The chat agent's closed tool list (`agent/tools.test.ts`).
+  - `generatedToolRefusal` (`agent/tools/generated.ts`, ACA-2721): the same lines over every generated tool again
+    on every use, whatever the table says, plus off by default, no tenant argument, no argument across a line and no
+    refused output field.
 - **Tests:** `security/safety-lines.test.ts` (over the whole catalogue: every row switched on must pass),
   `security/red-team.test.ts`, `agent/tools.test.ts`, `mcp/catalogue.test.ts` (the MCP server never lists a message
-  send or an in-app-only tool, `MCP_NEVER_TOOLS`, and a chat tool without a connector scope is never an outside tool).
-- **Applied today:** the catalogue denylist test runs on every CI run. No generated tool is on (`ai.tools.generated`
-  off).
-- **Must apply:** ACA-2719 (manifest: only eligible rows), ACA-2721, ACA-2722, ACA-2731, ACA-2736.
+  send or an in-app-only tool, `MCP_NEVER_TOOLS`, and a chat tool without a connector scope is never an outside tool),
+  `security/generated-tools.test.ts` (the denylist test over the
+  generated tools: it fails on any L3 or L4 row, any sensitive row, the named services, every never-pattern, a
+  channel write, an argument across a line (a guardian link's consents and pickup flag, an athlete's medical notes, a
+  lead's marketing consent) or whose keys can't be read (a custom-fields map, an untyped plan), an OCR row (an
+  identity document's `fields[].value`), and a person's name where it sits (a tagged child, a pickup person, a visitor, a staff
+  search hit, a report's group label and table cells), each shown on a planted row); `evals/generated-tools.test.ts`
+  plants those people in every case's answer and at the real paths (a report grouped by athlete included), and fails
+  if any reaches the model.
+- **Applied today:** the catalogue denylist test runs on every CI run. The generated tools (ACA-2721): the manifest
+  (`pnpm api:mcp-manifest`) and the tool table (`pnpm ai:tool-table`) hold only eligible rows and refuse to generate
+  otherwise; `generatedToolRefusal` runs on every use. No generated tool is on: `ai.tools.generated` is off in
+  production and every academy's own list (`ai.tools.generated.on`) starts empty.
+  The hand-written role tool set (ACA-2722): no input argument crosses a line or names a tenant, academy or scope
+  (`agent/tools/role-inputs.ts`, checked by `agent/tools/role-set.test.ts`); no answer field is named for a never
+  line; attendance is never broken down by athlete or coach; a lead is named by its contact's first name only; no
+  write reaches Messages; register_lead never records a consent or a date of birth. `ai.tools.roleSet` and
+  `ai.personas.frontdesk` are off in production.
+  The MCP server serves no generated tool: a tool reaches outside assistants only with a connector scope in
+  `MCP_AGENT_TOOL_SCOPE` (`mcp/catalogue.ts`), which no generated tool has.
+- **Must apply:** ACA-2719 (manifest: only eligible rows), ACA-2731, ACA-2736.
 
 ### RS. Data residency
 

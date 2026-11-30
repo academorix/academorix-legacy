@@ -16,7 +16,9 @@ export type HandleKind =
   | "board"
   | "goal"
   // The match on screen ("Ask about this match", `ai.video.ask`).
-  | "fixture";
+  | "fixture"
+  // A lead of the enrolment pipeline (the role tool set, ACA-2722): named by its contact's first name.
+  | "lead";
 
 export interface HandleRecord {
   kind: HandleKind;

@@ -96,11 +96,26 @@
   `legal.foundingAgreement.version|sha256|path` are set (else
   `tenancy_requirements_agreement_unavailable`). Acceptances are RETAINED by academy erasure (the
   contract's retention period); a signer's account erasure replaces only the typed name with
-  `erased`. Documents are `requirement_document` files owned by the item, read only through signed
-  links. The Ops queue (`requirements-ops.ts`, internal) is reached only through support's
+  `erased`. Documents are `requirement_document` files owned by the register row, read only through
+  signed links. The Ops queue (`requirements-ops.ts`, internal) is reached only through support's
   `/support/operator/requirements*` (Operator Flag + second factor + roster `verification_review`;
-  step-up to decide). A decision sets or clears `tenants.verified_at` in the same transaction.
-  Didit stays off until the owner says yes; a person decides every item.
+  step-up to decide). Didit stays off until the owner says yes; a person decides every item.
+- ONE requirements register (ACA-2586): the review items are no longer stored here. They are rows of
+  the verification service's register (`services/platform/verification/register.ts`), beside ACA-2444's
+  documents and the KYB case. `loadRequirementsInput` reads that register once (as the caller), so the
+  Requirements page (`GET /tenancy/requirements`) and every server gate (go-live, the verified badge)
+  see the same rows: `registerRecords` sorts them into the page's items (a review kind at its usual
+  requester, `isOwedRow`), its `requests` (anything else asked of the academy) and the business
+  verification row (`business_verification`, derived, never blocks go-live; it gates Academorix Pay).
+  An unreadable register keeps the gate shut (`registerKnown`). Submitting and the document link are
+  front doors over the register (validation stays here, so the error codes did not change); the Ops
+  queue wraps the register's `opsRegister*` and adds the academy's name and kind. After a decision the
+  register calls `requirementsChanged` (`requirements-sync.ts`): `tenants.verified_at` is recomputed
+  from the register and the owners and admins get the notice; `GET /tenancy/requirements` heals the
+  badge when that word never arrived. `requirement_items` / `requirement_reviews` are legacy: the cron
+  in `requirements-adopt.ts` hands them to the register (`registerAdopt`, idempotent) and removes the
+  copy once every item is accounted for (migration 70 lets the append-only trail go only with
+  `app.requirement_adopted`); `opsRequirementsAdoption` shows where it stands and the register's counts.
 - Versioned acceptance (Legal & Compliance Framework v2.2, T16; migration 68, `agreement-records.ts`,
   `agreement-proof.ts`): every acceptance also records its `method` (`click_through` on
   `POST /tenancy/agreements/accept`, `sign_up` when the founder creates the academy: the DPA in force,
@@ -141,7 +156,7 @@
 | Academy data region (row 20.35, ADR 0046 Phase 0): a region id from the registry (`DATA_REGION_REGISTRY` in `@academorix/domain`; `uae` today) | `tenants.data_region` (CHECK = the registry ids, migration 43); returned as `dataRegion` on the tenancy snapshot, memberships, the organization's academy rows and roll-up, and the operator directory; named in the account and athlete data exports | public | set at creation only (`assertDataRegionServed`: this cell's own live region, anything else `tenancy_data_region_not_served`); never editable; no personal data |
 | Academy policy texts (row E10): terms, refund, privacy drafts and published versions; the author's display name and `usr_…` id per save / publish | `policy_drafts`, `policy_versions` (RLS ENABLE + FORCE; raw tables, policies.ts) | public (the published text) / internal (drafts, author name) | owners / admins (`settings.tenant.view` / `.edit`) read and write; the author name is a snapshot at write time; the audit records the kind and version number, never the text; starter texts are built from academy name, country, currency and contact email only, and served only while platform `policies.starterTemplates` is on (off until Figentra's counsel approves) |
 | Agreement acceptances (ACA-2165, T16): kind, version, locale, document SHA-256, signer user id, typed name (the account name for a sign-up acceptance), role, authority, method, superseded version, time, order form flag | `agreement_acceptances` (append-only) | pii (the typed name) / internal | owners / admins (`settings.tenant.view` on the requirements page; `settings.tenant.edit` for the archive and the CSV / JSON proof export, never in a support session); audit names kind, version, hash, method and authority only, and the export audit ids, count and file hash only; retained after academy erasure for the contract's retention period; the typed name becomes `erased` on the signer's account erasure |
-| Requirement items + review trail (ACA-2165): document file ids, identity number last 4, SMS sender / signatory name, status, reviewer's reason, submitter / reviewer ids | `requirement_items`, `requirement_reviews` (append-only), `tenants.verified_at` | pii | owners / admins and the Ops reviewer (`verification_review`); documents through signed links only (5 minutes); never a full number or document content; the reason is shown to the academy and never audited; cleared on the submitter's account erasure, deleted with the academy |
+| Requirement items + review trail (ACA-2165, now in the one requirements register in `services/platform/verification`, ACA-2586): document file ids, identity number last 4, SMS sender / signatory name, status, reviewer's reason, submitter / reviewer ids | verification `requirements`, `requirement_decisions` (append-only); here only `tenants.verified_at` and, until moved, the legacy `requirement_items`, `requirement_reviews` | pii | owners / admins and the Ops reviewer (`verification_review`); documents through signed links only (5 minutes); never a full number or document content; the reason is shown to the academy and never audited; cleared on the submitter's account erasure, deleted with the academy; the legacy rows are removed once the register has them |
 | Scope node names                                | `scopes`                                                    | public                                                                |                                                                              |
 | Staff name, title, work e-mail, login id        | `structure_staff`                                           | pii                                                                   | published on `staff-changed` (safety, calendar-sync, scheduling, reports)    |
 | Staff official photos (status, reviewer, reason; file ids) | `staff_official_photos` | pii | signed per read through ownedFileUrls; ids and words only in audit; purged 30 days after the last staff role |

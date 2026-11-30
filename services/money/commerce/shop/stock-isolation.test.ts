@@ -1,9 +1,11 @@
 /**
- * The mandatory tenant and scope isolation test for the Shop stock ledger (ACA-774 / ACA-776):
+ * The mandatory tenant and scope isolation test for the Shop stock ledger and its stocktakes
+ * (ACA-774 / ACA-776):
  * another academy reads none of A's stock and gets not_found on A's branches; a branch-scoped grant
  * sees only its own branch; a tenant id the client slips into a request is ignored (the write lands
  * in the caller's own academy); and a query without the tenant context sees zero rows, which proves
- * `FORCE ROW LEVEL SECURITY` on `shop_stock` and `shop_stock_movements`. Encore suite (ci-box).
+ * `FORCE ROW LEVEL SECURITY` on `shop_stock`, `shop_stock_movements`, `shop_stocktakes` and
+ * `shop_stocktake_lines`. Encore suite (ci-box).
  */
 import { withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -17,6 +19,7 @@ let A: World;
 let B: World;
 let shirtA: string;
 let shirtB: string;
+let takeA: string;
 
 const kit = async (w: World, name: string) =>
   (
@@ -37,7 +40,13 @@ const kit = async (w: World, name: string) =>
     )
   ).id;
 
-const countRows = async (w: World | null, table: "shop_stock" | "shop_stock_movements") => {
+type StockTable =
+  | "shop_stock"
+  | "shop_stock_movements"
+  | "shop_stocktakes"
+  | "shop_stocktake_lines";
+
+const countRows = async (w: World | null, table: StockTable) => {
   const orm = await getOrm();
   const sql = `SELECT COUNT(*)::text AS n FROM ${table}`;
   const rows = w
@@ -63,6 +72,12 @@ beforeAll(async () => {
       },
       { authData: A.owner },
     );
+  takeA = (
+    await commerce.openShopStocktake(
+      { idempotencyKey: idem(), scopeId: A.riyadh.id, note: "Term count" },
+      { authData: A.owner },
+    )
+  ).stocktake.id;
 });
 
 describe("shop stock isolation", () => {
@@ -171,9 +186,64 @@ describe("shop stock isolation", () => {
     expect(await countRows(B, "shop_stock_movements")).toBe(1);
   });
 
+  it("lists none of A's stocktakes to B and answers not_found on each of them", async () => {
+    expect((await commerce.adminShopStocktakes({}, { authData: B.owner })).stocktakes).toEqual([]);
+    await expect(
+      commerce.adminShopStocktake({ id: takeA }, { authData: B.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      commerce.recordShopStocktakeCounts(
+        {
+          idempotencyKey: idem(),
+          id: takeA,
+          counts: [{ productId: shirtA, variant: "M", counted: 0 }],
+        },
+        { authData: B.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      commerce.postShopStocktake({ idempotencyKey: idem(), id: takeA }, { authData: B.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      commerce.cancelShopStocktake({ idempotencyKey: idem(), id: takeA }, { authData: B.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      commerce.openShopStocktake(
+        { idempotencyKey: idem(), scopeId: A.dubai.id },
+        { authData: B.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const mine = await commerce.adminShopStocktake({ id: takeA }, { authData: A.owner });
+    expect(mine.stocktake).toMatchObject({ status: "open", countedCount: 0 });
+  });
+
+  it("keeps a branch-scoped grant away from another branch's stocktake", async () => {
+    const dubaiDesk = authAs({
+      tenantID: A.tenantId,
+      grants: [grant("front_desk", A.dubai.path)],
+      name: "Dana Desk",
+    });
+    const seen = (await commerce.adminShopStocktakes({}, { authData: dubaiDesk })).stocktakes;
+    expect(seen.map((s) => s.id)).not.toContain(takeA);
+    await expect(
+      commerce.adminShopStocktake({ id: takeA }, { authData: dubaiDesk }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      commerce.postShopStocktake({ idempotencyKey: idem(), id: takeA }, { authData: dubaiDesk }),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
   it("an unwrapped query sees zero rows (RLS ENABLE + FORCE, fail closed)", async () => {
     expect(await countRows(A, "shop_stock")).toBeGreaterThan(0);
-    expect(await countRows(null, "shop_stock")).toBe(0);
-    expect(await countRows(null, "shop_stock_movements")).toBe(0);
+    expect(await countRows(A, "shop_stocktakes")).toBeGreaterThan(0);
+    expect(await countRows(A, "shop_stocktake_lines")).toBeGreaterThan(0);
+    for (const table of [
+      "shop_stock",
+      "shop_stock_movements",
+      "shop_stocktakes",
+      "shop_stocktake_lines",
+    ] satisfies StockTable[])
+      expect(await countRows(null, table)).toBe(0);
+    expect(await countRows(B, "shop_stocktakes")).toBe(0);
   });
 });

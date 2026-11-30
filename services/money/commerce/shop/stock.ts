@@ -80,6 +80,7 @@ export interface MovementRow {
   on_hand_after: number;
   transfer_id: string | null;
   order_id: string | null;
+  stocktake_id: string | null;
   note: string | null;
   actor_user_id: string | null;
   created_at: Date | string;
@@ -97,7 +98,8 @@ const LEVEL_COLUMNS = `s.product_id::text AS product_id, p.name AS product_name,
 
 const MOVEMENT_COLUMNS = `id::text AS id, product_id::text AS product_id, variant,
   scope_id::text AS scope_id, scope_path::text AS scope_path, reason, delta, on_hand_after,
-  transfer_id::text AS transfer_id, order_id::text AS order_id, note,
+  transfer_id::text AS transfer_id, order_id::text AS order_id,
+  stocktake_id::text AS stocktake_id, note,
   actor_user_id::text AS actor_user_id, created_at`;
 
 /** "Running low": a threshold is set and the shelf is at or below it. */
@@ -153,6 +155,7 @@ const movementWire = (r: MovementRow): ShopStockMovementWire => ({
   onHandAfter: Number(r.on_hand_after),
   transferId: r.transfer_id ? toPublicId("shopStockMovement", r.transfer_id) : null,
   orderId: r.order_id ? toPublicId("order", r.order_id) : null,
+  stocktakeId: r.stocktake_id ? toPublicId("shopStocktake", r.stocktake_id) : null,
   note: r.note,
   byUserId: r.actor_user_id ? toPublicId("user", r.actor_user_id) : null,
   createdAt: new Date(r.created_at).toISOString(),
@@ -296,6 +299,8 @@ export interface StockMove {
   version?: number;
   transferUuid?: string | null;
   orderUuid?: string | null;
+  /** The stocktake a `counted` movement was posted from (ACA-776). */
+  stocktakeUuid?: string | null;
   note?: string | null;
 }
 
@@ -339,8 +344,8 @@ export async function applyStockMove(
   const [movement] = await tx.em.execute<MovementRow[]>(
     `INSERT INTO shop_stock_movements
        (id, tenant_id, product_id, variant, scope_id, scope_path, reason, delta, on_hand_after,
-        transfer_id, order_id, note, actor_user_id, created_at)
-     VALUES (?::uuid, ?::uuid, ?::uuid, ?, ?::uuid, ?::ltree, ?, ?, ?, ?::uuid, ?::uuid, ?, ?::uuid, ?)
+        transfer_id, order_id, stocktake_id, note, actor_user_id, created_at)
+     VALUES (?::uuid, ?::uuid, ?::uuid, ?, ?::uuid, ?::ltree, ?, ?, ?, ?::uuid, ?::uuid, ?::uuid, ?, ?::uuid, ?)
      RETURNING ${MOVEMENT_COLUMNS}`,
     [
       movementUuid,
@@ -354,6 +359,7 @@ export async function applyStockMove(
       next,
       m.transferUuid ?? null,
       m.orderUuid ?? null,
+      m.stocktakeUuid ?? null,
       m.note ?? null,
       actor ? fromPublicId("user", actor) : null,
       tx.now,

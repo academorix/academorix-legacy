@@ -538,10 +538,59 @@ export interface ShopStockMovementWire {
   /** Both halves of a transfer carry the same id. */
   transferId: string | null;
   orderId: string | null;
+  /** The stocktake a `counted` movement was posted from (ACA-776); null otherwise. */
+  stocktakeId: string | null;
   note: string | null;
   /** The staff member who recorded it; null for a system job. */
   byUserId: string | null;
   createdAt: string;
+}
+
+/** Where a Shop stocktake is (ACA-776): counting, posted to the shelf, or cancelled. */
+export type ShopStocktakeStatus = "open" | "posted" | "cancelled";
+
+/** A whole-branch count of kit stock (staff only). */
+export interface ShopStocktakeWire {
+  id: string;
+  scopeId: string;
+  scopeName: string | null;
+  status: ShopStocktakeStatus;
+  note: string | null;
+  /** Products (and sizes) on the sheet. */
+  lineCount: number;
+  /** Lines with a count recorded. */
+  countedCount: number;
+  /** Items the counted lines differ from the shelf they were opened against, summed unsigned. */
+  varianceUnits: number;
+  openedByUserId: string | null;
+  openedAt: string;
+  /** Who posted or cancelled it, and when; null while open. */
+  closedByUserId: string | null;
+  closedAt: string | null;
+  version: number;
+}
+
+/** One product (and size) on a stocktake sheet. */
+export interface ShopStocktakeLineWire {
+  productId: string;
+  productName: string;
+  /** The size; null for a product without sizes. */
+  variant: string | null;
+  /** The shelf when the stocktake was opened. */
+  expected: number;
+  /** What was counted; null until counted. */
+  counted: number | null;
+  /** counted − expected; null until counted. */
+  variance: number | null;
+  /** The change posting made to the shelf; null until posted (or when not counted). */
+  postedDelta: number | null;
+  countedAt: string | null;
+}
+
+/** A stocktake with its sheet. */
+export interface ShopStocktakeDetailWire {
+  stocktake: ShopStocktakeWire;
+  lines: ShopStocktakeLineWire[];
 }
 
 export interface MembershipWire {

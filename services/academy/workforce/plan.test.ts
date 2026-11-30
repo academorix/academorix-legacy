@@ -312,6 +312,9 @@ describe("templates", () => {
       status: "not_found",
       code: "workforce_venue_not_found",
     });
+    // The calls above already asked the gate, which keeps its answer 30 s per academy and member
+    // (the shared gate, ACA-2890): drop it so the next call asks config and meets the stored OFF.
+    _resetModuleCache();
     vi.mocked(config.moduleFlag).mockResolvedValueOnce({
       on: false,
       source: "store",

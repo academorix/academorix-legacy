@@ -193,6 +193,11 @@ export const createTemplate = api(
               updatedAt: now,
               version: 1,
             });
+            // Write the template before its slots: workforce_shift_template_slots.template_id
+            // references workforce_shift_templates(id), and the ids are plain columns (no ORM
+            // relation), so one flush has no insert order between the two tables and puts the
+            // later-created rows (the slots) first. Same transaction, so it still lands as one.
+            await em.flush();
             const made = slots.map((s) =>
               em.create(TemplateSlotRow, {
                 id: newPublicId("workforceTemplateSlot") as never,

@@ -246,6 +246,9 @@ describe("proof", () => {
     ).toEqual({ status: "not_found", code: "workforce_presence_challenge_not_found" });
     await withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) => {
       const row = await em.findOneOrFail(PresenceChallengeRow, { id: c.id as never });
+      // Age the whole challenge: the table keeps expires_at after created_at (window_chk), so a
+      // challenge made a few minutes ago that has since run out, never one that ends before it starts.
+      row.createdAt = new Date(Date.now() - 5 * 60_000);
       row.expiresAt = new Date(Date.now() - 1000);
       await em.flush();
     });

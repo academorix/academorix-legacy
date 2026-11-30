@@ -332,12 +332,16 @@ describe("opening and closing checklists", () => {
 
 describe("insight and hours to pay", () => {
   it("counts the range and answers minutes per person, never an amount", async () => {
-    const shiftId = await shiftFor(A, A.staff, -26 * 60);
+    // An academy of its own: the hours are per person per day, and academy A's staff member
+    // already has a shift yesterday from the checklist tests (the ended shift a checklist can't
+    // go on), which would rightly count as scheduled time too.
+    const H = await academy("wtth");
+    const shiftId = await shiftFor(H, H.staff, -26 * 60);
     const from = minutesFromNow(-26 * 60);
-    await worked(A, A.staff, shiftId, from, 150);
+    await worked(H, H.staff, shiftId, from, 150);
     const day = dateIn(from);
-    const hours = await workforce.hoursToPay({ from: day, to: day }, { authData: A.owner });
-    const line = hours.people.find((p) => p.staffId === A.staff.userID)!;
+    const hours = await workforce.hoursToPay({ from: day, to: day }, { authData: H.owner });
+    const line = hours.people.find((p) => p.staffId === H.staff.userID);
     expect(line).toMatchObject({
       workedMinutes: 150,
       scheduledMinutes: 120,
@@ -346,11 +350,11 @@ describe("insight and hours to pay", () => {
     });
     expect(JSON.stringify(hours)).not.toMatch(/amount|currency|rate/i);
 
-    const insight = await workforce.workforceInsight({ from: day, to: day }, { authData: A.owner });
+    const insight = await workforce.workforceInsight({ from: day, to: day }, { authData: H.owner });
     expect(insight.shifts.total).toBeGreaterThanOrEqual(1);
     expect(insight.hours.workedMinutes).toBeGreaterThanOrEqual(150);
 
-    for (const who of [A.staff, A.guardian])
+    for (const who of [H.staff, H.guardian])
       expect(await fail(workforce.hoursToPay({ from: day, to: day }, { authData: who }))).toEqual({
         status: "permission_denied",
         code: "workforce_missing_permission",

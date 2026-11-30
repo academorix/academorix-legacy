@@ -1,4 +1,4 @@
-import { defineAction } from "../../../../../../lib/kit/declaration";
+import { defineAction } from "../../../../../../platform/service-kit/kit/declaration";
 
 export const liveMeta = defineAction({
   key: "live_meta.run",

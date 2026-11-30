@@ -1,4 +1,4 @@
-import { defineQuery } from "../../../../../../lib/kit/declaration";
+import { defineQuery } from "../../../../../../platform/service-kit/kit/declaration";
 
 export const widgetSummary = defineQuery({
   key: "widget_summary.get",

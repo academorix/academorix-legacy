@@ -1,4 +1,4 @@
-import { defineService } from "../../../lib/kit/declaration";
+import { defineService } from "../../../platform/service-kit/kit/declaration";
 
 export const declaration = defineService({
   name: "gadgets",

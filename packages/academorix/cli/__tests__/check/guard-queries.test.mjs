@@ -59,4 +59,4 @@ assert.equal(isEndpointFile("id/identity/src/modules/identity/actions/api-keys.a
 console.log("guard-queries self-test passed");
 
 // The floor is the coverage of 17 Nov 2026: a smaller one would let a rename switch the guard off.
-assert.equal(MIN_COVERED_FILES, 63);
+assert.equal(MIN_COVERED_FILES, 650);

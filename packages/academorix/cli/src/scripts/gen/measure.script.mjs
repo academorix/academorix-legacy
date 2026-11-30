@@ -30,7 +30,7 @@
 //    character or `$` (so `x.guard(` counts, `noguard(` does not) and not as a declaration
 //    (`function can(`).
 //  - Files under services/ with no encore.service.ts above them (services/platform/service-kit, services/scripts)
-//    are listed under `unowned`, keyed `@<folder>`, and still count in the totals.
+//    are listed under `unowned`, keyed `@<folder>` (`@service-kit` for the shared code), and still count in the totals.
 //  - Percentiles use the nearest-rank method on integer line counts.
 //  - Duplication lines are trimmed; blank lines, comment-only lines and import statements are
 //    dropped. A kind is found by file name, except `db.ts`, which is `src/database/database.ts`
@@ -371,7 +371,13 @@ function serviceResolver(files) {
       d = posix.dirname(d);
     }
     const parts = path.split("/");
-    found ??= { name: `@${parts.length > 2 ? parts[1] : "(root)"}`, owned: false };
+    // the shared code of the services sits in a product folder but is no service: it keeps a key of its own
+    const folder = path.startsWith("services/platform/service-kit/")
+      ? "service-kit"
+      : parts.length > 2
+        ? parts[1]
+        : "(root)";
+    found ??= { name: `@${folder}`, owned: false };
     cache.set(start, found);
     return found;
   };

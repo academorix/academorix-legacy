@@ -1,4 +1,4 @@
-import { defineAction } from "../../../../../../lib/kit/declaration";
+import { defineAction } from "../../../../../../platform/service-kit/kit/declaration";
 
 export const noteRoster = defineAction({
   key: "note_roster.run",

@@ -116,7 +116,7 @@ test("totals count services, source and test lines", () => {
 
 test("casts are counted per service and total, tests and .d.ts skipped", () => {
   assert.deepEqual(doc.services.alpha.casts, { asAny: 1, asNever: 1, asUnknownAs: 1 });
-  assert.deepEqual(doc.unowned["@lib"].casts, { asAny: 0, asNever: 1, asUnknownAs: 0 });
+  assert.deepEqual(doc.unowned["@service-kit"].casts, { asAny: 0, asNever: 1, asUnknownAs: 0 });
   assert.deepEqual(doc.casts.services, { asAny: 1, asNever: 2, asUnknownAs: 1 });
   assert.ok("@(root)" in doc.unowned);
 });

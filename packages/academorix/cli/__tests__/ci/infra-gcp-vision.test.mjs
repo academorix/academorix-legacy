@@ -1028,7 +1028,10 @@ test("the callback secret: named VideoWorkerCallbackSecret, the Encore secret th
   );
   // the same name the API reads it by (an Encore secret, set by the owner)
   assert.match(
-    readFileSync(join(repo, "services", "coaching", "video-analysis", "batch-config.ts"), "utf8"),
+    readFileSync(
+      join(repo, "services", "vision", "video-analysis", "src", "infra", "secrets.ts"),
+      "utf8",
+    ),
     /secret\("VideoWorkerCallbackSecret"\)/,
   );
   // a name only: no Secret Manager object, no secret env var on a job, nothing secret in a tfvars file

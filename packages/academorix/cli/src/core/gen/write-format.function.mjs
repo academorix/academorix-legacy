@@ -387,7 +387,7 @@ export function convertServiceFile(ts, text, order) {
   for (const st of sf.statements) {
     if (
       !ts.isImportDeclaration(st) ||
-      !/lib\/kit\/declaration"$|lib\/kit\/declaration'$/.test(st.moduleSpecifier.getText(sf))
+      !/kit\/declaration"$|kit\/declaration'$/.test(st.moduleSpecifier.getText(sf))
     )
       continue;
     const nb = st.importClause?.namedBindings;

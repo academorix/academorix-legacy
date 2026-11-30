@@ -521,7 +521,9 @@ function create(
       // ADR 0014 §4: production's session cookie is `Domain=academorix.com` (Secure, HttpOnly,
       // Lax, `__Secure-`), shared by `auth.`, `app.` and `<slug>.`; elsewhere it stays host-only.
       // ACA-2766: every environment served over HTTPS (staging included) sets `Secure` and the
-      // `__Secure-` prefix explicitly; only a local run and `encore test` don't (auth-cookies.ts).
+      // `__Secure-` prefix explicitly; only a local run and `encore test` don't. Staging's cookie
+      // names carry their own prefix (`academorix-staging`), since production's domain-wide
+      // cookies reach staging's hosts too (auth-cookies.ts).
       ...authCookieOptions(envConfig()),
     },
     plugins: [

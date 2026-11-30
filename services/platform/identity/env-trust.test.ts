@@ -1,10 +1,17 @@
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
-import { getCookies } from "better-auth/cookies";
+import { createCookieGetter, getCookies } from "better-auth/cookies";
 import { describe, expect, it, vi } from "vitest";
 
-import { configFor, DEV_ENCORE_ENV, STAGING_AWS_ENCORE_ENV } from "../../lib/env-config";
-import { authCookieOptions } from "./auth-cookies";
+import {
+  configFor,
+  DEFAULT_COOKIE_PREFIX,
+  DEV_ENCORE_ENV,
+  STAGING_AWS_ENCORE_ENV,
+  STAGING_COOKIE_PREFIX,
+} from "../../lib/env-config";
+import { hasSessionCookie } from "../../lib/site-hosts";
+import { authCookieOptions, isSessionTokenPair } from "./auth-cookies";
 import { opsClaimHostsFor, verifyOpsClaim } from "./ops-claim";
 import { isUnlistedSignInUrl, trustedOriginsFor } from "./sign-in-hosts";
 import { siteOriginGuardPlugin, SITE_ORIGIN_REFUSAL, siteRefusal } from "./site-origin-guard";
@@ -22,7 +29,9 @@ vi.mock("encore.dev/config", () => ({ secret: () => () => "" }));
  * ACA-2766: staging and production stop trusting each other. Every environment's trusted origins
  * name its own hosts only (no shared static list), a production configuration refuses a staging
  * origin (and the reverse) at Better Auth's own origin check, every environment served over HTTPS
- * sets `Secure` `__Secure-` cookies, and an Ops claim names only its own environment's Ops host.
+ * sets `Secure` `__Secure-` cookies, staging's cookie names are never production's (production's
+ * domain-wide cookies reach staging's hosts too), and an Ops claim names only its own environment's
+ * Ops host.
  */
 
 const API = "https://example-academorix.encr.app";
@@ -268,17 +277,26 @@ describe("cookie flags per environment", () => {
   });
 
   it("staging, dev and a preview: host-only, and Secure + __Secure- whatever the base URL's scheme", () => {
+    const named = { staging: STAGING_COOKIE_PREFIX, dev: "better-auth", preview: "better-auth" };
     for (const name of ["staging", "dev", "preview"] as const) {
       // An http:// base URL would make Better Auth drop the prefix if left to guess: it is explicit.
       for (const base of [env[name].apiBaseUrl, "http://internal.example.test"]) {
         const c = cookies(env[name], base);
         for (const cookie of [c.sessionToken, c.sessionData, c.dontRememberToken]) {
-          expect(cookie.name.startsWith("__Secure-better-auth."), `${name} ${base}`).toBe(true);
+          expect(cookie.name.startsWith(`__Secure-${named[name]}.`), `${name} ${base}`).toBe(true);
           expect(cookie.attributes.secure).toBe(true);
           expect(cookie.attributes.domain).toBeUndefined();
         }
       }
     }
+  });
+
+  it("staging: its own names, __Secure-academorix-staging.*", () => {
+    expect(STAGING_COOKIE_PREFIX).toBe("academorix-staging");
+    expect(env.staging.cookiePrefix).toBe(STAGING_COOKIE_PREFIX);
+    expect(cookies(env.staging).sessionToken.name).toBe(
+      "__Secure-academorix-staging.session_token",
+    );
   });
 
   it("local and test: plain http://localhost, no Secure, no prefix", () => {
@@ -295,11 +313,96 @@ describe("cookie flags per environment", () => {
 
   it("a domain-wide cookie is always Secure, even if the flag were off", () => {
     expect(
-      authCookieOptions({ secureCookies: false, sessionCookieDomain: "academorix.com" }),
+      authCookieOptions({
+        secureCookies: false,
+        sessionCookieDomain: "academorix.com",
+        cookiePrefix: DEFAULT_COOKIE_PREFIX,
+      }),
     ).toEqual({
       useSecureCookies: true,
+      cookiePrefix: DEFAULT_COOKIE_PREFIX,
       crossSubDomainCookies: { enabled: true, domain: "academorix.com" },
     });
+  });
+});
+
+describe("staging's cookie names are never production's", () => {
+  /*
+   * Every staging host is under academorix.com, so the browser sends production's
+   * `Domain=academorix.com` cookies to staging next to staging's own. Better Auth keeps the last
+   * value of a repeated name, so one shared name would hand staging production's token or shadow
+   * staging's own session. `__Secure-` does not help: production's cookie is a legitimate
+   * `__Secure-` cookie. Only distinct names keep them apart.
+   */
+  const COOKIES = [
+    "session_token",
+    "session_data",
+    "dont_remember",
+    "two_factor",
+    "trust_device",
+    "better-auth-passkey",
+  ] as const;
+
+  /** The full cookie name Better Auth sets for `cookie` with an environment's options. */
+  const nameOf = (c: (typeof env)[Env], cookie: string) =>
+    createCookieGetter({ baseURL: c.apiBaseUrl, advanced: { ...authCookieOptions(c) } })(cookie)
+      .name;
+
+  it("no staging cookie name equals a production one (session, data, don't-remember, two-factor)", () => {
+    const production = new Set(COOKIES.map((k) => nameOf(env.production, k)));
+    for (const k of COOKIES) {
+      const staging = nameOf(env.staging, k);
+      expect(production.has(staging), `staging ${staging}`).toBe(false);
+      // Prefixed or not, the names differ: an unprefixed copy is no clash either.
+      expect(staging.replace(/^__Secure-/, "")).not.toBe(
+        nameOf(env.production, k).replace(/^__Secure-/, ""),
+      );
+    }
+    expect(nameOf(env.production, "session_token")).toBe("__Secure-better-auth.session_token");
+  });
+
+  it("production keeps Better Auth's default names: no production session is lost", () => {
+    expect(env.production.cookiePrefix).toBe(DEFAULT_COOKIE_PREFIX);
+    expect(DEFAULT_COOKIE_PREFIX).toBe("better-auth");
+  });
+
+  it("an environment that shares production's cookie domain has a prefix of its own", () => {
+    // Production's domain-wide cookie reaches a host on its domain; elsewhere it never arrives.
+    const reached = (url: string) => {
+      const host = new URL(url).hostname;
+      const apex = env.production.sessionCookieDomain;
+      return host === apex || host.endsWith(`.${apex}`);
+    };
+    const sharing = (["staging", "stagingAws", "dev", "preview", "local"] as const).filter((name) =>
+      [env[name].consoleUrl, env[name].authUrl, env[name].opsUrl, env[name].apiBaseUrl]
+        .filter((u) => u !== "")
+        .some(reached),
+    );
+    // Today that is the Encore Cloud staging environment alone.
+    expect(sharing).toEqual(["staging"]);
+    for (const name of sharing)
+      expect(env[name].cookiePrefix, name).not.toBe(env.production.cookiePrefix);
+  });
+
+  it("site-hosts' session-cookie check still knows every environment's session cookie", () => {
+    // The origin guard (site-origin-guard.ts) treats a request with this cookie as credentialed.
+    for (const name of [...DEPLOYED, "local"] as const) {
+      const token = nameOf(env[name], "session_token");
+      expect(hasSessionCookie(`theme=dark; ${token}=abc.def`), `${name} ${token}`).toBe(true);
+    }
+    expect(hasSessionCookie("__Secure-academorix-staging.session_token=abc")).toBe(true);
+  });
+
+  it("staging reads its own session cookie, never production's that the browser also sends", () => {
+    const own = nameOf(env.staging, "session_token");
+    const production = nameOf(env.production, "session_token");
+    expect(isSessionTokenPair(`${own}=s`, env.staging.cookiePrefix)).toBe(true);
+    expect(isSessionTokenPair(`${production}=p`, env.staging.cookiePrefix)).toBe(false);
+    expect(isSessionTokenPair(`${production}=p`, env.production.cookiePrefix)).toBe(true);
+    expect(isSessionTokenPair(`${own}=s`, env.production.cookiePrefix)).toBe(false);
+    // Unprefixed (a local run) still counts; a pair with no value separator never does.
+    expect(isSessionTokenPair("better-auth.session_token=l", DEFAULT_COOKIE_PREFIX)).toBe(true);
+    expect(isSessionTokenPair("better-auth.session_token", DEFAULT_COOKIE_PREFIX)).toBe(false);
   });
 });
 

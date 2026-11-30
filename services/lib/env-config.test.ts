@@ -318,6 +318,7 @@ describe("host sets (owner direction 2026-11-13, docs/runbooks/review-loop.md)",
       passkeyNativeOrigins: c.passkeyNativeOrigins,
       trustedOrigins: c.trustedOrigins,
       secureCookies: c.secureCookies,
+      cookiePrefix: c.cookiePrefix,
       customDomainTarget: c.customDomainTarget,
       cloudflareZoneId: c.cloudflareZoneId,
       sites: c.sites,
@@ -339,6 +340,8 @@ describe("host sets (owner direction 2026-11-13, docs/runbooks/review-loop.md)",
         "https://staging.ops.academorix.com",
       ],
       secureCookies: true,
+      // ACA-2766: its own cookie names; production's domain-wide cookies reach its hosts too.
+      cookiePrefix: "academorix-staging",
       customDomainTarget: "tenants.staging.academorix.com",
       cloudflareZoneId: "",
       sites: {
@@ -417,8 +420,18 @@ describe("host sets (owner direction 2026-11-13, docs/runbooks/review-loop.md)",
       dev: configFor("staging", API, "dev"),
       preview: configFor("staging", "https://pr12-academorix-xt52.encr.app", "pr12", true),
     };
-    for (const [name, c] of Object.entries(configs)) {
-      const isOwn = own[name as keyof typeof own];
+    const cases: readonly (readonly [
+      string,
+      (typeof configs)["production"],
+      (h: string) => boolean,
+    ])[] = [
+      ["production", configs.production, own.production],
+      ["staging", configs.staging, own.staging],
+      ["stagingAws", configs.stagingAws, own.stagingAws],
+      ["dev", configs.dev, own.dev],
+      ["preview", configs.preview, own.preview],
+    ];
+    for (const [name, c, isOwn] of cases) {
       expect(c.trustedOrigins.length, name).toBeGreaterThan(0);
       for (const o of c.trustedOrigins)
         expect(isOwn(o.replace(/^https:\/\//, "")), `${name} trusts ${o}`).toBe(true);

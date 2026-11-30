@@ -325,7 +325,7 @@ address, a passkey relying party, a cookie or an Ops claim belongs to another en
 | --- | --- | --- | --- | --- | --- |
 | Trusted origins (`envConfig().trustedOrigins`) | `*.academorix.com` (academy hosts only), `app.`, `auth.`, `console.`, `*.console.`, `ops.`, `*.academorix.app` | `staging.console.academorix.com`, `staging.ops.academorix.com` | `*.academorix.online`, `ace.academorix.online` | its own workers.dev Workers, exactly | the local dev servers |
 | Passkey rp id | `academorix.com` | `academorix.com` (until the host move below) | `academorix.online` | the console's own host | `localhost` |
-| Session cookie | `__Secure-`, `Secure`, `Domain=academorix.com` | `__Secure-`, `Secure`, host-only | `__Secure-`, `Secure`, `Domain=academorix.online` | `__Secure-`, `Secure`, host-only | plain, host-only |
+| Session cookie (`cookiePrefix`) | `__Secure-better-auth.*`, `Secure`, `Domain=academorix.com` | `__Secure-academorix-staging.*`, `Secure`, host-only | `__Secure-better-auth.*`, `Secure`, `Domain=academorix.online` | `__Secure-better-auth.*`, `Secure`, host-only | `better-auth.*`, plain, host-only |
 | Ops claim host (`opsClaimHostsFor`) | `ops.academorix.com` | `staging.ops.academorix.com` | `ops.academorix.online` | none (no claim needed) | any (tests mint each) |
 | iOS `webcredentials:` (`apps/mobile/app.config.ts`) | `academorix.com` | `academorix.com` | `academorix.online` | app.json's | app.json's |
 
@@ -337,11 +337,22 @@ address, a passkey relying party, a cookie or an Ops claim belongs to another en
   host is refused by production with a 403. `env-trust.test.ts` runs a real Better Auth instance with each
   environment's lists to prove it, both ways.
 - Cookies are `Secure` and `__Secure-` named explicitly (`auth-cookies.ts`), not left to Better Auth's guess from the
-  base URL's scheme. A domain-wide cookie is always `Secure`.
+  base URL's scheme. A domain-wide cookie is always `Secure`. `__Secure-` only keeps a plain-HTTP page from planting or
+  overwriting a cookie; it does not stop a sibling HTTPS host under academorix.com from setting one of the same name.
+- Staging's cookies have names of their own (`cookiePrefix` `academorix-staging`). Every staging host is under
+  academorix.com, so the browser sends production's `Domain=academorix.com` cookies to staging next to staging's own,
+  and Better Auth keeps the last value of a repeated name: one shared name would let staging read production's token
+  or lose its own session to it. Production keeps Better Auth's default `better-auth` (no production session is lost);
+  staging-aws, dev, previews and a local run are on other sites, where production's cookie never arrives.
+  `env-trust.test.ts` checks that no staging cookie name equals a production one, and that the origin guard's
+  session-cookie check (`site-hosts.ts`) still knows every environment's name. Staging people sign in again once after
+  the rename (the old host-only cookie is ignored and expires).
 - The mobile build lists the relying party of the API it is built for (`EXPO_PUBLIC_API_URL`); the table is pinned to
   `passkeyRpId` by `services/lib/passkey-rp-id.test.ts`.
 - Still shared and out of this rule's reach today: the API's CORS list (`services/encore.app` is one file for every
-  environment; Better Auth's origin check and the origin guard above are what decide sign-in), and the staging rp id.
+  environment; Better Auth's origin check and the origin guard above are what decide sign-in), the staging rp id, and
+  the browser still sending production's domain-wide cookie to staging's hosts (staging ignores it by name; only a
+  staging on another registrable domain stops it arriving).
 
 ### The staging host move (owner step 3, ACA-2790)
 

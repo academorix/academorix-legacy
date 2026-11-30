@@ -1,7 +1,7 @@
 # Design — Spec 059 Showcase
 
 Built in ACA-2483 (follow-up to ACA-896). `requirements.md` sets the rules, `decisions.md` the answers,
-ADR 0073 the placement and the renderer. This file says how the build keeps each rule.
+ADR 0082 the placement and the renderer. This file says how the build keeps each rule.
 
 ## Shape
 
@@ -61,7 +61,7 @@ from the roster the member may already read.
   memory (`StillRenderer`: sharp, PNG, no EXIF / XMP / IPTC, file name `showcase-<output id>-<format>.png`), stores
   each file as `showcase_output` owned by its output, and in one transaction records the outputs with what they
   carry and settles the job as done and counted. A renderer error is retried twice after a wait; a refusal never is;
-  a failed job is never counted. Video formats: `VIDEO_RENDERER` false until the Remotion adapter (ADR 0073).
+  a failed job is never counted. Video formats: `VIDEO_RENDERER` false until the Remotion adapter (ADR 0082).
 - The month (`showcase.render.monthlyAllowance`) never stops rendering; owners and admins see 80% and 100%.
 
 ## Outputs and publishing (requirement 3)

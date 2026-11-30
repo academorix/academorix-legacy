@@ -1,6 +1,6 @@
 # showcase — agent guide
 
-The academy's studio (spec `docs/specs/059-showcase`, ADR 0073). Read the spec's
+The academy's studio (spec `docs/specs/059-showcase`, ADR 0082). Read the spec's
 `requirements.md`, `decisions.md` and `design.md` before changing anything here. Risk class:
 critical: it reads photos of minors and writes new images of them.
 

@@ -34,6 +34,7 @@ import { onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
 import { AI_KILL_MESSAGE, AI_LIMIT_MESSAGE } from "./policy/limits-rule";
 import { residencyFor } from "./policy/residency-api";
+import { POLICY_CHANNEL_OFF } from "./policy/rules";
 import { ASSISTANT_CHANNELS } from "./residency";
 import { retentionWindowDays } from "./retention-window";
 import type { AssistantChannel } from "./security/channel-rules";
@@ -755,5 +756,49 @@ describe("limits and kill switches per link (ACA-2746)", () => {
     expect(
       (await channelDelivery(A.frontDesk, "email", { reply: true, deps: deps() })).allowed,
     ).toBe(true);
+  });
+
+  it("ACA-2744: the academy's AI policy is read on every call, before residency and the counters", async () => {
+    await seedLink(B.frontDesk, "email", uniqueSender("email"));
+    await seedConsent(B.frontDesk, "email", true);
+    const nothingAfter: ChannelDeliveryDeps = {
+      residency: async () => {
+        throw new Error("residency is read after the policy");
+      },
+      limit: async () => {
+        throw new Error("a message the policy refused is never counted");
+      },
+    };
+    expect(
+      await channelDelivery(B.frontDesk, "email", {
+        deps: deps({ ...nothingAfter, policy: async () => "channel_off" }),
+      }),
+    ).toEqual({
+      allowed: false,
+      reason: "policy_channel_off",
+      code: "assistant_policy_channel_off",
+      message: POLICY_CHANNEL_OFF,
+    });
+    expect(
+      await channelDelivery(B.frontDesk, "email", {
+        deps: deps({ ...nothingAfter, policy: async () => "role_cannot_connect" }),
+      }),
+    ).toMatchObject({
+      allowed: false,
+      reason: "policy_role_cannot_connect",
+      code: "assistant_policy_role_cannot_connect",
+    });
+    // A conversation asks for the channel and the role; the brief for the channel only.
+    const asked: [string, boolean][] = [];
+    const record: ChannelDeliveryDeps["policy"] = async (_a, channel, brief) => {
+      asked.push([channel, brief]);
+      return null;
+    };
+    expect(
+      (await channelDelivery(B.frontDesk, "email", { deps: deps({ policy: record }) })).allowed,
+    ).toBe(true);
+    expect(asked).toEqual([["email", false]]);
+    // The live check with `ai.policies` off (the default here) narrows nothing.
+    expect((await channelDelivery(B.frontDesk, "email", { deps: deps() })).allowed).toBe(true);
   });
 });

@@ -24,6 +24,7 @@ import {
   policyApprovalSourceOpen,
   policyBriefOpen,
   policyChannelOpen,
+  policyChatGate,
   policyGeneratedToolsFor,
   policyTranscriptDaysFor,
 } from "./store";
@@ -41,7 +42,9 @@ import {
  *     new connection; app_only refuses a chat-app button and an MCP form, never a press in the app;
  *     the brief off makes it unavailable; generated tools are only the ones picked for the role;
  *     transcript days are the policy's, and the purge removes a thread and its messages at the
- *     policy's 7 days while another academy's of the same age stay;
+ *     policy's 7 days while another academy's of the same age stay; a chat channel (WhatsApp,
+ *     Telegram, email, Apple) is closed at THE gate by the channel switch, and a conversation by
+ *     the roles that may connect, the brief by the channel only;
  *   - the organization's ceiling: only its owner (or an admin reaching every academy), with a
  *     fresh factor; it narrows every academy at once, and an academy save above it is refused; a
  *     non-member learns nothing (not_found);
@@ -314,6 +317,24 @@ describe("read on every call", () => {
     expect(await policyApprovalSourceOpen(g, "elicitation")).toBe(false);
     await save(owner, await versionOf(owner), { approvalMode: "elicitation_or_app" });
     expect(await outsideApprovalMode(g)).toBe("elicitation_or_app");
+  });
+
+  it("chat channels: THE gate reads the channel and, outside the brief, the roles that may connect", async () => {
+    const owner = stepped(w.owner);
+    // From the case above: MCP on, owners only may connect; the chat channels are off by default.
+    await save(owner, await versionOf(owner), {
+      channels: { email: true },
+      connectRoles: ["owner"],
+    });
+    expect(await policyChatGate(caller(w.owner), "telegram", false)).toBe("channel_off");
+    expect(await policyChatGate(caller(w.owner), "telegram", true)).toBe("channel_off");
+    expect(await policyChatGate(caller(w.guardian), "email", false)).toBe("role_cannot_connect");
+    expect(await policyChatGate(caller(w.guardian), "email", true)).toBeNull();
+    expect(await policyChatGate(caller(w.owner), "email", false)).toBeNull();
+    // Another academy (no policy saved, the switch off there): nothing narrowed.
+    expect(await policyChatGate(caller(other.guardian), "telegram", false)).toBeNull();
+    await save(owner, await versionOf(owner), { channels: { email: false } });
+    expect(await policyChatGate(caller(w.owner), "email", false)).toBe("channel_off");
   });
 
   it("the brief off makes it unavailable to every role", async () => {

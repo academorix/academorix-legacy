@@ -54,6 +54,12 @@ import { callerIsMinorAthlete } from "./minors";
 import { getOrm } from "./orm";
 import type { AiLimitVerdict } from "./policy/limits-rule";
 import { residencyFor } from "./policy/residency-api";
+import {
+  POLICY_CHANNEL_OFF,
+  POLICY_ROLE_CANNOT_CONNECT,
+  type ChatPolicyRefusal,
+} from "./policy/rules";
+import { policyChatGate } from "./policy/store";
 import { isAssistantChannel } from "./residency";
 import { retentionWindowDays } from "./retention-window";
 import { aiRoleExcluded } from "./role-rule";
@@ -581,6 +587,12 @@ export interface ChannelDeliveryDeps {
   residency?: ChannelResidencyCheck;
   /** The call counters for the link and the academy (ACA-2746). */
   limit?: (a: AuthData & { tenantID: string }, linkId: string) => Promise<AiLimitVerdict>;
+  /** The academy's AI policy for the channel (ACA-2744, `policyChatGate`). */
+  policy?: (
+    a: AuthData & { tenantID: string },
+    channel: AssistantChannel,
+    brief: boolean,
+  ) => Promise<ChatPolicyRefusal | null>;
   now?: () => Date;
 }
 
@@ -602,12 +614,30 @@ export type ChannelDelivery =
   | { allowed: true; athletes: { kept: string[]; withheld: number } }
   | {
       allowed: false;
-      reason: ChannelRefusal | "residency" | "rate_limited";
+      reason: ChannelRefusal | ChannelPolicyReason | "residency" | "rate_limited";
       code: ErrorCode;
       message: string;
       /** rate_limited: seconds before the next message is taken. */
       retryAfter?: number;
     };
+
+/** The academy's AI policy closed the channel (ACA-2744): its words and codes are the policy's. */
+export type ChannelPolicyReason = "policy_channel_off" | "policy_role_cannot_connect";
+
+const POLICY_REFUSAL: Readonly<
+  Record<ChatPolicyRefusal, { reason: ChannelPolicyReason; code: ErrorCode; message: string }>
+> = {
+  channel_off: {
+    reason: "policy_channel_off",
+    code: "assistant_policy_channel_off",
+    message: POLICY_CHANNEL_OFF,
+  },
+  role_cannot_connect: {
+    reason: "policy_role_cannot_connect",
+    code: "assistant_policy_role_cannot_connect",
+    message: POLICY_ROLE_CANNOT_CONNECT,
+  },
+};
 
 const liveResidency: ChannelResidencyCheck = async (a, channel, children) => {
   const v = await residencyFor(a, "channel", { channel, children });
@@ -623,6 +653,9 @@ const liveLimit = (a: AuthData & { tenantID: string }, linkId: string) =>
  * or before an inbound message reaches the agent. `a` is the linked person's AuthData for the
  * link's academy. Children: kept only with the academy's AI switch on and their guardian's AI
  * consent, the rest counted (`athletes.withheld`); then the residency rule for the channel.
+ * ACA-2744: the academy's AI policy is read on every call, after the channel gate and before
+ * residency and the counters (`policyChatGate`: the channel on; a conversation also needs a role
+ * that may connect; an unreadable policy refuses).
  */
 export async function channelDelivery(
   a: AuthData,
@@ -667,6 +700,12 @@ export async function channelDelivery(
     records: state.records,
   });
   if (!verdict.allowed) return verdict;
+  const policy = await (deps.policy ?? policyChatGate)(
+    { ...a, tenantID },
+    channel,
+    opts.brief === true,
+  );
+  if (policy) return { allowed: false, ...POLICY_REFUSAL[policy] };
   const ids = [...new Set((opts.athleteIds ?? []).filter(Boolean))];
   const allowed = ids.length
     ? await (

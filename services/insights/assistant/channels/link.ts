@@ -32,6 +32,7 @@ import {
 } from "../consent-channels-rule";
 import { AssistantChannelLinkRow } from "../entities";
 import { getOrm } from "../orm";
+import { assertPolicyConnect, policyConnectRefusal } from "../policy/store";
 import { isAssistantChannel } from "../residency";
 import { linkedSender, type AssistantChannel, type ChannelLink } from "../security/channel-rules";
 import { AI_RATE_DEFAULTS, rateVerdict } from "../security/exfiltration-rules";
@@ -701,19 +702,22 @@ export const viewChannelLinkRequest = api(
       refuseActing(a);
       const now = linkReads.now();
       const r = await openRequest(req.token, now);
-      const [ceiling, eligible, phone, live] = await Promise.all([
+      const [ceiling, eligible, phone, live, policy] = await Promise.all([
         academyCeiling(a),
         personEligible(a),
         phoneCheckFor(a, r),
         liveLinkHere(a, r.channel, now),
+        // ACA-2744: the academy's AI policy (the channel on, a role that may connect); a policy
+        // that can't be read closes it. Shown as `channel_off`: no new word on the wire.
+        policyConnectRefusal(a, r.channel).catch(() => "channel_off" as const),
       ]);
       const why = mayGrant(ceiling, r.channel, eligible);
       return {
         channel: r.channel,
         senderHint: r.senderHint,
         academyId: a.tenantID,
-        available: why === null,
-        closedReason: closedReasonOf(why),
+        available: why === null && policy === null,
+        closedReason: closedReasonOf(why) ?? (policy ? "channel_off" : null),
         phone,
         replaces: live !== null && live.senderHash !== r.senderHash,
         expiresAt: new Date(r.expiresAt).toISOString(),
@@ -738,6 +742,8 @@ export const confirmChannelLinkRequest = api(
       await hit(linkCounter, LINK_CONFIRM_LIMIT, a.userID, now, true);
       const r = await openRequest(req.token, now);
       refuseClosed(mayGrant(await academyCeiling(a), r.channel, await personEligible(a)));
+      // ACA-2744: linking a chat is connecting it; the academy's AI policy is read now.
+      await assertPolicyConnect(a, r.channel);
       const phone = await phoneCheckFor(a, r);
       if (phone === "unverified")
         throw coded.failedPrecondition(
@@ -853,6 +859,8 @@ export const moveChannelLink = api(
       refuseActing(a);
       const channel = chatChannelOf(req.channel);
       refuseClosed(mayGrant(await academyCeiling(a), channel, await personEligible(a)));
+      // ACA-2744: the academy's AI policy for this academy (the one the link moves into).
+      await assertPolicyConnect(a, channel);
       const now = linkReads.now();
       const at = new Date(now);
       const orm = await getOrm();

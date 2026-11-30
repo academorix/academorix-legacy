@@ -2,12 +2,15 @@ import {
   AI_POLICY_TRANSCRIPT_MAX_DAYS,
   AI_POLICY_TRANSCRIPT_MIN_DAYS,
   aiPolicyAboveCeiling,
+  aiPolicyChannelOn,
+  aiPolicyMayConnect,
   applyAiPolicyCeiling,
   type AiApprovalMode,
   type AiGeneratedToolKind,
   type AiGeneratedToolsCeiling,
   type AiPolicy,
   type AiPolicyCeiling,
+  type AiPolicyChannel,
   type AiPolicyRole,
 } from "@academorix/domain";
 
@@ -66,6 +69,28 @@ export function policyLocks(policy: AiPolicy, ceiling: AiPolicyCeiling): string[
  * The transcript cutoff for one academy: the platform window, shortened by the academy's policy
  * (never lengthened: the policy range ends at 90 days and the window may be longer).
  */
+/** Why the policy closes a chat channel to a person, or null. */
+export type ChatPolicyRefusal = "channel_off" | "role_cannot_connect";
+
+/**
+ * THE chat-channel gate's policy verdict (consent-channels.ts `channelDelivery`, every inbound
+ * message and every send on WhatsApp, Telegram, email and Apple Messages): the channel must be
+ * on, and a conversation needs one of the person's roles to be one that may connect. A morning
+ * brief checks the channel only: who gets the brief is the policy's brief roles
+ * (`policyBriefOpen`, read by the runner and the settings). `policy` null = `ai.policies` off.
+ */
+export function chatPolicyVerdict(
+  policy: AiPolicy | null,
+  channel: AiPolicyChannel,
+  roles: readonly AiPolicyRole[],
+  brief: boolean,
+): ChatPolicyRefusal | null {
+  if (!policy) return null;
+  if (!aiPolicyChannelOn(policy, channel)) return "channel_off";
+  if (!brief && !aiPolicyMayConnect(policy, roles)) return "role_cannot_connect";
+  return null;
+}
+
 export function transcriptCutoff(windowCutoff: Date, now: Date, policyDays: number | null): Date {
   if (policyDays === null) return windowCutoff;
   const days = Math.min(

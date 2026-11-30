@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ceilingWire,
+  chatPolicyVerdict,
   effectivePolicy,
   generatedToolKind,
   generatedToolsWire,
@@ -90,5 +91,30 @@ describe("wire shapes", () => {
     expect(ceilingWire(DEFAULT_AI_POLICY_CEILING)).toEqual(DEFAULT_AI_POLICY_CEILING);
     expect(generatedToolsWire()).toHaveLength(POLICY_TOOLS.length);
     expect(Object.keys(generatedToolsWire()[0] ?? {}).sort()).toEqual(["kind", "name", "service"]);
+  });
+});
+
+describe("chatPolicyVerdict (THE chat-channel gate, ACA-2744)", () => {
+  const closed: AiPolicy = {
+    ...DEFAULT_AI_POLICY,
+    channels: { ...DEFAULT_AI_POLICY.channels, telegram: false, email: true },
+    connectRoles: ["owner"],
+  };
+
+  it("ai.policies off: nothing is narrowed", () => {
+    expect(chatPolicyVerdict(null, "telegram", [], false)).toBeNull();
+    expect(chatPolicyVerdict(null, "whatsapp", ["coach"], true)).toBeNull();
+  });
+
+  it("a channel the policy switched off refuses every message and send, the brief too", () => {
+    expect(chatPolicyVerdict(closed, "telegram", ["owner"], false)).toBe("channel_off");
+    expect(chatPolicyVerdict(closed, "telegram", ["owner"], true)).toBe("channel_off");
+  });
+
+  it("a conversation needs a role that may connect; the brief keeps to its own roles", () => {
+    expect(chatPolicyVerdict(closed, "email", ["coach"], false)).toBe("role_cannot_connect");
+    expect(chatPolicyVerdict(closed, "email", [], false)).toBe("role_cannot_connect");
+    expect(chatPolicyVerdict(closed, "email", ["coach", "owner"], false)).toBeNull();
+    expect(chatPolicyVerdict(closed, "email", ["coach"], true)).toBeNull();
   });
 });

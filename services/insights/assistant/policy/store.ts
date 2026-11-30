@@ -26,7 +26,9 @@ import {
   POLICY_CHANNEL_OFF,
   POLICY_FLAG,
   POLICY_ROLE_CANNOT_CONNECT,
+  chatPolicyVerdict,
   effectivePolicy,
+  type ChatPolicyRefusal,
 } from "./rules";
 
 /*
@@ -38,6 +40,8 @@ import {
  *   assertPolicyConnect(a, ch)     refuse connecting or using channel `ch` (MCP, a chat app) when
  *                                  the channel is off or the caller's roles may not connect
  *   policyChannelOpen(a, ch)       the same, as a yes / no (chat-app sends and presses)
+ *   policyChatGate(a, ch, brief)   THE chat-channel gate's check (consent-channels.ts
+ *                                  `channelDelivery`): every message and send; fails closed
  *   policyApprovalSourceOpen(a, s) whether an approval from source `s` counts (approval mode)
  *   policyBriefOpen(a)             whether the morning brief may run for the caller
  *   policyGeneratedToolsFor(a)     the generated tools on for the caller's roles, or null while off
@@ -180,6 +184,26 @@ export async function assertPolicyConnect(a: Caller, channel: AiPolicyChannel): 
 /** Whether the policy lets this caller use `channel` (true while `ai.policies` is off). */
 export async function policyChannelOpen(a: Caller, channel: AiPolicyChannel): Promise<boolean> {
   return (await policyConnectRefusal(a, channel)) === null;
+}
+
+/**
+ * THE chat-channel gate's policy check (`chatPolicyVerdict`): every inbound message and every
+ * send on a chat channel, the brief's email included. Null while `ai.policies` is off. A policy or
+ * ceiling that can't be read closes the channel (`channel_off`): the gate refuses, never the open
+ * default.
+ */
+export async function policyChatGate(
+  a: Caller,
+  channel: AiPolicyChannel,
+  brief: boolean,
+): Promise<ChatPolicyRefusal | null> {
+  let p: AiPolicy | null;
+  try {
+    p = await aiPolicyFor(a);
+  } catch {
+    return "channel_off";
+  }
+  return chatPolicyVerdict(p, channel, aiPolicyRolesOf(a.grants), brief);
 }
 
 /** Whether an approval from `source` counts under the academy's approval mode. */

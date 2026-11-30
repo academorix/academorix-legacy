@@ -206,7 +206,7 @@ export function routeRefusalOf(
 
 /**
  * The Bedrock half for the provider DECISION in production (api.ts `bedrockAllowed`): an Encore
- * environment name containing "prod", matched as `environmentDefaultProvider` does. Elsewhere the
+ * environment name containing "prod" (case-insensitive, trimmed). Elsewhere the
  * decision keeps Bedrock as chosen and the hard gate (`assertRouteApproved`) refuses the call with
  * the Ops sentence instead, in every environment.
  */

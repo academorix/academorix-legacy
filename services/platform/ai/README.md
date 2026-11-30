@@ -36,7 +36,8 @@ tokens). Closing the stream early (Stop) meters the step `aborted`, never a cred
 Provider fallback (AI-D9, `fallback.ts`, docs/AI.md §11.1a): `ai.generate`, and `ai.stream` before
 its first delta, run once more on the other provider when the first fails with a timeout, an
 overload (529) or a 5xx, only while both providers are allowed and never onto a provider the
-academy turned down, through the same checks as the first pick (`pickFor`). The failed attempt is
+academy turned down (nor onto the Claude API for a call with athlete data, ACA-2892), through the
+same checks as the first pick (`pickFor`). The failed attempt is
 metered `error` (its hold kept), the fallback metered and audited on its own provider with
 `fallbackFrom` / `fallbackTrigger`; both count toward the academy's cap. `ai.step` falls back the
 same way while no part of the step's answer has reached the product (its opening parts are held
@@ -127,7 +128,30 @@ message, `unavailable` when the provider fails.
   means that provider is off (`docs/runbooks/integrations-and-secrets.md`).
 - Which provider: `provider-policy.ts` `resolveProvider` (`ai.provider.bedrock` off, or an
   `AI_NOTICE_VERSION` older than `BEDROCK_NOTICE_FROM` — the first notice that names Bedrock in the
-  EU — → the Claude API, and saving "bedrock" is refused; else `ai.provider.byCapability`, the academy's choice, `ai.provider.default`). Bedrock's
+  EU — → the Claude API for a call without athlete data, and saving "bedrock" is refused; else
+  `ai.provider.byCapability`, the academy's choice, `ai.provider.default`, which defaults to Bedrock
+  in every environment). Athlete data (ACA-2892, CTO 30 Nov 2026: Anthropic declined zero data
+  retention): a call's class comes from `dataClassOf` (every capability not on
+  `NO_ATHLETE_DATA_CAPABILITIES`, an unknown one, and any call with an image or a file is
+  "athlete"); with Bedrock off such a call is refused with `ai_athlete_data_needs_bedrock` before
+  anything is spent or sent, unless the academy chose the Claude API itself, and the provider
+  fallback never moves it to the Claude API. With Bedrock allowed (fix round, CTO 30 Nov), an
+  operator's route to the Claude API (`ai.provider.default` = `anthropic`, or an
+  `ai.provider.byCapability` override to `anthropic`) never takes athlete data either: the call runs
+  on Bedrock (`athlete_data_bedrock`), and one that Bedrock can't serve (web search) is refused
+  with `ai_athlete_data_needs_bedrock`; only the academy's own Settings → AI choice of the Claude
+  API sends athlete data there. Settings → AI, `providerFeatures` and the provider check show
+  `providerShown` (where a call of that capability runs, as its data class reads; the decision for
+  a call without athlete data while Bedrock is off), and `capabilityExceptions` lists the
+  capabilities without athlete data that follow an operator's Claude API route. Platform calls
+  (`platform-generate.ts`: operator assist, the public help chat) run on the Claude API outside
+  this decision, so they never carry athlete data: a capability not declared in
+  `platform-rule.ts` `PLATFORM_NO_ATHLETE_DATA`, or a text holding an athlete or person record id,
+  is refused with `ai_platform_athlete_data`. Support text (ACA-2896, `PLATFORM_PEOPLE_TEXT`: ticket
+  triage and the Ops assistant) runs on Bedrock while Bedrock is allowed; with Bedrock off it runs on
+  the Claude API only when support removed people's details first (`redacted`, flag
+  `support.ai.redaction`, checked by `platformRedacted`), else it is refused with
+  `ai_platform_people_text_needs_bedrock`. Bedrock's
   models and Region are locked to allow-lists (`bedrock-policy.ts`, data in
   `@academorix/api` `bedrock-offers.ts`; anything else is refused before any call). What each
   provider can do: `provider-features.ts` (web search and prompt caching are the Claude API's;

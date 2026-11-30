@@ -897,6 +897,13 @@ export const PLATFORM_ERROR_CODES = [
   "ai_image_invalid",
   "ai_image_consent_missing",
   "ai_image_text_only_model",
+  // athlete data never goes to the Claude API because Bedrock is off (ACA-2892, provider-policy.ts)
+  "ai_athlete_data_needs_bedrock",
+  // a platform call (Claude API only) never carries athlete data (ACA-2892 fix round, platform-rule.ts)
+  "ai_platform_athlete_data",
+  // support text (a ticket, an operator's question) goes to Bedrock, or to the Claude API only
+  // with people's details removed (ACA-2896, platform-rule.ts `platformProviderFor`)
+  "ai_platform_people_text_needs_bedrock",
   // the Ops provider switch (ACA-1386)
   "ai_bedrock_model_not_in_region",
   "ai_provider_switch_capability_invalid",
@@ -907,6 +914,8 @@ export const PLATFORM_ERROR_CODES = [
   "ai_claude_route_refused",
   "ai_route_legal_version_unknown",
   "ai_provider_switch_only",
+  // ai.provider.bedrock is never set for one academy or user (owner ruling 30 Nov 2026, ACA-2892)
+  "ai_bedrock_platform_only",
   "ai_cap_must_be_whole_number_from_0",
   "ai_cost_must_be_whole_micro_dollars",
   "ai_credits_paused",

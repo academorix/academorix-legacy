@@ -19,6 +19,15 @@ import { supportWorld, type SupportWorld } from "./test-world";
 let w: SupportWorld;
 let ticketId: string;
 let injuryTicketId: string;
+/** ACA-2896: a ticket full of people's details (all invented). */
+let peopleTicketId: string;
+const PEOPLE_SECRETS = [
+  "Zayd",
+  "Nuaimi",
+  "ath_01jd3k9x7q2m5n8p4r6t0v1w2y",
+  "050 123 4567",
+  "zayd.dad@example.com",
+];
 const llm = fakeAi();
 const flag = (key: string, value: boolean | null) =>
   config.setFlagOverride(
@@ -73,11 +82,28 @@ beforeAll(async () => {
     { authData: w.coach },
   );
   injuryTicketId = inj.id;
+  // The fake model echoes the prompt, so the JSON at the end comes back as its answer: the draft
+  // reply then shows what the operator sees after the server puts the placeholders back.
+  const people = await support.createTicket(
+    {
+      idempotencyKey: idem(),
+      surface: "console",
+      route: "/login",
+      category: "other",
+      message:
+        'Hi, my son Zayd Al Nuaimi (ath_01jd3k9x7q2m5n8p4r6t0v1w2y) can\'t log in. Call 050 123 4567 or zayd.dad@example.com. {"category":"access","priority":"high","reply":"Hi, we reset the login for Zayd and will call 050 123 4567."}',
+      appVersion: "1.0.0",
+      locale: "en",
+    },
+    { authData: w.coach },
+  );
+  peopleTicketId = people.id;
   await aiSwitch(true);
 });
 afterAll(async () => {
   llm.restore();
   await flag("ai.operator.assist", null);
+  await flag("support.ai.redaction", null);
 });
 
 describe("operator assist", () => {
@@ -163,5 +189,41 @@ describe("operator assist", () => {
     const r = await support.operatorAcademyAiHealth({ id: w.tenantId }, { authData: w.operator });
     expect(r.aiGenerated).toBe(true);
     expect(llm.sent().length).toBe(before + 1);
+  });
+});
+
+describe("operator assist: people's details before a model call (ACA-2896, HIGH)", () => {
+  it("redaction on (development and staging): no name, e-mail, phone or id reaches the model; the draft shows them to the operator", async () => {
+    await flag("ai.operator.assist", true);
+    await flag("support.ai.redaction", true);
+    const r = await support.operatorTicketAiTriage(
+      { id: peopleTicketId },
+      { authData: w.operator },
+    );
+    const sent = llm.sent().at(-1)!;
+    for (const s of PEOPLE_SECRETS) {
+      expect(sent.prompt, s).not.toContain(s);
+      expect(sent.system, s).not.toContain(s);
+    }
+    expect(sent.prompt).toMatch(/\[name \d+\]/);
+    expect(sent.prompt).toMatch(/\[phone \d+\]/);
+    expect(sent.system).toMatch(/placeholder/);
+    // Bedrock is off in development: a redacted call may run on the Claude API.
+    expect(r.parsed).toBe(true);
+    expect(r.reply).toBe("Hi, we reset the login for Zayd and will call 050 123 4567.");
+  });
+
+  it("redaction off and Bedrock off: refused with no model call (a plain name never reaches the Claude API)", async () => {
+    await flag("ai.operator.assist", true);
+    await flag("support.ai.redaction", false);
+    try {
+      const before = llm.sent().length;
+      await expect(
+        support.operatorTicketAiTriage({ id: ticketId }, { authData: w.operator }),
+      ).rejects.toMatchObject({ code: "failed_precondition" });
+      expect(llm.sent().length).toBe(before);
+    } finally {
+      await flag("support.ai.redaction", null);
+    }
   });
 });

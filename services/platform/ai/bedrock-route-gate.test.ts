@@ -243,16 +243,24 @@ describe("the Ops provider switch", () => {
     // The model tiers are set on Ops → Flags (ACA-2616), not through the switch.
     expect(switchOnlyWrite("ai.model.main", "zai.glm-5")).toBe(false);
     expect(switchOnlyWrite("ai.provider.bedrock", false)).toBe(false);
-    expect(switchOnlyWrite("ai.provider.bedrock", null)).toBe(false);
+    // Removing the override turns Bedrock back on in staging and production: the switch's write.
+    expect(switchOnlyWrite("ai.provider.bedrock", null)).toBe(true);
     expect(switchOnlyWrite("ai.engine", false)).toBe(false);
   });
 });
 
 describe("production", () => {
-  it("keeps Bedrock off by default", () => {
-    expect(FLAG_CATALOGUE["ai.provider.bedrock"].default.production).toBe(false);
+  it("keeps Bedrock always on (owner ruling 30 Nov 2026); Bedrock is the platform default (ACA-2892)", () => {
+    expect(FLAG_CATALOGUE["ai.provider.bedrock"].default.production).toBe(true);
+    expect(FLAG_CATALOGUE["ai.provider.bedrock"].default.staging).toBe(true);
+    // The stored switch follows the environment's default with no global override.
+    expect(switchFromOverrides([], true).bedrock).toBe(true);
     expect(switchFromOverrides([]).bedrock).toBe(false);
-    expect(environmentDefaultProvider("production")).toBe("anthropic");
+    // The operator's global off (the incident kill switch) wins.
+    expect(switchFromOverrides([{ key: "ai.provider.bedrock", value: false }], true).bedrock).toBe(
+      false,
+    );
+    expect(environmentDefaultProvider()).toBe("bedrock");
   });
 
   it("decides per call: Bedrock is picked only in a Region the legal text in force names", () => {

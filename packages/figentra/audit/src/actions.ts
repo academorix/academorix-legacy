@@ -2628,6 +2628,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "create",
   ),
   "support_ticket.file_sent": a("File sent to support", "access", "support_ticket", "update"),
+  // ACA-2896: an operator ran AI triage on a request: the provider and how many names, e-mails,
+  // phones and person ids were replaced before the call (counts only, never a value)
+  "support_ticket.ai_triaged": a(
+    "Support request triaged with AI",
+    "access",
+    "support_ticket",
+    "view",
+  ),
   // activity (spec 056 §14): ids only — a comment body never enters the audit log
   "comment.created": a("Comment added", "communication", "comment", "create"),
   "comment.updated": a("Comment edited", "communication", "comment", "update"),

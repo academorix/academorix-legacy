@@ -892,16 +892,18 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * The platform's AI provider: "anthropic" (the Claude API) or "bedrock" (Z.ai GLM-5 on Amazon
-   * Bedrock). Used by academies whose Settings → AI says "Platform default". "bedrock" applies
-   * only while `ai.provider.bedrock` is on; anything else reads as "anthropic". Read per call, so
+   * The platform's AI provider: "bedrock" (Amazon Bedrock, the default in every environment since
+   * ACA-2892, 30 Nov 2026: Anthropic declined zero data retention) or "anthropic" (the Claude API).
+   * Used by academies whose Settings → AI says "Platform default", and only while
+   * `ai.provider.bedrock` is on; while it is off, a call with athlete data is refused unless the
+   * academy chose the Claude API itself (services/platform/ai/provider-policy.ts). Read per call, so
    * switching needs no deploy. Global only.
    */
   "ai.provider.default": {
     label: "Academorix AI: platform provider (anthropic | bedrock)",
     kind: "capability",
     type: "string",
-    default: { development: "anthropic", staging: "anthropic", production: "anthropic" },
+    default: { development: "bedrock", staging: "bedrock", production: "bedrock" },
     format: { kind: "enum", values: ["anthropic", "bedrock"] },
     tenantOverridable: false,
     userOverridable: false,
@@ -1276,6 +1278,23 @@ export const CAPABILITY_FLAGS = {
   /** Operator assist: ticket triage and academy health from roll-ups (counts only). Global. */
   "ai.operator.assist": onInStagingOnly("Academorix AI: operator assist", false),
   /**
+   * ACA-2896 (HIGH, CTO 30 Nov 2026): before support ticket triage and the Ops assistant call an
+   * AI provider, names, e-mail addresses, phone numbers and person ids (`ath_`, `per_`, `usr_` …)
+   * are replaced with placeholders (@academorix/domain `peopleRedactor`), put back on the server
+   * only for display. On, a redacted call may run on the Claude API when Amazon Bedrock is off;
+   * off, the call runs on Bedrock or is refused (`ai_platform_people_text_needs_bedrock`), so a
+   * child's plain name never reaches the Claude API. On in development and staging; off in
+   * production until the test track verifies it. Global only.
+   */
+  "support.ai.redaction": {
+    label: "Support AI: remove people's details before a model call",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * The public website's help chat over public docs only. Global. On in staging and production
    * (owner decision 28 Nov 2026, all on, FIG-88: the CTO lifts his 27 Nov hold), capped by
    * `ai.publicHelp.dailyCapCredits` (200 credits a day for all visitors together). Development
@@ -1617,18 +1636,21 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Amazon Bedrock (Z.ai GLM-5 in eu-north-1, the Converse API) as the second AI provider. Owner
-   * decisions 2026-11-11 / 2026-11-12: Academorix AI launches on the Claude API (Anthropic);
-   * Bedrock runs GLM-5 only. Off everywhere: Bedrock is hidden and refused (Settings → AI offers
-   * no choice, saving "bedrock" is refused, `ai.provider.default` and `ai.provider.byCapability`
-   * are ignored, and an academy stored as "bedrock" runs on the Claude API). A Platform Operator
-   * turns it on globally. Academies can't override it.
+   * Amazon Bedrock (eu-north-1) as an AI provider, the platform default where it is on (ACA-2892).
+   * Owner ruling, 30 Nov 2026 (via the CTO): ALWAYS ON in staging and production; off in
+   * development (no key in CI). No academy or user can turn it off (not overridable: a tenant or
+   * user write is refused, and a stored tenant or user value is ignored when read). The only off
+   * switch is a Platform Operator's GLOBAL override, kept as the incident kill switch (audited);
+   * off, it fails closed: a call with athlete data is refused (`ai_athlete_data_needs_bedrock`)
+   * unless the academy chose the Claude API itself, Bedrock is hidden and refused, and
+   * `ai.provider.default` / `ai.provider.byCapability` are ignored. Read from the flag store only:
+   * when the store can't be read, Bedrock reads as off (provider-policy.ts `flagOnFromStore`).
    */
   "ai.provider.bedrock": {
     label: "Academorix AI: Amazon Bedrock provider",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: false, production: false },
+    default: { development: false, staging: true, production: true },
     tenantOverridable: false,
     userOverridable: false,
   },

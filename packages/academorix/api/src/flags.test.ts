@@ -1,3 +1,8 @@
+/*
+ * The flag catalogue's defaults and rules per environment (flags.ts): module flags, launch scope,
+ * the AI day-1 set, the provider defaults (Amazon Bedrock is the platform default since ACA-2892)
+ * and who may override what.
+ */
 import { BUSINESS_TYPES } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
@@ -28,7 +33,9 @@ import {
   PILOT_OFF_MODULES,
   resolveAppEnv,
   WEB_SEARCH_SEED_DOMAINS,
+  layerFlags,
 } from "./flags";
+import { FLAG_META } from "./flags.meta";
 
 /**
  * The AI flags on in production from day 1 (owner decision 2026-11-25, "enable all ai day 1",
@@ -318,20 +325,49 @@ describe("Claude API inference location (owner decision: US)", () => {
   });
 });
 
-describe("Bedrock provider flag (the Claude API at launch)", () => {
-  it("is off everywhere and only an operator can turn it on (globally)", () => {
-    for (const env of ["development", "staging", "production"] as const)
-      expect(defaultFlags(env)["ai.provider.bedrock"]).toBe(false);
-    expect(overrideRefusal(FLAG_CATALOGUE, "ai.provider.bedrock", "global", true)).toBeNull();
-    expect(overrideRefusal(FLAG_CATALOGUE, "ai.provider.bedrock", "tenant", true)).toBe(
-      "not_overridable",
-    );
+describe("Bedrock provider flag (owner ruling 30 Nov 2026: always on in staging and production)", () => {
+  const KEY = "ai.provider.bedrock";
+
+  it("is on in staging and production and off in development (no key in CI)", () => {
+    expect(defaultFlags("development")[KEY]).toBe(false);
+    expect(defaultFlags("staging")[KEY]).toBe(true);
+    expect(defaultFlags("production")[KEY]).toBe(true);
+    expect(FLAG_META[KEY]).toMatchObject({ permanent: true });
   });
 
-  it("defaults to the Claude API, the tier defaults in eu-north-1, and no per-capability override (safe)", () => {
+  it("no academy or user can turn it off: the write is refused at both layers", () => {
+    expect(FLAG_CATALOGUE[KEY]).toMatchObject({ tenantOverridable: false, userOverridable: false });
+    for (const value of [false, true, null])
+      for (const layer of ["tenant", "user"] as const)
+        expect(
+          overrideRefusal(FLAG_CATALOGUE, KEY, layer, value),
+          `${layer} ${String(value)}`,
+        ).toBe("not_overridable");
+  });
+
+  it("a stored tenant or user OFF is ignored when read", () => {
+    for (const env of ["staging", "production"] as const) {
+      const v = layerFlags(FLAG_CATALOGUE, env, {
+        tenant: { [KEY]: false },
+        user: { [KEY]: false },
+      });
+      expect(v[KEY], env).toBe(true);
+    }
+  });
+
+  it("the only off switch is the operator's global override (the incident kill switch)", () => {
+    expect(overrideRefusal(FLAG_CATALOGUE, KEY, "global", false)).toBeNull();
+    for (const env of ["staging", "production"] as const)
+      expect(layerFlags(FLAG_CATALOGUE, env, { global: { [KEY]: false } })[KEY], env).toBe(false);
+    // An operator can switch it on in development (a global override).
+    expect(overrideRefusal(FLAG_CATALOGUE, KEY, "global", true)).toBeNull();
+    expect(layerFlags(FLAG_CATALOGUE, "development", { global: { [KEY]: true } })[KEY]).toBe(true);
+  });
+
+  it("defaults to Amazon Bedrock (ACA-2892), the tier defaults in eu-north-1, and no per-capability override (safe)", () => {
     for (const env of ["development", "staging", "production"] as const) {
       const f = defaultFlags(env);
-      expect(f["ai.provider.default"], env).toBe("anthropic");
+      expect(f["ai.provider.default"], env).toBe("bedrock");
       expect(f["ai.provider.byCapability"], env).toBe("");
       expect(f["ai.model.deep"], env).toBe("moonshotai.kimi-k2.5");
       expect(f["ai.model.main"], env).toBe("zai.glm-5");
@@ -807,7 +843,6 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
     for (const key of [
       "tenancy.signup.regionPicker",
       "ai.anthropic.globalAssessed",
-      "ai.provider.bedrock",
       "billing.packs.video",
       "branding.import.contextDev",
       "marketing.crm.twenty",
@@ -824,7 +859,8 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
     expect(ENVS.map((e) => at(e, "pay.requireBusinessVerification"))).toEqual([false, true, false]);
     for (const env of ENVS) {
       expect(at(env, "video.analysis.runner")).toBe("fake");
-      expect(at(env, "ai.provider.default")).toBe("anthropic");
+      // ACA-2892 (CTO, 30 Nov 2026): Amazon Bedrock is the platform default everywhere.
+      expect(at(env, "ai.provider.default")).toBe("bedrock");
     }
   });
 });
@@ -845,12 +881,12 @@ describe('AI on from day 1 in production (owner decision 2026-11-25, "enable all
     expect(prod["video.analysis.runner"]).toBe("fake");
   });
 
-  it("keeps routing, caching, the US inference location and the Claude models in production", () => {
+  it("keeps routing, caching, the US inference location and the Claude models in production; Bedrock is the default (ACA-2892)", () => {
     const prod = defaultFlags("production") as Record<string, unknown>;
     expect(prod["ai.routing.smallModel"]).toBe(true);
     expect(prod["ai.promptCaching"]).toBe(true);
     expect(prod["ai.anthropic.inferenceGeo"]).toBe("us");
-    expect(prod["ai.provider.default"]).toBe("anthropic");
+    expect(prod["ai.provider.default"]).toBe("bedrock");
     expect(prod["ai.anthropic.model"]).toBe("claude-sonnet-5-5");
     expect(prod["ai.anthropic.smallModel"]).toBe("claude-haiku-5-5");
     // Web search domains are the seeded list (ACA-1423); web search itself is off in production.
@@ -992,5 +1028,25 @@ describe("staff and coaches flags (3.18c)", () => {
     for (const [key, flag] of Object.entries(flags)) {
       expect(flag.note ?? "", key).not.toMatch(/no backend endpoint/i);
     }
+  });
+});
+
+describe("support.ai.redaction (ACA-2896, HIGH)", () => {
+  const KEY = "support.ai.redaction";
+
+  it("is on in development and staging and off in production until the test track verifies it", () => {
+    expect(defaultFlags("development")[KEY]).toBe(true);
+    expect(defaultFlags("staging")[KEY]).toBe(true);
+    expect(defaultFlags("production")[KEY]).toBe(false);
+    expect(FLAG_META[KEY]).toMatchObject({ owner: "ai", removal: "ACA-2896" });
+  });
+
+  it("is global only: no academy or user decides how support text reaches a model", () => {
+    expect(FLAG_CATALOGUE[KEY]).toMatchObject({
+      kind: "capability",
+      type: "boolean",
+      tenantOverridable: false,
+      userOverridable: false,
+    });
   });
 });

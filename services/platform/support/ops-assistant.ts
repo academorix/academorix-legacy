@@ -3,7 +3,8 @@ import { info } from "encore.dev/log";
 import { ai } from "~encore/clients";
 
 import { coded, guard } from "../../lib/errors";
-import { assistOn } from "./ai-assist";
+import { assistOn, redactionOn } from "./ai-assist";
+import { redactionLog, supportRedactor, systemWithNote } from "./ai-redaction";
 import { capabilitiesOf } from "./authority";
 import { academyOf, operatorFor } from "./operator-console";
 import {
@@ -37,6 +38,13 @@ import {
  * `not_found`). The question is the operator's own words, quoted as data; one that names health,
  * injury or safeguarding is refused with no model call. Only account facts of the chosen academy
  * (name, status, plan, trial end) reach the model — never a member, an owner or a record.
+ *
+ * ACA-2896 (HIGH, flag `support.ai.redaction`, off in production): with the flag on, names,
+ * e-mail addresses, phone numbers and person ids in the question are replaced with placeholders
+ * before the call (the academy's own name is kept), and put back into the reply and the suggested
+ * note and reason for the operator only. Off, the question goes as before and the ai service runs
+ * it on Amazon Bedrock or refuses it. The log line carries counts only. A follow-up's previous
+ * turn (ACA-2446) is redacted by the same redactor before the call.
  */
 
 export interface OpsAssistSuggestionWire {
@@ -98,20 +106,46 @@ export const operatorAssistant = api(
       // Read now, not from the session: a capability removed a second ago is not offered.
       const allowed = allowedActions(await capabilitiesOf(a.userID));
       const previous = previousTurn(req.previous);
+      // ACA-2896: people's details out of the question; the map stays in this request only.
+      const redacting = await redactionOn();
+      const people = redacting
+        ? supportRedactor({ knownNames: [a.displayName], keep: [academy?.name] })
+        : null;
+      // The follow-up turn (ACA-2446) goes through the same redactor: its reply is the restored
+      // text the page showed, so it can carry the values the first call replaced.
+      const prior =
+        people && previous
+          ? { question: people.redact(previous.question), reply: people.redact(previous.reply) }
+          : previous;
       const r = await ai.generatePlatform({
         bucket: "operator",
         capability: "operator.assistant",
-        system: assistantSystem(allowed, academy, previous !== null),
-        prompt: assistantPrompt(q.question, academy, previous),
+        system: systemWithNote(assistantSystem(allowed, academy, previous !== null), redacting),
+        prompt: assistantPrompt(people ? people.redact(q.question) : q.question, academy, prior),
         maxOutputTokens: 700,
+        redacted: redacting,
       });
-      const out = parseAssistant(r.text, { allowed, academy });
+      const parsed = parseAssistant(r.text, { allowed, academy });
+      // Placeholders back for the operator's screen only (server side; nothing is stored).
+      const out = people
+        ? {
+            ...parsed,
+            reply: people.restore(parsed.reply),
+            suggestions: parsed.suggestions.map((s) => ({
+              ...s,
+              note: s.note === null ? null : people.restore(s.note),
+              reason: people.restore(s.reason),
+            })),
+          }
+        : parsed;
       info("support: operator assistant", {
         operator: a.userID,
         parsed: out.parsed,
         suggestions: out.suggestions.length,
         dropped: out.dropped,
         followUp: previous !== null,
+        provider: r.provider,
+        ...redactionLog(people ? people.counts() : null),
       });
       return {
         ...out,

@@ -7,7 +7,9 @@ import {
   AI_PLATFORM_OFF,
   inferenceGeo,
   logFailure,
+  pickPlatformBedrock,
   platformAiOn,
+  platformBedrockAllowed,
   rememberModel,
   routedModel,
 } from "./api";
@@ -21,6 +23,11 @@ import { getOrm } from "./orm";
 import {
   PLATFORM_HOURLY,
   PLATFORM_MAX_OUTPUT,
+  PLATFORM_PEOPLE_TEXT,
+  PLATFORM_PEOPLE_TEXT_REFUSED,
+  platformAthleteDataRefusal,
+  platformProviderFor,
+  platformRedacted,
   platformRefusal,
   type PlatformBucket,
 } from "./platform-rule";
@@ -31,12 +38,24 @@ import { tierOf } from "./routing";
 /*
  * `ai.generatePlatform` (internal): one model call for no academy — the operator's assist and the
  * public help chat (platform-rule.ts). The same engine guarantees as every call: the platform kill
- * switch (`ai.engine`) and the operator's per-capability switch first, the Claude API only (no
- * Bedrock), inference geography from the operator flag, PII redaction of everything sent, no
+ * switch (`ai.engine`) and the operator's per-capability switch first, the Claude API (support
+ * text: Bedrock first, see below), inference geography from the operator flag, PII redaction of
+ * everything sent, no
  * tools, the platform's monthly spend ceiling and (public bucket) the daily cap (budget.ts). The
  * caller checks its own feature flag (`ai.operator.assist`, `ai.publicHelp`) and who
  * may ask before calling. Metered in `ai_platform_usage` (counts only), never in an academy's
  * credits.
+ *
+ * ACA-2892 fix round: this call is outside the provider decision (`resolveProvider`) and always
+ * runs on the Claude API, so it never carries athlete data. A capability not declared free of it,
+ * or a text holding an athlete or person record id, is refused with `ai_platform_athlete_data`
+ * (platform-rule.ts `platformAthleteDataRefusal`) before any credit, rate limit or provider call.
+ *
+ * ACA-2896 (HIGH, flag `support.ai.redaction`): support text (`PLATFORM_PEOPLE_TEXT`: a ticket's
+ * thread, an operator's question) runs on Amazon Bedrock while Bedrock is allowed; with Bedrock
+ * off it runs on the Claude API only when the caller removed people's details (`redacted`, checked
+ * by `platformRedacted`), else it is refused with `ai_platform_people_text_needs_bedrock` before
+ * anything is spent or sent.
  */
 
 export interface PlatformGenerateRequest {
@@ -47,6 +66,12 @@ export interface PlatformGenerateRequest {
   maxOutputTokens?: number;
   /** "main" (default) or "small" / "fast" (the small model, only with the operator's routing flag on). */
   tier?: string;
+  /**
+   * ACA-2896: the caller replaced people's names, e-mails, phones and person ids with placeholders
+   * (@academorix/domain `peopleRedactor`). Lets support text run on the Claude API while Bedrock
+   * is off; checked again here for what has a provable shape (`platformRedacted`).
+   */
+  redacted?: boolean;
 }
 
 export interface PlatformGenerateResult {
@@ -91,16 +116,33 @@ export const generatePlatform = api(
     guard(async () => {
       const why = platformRefusal(req);
       if (why) throw coded.invalidArgument("ai_platform_invalid_input", why);
+      // Never athlete data on a platform call, whichever provider runs it (fails closed).
+      const athlete = platformAthleteDataRefusal(req);
+      if (athlete) throw coded.failedPrecondition("ai_platform_athlete_data", athlete);
       const bucket = req.bucket as PlatformBucket;
       if (!(await platformAiOn()))
         throw coded.failedPrecondition("ai_platform_off", AI_PLATFORM_OFF);
       if (await capabilityOff(req.capability))
         throw coded.failedPrecondition("ai_platform_off", AI_PLATFORM_OFF);
-      const provider = DEFAULT_PROVIDER;
-      if (!providerConfigured(provider))
+      // ACA-2896: support text runs on Bedrock, or on the Claude API only when redacted.
+      const provider = platformProviderFor({
+        capability: req.capability,
+        bedrockAllowed: PLATFORM_PEOPLE_TEXT.includes(req.capability)
+          ? await platformBedrockAllowed()
+          : false,
+        redacted: platformRedacted(req),
+      });
+      if (provider === null)
+        throw coded.failedPrecondition(
+          "ai_platform_people_text_needs_bedrock",
+          PLATFORM_PEOPLE_TEXT_REFUSED,
+        );
+      const bedrock =
+        provider === "bedrock" ? await pickPlatformBedrock(tierOf(req.tier), req.capability) : null;
+      if (!bedrock && !providerConfigured(DEFAULT_PROVIDER))
         throw coded.failedPrecondition(
           "ai_provider_not_configured",
-          `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
+          `AI provider ${DEFAULT_PROVIDER} is not configured: set the ${PROVIDER_SECRET[DEFAULT_PROVIDER]} secret`,
         );
       // The platform's monthly spend ceiling, and the public chat's own daily cap (budget.ts).
       await assertMonthlyBudget();
@@ -110,9 +152,16 @@ export const generatePlatform = api(
         { bucket: `ai-platform-${bucket}`, max: PLATFORM_HOURLY[bucket], windowMs: 3_600_000 },
         bucket,
       );
-      const { model } = await routedModel(provider, tierOf(req.tier), req.capability);
-      const geo = await inferenceGeo();
-      const engine = engineFor(provider, model, geo);
+      let geo: Awaited<ReturnType<typeof inferenceGeo>>;
+      let engine: ReturnType<typeof engineFor>;
+      if (bedrock) {
+        geo = bedrock.inferenceGeo;
+        engine = engineFor("bedrock", bedrock.model, geo, bedrock.region ?? undefined);
+      } else {
+        const { model } = await routedModel(DEFAULT_PROVIDER, tierOf(req.tier), req.capability);
+        geo = await inferenceGeo();
+        engine = engineFor(DEFAULT_PROVIDER, model, geo);
+      }
       const system = redactPii(req.system).text;
       const prompt = redactPii(req.prompt).text;
       const maxOutputTokens = Math.min(

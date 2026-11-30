@@ -7,6 +7,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { BEDROCK_NOTICE_FIRST } from "./api";
 import { fakeAi } from "./fake-ai";
+import { ATHLETE_DATA_REFUSED } from "./provider-policy";
 import { saveAiConfig } from "./settings-read";
 
 /*
@@ -16,6 +17,8 @@ import { saveAiConfig } from "./settings-read";
  * Bedrock switch on: the operator flag, the platform default, a per-capability override and an
  * academy's stored choice. Nothing may reach Bedrock, Settings → AI must not offer it and a save
  * of "bedrock" is refused. bedrock.test.ts pins the two-provider notice and covers Bedrock itself.
+ * Since ACA-2892 a call with athlete data is refused here (Bedrock is not allowed and neither
+ * academy chose the Claude API); a call without athlete data runs on the Claude API.
  */
 vi.mock("@academorix/domain", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -63,9 +66,9 @@ async function academy(slug: string) {
   return { tenantId: t.tenantId, owner, coach };
 }
 
-const gen = (a: AuthData) =>
+const gen = (a: AuthData, capability = "coach.brief") =>
   ai.generate(
-    { capability: "coach.brief", system: "You help coaches.", prompt: "Plan Tuesday's warm-up" },
+    { capability, system: "You help coaches.", prompt: "Plan Tuesday's warm-up" },
     { authData: a },
   );
 
@@ -99,11 +102,17 @@ describe("Bedrock while the AI notice names only the Claude API (2026-11-11.3)",
     expect(AI_NOTICE_VERSION).toBe("2026-11-11.3");
   });
 
-  it("every call runs on the Claude API, whatever the flag, default, override or academy say", async () => {
+  it("no call reaches Bedrock, whatever the flag, default, override or academy say", async () => {
     llm.scriptBedrock([{ text: "should not run" }]);
-    // The Claude API path (the fake engine under test answers as "test"), never Bedrock.
-    expect((await gen(B.coach)).provider).not.toBe("bedrock");
-    expect((await gen(D.coach)).provider).not.toBe("bedrock");
+    // A coach brief carries athlete data: refused, never moved to the Claude API (ACA-2892).
+    for (const who of [B.coach, D.coach])
+      await expect(gen(who)).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: ATHLETE_DATA_REFUSED,
+      });
+    // A call without athlete data runs on the Claude API path (the fake engine), never Bedrock.
+    expect((await gen(B.coach, "onboarding.structure")).provider).not.toBe("bedrock");
+    expect((await gen(D.coach, "onboarding.structure")).provider).not.toBe("bedrock");
     expect(llm.bedrockCalls()).toHaveLength(0);
     const f = await ai.providerFeatures({ capability: "coach.brief" }, { authData: B.coach });
     expect(f.provider).toBe("anthropic");

@@ -153,7 +153,10 @@ feature switches (`ai.academy.features`); per-member presets.
 **Launch status (owner, 2026-11-14: "all ai will launch day 1").** The page shows no "Coming" chips:
 every feature above is switched on at launch by the runbook (`.claude/worktrees/AI-LAUNCH-SWITCH-ON.md`).
 Not claimed: web search (stays off at launch), Bedrock (only if the owner chooses it; today's notice
-names Anthropic in the US), zero data retention (requested, not confirmed), any "autonomy" that acts
+names Anthropic in the US), zero data retention (declined by Anthropic on 30 Nov 2026: Claude API
+calls run under Anthropic's standard API retention; Amazon Bedrock, where the model maker does not
+receive inputs or outputs, is the platform default and the only route for athlete data unless the
+academy chooses the Claude API, ACA-2892), any "autonomy" that acts
 without a press (it does not exist). Two items the brief asked for are not in the code yet and are
 registered: **@ mentions in the composer** and a **"needs attention" summary as its own block**
 (described through the persona tools that exist) — `ISSUE-REGISTER.md` AI-J1, AI-J2.

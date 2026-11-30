@@ -77,6 +77,15 @@ import {
 
 type I18n = ReturnType<typeof useI18n>;
 
+/**
+ * A flag the screen explains in one line, by an owner ruling: `ai.provider.bedrock` is always on
+ * in staging and production, and its global off is the incident kill switch (30 Nov 2026,
+ * ACA-2892).
+ */
+const FLAG_NOTES: Readonly<Record<string, "ops.flags.bedrockAlwaysOn">> = {
+  "ai.provider.bedrock": "ops.flags.bedrockAlwaysOn",
+};
+
 /** The grid's columns. A module-level function, not a component's local: its cells are not components defined during render. */
 function flagColumns({
   t,
@@ -93,14 +102,18 @@ function flagColumns({
       id: "key",
       header: t("ops.flags.col.flag"),
       isRowHeader: true,
-      cell: (f) => (
-        <div>
-          <p className="font-medium">{f.label}</p>
-          <code className="type-caption text-muted" dir="ltr">
-            {f.key}
-          </code>
-        </div>
-      ),
+      cell: (f) => {
+        const note = FLAG_NOTES[f.key];
+        return (
+          <div>
+            <p className="font-medium">{f.label}</p>
+            <code className="type-caption text-muted" dir="ltr">
+              {f.key}
+            </code>
+            {note ? <p className="type-caption text-muted">{t(note)}</p> : null}
+          </div>
+        );
+      },
     },
     { id: "kind", header: t("ops.flags.col.kind"), cell: (f) => f.kind },
     { id: "default", header: t("ops.flags.col.default"), cell: (f) => show(f.default) },

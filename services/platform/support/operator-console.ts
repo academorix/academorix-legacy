@@ -20,7 +20,12 @@ import { api, type Header } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
 import { commerce, config, iam, identity, notifications, tenancy } from "~encore/clients";
 
-import { SWITCH_ONLY_WRITE, switchOnlyWrite, tierWriteRefusal } from "../ai/provider-switch";
+import {
+  SWITCH_ONLY_WRITE,
+  bedrockLayerRefusal,
+  switchOnlyWrite,
+  tierWriteRefusal,
+} from "../ai/provider-switch";
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
@@ -1132,7 +1137,9 @@ export function attestationTrailBody(
  * the key, the layer and the value's shape, keeps `override_history` and audits an academy
  * override in the academy's log; the operator trail keeps the operator's side with before / after.
  * The AI provider switch's flags are written through that switch only (ACA-2523, its checks and
- * write order live there); switching Bedrock off stays possible here as well.
+ * write order live there); switching Bedrock off (global, an explicit false: the incident kill
+ * switch) stays possible here as well. `ai.provider.bedrock` is never set for one academy or user
+ * (owner ruling, 30 Nov 2026: always on in staging and production).
  */
 async function writeFlag(
   a: AuthData,
@@ -1140,6 +1147,8 @@ async function writeFlag(
   req: FlagWrite,
   subject: { tenantId?: string; userId?: string } = {},
 ): Promise<FlagWritten> {
+  const bedrockLayer = bedrockLayerRefusal(req.key, layer);
+  if (bedrockLayer) throw coded.failedPrecondition("ai_bedrock_platform_only", bedrockLayer);
   if (switchOnlyWrite(req.key, req.value))
     throw coded.failedPrecondition("ai_provider_switch_only", SWITCH_ONLY_WRITE);
   // A Bedrock tier's model (ACA-2616) must be offered, so priced, in the Region in effect.

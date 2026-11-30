@@ -159,23 +159,6 @@ const sentryPlugin: NonNullable<ExpoConfig["plugins"]> = process.env.SENTRY_AUTH
   : [];
 
 /**
- * Intercom Messenger (spec 046, row 4.15). The plugin needs the workspace's mobile keys, set by a
- * human per EAS environment (`EXPO_PUBLIC_INTERCOM_APP_ID`, `EXPO_PUBLIC_INTERCOM_IOS_API_KEY`,
- * `EXPO_PUBLIC_INTERCOM_ANDROID_API_KEY`); without them the plugin is left out and the chat stays
- * off. At runtime the Messenger only boots behind flag + guardian + consent (lib/support-chat-runtime).
- */
-const intercomPlugin = (): NonNullable<ExpoConfig["plugins"]> => {
-  // The same rule as react-native.config.js (scripts/intercom-linking.cjs, ACA-2375): all three
-  // keys non-empty, so the plugin never edits native files for an SDK that is not linked.
-  const appId = process.env.EXPO_PUBLIC_INTERCOM_APP_ID?.trim();
-  const iosApiKey = process.env.EXPO_PUBLIC_INTERCOM_IOS_API_KEY?.trim();
-  const androidApiKey = process.env.EXPO_PUBLIC_INTERCOM_ANDROID_API_KEY?.trim();
-  return appId && iosApiKey && androidApiKey
-    ? [["@intercom/intercom-react-native", { appId, iosApiKey, androidApiKey }]]
-    : [];
-};
-
-/**
  * Stripe PaymentSheet wallets. Google Pay is on; Apple Pay needs the owner's Apple Merchant ID
  * (`EXPO_PUBLIC_APPLE_MERCHANT_ID`, a public build value): with it the plugin gets the
  * merchantIdentifier and the iOS build the `com.apple.developer.in-app-payments` entitlement.
@@ -202,12 +185,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const built: ExpoConfig = withMlKitModels(
     withUaePass({
       ...app,
-      plugins: [
-        ...stripePlugin(app.plugins),
-        ...sentryPlugin,
-        ...googleSignIn(),
-        ...intercomPlugin(),
-      ],
+      plugins: [...stripePlugin(app.plugins), ...sentryPlugin, ...googleSignIn()],
       ios: {
         ...app.ios,
         // NFC Tag Reading is off on iOS until the App ID has the capability (needs an Apple Admin);

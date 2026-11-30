@@ -53,7 +53,6 @@
     "encore.dev": "^1.58.8",
     "heic-decode": "catalog:",
     "jose": "catalog:",
-    "jsonwebtoken": "catalog:",
     "node-forge": "catalog:",
     "pg": "catalog:",
     "qrcode": "catalog:",
@@ -68,7 +67,6 @@
     "@node-saml/node-saml": "catalog:"
   },
   "devDependencies": {
-    "@types/jsonwebtoken": "catalog:",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
     "@types/react": "catalog:",

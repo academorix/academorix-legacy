@@ -17,15 +17,16 @@ import { STEP_UP_ACTIONS_KEY, stepUpAsksFrom, type StepUpOptionalAction } from "
  * on `settings-changed`, Registry defaults while the Settings Service is unreachable.
  */
 
-export type SupportChatProvider = "none" | "intercom";
+/** The support chat providers the Registry offers (`support.chat.provider`): "none" only. */
+export const SUPPORT_CHAT_PROVIDERS = ["none"] as const;
+export type SupportChatProvider = (typeof SUPPORT_CHAT_PROVIDERS)[number];
+
+const isChatProvider = (v: string): v is SupportChatProvider =>
+  SUPPORT_CHAT_PROVIDERS.some((p) => p === v);
 
 export interface SupportSettings {
-  /** Which chat the apps load (`support.chat.provider`); "none" until an operator picks one. */
+  /** Which chat the apps load (`support.chat.provider`): "none", in-app support only. */
   chatProvider: SupportChatProvider;
-  chatEnabled: boolean;
-  chatMobile: boolean;
-  intercomAppId: string;
-  intercomRegion: "us" | "eu" | "au";
   /** The Help Centre address; "" = not set (the default, ACA-2124): no Help Centre links. */
   helpCentreUrl: string;
   mailbox: string;
@@ -107,15 +108,10 @@ export async function operatorStepUpAsks(action: StepUpOptionalAction): Promise<
 export async function supportSettings(tenantId: string | null): Promise<SupportSettings> {
   const c = await getClient();
   const v = (k: string) => c.value(tenantId, k);
-  const region = String(await v("support.intercom.region"));
   const provider = String(await v("support.chat.provider"));
   return {
-    // Any other stored value (a retired provider; settings migration 4 clears it) is no chat.
-    chatProvider: provider === "intercom" ? provider : "none",
-    chatEnabled: (await v("support.chat.enabled")) === true,
-    chatMobile: (await v("support.chat.mobile")) === true,
-    intercomAppId: String((await v("support.intercom.appId")) ?? ""),
-    intercomRegion: region === "us" || region === "au" ? region : "eu",
+    // Any other stored value (a retired provider; settings migrations 4 and 5 clear them) is no chat.
+    chatProvider: isChatProvider(provider) ? provider : "none",
     helpCentreUrl: String((await v("support.helpCentre.url")) ?? ""),
     mailbox: String(await v("support.mailbox")),
   };

@@ -55,6 +55,8 @@ const NOTHING_TO_MOVE: Record<string, string> = {
     "medical stores no user links: a card, profile and clinical record are the athlete's, and the only user ids are who wrote them (authorship, kept); the athlete-login mirror it reads is safety's, which moves",
   "coaching/mediaday":
     "portrait jobs name only the staff member who asked for or cancelled one (authorship, kept); the portraits are the athlete's",
+  "comms/showcase":
+    "pieces, sources, renders and outputs name only the staff member who made, changed, confirmed, added, queued or published them (authorship, kept); the pieces and outputs are the academy's",
   "platform/identity": "identity itself runs the merge and publishes `account-merged`",
 };
 

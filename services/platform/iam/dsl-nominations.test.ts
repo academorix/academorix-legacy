@@ -20,20 +20,16 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { resolvePermissions } from "@academorix/iam";
 import { beforeAll, describe, expect, it } from "vitest";
-import { iam, identity, tenancy } from "~encore/clients";
+import { iam, tenancy } from "~encore/clients";
 
 import type { ActingFor, AuthData } from "../../lib/auth-data";
 import { toIamGrants } from "../../lib/grants";
 import { authAs, grant, idem, refusalCode, testSlug } from "../../lib/testing";
-import { recordSafeguardingTraining } from "./dsl-testing";
+import { newMember, recordSafeguardingTraining } from "./dsl-testing";
 import { getOrm } from "./orm";
 
-/** A real member of the academy, with no role yet. */
-async function member(tenantId: string): Promise<string> {
-  const userId = newPublicId("user");
-  await identity.addMembership({ userId, tenantId, personas: [], requireVerified: false });
-  return userId;
-}
+/** A real member of the academy (an identity account and an active membership), no role yet. */
+const member = newMember;
 
 async function provision(label: string) {
   const t = await tenancy.provisionTenant({
@@ -407,9 +403,12 @@ describe("naming the safeguarding lead (ACA-2881)", () => {
     const actingFor: ActingFor = {
       operatorUserID: newPublicId("user"),
       operatorName: "Operator",
-      grantID: "sag_test",
+      // Well-formed ids: the Support Service records every request in a session before it runs
+      // (spec 046, 4.5) and refuses ids that aren't its own kind, so "sag_test" / "ims_test" were
+      // answered `unavailable` (nothing served unrecorded) before the endpoint's own rule.
+      grantID: newPublicId("supportGrant"),
       grantScope: "academy",
-      sessionID: "ims_test",
+      sessionID: newPublicId("impersonationSession"),
       special: false,
       expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
     };

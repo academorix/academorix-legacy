@@ -212,7 +212,8 @@ export interface InboxWire {
 
 // --- the viewer ------------------------------------------------------------------------------------
 
-interface Viewer {
+/** Who is asking, as messaging sees them (also read by held-replies.ts). */
+export interface Viewer {
   a: Caller;
   childIds: string[];
   selfAthleteId: string | null;
@@ -223,7 +224,8 @@ interface Viewer {
   canOversee: boolean;
 }
 
-async function viewer(a: Caller): Promise<Viewer> {
+/** The caller's relations and what they may do in messaging. */
+export async function viewer(a: Caller): Promise<Viewer> {
   const rel = await safety.relations();
   const canSend = can(a, "messages.send", null) || rel.coachedTeamIds.length > 0;
   return {

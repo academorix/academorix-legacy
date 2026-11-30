@@ -6,15 +6,20 @@
  *   subscription `config-pubsub-canary-record`
  *                                    keeps the publish time of the newest canary it was handed
  *                                    (cache `config/canary/delivered`), then pings the Better Stack
- *                                    heartbeat `BetterStackHeartbeatPubsubCanary` when that canary
- *                                    arrived inside the 15-minute window
+ *                                    heartbeat `BetterStackHeartbeatPubsubCanary` only when BOTH
+ *                                    hold (promotion #7 r2): that canary arrived inside the
+ *                                    15-minute window, AND safety's `safety-dsl-rota` routing is
+ *                                    healthy (internal read, tenant-free, counts only: no delay,
+ *                                    retry or dead letter past its limit). Otherwise no ping, and
+ *                                    Better Stack opens an incident within about 15 minutes
  *   `GET /health/pubsub`             public: ok while the newest delivered canary is at most
  *                                    15 minutes old (or none was ever kept), 503 when stale or
  *                                    the store cannot be read
  *
  * The event is a version and a time only (no tenant, person, id or secret); the answer is words
  * and a time. The heartbeat URL is an Encore secret set by a human in production only (unset = no
- * ping), read through `readAppSecret`. The pure part is pubsub-canary-model.ts.
+ * ping), read through `readAppSecret`. The pure part is pubsub-canary-model.ts. `GET /health/pubsub`
+ * stays about Pub/Sub delivery only: a public answer never says anything about safeguarding.
  */
 import { api } from "encore.dev/api";
 import { secret } from "encore.dev/config";
@@ -22,16 +27,22 @@ import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
 import { Subscription, Topic } from "encore.dev/pubsub";
 
+import { safety } from "~encore/clients";
+
 import { pingHeartbeat } from "../../lib/heartbeat";
 import { readAppSecret } from "../../lib/secrets";
 import { canaryDeliveries } from "./cache";
+import { withTimeout } from "./deep-health";
 import {
+  ROTA_READ_TIMEOUT_MS,
   cachedPubsubHealth,
   canaryPing,
+  canaryPingDecision,
   canarySentAt,
   deliveryOnTime,
   newestDelivery,
   type CanaryPingV1,
+  type RotaRouting,
 } from "./pubsub-canary-model";
 
 const betterStackHeartbeatPubsubCanary = secret("BetterStackHeartbeatPubsubCanary");
@@ -64,8 +75,23 @@ export const _pubsubCanary = new CronJob("config-pubsub-canary", {
 });
 
 /**
- * Keeps the newest delivered canary's publish time. A message that is not a canary is dropped
- * (logged value-free). A store failure throws, so Pub/Sub redelivers.
+ * safety's `safety-dsl-rota` routing health (internal, tenant-free, counts only), or "fail" when it
+ * did not answer in time. Only the yes / no is kept.
+ */
+async function readRotaRouting(): Promise<RotaRouting> {
+  try {
+    const h = await withTimeout(safety.dslRotaDeliveryHealth(), ROTA_READ_TIMEOUT_MS);
+    return { healthy: h.healthy === true };
+  } catch {
+    return "fail";
+  }
+}
+
+/**
+ * Keeps the newest delivered canary's publish time, then pings the heartbeat only when the canary
+ * is on time AND the DSL rota's routing is healthy (canaryPingDecision). A withheld ping logs one
+ * value-free warn line (the reason word only). A message that is not a canary is dropped (logged
+ * value-free). A store failure throws, so Pub/Sub redelivers.
  */
 export const _pubsubCanaryRecord = new Subscription(
   monitoringCanary,
@@ -80,8 +106,12 @@ export const _pubsubCanaryRecord = new Subscription(
       const kept = await canaryDeliveries.get(MARK);
       const next = newestDelivery(kept, sentAt);
       if (next !== kept) await canaryDeliveries.set(MARK, next);
-      if (deliveryOnTime(sentAt, Date.now()))
+      // safety is asked only for an on-time canary: a late one is withheld either way.
+      const routing = deliveryOnTime(sentAt, Date.now()) ? await readRotaRouting() : null;
+      const decision = canaryPingDecision(sentAt, Date.now(), routing);
+      if (decision.ping)
         await pingHeartbeat("pubsub-canary", readAppSecret(betterStackHeartbeatPubsubCanary), warn);
+      else warn("pubsub_canary_ping_withheld", { reason: decision.withheld ?? "unknown" });
     },
   },
 );

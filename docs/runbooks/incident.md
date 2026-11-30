@@ -7,13 +7,14 @@ Backlog 1.2. Names only; no values. Owner steps are marked **You**.
 | Piece | What | Who |
 | --- | --- | --- |
 | Uptime monitors + staging twins | `infra/platform/config/betterstack.json` is the list: website, console, API `/health` (expect 200 with `{"ok":true}`; a database failure answers 5xx), API `/health/deep`, sign-in `/auth/ok`, ops console, help centre and academy websites, each with a `staging.` (or `academorix.online`) twin. `node infra/platform/scripts/betterstack-sync.mjs` plans the changes (dry run); `--apply` creates the missing monitors and aligns the rest. It never deletes or pauses one | Engineering keeps the file; a person runs the sync with the token for that one command |
-| Heartbeats | Notifications sender (5 min, grace 5 min), emergency alerts sender (5 min, grace 2 min), scheduled jobs (1 h, grace 10 min); since ACA-2933 also the critical crons after each finished run (late pickup check 5 min, payments outbox relay 1 min, Stripe reconciliation daily, account erasure hourly, medical alert flags hourly, message retention daily) and the Pub/Sub delivery canary (5 min, grace 10 min; its HTTP twin is `GET /health/pubsub`); production only, URLs in the Encore secrets `BetterStackHeartbeat*` (`services/README.md`). The sync reports a missing or changed one and never creates it | Done 25 Nov |
+| Heartbeats | Notifications sender (5 min, grace 5 min), emergency alerts sender (5 min, grace 2 min), scheduled jobs (1 h, grace 10 min); since ACA-2933 also the critical crons after each finished run (late pickup check 5 min, payments outbox relay 1 min, Stripe reconciliation daily, account erasure hourly, medical alert flags hourly, message retention daily) and the Pub/Sub delivery canary (5 min, grace 10 min; its HTTP twin is `GET /health/pubsub`). The canary pings only when BOTH hold: the canary event reached its subscriber on time AND safeguarding routing is healthy (the `safety-dsl-rota` subscription has no grant change delayed past 10 minutes, none retrying and no dead letter; section 5b). So a canary incident means Pub/Sub delivery OR safeguarding routing: **canary down: check the DSL rota first** (section 5b, step 1). `GET /health/pubsub` stays about Pub/Sub only (a public answer says nothing about safeguarding). Production only, URLs in the Encore secrets `BetterStackHeartbeat*` (`services/README.md`). The sync reports a missing or changed one and never creates it | Done 25 Nov |
 | Status page | Better Stack status page, custom domain `status.academorix.com` (CNAME in Cloudflare DNS, DNS only); the landing already links to `STATUS_URL` in `apps/web/lib/marketing/site.ts` | Done |
 | Alert policy | A failure must be seen from at least 2 regions (eu, us, as, au; confirmation period 60 s) before an incident opens. **Production** pages the on-call by **phone call and email**; **staging** alerts by **email and push** only. Set per monitor by the sync from `alertPolicy` in the file | CTO decision, 26 Nov |
 | On-call | The owner (interim) until the senior engineer hire (FIG-83). No separate alert mailbox | CTO decision, 26 Nov |
 | AWS alarms | The infra alerts topic `academorix-infra-alerts` (me-central-1: CloudTrail, GuardDuty, Config, ops data and upload-scan alarms) sends to Better Stack's **Amazon CloudWatch** integration over HTTPS, so no personal inbox subscription has to be confirmed. The owner puts the integration's endpoint in `BETTERSTACK_CLOUDWATCH_URL` (`docs/runbooks/infra-platform.md` §4); the next infra deploy swaps the alert-email subscription for it | Code done; endpoint: owner |
 | Post-deploy smoke | `node infra/platform/scripts/post-deploy-smoke.mjs <prod\|staging> [--surface api,web,…]` probes the same checks once, the way the monitors do, with retries. `backend.yml` runs it (surface `api`) and `frontends.yml` runs it (the apps deployed) after every production deploy and every classic-staging deploy; a red check fails the run | Automatic |
-| Log alerts | `logAlerts` in `infra/platform/config/betterstack.json`: an incident opens when the backend logs a named line (three, so far, all at error level, 1 in 5 minutes: `identity.account_erased_dead_letter` and `identity.account_erase_failed`, section 5, and `safety.dsl_rota_routing_delayed`, section 5b), paging the on-call named in `alertPolicy.onCall` (the owner) as the alert policy says for its environment. The sync prints each one (`log alert …`) for a person to set in Better Stack **Telemetry → Alerts** on the backend's logs source; it never creates them. They fire only once the backend's logs reach a Better Stack logs source: on 29 Nov none does (the account holds only the onboarding sample sources), so connecting the Encore logs is the open step | Engineering keeps the file; **You** connect the logs and set the alert from the sync's line |
+| Log alerts | `logAlerts` in `infra/platform/config/betterstack.json`: an incident opens when the backend logs a named line (two, so far, both at error level, 1 in 5 minutes: `identity.account_erased_dead_letter` and `identity.account_erase_failed`, section 5; `safety.dsl_rota_routing_delayed` is a diagnosis line only and pages through the canary heartbeat instead, section 5b), paging the on-call named in `alertPolicy.onCall` (the owner) as the alert policy says for its environment. The sync prints each one (`log alert …`) for a person to set in Better Stack **Telemetry → Alerts** on the backend's logs source; it never creates them. They fire only once the backend's logs reach a Better Stack logs source: on 29 Nov none does (the account holds only the onboarding sample sources), so connecting the Encore logs is the open step | Engineering keeps the file; **You** connect the logs and set the alert from the sync's line |
+| GCP backlog alert | `infra/gcp-app/monitoring.tf`: a Cloud Monitoring alert policy "Academorix safeguarding routing backlog" on the `safety-dsl-rota` subscription's `oldest_unacked_message_age` (over 600 s for a minute), sent to Better Stack's **Google Monitoring** integration through a notification channel named in `betterstack_alert_channel` (`envs/<env>.tfvars`). It sees the true backlog: messages Pub/Sub has not handed to the app yet, which the app's own monitor cannot see. Unset = nothing is created (section 5b) | Code done (plan only); **You** create the webhook channel in each project and set its name; the CTO applies once billing is back |
 | Backend signals | Encore Cloud tracing, metrics, logs (Encore MCP `trace_list`, `metrics_query`) | Claude (read-only) |
 | Business-type gate fails open | When an academy's business type can't be read (no academy row, or tenancy unreachable), the type gate (`makeTypeGate`: medical, medical records, front desk) and config's `moduleFlag` let the module in: the type decides what an academy shows, not who may see it, and every endpoint's permission checks still apply (FIG-88, 28 Nov). Each such decision writes one warn line with code `module_type_unknown` (fields `module`, `reason` = `no_row` or `tenancy_error`, `tenantId`; never a name): watch it in the Encore Cloud logs (Encore MCP `telemetry_logs_aggregate`, grouped by `module` and `reason`); a run of `tenancy_error` means tenancy is down or slow | Automatic; the on-call watches |
 | Core module gate fails open | When config can't answer a module flag (it serves the catalogue default, or is unreachable), the server gate keeps a gated module off, except a `core` module (`flags.gates.ts`: the athlete record, registers, pickup, safeguarding, emergency alerts and the rest no academy can switch off), which takes its default (on) so a config outage never closes it for every academy at once (CTO ruling D2 (a), ACA-2630). Every endpoint's permission checks still apply, and an operator's global override off is honoured whenever config answers. Each such decision writes one warn line with code `module_flag_unreadable` (fields `module`, `reason` = `defaults` or `config_error`, `tenantId`, and on an error only its class name; never a name): watch it in the Encore Cloud logs (Encore MCP `telemetry_logs_aggregate`, grouped by `module` and `reason`); a run of `config_error` means config is down or slow | Automatic; the on-call watches |
@@ -123,27 +124,84 @@ for `erase-deleted-accounts`; typical: identity's database, or publishing `accou
 fix and deploy, then check that a later run set `erased_at` for that user and no new alert came. Step
 6 above applies: past day 30, tell the privacy lead.
 
-## 5b. Safeguarding routing delayed (`safety.dsl_rota_routing_delayed`)
+## 5b. Safeguarding routing delayed (Pub/Sub canary down; `safety.dsl_rota_routing_delayed`)
 
 safety keeps the Designated Safeguarding Lead rota from iam's `grant-changed` events (subscription
 `safety-dsl-rota`). While it is late, a new concern can be routed to a lead who was removed, or to no
-lead. The check cron `safety-dsl-rota-delivery-check` (every minute,
-`services/care/safety/dsl-rota-delivery.ts`) logs this line once when a grant change has waited over
-10 minutes (it failed and Pub/Sub is retrying it, or it arrived that late), and once for each new dead
-letter (its 101st attempt failed; Encore's default policy). The thresholds are in
-`dsl-rota-delivery-model.ts` (config, not secrets). The line says "safeguarding routing delayed" with
-`reasons` (`oldest_undelivered`, `dead_letter`), `oldestUndeliveredMinutes` and `deadLetters`: no
-academy, person, grant or case, ever.
+lead.
 
-1. **Acknowledge** the alert.
+**How it pages.** Not through a log alert (that would page nobody until the backend's logs reach
+Better Stack). The Pub/Sub delivery canary (`services/platform/config/pubsub-canary.ts`) asks safety
+before every heartbeat ping (internal read `GET /internal/safety/dsl-rota-delivery/health`,
+tenant-free, counts only) and pings `BetterStackHeartbeatPubsubCanary` only when the rota's routing
+is healthy: no grant change undelivered for over 10 minutes, no message retrying after a failed
+attempt, no dead letter. If safety does not answer within 3 seconds, the ping is withheld too. A
+withheld ping logs `pubsub_canary_ping_withheld` with one word (`late`, `dsl_rota_unhealthy`,
+`dsl_rota_unreadable`). With no ping, Better Stack opens the incident "Academorix Pub/Sub delivery
+canary" within about 15 minutes (period 5 min, grace 10 min). The thresholds are
+`DSL_ROTA_DELIVERY_THRESHOLDS` in `services/care/safety/dsl-rota-delivery-model.ts` (config, not
+secrets).
+
+**The true backlog.** A message Pub/Sub has not handed to safety yet is invisible to the app. The
+Cloud Monitoring alert policy "Academorix safeguarding routing backlog" (`infra/gcp-app/monitoring.tf`)
+watches the subscription's `oldest_unacked_message_age` (over 600 s) and notifies Better Stack's
+Google Monitoring integration. It is plan only until billing is back (section 1, "GCP backlog alert").
+
+**Retries.** The subscription retries a failing grant change 16 times, waiting 10 s and doubling up
+to 5 minutes (`retryPolicy` in `services/care/safety/wiring.ts`, pinned by
+`dsl-rota-delivery-model.test.ts`): 10 + 20 + 40 + 80 + 160 = 310 s, then 11 × 300 s = 3300 s, so the
+17th and last attempt lands about 3610 s (60 minutes) after the first. After that the message
+dead-letters and safety counts it.
+
+**For diagnosis** the check cron `safety-dsl-rota-delivery-check` (every minute,
+`services/care/safety/dsl-rota-delivery.ts`) logs `safety.dsl_rota_routing_delayed` once when a
+grant change has waited over 10 minutes and once for each new dead letter. The line says
+"safeguarding routing delayed" with `reasons` (`oldest_undelivered`, `dead_letter`),
+`oldestUndeliveredMinutes` and `deadLetters`: no academy, person, grant or case, ever. Nothing
+pages on it.
+
+1. **Canary down: check the DSL rota first.** Acknowledge the incident. Read the Encore Cloud logs
+   for `pubsub_canary_ping_withheld`: `dsl_rota_unhealthy` or `dsl_rota_unreadable` means
+   safeguarding routing (go on here); `late`, or no such line at all (no canary arrived), means
+   Pub/Sub delivery as a whole (look at the `monitoring-canary` topic and `GET /health/pubsub`).
+   The latest `safety.dsl_rota_routing_delayed` line gives the counts.
 2. **Find the cause**: Encore MCP `trace_list` for the `safety-dsl-rota` subscription (errors in
    `onGrantChanged`: iam's `resolve` or safety's database not answering).
-3. **Fix and deploy** the usual way. The handler is safe to run again.
-4. **Dead letter**: redeliver it from the subscription's dead letter (as in section 5, step 4, for
-   `grant-changed` → `safety-dsl-rota`).
-5. **Check** that no new alert came. Until the rota is right, the academy's safeguarding concerns may be
-   unread: if a case may have reached no reader, follow the privacy and safeguarding track (section 3) in
-   `docs/runbooks/incident-standard.md`.
+3. **Fix and deploy** the usual way. A duplicate of the same grant change does no harm (the
+   handler adds the lead only if missing and removes only if present; a `revoked` asks iam what the
+   person holds now). A `given` is applied as it says, without asking iam, so a stale one replayed
+   after a later revoke would put a removed lead back: hence the check in step 4.
+4. **Replay the dead-lettered grant changes** (the DSL or the on-call operator; there is no replay
+   tool in the repo, so it is done in the cloud console). Never copy a message body into a ticket,
+   chat or this page: it names an academy and a person. For **each** message, first check that it
+   still holds: for `kind: "given"`, the person still has the `dsl` role in that academy; for
+   `kind: "revoked"`, they no longer have it (iam is the truth: the person's current roles in that
+   academy). A message that no longer holds is **not** replayed: ack (drop) it, because a later
+   grant change already set the rota.
+   - **Google Cloud** (production `academorix-prod`, staging `academorix-staging`): Encore Cloud →
+     the environment → Infrastructure → Pub/Sub → topic `grant-changed` → subscription
+     `safety-dsl-rota` shows its GCP subscription and dead-letter topic. In the Google Cloud
+     console, Pub/Sub → Subscriptions → the dead-letter topic's subscription → **Messages** →
+     **Pull** (leave "Enable ack messages" off while you check). Google Cloud cannot deliver to one
+     subscription only, so a message that holds is published again, data and attributes unchanged,
+     to the `grant-changed` topic (Pub/Sub → Topics → `grant-changed` → **Messages** → **Publish
+     message**); then ack it on the dead-letter subscription. The other `grant-changed` subscribers
+     (the leavers handlers in assistant, marketing, community, identity and tenancy) run again for
+     it: since the message still holds, they find their work already done.
+   - **AWS**: after the same check, start a dead-letter redrive from the `safety-dsl-rota`
+     dead-letter queue back to its source queue (SQS → the dead-letter queue → **Start DLQ
+     redrive**); it reaches safety only. Delete a message that no longer holds from the
+     dead-letter queue first.
+5. **Clear the dead-letter count** once every replayed message was handled (its trace has no error):
+   call the internal endpoint `POST /internal/safety/dsl-rota-delivery/dead-letters/clear` (no body;
+   it answers `{ cleared: <count> }`) by the route used for internal endpoints on that environment
+   (as in `docs/runbooks/pre-import-production-checks.md` §7). The health read is healthy again,
+   the canary pings on its next run (within 5 minutes) and Better Stack closes the heartbeat
+   incident by itself.
+6. **Check** that `GET /internal/safety/dsl-rota-delivery/health` answers `healthy: true` and the
+   canary heartbeat is up. Until the rota is right, the academy's safeguarding concerns may be
+   unread: if a case may have reached no reader, follow the privacy and safeguarding track (section
+   3) in `docs/runbooks/incident-standard.md`.
 
 ## 5. Maintenance mode (ACA-2928)
 

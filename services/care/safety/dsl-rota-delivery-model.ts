@@ -13,24 +13,72 @@
  *   dead letters        messages whose last allowed attempt failed, so Pub/Sub moved them to the
  *                       dead-letter queue and the rota never got them
  *
- * When either crosses its threshold the check cron logs {@link DSL_ROTA_DELAYED_LOG} once (the
- * Better Stack log alert "Academorix safeguarding routing delayed", `logAlerts` in
- * infra/platform/config/betterstack.json, opens the incident and pages the on-call). The line says
- * "safeguarding routing delayed" and counts only: no tenant, person, grant, message id or case
- * (AGENTS.md: safeguarding notifications carry no child detail). It is raised once per episode:
- * the oldest-undelivered alert again only after the age came back under its threshold, the
- * dead-letter alert again only when the count grew.
+ * How it pages (CTO ruling, promotion #7 r2): not through a log alert. The Pub/Sub delivery canary
+ * (services/platform/config/pubsub-canary.ts) pings its Better Stack heartbeat only while
+ * {@link dslRotaHealth} says the rota's routing is healthy: no delay past its limit, no message
+ * retrying past its limit and no dead letter. When it is not, the ping is withheld and Better
+ * Stack opens an incident once the heartbeat's grace runs out (about 15 minutes).
+ *
+ * For diagnosis, the check cron still logs {@link DSL_ROTA_DELAYED_LOG} once per episode (the
+ * oldest-undelivered line again only after the age came back under its threshold, the dead-letter
+ * line again only when the count grew). It says "safeguarding routing delayed" and counts only: no
+ * tenant, person, grant, message id or case (AGENTS.md: safeguarding notifications carry no child
+ * detail). Nothing pages on it.
  */
 
 /** The subscription this watches (services/care/safety/wiring.ts). */
 export const DSL_ROTA_SUBSCRIPTION = "safety-dsl-rota";
 
 /**
- * The retries `safety-dsl-rota` gets before a message dead-letters. The subscription sets no
- * `retryPolicy`, so it is Encore's default (`maxRetries` unset or 0: 100 retries, backing off from
- * 10 s to 10 min); dsl-rota-delivery-model.test.ts fails if wiring.ts ever sets one.
+ * The `retryPolicy` of the `safety-dsl-rota` Subscription (wiring.ts writes the same literal, which
+ * Encore's parser needs; dsl-rota-delivery-model.test.ts pins both). Encore's default would retry
+ * 100 times over many hours, so a dead letter came far too late to matter; this one gives up after
+ * about an hour, so a grant change that cannot be applied dead-letters (and pages) within the hour.
+ *
+ * The arithmetic, assuming the delay doubles from `minBackoff` up to `maxBackoff` (Pub/Sub's
+ * exponential backoff; the exact curve is the provider's, so "about"):
+ *
+ *   retry      1    2    3    4    5     6 … 16
+ *   waits (s)  10   20   40   80   160   300 each (capped at maxBackoff)
+ *
+ *   first five retries   10 + 20 + 40 + 80 + 160 = 310 s
+ *   then 11 at the cap   11 × 300                = 3300 s
+ *   last (17th) attempt  310 + 3300 = 3610 s ≈ 60 min 10 s after the first attempt
+ *
+ * 15 retries would end at 3310 s (55 min), 17 at 3910 s (65 min); 16 lands nearest the hour.
  */
-export const DSL_ROTA_MAX_RETRIES = 100;
+export const DSL_ROTA_RETRY_POLICY = Object.freeze({
+  minBackoff: "10s",
+  maxBackoff: "5m",
+  maxRetries: 16,
+} as const);
+
+/** The retries `safety-dsl-rota` gets before a message dead-letters ({@link DSL_ROTA_RETRY_POLICY}). */
+export const DSL_ROTA_MAX_RETRIES = DSL_ROTA_RETRY_POLICY.maxRetries;
+
+/** A duration written the way Encore's `retryPolicy` takes it ("10s", "5m", "1h") in ms. */
+export function durationMs(d: string): number {
+  const m = /^(\d+)(ms|s|m|h)$/.exec(d);
+  if (!m) throw new Error(`not a duration: ${d}`);
+  const unit = { ms: 1, s: 1_000, m: 60_000, h: 3_600_000 }[m[2] as "ms" | "s" | "m" | "h"];
+  return Number(m[1]) * unit;
+}
+
+/**
+ * The wait before each retry (ms), doubling from `minBackoff` and capped at `maxBackoff`, and when
+ * the last allowed attempt lands after the first (their sum).
+ */
+export function retrySchedule(policy: {
+  minBackoff: string;
+  maxBackoff: string;
+  maxRetries: number;
+}): { waitsMs: number[]; lastAttemptAfterMs: number } {
+  const min = durationMs(policy.minBackoff);
+  const max = durationMs(policy.maxBackoff);
+  const waitsMs: number[] = [];
+  for (let n = 0; n < policy.maxRetries; n++) waitsMs.push(Math.min(min * 2 ** n, max));
+  return { waitsMs, lastAttemptAfterMs: waitsMs.reduce((a, b) => a + b, 0) };
+}
 
 /** The thresholds: configuration, not secrets. Crossed means strictly greater than. */
 export interface DslRotaDeliveryThresholds {
@@ -38,12 +86,19 @@ export interface DslRotaDeliveryThresholds {
   oldestUndeliveredMs: number;
   /** Alert when more messages than this have dead-lettered. */
   deadLetters: number;
+  /**
+   * Unhealthy (the canary withholds its ping) when more messages than this are retrying after a
+   * failed attempt. 0: any grant change failing right now. A one-off failure that the next retry
+   * (10 s later) handles costs at most one withheld ping, which the heartbeat's grace absorbs.
+   */
+  retryingMessages: number;
 }
 
-/** The defaults (CTO, promotion #7): oldest older than 10 minutes, or any dead letter. */
+/** The defaults (CTO, promotion #7): oldest older than 10 minutes, any dead letter, any retry. */
 export const DSL_ROTA_DELIVERY_THRESHOLDS: Readonly<DslRotaDeliveryThresholds> = Object.freeze({
   oldestUndeliveredMs: 10 * 60_000,
   deadLetters: 0,
+  retryingMessages: 0,
 });
 
 /** The check cron runs this often (Encore `every`). */
@@ -60,10 +115,11 @@ export const PENDING_LIMIT = 50;
 
 /**
  * A retrying entry older than this is ignored and dropped: by then its message has dead-lettered
- * (100 retries at most 10 minutes apart, plus the attempts themselves) and a lost "handled" write
- * must not hold the alert up for ever.
+ * (the last attempt lands about an hour after the first, {@link DSL_ROTA_RETRY_POLICY}, plus the
+ * attempts themselves and any wait before the first), and a lost "handled" write must not hold
+ * the canary down for longer than this.
  */
-export const PENDING_MAX_AGE_MS = 48 * 60 * 60_000;
+export const PENDING_MAX_AGE_MS = 2 * 60 * 60_000;
 
 /** A message the subscriber tried and has not handled: its Pub/Sub id and its event time. */
 export interface PendingEntry {
@@ -150,6 +206,63 @@ export function deliveryReading(
   return {
     oldestUndeliveredMs: oldest,
     deadLetters: typeof deadLetters === "number" && deadLetters > 0 ? Math.floor(deadLetters) : 0,
+  };
+}
+
+/** How many messages are retrying after a failed attempt (entries past the max age ignored). */
+export function retryingCount(
+  pending: readonly PendingEntry[] | null | undefined,
+  now: number,
+): number {
+  return (pending ?? []).filter((e) => now - e.at <= PENDING_MAX_AGE_MS).length;
+}
+
+/** Why the rota's routing is not healthy (the canary withholds its ping). */
+export type DslRotaUnhealthyReason = "routing_delayed" | "failed_attempts" | "dead_letter";
+
+/**
+ * The rota's routing health, as the internal read `GET /internal/safety/dsl-rota-delivery/health`
+ * answers it to the Pub/Sub canary: a yes / no, the reasons and three counts. Tenant-free; no
+ * message id, person, grant or case.
+ */
+export interface DslRotaHealth {
+  healthy: boolean;
+  reasons: DslRotaUnhealthyReason[];
+  /** Whole minutes, rounded down; null when nothing is undelivered. */
+  oldestUndeliveredMinutes: number | null;
+  retryingMessages: number;
+  deadLetters: number;
+}
+
+/**
+ * Healthy only when all three hold: no delay past its limit, no more messages retrying than the
+ * limit, and no more dead letters than the limit (0: any dead letter, until an operator clears the
+ * count after the replay, docs/runbooks/incident.md §5b). Unlike the log line it is not deduped: it
+ * says how things are now, on every read.
+ */
+export function dslRotaHealth(
+  reading: DslRotaDeliveryReading,
+  retrying: number,
+  thresholds: DslRotaDeliveryThresholds = DSL_ROTA_DELIVERY_THRESHOLDS,
+): DslRotaHealth {
+  const reasons: DslRotaUnhealthyReason[] = [];
+  if (
+    reading.oldestUndeliveredMs !== null &&
+    reading.oldestUndeliveredMs > thresholds.oldestUndeliveredMs
+  )
+    reasons.push("routing_delayed");
+  const retryingMessages = Number.isFinite(retrying) && retrying > 0 ? Math.floor(retrying) : 0;
+  if (retryingMessages > thresholds.retryingMessages) reasons.push("failed_attempts");
+  if (reading.deadLetters > thresholds.deadLetters) reasons.push("dead_letter");
+  return {
+    healthy: reasons.length === 0,
+    reasons,
+    oldestUndeliveredMinutes:
+      reading.oldestUndeliveredMs === null
+        ? null
+        : Math.floor(reading.oldestUndeliveredMs / 60_000),
+    retryingMessages,
+    deadLetters: reading.deadLetters,
   };
 }
 

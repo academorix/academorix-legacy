@@ -637,7 +637,7 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   {
     name: "safety-dsl-rota-delivery-check",
     title:
-      "DSL rota delivery: alert when grant changes wait over 10 min or dead-letter (counts only)",
+      "DSL rota delivery: log when grant changes wait over 10 min or dead-letter (counts only)",
     schedule: "every 1m",
     service: "care/safety",
   },

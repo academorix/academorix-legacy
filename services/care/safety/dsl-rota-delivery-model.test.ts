@@ -9,16 +9,21 @@ import {
   DSL_ROTA_DELAYED_SUMMARY,
   DSL_ROTA_DELIVERY_THRESHOLDS,
   DSL_ROTA_MAX_RETRIES,
+  DSL_ROTA_RETRY_POLICY,
   DSL_ROTA_SUBSCRIPTION,
   PENDING_LIMIT,
   PENDING_MAX_AGE_MS,
   addPending,
   delayIncident,
   deliveryReading,
+  dslRotaHealth,
+  durationMs,
   evaluateDelivery,
   markChanged,
   messageTime,
   removePending,
+  retryingCount,
+  retrySchedule,
   trackDelivery,
   willDeadLetter,
   type DeliveryStore,
@@ -72,8 +77,12 @@ function tick(
 }
 
 describe("thresholds (config, not secrets)", () => {
-  it("defaults to oldest over 10 minutes, or any dead letter", () => {
-    expect(DSL_ROTA_DELIVERY_THRESHOLDS).toEqual({ oldestUndeliveredMs: 10 * MIN, deadLetters: 0 });
+  it("defaults to oldest over 10 minutes, any dead letter, or any message retrying", () => {
+    expect(DSL_ROTA_DELIVERY_THRESHOLDS).toEqual({
+      oldestUndeliveredMs: 10 * MIN,
+      deadLetters: 0,
+      retryingMessages: 0,
+    });
     expect(Object.isFrozen(DSL_ROTA_DELIVERY_THRESHOLDS)).toBe(true);
   });
 
@@ -93,7 +102,7 @@ describe("thresholds (config, not secrets)", () => {
     expect(
       evaluateDelivery({ oldestUndeliveredMs: 30 * MIN, deadLetters: 2 }, undefined).raise,
     ).toEqual(["oldest_undelivered", "dead_letter"]);
-    const loose = { oldestUndeliveredMs: 60 * MIN, deadLetters: 5 };
+    const loose = { oldestUndeliveredMs: 60 * MIN, deadLetters: 5, retryingMessages: 5 };
     expect(
       evaluateDelivery({ oldestUndeliveredMs: 30 * MIN, deadLetters: 5 }, undefined, loose).raise,
     ).toEqual([]);
@@ -200,11 +209,11 @@ describe("the retrying list", () => {
 });
 
 describe("dead letters and event times", () => {
-  it("counts a failure of the last allowed attempt only (Encore default: 100 retries)", () => {
-    expect(DSL_ROTA_MAX_RETRIES).toBe(100);
+  it("counts a failure of the last allowed attempt only (16 retries: attempt 17)", () => {
+    expect(DSL_ROTA_MAX_RETRIES).toBe(16);
     expect(willDeadLetter(1)).toBe(false);
-    expect(willDeadLetter(100)).toBe(false);
-    expect(willDeadLetter(101)).toBe(true);
+    expect(willDeadLetter(16)).toBe(false);
+    expect(willDeadLetter(17)).toBe(true);
     expect(willDeadLetter(null)).toBe(false);
     expect(willDeadLetter(3, 2)).toBe(true);
   });
@@ -370,24 +379,157 @@ describe("trackDelivery", () => {
   });
 });
 
+describe("the retry policy (about an hour, then a dead letter)", () => {
+  it("is pinned: 10 s doubling to 5 min, 16 retries", () => {
+    expect(DSL_ROTA_RETRY_POLICY).toEqual({ minBackoff: "10s", maxBackoff: "5m", maxRetries: 16 });
+    expect(Object.isFrozen(DSL_ROTA_RETRY_POLICY)).toBe(true);
+    expect(durationMs("10s")).toBe(10_000);
+    expect(durationMs("5m")).toBe(300_000);
+    expect(() => durationMs("five minutes")).toThrow();
+  });
+
+  it("the last attempt lands near one hour: 310 s, then 11 × 300 s = 3610 s", () => {
+    const { waitsMs, lastAttemptAfterMs } = retrySchedule(DSL_ROTA_RETRY_POLICY);
+    expect(waitsMs.map((w) => w / 1000)).toEqual([
+      10, 20, 40, 80, 160, 300, 300, 300, 300, 300, 300, 300, 300, 300, 300, 300,
+    ]);
+    expect(lastAttemptAfterMs).toBe(3_610_000);
+    expect(Math.abs(lastAttemptAfterMs - 60 * MIN)).toBeLessThanOrEqual(5 * MIN);
+    // One retry fewer or more lands further from the hour.
+    const fewer = retrySchedule({ ...DSL_ROTA_RETRY_POLICY, maxRetries: 15 }).lastAttemptAfterMs;
+    const more = retrySchedule({ ...DSL_ROTA_RETRY_POLICY, maxRetries: 17 }).lastAttemptAfterMs;
+    expect(fewer).toBe(3_310_000);
+    expect(more).toBe(3_910_000);
+    expect(Math.abs(fewer - 60 * MIN)).toBeGreaterThan(Math.abs(lastAttemptAfterMs - 60 * MIN));
+    expect(Math.abs(more - 60 * MIN)).toBeGreaterThan(Math.abs(lastAttemptAfterMs - 60 * MIN));
+  });
+
+  it("a retrying entry is kept past the last attempt, and dropped well before a day", () => {
+    const { lastAttemptAfterMs } = retrySchedule(DSL_ROTA_RETRY_POLICY);
+    expect(PENDING_MAX_AGE_MS).toBeGreaterThan(lastAttemptAfterMs + 10 * MIN);
+    expect(PENDING_MAX_AGE_MS).toBeLessThanOrEqual(2 * 60 * MIN);
+  });
+});
+
+describe("routing health (what the Pub/Sub canary reads before it pings)", () => {
+  const read = (oldest: number | null, dead = 0) => ({
+    oldestUndeliveredMs: oldest,
+    deadLetters: dead,
+  });
+
+  it("is healthy only with no delay, no retry and no dead letter past the limits", () => {
+    expect(dslRotaHealth(read(null), 0)).toEqual({
+      healthy: true,
+      reasons: [],
+      oldestUndeliveredMinutes: null,
+      retryingMessages: 0,
+      deadLetters: 0,
+    });
+    expect(dslRotaHealth(read(10 * MIN), 0).healthy).toBe(true);
+    expect(dslRotaHealth(read(10 * MIN + 1), 0).reasons).toEqual(["routing_delayed"]);
+    expect(dslRotaHealth(read(2 * MIN), 1).reasons).toEqual(["failed_attempts"]);
+    expect(dslRotaHealth(read(null, 1), 0).reasons).toEqual(["dead_letter"]);
+    expect(dslRotaHealth(read(42 * MIN, 3), 2)).toEqual({
+      healthy: false,
+      reasons: ["routing_delayed", "failed_attempts", "dead_letter"],
+      oldestUndeliveredMinutes: 42,
+      retryingMessages: 2,
+      deadLetters: 3,
+    });
+  });
+
+  it("honours other thresholds and ignores a nonsense retry count", () => {
+    const loose = { oldestUndeliveredMs: 60 * MIN, deadLetters: 2, retryingMessages: 3 };
+    expect(dslRotaHealth(read(30 * MIN, 2), 3, loose).healthy).toBe(true);
+    expect(dslRotaHealth(read(null), Number.NaN).retryingMessages).toBe(0);
+    expect(dslRotaHealth(read(null), -4).healthy).toBe(true);
+  });
+
+  it("is not deduped: a dead letter keeps it unhealthy on every read until the count is cleared", () => {
+    for (let i = 0; i < 10; i++) expect(dslRotaHealth(read(null, 1), 0).healthy).toBe(false);
+    expect(dslRotaHealth(read(null, 0), 0).healthy).toBe(true);
+  });
+
+  it("counts retrying messages, ignoring entries past the max age", () => {
+    const pending = [
+      { id: "a", at: T0 - MIN },
+      { id: "b", at: T0 - 30 * MIN },
+      { id: "old", at: T0 - PENDING_MAX_AGE_MS - 1 },
+    ];
+    expect(retryingCount(pending, T0)).toBe(2);
+    expect(retryingCount(undefined, T0)).toBe(0);
+  });
+
+  it("carries the reasons and counts only: no message id, tenant, person or grant", () => {
+    const pending = [{ id: "msg-ten_7f3a9c-usr_51bd02", at: T0 - 20 * MIN }];
+    const h = dslRotaHealth(deliveryReading(pending, null, 1, T0), retryingCount(pending, T0));
+    expect(Object.keys(h).sort()).toEqual(
+      ["deadLetters", "healthy", "oldestUndeliveredMinutes", "reasons", "retryingMessages"].sort(),
+    );
+    const text = JSON.stringify(h);
+    expect(text).not.toContain("ten_7f3a9c");
+    expect(text).not.toContain("usr_51bd02");
+    expect(text).not.toMatch(/tenant|user|grant|athlete|child|case|name|email|phone/i);
+  });
+
+  it("a failing message withholds health at once, before the 10-minute delay or a dead letter", async () => {
+    const { s, store } = memoryStore();
+    const deps = { store, log: () => undefined, now: () => T0 };
+    await expect(
+      trackDelivery(
+        { messageId: "m", attempt: 1 },
+        T0,
+        async () => {
+          throw new Error("iam down");
+        },
+        deps,
+      ),
+    ).rejects.toThrow();
+    const h = dslRotaHealth(
+      deliveryReading(s.pending, s.late, s.dead, T0),
+      retryingCount(s.pending, T0),
+    );
+    expect(h.reasons).toEqual(["failed_attempts"]);
+    await trackDelivery({ messageId: "m", attempt: 2 }, T0, async () => undefined, deps);
+    expect(
+      dslRotaHealth(deliveryReading(s.pending, s.late, s.dead, T0), retryingCount(s.pending, T0))
+        .healthy,
+    ).toBe(true);
+  });
+});
+
 describe("wiring (source)", () => {
   const here = dirname(fileURLToPath(import.meta.url));
   const wiring = readFileSync(join(here, "wiring.ts"), "utf8");
   const binding = readFileSync(join(here, "dsl-rota-delivery.ts"), "utf8");
 
-  it("the subscription runs through the monitor and keeps Encore's default retry policy", () => {
-    const decl = /new Subscription\(grantChanged, "safety-dsl-rota", \{([\s\S]*?)\}\);/.exec(
+  it("the subscription runs through the monitor with the pinned retry policy", () => {
+    const decl = /new Subscription\(grantChanged, "safety-dsl-rota", \{([\s\S]*?)\n\}\);/.exec(
       wiring,
     );
     expect(decl, "safety-dsl-rota subscription").not.toBeNull();
     expect(decl![1]).toContain("dslRotaDeliveryTracked(onGrantChanged)");
-    // DSL_ROTA_MAX_RETRIES assumes the default; a policy here must update it.
-    expect(decl![1]).not.toContain("retryPolicy");
+    // Encore's parser needs the literal; it must equal DSL_ROTA_RETRY_POLICY.
+    const p = DSL_ROTA_RETRY_POLICY;
+    expect(decl![1]).toContain(
+      `retryPolicy: { minBackoff: "${p.minBackoff}", maxBackoff: "${p.maxBackoff}", maxRetries: ${p.maxRetries} }`,
+    );
   });
 
-  it("the check logs the alert line with the incident fields only", () => {
+  it("the check logs the diagnosis line with the incident fields only", () => {
     expect(binding).toContain(`error(DSL_ROTA_DELAYED_LOG, { ...incident })`);
     expect(DSL_ROTA_DELAYED_LOG).toBe("safety.dsl_rota_routing_delayed");
     expect(binding).toContain(`new CronJob("safety-dsl-rota-delivery-check"`);
+  });
+
+  it("the health read and the dead-letter clear are internal only", () => {
+    for (const path of [
+      "/internal/safety/dsl-rota-delivery/health",
+      "/internal/safety/dsl-rota-delivery/dead-letters/clear",
+    ]) {
+      const decl = new RegExp(`\\{([^}]*)path: "${path}"`).exec(binding);
+      expect(decl, path).not.toBeNull();
+      expect(decl![1]).toContain("expose: false");
+    }
   });
 });

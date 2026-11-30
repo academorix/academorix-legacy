@@ -1,18 +1,25 @@
 /**
  * Delivery monitor of the `safety-dsl-rota` subscription (ACA-2933, freeze promotion #7): the age
- * of the oldest undelivered grant-changed message and the dead-letter count, raised as an incident
- * through the existing path (a Better Stack log alert on an error line, as for the account-erased
- * dead letters, docs/runbooks/incident.md §1).
+ * of the oldest undelivered grant-changed message, the messages retrying and the dead-letter
+ * count. It pages through the Pub/Sub delivery canary's Better Stack heartbeat (r2, CTO ruling):
+ * the canary pings only while {@link dslRotaDeliveryHealth} answers healthy, so a withheld ping
+ * opens the incident (docs/runbooks/incident.md §5b). No log alert pages on it.
  *
  *   subscription `safety-dsl-rota`   its handler runs through {@link dslRotaDeliveryTracked}: a
  *                                    failed attempt keeps the message's id and event time, a later
  *                                    success drops it, a failed last attempt counts a dead letter,
  *                                    and a message that arrives already late notes its age
+ *   `GET /internal/safety/dsl-rota-delivery/health`
+ *                                    internal, tenant-free: healthy or not, the reasons and three
+ *                                    counts (the Pub/Sub canary reads it before it pings)
+ *   `POST /internal/safety/dsl-rota-delivery/dead-letters/clear`
+ *                                    internal: after the dead-lettered grant changes were replayed,
+ *                                    an operator clears the count so the canary pings again
  *   cron `safety-dsl-rota-delivery-check`
  *                                    every minute: reads those facts, and when the oldest is older
  *                                    than 10 minutes or a message dead-lettered, logs
- *                                    `safety.dsl_rota_routing_delayed` once per episode (the
- *                                    Better Stack alert "Academorix safeguarding routing delayed")
+ *                                    `safety.dsl_rota_routing_delayed` once per episode, for
+ *                                    diagnosis only (nothing pages on the line)
  *
  * The facts are Pub/Sub message ids, times and a count; the incident is fixed words and counts. No
  * tenant, person, grant or case is kept, logged or sent. The pure part, thresholds included, is
@@ -31,14 +38,17 @@ import {
   addPending,
   delayIncident,
   deliveryReading,
+  dslRotaHealth,
   evaluateDelivery,
   markChanged,
   messageTime,
   removePending,
+  retryingCount,
   trackDelivery,
   type DeliveryMeta,
   type DeliveryStore,
   type DslRotaDelayReason,
+  type DslRotaHealth,
 } from "./dsl-rota-delivery-model";
 
 /** The one key of each keyspace. */
@@ -114,9 +124,45 @@ export const checkDslRotaDelivery = api(
   },
 );
 
+/**
+ * Internal, tenant-free: the rota's routing health now (not deduped). The Pub/Sub canary
+ * (platform/config/pubsub-canary.ts) pings its heartbeat only when this answers healthy. Counts
+ * only: no message id, tenant, person, grant or case.
+ */
+export const dslRotaDeliveryHealth = api(
+  { expose: false, method: "GET", path: "/internal/safety/dsl-rota-delivery/health" },
+  async (): Promise<DslRotaHealth> => {
+    const now = Date.now();
+    const [pending, late, dead] = await Promise.all([
+      dslRotaPending.get(KEY),
+      dslRotaLateArrival.get(KEY),
+      dslRotaDeadLetters.get(KEY),
+    ]);
+    return dslRotaHealth(
+      deliveryReading(pending?.entries, late, dead, now),
+      retryingCount(pending?.entries, now),
+      DSL_ROTA_DELIVERY_THRESHOLDS,
+    );
+  },
+);
+
+/**
+ * Internal: the replay step's last move (docs/runbooks/incident.md §5b). Once every dead-lettered
+ * grant change was replayed and handled, an operator clears the count, so the health answers
+ * healthy again and the canary pings. Answers how many it cleared; logs that count only.
+ */
+export const clearDslRotaDeadLetters = api(
+  { expose: false, method: "POST", path: "/internal/safety/dsl-rota-delivery/dead-letters/clear" },
+  async (): Promise<{ cleared: number }> => {
+    const cleared = (await dslRotaDeadLetters.get(KEY)) ?? 0;
+    await dslRotaDeadLetters.delete(KEY);
+    warn("dsl_rota_dead_letters_cleared", { subscription: DSL_ROTA_SUBSCRIPTION, cleared });
+    return { cleared };
+  },
+);
+
 export const _dslRotaDeliveryCheck = new CronJob("safety-dsl-rota-delivery-check", {
-  title:
-    "DSL rota delivery: alert when grant changes wait over 10 min or dead-letter (counts only)",
+  title: "DSL rota delivery: log when grant changes wait over 10 min or dead-letter (counts only)",
   every: "1m",
   endpoint: checkDslRotaDelivery,
 });

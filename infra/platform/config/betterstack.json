@@ -227,6 +227,7 @@
       "grace": 3600
     },
     {
+      "$comment": "ACA-2933 promotion #7 r2: the canary pings only when BOTH hold: the canary reached its subscriber on time AND safety-dsl-rota (the Designated Safeguarding Lead rota) has no routing delay, retrying message or dead letter past its limit (platform/config/pubsub-canary.ts, care/safety/dsl-rota-delivery.ts). Down = Pub/Sub delivery OR safeguarding routing: check the DSL rota first (docs/runbooks/incident.md §5b).",
       "name": "Academorix Pub/Sub delivery canary",
       "secret": "BetterStackHeartbeatPubsubCanary",
       "period": 300,
@@ -273,29 +274,6 @@
       "env": "staging",
       "name": "Academorix account erase sweep failed (staging)",
       "message": "identity.account_erase_failed",
-      "level": "error",
-      "threshold": 1,
-      "window": 300,
-      "onCall": "owner",
-      "runbook": "docs/runbooks/incident.md"
-    },
-    {
-      "$comment": "ACA-2933 (freeze promotion #7): the safety-dsl-rota subscription (iam.grant-changed keeps the Designated Safeguarding Lead rota) has a message undelivered for over 10 minutes or a dead letter. The check cron safety-dsl-rota-delivery-check logs the line once per episode (services/care/safety/dsl-rota-delivery.ts); it carries fixed words and counts only, never a child, academy, person or case.",
-      "key": "dsl-rota-delivery",
-      "env": "prod",
-      "name": "Academorix safeguarding routing delayed",
-      "message": "safety.dsl_rota_routing_delayed",
-      "level": "error",
-      "threshold": 1,
-      "window": 300,
-      "onCall": "owner",
-      "runbook": "docs/runbooks/incident.md"
-    },
-    {
-      "key": "dsl-rota-delivery",
-      "env": "staging",
-      "name": "Academorix safeguarding routing delayed (staging)",
-      "message": "safety.dsl_rota_routing_delayed",
       "level": "error",
       "threshold": 1,
       "window": 300,

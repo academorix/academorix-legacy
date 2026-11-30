@@ -31555,6 +31555,7 @@
   "mobile.security.home.passkeysCount": "{count, plural, one {# clé d’accès} other {# clés d’accès}}",
   "console.home.assistant.placeholder.marketing": "Posez une question sur une campagne ou une audience",
   "nav.desc.venue-bench": "Vérifier la forme d’un site en 3D",
+  "nav.desc.vision": "État des caméras et ajout d’un flux",
   "mobile.video.entry.failedTitle": "L'analyse n'a pas abouti",
   "mobile.coach.register.tileA11y": "{name}, {status}",
   "console.shop.kit.empty.description": "L’équipement apparaît ici dès qu’il est dans votre catalogue.",

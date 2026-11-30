@@ -15,7 +15,8 @@
  *   the spotlights       Live apps only, each with a named adult of the photo library and a product
  *                        fragment of sample words;
  *   the partners         the services the apps work with, each with its own mark;
- *   the request slab     the lime closing band (the request dialog is ACA-2607), and the footer.
+ *   the request slab     the lime closing band, whose action opens the request dialog (ACA-2607),
+ *                        and the footer.
  *
  * Every fact comes from the catalogue when the page renders, for the environment the page is served
  * in (`storeEnv`; an app its pilot switch holds back there is Coming): the apps (`storePageApps`,
@@ -68,6 +69,7 @@ import type { StoreAppEntry } from "@/lib/apps-store/catalogue-model";
 import { storeListedApps } from "@/lib/apps-store/category";
 import { storeOrigin, storeUrl } from "@/lib/apps-store/hosts.mjs";
 import { storeInstallHref } from "@/lib/apps-store/install";
+import { STORE_REQUEST_HREF } from "@/lib/apps-store/request";
 import { INTEGRATION_DIRECTORY } from "@/components/land/sections/integrations/catalogue";
 import { getCatalogue } from "@/lib/website/catalogue";
 import { getStatusMap } from "@/lib/website/status";
@@ -126,7 +128,8 @@ export async function AppsStoreHome({
   const anchor = section.anchor ?? section._key;
   const s = section.shelves;
   const cardWords = section.cards;
-  const requestHref = section.request.action.href;
+  // The header's "Request an app" opens the request dialog (ACA-2607).
+  const requestHref = STORE_REQUEST_HREF;
 
   // A card links to its app's page where one exists (ACA-2605).
   const appHref = appPageHref(section.appPage.items, prefix, origin);
@@ -372,7 +375,11 @@ export async function AppsStoreHome({
               cards={search.cards}
               examples={search.examples}
               index={search.index}
-              requestHref={section.request.action.href}
+              categories={section.categories.items.map((c) => ({
+                key: c.category,
+                name: c.name,
+                href: categoryHref(c.category),
+              }))}
               words={section.search}
             />
           </div>

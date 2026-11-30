@@ -36,8 +36,8 @@
  * with no price and no install action.
  *
  * An empty result is a result, not an absence: it carries what was typed (cleaned of control
- * characters and capped) so the request surface of ACA-2607 opens with the name already filled in
- * (`requestPrefill`), and the request band's address can carry it now (`requestWithName`).
+ * characters and capped) so the request dialog of ACA-2607 opens with the name already filled in
+ * (`requestPrefill`).
  */
 import type { StoreText, StoreWords } from "./catalogue-model";
 import {
@@ -275,21 +275,4 @@ export function fillSearchLine(
   values: Readonly<Record<"query" | "count", string>>,
 ): string {
   return pattern.replace(/\{(query|count)\}/g, (_m, k: "query" | "count") => values[k]);
-}
-
-/**
- * The request band's address with the typed name in it, so an empty search asks for what was
- * looked for: an email address gets the name after its subject ("App request: Zoom"), encoded;
- * any other address (the request surface of ACA-2607, which takes the name through
- * `requestPrefill`), or an empty name, is left as it is.
- */
-export function requestWithName(href: string, name: string): string {
-  const typed = name.trim();
-  if (!href.startsWith("mailto:") || typed === "") return href;
-  const [base, query = ""] = href.split("?", 2);
-  const params = query === "" ? [] : query.split("&");
-  const at = params.findIndex((p) => p.toLowerCase().startsWith("subject="));
-  if (at < 0) return `${base}?${[...params, `subject=${encodeURIComponent(typed)}`].join("&")}`;
-  const next = params.map((p, i) => (i === at ? `${p}${encodeURIComponent(`: ${typed}`)}` : p));
-  return `${base}?${next.join("&")}`;
 }

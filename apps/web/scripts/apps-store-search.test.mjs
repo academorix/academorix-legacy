@@ -38,7 +38,6 @@ const {
   buildStoreSearchIndex,
   fillSearchLine,
   requestPrefill,
-  requestWithName,
   searchStore,
   searchableOf,
 } = await import("../lib/apps-store/search.ts");
@@ -592,28 +591,6 @@ describe("an empty search carries what was typed", () => {
     assert.equal(MIN_QUERY_LENGTH, 2);
   });
 
-  it("carries the typed name into the request band's address", () => {
-    const href = "mailto:hello@academorix.com?subject=App%20request";
-    assert.equal(requestWithName(href, "Zoom"), `${href}%3A%20Zoom`);
-    assert.equal(
-      requestWithName("mailto:hello@academorix.com", "Zoom Meet"),
-      "mailto:hello@academorix.com?subject=Zoom%20Meet",
-    );
-    assert.equal(requestWithName(href, "a&b=c?d"), `${href}%3A%20a%26b%3Dc%3Fd`);
-    // an address that is not mail (ACA-2607's request surface) takes the name through requestPrefill
-    assert.equal(requestWithName("/request", "Zoom"), "/request");
-    assert.equal(requestWithName("https://example.com/r", "Zoom"), "https://example.com/r");
-    assert.equal(requestWithName(href, "   "), href);
-  });
-
-  it("never lets the typed name break out of the link", () => {
-    const r = find("Zoom\r\nBcc: x@y.z");
-    const link = requestWithName("mailto:hello@academorix.com?subject=App%20request", r.query);
-    assert.ok(!/[\r\n]/.test(link));
-    assert.ok(!link.includes("Bcc: "));
-    assert.ok(!link.includes("&bcc="));
-  });
-
   it("fills a search line's tokens and keeps every other brace", () => {
     assert.equal(
       fillSearchLine("Results for {query}", { query: "Zoom", count: "0" }),
@@ -1039,7 +1016,8 @@ describe("the search is wired to the store home", () => {
     assert.match(band[1], /<StoreSearch\b/);
     assert.match(band[1], /index=\{search\.index\}/);
     assert.match(band[1], /examples=\{search\.examples\}/);
-    assert.match(band[1], /requestHref=\{section\.request\.action\.href\}/);
+    // ACA-2607: an empty result offers the categories as chips (and the request dialog).
+    assert.match(band[1], /categories=\{section\.categories\.items\.map\(/);
     assert.match(src, /const search = kit\.search\(shelves, listedApps\);/);
     // the store's kit builds the index and the partners to try over the shelves' apps (ACA-2604)
     assert.match(kit, /index: storeSearchIndex\(shown\)/);
@@ -1060,7 +1038,7 @@ describe("the search is wired to the store home", () => {
     assert.match(src, /<StoreSearchProvider index=\{search\.index\}>/);
     assert.match(src, /<StoreSearchResults[\s\S]*cards=\{search\.cards\}/);
     assert.match(src, /<StoreHeaderSearch\b[^>]*words=\{section\.search\}/);
-    assert.match(src, /<StoreSearchResults[\s\S]*requestHref=\{section\.request\.action\.href\}/);
+    assert.match(src, /<StoreSearchResults[\s\S]*categories=\{section\.categories\.items\.map\(/);
     assert.match(src, /<StoreSearchBrowse>[\s\S]*<CategoryBrowse[\s\S]*<\/StoreSearchBrowse>/);
     assert.ok(words.placeholderShort.trim().length > 0);
   });
@@ -1079,10 +1057,9 @@ describe("the search is wired to the store home", () => {
     assert.match(file, /onPress=\{\(\) => run\(example\.name\)\}/);
     assert.match(file, /aria-live="polite"/);
     assert.match(file, /<bdi>\{result\.query\}<\/bdi>/);
-    assert.match(
-      file,
-      /requestWithName\(requestHref, result\.request\?\.name \?\? result\.query\)/,
-    );
+    // ACA-2607: the empty result opens the page's request dialog with the typed name.
+    assert.match(file, /onPress=\{\(\) => openStoreRequest\(tool\)\}/);
+    assert.match(file, /const tool = requestPrefill\(result\);/);
   });
 
   it("ships only the pure search to the browser, never the catalogue, and sends nothing", () => {

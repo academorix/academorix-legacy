@@ -17,10 +17,11 @@
  * Under the field, the partners to try search for that partner at once. Results sit under the
  * band: each app found with its name, the status the shelves give it (a Coming app is found and
  * shows as Coming), its line, and "Works with Meta" when a partner's name found it; never a price,
- * an install action, a rating or a count of installs. An empty result keeps the typed name and hands
- * it to the request (the request band's address carries it; ACA-2607's request surface takes it
- * through `requestPrefill`), with a way back to every app. The one key printed in the field focuses
- * it from anywhere on the page that is not already a field.
+ * an install action, a rating or a count of installs. An empty result (board AppsStoreRequest,
+ * ACA-2607) is one surface: the store's apps and plans tile, "No app works with Zoom yet", Request an
+ * app (the page's request dialog opens with the typed name as the tool, `requestPrefill`) and the way
+ * back to every app, then the categories as chips under "Or browse by category". The one key printed
+ * in the field focuses it from anywhere on the page that is not already a field.
  *
  * The shelves below stay as they are: without script the field finds nothing and the page is still
  * the whole store. Every word is the section's (`appsStoreHome.search`); typed text sits in `<bdi>`,
@@ -31,12 +32,14 @@
  * drawn, no partners to try), `StoreSearchResults` shows the same results under the header, and
  * `StoreSearchBrowse` wraps the page's own parts, which step aside while a search shows.
  */
-import { Button, Kbd, Label, SearchField } from "@heroui/react";
+import { ArrowRight, PaperPlane } from "@gravity-ui/icons";
+import { Button, Kbd, Label, Link, SearchField } from "@heroui/react";
 import {
   Fragment,
   createContext,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -46,14 +49,15 @@ import {
 
 import {
   SEARCH_DEBOUNCE_MS,
-  requestWithName,
+  requestPrefill,
   searchStore,
   type StoreSearchIndex,
   type StoreSearchResult,
 } from "@/lib/apps-store/search";
 import type { AppsStoreSearchWords } from "@/lib/marketing/content";
 
-import { Cta } from "../../kit/cta";
+import { AppTile } from "../../kit/app-tile";
+import { openStoreRequest } from "./request-dialog";
 
 /** One app as a result shows it: the page draws its status, so the words stay the catalogue's. */
 export interface StoreSearchCard {
@@ -69,6 +73,13 @@ export interface StoreSearchExample {
   key: string;
   name: string;
   mark: ReactNode;
+}
+
+/** A category as the empty result offers it: a chip linking to its page. */
+export interface StoreSearchCategory {
+  key: string;
+  name: string;
+  href: string;
 }
 
 /** A pattern with its `{token}`s filled by nodes. */
@@ -140,21 +151,23 @@ function useFocusKey(key: string, input: RefObject<HTMLInputElement | null>) {
 
 /**
  * What was searched and what it found: "Results for {query}", each app found with its name, its
- * status and its line (and "Works with Meta" when a partner's name found it), or the empty result
- * with the request (the typed name carried along) and the way back to every app.
+ * status and its line (and "Works with Meta" when a partner's name found it), or the empty result:
+ * the request (the dialog opens with the typed name), the way back to every app and the categories.
  */
 function SearchResultsView({
   words,
   state,
   cards,
-  requestHref,
+  categories,
 }: {
   words: AppsStoreSearchWords;
   state: SearchState;
   cards: readonly StoreSearchCard[];
-  requestHref: string;
+  categories: readonly StoreSearchCategory[];
 }) {
   const { result, clear } = state;
+  const tool = requestPrefill(result);
+  const uid = useId();
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
   const found = result.hits.flatMap((hit) => {
     const card = byId.get(hit.id);
@@ -203,25 +216,56 @@ function SearchResultsView({
                 );
               })}
             </ul>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <p className="font-semibold">{fill(words.empty.title, { query: typed })}</p>
-              <p className="text-muted">{words.empty.body}</p>
-              <span className="flex flex-wrap items-center gap-2">
-                <Cta
-                  href={requestWithName(requestHref, result.request?.name ?? result.query)}
-                  size="sm"
-                  track="cta.store.search.request"
-                  variant="secondary"
-                >
-                  {words.empty.request}
-                </Cta>
-                {/* states: a HeroUI Button, which carries its own hover, press and focus ring */}
-                <Button size="sm" variant="ghost" onPress={clear}>
-                  {fill(words.empty.seeAll, { count: cards.length })}
-                </Button>
-              </span>
-            </div>
+          ) : tool === null ? null : (
+            <>
+              <section aria-labelledby={`${uid}-empty`} className="as-rq-res">
+                <AppTile
+                  className="as-rq-res-tile max-sm:hidden"
+                  name="apps-and-plans"
+                  size={200}
+                />
+                <AppTile className="as-rq-res-tile sm:hidden" name="apps-and-plans" size={96} />
+                <div className="as-rq-res-words">
+                  <h2 className="as-rq-res-t" id={`${uid}-empty`}>
+                    {fill(words.empty.title, { query: typed })}
+                  </h2>
+                  <p className="as-rq-res-b">{words.empty.body}</p>
+                  <span className="flex flex-wrap items-center gap-2">
+                    {/* states: a HeroUI Button, which carries its own hover, press and focus ring */}
+                    <Button
+                      data-cta="cta.store.search.request"
+                      variant="secondary"
+                      onPress={() => openStoreRequest(tool)}
+                    >
+                      <PaperPlane aria-hidden="true" className="size-4 rtl:-scale-x-100" />
+                      {words.empty.request}
+                    </Button>
+                    {/* states: a HeroUI Button, which carries its own hover, press and focus ring */}
+                    <Button variant="ghost" onPress={clear}>
+                      {fill(words.empty.seeAll, { count: cards.length })}
+                      <ArrowRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />
+                    </Button>
+                  </span>
+                </div>
+              </section>
+              {categories.length > 0 ? (
+                <nav aria-labelledby={`${uid}-browse`} className="as-rq-browse">
+                  <h2 className="as-rq-browse-t" id={`${uid}-browse`}>
+                    {words.empty.browse}
+                  </h2>
+                  <ul className="as-rq-chips">
+                    {categories.map((c) => (
+                      <li key={c.key}>
+                        {/* states: a HeroUI Link, which carries its own hover, press and focus ring */}
+                        <Link className="as-rq-chip" href={c.href}>
+                          {c.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              ) : null}
+            </>
           )}
         </div>
       )}
@@ -234,7 +278,7 @@ export function StoreSearch({
   index,
   cards,
   examples,
-  requestHref,
+  categories,
 }: {
   words: AppsStoreSearchWords;
   /** The catalogue's index of the apps the page shows, built on the server. */
@@ -243,8 +287,8 @@ export function StoreSearch({
   cards: readonly StoreSearchCard[];
   /** The partners to try (the catalogue's `STORE_SEARCH_EXAMPLES`). */
   examples: readonly StoreSearchExample[];
-  /** Where the request band sends a request (the empty result offers it with the typed name). */
-  requestHref: string;
+  /** The store's categories, each a link to its page: the chips under an empty result. */
+  categories: readonly StoreSearchCategory[];
 }) {
   const state = useSearchState(index);
   const { value, type, run, clear } = state;
@@ -300,7 +344,7 @@ export function StoreSearch({
         </div>
       ) : null}
 
-      <SearchResultsView cards={cards} requestHref={requestHref} state={state} words={words} />
+      <SearchResultsView categories={categories} cards={cards} state={state} words={words} />
     </div>
   );
 }
@@ -372,19 +416,19 @@ export function StoreHeaderSearch({
 export function StoreSearchResults({
   words,
   cards,
-  requestHref,
+  categories,
 }: {
   words: AppsStoreSearchWords;
   /** Every app the search can find, as a result shows it. */
   cards: readonly StoreSearchCard[];
-  /** The request action's address (`request.action.href`). */
-  requestHref: string;
+  /** The store's categories, each a link to its page: the chips under an empty result. */
+  categories: readonly StoreSearchCategory[];
 }) {
   const state = useSharedSearch();
   if (!state) return null;
   return (
     <div className="ld-wrap as-search-results">
-      <SearchResultsView cards={cards} requestHref={requestHref} state={state} words={words} />
+      <SearchResultsView categories={categories} cards={cards} state={state} words={words} />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
+  APPS_AND_PLANS_TILE,
   APP_ICONS,
   APP_ICON_BACKDROP,
   APP_ICON_FRAME,
@@ -70,4 +71,20 @@ test("the shared frame: the lean, the bars from 40 px, the small view for 32 px 
 
 test("the tile's corner is the brand's app tile radius, 22.5 %", () => {
   assert.match(read("./tokens.css"), /--radius-app-tile:\s*22\.5%;/);
+});
+
+test("the store's apps and plans tile (ACA-2607) is the unit pictogram on the frame, not an app", () => {
+  assert.equal(isAppIconName("apps-and-plans"), false);
+  assert.ok(!APP_ICON_NAMES.includes("apps-and-plans"));
+  assert.deepEqual(APPS_AND_PLANS_TILE.lean, []);
+  assert.equal(APPS_AND_PLANS_TILE.ownBars, undefined);
+  assert.equal(APPS_AND_PLANS_TILE.glyph?.transform, "translate(62 46) scale(6.6)");
+  // Four squares on the lean of the pictogram: one with a cut-out, three solid.
+  const shapes = APPS_AND_PLANS_TILE.glyph?.shapes ?? [];
+  assert.equal(shapes.length, 4);
+  assert.equal(shapes[0]?.attrs.fillRule, "evenodd");
+  for (const shape of shapes) {
+    assert.equal(shape.fill, undefined, "a glyph takes the primary tone from the tile");
+    assert.equal(shape.stroke, undefined);
+  }
 });

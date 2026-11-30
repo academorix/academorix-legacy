@@ -9,9 +9,12 @@
  * Beside the app's written name the tile is decorative (the default, `aria-hidden`); pass `label`
  * only where the tile stands alone, and it becomes an image named "<app> app icon".
  *
- * A partner's app never gets a tile: it shows its own mark (`ProviderTile`) or its name.
+ * A partner's app never gets a tile: it shows its own mark (`ProviderTile`) or its name. The store's own
+ * "apps-and-plans" tile (the "Apps and plans" unit pictogram, ACA-2607) is drawn the same way and names
+ * no app.
  */
 import {
+  APPS_AND_PLANS_TILE,
   APP_ICONS,
   APP_ICON_BACKDROP,
   APP_ICON_FRAME,
@@ -34,14 +37,15 @@ export function AppTile({
   label,
   className,
 }: {
-  name: AppIconName;
-  /** The tile's side in px (128, 96, 72, 56, 48, 40, 32, 28, 24). */
+  /** An app of the family, or the store's own "apps-and-plans" tile (the empty search's request). */
+  name: AppIconName | "apps-and-plans";
+  /** The tile's side in px (200, 128, 96, 72, 56, 48, 40, 32, 28, 24). */
   size: number;
   /** The tile's name where it stands alone ("Own domain app icon"); leave out beside the name. */
   label?: string;
   className?: string;
 }) {
-  const art = APP_ICONS[name];
+  const art = name === "apps-and-plans" ? APPS_AND_PLANS_TILE : APP_ICONS[name];
   const bars = size >= APP_ICON_FRAME.barsFrom;
   return (
     <span

@@ -437,7 +437,11 @@ export async function AppsStoreApp({
 
         <StoreSearchResults
           cards={search.cards}
-          requestHref={section.request.action.href}
+          categories={section.categories.items.map((c) => ({
+            key: c.category,
+            name: c.name,
+            href: categoryHref(c.category),
+          }))}
           words={section.search}
         />
 

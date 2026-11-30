@@ -13,6 +13,7 @@ import { Link } from "@heroui/react";
 import type { ReactNode } from "react";
 
 import { storeUrl } from "@/lib/apps-store/hosts.mjs";
+import { STORE_REQUEST_HREF } from "@/lib/apps-store/request";
 import type { Locale } from "@/lib/i18n/locale";
 import type { AppsStoreCategoryKey, AppsStoreHomeSection } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
@@ -25,6 +26,7 @@ import { SiteLink } from "../../kit/link";
 import { PlainShell } from "../../shell/plain-shell";
 import { LanguageSwitch } from "../../util/preferences";
 import { StorePlanPicker } from "./plan";
+import { StoreRequestDialog } from "./request-dialog";
 
 /** A landing address as an absolute one: on the store host a relative address is a store page. */
 export const onLanding = (href: string): string =>
@@ -111,7 +113,10 @@ export function StoreHeader({
   );
 }
 
-/** The lime slab that closes every store page: the request (the dialog is ACA-2607). */
+/**
+ * The lime slab that closes every store page: the request. Its action is a link to `#request`, which
+ * opens the page's one request dialog (ACA-2607), drawn here; without script it stays on the slab.
+ */
 export function StoreRequestSlab({ section }: { section: AppsStoreHomeSection }) {
   const request = section.request;
   return (
@@ -127,7 +132,7 @@ export function StoreRequestSlab({ section }: { section: AppsStoreHomeSection })
         <div className="as-request-act">
           <Cta
             block
-            href={request.action.href}
+            href={STORE_REQUEST_HREF}
             size="lg"
             track="cta.store.request"
             variant="primary"
@@ -137,6 +142,7 @@ export function StoreRequestSlab({ section }: { section: AppsStoreHomeSection })
           <p className="as-request-fine">{request.fine}</p>
         </div>
       </div>
+      <StoreRequestDialog words={request.dialog} />
     </Section>
   );
 }
@@ -157,7 +163,8 @@ export function StoreFooter({
   categoryHref: (category: AppsStoreCategoryKey) => string;
 }) {
   const cats = section.categories.items;
-  const requestHref = section.request.action.href;
+  // The footer's "Request an app" opens the page's request dialog (ACA-2607).
+  const requestHref = STORE_REQUEST_HREF;
   const footerCats = (list: typeof cats) =>
     list.map((c) => (
       <li key={c.category}>

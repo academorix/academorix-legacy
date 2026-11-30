@@ -667,6 +667,30 @@ export const APP_ICONS: Readonly<Record<AppIconName, AppIconArt>> = {
   },
 };
 
+/**
+ * The store's own tile (not an app of the family): the "Apps and plans" unit pictogram of the brand set
+ * on the same frame, drawn by the empty search's request (board AppsStoreRequest, ACA-2607). Extracted
+ * verbatim from the board; never used for an app.
+ */
+export const APPS_AND_PLANS_TILE: AppIconArt = {
+  lean: [],
+  glyph: {
+    transform: "translate(62 46) scale(6.6)",
+    shapes: [
+      {
+        tag: "path",
+        attrs: {
+          fillRule: "evenodd",
+          d: "M12.79 13L21.79 13L20.09 21L11.09 21ZM14.36 15L19.36 15L18.51 19L13.51 19Z",
+        },
+      },
+      { tag: "polygon", attrs: { points: "3.91,3 12.91,3 11.21,11 2.21,11" } },
+      { tag: "polygon", attrs: { points: "14.91,3 23.91,3 22.21,11 13.21,11" } },
+      { tag: "polygon", attrs: { points: "1.79,13 10.79,13 9.09,21 0.09,21" } },
+    ],
+  },
+};
+
 /** True when `value` names a tile of the family. */
 export function isAppIconName(value: string): value is AppIconName {
   return APP_ICON_NAMES.some((name) => name === value);

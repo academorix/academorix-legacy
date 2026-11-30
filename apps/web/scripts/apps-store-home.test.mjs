@@ -45,7 +45,7 @@ const { addOnChipKey, statusOf } =
   await import("../lib/marketing/content/docs/land/addons-prices.ts");
 const { DOCS } = await import("../lib/marketing/content/docs/land/apps-store.ts");
 const { codePriceTable } = await import("../lib/marketing/prices/book.ts");
-const { fillSearchLine, requestWithName } = await import("../lib/apps-store/search.ts");
+const { fillSearchLine } = await import("../lib/apps-store/search.ts");
 
 const doc = DOCS[0];
 const home = doc.sections.find((s) => s._type === "appsStoreHome");
@@ -624,20 +624,6 @@ describe("the ink band holds the search, over the shelves' apps", () => {
       "Results for Zoom",
     );
     assert.equal(fillSearchLine("{count} {price}", { query: "x", count: "3" }), "3 {price}");
-  });
-
-  it("an empty result asks for the typed name through the request band's address", () => {
-    const href = home.request.action.href;
-    assert.equal(
-      requestWithName(href, " Zoom "),
-      "mailto:hello@academorix.com?subject=App%20request%3A%20Zoom",
-    );
-    assert.equal(requestWithName(href, ""), href);
-    assert.equal(requestWithName("/contact", "Zoom"), "/contact");
-    assert.equal(
-      requestWithName("mailto:hello@academorix.com", "a&b"),
-      "mailto:hello@academorix.com?subject=a%26b",
-    );
   });
 
   it("the home draws the search inside the night band, from the shelves' apps, without prices", () => {

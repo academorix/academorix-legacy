@@ -5,9 +5,12 @@
 //   Dry run (no network, no credentials):
 //     pnpm --filter @academorix/backend --config.verify-deps-before-run=false ai:fast-eval -- --dry-run
 //   Live run (Lukas or the CTO, with the AWS profile of the Bedrock eval role; see
-//   scripts/fast-tier-eval/REPORT.md "How to run"):
-//     env -u AWS_BEARER_TOKEN_BEDROCK $(aws configure export-credentials --profile <profile> --format env-no-export) \
-//       pnpm --filter @academorix/backend --config.verify-deps-before-run=false ai:fast-eval -- --out <dir>
+//   scripts/fast-tier-eval/REPORT.md "How to run"). Name the profile only: it is resolved inside
+//   this process. Never export credentials into the shell; the run
+//   refuses AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN and AWS_BEARER_TOKEN_BEDROCK.
+//   Until the CTO picks the in-process credential path it stops with exit 2 (LIVE_RUN_BLOCKER):
+//     cd services && AWS_PROFILE=academorix-bedrock-eval PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false \
+//       pnpm --config.verify-deps-before-run=false ai:fast-eval -- --repeat 3 --out "$HOME/aca-2642-fast-tier-run"
 //
 // Options: --dry-run · --estimate (print the cost upper bound and stop) · --models id,id ·
 // --repeat n (default 1) · --max-output n (default 1024) · --out <dir> (default: a new folder
@@ -19,7 +22,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { bedrockCaller, credentialGate } from "./fast-tier-eval/bedrock-call.ts";
+import { bedrockCaller, credentialGate, LIVE_RUN_BLOCKER } from "./fast-tier-eval/bedrock-call.ts";
 import { validateGolden, type GoldenSet } from "./fast-tier-eval/cases.ts";
 import {
   DEFAULT_MAX_OUTPUT_TOKENS,
@@ -83,6 +86,10 @@ if (!dryRun) {
   const gate = credentialGate(process.env, EVAL_REGION);
   if (!gate.ok) {
     process.stderr.write(`ai-fast-eval: ${gate.reason}\n`);
+    process.exit(2);
+  }
+  if (LIVE_RUN_BLOCKER) {
+    process.stderr.write(`ai-fast-eval: ${LIVE_RUN_BLOCKER}\n`);
     process.exit(2);
   }
 }

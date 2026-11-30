@@ -6,14 +6,21 @@
  *   converse  `@ai-sdk/amazon-bedrock` createAmazonBedrock(...)(id): Converse on
  *             `bedrock-runtime.eu-north-1.amazonaws.com` (Claude, Nova; `eu.` ids are EU profiles).
  * engine.ts itself is not imported: it needs the Encore runtime. The one difference is the
- * credential: the engine sends the platform's Bedrock API key; this eval signs with SigV4 from the
- * STANDARD AWS CREDENTIAL CHAIN of whoever runs it (an AWS profile, resolved by the AWS CLI into
- * this process's environment for the run), never an API key and never a file.
+ * credential: the engine sends the platform's Bedrock API key; this eval is to sign with SigV4 from
+ * the AWS profile named by AWS_PROFILE, resolved inside this process by an AWS credential chain
+ * (CTO 30 Nov). Credentials are never exported into a shell (no `aws configure
+ * export-credentials`), never an API key, never a file.
  *
- * It never reads, prints or writes a credential value: `credentialGate` only checks that the
- * variables are present, and the values go straight from the environment to the SDK's signer.
- * It refuses to run in CI, under a test runner, outside eu-north-1, or when a long-term Bedrock
- * API key (AWS_BEARER_TOKEN_BEDROCK) is in the environment (that would bypass the chain).
+ * OPEN DECISION (`LIVE_RUN_BLOCKER`): `@ai-sdk/amazon-bedrock` signs with aws4fetch and reads only
+ * AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY or a `credentialProvider`; it has no profile chain, and
+ * the services workspace has no AWS SDK v3 package that carries one. The freeze forbids adding
+ * `@aws-sdk/credential-provider-node` (Lukas 30 Nov), so the live run refuses to start until the
+ * CTO picks the credential path. The dry run, the gate and the scorer are unaffected.
+ *
+ * It never reads, prints or writes a credential value: `credentialGate` only checks which
+ * variables are present. It refuses to run in CI, under a test runner, outside eu-north-1, without AWS_PROFILE, or when a
+ * long-term Bedrock API key (AWS_BEARER_TOKEN_BEDROCK) or exported keys (AWS_ACCESS_KEY_ID,
+ * AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN) are in the environment.
  */
 
 import type { EvalCaller } from "./harness";
@@ -21,6 +28,32 @@ import type { EvalModel } from "./models";
 
 /** Whether a live run may start; the reason when not. Never echoes a value. */
 export type CredentialGate = { ok: true } | { ok: false; reason: string };
+
+/** The AWS profile of the Bedrock eval role that the live run names (REPORT.md "How to run"). */
+export const EVAL_PROFILE = "academorix-bedrock-eval";
+
+/**
+ * Exported AWS keys the run refuses: credentials come from the profile, resolved in process,
+ * never from variables a shell exported (CTO 30 Nov: secrets are never decrypted into a session).
+ */
+export const EXPORTED_KEY_VARIABLES = [
+  "AWS_ACCESS_KEY_ID",
+  "AWS_SECRET_ACCESS_KEY",
+  "AWS_SESSION_TOKEN",
+] as const;
+
+/**
+ * Why the live run cannot start yet, or `null` once it can. Today: no in-process credential chain
+ * resolves AWS_PROFILE (see the file header). Set to `null` in the change that wires the chain the
+ * CTO picks into `bedrockCaller`.
+ */
+export const LIVE_RUN_BLOCKER: string | null =
+  "the live run is blocked: no AWS credential chain in this process resolves AWS_PROFILE (@ai-sdk/amazon-bedrock has none, and the freeze forbids adding @aws-sdk/credential-provider-node); waiting on the CTO's pick of the credential path (see REPORT.md, How to run)";
+
+/** Thrown by the live caller's credential provider while no chain is wired (a backstop: the command stops on `LIVE_RUN_BLOCKER` first). */
+export class NoProfileChainError extends Error {
+  override name = "NoProfileChainError";
+}
 
 const truthy = (v: string | undefined) => !!v && v !== "0" && v.toLowerCase() !== "false";
 
@@ -46,25 +79,38 @@ export function credentialGate(
       reason:
         "AWS_BEARER_TOKEN_BEDROCK is set: unset it; the eval signs with the AWS credential chain only, never an API key",
     };
-  if (!(env.AWS_ACCESS_KEY_ID ?? "").trim() || !(env.AWS_SECRET_ACCESS_KEY ?? "").trim())
+  const exported = EXPORTED_KEY_VARIABLES.filter((name) => (env[name] ?? "").trim());
+  if (exported.length > 0)
     return {
       ok: false,
-      reason:
-        "no AWS credentials in this process: run it through `aws configure export-credentials --profile <the Bedrock eval role's profile> --format env-no-export` (see REPORT.md, How to run)",
+      reason: `${exported.join(", ")} ${exported.length === 1 ? "is" : "are"} set: unset ${exported.length === 1 ? "it" : "them"}; credentials are never exported into a shell; run it with AWS_PROFILE=${EVAL_PROFILE}, resolved in process (see REPORT.md, How to run)`,
+    };
+  if (!(env.AWS_PROFILE ?? "").trim())
+    return {
+      ok: false,
+      reason: `AWS_PROFILE is not set: run it with AWS_PROFILE=${EVAL_PROFILE}, resolved in this process (see REPORT.md, How to run)`,
     };
   return { ok: true };
 }
 
-/** The real caller. Loads the SDKs on first use; one SDK model object per model id. */
+/**
+ * The real caller. Loads the SDKs on first use; one SDK model object per model id. Credentials
+ * must come from the profile named by AWS_PROFILE, resolved in this process; `credentialGate` has
+ * already refused exported keys and API keys, so the SDK's own environment fallback never applies.
+ * Until the CTO picks the credential path, the provider throws `NoProfileChainError` before any
+ * request is signed (no network call).
+ */
 export function bedrockCaller(
-  env: Readonly<Record<string, string | undefined>>,
+  _env: Readonly<Record<string, string | undefined>>,
   region: string,
 ): EvalCaller {
-  const credentialProvider = async () => ({
-    accessKeyId: env.AWS_ACCESS_KEY_ID ?? "",
-    secretAccessKey: env.AWS_SECRET_ACCESS_KEY ?? "",
-    ...(env.AWS_SESSION_TOKEN ? { sessionToken: env.AWS_SESSION_TOKEN } : {}),
-  });
+  const credentialProvider = async (): Promise<{
+    accessKeyId: string;
+    secretAccessKey: string;
+    sessionToken?: string;
+  }> => {
+    throw new NoProfileChainError(LIVE_RUN_BLOCKER ?? "no credential chain wired");
+  };
   const cache = new Map<string, unknown>();
   async function modelFor(m: EvalModel): Promise<unknown> {
     const hit = cache.get(m.id);

@@ -83,6 +83,19 @@ describe("space money gates (source)", () => {
     }
     for (const name of ["approvePriceChange", "rejectPriceChange"])
       expect(list.find((x) => x.name === name)?.body, name).toContain("deciderProblem(actor");
+    // Every move on a suggestion needs a person (no API key, no system job), checked before the replay.
+    for (const name of [
+      "proposePriceChange",
+      "approvePriceChange",
+      "rejectPriceChange",
+      "withdrawPriceChange",
+      "dismissPriceSuggestion",
+    ]) {
+      const body = list.find((x) => x.name === name)?.body ?? "";
+      const person = body.indexOf("refuseNonPerson(a);");
+      expect(person, name).toBeGreaterThan(body.indexOf("requireSpaceManager(a)"));
+      expect(person, name).toBeLessThan(body.indexOf("idempotent("));
+    }
     // The approval names the proposed price, or it is refused (tampering).
     expect(list.find((x) => x.name === "approvePriceChange")?.body).toContain(
       "proposedMinor !== req.priceMinor",

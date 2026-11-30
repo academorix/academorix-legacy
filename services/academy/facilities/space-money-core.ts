@@ -698,6 +698,22 @@ export function deciderProblem(
   return null;
 }
 
+/**
+ * Who may propose or decide a price at all: a person signed in to the academy. Never an academy API key (a machine
+ * holding a manager's rights, so two keys could otherwise propose and approve with nobody present), and never a
+ * read-only sign-in issued to a system job (a purpose). Ported from the w6 build of ACA-1495 (`requirePerson`).
+ */
+export function callerProblem(caller: {
+  method: string;
+  readOnly?: boolean;
+  purpose?: string | null;
+}): "api_key" | "system" | null {
+  if (caller.method === "api_key") return "api_key";
+  if (caller.readOnly === true || (typeof caller.purpose === "string" && caller.purpose !== ""))
+    return "system";
+  return null;
+}
+
 // --- the Assistant's wording -----------------------------------------------------------------------------------------
 
 export const SUGGESTION_NOTE_TOOL = "explain_price_suggestions";

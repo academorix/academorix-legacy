@@ -25,6 +25,7 @@ import { moneyGate } from "./gate";
 import { hireIdempotency } from "./hire-shared";
 import { getOrm } from "./orm";
 import {
+  callerProblem,
   deciderProblem,
   effectiveStatus,
   isUseBucket,
@@ -129,6 +130,18 @@ function refuseSupportSession(a: AuthData): void {
     throw coded.permissionDenied(
       "facilities_price_change_in_support_session",
       "a price change can't be proposed or decided inside a support session",
+    );
+}
+
+/**
+ * A price change is proposed, decided, withdrawn or dismissed by a person signed in to the academy: never an academy
+ * API key, never a system job (`callerProblem`). Checked before the replay, like the support-session rule.
+ */
+function refuseNonPerson(a: AuthData): void {
+  if (callerProblem(a) !== null)
+    throw coded.permissionDenied(
+      "facilities_price_change_needs_a_person",
+      "a price change is proposed and decided by a person signed in to the academy",
     );
 }
 
@@ -262,7 +275,8 @@ function suggestionWire(
   const status = effectiveStatus(row.status, row.expiresAt, now);
   const space = all.find((r) => r.id === row.spaceId);
   const actor = actorIdOf(a);
-  const manages = can(a, "facilities.manage", row.scopePath);
+  // A move is offered only to a person who manages the space (an API key or a system job reads, never decides).
+  const manages = can(a, "facilities.manage", row.scopePath) && callerProblem(a) === null;
   const proposedBy = row.proposedBy ?? null;
   return {
     id: row.id,
@@ -692,6 +706,7 @@ export const proposePriceChange = api(
       await requireSpaceMoneyOn(a);
       await moneyGate.requireModule("payments", a.tenantID);
       const all = await requireSpaceManager(a);
+      refuseNonPerson(a);
       refuseSupportSession(a);
       return idempotent(
         idempotencyStore,
@@ -793,6 +808,7 @@ export const approvePriceChange = api(
       await requireSpaceMoneyOn(a);
       await moneyGate.requireModule("payments", a.tenantID);
       const all = await requireSpaceManager(a);
+      refuseNonPerson(a);
       refuseSupportSession(a);
       return idempotent(
         idempotencyStore,
@@ -920,6 +936,7 @@ export const rejectPriceChange = api(
       await requireSpaceMoneyOn(a);
       await moneyGate.requireModule("payments", a.tenantID);
       const all = await requireSpaceManager(a);
+      refuseNonPerson(a);
       refuseSupportSession(a);
       return idempotent(
         idempotencyStore,
@@ -993,6 +1010,7 @@ export const withdrawPriceChange = api(
       await requireSpaceMoneyOn(a);
       await moneyGate.requireModule("payments", a.tenantID);
       const all = await requireSpaceManager(a);
+      refuseNonPerson(a);
       return idempotent(
         idempotencyStore,
         hireIdempotency(a, "withdrawPriceChange", req.idempotencyKey),
@@ -1059,6 +1077,7 @@ export const dismissPriceSuggestion = api(
       await requireSpaceMoneyOn(a);
       await moneyGate.requireModule("payments", a.tenantID);
       const all = await requireSpaceManager(a);
+      refuseNonPerson(a);
       return idempotent(
         idempotencyStore,
         hireIdempotency(a, "dismissPriceSuggestion", req.idempotencyKey),

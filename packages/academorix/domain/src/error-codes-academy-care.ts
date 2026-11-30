@@ -180,6 +180,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "facilities_only_academy_families_can_book",
   "facilities_price_change_in_support_session",
   "facilities_price_change_mismatch",
+  "facilities_price_change_needs_a_person",
   "facilities_price_change_not_proposer",
   "facilities_price_change_price_invalid",
   "facilities_price_change_self_approval",

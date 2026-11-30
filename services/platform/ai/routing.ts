@@ -91,6 +91,8 @@ export const TIER_MAP: Readonly<Record<string, TextModelTier>> = {
   "coach.player-summary": "fast",
   "coach.session-notes": "fast",
   "coach.assessment-wording": "fast",
+  // LV8 (ACA-1495): the Assistant words an off-peak price suggestion the server computed (one line, never a number).
+  "facilities.price-suggestion": "fast",
   "athlete.progress": "fast",
   "athlete.wearables": "fast",
   "video.match-summary": "fast",

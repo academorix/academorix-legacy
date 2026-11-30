@@ -181,6 +181,7 @@ describe("every capability has a tier (completeness)", () => {
       "workflow.coach-brief",
       "workflow.term-report",
       "facilities.venue-draft",
+      "facilities.price-suggestion",
       "athlete.wearables",
       "match.report.owner",
     ])

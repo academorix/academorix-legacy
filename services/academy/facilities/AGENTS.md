@@ -39,7 +39,8 @@
   `requireSpaceMoneyOn` → `moneyGate.requireModule("payments", …)` → `requireSpaceManager` first (pinned by
   `space-money-gates.test.ts`). A suggestion never applies itself: only `approvePriceChange` writes a price, for a SECOND
   manager (`deciderProblem`; never the proposer, never inside a support session), with exactly the proposed price, on
-  the profile version the suggestion was made on, under the facilities lock. Money and ratios are integers
+  the profile version the suggestion was made on, under the facilities lock. Every move on a suggestion needs a
+  person (`callerProblem`: no academy API key, no system job). Money and ratios are integers
   (`space-money-core.ts`); the Assistant writes words only and `cleanNote` drops any sentence with a number. Never add a
   path that changes a price from a run, never let a request carry a tenant, a scope or the current price.
 

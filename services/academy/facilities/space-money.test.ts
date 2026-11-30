@@ -211,6 +211,14 @@ describe("use and money by space, off-peak price suggestions", () => {
     for (const row of use.rows)
       for (const c of [...row.cells, row.total])
         for (const v of Object.values(c)) expect(Number.isInteger(v)).toBe(true);
+    // Counts only: no hire title, hirer or contact reaches the wire (ported from the w6 build's use test).
+    const wire = JSON.stringify(use);
+    for (const personal of [
+      "Corporate five-a-side",
+      "Invented League",
+      "bookings@invented.example",
+    ])
+      expect(wire).not.toContain(personal);
     // Another academy never sees this academy's spaces or income.
     const theirs = await facilities.spaceUse(
       { from: dayFromNow(0), to: dayFromNow(6) },
@@ -350,6 +358,71 @@ describe("use and money by space, off-peak price suggestions", () => {
         ),
       ),
     ).toBe("facilities_price_suggestion_changed_while_you_were");
+  });
+
+  it("a price change needs a person: an academy API key neither proposes, decides, withdraws nor dismisses", async () => {
+    const machine = (x: AuthData): AuthData => ({ ...x, method: "api_key", apiKeyAccess: "write" });
+    const before = await pitchPrice(w.owner, w.resources.pitch1);
+    const s = await openOne();
+    expect(
+      await outcomeOf(
+        facilities.proposePriceChange(
+          { idempotencyKey: idem(), suggestionId: s.id, version: s.version, priceMinor: 16_000 },
+          as(machine(w.owner)),
+        ),
+      ),
+    ).toBe("facilities_price_change_needs_a_person");
+    expect(
+      await outcomeOf(
+        facilities.dismissPriceSuggestion(
+          { idempotencyKey: idem(), suggestionId: s.id, version: s.version },
+          as(machine(w.owner)),
+        ),
+      ),
+    ).toBe("facilities_price_change_needs_a_person");
+    // A key may read the suggestion, but it is offered no move.
+    const seen = await facilities.priceSuggestions({}, as(machine(w.owner)));
+    expect(seen.suggestions.find((x) => x.id === s.id)).toMatchObject({
+      status: "open",
+      canPropose: false,
+      canDismiss: false,
+    });
+    // A person proposes; a second manager's key can't approve or reject it, and the proposer's key can't withdraw it.
+    const p = await facilities.proposePriceChange(
+      { idempotencyKey: idem(), suggestionId: s.id, version: s.version, priceMinor: 16_000 },
+      as(w.owner),
+    );
+    expect(
+      await outcomeOf(
+        facilities.approvePriceChange(
+          { idempotencyKey: idem(), suggestionId: s.id, version: p.version, priceMinor: 16_000 },
+          as(machine(second)),
+        ),
+      ),
+    ).toBe("facilities_price_change_needs_a_person");
+    expect(
+      await outcomeOf(
+        facilities.rejectPriceChange(
+          { idempotencyKey: idem(), suggestionId: s.id, version: p.version },
+          as(machine(second)),
+        ),
+      ),
+    ).toBe("facilities_price_change_needs_a_person");
+    expect(
+      await outcomeOf(
+        facilities.withdrawPriceChange(
+          { idempotencyKey: idem(), suggestionId: s.id, version: p.version },
+          as(machine(w.owner)),
+        ),
+      ),
+    ).toBe("facilities_price_change_needs_a_person");
+    // Nothing moved: the price stands and the proposal still waits; the proposer withdraws it for the next case.
+    expect((await pitchPrice(w.owner, w.resources.pitch1)).price).toBe(before.price);
+    const wd = await facilities.withdrawPriceChange(
+      { idempotencyKey: idem(), suggestionId: s.id, version: p.version },
+      as(w.owner),
+    );
+    expect(wd.status).toBe("withdrawn");
   });
 
   it("the second-person rule: the proposer can't approve or reject; the approval must name the proposed price", async () => {

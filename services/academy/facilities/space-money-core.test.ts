@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import {
   bpsOf,
   bucketsOf,
+  callerProblem,
   ceilDiv,
   changeBpsOf,
   cleanNote,
@@ -469,6 +470,16 @@ describe("status and the second-person rule", () => {
     expect(deciderProblem("usr_b", "usr_a", true)).toBe("support");
     // In a support session the actor is the operator: an operator who proposed (never allowed) still can't decide.
     expect(deciderProblem("usr_op", "usr_op", true)).toBe("support");
+  });
+
+  it("only a person signed in proposes or decides: an API key and a system job are refused", () => {
+    expect(callerProblem({ method: "session_cookie" })).toBeNull();
+    expect(callerProblem({ method: "bearer", readOnly: false, purpose: null })).toBeNull();
+    expect(callerProblem({ method: "jwt", purpose: "" })).toBeNull();
+    expect(callerProblem({ method: "api_key" })).toBe("api_key");
+    expect(callerProblem({ method: "api_key", readOnly: true })).toBe("api_key");
+    expect(callerProblem({ method: "session_cookie", readOnly: true })).toBe("system");
+    expect(callerProblem({ method: "bearer", purpose: "ai.workflow.coach_brief" })).toBe("system");
   });
 });
 

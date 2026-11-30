@@ -14,7 +14,7 @@ import { caller, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 import { publishChanged } from "./audit-publish";
-import { buildChain, parseSelector } from "./chain";
+import { buildChain, buildMemberChains, parseSelector } from "./chain";
 import { platformHistory } from "./history";
 import { isOperator } from "./operator";
 import { isModulePrefix } from "./module-prefix";
@@ -175,6 +175,10 @@ const MEMBER_DIGITS_PER_CALL = 500;
  * own value, else the academy's (an academy lock wins), else the default. One public key only,
  * never another academy; at most 500 members (the rest are ignored); an unreadable member answers
  * Latin, like the single read.
+ *
+ * The members' chains come from one read of the academy's side and one of every member's own
+ * values (`buildMemberChains`, ACA-2630 r8), not a whole chain per member. Should that read fail,
+ * each member is read on their own as before, ten at a time.
  */
 export const memberDigitsInternal = api(
   { expose: false, auth: true, method: "POST", path: "/internal/settings/member-digits" },
@@ -193,8 +197,30 @@ export const memberDigitsInternal = api(
           return false;
         }
       });
+      // A member whose value can't be resolved answers Latin, like the single read.
+      const digitsOf = (
+        layers: Parameters<typeof resolveKey>[1],
+        planHas: (gate: string) => boolean,
+      ): "latn" | "arab" => {
+        try {
+          return resolveKey(def, layers, { planHas }).value === "arab" ? "arab" : "latn";
+        } catch {
+          return "latn";
+        }
+      };
+      const chains = await buildMemberChains(a.tenantID, users).catch(() => null);
+      if (chains)
+        return {
+          members: users.map((userId) => {
+            const chain = chains.get(userId);
+            return {
+              userId,
+              digits: chain ? digitsOf(chain.layers, chain.planHas) : ("latn" as const),
+            };
+          }),
+        };
       const members: { userId: string; digits: "latn" | "arab" }[] = [];
-      // Ten members at a time: each member's chain is a few reads of this service's own tables.
+      // The batch read failed: ten members at a time, each member's own chain, as before.
       for (let i = 0; i < users.length; i += 10)
         members.push(
           ...(await Promise.all(
@@ -204,8 +230,7 @@ export const memberDigitsInternal = api(
                   authAs({ tenantID: a.tenantID, userID: userId, name: "Notifications" }),
                   sel,
                 );
-                const v = resolveKey(def, chain.layers, { planHas: chain.planHas }).value;
-                return { userId, digits: v === "arab" ? ("arab" as const) : ("latn" as const) };
+                return { userId, digits: digitsOf(chain.layers, chain.planHas) };
               } catch {
                 return { userId, digits: "latn" as const };
               }

@@ -1,12 +1,20 @@
 import { ACADEMY_PLAN_IDS, type AcademyPlanId } from "@academorix/domain";
 import { confinedRole, fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
-import type { Layer, LayerValue, ScopeRef } from "@academorix/settings";
+import type { Layer, ScopeRef } from "@academorix/settings";
 import type { Transaction } from "encore.dev/storage/sqldb";
 import { tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenancyDb } from "./db";
 import { getOrm } from "./orm";
+import {
+  layerOf,
+  memberChains,
+  userLayerOf,
+  type MemberChain,
+  type SharedChain,
+  type ValueRow,
+} from "./member-chains";
 import { hasPlanGates, REGISTRY } from "./registry";
 import { coded } from "../../lib/errors";
 
@@ -68,32 +76,7 @@ export interface Chain {
   secrets: Record<string, SecretState>;
 }
 
-interface ValueRow {
-  key: string;
-  value: unknown;
-  enforced?: boolean;
-  cleared: boolean;
-  version: number;
-  seq: string | number;
-}
-
 const num = (v: string | number) => (typeof v === "number" ? v : Number(v));
-
-function layerOf(scope: Layer["scope"], ref: string | null, rows: ValueRow[]): Layer {
-  const values: Record<string, LayerValue> = {};
-  let seq = 0;
-  for (const r of rows) {
-    seq = Math.max(seq, num(r.seq));
-    if (!r.cleared)
-      values[r.key] = {
-        value: r.value,
-        enforced: !!r.enforced,
-        seq: num(r.seq),
-        version: r.version,
-      };
-  }
-  return { scope, ref, values, seq };
-}
 
 /**
  * Enter the caller's tenant on a raw tenancy transaction. `tenancyDb` is Encore's own pool, not
@@ -176,7 +159,9 @@ export function planSatisfies(plan: string | null, gate: string): boolean {
   return need < 0 || (have >= 0 && have >= need);
 }
 
-async function planOf(a: AuthData): Promise<{ plan: string | null; status: string | null }> {
+async function planOf(
+  a: Pick<AuthData, "tenantID">,
+): Promise<{ plan: string | null; status: string | null }> {
   if (!a.tenantID || !hasPlanGates()) return { plan: null, status: null };
   try {
     return await tenancy.planLimits();
@@ -266,10 +251,12 @@ export async function buildChain(a: AuthData, sel: Selector): Promise<Chain> {
         ),
       );
       layers.push(
-        layerOf("user", a.userID, [
-          ...own.filter((r) => !PER_TENANT_USER.has(r.key)),
-          ...scoped.filter((r) => r.scope_kind === "user" && PER_TENANT_USER.has(r.key)),
-        ]),
+        userLayerOf(
+          a.userID,
+          own,
+          scoped.filter((r) => r.scope_kind === "user"),
+          PER_TENANT_USER.has,
+        ),
       );
     }
   } else if (sel.scope === "user") {
@@ -279,13 +266,7 @@ export async function buildChain(a: AuthData, sel: Selector): Promise<Chain> {
         [userUuid],
       ),
     );
-    layers.push(
-      layerOf(
-        "user",
-        a.userID,
-        own.filter((r) => !PER_TENANT_USER.has(r.key)),
-      ),
-    );
+    layers.push(userLayerOf(a.userID, own, [], PER_TENANT_USER.has));
   }
 
   const target: ScopeRef =
@@ -304,4 +285,103 @@ export async function buildChain(a: AuthData, sel: Selector): Promise<Chain> {
     planHas: (gate) => planSatisfies(plan.plan, gate),
     secrets,
   };
+}
+
+/** Rows grouped by a column (a member's uuid). */
+function byColumn<R>(rows: readonly R[], col: (r: R) => string): Map<string, R[]> {
+  const out = new Map<string, R[]>();
+  for (const r of rows) {
+    const k = col(r);
+    const list = out.get(k);
+    if (list) list.push(r);
+    else out.set(k, [r]);
+  }
+  return out;
+}
+
+/**
+ * The chain of each of these members of the academy, the layers `buildChain` builds for each one
+ * read as the system (`authAs({ tenantID, userID })`, `{ scope: "user" }`; no active scope, so no
+ * node layers): platform, plan and tenant read once for all of them, every member's own values in
+ * one read for the set (member-chains.ts, ACA-2630 r8). `memberDigitsInternal` reads its members
+ * this way instead of a whole chain per member.
+ *
+ * @param tenantId - the caller's academy (`ten_…`, from AuthData).
+ * @param userIds - the members (`usr_…`, valid ids).
+ * @returns each member's chain, by user id.
+ */
+export async function buildMemberChains(
+  tenantId: string,
+  userIds: readonly string[],
+): Promise<Map<string, MemberChain>> {
+  const tenantUuid = fromPublicId("tenant", tenantId);
+  const members = [...new Set(userIds)].map((userId) => ({
+    userId,
+    uuid: fromPublicId("user", userId),
+  }));
+  const orm = await getOrm();
+  const ctx = { tenantID: tenantId };
+  const shared = async (): Promise<SharedChain> => {
+    const [platformRows, plan, tenantSide] = await Promise.all([
+      withGlobal(orm, (em) =>
+        em.execute<ValueRow[]>(
+          `SELECT key, value, enforced, cleared, version, seq FROM platform_values`,
+        ),
+      ),
+      planOf(ctx),
+      withTenant(orm, ctx, async (em) => ({
+        tenantRows: await em.execute<ValueRow[]>(
+          `SELECT key, value, enforced, cleared, version, seq FROM scope_values
+           WHERE tenant_id = ?::uuid AND scope_kind = 'tenant'`,
+          [tenantUuid],
+        ),
+        secretRows: await em.execute<{ seq: string | number }[]>(
+          `SELECT seq FROM secret_values WHERE tenant_id = ?::uuid`,
+          [tenantUuid],
+        ),
+      })),
+    ]);
+    // As `buildChain`: a secret's change moves the tenant layer's sequence too.
+    const tenantLayer = layerOf("tenant", null, tenantSide.tenantRows);
+    for (const r of tenantSide.secretRows)
+      tenantLayer.seq = Math.max(tenantLayer.seq ?? 0, num(r.seq));
+    return {
+      layers: [
+        layerOf("platform", null, platformRows),
+        { scope: "plan", ref: plan.plan, values: {}, seq: 0 },
+        tenantLayer,
+      ],
+      planHas: (gate) => planSatisfies(plan.plan, gate),
+    };
+  };
+  return memberChains(
+    members,
+    {
+      shared,
+      members: async (uuids) => {
+        const list = `{${uuids.join(",")}}`;
+        const [own, perTenant] = await Promise.all([
+          withGlobal(orm, (em) =>
+            em.execute<(ValueRow & { user_id: string })[]>(
+              `SELECT user_id::text AS user_id, key, value, cleared, version, seq FROM user_values
+               WHERE user_id = ANY(?::uuid[])`,
+              [list],
+            ),
+          ),
+          withTenant(orm, ctx, (em) =>
+            em.execute<(ValueRow & { scope_ref: string })[]>(
+              `SELECT scope_ref, key, value, enforced, cleared, version, seq FROM scope_values
+               WHERE tenant_id = ?::uuid AND scope_kind = 'user' AND scope_ref = ANY(?::text[])`,
+              [tenantUuid, list],
+            ),
+          ),
+        ]);
+        return {
+          own: byColumn(own, (r) => r.user_id),
+          perTenant: byColumn(perTenant, (r) => r.scope_ref),
+        };
+      },
+    },
+    PER_TENANT_USER.has,
+  );
 }

@@ -242,6 +242,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | A toast's close sits inside it: an "Esc" keycap (an X on touch) named "Dismiss"; Esc closes the newest toast before the dialog under it | [Feedback](#feedback-toasts-alerts-and-notices-owner-ok-19-nov-2026) |
 | MUST | One notice per level (app strip, page, section, overlay, field, toast, Activity); the more severe stays | [Notices](#where-a-notice-may-appear) |
 | MUST | One app-strip slot: the most severe true banner, decided once per page visit, painted at once from the kept answer | [App strip](#the-app-strip-one-slot-most-severe-first) |
+| MUST | System status: one banner from the edge's status file, second in the strip order; the localised line for the report's stage first, the posted title only as secondary text; icon, state word and line, never colour alone; closable per report and state | [System status banner](#system-status-banner-aca-2938) |
 | MUST | Video analysis output the server marks `sample` shows the "Sample result" notice (`SampleResultNotice`, console and mobile): neutral, the flask, title and one line, never colour alone; a screen never works the mark out itself | [Sample results](#sample-results) |
 | MUST | Every video analysis output processed outside Qatar (Doha), assistant answers built from it included, shows "Analysed on secure servers in the EU" (or "in the US") from the server's `processedIn` (`ProcessedInNotice`, console and mobile): neutral, the map pin then the place in words (the processing-location rule, see Flags), title and one line; Doha, the demo engine and a run that has not succeeded show nothing | [Processing location](#processing-location-video-analysis) |
 | MUST | Notices are `Notice`: icon and soft tint, one sentence and one action; blocking notices cannot be dismissed | [§3](#3-choosing-a-component-stop-at-the-first-that-fits), [Notices](#where-a-notice-may-appear) |
@@ -2401,6 +2402,14 @@ only the most severe one that is true is drawn; the rest wait for the next page.
 9. `openInApp`: "Open in the app", a nudge for people who use the desktop app.
 <!-- strip-order:end -->
 
+- **`status` goes second (ACA-2938, board on signin-canvas).** System status sits after `impersonation` and
+  before `billing`: an incident or maintenance says why the app may fail for everyone right now and leaves by
+  itself when the report closes, while `billing` and every banner below it are still true on the next page.
+  `impersonation` stays first because the person must always know a support session acts as them. `status`
+  enters `STRIP_ORDER` and the numbered list above in the console build's change, because
+  `strip-model.test.ts` keeps the two equal; until that build lands the list stays at nine. The banner itself:
+  [System status banner](#system-status-banner-aca-2938).
+
 - **Decided once per page visit, before it paints.** No strip pops in or swaps after paint. A new page takes
   the reads' answer in the same render as the page; a read that is still out keeps the strip the last page had.
 - **Painted at once on repeat visits.** The last answer is kept on the device per member and academy (ids and
@@ -2422,6 +2431,59 @@ only the most severe one that is true is drawn; the rest wait for the next page.
   an academy switch the strip uses that academy's kept answer, or waits the same way when there is none.
 - A strip leaves when what it says stops being true (the person dismissed it, left the support session,
   removed the sample data); the next one shows on the next page.
+
+#### System status banner (ACA-2938)
+
+One banner for the open report on `status.academorix.com`: on the console it is the app strip's `status` kind (second
+in the order above), on the phone app the `BannerBar` at the top of the screen. The edge's status file
+(`/_status.json`, `@academorix/domain` `parseStatusFile`) is its only source, so it works while the API is down;
+Better Stack stays the one place incidents live. Boards: signin-canvas `StatusStripNightEn`, `StatusStripPaperEn`,
+`StatusStripNightAr`, `StatusStripPaperAr`, `StatusPhoneNightEn`, `StatusPhonePaperEn`, `StatusPhoneNightAr`,
+`StatusPhonePaperAr` and the catalogue board `StatusLines` (design repository, branch
+`design/aca-2938-status-banner-2026-11-30`).
+
+| State | Tone | Icon (phone Lucide; web the Gravity icon of the same subject) | Word (`status.banner.impact.*`) | First line (`status.banner.line.*`) |
+| --- | --- | --- | --- | --- |
+| Operational | none | none | none | no banner; the slot goes to the next true banner |
+| Degraded | warning | `Gauge` | `degraded` | the report's stage: `investigating`, `identified` or `monitoring` |
+| Partial outage | danger | `TriangleAlert` | `partialOutage` | the report's stage |
+| Major outage | danger | `OctagonX` | `majorOutage` | the report's stage |
+| Maintenance planned | neutral | `CalendarClock` | `maintenanceScheduled` | `maintenanceSoon` (date, start and end in the person's time zone) |
+| Maintenance under way, part of the product | warning | `Wrench` | `maintenanceRunning` | `maintenanceRunning` (until the end time) |
+| Resolved | success (teal) | `CircleCheck` | `resolved` | `resolved`, or `maintenanceComplete` after maintenance |
+
+- **MUST** The first line is the localised line for the report's stage, in the person's language, from
+  `status.banner.line.*`, with the service from `status.banner.affected.*`: the status page names approved with the
+  templates (`docs/runbooks/incident-annex-academorix.md` section 2), word for word in English and Arabic. Other
+  languages put the service first ("{affected}: ...") so no language has to inflect it.
+- **MUST** The report's posted title shows only as secondary text: after "On the status page", muted, one line, cut
+  with an ellipsis, in the language it was posted in (`<bdi lang="en">` inside an Arabic strip). It is never the first
+  line and never the only words.
+- **MUST** Colour is never the only signal: every state has its icon, its word in the state chip and its line.
+- **MUST** Console anatomy: full width above the top bar, 40 px high on one line; icon, state chip, the line, the
+  secondary title, then "System status" with the outward arrow (opens the report on `status.academorix.com` in a new
+  tab) and Close (an X named "Close the status banner"). In a 390 px browser it takes two rows: icon, chip, link and
+  Close on the first, the line under them, the secondary title dropped. Right to left mirrors by logical properties;
+  the outward arrow mirrors, the times keep Latin digits.
+- **MUST** Phone anatomy: `BannerBar` at the screen's top edge (safe area plus 8), the same tone, icon and state word,
+  the line in `text-sm`, the posted title as a second muted line (one line, ellipsis), "System status" as the
+  underlined text action (the in-app browser) and the 44 pt close.
+- **MUST** Maintenance under way of the whole product keeps its full-page state (the phone's `MaintenanceScreen`, the
+  edge's maintenance page on the web, ACA-2928); the banner shows maintenance under way only when other parts keep
+  working.
+- **MUST** Close remembers the report and its state on that device (domain `statusDismissKey`, ids only). It is the
+  one banner whose close is per device, because it must work while the API is down. A new state of the same report
+  (maintenance planned to under way, investigating to identified) or a new report shows it again. Every state can be
+  closed; none blocks the page.
+- **MUST** Resolved shows once, on the next page visit (console) or the next read (phone) after the report closes,
+  and only on a device that showed that report; it leaves after 30 minutes, on Close, or on the next page.
+- **MUST** Decided once per page visit like every strip (above). On the phone a change shows on the next read
+  (once a minute in the foreground); the phone's offline banner wins over it (the file cannot be read offline).
+- **SHOULD** Until the status file names the stage, the impact and the service (version 1 carries state, phase and
+  title only), an incident shows Partial outage, the `investigating` line and `all Academorix services`, the
+  status page name for a whole-product failure.
+- Copy: en and ar are written first-hand (ar from the approved templates' Arabic, native read owed); the other
+  thirteen languages are machine drafts with native review pending, like the rest of their catalogues.
 
 ### Sample results
 
@@ -4494,6 +4556,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 1 Dec 2026 | System status banner (ACA-2938): `status` goes second in the app strip (it joins `STRIP_ORDER` with the console build), seven states on the console strip and the phone banner, the localised line per stage in fifteen languages (`status.banner.*`), the posted title as secondary text only; boards on signin-canvas (5e "System status banner") |
 | 30 Nov 2026 | Email-unlock notice (ACA-2901 f4, CTO): an unlock or step-up with the emailed code by a member with a passkey or an app is audited and told by email and inbox with **This wasn't me**, whose page (`/security/wasnt-me`) ends every session after a fresh second factor and stays on its confirmation; behind `identity.emailStepUpForEnrolled` ("Lock screen (console and Ops)") |
 | 30 Nov 2026 | Ops never offers "Code by email" (ACA-2901 f3, CTO): Ops lists it only when the server's factor answer (`emailCode`) allows it, never for an operator; the console still always lists it; an operator with no other way sees "Ask another operator for help", never an empty choice ("Lock screen (console and Ops)") |
 | 30 Nov 2026 | Second step (ACA-2901, CTO): never a passkey by itself, "Use another way" on the lock screen and every console and Ops "Confirm it's you" names each factor (Passkey, Authenticator app, Backup code, Code by email, the last always), a passkey that ends returns to the choice; one shared `SecondFactorPanel` ("Lock screen (console and Ops)"); ACA-2707's fallbacks kept on top (a failed passkey in plain words, backup codes beside a passkey, Ops's "Can't use any of these?" under the choice) |

@@ -35,6 +35,7 @@ import {
   parseBriefSchedule,
   parseBriefTime,
   validTimeZone,
+  type BriefExtraChannel,
   type BriefFacts,
   type BriefLocale,
   type BriefProfile,
@@ -186,6 +187,58 @@ describe("the schedule from a request", () => {
         ["telegram"],
       ),
     ).toEqual({ email: "flag_off", whatsapp: "flag_off", telegram: null });
+  });
+});
+
+describe("the split (CTO 30 Nov): in-app and email only", () => {
+  const bools = [false, true];
+  const linkSets: BriefExtraChannel[][] = [
+    [],
+    ["email"],
+    ["whatsapp"],
+    ["telegram"],
+    ["whatsapp", "telegram"],
+    ["email", "whatsapp", "telegram"],
+  ];
+
+  it("WhatsApp and Telegram can't be chosen with any academy switch or link and yes", () => {
+    for (const email of bools)
+      for (const whatsapp of bools)
+        for (const telegram of bools)
+          for (const set of linkSets) {
+            const o = channelAvailability({ email, whatsapp, telegram }, new Set(set));
+            expect(o.whatsapp).not.toBeNull();
+            expect(o.telegram).not.toBeNull();
+            // Email: exactly its ceiling and the person's link with their yes.
+            expect(o.email === null).toBe(email && set.includes("email"));
+          }
+  });
+
+  it("a request naming WhatsApp or Telegram parses, so the availability check is what refuses it", () => {
+    for (const c of ["whatsapp", "telegram"]) {
+      const parsed = parseBriefSchedule({
+        time: "07:30",
+        timeZone: "Asia/Dubai",
+        channels: ["email", c],
+        locale: "en",
+      });
+      expect(parsed.ok).toBe(true);
+      if (!parsed.ok) continue;
+      const allOn = { email: true, whatsapp: true, telegram: true };
+      const o = channelAvailability(allOn, new Set(["email", "whatsapp", "telegram"]));
+      // The api refuses a schedule when any chosen channel is unavailable.
+      expect(parsed.schedule.channels.some((x) => o[x] !== null)).toBe(true);
+    }
+  });
+
+  it("no gate answer ever sends a brief to WhatsApp or Telegram", () => {
+    for (const g of [
+      null,
+      { allowed: true, withheld: 0 },
+      { allowed: false, withheld: 0 },
+      { allowed: true, withheld: 2 },
+    ])
+      expect(briefDeliveryChannels(g).every((c) => c === "in_app" || c === "email")).toBe(true);
   });
 });
 

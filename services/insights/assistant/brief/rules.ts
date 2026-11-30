@@ -18,11 +18,15 @@ import { contactDetailsIn, firstNameOnly } from "../security/exfiltration-rules"
  *   - Counts and first names only: every fact is a number, a local time or a consented child's
  *     first name (`briefFacts` rebuilds the facts from an allow-list); a child without a current
  *     AI yes is counted, never named; an athlete under 18 gets no brief at all.
- *   - In the app always (the inbox keeps the text, the push only says it is ready), by email when
- *     the person chose it and the academy's `ai.channels.email` is on. WhatsApp and Telegram need
- *     the person's channel link (ACA-2718): on WhatsApp the brief goes only as the approved
- *     Utility template outside the 24-hour window, carrying the date and never a count or a name,
- *     and the reply opens the follow-up (`briefWhatsAppPlan`, `briefReply`).
+ *   - In the app always (the inbox keeps the text, the push only says it is ready), and by email
+ *     when the person chose it: the academy's `ai.channels.email` on, the person's live, verified
+ *     email link (made by ACA-2718's linking flow) and their yes for email. The email goes to their
+ *     own sign-in address through notifications; the link is their proof and yes for AI by email.
+ *   - WhatsApp and Telegram can't be chosen (CTO 30 Nov, the ACA-2736 split): sending there is
+ *     ACA-2735 and ACA-2737, and each joins `BRIEF_SENDABLE_CHANNELS` only after its adapter
+ *     passes the test track. Their pure plans wait here: on WhatsApp only the approved Utility
+ *     template outside the 24-hour window, carrying the date and never a count or a name, and the
+ *     reply opens the follow-up (`briefWhatsAppPlan`, `briefReply`).
  *   - Every brief ends with its own opt-out link (`/ai/brief/stop?t=<token>` on the console); the
  *     token is single-member, stored only as its SHA-256, and works while its run row is kept.
  *   - Metered in credits: the text is one engine call (`workflow.morning-brief`), as every model
@@ -55,14 +59,15 @@ export const BRIEF_CHANNEL_FLAG: Readonly<Record<BriefExtraChannel, string>> = {
 
 /**
  * Every extra channel needs a live, verified link between the person and the assistant on that
- * service (ACA-2755 `channelGate`; links are made by ACA-2718): email too, so a brief never goes
- * to an address the person didn't prove to the assistant. Without one, choosing it is refused.
+ * service (ACA-2755 `channelGate`; links are made by ACA-2718's linking flow) and the person's
+ * current yes for it: email too. Without both, choosing it is refused.
  */
 export const LINKED_CHANNELS: readonly BriefExtraChannel[] = ["email", "whatsapp", "telegram"];
 
 /**
- * The extra channels this build can carry a brief on. WhatsApp and Telegram wait for their
- * adapters (ACA-2735, ACA-2737): until then a link there doesn't make them available.
+ * The extra channels this build can carry a brief on: email only (CTO 30 Nov, the ACA-2736 split).
+ * WhatsApp (ACA-2735) and Telegram (ACA-2737) join only after their adapter passes the test track;
+ * until then a link and a yes there don't make them available.
  */
 export const BRIEF_SENDABLE_CHANNELS: readonly BriefExtraChannel[] = ["email"];
 
@@ -229,9 +234,10 @@ export function parseBriefSchedule(
 export type ChannelUnavailable = "flag_off" | "not_linked";
 
 /**
- * Each extra channel's availability: its academy ceiling must be on, the person's live link there,
- * and a channel this build can send on (`sendable`). `linked` is the set of channels the person
- * has a live link on here. The consent records are the channel gate's, read when the brief goes.
+ * Each extra channel's availability: its academy ceiling must be on, the person's live link there
+ * with their yes for it, and a channel this build can send on (`sendable`). `linked` is the set of
+ * channels the person has a live link and a current yes on here (`readyChannels`). The gate reads
+ * the consent records again when the brief goes.
  */
 export function channelAvailability(
   flags: Readonly<Record<BriefExtraChannel, boolean>>,

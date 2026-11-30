@@ -34,6 +34,7 @@ import {
   isConsentChannel,
   isConsentSource,
   linkLive,
+  linkedAndConsented,
   mayGrant,
   senderHash,
   type AcademyCeiling,
@@ -82,7 +83,8 @@ import type { AssistantChannel } from "./security/channel-rules";
  *                         children (guardian AI consent, the rest counted), then residency
  *   recordOwnBriefConsent the morning brief's own switch and opt-out page (ACA-2736) record the
  *                         `morning_brief` consent here; `briefConsentOn` is the runner's read
- *   liveLinkedChannels    the chat channels the caller has a live, verified link on
+ *   readyChannels         the chat channels the caller has a live, verified link on AND a
+ *                         current yes for (what the morning brief may offer)
  *
  * The academy and the person are the session's (AGENTS.md rule 10): no endpoint takes a tenant or
  * a user id, and every read and write runs under RLS for the session's tenant. Consent records are
@@ -745,20 +747,29 @@ export async function briefConsentOn(tenantId: string, userId: string): Promise<
   );
 }
 
-/** The chat channels the caller has a live, verified link on in their academy (RLS). */
-export async function liveLinkedChannels(
+/**
+ * The chat channels the caller has a live, verified link on (made by ACA-2718's linking flow) AND
+ * a current yes for, in their academy (RLS): what the morning brief may offer
+ * (`linkedAndConsented`). The academy's ceiling is read by the caller.
+ */
+export async function readyChannels(
   a: { tenantID: string; userID: string },
   now = new Date(),
 ): Promise<Set<AssistantChannel>> {
-  const rows = await withTenant(await getOrm(), { tenantID: a.tenantID }, (em) =>
-    em.find(AssistantChannelLinkRow, { userId: a.userID, revokedAt: null }),
+  const { rows, records } = await withTenant(
+    await getOrm(),
+    { tenantID: a.tenantID },
+    async (em) => ({
+      rows: await em.find(AssistantChannelLinkRow, { userId: a.userID, revokedAt: null }),
+      records: await recordsIn(em, a.userID),
+    }),
   );
-  const out = new Set<AssistantChannel>();
+  const live = new Set<AssistantChannel>();
   for (const r of rows) {
     const s = linkOf(r);
-    if (s !== null && linkLive(s, now.getTime())) out.add(s.channel);
+    if (s !== null && linkLive(s, now.getTime())) live.add(s.channel);
   }
-  return out;
+  return linkedAndConsented(live, records);
 }
 
 // --- erasure: the member leaving the academy --------------------------------------------------

@@ -598,7 +598,10 @@ threads (90 days)").
   (`recordOwnBriefConsent`: a yes only after `mayGrant`, a no from the switch or the brief's signed-in opt-out page,
   each a record from `settings`); the runner skips a member with no current yes (`consent_missing`) before identity
   or any model is asked; an email brief goes only through `channelDelivery(…, { brief: true })` with the children
-  the text names, and only when no child is withheld; every extra channel needs a live, verified link, email too.
+  the text names, and only when no child is withheld; every extra channel needs a live, verified link, email too,
+  and the person's yes for it before the settings offer it (`readyChannels`). In-app and email only (CTO 30 Nov, the
+  ACA-2736 split): `BRIEF_SENDABLE_CHANNELS` is email, so WhatsApp and Telegram can't be chosen, linked or not, until
+  ACA-2735 and ACA-2737 add them after their adapters pass the test track.
 - **Must apply:** ACA-2717 (the adapter calls `applyChannelControl` on every inbound message first, then
   `channelDelivery`, and stores transcripts as threads with their `channel`), ACA-2718 (links are rows of
   `assistant_channel_links`: hashed sender, hint, verified, 90 days), ACA-2731, ACA-2733, ACA-2735, ACA-2737, ACA-2738,

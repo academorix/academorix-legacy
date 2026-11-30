@@ -1,13 +1,15 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { randomUUID } from "node:crypto";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ai, assistant, config } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, idem } from "../../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
 import { fakeAi } from "../../../platform/ai/fake-ai";
+import { linkReads, linkReply } from "../channels/link";
+import { channelDelivery, consentReads, type ChannelDeliveryDeps } from "../consent-channels";
 import {
   AssistantBriefRunRow,
   AssistantBriefScheduleRow,
@@ -15,6 +17,7 @@ import {
 } from "../entities";
 import { onAccountErased } from "../member-erasure";
 import { getOrm } from "../orm";
+import type { AssistantChannel } from "../security/channel-rules";
 import { BRIEF_CHANNEL_UNAVAILABLE, BRIEF_UNAVAILABLE } from "./api";
 import { BRIEF_FLAG, BRIEF_WORDS, briefStopHash, newBriefStopToken } from "./rules";
 import { runBriefsAt } from "./runner";
@@ -34,7 +37,10 @@ import { runBriefsAt } from "./runner";
  *   - the opt-out link: the member's own brief only, in their own academy; another member's
  *     token, another academy, a malformed or replayed token answer the fixed words;
  *   - tenant isolation: another academy sees nothing, RLS fails closed without the tenant;
- *   - member erasure removes the schedule and the runs.
+ *   - member erasure removes the schedule and the runs;
+ *   - the split (CTO 30 Nov): email through a link made by ACA-2718's real linking flow plus the
+ *     member's yes for email (and the gate passes it); WhatsApp and Telegram refused even when
+ *     linked through the same flow, switched on and consented; unlinking email takes it away.
  */
 
 let w: OpsWorld;
@@ -140,7 +146,10 @@ beforeAll(async () => {
     );
 });
 
-afterEach(() => llm.restore());
+afterEach(() => {
+  llm.restore();
+  vi.restoreAllMocks();
+});
 afterAll(async () => {
   for (const x of [w, other]) {
     await tenantFlag(x.tenantId, BRIEF_FLAG, null);
@@ -383,5 +392,130 @@ describe("morning brief: the member's consent", () => {
         { authData: w.owner },
       );
     }
+  });
+});
+
+describe("morning brief: the split (CTO 30 Nov), in-app and email only", () => {
+  let x: OpsWorld;
+  const FLAGS = [BRIEF_FLAG, "ai.channels.email", "ai.channels.whatsapp", "ai.channels.telegram"];
+  const NO_RESIDENCY_STOP: ChannelDeliveryDeps = { residency: async () => ({ allowed: true }) };
+
+  beforeAll(async () => {
+    x = await opsWorld("aibrief3");
+    await ai.updateAiSettings(
+      {
+        idempotencyKey: idem(),
+        acceptedNotice: AI_NOTICE_VERSION,
+        enabled: true,
+        provider: "anthropic",
+        monthlyCap: null,
+      },
+      { authData: x.owner },
+    );
+    for (const k of FLAGS) await tenantFlag(x.tenantId, k, true);
+  });
+  afterAll(async () => {
+    for (const k of FLAGS) await tenantFlag(x.tenantId, k, null);
+  });
+
+  /** The test world's people hold no membership row: stand in for that one read (link.test.ts). */
+  const members = () => vi.spyOn(consentReads, "stillMember").mockResolvedValue(true);
+
+  /** A link made the way a person makes one: a message, the sign-in page, the code typed back. */
+  async function linkThroughFlow(channel: AssistantChannel, senderId: string, who: AuthData) {
+    const first = await linkReply(channel, senderId, "Hi", "en");
+    expect(first.outcome).toBe("unlinked");
+    const token = /#r=([A-Za-z0-9_-]{43})/.exec(first.text)?.[1] ?? "";
+    expect(token).not.toBe("");
+    expect(await assistant.viewChannelLinkRequest({ token }, { authData: who })).toMatchObject({
+      channel,
+      academyId: x.tenantId,
+      available: true,
+    });
+    const { code } = await assistant.confirmChannelLinkRequest({ token }, { authData: who });
+    expect(await linkReply(channel, senderId, code, "en")).toMatchObject({ outcome: "linked" });
+  }
+
+  const sayYes = (who: AuthData, channel: AssistantChannel) =>
+    assistant.setAiChannelConsent({ idempotencyKey: idem(), channel, on: true }, { authData: who });
+  const option = async (who: AuthData, channel: string) =>
+    (await assistant.morningBrief({ authData: who })).channelOptions.find(
+      (o) => o.channel === channel,
+    );
+
+  it("a member with a live, verified email link from the linking flow and a yes can choose email", async () => {
+    members();
+    const who = x.owner;
+    await expect(set(who, { channels: ["email"] })).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: BRIEF_CHANNEL_UNAVAILABLE,
+    });
+    await linkThroughFlow("email", `brief-${randomUUID().slice(0, 8)}@example.com`, who);
+    // Linked, but no yes for email yet: not offered (the gate would drop the email).
+    expect(await option(who, "email")).toEqual({
+      channel: "email",
+      available: false,
+      reason: "not_linked",
+    });
+    await sayYes(who, "email");
+    expect(await option(who, "email")).toEqual({ channel: "email", available: true, reason: null });
+    expect(await set(who, { channels: ["email"] })).toMatchObject({
+      optedIn: true,
+      channels: ["email"],
+    });
+    // What the runner asks before the email goes: the gate passes this member's brief by email.
+    // Residency has its own tests; the test academy has no region, so it is stood in for here.
+    expect(
+      await channelDelivery(who, "email", { brief: true, deps: NO_RESIDENCY_STOP }),
+    ).toMatchObject({ allowed: true, athletes: { kept: [], withheld: 0 } });
+    // Another member's link opens nothing for them.
+    expect(await option(x.headCoach, "email")).toMatchObject({ available: false });
+  });
+
+  it("WhatsApp and Telegram can't be chosen, even linked through the flow, on and consented", async () => {
+    members();
+    const who = x.owner;
+    const wa = `9715${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
+    vi.spyOn(linkReads, "verifiedPhone").mockResolvedValue(`+${wa}`);
+    await linkThroughFlow("whatsapp", wa, who);
+    await linkThroughFlow("telegram", String(Math.floor(Math.random() * 1e10)), who);
+    await sayYes(who, "whatsapp");
+    await sayYes(who, "telegram");
+    const links = (await assistant.channelLinks({ authData: who })).links.map((l) => l.channel);
+    expect(links).toEqual(expect.arrayContaining(["email", "whatsapp", "telegram"]));
+    for (const c of ["whatsapp", "telegram"]) {
+      expect(await option(who, c)).toEqual({ channel: c, available: false, reason: "not_linked" });
+      for (const channels of [[c], ["email", c]])
+        await expect(set(who, { channels })).rejects.toMatchObject({
+          code: "failed_precondition",
+          message: BRIEF_CHANNEL_UNAVAILABLE,
+        });
+    }
+    // The refused presses changed nothing: the brief still goes in the app and by email only.
+    expect(await assistant.morningBrief({ authData: who })).toMatchObject({
+      optedIn: true,
+      channels: ["email"],
+    });
+  });
+
+  it("opt-out: unlinking email takes it away; switching the brief off records the no", async () => {
+    members();
+    const who = x.owner;
+    const email = (await assistant.channelLinks({ authData: who })).links.find(
+      (l) => l.channel === "email",
+    );
+    expect(email).toBeDefined();
+    await assistant.revokeChannelLink({ id: email?.id ?? "" }, { authData: who });
+    expect(await option(who, "email")).toMatchObject({ available: false, reason: "not_linked" });
+    expect(
+      await channelDelivery(who, "email", { brief: true, deps: NO_RESIDENCY_STOP }),
+    ).toMatchObject({ allowed: false, reason: "not_linked" });
+    expect(
+      await assistant.setMorningBrief(
+        { idempotencyKey: idem(), optedIn: false },
+        { authData: who },
+      ),
+    ).toMatchObject({ optedIn: false, channels: [] });
+    expect(await briefConsent(who)).toMatchObject({ on: false, source: "settings" });
   });
 });

@@ -106,6 +106,21 @@ export function currentConsent(
 export const consentGiven = (records: readonly ChannelConsentRecord[], channel: ConsentChannel) =>
   currentConsent(records, channel)?.granted === true;
 
+/**
+ * The chat channels this person can be sent something on, on their own side: a live, verified
+ * link there (`live`) AND their current yes for that channel. The academy's ceiling is not part of
+ * it. The morning brief's settings offer only these (ACA-2736), so a channel the person picks is
+ * one the gate passes for them; `channelGate` still decides every message.
+ */
+export function linkedAndConsented(
+  live: ReadonlySet<AssistantChannel>,
+  records: readonly ChannelConsentRecord[],
+): Set<AssistantChannel> {
+  const out = new Set<AssistantChannel>();
+  for (const c of live) if (consentGiven(records, c)) out.add(c);
+  return out;
+}
+
 /** The academy's ceiling: its AI switch and each switch's flag for the academy. */
 export interface AcademyCeiling {
   /**

@@ -13,8 +13,8 @@ import { idempotencyStore } from "../cache";
 import {
   academyCeiling,
   briefConsentOn,
-  liveLinkedChannels,
   personEligible,
+  readyChannels,
   recordOwnBriefConsent,
 } from "../consent-channels";
 import { mayGrant } from "../consent-channels-rule";
@@ -55,8 +55,11 @@ import {
  * The brief's switch is also the member's `morning_brief` consent (ACA-2755, threat CN): switching
  * it on records a yes (only under the academy's ceiling, for a member AI is for); switching it off
  * or the opt-out link records a no. The runner sends nothing without a current yes, whatever the
- * schedule says. Each extra channel needs a live, verified link (email too) and passes the channel
- * gate when the brief goes.
+ * schedule says. An extra channel is offered only with its academy ceiling on, the member's live,
+ * verified link there (made by ACA-2718's linking flow, email too) and their current yes for that
+ * channel, so a channel they choose is one the gate passes for them; the gate still decides when
+ * the brief goes. Only email can carry a brief in this build (`BRIEF_SENDABLE_CHANNELS`; CTO
+ * 30 Nov, the ACA-2736 split): WhatsApp and Telegram are refused, linked or not.
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -98,9 +101,10 @@ async function channelOptionsFor(a: Caller) {
     telegram: false,
   };
   for (const c of BRIEF_EXTRA_CHANNELS) flags[c] = await flagOn(a, BRIEF_CHANNEL_FLAG[c]);
-  // The member's live links here (ACA-2755's store; ACA-2718 makes them). Unreadable = none.
-  const live = await liveLinkedChannels(a).catch((): Set<AssistantChannel> => new Set());
-  const linked = new Set(BRIEF_EXTRA_CHANNELS.filter((c) => live.has(c)));
+  // The member's live links here (ACA-2718 makes them) that carry their current yes for the
+  // channel (ACA-2755). Unreadable = none (fail closed).
+  const ready = await readyChannels(a).catch((): Set<AssistantChannel> => new Set());
+  const linked = new Set(BRIEF_EXTRA_CHANNELS.filter((c) => ready.has(c)));
   return channelAvailability(flags, linked);
 }
 

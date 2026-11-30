@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { ASSISTANT_CHANNELS } from "./residency";
+import type { AssistantChannel } from "./security/channel-rules";
 import { toolRowRefusal } from "./security/safety-lines";
 import {
   CHANNEL_FLAG,
@@ -28,6 +29,7 @@ import {
   isConsentChannel,
   isConsentSource,
   linkLive,
+  linkedAndConsented,
   mayGrant,
   mayWithdraw,
   normaliseControlText,
@@ -132,6 +134,23 @@ describe("consent records: the latest is the answer, no record is no", () => {
 
   it("a record with an unreadable time is ignored", () => {
     expect(consentGiven([rec("apple", true, Number.NaN)], "apple")).toBe(false);
+  });
+
+  it("a channel is ready for a person only with a live link AND their current yes (ACA-2736)", () => {
+    const live = new Set<AssistantChannel>(["email", "telegram"]);
+    const records = [
+      rec("email", true, 1),
+      rec("telegram", true, 1),
+      rec("telegram", false, 2),
+      rec("whatsapp", true, 1),
+    ];
+    // Telegram's latest answer is no; WhatsApp has a yes but no live link.
+    expect([...linkedAndConsented(live, records)]).toEqual(["email"]);
+    expect(linkedAndConsented(live, []).size).toBe(0);
+    expect(linkedAndConsented(new Set<AssistantChannel>(), records).size).toBe(0);
+    // The brief's own yes is not a yes for a channel.
+    const emailOnly = new Set<AssistantChannel>(["email"]);
+    expect(linkedAndConsented(emailOnly, [rec("morning_brief", true, 1)]).size).toBe(0);
   });
 
   it("only the person's own switch records a yes; the database refuses anything else", () => {

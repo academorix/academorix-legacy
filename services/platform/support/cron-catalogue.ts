@@ -769,6 +769,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/tenancy",
   },
   {
+    name: "tenancy-staff-photo-leaver-check",
+    title: "Take down leavers' staff photos a lost event missed; alert Ops (counts only)",
+    schedule: "every 15m",
+    service: "platform/tenancy",
+  },
+  {
     name: "tenancy-staff-photo-purge",
     title: "Delete official photos of people who left 30 days ago",
     schedule: "every 6h",

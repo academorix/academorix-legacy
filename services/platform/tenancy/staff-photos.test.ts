@@ -12,10 +12,12 @@ import { getOrm as filesOrm } from "../files/orm";
 import { getOrm as iamOrm } from "../iam/orm";
 import { recordChanged } from "../live/events";
 import { getOrm } from "./orm";
+import { LEAVER_CHECK_LAG_MS } from "./staff-photo-leaver-window";
 import {
   MAX_LINK_USER_IDS,
   _resetStaffPhotoLinks,
   _staffPhotoRace,
+  checkStaffPhotoLeavers,
   onStaffPhotoAccountErased,
   onStaffPhotoGrantChanged,
   sweepStaffPhotoPurge,
@@ -1538,5 +1540,86 @@ describe("SP-3 (ACA-1142): the purge holds no transaction while the files servic
     vi.restoreAllMocks();
     expect((await sweepStaffPhotoPurge(later, { tenantIds: [P.tenantId] })).removed).toBe(1);
     expect(await rowCount(P, L.userId)).toBe(0);
+  });
+});
+
+describe("ACA-2935: the 15-minute leaver check (a lost event, a grant that ended by its date)", () => {
+  /** A run one cycle later: the lag has passed every change made so far. */
+  const nextRun = () => new Date(Date.now() + LEAVER_CHECK_LAG_MS + 1000);
+  const fiveMinutesAgo = () => new Date(Date.now() - 5 * 60_000);
+  const guardianOf = (t: Academy) =>
+    authAs({ tenantID: t.tenantId, grants: [grant("guardian", t.rootPath)], name: "Gwen" });
+  const repairAlerts = (calls: unknown[][]) =>
+    calls
+      .map(([m]) => m as { action: string })
+      .filter((m) => m.action === "consistency.staff_photo_leavers_repaired");
+  /** Change a grant in iam's table directly: the change lands, its grant-changed event never does. */
+  const silently = async (t: Academy, grantId: string, set: string) =>
+    withTenant(await iamOrm(), { tenantID: t.tenantId }, (em) =>
+      em.execute(`UPDATE grants SET ${set} WHERE id = ?::uuid`, [fromPublicId("grant", grantId)]),
+    );
+
+  it("takes down a leaver whose event was lost within one run; current staff untouched; a second run is a no-op", async () => {
+    const C = await academy("sphlc");
+    const rev = await member(C, "admin", "Remy Reviewer");
+    const since = fiveMinutesAgo();
+    const stay = await approvedStaff(C, rev.auth, "coach", "Sana Stays");
+    const gone = await approvedStaff(C, rev.auth, "front_desk", "Lior Lost");
+    await silently(C, gone.grantId, "revoked_at = now(), updated_at = now()");
+    const guardian = guardianOf(C);
+    // The event was lost: nothing took the photo down yet.
+    expect(await leftAt(C, gone.staffId)).toBeNull();
+
+    const audits = vi.spyOn(auditRecorded, "publish");
+    const first = await checkStaffPhotoLeavers(nextRun(), { since, tenantIds: [C.tenantId] });
+    expect(first).toMatchObject({ academies: 1, left: 1, back: 0, failed: 0, full: false });
+    expect(await leftAt(C, gone.staffId)).not.toBeNull();
+    expect(await links(guardian, [gone.userId])).toEqual([]);
+    // Current staff are untouched (their grants changed in the window too, they are staff now).
+    expect(await leftAt(C, stay.staffId)).toBeNull();
+    expect(await links(guardian, [stay.userId])).toHaveLength(1);
+    // Ops hears of it once, with counts only (never a person, a staff record or a file).
+    const alerts = repairAlerts(audits.mock.calls);
+    expect(alerts).toHaveLength(1);
+    const text = JSON.stringify(alerts[0]);
+    for (const id of [gone.userId, gone.staffId, gone.file, stay.userId, stay.staffId])
+      expect(text).not.toContain(id);
+    expect(text).not.toMatch(/Lior|Sana/);
+
+    // A second run over the same window changes nothing and raises nothing.
+    audits.mockClear();
+    const second = await checkStaffPhotoLeavers(nextRun(), { since, tenantIds: [C.tenantId] });
+    expect(second).toMatchObject({ left: 0, back: 0, failed: 0, full: false });
+    expect(repairAlerts(audits.mock.calls)).toHaveLength(0);
+    expect(await links(guardian, [stay.userId])).toHaveLength(1);
+    expect(await links(guardian, [gone.userId])).toEqual([]);
+  });
+
+  it("a grant that ended by its date (no event is ever sent) is taken down in the next run", async () => {
+    const C = await academy("sphle");
+    const rev = await member(C, "admin", "Rina Reviewer");
+    const since = fiveMinutesAgo();
+    const ended = await approvedStaff(C, rev.auth, "front_desk", "Ezra Ended");
+    await silently(
+      C,
+      ended.grantId,
+      "starts_at = now() - interval '2 days', expires_at = now() - interval '10 seconds'",
+    );
+    const r = await checkStaffPhotoLeavers(nextRun(), { since, tenantIds: [C.tenantId] });
+    expect(r).toMatchObject({ left: 1, failed: 0 });
+    expect(await links(guardianOf(C), [ended.userId])).toEqual([]);
+  });
+
+  it("reads only what changed in the window: an academy with no change costs nothing", async () => {
+    const C = await academy("sphlq");
+    const rev = await member(C, "admin", "Quin Reviewer");
+    await approvedStaff(C, rev.auth, "coach", "Cal Calm");
+    const staffNowCalls = vi.spyOn(iam, "activeStaff");
+    const r = await checkStaffPhotoLeavers(nextRun(), {
+      since: new Date(Date.now() + 500),
+      tenantIds: [C.tenantId],
+    });
+    expect(r).toMatchObject({ academies: 0, left: 0, back: 0, failed: 0 });
+    expect(staffNowCalls).not.toHaveBeenCalled();
   });
 });

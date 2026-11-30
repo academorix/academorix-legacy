@@ -26,28 +26,34 @@ function associatedDomainsOf(json: unknown): string[] {
 
 const appJson: unknown = JSON.parse(readFileSync(new URL("../app.json", import.meta.url), "utf8"));
 const BASE = associatedDomainsOf(appJson);
+/** The app links app.json lists: the site, and the sign-in host's OAuth / chat-link pages (ACA-2714). */
+const APP_LINKS = ["applinks:academorix.com", "applinks:auth.academorix.com"];
 
 describe("passkeyAssociatedDomains", () => {
   it("app.json lists production's relying party and the app links", () => {
-    expect(BASE).toEqual(["applinks:academorix.com", "webcredentials:academorix.com"]);
+    expect(BASE).toEqual([
+      "applinks:academorix.com",
+      "webcredentials:academorix.com",
+      "applinks:auth.academorix.com",
+    ]);
   });
 
   it("a production build: production's relying party only", () => {
     expect(passkeyAssociatedDomains(BASE, "https://api.academorix.com")).toEqual([
-      "applinks:academorix.com",
+      ...APP_LINKS,
       "webcredentials:academorix.com",
     ]);
   });
 
   it("a staging-aws build: academorix.online only, never production's relying party", () => {
     const out = passkeyAssociatedDomains(BASE, "https://api.academorix.online/");
-    expect(out).toEqual(["applinks:academorix.com", "webcredentials:academorix.online"]);
+    expect(out).toEqual([...APP_LINKS, "webcredentials:academorix.online"]);
     expect(out).not.toContain("webcredentials:academorix.com");
   });
 
   it("the Encore Cloud staging build: staging's rp id (still academorix.com until the host move)", () => {
     expect(passkeyAssociatedDomains(BASE, "https://staging.api.academorix.com")).toEqual([
-      "applinks:academorix.com",
+      ...APP_LINKS,
       `webcredentials:${PASSKEY_RP_BY_API["https://staging.api.academorix.com"]}`,
     ]);
   });

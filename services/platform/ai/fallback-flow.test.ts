@@ -21,6 +21,15 @@ import { ATHLETE_DATA_REFUSED } from "./provider-policy";
  * rate limit or a refusal, never while Bedrock is off. While Bedrock is off an athlete-data call
  * of an academy on the platform default is refused before any provider (ACA-2892,
  * athlete-data-route.test.ts). The pure rules are in fallback.test.ts.
+ *
+ * Which calls cross providers here (ACA-2912): since the ACA-2892 fix round an operator's Claude
+ * API route (`ai.provider.default` = "anthropic", set below) never takes a call that carries
+ * athlete data: such a call of an academy on the platform default runs on Bedrock from the start
+ * (provider-policy.ts `athlete_data_bedrock`), and a Bedrock failure never moves it to the Claude
+ * API (fallback.ts). So the cross-provider cases use capabilities without athlete data
+ * (`NO_ATHLETE_DATA_CAPABILITIES`, same Bedrock tier as before: deep for the one-shot call, main
+ * for the agent step), which still follow the operator's Claude API route and fail there first.
+ * The rules asserted are unchanged.
  */
 
 // Bedrock is used only under a notice that names it (as in bedrock.test.ts).
@@ -78,9 +87,18 @@ async function academy(slug: string, provider: "default" | "anthropic") {
   return { tenantId: t.tenantId, coach };
 }
 
-const gen = (a: AuthData) =>
+/**
+ * Capabilities without athlete data (provider-policy.ts `NO_ATHLETE_DATA_CAPABILITIES`): they
+ * follow the operator's Claude API route, so a failure there is what the fallback acts on. Same
+ * Bedrock tiers as the athlete-data ones they stand in for (routing.ts `TIER_MAP`): coach.brief and
+ * onboarding.structure are deep, assistant.chat and onboarding.guide are main.
+ */
+const NO_ATHLETE_ONE_SHOT = "onboarding.structure";
+const NO_ATHLETE_STEP = "onboarding.guide";
+
+const gen = (a: AuthData, capability = "coach.brief") =>
   ai.generate(
-    { capability: "coach.brief", system: "You help coaches.", prompt: "Plan Tuesday's warm-up" },
+    { capability, system: "You help coaches.", prompt: "Plan Tuesday's warm-up" },
     { authData: a },
   );
 
@@ -114,7 +132,7 @@ describe("provider fallback (AI-D9)", () => {
     llm.scriptBedrock([{ text: "Start with rondos." }]);
     llm.failNext(529);
     const before = (await usage(D.tenantId)).length;
-    const r = await gen(D.coach);
+    const r = await gen(D.coach, NO_ATHLETE_ONE_SHOT);
     expect(r).toMatchObject({
       provider: "bedrock",
       model: "zai.glm-5",
@@ -147,13 +165,15 @@ describe("provider fallback (AI-D9)", () => {
     llm.scriptBedrock([]);
     const before = (await usage(D.tenantId)).length;
     llm.failNext(429);
-    expect(await gen(D.coach).catch((e: unknown) => e)).toMatchObject({ code: "unavailable" });
+    expect(await gen(D.coach, NO_ATHLETE_ONE_SHOT).catch((e: unknown) => e)).toMatchObject({
+      code: "unavailable",
+    });
     llm.failNext(401);
-    expect(await gen(D.coach).catch((e: unknown) => e)).toMatchObject({
+    expect(await gen(D.coach, NO_ATHLETE_ONE_SHOT).catch((e: unknown) => e)).toMatchObject({
       code: "failed_precondition",
     });
     llm.refuseNext();
-    expect(await gen(D.coach).catch((e: unknown) => e)).toMatchObject({
+    expect(await gen(D.coach, NO_ATHLETE_ONE_SHOT).catch((e: unknown) => e)).toMatchObject({
       code: "failed_precondition",
       message: AI_REFUSED,
     });
@@ -193,7 +213,7 @@ describe("provider fallback (AI-D9)", () => {
       llm.scriptBedrock([{ text: "should not run" }]);
       llm.failNext(529);
       const before = (await usage(D.tenantId)).length;
-      const err = await gen(D.coach).catch((e: unknown) => e);
+      const err = await gen(D.coach, NO_ATHLETE_ONE_SHOT).catch((e: unknown) => e);
       expect(err).toMatchObject({ code: "unavailable", message: PROVIDER_FAILED });
       expect(llm.bedrockCalls()).toHaveLength(0);
       expect((await usage(D.tenantId)).slice(before).map((x) => x.outcome)).toEqual(["error"]);
@@ -203,16 +223,25 @@ describe("provider fallback (AI-D9)", () => {
     // Back on: the same failure moves to Bedrock again.
     llm.scriptBedrock([{ text: "Start with rondos." }]);
     llm.failNext(529);
-    expect(await gen(D.coach)).toMatchObject({ provider: "bedrock", model: "zai.glm-5" });
+    expect(await gen(D.coach, NO_ATHLETE_ONE_SHOT)).toMatchObject({
+      provider: "bedrock",
+      model: "zai.glm-5",
+    });
   });
 });
 
 /** One ai.step frame for a fresh question (the buffered twin: `encore test` can't open the stream). */
-const stepOf = (a: AuthData, turnId: string, step: number, question: string) =>
+const stepOf = (
+  a: AuthData,
+  turnId: string,
+  step: number,
+  question: string,
+  capability = "assistant.chat",
+) =>
   ai.stepOnce(
     {
       t: "step",
-      capability: "assistant.chat",
+      capability,
       turnId,
       step,
       call: JSON.stringify({
@@ -234,7 +263,7 @@ describe("provider fallback in the agent step (AI-D9, ai.step)", () => {
     llm.scriptSteps([{ fail: 529 }]);
     const turnId = randomUUID();
     const before = (await usage(D.tenantId)).length;
-    const { frames } = await stepOf(D.coach, turnId, 1, "Plan Tuesday's warm-up");
+    const { frames } = await stepOf(D.coach, turnId, 1, "Plan Tuesday's warm-up", NO_ATHLETE_STEP);
     expect(frames.some((f) => f.t === "error")).toBe(false);
     expect(frames.at(-1)).toMatchObject({ t: "done", model: "zai.glm-5" });
     const parts = partsOf(frames);
@@ -251,7 +280,7 @@ describe("provider fallback in the agent step (AI-D9, ai.step)", () => {
     });
     expect(rows.find((x) => x.outcome === "error")?.credits).toBe(0);
     // Both rows are step 1, so the question's next step is still admitted in order.
-    const next = await stepOf(D.coach, turnId, 2, "And the cool-down?");
+    const next = await stepOf(D.coach, turnId, 2, "And the cool-down?", NO_ATHLETE_STEP);
     expect(next.frames.at(-1)).toMatchObject({ t: "done" });
   });
 
@@ -270,7 +299,13 @@ describe("provider fallback in the agent step (AI-D9, ai.step)", () => {
   it("never falls back on a rate limit", async () => {
     llm.scriptBedrock([]);
     llm.scriptSteps([{ fail: 429 }]);
-    const { frames } = await stepOf(D.coach, randomUUID(), 1, "Plan Tuesday's warm-up");
+    const { frames } = await stepOf(
+      D.coach,
+      randomUUID(),
+      1,
+      "Plan Tuesday's warm-up",
+      NO_ATHLETE_STEP,
+    );
     expect(frames.at(-1)).toMatchObject({ t: "error", code: "unavailable" });
     expect(llm.bedrockCalls()).toHaveLength(0);
   });

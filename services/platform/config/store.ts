@@ -1,5 +1,4 @@
 import {
-  ATTESTATION_KEYS,
   attestedOverrides,
   CONFIG_PLATFORMS,
   FLAG_CATALOGUE,
@@ -22,6 +21,11 @@ import { warn } from "encore.dev/log";
 
 import { envConfig, type EnvName } from "../../lib/env-config";
 import { assertFakesAllowed } from "../../lib/provider-mode";
+import {
+  LATEST_ATTESTATIONS_SQL,
+  latestAttestationsParams,
+  withoutAttestationFlags,
+} from "./attestation-read";
 import { getOrm } from "./orm";
 
 /*
@@ -152,15 +156,30 @@ export async function effectiveFlags(
     if (seen) seen.global = stored;
     // ACA-2587: an attestation flag reads on only while a record holds it at the version in
     // force. The records are read only when one of those flags is switched on (rare).
-    const global = needsAttestationRecords(stored)
-      ? attestedOverrides(stored, await latestAttestations())
-      : stored;
+    const global = needsAttestationRecords(stored) ? await attestedGlobal(stored) : stored;
     return { source: "store", values: layerFlags(FLAG_CATALOGUE, env, { global, tenant, user }) };
   } catch (e) {
     warn("config: flag store unreachable, serving catalogue defaults", {
       error: e instanceof Error ? e.name : "unknown",
     });
     return { source: "defaults", values: layerFlags(FLAG_CATALOGUE, env) };
+  }
+}
+
+/**
+ * The global layer with each switched-on attestation flag checked against its newest record. A
+ * ledger that can't be read never takes the other flags with it (ACA-2630, 22d round 4b): the
+ * store's answer stands with every attestation flag at its catalogue default (off), and one warn
+ * line names the error's class only.
+ */
+async function attestedGlobal(stored: Overrides): Promise<Overrides> {
+  try {
+    return attestedOverrides(stored, await latestAttestations());
+  } catch (e) {
+    warn("config: attestation records unreadable, attestation flags read off", {
+      error: e instanceof Error ? e.name : "unknown",
+    });
+    return withoutAttestationFlags(stored);
   }
 }
 
@@ -191,11 +210,10 @@ export async function latestAttestationRows(): Promise<AttestationRow[]> {
         at: Date | string;
       }[]
     >(
-      `SELECT DISTINCT ON (key) id::text AS id, key, state, version, actor::text AS actor, at
-         FROM flag_attestations
-        WHERE key = ANY(?::text[])
-        ORDER BY key, at DESC, id DESC`,
-      [[...ATTESTATION_KEYS]],
+      // One array literal, never a JavaScript array: em.execute spreads an array parameter into
+      // a list and Postgres answers 42601 (./attestation-read.ts).
+      LATEST_ATTESTATIONS_SQL,
+      latestAttestationsParams(),
     ),
   );
   return rows.map((r) => ({

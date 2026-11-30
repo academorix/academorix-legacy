@@ -1,5 +1,6 @@
 import {
   FLAG_CATALOGUE,
+  layerFlags,
   MODULE_FLAGS,
   MODULE_KEYS,
   MODULE_SERVER_GATES,
@@ -609,5 +610,113 @@ describe("rule 5: whenUnknown", () => {
     expect(moduleVerdict("community", TENANT, STORE_ON, c)).toBe(true);
     expect(moduleVerdict("community", TENANT, DOWN, c)).toBe(true);
     expect(moduleVerdict("community", OTHER, DOWN, c)).toBe(false);
+  });
+});
+
+/*
+ * 22d round 4b (Lukas's phase A, CTO addendum 30 Nov): whatever config derives from a stored value
+ * (the catalogue row, an academy override, a member override) is a store answer, so an academy's
+ * override OFF refuses. Config's answer is built below the way its moduleFlag builds it, from the
+ * real layering, with the store readable. Only a real outage falls back.
+ */
+
+/** An optional module, on by default everywhere, that an academy may switch off. */
+const overridableOnKey = () => {
+  const k = MODULE_KEYS.find((key) => {
+    const def = Object.entries(FLAG_CATALOGUE).find(([f]) => f === key)?.[1];
+    return (
+      def !== undefined &&
+      def.tenantOverridable !== false &&
+      !isCoreModule(key) &&
+      ENVS.every((env) => moduleDefault(key, env))
+    );
+  });
+  if (!k) throw new Error("the catalogue has no optional module an academy may switch off");
+  return k;
+};
+
+type Layers = NonNullable<Parameters<typeof layerFlags>[2]>;
+
+/** Config's moduleFlag answer with its store readable: `on` is the layered value, from "store". */
+function storeAnswer(
+  key: string,
+  layers: Layers,
+  env: AppEnv = "development",
+): () => Promise<{ on: boolean; source: "store" }> {
+  const values = layerFlags(FLAG_CATALOGUE, env, layers);
+  const on = Object.entries(values).find(([k]) => k === key)?.[1] === true;
+  return async () => ({ on, source: "store" });
+}
+
+const NO_LAYERS: Layers = { global: {}, tenant: {}, user: {} };
+
+describe("an academy's override reaches the gate as a store answer (22d round 4b)", () => {
+  it("an academy override OFF refuses, and is not logged as a fallback", async () => {
+    const key = overridableOnKey();
+    for (const env of ENVS) {
+      const c = ctx(env);
+      const read = await readFlag(
+        storeAnswer(key, { ...NO_LAYERS, tenant: { [key]: false } }, env),
+      );
+      expect(read).toEqual({ ok: true, on: false, source: "store" });
+      expect({ env, on: moduleVerdict(key, TENANT, read, c) }).toEqual({ env, on: false });
+      expect(c.log).not.toHaveBeenCalled();
+    }
+  });
+
+  it("a stored OFF (the platform's override) refuses", async () => {
+    const key = overridableOnKey();
+    const c = ctx();
+    const read = await readFlag(storeAnswer(key, { ...NO_LAYERS, global: { [key]: false } }));
+    expect(moduleVerdict(key, TENANT, read, c)).toBe(false);
+    expect(c.log).not.toHaveBeenCalled();
+  });
+
+  it("a stored ON passes: the catalogue row alone, or an academy override ON", async () => {
+    const key = overridableOnKey();
+    const c = ctx();
+    expect(moduleVerdict(key, TENANT, await readFlag(storeAnswer(key, NO_LAYERS)), c)).toBe(true);
+    const on = await readFlag(storeAnswer(key, { ...NO_LAYERS, tenant: { [key]: true } }));
+    expect(moduleVerdict(key, TENANT, on, c)).toBe(true);
+    expect(c.log).not.toHaveBeenCalled();
+  });
+
+  it("an outage after the academy's OFF answers that OFF (last-known), logged as last_known", async () => {
+    const key = overridableOnKey();
+    const c = ctx("production");
+    const off = await readFlag(storeAnswer(key, { ...NO_LAYERS, tenant: { [key]: false } }));
+    expect(moduleVerdict(key, TENANT, off, c)).toBe(false);
+    for (const outage of [DOWN, DEFAULTS]) {
+      c.log.mockClear();
+      expect(moduleVerdict(key, TENANT, outage, c)).toBe(false);
+      expect(c.log).toHaveBeenCalledWith(
+        expect.objectContaining({ answer: "last_known", on: false, module: key, tenantId: TENANT }),
+      );
+    }
+  });
+
+  it("an outage with nothing known answers the catalogue default, never an implicit OFF", () => {
+    const key = overridableOnKey();
+    for (const env of ENVS)
+      for (const outage of [DOWN, DEFAULTS]) {
+        const c = ctx(env);
+        expect({ env, on: moduleVerdict(key, TENANT, outage, c) }).toEqual({
+          env,
+          on: catalogueDefault(key, env),
+        });
+        expect(c.log).toHaveBeenCalledWith(
+          expect.objectContaining({ answer: "catalogue_default" }),
+        );
+      }
+  });
+
+  it("isolation: one academy's override OFF is never another academy's answer in an outage", async () => {
+    const key = overridableOnKey();
+    const c = ctx();
+    const off = await readFlag(storeAnswer(key, { ...NO_LAYERS, tenant: { [key]: false } }));
+    expect(moduleVerdict(key, TENANT, off, c)).toBe(false);
+    expect(moduleVerdict(key, OTHER, DOWN, c)).toBe(true);
+    expect(c.memory.get(OTHER, key)).toBeUndefined();
+    expect(moduleVerdict(key, TENANT, DOWN, c)).toBe(false);
   });
 });

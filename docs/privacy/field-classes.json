@@ -11,15 +11,15 @@
  "summary": {
   "services": 45,
   "servicesWithClasses": 9,
-  "entities": 402,
-  "fields": 4707,
-  "classed": 834,
+  "entities": 405,
+  "fields": 4746,
+  "classed": 851,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 8,
-   "internal": 748,
-   "personal": 44,
+   "internal": 764,
+   "personal": 45,
    "special": 28,
    "secret": 6
   }
@@ -540,6 +540,30 @@
      "missing": [],
      "unknown": []
     },
+    "HandoverRow": {
+     "table": "workforce_handovers",
+     "fields": {
+      "clockEventId": "internal",
+      "createdAt": "internal",
+      "equipmentBack": "internal",
+      "expiresAt": "internal",
+      "fromStaffId": "internal",
+      "id": "internal",
+      "issueReported": "internal",
+      "keysReturned": "internal",
+      "note": "personal",
+      "pickupsDone": "internal",
+      "readAt": "internal",
+      "readBy": "internal",
+      "shiftId": "internal",
+      "tenantId": "internal",
+      "toNextShift": "internal",
+      "toStaffId": "internal",
+      "venueId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
     "LeaveBalanceRow": {
      "table": "workforce_leave_balances",
      "fields": {
@@ -880,8 +904,8 @@
   },
   "care/safety": {
    "file": null,
-   "entities": 20,
-   "fields": 227
+   "entities": 21,
+   "fields": 238
   },
   "coaching/development": {
    "file": null,
@@ -1289,8 +1313,8 @@
   },
   "money/finance": {
    "file": null,
-   "entities": 11,
-   "fields": 144
+   "entities": 12,
+   "fields": 155
   },
   "oversight/handshake": {
    "file": "services/oversight/handshake/field-classes.ts",

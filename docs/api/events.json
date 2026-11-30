@@ -4,7 +4,7 @@
  "totals": {
   "topics": 133,
   "subscriptions": 296,
-  "cronJobs": 129,
+  "cronJobs": 130,
   "services": 49
  },
  "topics": [
@@ -4254,6 +4254,13 @@
    "schedule": null,
    "every": "1m",
    "source": "services/platform/website/jobs.ts"
+  },
+  {
+   "name": "workforce-handover-retention",
+   "service": "workforce",
+   "schedule": "35 3 * * *",
+   "every": null,
+   "source": "services/academy/workforce/handover-retention.ts"
   }
  ]
 }

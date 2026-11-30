@@ -1,7 +1,7 @@
 import { Chip } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { InlineHelp, LockedReason } from "@/components/kit-console/inline-help";
+import { InlineHelp, LockedReason } from "@academorix/console-kit";
 import { useI18n } from "@/lib/i18n";
 
 /*
@@ -59,7 +59,7 @@ export function InfoHelp({
   children: ReactNode;
 }) {
   const { t } = useI18n();
-  // The one inline-help primitive (components/kit-console/inline-help.tsx) draws both.
+  // The one inline-help primitive (InlineHelp of @academorix/console-kit) draws both.
   const body = <div className="space-y-1.5 text-xs">{children}</div>;
   return locked ? (
     <LockedReason

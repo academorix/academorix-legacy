@@ -7,7 +7,7 @@ import { CircleCheck, CircleQuestion, CircleXmark, Clock, Envelope, Eye } from "
 import type { ComponentType, SVGProps } from "react";
 
 import { OfficialLine } from "@/components/case-kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip } from "@academorix/console-kit";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 

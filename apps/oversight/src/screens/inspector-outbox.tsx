@@ -4,8 +4,7 @@ import { useState } from "react";
 
 import { useFieldWords } from "@/components/field-kit";
 import { Loading } from "@/components/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { StatusChip, EmptyState } from "@academorix/console-kit";
 import { OverlayConfirm } from "@/components/overlay";
 import { SharedDeviceNotice } from "@/components/shared-device-notice";
 import { useFmt } from "@/lib/format";

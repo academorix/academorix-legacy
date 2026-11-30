@@ -14,7 +14,7 @@ import { useState } from "react";
 
 import { ChoiceCards } from "@/components/fields";
 import { QueryState } from "@/components/kit";
-import { IconButton } from "@/components/kit-console/icon-button";
+import { IconButton } from "@academorix/console-kit";
 import { Notice } from "@/components/notice";
 import { Picker } from "@/components/picker";
 import { useFmt } from "@/lib/format";

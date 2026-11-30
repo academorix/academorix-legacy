@@ -1,11 +1,19 @@
-// Local copy: to be replaced by the shared UI kit after launch (see apps/console/src/components/dashboard/drawer/record-pager.tsx)
+/*
+ * Previous / next in a record drawer (docs/standards/ui.md "Record drawers: previous and next"):
+ * "5 of 7" in the list's current filters and order, and the list's own J / K keys while the
+ * drawer is open. A list publishes its order with `usePublishListOrder(key, ids)` (a resource
+ * table does it for every table under its `tableId`); the drawer asks
+ * `useRecordPager({ list, id, onMove })` and draws `<RecordPager pager={...} />` in its header.
+ * Nothing shows when the record is not in the list's current view. Words come from
+ * `ConsoleKitProvider`. Moved from apps/oversight/src/components/kit-console/record-pager.tsx
+ * (ACA-1292); the list order itself is `record-order.ts`.
+ */
 import { ChevronDown, ChevronUp } from "@gravity-ui/icons";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { useT } from "@/lib/i18n";
-
 import { IconButton } from "./icon-button";
+import { useKitText } from "./kit-text";
 import {
   pagerPosition,
   publishListOrder,
@@ -13,29 +21,26 @@ import {
   subscribeListOrders,
   withdrawListOrder,
   type PagerPosition,
-} from "@academorix/console-kit";
-
-/*
- * Previous / next in a record drawer (docs/standards/ui.md "Record drawers: previous and next"):
- * "5 of 7" in the list's current filters and order, and the list's own J / K keys while the
- * drawer is open. A list publishes its order with `usePublishListOrder(key, ids)`
- * (`ResourceTable` does it for every table under its `tableId`); the drawer asks
- * `useRecordPager({ list, id, onMove })` and draws `<RecordPager pager={...} />` in its header.
- * Nothing shows when the record is not in the list's current view.
- */
+} from "./record-order";
 
 /** The keys the pager binds, as the console's `SHORTCUTS.rowPrev` / `rowNext`. */
-const KEYS = { prev: "K", next: "J" } as const;
+export const PAGER_KEYS = { prev: "K", next: "J" } as const;
 
-/** Publish the order a list shows now, under `key`, for as long as the list is mounted. */
+/**
+ * Publish the order a list shows now, under `key`, for as long as the list is mounted.
+ *
+ * @param key - the list's key (a table's `tableId`)
+ * @param ids - the record ids in the order the list shows them
+ */
 export function usePublishListOrder(key: string, ids: readonly string[]): void {
   const [owner] = useState(() => Symbol(key));
   useEffect(() => publishListOrder(key, ids, owner), [key, ids, owner]);
   useEffect(() => () => withdrawListOrder(key, owner), [key, owner]);
 }
 
+/** What a drawer tells the pager. */
 export interface RecordPagerSpec {
-  /** The list's key (a ResourceTable's `tableId`). */
+  /** The list's key (a table's `tableId`). */
   list: string;
   /** The record the drawer shows. */
   id: string | null | undefined;
@@ -43,6 +48,7 @@ export interface RecordPagerSpec {
   onMove(id: string): void;
 }
 
+/** Where the record sits, and the move to its neighbour. */
 export interface RecordPagerState extends PagerPosition {
   move(dir: "prev" | "next"): void;
 }
@@ -50,6 +56,12 @@ export interface RecordPagerState extends PagerPosition {
 /** The button that should take focus after a move (the drawer may remount its header). */
 let focusAfterMove: "prev" | "next" | null = null;
 
+/**
+ * The pager of one drawer.
+ *
+ * @param spec - the list, the record and the move; none for a drawer outside a list
+ * @returns the position and the move, or null when the record is not in the list's current view
+ */
 export function useRecordPager(spec: RecordPagerSpec | undefined): RecordPagerState | null {
   const key = spec?.list ?? "";
   const ids = useSyncExternalStore(subscribeListOrders, () => readListOrder(key));
@@ -69,11 +81,24 @@ export function useRecordPager(spec: RecordPagerSpec | undefined): RecordPagerSt
   return pos ? { ...pos, move } : null;
 }
 
-const isTypingTarget = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+/**
+ * Whether a key press is the person typing (the pager's keys rest then).
+ *
+ * @param target - the event's target
+ * @returns true for a field, a text area, a select or editable content
+ */
+export function isTypingTarget(target: EventTarget | null): boolean {
+  if (typeof HTMLElement === "undefined" || !(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+}
 
-/** "5 of 7" with previous / next; nothing when the record is not in the list's current view. */
+/**
+ * "5 of 7" with previous / next; nothing when the record is not in the list's current view.
+ *
+ * @param props.pager - from `useRecordPager`
+ * @param props.className - extra classes for the buttons
+ * @param props.isDisabled - another layer is on top of this drawer: the keys and the buttons rest
+ */
 export function RecordPager({
   pager,
   className,
@@ -85,7 +110,7 @@ export function RecordPager({
   /** Another layer is on top of this drawer: the keys and the buttons rest. */
   isDisabled?: boolean;
 }) {
-  const t = useT();
+  const text = useKitText();
   const prevRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const move = pager?.move;
@@ -97,9 +122,9 @@ export function RecordPager({
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey || isTypingTarget(event.target)) return;
       const key = event.key.toUpperCase();
-      if (key !== KEYS.prev && key !== KEYS.next) return;
+      if (key !== PAGER_KEYS.prev && key !== PAGER_KEYS.next) return;
       event.preventDefault();
-      move(key === KEYS.prev ? "prev" : "next");
+      move(key === PAGER_KEYS.prev ? "prev" : "next");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -122,8 +147,8 @@ export function RecordPager({
         ref={dir === "prev" ? prevRef : nextRef}
         className={className}
         isDisabled={isDisabled || !(dir === "prev" ? pager.prev : pager.next)}
-        label={dir === "prev" ? t("oversight.kit.pager.previous") : t("oversight.kit.pager.next")}
-        shortcut={KEYS[dir]}
+        label={dir === "prev" ? text.pagerPrevious : text.pagerNext}
+        shortcut={PAGER_KEYS[dir]}
         onPress={() => pager.move(dir)}
       >
         <Icon aria-hidden className="size-4" />
@@ -131,11 +156,7 @@ export function RecordPager({
     );
   };
   return (
-    <div
-      aria-label={t("oversight.kit.pager.label")}
-      className="flex shrink-0 items-center gap-0.5"
-      role="group"
-    >
+    <div aria-label={text.pagerLabel} className="flex shrink-0 items-center gap-0.5" role="group">
       <span
         aria-live="polite"
         className={clsx(
@@ -143,7 +164,7 @@ export function RecordPager({
           className && ["rounded-control py-1", className],
         )}
       >
-        {t("oversight.kit.pager.position", { index: pager.index, total: pager.total })}
+        {text.pagerPosition(pager.index, pager.total)}
       </span>
       {button("prev")}
       {button("next")}
@@ -151,7 +172,13 @@ export function RecordPager({
   );
 }
 
-/** A record drawer's pager in one piece: reads the list's order and draws the control. */
+/**
+ * A record drawer's pager in one piece: reads the list's order and draws the control.
+ *
+ * @param props.spec - the list, the record and the move
+ * @param props.className - extra classes for the buttons
+ * @param props.isDisabled - another layer is on top of this drawer
+ */
 export function RecordPagerControl({
   spec,
   className,

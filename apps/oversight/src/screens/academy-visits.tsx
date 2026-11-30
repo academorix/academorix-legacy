@@ -19,10 +19,9 @@ import {
 } from "@/components/case-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { EntityLink } from "@/components/entity-link";
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { EmptyState, StatusChip } from "@academorix/console-kit";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { Panel, PersonLine, QueryState, useFindingsText, VisitChip } from "@/components/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
 import { ActionLink } from "@/components/pressable";
 import { useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";

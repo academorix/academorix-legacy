@@ -24,7 +24,7 @@ import { useState } from "react";
 
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { QueryState } from "@/components/kit";
-import { EmptyState } from "@/components/kit-console/empty-state";
+import { EmptyState } from "@academorix/console-kit";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { Notice } from "@/components/notice";
 import { OverlayConfirm } from "@/components/overlay";

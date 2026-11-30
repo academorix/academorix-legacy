@@ -279,6 +279,22 @@
   chat opened with a linking code) need ACA-2718's linking (`feat/ai-foundation-f2-channel-link-2026-11-29`), not
   on this branch yet; the console and phone buttons wait for their board. Its tests:
   `ai-connect-hosts.test.ts` (domain) and `connectors/connect-options.test.ts`.
+  check again. Never add a host or a link outside `ai-connect-hosts.ts`. The console and phone buttons wait for
+  their board. Its tests: `ai-connect-hosts.test.ts` (domain) and `connectors/connect-options.test.ts`.
+- WhatsApp and Telegram connect buttons (ACA-2748, app → chat → app; rules `channels/chat-start-rule.ts`, I/O in
+  `channels/link.ts`, cache in `channels/link-pending.ts`): `aiConnectOptions.chats` lists the chats the person may
+  start here (this environment has the assistant's bot or number, `lib/env-config.ts`
+  `telegram.assistantBotUsername` / `whatsapp.assistantNumber`, "" until the owner sets them, ACA-2758 / ACA-2759;
+  the academy's AI and `ai.channels.<channel>` on; `mayGrant`; the academy's AI policy), WhatsApp as `verify_phone`
+  until the member's phone is verified. `POST /assistant/channel-links/starts` (`useStartChannelLink`) answers the
+  deeplink (`https://t.me/<bot>?start=lk_<code>`, `https://wa.me/<number>?text=…lk_<code>`); the chat that sends a
+  live code first claims it (`startReply`, caught in the brain's control port before the link or the model reads
+  the message; WhatsApp only from the verified phone bound at the start); `GET …/starts/:channel`
+  (`useChannelLinkStart`) shows the claiming chat's •••hint; `POST …/starts/:channel/confirm`
+  (`useConfirmChannelLinkStart`) links it through the same `completeLink` as ACA-2718. The code is 32 random bytes,
+  kept as its SHA-256, ten minutes, claimed once and confirmed once; a new start replaces the old; account erasure
+  drops it. The code alone links nothing. Never put a code in a log, an audit or a notification. Tests:
+  `channels/chat-start-rule.test.ts` (pure), `channels/chat-start.test.ts` (Encore), `channels/link-scan.test.ts`.
 - The MCP server (`mcp/`, ACA-2725, `ai.mcp.server`, off in production and in code there: `MCP_SERVER_ON`):
   `mcp.<apex>/mcp` and `<api>/mcp`, streamable HTTP (2025-06-18, and 2025-11-25 when a client asks), OAuth
   bearer tokens only. `mcp/endpoint.ts` publishes RFC 9728 metadata and the `WWW-Authenticate` challenge,

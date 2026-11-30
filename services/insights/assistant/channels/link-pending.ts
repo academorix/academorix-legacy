@@ -1,11 +1,16 @@
 import {
+  chatStartClaims,
+  chatStarts,
+  chatStartTokens,
   linkOwners,
   linkRequests,
   linkTokens,
   stepUpRequests,
+  type ChatStartKey,
   type LinkRequestKey,
 } from "../cache";
 import type { AssistantChannel } from "../security/channel-rules";
+import { CHAT_START_CHANNELS, type ChatStart, type ChatStartChannel } from "./chat-start-rule";
 import { tokenHash, type LinkRequest, type StepUpRequest } from "./link-rule";
 
 /*
@@ -74,8 +79,9 @@ export async function takePending(
   return r.id === expectedId ? r : null;
 }
 
-/** Drop the pending link a person confirmed (their account was erased). */
+/** Drop the pending link a person confirmed and their app-started links (their account was erased). */
 export async function forgetPendingLink(userId: string): Promise<void> {
+  for (const channel of CHAT_START_CHANNELS) await takeStart(userId, channel);
   const key = await linkOwners.getAndDelete({ user: userId }).catch(() => undefined);
   if (!key) return;
   const r = await linkRequests.get(key).catch(() => undefined);
@@ -83,6 +89,72 @@ export async function forgetPendingLink(userId: string): Promise<void> {
     await linkRequests.delete(key).catch(() => 0);
     await linkTokens.delete({ token: r.tokenHash }).catch(() => 0);
   }
+}
+
+// --- app-started links (ACA-2748, chat-start-rule.ts) ----------------------------------------------
+
+const startKey = (userId: string, channel: ChatStartChannel): ChatStartKey => ({
+  user: userId,
+  channel,
+});
+
+/** A person's start for a channel, or null. */
+export async function startFor(
+  userId: string,
+  channel: ChatStartChannel,
+): Promise<ChatStart | null> {
+  return (await chatStarts.get(startKey(userId, channel)).catch(() => undefined)) ?? null;
+}
+
+/** Store a person's new start (their previous start's code for the channel stops working). */
+export async function saveStart(s: ChatStart): Promise<void> {
+  const key = startKey(s.userId, s.channel);
+  const previous = await chatStarts.get(key).catch(() => undefined);
+  if (previous && previous.tokenHash !== s.tokenHash)
+    await chatStartTokens.delete({ token: previous.tokenHash }).catch(() => 0);
+  await chatStarts.set(key, s);
+  await chatStartTokens.set({ token: s.tokenHash }, key);
+}
+
+/** The start a chat's code opens, or null (unknown, replaced or expired). */
+export async function startByToken(token: string): Promise<ChatStart | null> {
+  const t = tokenHash(token);
+  const key = await chatStartTokens.get({ token: t }).catch(() => undefined);
+  if (!key) return null;
+  const s = await chatStarts.get(key).catch(() => undefined);
+  // The code must still be the person's live one (a newer start replaced it).
+  return s && s.tokenHash === t ? s : null;
+}
+
+/** Whether this is a code's first claim (atomic); every later one, or a cache error, is not. */
+export async function firstClaim(token: string): Promise<boolean> {
+  try {
+    return (await chatStartClaims.increment({ token: tokenHash(token) }, 1)) === 1;
+  } catch {
+    return false;
+  }
+}
+
+/** Record a claim on the person's start, only while it is still that code's start. */
+export async function saveClaim(s: ChatStart): Promise<boolean> {
+  const key = startKey(s.userId, s.channel);
+  const current = await chatStarts.get(key).catch(() => undefined);
+  if (!current || current.id !== s.id || current.tokenHash !== s.tokenHash) return false;
+  return chatStarts
+    .replace(key, s)
+    .then(() => true)
+    .catch(() => false);
+}
+
+/** Take a person's start, atomically (single use): null when another request took it, or gone. */
+export async function takeStart(
+  userId: string,
+  channel: ChatStartChannel,
+): Promise<ChatStart | null> {
+  const s = await chatStarts.getAndDelete(startKey(userId, channel)).catch(() => undefined);
+  if (!s) return null;
+  await chatStartTokens.delete({ token: s.tokenHash }).catch(() => 0);
+  return s;
 }
 
 /** Store a step-up link (by its token's hash). */

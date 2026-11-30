@@ -12,7 +12,13 @@ import { describe, expect, it } from "vitest";
 
 const read = (f: string) => readFileSync(join(__dirname, f), "utf8");
 
-const LINK_FILES = ["link.ts", "link-rule.ts", "link-pending.ts", "link-routes.ts"];
+const LINK_FILES = [
+  "link.ts",
+  "link-rule.ts",
+  "link-pending.ts",
+  "link-routes.ts",
+  "chat-start-rule.ts",
+];
 const CHANNEL_FILES = [...LINK_FILES, "brain.ts", "ports.ts", "turn-log.ts", "adapter.ts"];
 
 /** Every call of `name(` with its balanced argument text. */
@@ -90,7 +96,7 @@ describe("the channel number is never logged, sent to analytics or notified (sou
 
   it("the verified phone is read in one place and only compared as a hash", () => {
     const src = read("link.ts");
-    expect(src.match(/verifiedPhone\(/g)).toHaveLength(1); // phoneCheckFor only
+    expect(src.match(/verifiedPhone\(/g)).toHaveLength(1); // verifiedPhoneOf only
     const rule = read("link-rule.ts");
     expect(rule).toContain("senderHash(channel, verifiedPhone)");
   });
@@ -103,6 +109,23 @@ describe("the channel number is never logged, sent to analytics or notified (sou
     }
     const pending = read("link-pending.ts");
     expect(pending).not.toMatch(/senderId/);
+  });
+
+  it("ACA-2748: the app-started link keeps the start code's hash only and replies with fixed words", () => {
+    const rule = read("chat-start-rule.ts");
+    // The stored start holds the code's hash, never the code (`tokenHash: string` only).
+    const start = /export interface ChatStart \{([\s\S]*?)\n\}/.exec(rule)?.[1] ?? "";
+    expect(start).toContain("tokenHash: string");
+    expect(start).not.toMatch(/\btoken: |senderId|\bcode: /);
+    const src = read("link.ts");
+    // The chat's replies to a start code are the fixed lines (or the "wait" line), nothing else.
+    const body = /export async function startReply\([\s\S]*?\n\}/.exec(src)?.[0] ?? "";
+    for (const r of body.matchAll(/return ([^;]+);/g))
+      expect(r[1]).toMatch(
+        /^(null|CHAT_START_MISSED\[locale\]|CHAT_START_CLAIMED\[locale\]|LINK_WAIT\[locale\])$/,
+      );
+    // The start's store keeps the code's hash and the claiming chat's hash and hint only.
+    expect(read("link-pending.ts")).not.toMatch(/senderId/);
   });
 
   it("the linking reply never names the sender's number (only the sign-in link and fixed words)", () => {

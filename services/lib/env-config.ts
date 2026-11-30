@@ -148,6 +148,12 @@ export interface EnvConfig {
      * `phoneNumberId` (an equal id counts as not configured).
      */
     readonly assistantPhoneNumberId: string;
+    /**
+     * ACA-2748: the assistant number above as people dial it, international digits without "+"
+     * (`https://wa.me/<number>`): the WhatsApp connect button opens a chat with it. Public, not a
+     * secret. "" = no WhatsApp button here.
+     */
+    readonly assistantNumber: string;
     /** The WhatsApp Business Account id (WhatsApp Manager): its template catalogue is synced (13.5). */
     readonly businessAccountId: string;
     /** The approved utility template used outside the 24-hour window: {{1}} academy, {{2}} text. */
@@ -159,6 +165,16 @@ export interface EnvConfig {
      * the ids: off in every environment until the template is approved in WhatsApp Manager.
      */
     readonly templateSync: boolean;
+  };
+  /**
+   * ACA-2737 / ACA-2748: the Academorix Assistant's Telegram bot. Its token and webhook secret are
+   * secrets (`TelegramAssistantBotToken`, `TelegramAssistantWebhookSecret`); its username is public
+   * (`https://t.me/<username>`): the Telegram connect button opens a chat with it. "" = no Telegram
+   * button here.
+   */
+  readonly telegram: {
+    /** The bot's username, without "@" (BotFather; it ends in "bot"). */
+    readonly assistantBotUsername: string;
   };
   /**
    * The host an academy's custom domain points its CNAME at (Settings → Domains, ADR 0014 §7:
@@ -552,6 +568,17 @@ const WHATSAPP_PHONE_NUMBER_ID = { staging: "1544926162031118", production: "" }
  * production assistant number (owner step ACA-2758). "" = no assistant sender in that environment.
  */
 const WHATSAPP_ASSISTANT_PHONE_NUMBER_ID = { staging: "", production: "" } as const;
+/**
+ * ACA-2748: the assistant numbers above as people dial them (international digits, no "+"), per
+ * environment, for the WhatsApp connect button. Public, not secrets; the owner sets each value with
+ * its Phone Number ID (owner step ACA-2758). "" = no WhatsApp button in that environment.
+ */
+const WHATSAPP_ASSISTANT_NUMBER = { staging: "", production: "" } as const;
+/**
+ * ACA-2737 / ACA-2748: the assistant's Telegram bot username per environment (public; the owner
+ * creates the bot and sets its token, owner step ACA-2759). "" = no Telegram button there.
+ */
+const TELEGRAM_ASSISTANT_BOT_USERNAME = { staging: "", production: "" } as const;
 /**
  * The WhatsApp Business Account ids (public Meta ids, not secrets). Staging is the test account
  * (owner, 27 Nov); production stays "" until the real account is registered.
@@ -965,12 +992,20 @@ export function configFor(
       assistantPhoneNumberId: sandbox
         ? ""
         : WHATSAPP_ASSISTANT_PHONE_NUMBER_ID[name === "production" ? "production" : "staging"],
+      assistantNumber: sandbox
+        ? ""
+        : WHATSAPP_ASSISTANT_NUMBER[name === "production" ? "production" : "staging"],
       businessAccountId: sandbox
         ? ""
         : WHATSAPP_BUSINESS_ACCOUNT_ID[name === "production" ? "production" : "staging"],
       templateName: WHATSAPP_TEMPLATE.name,
       templateLanguages: WHATSAPP_TEMPLATE.languages,
       templateSync: WHATSAPP_TEMPLATE_SYNC,
+    },
+    telegram: {
+      assistantBotUsername: sandbox
+        ? ""
+        : TELEGRAM_ASSISTANT_BOT_USERNAME[name === "production" ? "production" : "staging"],
     },
     customDomainTarget: CUSTOM_DOMAIN_TARGET[hosts],
     cloudflareZoneId: CLOUDFLARE_ZONE_ID[hosts],

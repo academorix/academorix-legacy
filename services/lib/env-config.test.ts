@@ -478,6 +478,29 @@ describe("untrustedHosts: only staging-aws refuses 360 and pitch", () => {
   });
 });
 
+describe("ACA-2748: the assistant's chat ids for the connect buttons", () => {
+  const api = "https://x.encr.app";
+  it("are empty everywhere until the owner sets them (no WhatsApp or Telegram button)", () => {
+    for (const [name, env] of [
+      ["production", "prod-aws"],
+      ["staging", "staging"],
+      ["local", ""],
+      ["test", ""],
+    ] as const) {
+      const c = configFor(name, api, env);
+      expect(c.whatsapp.assistantNumber).toBe("");
+      expect(c.telegram.assistantBotUsername).toBe("");
+    }
+  });
+  it("a set number is international digits only and a set bot name has no @", () => {
+    for (const name of ["production", "staging"] as const) {
+      const c = configFor(name, api, name === "production" ? "prod-aws" : "staging");
+      expect(c.whatsapp.assistantNumber).toMatch(/^(|[1-9]\d{7,14})$/);
+      expect(c.telegram.assistantBotUsername).not.toContain("@");
+    }
+  });
+});
+
 describe("WhatsApp public ids and template sync", () => {
   const api = "https://x.encr.app";
   it("staging carries Meta's test number and account ids exactly", () => {

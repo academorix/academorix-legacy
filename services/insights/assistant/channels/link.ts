@@ -36,14 +36,40 @@ import { assertPolicyConnect, policyConnectRefusal } from "../policy/store";
 import { isAssistantChannel } from "../residency";
 import { linkedSender, type AssistantChannel, type ChannelLink } from "../security/channel-rules";
 import { AI_RATE_DEFAULTS, rateVerdict } from "../security/exfiltration-rules";
+import { channelLocale } from "./adapter";
 import type { ChannelPorts, GateVerdict, LinkedCaller, UnlinkedReply } from "./brain";
 import {
+  CHAT_START_CHANNELS,
+  CHAT_START_CLAIMED,
+  CHAT_START_MISSED,
+  chatStartConfigured,
+  chatStartOptions,
+  chatStartUrl,
+  claimStart,
+  isChatStartChannel,
+  issueStart,
+  newStartToken,
+  startState,
+  startTokenIn,
+  type AiChatStartOption,
+  type ChatStartChannel,
+  type ChatStartConfig,
+  type ChatStartFacts,
+  type ChatStartState,
+} from "./chat-start-rule";
+import {
+  firstClaim,
   pendingByToken,
   pendingFor,
+  saveClaim,
+  saveStart,
   saveStepUp,
   savePending,
+  startByToken,
+  startFor,
   stepUpByToken,
   takePending,
+  takeStart,
   takeStepUp,
   updatePending,
 } from "./link-pending";
@@ -60,6 +86,7 @@ import {
   STEP_UP_REQUEST_MINUTES,
   checkCode,
   confirmRequest,
+  isPhoneChannel,
   issueRequest,
   linkExpiresAt,
   linkReplyText,
@@ -113,6 +140,16 @@ import { issueWriteGrant } from "./write-grant";
  *                                                      academies to the session's one
  *   POST   /assistant/channel-links/step-up/view       what a step-up link is for
  *   POST   /assistant/channel-links/step-up/confirm    step up (a fresh second factor on the session)
+ *
+ * ACA-2748, the WhatsApp and Telegram connect buttons (app → chat → app, chat-start-rule.ts):
+ *   POST   /assistant/channel-links/starts                 the deeplink that opens the assistant's
+ *                                                         chat with a start code (WhatsApp: only
+ *                                                         for a member with a VERIFIED phone)
+ *   GET    /assistant/channel-links/starts/:channel        where it stands: waiting for the chat,
+ *                                                         or claimed by a chat (its •••hint)
+ *   POST   /assistant/channel-links/starts/:channel/confirm  link the claiming chat (once)
+ *   and, for the brain, `startReply` (through `channelLinkPorts().control`): a start code sent in
+ *   a chat is caught before anything else reads the message, linked chat or not.
  *
  * The token travels in the body, never in a path: it is a secret for ten minutes. The channel
  * number or address is never logged, audited, sent to analytics or put in a notification: the
@@ -183,6 +220,14 @@ export const linkReads = {
       .authData,
   /** The sign-in host (auth.<apex>). */
   authUrl: (): string => envConfig().authUrl,
+  /** ACA-2748: the assistant's Telegram bot and WhatsApp number here (public; "" = none). */
+  chatStartConfig: (): ChatStartConfig => {
+    const env = envConfig();
+    return {
+      telegramBot: env.telegram.assistantBotUsername,
+      whatsappNumber: env.whatsapp.assistantNumber,
+    };
+  },
   now: (): number => Date.now(),
 };
 
@@ -254,6 +299,36 @@ export interface ChannelStepUpDone {
   steppedUpAt: string;
 }
 
+/** ACA-2748: a WhatsApp or Telegram connect button pressed (the session's academy and person). */
+export interface ChatStartRequest {
+  /** whatsapp or telegram. */
+  channel: string;
+  /** The app's language, for WhatsApp's prefilled sentence (en, ar or ru; English otherwise). */
+  locale?: string;
+}
+
+/** The deeplink a connect button opens (shown once; only the start code's hash is kept). */
+export interface ChatStartWire {
+  channel: ChatStartChannel;
+  /** `https://t.me/<bot>?start=lk_…` or `https://wa.me/<number>?text=…lk_…`. */
+  url: string;
+  /** Send it in the chat, then confirm here, before this. */
+  expiresAt: string;
+  /** The academy the link will be made in: the session's. */
+  academyId: string;
+}
+
+/** Where the caller's start for a channel stands in the session's academy. */
+export interface ChatStartStatus {
+  channel: ChatStartChannel;
+  state: ChatStartState;
+  /** The claiming chat's last four characters (•••4567), once claimed; never more. */
+  chatHint: string | null;
+  /** The caller's live link for this channel here (another chat) would be replaced. */
+  replaces: boolean;
+  expiresAt: string | null;
+}
+
 // --- refusals -------------------------------------------------------------------------------------
 
 const NOT_FOUND = () =>
@@ -273,6 +348,37 @@ const refuseActing = (a: AuthData) => {
 
 function refuseClosed(why: ReturnType<typeof mayGrant>): void {
   if (why) throw coded.failedPrecondition(CHANNEL_REFUSAL_CODE[why], CHANNEL_REFUSAL_MESSAGE[why]);
+}
+
+const START_NOT_FOUND = () =>
+  coded.notFound(
+    "assistant_channel_start_not_found",
+    "This link request has expired or was already used. Start again.",
+  );
+
+const START_UNAVAILABLE = () =>
+  coded.failedPrecondition(
+    "assistant_channel_start_unavailable",
+    "This chat can't be linked from here yet",
+  );
+
+const PHONE_UNVERIFIED = () =>
+  coded.failedPrecondition(
+    "assistant_channel_link_phone_unverified",
+    "Verify your phone number in your profile first: only your verified number can be linked",
+  );
+
+const PHONE_MISMATCH = () =>
+  coded.failedPrecondition(
+    "assistant_channel_link_phone_mismatch",
+    "This chat's number isn't the verified phone on your account",
+  );
+
+function startChannelOf(raw: string | undefined): ChatStartChannel {
+  const c = (raw ?? "").trim().toLowerCase();
+  if (!isChatStartChannel(c))
+    throw coded.invalidArgument("invalid_input", "channel is whatsapp or telegram");
+  return c;
 }
 
 function chatChannelOf(raw: string | undefined): AssistantChannel {
@@ -490,8 +596,13 @@ async function revokeFor(
  * must still be a member there), for 90 days. The sender's link in any other academy is revoked (a
  * sender is linked in one academy at a time), as is the person's other chat on this channel here.
  */
-async function completeLink(r: LinkRequest, c: LinkConfirm, now: number): Promise<boolean> {
-  if (!(await consentReads.stillMember(c.tenantId, c.userId).catch(() => false))) return false;
+async function completeLink(
+  r: LinkRequest,
+  c: LinkConfirm,
+  now: number,
+  reason = "Linked after the member signed in and confirmed it from the chat",
+): Promise<string | null> {
+  if (!(await consentReads.stillMember(c.tenantId, c.userId).catch(() => false))) return null;
   const orm = await getOrm();
   const at = new Date(now);
   const previous = await routeOf(orm.em.fork(), r.channel, r.senderHash);
@@ -568,10 +679,10 @@ async function completeLink(r: LinkRequest, c: LinkConfirm, now: number): Promis
         { field: "member", after: c.userId, class: "internal" },
         { field: "replaced", after: replaced, class: "internal" },
       ],
-      reason: "Linked after the member signed in and confirmed it from the chat",
+      reason,
     }),
   );
-  return true;
+  return linkId;
 }
 
 /**
@@ -596,7 +707,7 @@ async function tryCode(
   const taken = r ? await takePending(channel, hash, r.id) : null;
   if (!taken || taken.confirm?.codeHash !== check.confirm.codeHash) return false;
   await attempt.refund();
-  return completeLink(taken, check.confirm, now);
+  return (await completeLink(taken, check.confirm, now)) !== null;
 }
 
 /**
@@ -618,6 +729,38 @@ export async function linkReply(
   if (code && (await tryCode(channel, hash, code, now)))
     return { text: LINKED[locale], outcome: "linked" };
   return { text: await freshLinkText(channel, senderId, hash, locale, now), outcome: "unlinked" };
+}
+
+/**
+ * ACA-2748: a chat sends a start code (a WhatsApp or Telegram connect button's deeplink). Caught
+ * before the brain reads the message, linked chat or not, so a code never reaches the model: the
+ * first chat to send a live code claims it and is told to confirm in the app (WhatsApp: only the
+ * member's verified phone); any other code gets the one fixed miss line, or the "wait" line once
+ * the sender's tries for the hour are used. Null when the message carries no start code.
+ */
+export async function startReply(
+  channel: AssistantChannel,
+  senderId: string,
+  text: string,
+  locale: ReplyLocale,
+  now = linkReads.now(),
+): Promise<string | null> {
+  const token = startTokenIn(text);
+  if (token === null) return null;
+  const hash = senderHash(channel, senderId);
+  if (!hash) return CHAT_START_MISSED[locale];
+  const attempt = await takeAttempt(linkCounter, LINK_CODE_LIMIT, `${channel}:${hash}`, now);
+  if (!attempt.allowed) return LINK_WAIT[locale];
+  const claimed = claimStart(await startByToken(token), {
+    channel,
+    senderHash: hash,
+    senderHint: senderHint(channel, senderId),
+    now,
+  });
+  if (!claimed || !(await firstClaim(token)) || !(await saveClaim(claimed)))
+    return CHAT_START_MISSED[locale];
+  await attempt.refund();
+  return CHAT_START_CLAIMED[locale];
 }
 
 /** A sender's live link as the brain sees it, with the linked person's read AuthData. */
@@ -653,7 +796,10 @@ export async function resolveLinkedSender(
 /** The brain's ports for chat channels with linking (STOP / UNLINK, the link, the turn record). */
 export function channelLinkPorts(): ChannelPorts {
   return {
-    control: controlReply,
+    // STOP / UNLINK first; then a start code (ACA-2748), before the link or the model sees it.
+    control: async (channel, senderId, text, locale) =>
+      (await controlReply(channel, senderId, text)) ??
+      (await startReply(channel, senderId, text, locale ?? "en")),
     resolve: async (channel, senderId) =>
       (await resolveLinkedSender(channel, senderId))?.caller ?? null,
     unlinked: (channel, senderId, text, locale) => linkReply(channel, senderId, text, locale),
@@ -725,11 +871,16 @@ export const viewChannelLinkRequest = api(
     }),
 );
 
+/** The member's verified phone (phone channels only read identity; never logged or returned). */
+async function verifiedPhoneOf(a: AuthData, channel: AssistantChannel): Promise<string | null> {
+  if (!isPhoneChannel(channel)) return null;
+  return linkReads.verifiedPhone(a).catch(() => null);
+}
+
 /** The phone check for a request (phone channels only read identity). */
 async function phoneCheckFor(a: AuthData, r: LinkRequest): Promise<PhoneCheck> {
   if (phoneCheck(r.channel, r.senderHash, null) === "not_needed") return "not_needed";
-  const phone = await linkReads.verifiedPhone(a).catch(() => null);
-  return phoneCheck(r.channel, r.senderHash, phone);
+  return phoneCheck(r.channel, r.senderHash, await verifiedPhoneOf(a, r.channel));
 }
 
 export const confirmChannelLinkRequest = api(
@@ -745,16 +896,8 @@ export const confirmChannelLinkRequest = api(
       // ACA-2744: linking a chat is connecting it; the academy's AI policy is read now.
       await assertPolicyConnect(a, r.channel);
       const phone = await phoneCheckFor(a, r);
-      if (phone === "unverified")
-        throw coded.failedPrecondition(
-          "assistant_channel_link_phone_unverified",
-          "Verify your phone number in your profile first: only your verified number can be linked",
-        );
-      if (phone === "mismatch")
-        throw coded.failedPrecondition(
-          "assistant_channel_link_phone_mismatch",
-          "This chat's number isn't the verified phone on your account",
-        );
+      if (phone === "unverified") throw PHONE_UNVERIFIED();
+      if (phone === "mismatch") throw PHONE_MISMATCH();
       const code = newLinkCode();
       const next = confirmRequest(r, {
         tenantId: a.tenantID,
@@ -1011,5 +1154,165 @@ export const confirmChannelStepUp = api(
         changes: [{ field: "link", after: r.linkId, class: "internal" }],
       });
       return { steppedUpAt: at.toISOString() };
+    }),
+);
+
+// --- app-started links: the WhatsApp and Telegram connect buttons (ACA-2748) ---------------------
+
+/**
+ * The WhatsApp and Telegram buttons for the caller in the session's academy (`aiConnectOptions`):
+ * a channel shows only when this environment has its bot or number, the academy's AI and the
+ * channel's flag are on, the person may use AI (`mayGrant`) and the academy's AI policy (ACA-2744)
+ * lets the channel and a role of theirs through. Every read that fails hides that channel.
+ */
+export async function chatStartOptionsFor(
+  a: Caller,
+  now = linkReads.now(),
+): Promise<AiChatStartOption[]> {
+  const cfg = linkReads.chatStartConfig();
+  if (!CHAT_START_CHANNELS.some((c) => chatStartConfigured(c, cfg))) return [];
+  const [ceiling, eligible] = await Promise.all([
+    academyCeiling(a),
+    personEligible(a).catch(() => false),
+  ]);
+  const facts: ChatStartFacts[] = [];
+  for (const channel of CHAT_START_CHANNELS) {
+    const configured = chatStartConfigured(channel, cfg);
+    const mayLink = configured && mayGrant(ceiling, channel, eligible) === null;
+    const policyOpen =
+      mayLink &&
+      (await policyConnectRefusal(a, channel).catch(() => "channel_off" as const)) === null;
+    const open = configured && mayLink && policyOpen;
+    facts.push({
+      channel,
+      configured,
+      mayLink,
+      policyOpen,
+      phoneVerified: open && (await verifiedPhoneOf(a, channel)) !== null,
+      linked: open && (await liveLinkHere(a, channel, now).catch(() => null)) !== null,
+    });
+  }
+  return chatStartOptions(facts);
+}
+
+/** The checks every start and confirm makes again (the academy, the channel, the person, the policy). */
+async function refuseStartClosed(a: Caller, channel: ChatStartChannel): Promise<void> {
+  refuseClosed(mayGrant(await academyCeiling(a), channel, await personEligible(a)));
+  await assertPolicyConnect(a, channel);
+}
+
+export const startChannelLink = api(
+  { expose: true, auth: true, method: "POST", path: "/assistant/channel-links/starts" },
+  async (req: ChatStartRequest): Promise<ChatStartWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      refuseActing(a);
+      const channel = startChannelOf(req.channel);
+      const now = linkReads.now();
+      await hit(linkCounter, LINK_CONFIRM_LIMIT, a.userID, now, true);
+      await refuseStartClosed(a, channel);
+      const cfg = linkReads.chatStartConfig();
+      if (!chatStartConfigured(channel, cfg)) throw START_UNAVAILABLE();
+      // WhatsApp: bound to the member's verified phone now, so only that number can claim it.
+      const phone = await verifiedPhoneOf(a, channel);
+      const phoneHash = phone ? senderHash(channel, phone) : null;
+      if (isPhoneChannel(channel) && !phoneHash) throw PHONE_UNVERIFIED();
+      const token = newStartToken();
+      const url = chatStartUrl(channel, cfg, token, channelLocale(req.locale));
+      if (!url) throw START_UNAVAILABLE();
+      const start = issueStart({
+        channel,
+        tenantId: a.tenantID,
+        userId: a.userID,
+        tokenHash: tokenHash(token),
+        phoneHash,
+        steppedUp: hasFreshSecondFactor(a, now),
+        now,
+      });
+      await saveStart(start);
+      return {
+        channel,
+        url,
+        expiresAt: new Date(start.expiresAt).toISOString(),
+        academyId: a.tenantID,
+      };
+    }),
+);
+
+export const channelLinkStart = api(
+  { expose: true, auth: true, method: "GET", path: "/assistant/channel-links/starts/:channel" },
+  async (req: { channel: string }): Promise<ChatStartStatus> =>
+    guard(async () => {
+      const a = tenantCaller();
+      refuseActing(a);
+      const channel = startChannelOf(req.channel);
+      const now = linkReads.now();
+      const mine = await startFor(a.userID, channel);
+      // A start made in another academy is not this session's (switching academies starts again).
+      const s = mine && mine.tenantId === a.tenantID ? mine : null;
+      const state = startState(s, now);
+      const claim = state === "claimed" ? (s?.claim ?? null) : null;
+      const live = claim ? await liveLinkHere(a, channel, now) : null;
+      return {
+        channel,
+        state,
+        chatHint: claim ? claim.senderHint : null,
+        replaces: claim !== null && live !== null && live.senderHash !== claim.senderHash,
+        expiresAt: s && state !== "none" ? new Date(s.expiresAt).toISOString() : null,
+      };
+    }),
+);
+
+export const confirmChannelLinkStart = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/channel-links/starts/:channel/confirm",
+  },
+  async (req: { channel: string }): Promise<ChannelLinks> =>
+    guard(async () => {
+      const a = tenantCaller();
+      refuseActing(a);
+      const channel = startChannelOf(req.channel);
+      const now = linkReads.now();
+      await hit(linkCounter, LINK_CONFIRM_LIMIT, a.userID, now, true);
+      const seen = await startFor(a.userID, channel);
+      if (!seen || seen.tenantId !== a.tenantID || startState(seen, now) !== "claimed")
+        throw START_NOT_FOUND();
+      await refuseStartClosed(a, channel);
+      // Single use: only the request that takes the start links its chat.
+      const taken = await takeStart(a.userID, channel);
+      const claim = taken?.claim;
+      if (!taken || !claim || taken.id !== seen.id || claim.senderHash !== seen.claim?.senderHash)
+        throw START_NOT_FOUND();
+      const r: LinkRequest = {
+        id: taken.id,
+        channel,
+        senderHash: claim.senderHash,
+        senderHint: claim.senderHint,
+        tokenHash: taken.tokenHash,
+        createdAt: taken.createdAt,
+        expiresAt: taken.expiresAt,
+        confirm: null,
+      };
+      // WhatsApp: the claiming number is still the member's verified phone, read again now.
+      if (isPhoneChannel(channel) && (await phoneCheckFor(a, r)) !== "match")
+        throw PHONE_MISMATCH();
+      const linkId = await completeLink(
+        r,
+        {
+          tenantId: a.tenantID,
+          userId: a.userID,
+          codeHash: "",
+          codeExpiresAt: taken.expiresAt,
+          attempts: 0,
+          steppedUp: taken.steppedUp || hasFreshSecondFactor(a, now),
+        },
+        now,
+        "Linked after the member started it in the app and confirmed the chat",
+      );
+      if (!linkId) throw START_NOT_FOUND();
+      return linksView(a, now);
     }),
 );

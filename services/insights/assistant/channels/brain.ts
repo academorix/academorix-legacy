@@ -194,8 +194,16 @@ export interface UnlinkedReply {
 }
 
 export interface ChannelPorts {
-  /** STOP / UNLINK (consent-channels.ts `applyChannelControl`): the one reply, or null. */
-  control(channel: AssistantChannel, senderId: string, text: string): Promise<string | null>;
+  /**
+   * STOP / UNLINK (consent-channels.ts `applyChannelControl`), then a connect button's start code
+   * (ACA-2748, channels/link.ts `startReply`): the one reply, or null. `locale` is the message's.
+   */
+  control(
+    channel: AssistantChannel,
+    senderId: string,
+    text: string,
+    locale?: ReplyLocale,
+  ): Promise<string | null>;
   /** The person and academy of the sender's live link, or null (ACA-2718). Never the message. */
   resolve(channel: AssistantChannel, senderId: string): Promise<LinkedCaller | null>;
   /**
@@ -272,9 +280,10 @@ export async function runChannelMessage<In, Out>(
   if (!senderId) return reply("ignored");
 
   // 1. STOP / UNLINK first, whatever else the message carries (a no is never refused).
-  const typed = textOf(adapter.parse(raw));
-  if (typed !== null) {
-    const control = await ports.control(channel, senderId, typed);
+  const parsed = adapter.parse(raw);
+  const typed = textOf(parsed);
+  if (typed !== null && parsed !== null) {
+    const control = await ports.control(channel, senderId, typed, localeOf(parsed));
     if (control !== null) {
       parts.push({ t: "delta", text: control });
       return reply("control");

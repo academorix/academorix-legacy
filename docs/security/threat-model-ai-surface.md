@@ -261,6 +261,18 @@ of these endpoints can become a tool. Tests: `ai-activity-rules.test.ts` and the
   (`connectableMcpUrl` refuses an address with a user, query or fragment, or that is not https), so a copied or
   shared button grants nothing and the OAuth consent, the grant and every call still decide. Its tests:
   `ai-connect-hosts.test.ts` and `connectors/connect-options.test.ts` (tenant isolation, policy, flags, minors).
+  WhatsApp and Telegram buttons (ACA-2748, `channels/chat-start-rule.ts`, `channels/link.ts`): the deeplink carries
+  a start code (32 random bytes, stored only as its SHA-256, ten minutes) and nothing else: no academy, person or key.
+  A start is made only for the session's academy and person, after the same gates as linking from the chat (the
+  academy's AI, `ai.channels.<channel>`, the person, the AI policy) and, for WhatsApp, only with a verified phone,
+  whose hash is bound to the start so no other number can claim it. The code alone links nothing (threat CS): the
+  first chat to send it claims it, atomically and once; the person sees that chat's last four characters in the app
+  and must confirm, signed in, before `completeLink` makes the link (audited with ids only). A leaked code lets a
+  stranger's chat claim the start, which the person sees and does not confirm; it expires in ten minutes. A start
+  code is caught before the brain reads the message (linked chat or not), so it never reaches the model, and every
+  miss gets one fixed line. An operator acting for a member never starts or confirms. Its tests:
+  `channels/chat-start-rule.test.ts`, `channels/chat-start.test.ts` (tenant isolation, replay, phone, policy, expiry),
+  `channels/link-scan.test.ts`.
   SSO-aware connections and step-up (ACA-2715, `services/platform/identity/oauth/realm-rules.ts`): the academy's (and
   its single-sign-on organization's) sign-in policy judges the consenting session with the realm hosts' own rule
   (`consentRealmVerdict`); `ssoRequiredHere` sends the person through the realm's identity provider, so an outside

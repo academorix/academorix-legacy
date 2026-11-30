@@ -1149,6 +1149,9 @@ export const SERVICE_ERROR_CODES = [
   "assistant_channel_step_up_required",
   "assistant_channel_rate_limited",
   "assistant_channel_write_unavailable",
+  // App-started chat links: the WhatsApp and Telegram connect buttons (channels/link.ts, ACA-2748)
+  "assistant_channel_start_not_found",
+  "assistant_channel_start_unavailable",
   // A linked chat's one-use write grant, redeemed by identity only (channels/write-grant.ts)
   "assistant_channel_write_grant_refused",
   "assistant_half_time_points_are_for_this_teams",

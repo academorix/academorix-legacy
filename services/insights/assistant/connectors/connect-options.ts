@@ -13,6 +13,8 @@ import { tenantCaller } from "../../../lib/authz";
 import { envConfig } from "../../../lib/env-config";
 import { guard } from "../../../lib/errors";
 import { oauthDiscoveryOn, oauthResources } from "../../../platform/identity/oauth/config";
+import type { AiChatStartOption } from "../channels/chat-start-rule";
+import { chatStartOptionsFor } from "../channels/link";
 import { MCP_SERVER_FLAG } from "../mcp/endpoint";
 import { loopbackAllowed, mcpServerOn, resourceForHost } from "../mcp/resource";
 import { policyConnectRefusal } from "../policy/store";
@@ -38,12 +40,19 @@ import { connectorScopesFor } from "./layers";
  *      academy's AI switch and region, either side's switch, the role, a minor athlete or a role
  *      with no AI excluded, their AI permissions).
  *
+ * `chats` (ACA-2748): the WhatsApp and Telegram buttons, decided apart from the MCP gates (a chat
+ * needs no MCP server): each shows only when this environment has the assistant's bot or number,
+ * the academy's AI and the channel's flag are on (`ai.channels.whatsapp`, `ai.channels.telegram`,
+ * OFF in production), the person may use AI and the academy's AI policy lets the channel and a role
+ * of theirs through (channels/link.ts `chatStartOptionsFor`). A button only starts a link: the
+ * person still sends the start code in the chat and confirms the chat in the app.
+ *
  * A flag or policy read that fails hides the buttons (fail closed). The buttons only point at the
  * MCP address (`mcp.<apex>/mcp`; the API's own `/mcp` where there is no apex): the consent screen,
  * the grant and every call enforce all of this again, so a button never decides anything.
  */
 
-type Caller = AuthData & { tenantID: string };
+type Caller = AuthData & { tenantID: string; userID: string };
 
 export interface AiConnectOptionsWire {
   /** Whether any button shows. */
@@ -54,6 +63,11 @@ export interface AiConnectOptionsWire {
   mcpUrl: string | null;
   /** Claude, ChatGPT, Cursor and Codex, in that order (empty when none shows). */
   hosts: AiConnectHostOption[];
+  /**
+   * ACA-2748: the WhatsApp and Telegram buttons the person may use here, in that order, whatever
+   * the MCP gates said (empty when none). `available` and `hiddenReason` are the MCP hosts' only.
+   */
+  chats: AiChatStartOption[];
 }
 
 /** A flag for the caller's academy; a read that fails is off. */
@@ -115,12 +129,20 @@ export async function connectFacts(a: Caller): Promise<AiConnectFacts> {
 
 /** The buttons for one caller. */
 export async function connectOptionsFor(a: Caller): Promise<AiConnectOptionsWire> {
-  const verdict = aiConnectVerdict(await connectFacts(a), {
-    loopback: loopbackAllowed(envConfig()),
-  });
+  const [facts, chats] = await Promise.all([
+    connectFacts(a),
+    chatStartOptionsFor(a).catch((): AiChatStartOption[] => []),
+  ]);
+  const verdict = aiConnectVerdict(facts, { loopback: loopbackAllowed(envConfig()) });
   if (!verdict.show)
-    return { available: false, hiddenReason: verdict.reason, mcpUrl: null, hosts: [] };
-  return { available: true, hiddenReason: null, mcpUrl: verdict.mcpUrl, hosts: verdict.hosts };
+    return { available: false, hiddenReason: verdict.reason, mcpUrl: null, hosts: [], chats };
+  return {
+    available: true,
+    hiddenReason: null,
+    mcpUrl: verdict.mcpUrl,
+    hosts: verdict.hosts,
+    chats,
+  };
 }
 
 export const aiConnectOptions = api(

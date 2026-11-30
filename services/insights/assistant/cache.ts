@@ -9,6 +9,7 @@ import { cluster } from "../../lib/cache-cluster";
 import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
 import type { RateLimitKey } from "../../lib/rate-limit";
 import type { AiLimitKey } from "./policy/limits-rule";
+import type { ChatStart } from "./channels/chat-start-rule";
 import type { LinkRequest, ReplyLocale, StepUpRequest } from "./channels/link-rule";
 import type { WriteGrant } from "./channels/write-grant-rule";
 
@@ -144,6 +145,35 @@ export const linkOwners = new StructKeyspace<LinkOwnerKey, LinkRequestKey>(clust
 /** A pending step-up, by its token hash (single use). */
 export const stepUpRequests = new StructKeyspace<LinkTokenKey, StepUpRequest>(cluster, {
   keyPattern: "assistant/link-step-up/:token",
+  defaultExpiry: expireInMinutes(15),
+});
+
+/*
+ * App-started links (ACA-2748, channels/chat-start-rule.ts): the WhatsApp and Telegram connect
+ * buttons. One start per person and channel (a new one replaces it), found from the chat by its
+ * code's SHA-256 only. Like the pending links above: ten minutes, single use, no number, address or
+ * code (the start code's SHA-256, the claiming chat's sender SHA-256 and four-character hint).
+ */
+
+/** A person's start for one channel (at most one). */
+export interface ChatStartKey {
+  user: string;
+  channel: string;
+}
+export const chatStarts = new StructKeyspace<ChatStartKey, ChatStart>(cluster, {
+  keyPattern: "assistant/chat-start/:user/:channel",
+  defaultExpiry: expireInMinutes(15),
+});
+
+/** A start code's SHA-256 → its person's start (the chat knows only the code). */
+export const chatStartTokens = new StructKeyspace<LinkTokenKey, ChatStartKey>(cluster, {
+  keyPattern: "assistant/chat-start-token/:token",
+  defaultExpiry: expireInMinutes(15),
+});
+
+/** The one claim a start code gets (atomic: the first chat to send it in time wins). */
+export const chatStartClaims = new IntKeyspace<LinkTokenKey>(cluster, {
+  keyPattern: "assistant/chat-start-claim/:token",
   defaultExpiry: expireInMinutes(15),
 });
 

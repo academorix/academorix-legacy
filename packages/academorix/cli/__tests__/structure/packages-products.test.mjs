@@ -20,6 +20,7 @@ import {
   pruneEmptyDirs,
   relativeLiteralEdits,
   retargetUnresolved,
+  rewriteTokens,
   tsdownEntries,
 } from "../../src/core/structure/functions/packages-products-apply.function.mjs";
 import {
@@ -523,5 +524,32 @@ test("relativeLiteralEdits follows a folder literal that ends with a slash", () 
   assert.equal(
     out,
     'const root = join(here, "../../../");\nconst dir = join(here, "../css/site/");\n',
+  );
+});
+
+test("rewriteTokens follows the values of a package.json and never its exports keys", () => {
+  const root = mkdtempSync(join(base, "tokens-"));
+  const pkg = "packages/a/p";
+  mkdirSync(join(root, pkg), { recursive: true });
+  writeFileSync(
+    join(root, pkg, "package.json"),
+    JSON.stringify(
+      { exports: { "./definitions": { "academorix-source": "./definitions/index.ts" } } },
+      null,
+      2,
+    ),
+  );
+  const tokenCfg = { noRewrite: [] };
+  const relMoves = new Map([["definitions/index.ts", "src/core/definitions/index.ts"]]);
+  const relDirs = new Map([["definitions", "src/core/definitions"]]);
+  const changed = rewriteTokens(root, tokenCfg, [`${pkg}/package.json`], (p) => p, [
+    { oldRoot: pkg, newRoot: pkg, relMoves, relDirs },
+  ]);
+  assert.deepEqual(changed, [`${pkg}/package.json`]);
+  const out = JSON.parse(readFileSync(join(root, pkg, "package.json"), "utf8"));
+  assert.deepEqual(Object.keys(out.exports), ["./definitions"]);
+  assert.equal(
+    out.exports["./definitions"]["academorix-source"],
+    "./src/core/definitions/index.ts",
   );
 });

@@ -321,7 +321,14 @@ export function rewriteTokens(repoRoot, cfg, files, map, roots) {
     const abs = join(repoRoot, rel);
     const text = readText(abs);
     if (!text) continue;
-    let out = text;
+    // the keys of a package.json (an exports map above all) are public specifiers, never paths: only its values follow a move
+    const keys = [];
+    let out = rel.endsWith("/package.json")
+      ? text.replace(
+          /"(?:[^"\\\n]|\\.)*"(?=\s*:)/g,
+          (key) => `"@@manifest-key-${keys.push(key) - 1}@@"`,
+        )
+      : text;
     if (text.includes("packages/")) {
       out = out.replace(repoToken, (m) => {
         let k = m;
@@ -352,6 +359,7 @@ export function rewriteTokens(repoRoot, cfg, files, map, roots) {
         });
       }
     }
+    if (keys.length) out = out.replace(/"@@manifest-key-(\d+)@@"/g, (_, i) => keys[Number(i)]);
     if (out !== text) {
       writeFileSync(abs, out);
       changed.push(rel);

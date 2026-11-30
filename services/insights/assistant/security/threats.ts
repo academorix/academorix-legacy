@@ -238,11 +238,13 @@ export const THREATS: readonly Threat[] = [
     boundary:
       "An AI call sends an academy's data to a place the legal text and its region don't allow",
     holds:
-      "Storage in the academy's region; inference only with approved providers in approved Regions; a channel only through a provider on the register, at a confirmed place, recorded by the academy; children only with the academy switch and the guardian's consent; an unknown region is refused.",
+      "Storage in the academy's region; inference only with approved providers in approved Regions, checked by the engine on every model call made for an academy whoever the caller is; a channel only through a provider on the register, at a confirmed place, recorded by the academy; children only with the academy switch and the guardian's consent; an unknown region is refused.",
     controls: [
       { module: "residency", export: "aiResidencyVerdict" },
       { module: "residency", export: "regionInferenceRoutes" },
       { module: "residency", export: "channelRefusal" },
+      // CTO ruling D3 (29 Nov): the engine's generate path asks the same rule for every caller.
+      { module: "../../platform/ai/residency-rule", export: "engineResidency" },
     ],
     tests: [
       "residency.test.ts",
@@ -252,6 +254,9 @@ export const THREATS: readonly Threat[] = [
       "stories/stories.test.ts",
       "workflows/workflows.test.ts",
       "workflows/term-reports.test.ts",
+      "../../platform/ai/residency-rule.test.ts",
+      "../../platform/ai/residency-gate.test.ts",
+      "../../platform/ai/platform-rule.test.ts",
     ],
     wiredIn: [
       "policy/residency-api",
@@ -259,8 +264,19 @@ export const THREATS: readonly Threat[] = [
       "stories/generator",
       "workflows/runner",
       "workflows/term-reports",
+      "../../platform/ai/residency-gate",
     ],
-    nextIn: ["ACA-2717", "ACA-2725", "ACA-2735", "ACA-2736", "ACA-2737", "ACA-2738", "ACA-2739"],
+    // ACA-2744: the academy admin's "where AI data goes" card (moved there by the CTO, D1).
+    nextIn: [
+      "ACA-2717",
+      "ACA-2725",
+      "ACA-2735",
+      "ACA-2736",
+      "ACA-2737",
+      "ACA-2738",
+      "ACA-2739",
+      "ACA-2744",
+    ],
   },
   {
     id: "CN",

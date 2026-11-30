@@ -310,7 +310,9 @@ Over an allowance MCP answers `MCP_RATE_LIMITED` with `data.retryAfter`; a chann
 ### RS. Data residency
 
 Added by ACA-2747 (wave W2), per legal v2.2 as the owner ruled it on ACA-2623 ("AI processing by our approved AI
-providers in the EU or US, with consent").
+providers in the EU or US, with consent"). Widened by the CTO's ruling D3 (29 Nov): the academy-region check also
+sits in the engine's own generate path (platform/ai), so every product that calls it is covered, not only the
+assistant.
 
 - **Threat:** An AI call sends an academy's data somewhere the legal text in force and the academy's region don't
   allow: a model in an unapproved provider or Region, a conversation stored outside the academy's region, a chat
@@ -325,12 +327,27 @@ providers in the EU or US, with consent").
     academy recorded; a provider or place that changed pauses the channel until the academy records it again;
   - children: the academy's AI switch on and every child's guardian AI consent.
 - **Controls:**
-  - `aiResidencyVerdict` (`residency.ts`): the one pure decision, in that order. Callers never decide on their own.
+  - `aiResidencyVerdict` (`services/platform/ai/residency-rule.ts`, re-exported by the assistant's `residency.ts`):
+    the one pure decision, in that order. It lives in the os-tier AI service because the engine asks it; the
+    assistant may import that tier, the engine never imports the assistant. Callers never decide on their own.
+  - `engineResidency` (same file): the engine's question for one model call made for an academy (own inference,
+    the provider and place it picked), answered with the engine's own codes (`ai_residency_*`).
+  - `services/platform/ai/residency-gate.ts`: `assertAcademyResidency` in `admit` / `admitPriced` (so
+    `ai.generate`, `ai.stream` and every `ai.step`), after the provider pick and before any credit, hold, limit or
+    provider; `academyResidency` in the provider fallback (a route the region doesn't allow is never a fallback);
+    `assertTenantResidency` in `ai.generatePlatform` when a call carries one academy's data (`tenantId`, required
+    for the operator's ticket triage and academy health, `ACADEMY_DATA_CAPABILITIES`). The region is tenancy's
+    answer for the session's own tenant, or for the one academy a platform call is about; unreadable is `unknown`.
   - `regionInferenceRoutes`: the approved routes for a region and a legal version.
   - `channelRefusal`: the channel rule against the processor register and the academy's record.
   - `policy/residency-api.ts`: `assertAiResidency` and `residencyRefusal` read the region (tenancy, for the session's
     tenant; unreadable is `unknown`) and the records (RLS), and act on the verdict.
-- **Tests:** `residency.test.ts` (every rule, every surface, region unknown refused), `agent/turn.test.ts` (no tool
+- **Tests:** `residency.test.ts` (every rule, every surface, region unknown refused), `platform/ai/residency-rule.test.ts`
+  (the engine's question agrees with the rule on every region, cell and route; where api.ts, step.ts and
+  platform-generate.ts ask it), `platform/ai/residency-gate.test.ts` (each product capability refused for an
+  unknown, unreadable or closed region with nothing metered; tenant isolation; a platform call naming an academy
+  that is not one), `platform/ai/platform-rule.test.ts` (a call carrying an academy's data names it),
+  `agent/turn.test.ts` (no tool
   call and no approved write when residency refuses), `policy/residency-api.test.ts` (the session's region, refusal
   paths, tenant isolation of the records); `match-reports.test.ts`, `stories/stories.test.ts`,
   `workflows/workflows.test.ts` and `workflows/term-reports.test.ts` (a region that can't be read: no draft, no read,
@@ -339,11 +356,18 @@ providers in the EU or US, with consent").
   (`chat.ts`), card runs (`run.ts`), every MCP message (`mcp.ts`), match reports (`match-reports.ts`, refused with
   the stable code), story captions (`stories/generator.ts`, the template caption instead), the scheduled coach brief
   and family weekly summary (`workflows/runner.ts`, the run skipped as `residency`) and term reports
-  (`workflows/term-reports.ts`, skipped). Every `ai.generate` call in the assistant service with academy data sits
-  behind one of these.
+  (`workflows/term-reports.ts`, skipped). In the engine: every `ai.generate`, `ai.stream` and `ai.step` call for
+  an academy, whoever makes it: Studio AI (`coaching/studio/ai.ts`), the session draft
+  (`coaching/studio/session-draft.ts`), the venue draft (`academy/facilities/venue-draft-ai.ts`), the site
+  assistant (`comms/marketing/site-assistant.ts`) and the assistant itself (which keeps its own check first); and
+  `ai.generatePlatform` for the operator's ticket triage, academy health and assistant about a chosen academy
+  (`platform/support/ai-assist.ts`, `ops-assistant.ts`). Not the generate path, so not part of D3: the
+  video and portrait pipelines (`admitExternal`, `admitPortrait`), which run on their own processors under their
+  own region and consent rules (`ai.video.ask.outsideUs`, the minors rule, per-child consent).
 - **Must apply:** ACA-2717 (channel adapter: `{ channel }` on every inbound and outbound message), ACA-2725 (MCP
   server module), ACA-2735, ACA-2737, ACA-2738, ACA-2739 (each channel; its provider joins the register first),
-  ACA-2736 (the morning brief, with its children counts).
+  ACA-2736 (the morning brief, with its children counts), ACA-2744 (the academy admin's "where AI data goes" card,
+  moved there by the CTO's ruling D1, drawn on a board first; it reads `GET /assistant/ai/data-flow`).
 
 ### CN. Channel consent, retention and erasure
 

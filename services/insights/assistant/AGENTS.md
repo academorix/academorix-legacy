@@ -98,7 +98,11 @@
   on anywhere; never mark them approved, and never move `LEGAL_VERSION` without deciding the family consent re-ask
   (`FAMILY_CONSENT_VERSION` is built from it).
 - AI data residency (ACA-2747, `residency.ts`, threat RS): `aiResidencyVerdict` is the ONE decision for every AI
-  call — the academy's region is a registry id (unknown or unreadable = refused, nothing sent), the region is open
+  call. It lives in `services/platform/ai/residency-rule.ts` (re-exported by `residency.ts`; never copy it here),
+  because the engine also asks it on every model call made for an academy (`platform/ai/residency-gate.ts` in
+  `admit`, the provider fallback and `ai.generatePlatform` with `tenantId`; CTO ruling D3, 29 Nov), so a product
+  outside this service is covered too. The assistant still asks it first, with what only it knows (channels, MCP,
+  children). The rule: the academy's region is a registry id (unknown or unreadable = refused, nothing sent), the region is open
   and the serving cell is that region (storage in the academy's region), our own model runs only on an approved
   route (`LEGAL_AI_ROUTES` ∩ the region's processor policy; never a copy of either), a channel message passes only
   through a provider on the processor register at a confirmed place that the academy recorded
@@ -108,7 +112,8 @@
   `TurnDeps.residency`, every MCP message, story captions, `workflows/runner.ts` (skip `residency`),
   `workflows/term-reports.ts`). A new AI entry point, channel adapter or brief calls one of them (a channel passes `{ channel }`); a
   new channel's provider joins `processors.ts` before its channel can be recorded. The admin's "where AI data goes"
-  view and the provider records are behind `ai.policies` (off everywhere); the check itself never is.
+  view and the provider records are behind `ai.policies` (off everywhere); the check itself never is. Its console
+  card is ACA-2744 (CTO ruling D1: drawn on a board first, then built on `useAiDataFlow`).
 - Channel consent, STOP and erasure (ACA-2755, `consent-channels-rule.ts` / `consent-channels.ts`, threat CN): a person
   has a switch per channel (WhatsApp, Telegram, email, Apple) and one for the morning brief, per academy; each change is
   a row of `assistant_channel_consents` (append-only, the latest row is the answer, no row is no). A yes only from the

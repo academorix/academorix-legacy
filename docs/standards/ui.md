@@ -2716,7 +2716,9 @@ The product sub-nav is a detached, centred floating pill under a one-bar header.
 ("there is a small space between the header and the nav. Remove it, or detach the nav from the header and make it a
 centred pill"). Boards: `LandSubnavPillDark`, `LandSubnavPillLight`, `LandSubnavPillPhone`, `LandSubnavPillFallback`
 and `LandMegaTiles` on the website canvas (`academorix-site-canvas`). The owner approves the board before the build
-(w11 of the landing-fix lane); if he picks the fallback, this section is rewritten to the merged block first. Until
+(w11 of the landing-fix lane); if he picks the fallback, this section is rewritten to the merged block first. At
+the top of a page the header keeps the hero's ground with no line ("The landing's top stack"); the glass and its
+hairline start once the page scrolls, while the pill floats from the start. Until
 that build lands, the attached bar in `apps/web` is the known gap.
 
 **The header: one glass bar.**
@@ -2739,7 +2741,8 @@ that build lands, the attached bar in `apps/web` is the known gap.
   logical properties only: the switcher stays at the start (the right), the new-tab arrow mirrors, the chevron does not.
 - **MUST** The current section is a filled chip: `--default` fill, `--foreground` text at weight 600, a 4 × 10 px
   slanted `--mark` bar at its start and `aria-current="location"`. Never lime text on grey, never a lime fill (the one
-  lime action stays "Book a demo"), never colour alone. Hover is a `--surface-hover` fill; focus is the shared ring.
+  lime action stays "Book a demo"), never colour alone. Hover is the row tint (`--surface-row-hover`); focus is the
+  shared ring.
 - **MUST** The pill hugs its content up to the page column (1200 px). Links that do not fit go into a More item before
   Help; the pill never wraps to two lines and never scrolls on desktop.
 - **MUST** It stays in view on scroll. When the header slides away (the controller of "The landing's top stack"), the
@@ -2772,13 +2775,14 @@ ragged columns.
   it, the pictogram in `--mark` (lime in dark, `--volt-700` in light). Never `--accent-soft` in a mega menu.
 - **MUST** Only the current page is lime: its tile is `--accent` with the pictogram in `--accent-foreground` (Ink; Volt
   is a fill with Ink on it), its title at weight 600 and `aria-current="page"`. The row itself has no fill.
-- **MUST** One hover look and one current look. Hover and focus give the row a `--surface-hover` fill (focus adds the
-  shared ring); current is the lime tile above. Hover on the current row shows both.
+- **MUST** One hover look and one current look. Hover and focus give the row the row tint (`--surface-row-hover`;
+  focus adds the shared ring); current is the lime tile above. Hover on the current row shows both.
 - **MUST** One tile size per column: 40 px tiles with a 20 px pictogram in every column of the panel. A named product
   (Pay, Sites, Shop, Studio) keeps its own glyph, not a bigger tile.
 - **MUST** No black band in dark: the strip above an open menu is the header's glass, and a band inside the panel (the
-  Oversight band) is `--surface-secondary` with a hairline, never Night on the panel.
-- **MUST** The panel fits the page column at 1280 and 1440 px with no horizontal scroll.
+  Oversight band) is the lifted `--surface-tertiary` with a hairline, never Night on the panel.
+- **MUST** The panel fits the page column at 1280 and 1440 px with no horizontal scroll: four item columns on the page
+  grid, no title wrapping; the Product panel drops its featured card to make room (board `LandMegaTiles`).
 
 ### The record timeline
 

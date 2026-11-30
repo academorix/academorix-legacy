@@ -49,6 +49,13 @@ export const commands = [
   },
   {
     group: "structure",
+    name: "replay",
+    summary:
+      "apply a structure replay's record (area, step), or carry a development range onto a restructured tree (--onto)",
+    load: () => import("./structure/replay.command.mjs"),
+  },
+  {
+    group: "structure",
     name: "tools",
     summary: "plan and apply the move of tools/ into the CLI (root scripts become commands)",
     load: () => import("./structure/tools.command.mjs"),

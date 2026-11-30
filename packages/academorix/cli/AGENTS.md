@@ -24,6 +24,16 @@
   base and exits 1 unless the result equals the tip byte for byte; run it after any change to the layout or the engine.
   A layout change that sends an already moved file on is planned with `structure apps --plan --app <name> --from <base>`
   (that app's moves are re-planned from the base commit's files, so every move still runs from the base path to the final one).
+- **The Window B m1 replay is recorded.** Every edit made by hand when the area tips were combined sits in
+  `src/config/structure/codemods/replay/m1-replay.json`, per area and replay step (`at`): exact text (`{ file, from, to }`;
+  a `from` that is the ours side of a conflict block resolves that block), recorded results by content hash
+  (`{ file, blob }`), deletions, and `resolve` rules that take one side of every block under a path.
+  `structure replay --area <area> [--step <step>]` applies them (idempotent; `--check` writes nothing and fails while one is
+  pending or no longer fits), so a replay never waits for a person to resolve a recorded spot again.
+  `structure replay --onto <commit> --from <a> --to <b>` carries a development range onto the restructured tree: the move map
+  is git's rename detection from `<a>`, a new file goes where its folder's files went, each file merges three-way with
+  development's side winning a line both changed (listed in `--report`), the rewriter re-points what the carried lines
+  name, and the run fails while a carried file lacks development's lines or a won line names a stale path.
 - Proof rule for every move: no behaviour change. The API inventory and the generated client stay
   unchanged and imports resolve.
 - Commands never read `.env*`, keys or tokens, never print a secret and never push or force.

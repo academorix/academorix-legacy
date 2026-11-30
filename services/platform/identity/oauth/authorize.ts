@@ -12,6 +12,7 @@ import { hit, type RateLimitRule } from "../../../lib/rate-limit";
 import { signupAttempts } from "../cache";
 import { db } from "../db";
 import { isLocal } from "../secrets";
+import { clientOrigins } from "./client-origins";
 import { resolveClient } from "./clients";
 import { oauthDiscoveryOn, oauthIssuer, oauthResources, oauthScopeCatalogue } from "./config";
 import { signingReady } from "./keys";
@@ -330,6 +331,12 @@ async function evaluate(
   const on =
     (await oauthDeps.flagOn(a).catch(() => false)) && (await oauthDeps.aiOn(a).catch(() => false));
   if (!on) return { kind: "closed", reason: "switch_off", client, request };
+  // ACA-2895: an app on the operator's block list (its registered id, or a new registration from
+  // one of the same origins) is offered nothing; a list that can't be read offers nothing either.
+  const blocked = await oauthDeps
+    .clientBlocked(a, { clientId: client.id, origins: clientOrigins(client) })
+    .catch(() => true);
+  if (blocked) return { kind: "closed", reason: "not_offered", client, request };
   let offered: readonly string[];
   try {
     offered = await oauthDeps.offeredScopes(a, {

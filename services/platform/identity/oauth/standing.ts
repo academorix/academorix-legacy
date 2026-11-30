@@ -79,6 +79,21 @@ export const oauthDeps = {
    */
   scopesInEffect: async (a: AuthData): Promise<readonly string[]> =>
     (await assistant.connectorScopesNow({ authData: a })).scopes,
+  /**
+   * ACA-2895: whether the operator's block list holds this registered client or one of its origins
+   * (the assistant owns the list). The assistant records a refused reconnect in the member's
+   * academy. Throws when the list can't be read; the caller counts that as blocked.
+   */
+  clientBlocked: async (
+    a: AuthData,
+    client: { clientId: string; origins: readonly string[] },
+  ): Promise<boolean> =>
+    (
+      await assistant.aiClientBlockCheck(
+        { clientId: client.clientId, origins: [...client.origins], surface: "consent" },
+        { authData: a },
+      )
+    ).blocked,
   /** The academy's data region, from tenancy. */
   tenantRegion: async (tenantId: string): Promise<string | null> =>
     (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0]?.dataRegion ?? null,

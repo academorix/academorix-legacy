@@ -8,6 +8,7 @@ import { envConfig } from "../../../lib/env-config";
 import { coded, guard } from "../../../lib/errors";
 import { audienceMatches } from "../../../insights/assistant/security/deputy-rules";
 import { clientView, type OAuthClientView } from "./authorize";
+import { clientOrigins } from "./client-origins";
 import { oauthIssuer } from "./config";
 import { verifyAccessToken } from "./keys";
 import { revokeGrantsOf } from "./lifecycle";
@@ -16,6 +17,7 @@ import { sessionFactsOf } from "./realms";
 import type { GrantRefusal } from "./rules";
 import { auditGrant, grantStanding, oauthDeps, publicUserId } from "./standing";
 import {
+  getClient,
   getGrant,
   getToken,
   grantsOfUser,
@@ -37,6 +39,8 @@ import {
  *                      scopes and the member's AuthData for that academy; or why not (inactive)
  *   revokeOAuthGrants  every live grant of a person (in one academy or all), for a removal,
  *                      a SCIM disable or an erasure (lifecycle.ts does both on its own too)
+ *   oauthClientFacts   a client id -> whether this server registered it and the origins it answers
+ *                      from (ACA-2895: the assistant's block list covers the client and its origins)
  *   oauthWriteStepUp   before the person's press on a write an app asked for: where the
  *                      academy's sign-in policy marks writes (`stepUp.forRecords`), the pressing
  *                      session must have proved a factor in its window (ACA-2715)
@@ -125,6 +129,12 @@ export interface OAuthIntrospection {
   tenantId: string | null;
   grantId: string | null;
   clientId: string | null;
+  /**
+   * The origins the grant's registered client answers from (ACA-2895, `clientOrigins`): what the
+   * assistant's block list matches besides the id. Empty when inactive, when the client has none
+   * (loopback only) or when its registration is gone.
+   */
+  clientOrigins: string[];
   scopes: string[];
   expiresAt: string | null;
   /** The member's AuthData for the grant's academy (no session, no second factor), when active. */
@@ -144,6 +154,7 @@ const inactive = (refusal: IntrospectRefusal): OAuthIntrospection => ({
   tenantId: null,
   grantId: null,
   clientId: null,
+  clientOrigins: [],
   scopes: [],
   expiresAt: null,
   authData: null,
@@ -176,6 +187,9 @@ export async function introspectToken(
   // Layer 4 within layers 1 to 3 (ACA-2716): the token's scopes, held by the grant, that are in
   // force for the member now. Unreadable layers leave none in force, never more.
   const inEffect = new Set(await oauthDeps.scopesInEffect(standing.a).catch(() => []));
+  // ACA-2895: the client is the one this server registered for the grant, never one a request
+  // names; its origins come from that registration.
+  const registered = await getClient(grant.clientId);
   // A use: the academy's idle timeout counts from the app's last call (ACA-2715).
   await touchGrantUse(grant.id, now);
   return {
@@ -185,6 +199,7 @@ export async function introspectToken(
     tenantId: grant.tenantId,
     grantId: grant.id,
     clientId: grant.clientId,
+    clientOrigins: registered ? clientOrigins(registered) : [],
     scopes: claims.scope
       .split(" ")
       .filter((s) => s !== "" && grant.scopes.includes(s) && inEffect.has(s)),
@@ -198,6 +213,41 @@ export const oauthIntrospect = api(
   { expose: false, auth: false, method: "POST", path: "/internal/identity/oauth/introspect" },
   async (req: { token: string; resource: string }): Promise<OAuthIntrospection> =>
     guard(() => introspectToken(req.token ?? "", req.resource ?? "")),
+);
+
+/** What this server knows of one client id (ACA-2895). */
+export interface OAuthClientFacts {
+  /** Whether this server registered the id (a Dynamic Client Registration or a metadata document). */
+  registered: boolean;
+  /** The id as stored (exact), or null when not registered. */
+  clientId: string | null;
+  /** The origins it answers from (`clientOrigins`); empty when not registered. */
+  origins: string[];
+}
+
+/**
+ * The registration behind a client id: the id exactly as given, else in lower case (an operator may
+ * type a metadata document address in any case). Clients are global (an app is no academy's), so
+ * nothing here depends on a caller.
+ */
+export async function clientFactsFor(clientId: string): Promise<OAuthClientFacts> {
+  const raw = clientId.trim();
+  if (raw.length < 2 || raw.length > 512) return { registered: false, clientId: null, origins: [] };
+  const client =
+    (await getClient(raw)) ??
+    (raw === raw.toLowerCase() ? null : await getClient(raw.toLowerCase()));
+  if (!client) return { registered: false, clientId: null, origins: [] };
+  return { registered: true, clientId: client.id, origins: clientOrigins(client) };
+}
+
+/**
+ * Internal: the registration behind a client id, for the assistant's block list (an operator's
+ * block records the client's origins so a new registration from the same origin stays blocked).
+ */
+export const oauthClientFacts = api(
+  { expose: false, auth: false, method: "POST", path: "/internal/identity/oauth/client-facts" },
+  async (req: { clientId: string }): Promise<OAuthClientFacts> =>
+    guard(() => clientFactsFor(typeof req.clientId === "string" ? req.clientId : "")),
 );
 
 /**

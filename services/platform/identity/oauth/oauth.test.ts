@@ -3,13 +3,14 @@ import { createHash, randomBytes } from "node:crypto";
 import { fromPublicId } from "@academorix/db";
 import { AI_CONNECTOR_AREA_SCOPES } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { config, identity, tenancy } from "~encore/clients";
+import { assistant, config, identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { envConfig } from "../../../lib/env-config";
 import { authAs, idem, outcomeOf, testSlug } from "../../../lib/testing";
 import { grantAcademyMatches } from "../../../insights/assistant/security/deputy-rules";
 import { auditRecorded } from "../../audit/events";
+import { operatorWithCapabilities } from "../../support/test-world";
 import { resolveAuth } from "../auth";
 import { getAuth } from "../better-auth";
 import { db } from "../db";
@@ -35,7 +36,9 @@ import { metadataAnswer, registerAnswer, revokeAnswer, tokenAnswer } from "./tok
  * approve); the phone app's consent sheet (ACA-2726); the safety-line denylist (a forbidden scope
  * is never offered or granted); registration and client authentication. ACA-2716: area scopes
  * only, and introspection answers the overlap of the four layers (a scope out of force is dropped
- * at once).
+ * at once). ACA-2895: the client is the one this server registered (an id a registration sends is
+ * ignored), client facts answer its origins, and a blocked client that registers again from the
+ * same origin is offered nothing at consent until the operator unblocks it.
  */
 
 const password = randomBytes(18).toString("base64url");
@@ -63,6 +66,8 @@ afterEach(() => {
 /** The assistant's offer and the academy AI switch, as a connected guardian would see them. */
 function assistantOpen() {
   oauthDeps.aiOn = async () => true;
+  // ACA-2895: the operator's block list is empty unless a test uses the real one.
+  oauthDeps.clientBlocked = async () => false;
   oauthDeps.offeredScopes = async () => AI_CONNECTOR_AREA_SCOPES;
   oauthDeps.scopesInEffect = async () => AI_CONNECTOR_AREA_SCOPES;
 }
@@ -1125,5 +1130,88 @@ describe("the phone app's sheet is a consent screen too (ACA-2726)", () => {
     const after = await introspectToken(access, resource());
     expect(after.active).toBe(false);
     expect(["token_revoked", "grant_revoked"]).toContain(after.refusal);
+  });
+});
+
+describe("ACA-2895: the registered client and its origins", () => {
+  const ROGUE = (tag: string) => `https://rogue-${tag}.example.net`;
+  const register = async (redirect: string, over: Record<string, unknown> = {}) => {
+    const reg = await registerAnswer({
+      client_name: "Rogue Assistant",
+      redirect_uris: [redirect],
+      token_endpoint_auth_method: "none",
+      ...over,
+    });
+    expect(reg.status).toBe(201);
+    return str(bodyOf(reg).client_id);
+  };
+
+  it("the server issues the id: an id the registration sends is ignored", async () => {
+    const id = await register(`${ROGUE("squat")}/cb`, { client_id: "claude" });
+    expect(id).not.toBe("claude");
+    expect(id.startsWith("oac_")).toBe(true);
+  });
+
+  it("client facts answer the registration's origins; an id nobody registered is not registered", async () => {
+    const tag = testSlug("facts");
+    const id = await register(`${ROGUE(tag)}/cb`);
+    expect(await identity.oauthClientFacts({ clientId: id })).toEqual({
+      registered: true,
+      clientId: id,
+      origins: [ROGUE(tag)],
+    });
+    expect(await identity.oauthClientFacts({ clientId: "claude" })).toEqual({
+      registered: false,
+      clientId: null,
+      origins: [],
+    });
+  });
+
+  it("introspection names the grant's registered client and its origins", async () => {
+    assistantOpen();
+    serveClientDocument();
+    const p = await person("oa-2895-i", [tA]);
+    const a = await browser(p.token);
+    const t = await tokens(a);
+    const r = await introspectToken(t.access, resource());
+    expect(r).toMatchObject({ active: true, clientId: CLIENT_DOC });
+    expect(r.clientOrigins).toEqual(["https://assistant.example.com"]);
+  });
+
+  it("a blocked client that registers again from the same origin is offered nothing; after the unblock a new registration is", async () => {
+    assistantOpen();
+    oauthDeps.clientBlocked = realDeps.clientBlocked;
+    const tag = testSlug("block");
+    const editor = await operatorWithCapabilities(["platform_config"], { name: "Ola Origin" });
+    const first = await register(`${ROGUE(tag)}/cb`);
+    await assistant.blockAiClient(
+      { idempotencyKey: idem(), clientId: first, reason: "Exfiltration pattern seen in a drill" },
+      { authData: editor },
+    );
+    const p = await person("oa-2895-b", [tA]);
+    const a = await browser(p.token);
+    const consentFor = (clientId: string, redirect: string) =>
+      oauthConsentFor(a, authorizeQuery({ client_id: clientId, redirect_uri: redirect }), PAGE());
+    // The old id, and a fresh registration from the same origin at another path.
+    expect(await consentFor(first, `${ROGUE(tag)}/cb`)).toMatchObject({
+      outcome: "closed",
+      closedReason: "not_offered",
+    });
+    const again = await register(`${ROGUE(tag)}/other-path`);
+    expect(again).not.toBe(first);
+    expect(await consentFor(again, `${ROGUE(tag)}/other-path`)).toMatchObject({
+      outcome: "closed",
+      closedReason: "not_offered",
+    });
+    // Another app (another origin) is untouched.
+    const other = await register(`https://good-${tag}.example.org/cb`);
+    expect((await consentFor(other, `https://good-${tag}.example.org/cb`)).outcome).toBe("consent");
+    // Unblocked: a legitimate new registration from that origin connects again.
+    await assistant.unblockAiClient(
+      { idempotencyKey: idem(), clientId: first, reason: "Cleared after the review" },
+      { authData: editor },
+    );
+    const later = await register(`${ROGUE(tag)}/cb`);
+    expect((await consentFor(later, `${ROGUE(tag)}/cb`)).outcome).toBe("consent");
   });
 });

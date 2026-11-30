@@ -212,8 +212,10 @@ describe("family copy: an outside assistant waiting for approval (ACA-2723)", ()
     expect(familyCopy("account", "ai_approval_waiting", d, ctx("ru"))?.title).toBe(
       "Ассистент ждёт вашего одобрения",
     );
-    // A language the table is not written in reads English (ACA-2072).
-    expect(familyCopy("account", "ai_approval_waiting", d, ctx("fr"))).toEqual(en);
+    // Every entry is written in all fifteen (ACA-1353): French reads French, not English.
+    expect(familyCopy("account", "ai_approval_waiting", d, ctx("fr"))?.title).toBe(
+      "Un assistant attend votre approbation",
+    );
     expect(`${en?.title} ${en?.body}`).not.toMatch(/aap_|Adam|AED|Book/);
   });
 });

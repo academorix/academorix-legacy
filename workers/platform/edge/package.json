@@ -10,7 +10,8 @@
     "lint": "oxlint -c ../../../.oxlintrc.jsonc .",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check .",
-    "check:deploy": "wrangler deploy --dry-run --outdir .wrangler/dry-run && wrangler deploy --dry-run --env staging --outdir .wrangler/dry-run-staging"
+    "check:deploy": "wrangler deploy --dry-run --outdir .wrangler/dry-run && wrangler deploy --dry-run --env staging --outdir .wrangler/dry-run-staging",
+    "matrix:headers": "node test/staging-headers.mjs"
   },
   "devDependencies": {
     "@types/node": "catalog:",

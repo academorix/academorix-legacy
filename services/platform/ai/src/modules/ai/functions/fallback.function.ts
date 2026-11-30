@@ -94,8 +94,10 @@ function linkTrigger(e: Raised, throttleMoves: boolean): FallbackTrigger | "neve
 
 /**
  * Whether a failed provider call may take the one fallback, and why. Reads the AI SDK's
- * RetryError through to its last attempt's error (the SDK retries a 5xx / 529 itself first) and
- * a wrapped error through to its cause. Never the provider's text.
+ * RetryError through to its last attempt's error (a one-shot call without a Bedrock model
+ * fallback keeps the SDK's retries of a 5xx / 529; one with it, and every ai.step call, makes
+ * one attempt: api.ts `oneShotRequest`) and a wrapped error through to its cause. Never the
+ * provider's text.
  */
 export function fallbackTrigger(e: unknown): FallbackTrigger | null {
   return triggerOf(e, false);

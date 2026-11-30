@@ -33,6 +33,7 @@ export const CHECKS = [
   },
   { id: "casts", module: "../../check/functions/casts.function.mjs" },
   { id: "events-catalogue", module: "../../check/functions/events-catalogue.function.mjs" },
+  { id: "backend-closure", module: "./checks/backend-closure.mjs" },
   {
     id: "events-versions",
     command: [

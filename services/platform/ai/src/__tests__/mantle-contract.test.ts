@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { BEDROCK_MODEL, BEDROCK_REGION } from "../modules/ai/functions/bedrock-policy.function";
 import {
   ModelRefusedError,
+  bedrockExceptionName,
   providerEngine,
   providerFailure,
   type TextEngine,
@@ -386,6 +387,8 @@ const HTTP_ERRORS: {
   status: number;
   retryable: boolean;
   type: string;
+  /** The AWS exception name in the `x-amzn-errortype` header. */
+  exception: string;
   kind: ProviderFailureKind;
 }[] = [
   {
@@ -393,6 +396,7 @@ const HTTP_ERRORS: {
     status: 429,
     retryable: true,
     type: "rate_limit_error",
+    exception: "ThrottlingException",
     kind: "other",
   },
   {
@@ -400,6 +404,7 @@ const HTTP_ERRORS: {
     status: 503,
     retryable: true,
     type: "service_unavailable",
+    exception: "ServiceUnavailableException",
     kind: "other",
   },
   {
@@ -407,6 +412,7 @@ const HTTP_ERRORS: {
     status: 500,
     retryable: true,
     type: "internal_error",
+    exception: "InternalServerException",
     kind: "other",
   },
   {
@@ -414,6 +420,7 @@ const HTTP_ERRORS: {
     status: 401,
     retryable: false,
     type: "authentication_error",
+    exception: "UnauthorizedException",
     kind: "key_rejected",
   },
   {
@@ -421,6 +428,7 @@ const HTTP_ERRORS: {
     status: 403,
     retryable: false,
     type: "permission_error",
+    exception: "AccessDeniedException",
     kind: "model_unavailable",
   },
   {
@@ -428,6 +436,7 @@ const HTTP_ERRORS: {
     status: 404,
     retryable: false,
     type: "not_found_error",
+    exception: "ResourceNotFoundException",
     kind: "model_unavailable",
   },
   {
@@ -435,6 +444,7 @@ const HTTP_ERRORS: {
     status: 400,
     retryable: false,
     type: "invalid_request_error",
+    exception: "ValidationException",
     kind: "model_unavailable",
   },
   {
@@ -442,6 +452,7 @@ const HTTP_ERRORS: {
     status: 400,
     retryable: false,
     type: "invalid_request_error",
+    exception: "ValidationException",
     kind: "other",
   },
 ];
@@ -458,6 +469,7 @@ describe("Bedrock Mantle: HTTP errors, raw, on the step path (doStream)", () => 
       const f = providerFailure(e);
       expect(f.status).toBe(c.status);
       expect(f.type).toBe(c.type);
+      expect(bedrockExceptionName(e)).toBe(c.exception);
       expect(classifyProviderFailure(f)).toBe(c.kind);
       // What the engine logs and answers never carries the question or the child's name.
       expect(JSON.stringify(f)).not.toContain("Maya");
@@ -465,6 +477,96 @@ describe("Bedrock Mantle: HTTP errors, raw, on the step path (doStream)", () => 
       expect(x.calls()).toBe(1);
     },
   );
+});
+
+describe("Bedrock Mantle: a one-shot call with maxRetries 0 makes one attempt", () => {
+  it.each(HTTP_ERRORS.filter((c) => c.retryable))(
+    "$fixture: the AI_APICallError itself, no retry (status $status), the exception name still read",
+    async (c) => {
+      const x = exchange(c.fixture, fast);
+      const e = await failure(x.engine().generate({ ...REQ, maxRetries: 0 }));
+      expect(e.name).toBe("AI_APICallError");
+      expect(e.statusCode).toBe(c.status);
+      expect(bedrockExceptionName(e)).toBe(c.exception);
+      expect(x.calls()).toBe(1);
+    },
+  );
+
+  it("the stream of a call with maxRetries 0 makes one attempt too", async () => {
+    const x = exchange("throttled-429", fast);
+    const out = x.engine().stream({ ...REQ, maxRetries: 0 });
+    await expect(drain(out)).rejects.toMatchObject({ name: "AI_APICallError", statusCode: 429 });
+    expect(x.calls()).toBe(1);
+  });
+
+  it.each(HTTP_ERRORS.filter((c) => c.retryable))(
+    "$fixture: the stream rejects with the AI_APICallError itself, no retry, the exception name read (status $status)",
+    async (c) => {
+      const x = exchange(c.fixture, fast);
+      const e = await failure(drain(x.engine().stream({ ...REQ, maxRetries: 0 })));
+      expect(e.name).toBe("AI_APICallError");
+      expect(e.statusCode).toBe(c.status);
+      expect(bedrockExceptionName(e)).toBe(c.exception);
+      expect(x.calls()).toBe(1);
+    },
+  );
+});
+
+describe("Bedrock Mantle: HTTP errors, raw, on the one-shot path (stream)", () => {
+  // The SDK's textStream drops an error part and ends empty; the engine's stream throws it, so
+  // api.ts sees the failure (and the tier's fallback runs) instead of an empty answer.
+  it.each(HTTP_ERRORS.filter((c) => c.retryable))(
+    "$fixture: retried twice, then an AI_RetryError whose last error is the AI_APICallError (status $status)",
+    async (c) => {
+      const x = exchange(c.fixture, fast);
+      const e = await failure(drain(x.engine().stream(REQ)));
+      expect(e.name).toBe("AI_RetryError");
+      expect(e.reason).toBe("maxRetriesExceeded");
+      expect(e.errors).toHaveLength(3);
+      expect(e.lastError?.name).toBe("AI_APICallError");
+      expect(e.lastError?.statusCode).toBe(c.status);
+      expect(classifyProviderFailure(providerFailure(e.lastError))).toBe(c.kind);
+      expect(x.calls()).toBe(3);
+    },
+  );
+
+  it.each(HTTP_ERRORS.filter((c) => !c.retryable))(
+    "$fixture: never retried, the AI_APICallError itself (status $status, classified $kind)",
+    async (c) => {
+      const x = exchange(c.fixture);
+      const e = await failure(drain(x.engine().stream(REQ)));
+      expect(e.name).toBe("AI_APICallError");
+      expect(e.statusCode).toBe(c.status);
+      expect(classifyProviderFailure(providerFailure(e))).toBe(c.kind);
+      expect(x.calls()).toBe(1);
+    },
+  );
+
+  it("an error object before any output rejects the stream with its status, never an empty answer", async () => {
+    const x = exchange("stream-error-first-event", fast);
+    const out = x.engine().stream({ ...REQ, maxRetries: 0 });
+    let text = "";
+    const e = await failure(
+      (async () => {
+        for await (const d of out.deltas) text += d;
+      })(),
+    );
+    expect(text).toBe("");
+    expect(e.statusCode).toBe(429);
+  });
+
+  it("an error object after some text keeps the text, then rejects the stream with its status", async () => {
+    const x = exchange("stream-error-midstream");
+    const out = x.engine().stream({ ...REQ, maxRetries: 0 });
+    let text = "";
+    const e = await failure(
+      (async () => {
+        for await (const d of out.deltas) text += d;
+      })(),
+    );
+    expect(text).toBe("Start with");
+    expect(e.statusCode).toBe(429);
+  });
 });
 
 describe("Bedrock Mantle: HTTP errors, raw, on the one-shot path (generate)", () => {

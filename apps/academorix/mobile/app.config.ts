@@ -158,14 +158,6 @@ const sentryPlugin: NonNullable<ExpoConfig["plugins"]> = process.env.SENTRY_AUTH
   ? [["@sentry/react-native/expo", sentryPluginOptions(process.env)]]
   : [];
 
-/*
- * Chatwoot support chat (Figentra Desk, self-hosted, desk.figentra.com): no plugin and no native key. The
- * WebView (`react-native-webview`) is autolinked and needs a store build; the inbox comes from the
- * public build values `EXPO_PUBLIC_CHATWOOT_BASE_URL` / `EXPO_PUBLIC_CHATWOOT_WEBSITE_TOKEN` (or the
- * server's settings), pinned to desk.figentra.com (staging uses its own test inbox there),
- * and the chat opens only behind flag + guardian + consent (src/hooks/use-support-chat.ts).
- */
-
 /**
  * Intercom Messenger (spec 046, row 4.15). The plugin needs the workspace's mobile keys, set by a
  * human per EAS environment (`EXPO_PUBLIC_INTERCOM_APP_ID`, `EXPO_PUBLIC_INTERCOM_IOS_API_KEY`,

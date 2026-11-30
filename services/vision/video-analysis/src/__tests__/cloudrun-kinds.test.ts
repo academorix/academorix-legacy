@@ -102,7 +102,7 @@ async function call(jobId: string, action: string, fields: Record<string, unknow
   const body = JSON.stringify({ v: 1, tenantId: w.tenantId, jobId, action, ...fields });
   const key = action === "start" ? enrolToken(jobId) : (attemptKeys.get(jobId) ?? "00".repeat(32));
   const ts = String(nowS);
-  const nonce = `k${(++nonceN).toString(16).padStart(31, "0")}`;
+  const nonce = `3${(++nonceN).toString(16).padStart(31, "0")}`;
   const headers = { timestamp: ts, nonce, signature: signWorkerCall(key, ts, nonce, body) };
   const r = await handleWorkerCall(body, headers, { secret: SECRET, cloudRun: fake }, nowS);
   if (action === "start" && r.status === 200) attemptKeys.set(jobId, String(r.body.key));

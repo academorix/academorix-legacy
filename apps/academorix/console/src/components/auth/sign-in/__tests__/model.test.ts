@@ -114,22 +114,3 @@ test("a code sign-in with no academy yet finishes sign-up; other read failures g
 test("a closed passkey prompt goes back to the email field with one neutral line (ui.md 5g.8)", () => {
   assert.deepEqual(passkeyCancelled(), { step: "identify", notice: "auth.signIn.passkeyNotUsed" });
 });
-
-test("a realm without passwords (an organization's policy) gets no password field (ADR 0056)", () => {
-  const plan = methodPlan({
-    methods: ["passkey"],
-    providers: [],
-    quick: false,
-    password: false,
-  });
-  assert.equal(plan.password, false);
-  assert.equal(plan.primary, "none");
-  assert.equal(plan.passkey, true);
-  const linked = methodPlan({
-    methods: ["magic_link"],
-    providers: [],
-    quick: false,
-    password: false,
-  });
-  assert.equal(linked.primary, "code");
-});

@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { generateText } from "ai";
 import { describe, expect, it } from "vitest";
 
@@ -8,7 +12,7 @@ import {
   MODEL_TIER_PARKED,
   bedrockAdapterOf,
 } from "../functions/bedrock-policy.function";
-import { bedrockModel } from "../functions/engine.function";
+import { bedrockExceptionName, bedrockModel, providerFailure } from "../functions/engine.function";
 
 /*
  * The Bedrock adapters are data (ACA-2616): every offered tier model runs on Mantle's Chat
@@ -66,4 +70,43 @@ describe("Bedrock adapters", () => {
     // Parked: not in the catalogue yet, so the engine would never pick Converse for it on its own.
     expect(bedrockAdapterOf(MODEL_TIER_PARKED.main)).toBe("mantle");
   });
+});
+
+describe("the Mantle fake's errors are shaped like the contract fixtures", () => {
+  const dir = resolve(
+    dirname(fileURLToPath(import.meta.url)),
+    "contract-fixtures",
+    "bedrock-mantle",
+  );
+  const CASES: [number, string][] = [
+    [400, "invalid-request-400"],
+    [403, "access-denied-403"],
+    [404, "model-not-found-404"],
+    [429, "throttled-429"],
+    [500, "server-error-500"],
+    [503, "unavailable-503"],
+  ];
+
+  it.each(CASES)(
+    "fail %i: the body type and the exception header are those of %s",
+    async (status, name) => {
+      const fixture: { headers: Record<string, string>; error: { error: { type: string } } } =
+        JSON.parse(readFileSync(resolve(dir, `${name}.json`), "utf8"));
+      const err = await generateText({
+        model: bedrockModel("mantle", {
+          region: "eu-north-1",
+          apiKey: "fake-key",
+          modelId: "zai.glm-5",
+          fetch: mantleFetch(() => ({ fail: status })),
+        }),
+        prompt: "ping",
+        maxRetries: 0,
+      }).then(
+        () => null,
+        (e: unknown) => e,
+      );
+      expect(providerFailure(err)).toMatchObject({ status, type: fixture.error.error.type });
+      expect(bedrockExceptionName(err)).toBe(fixture.headers["x-amzn-errortype"]?.split(":").at(0));
+    },
+  );
 });

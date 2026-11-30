@@ -31,9 +31,9 @@ import type {
  * attributes Intercom ever receives: user id, role, academy id and name, plan, locale. No
  * athlete, guardian, medical, safeguarding or message data; no free text.
  *
- * Intercom is one of two chat providers (`support.chat.provider`; Chatwoot is in chatwoot.ts). This
- * path stays working but is off unless an operator picks "intercom": with any other provider it
- * answers `not_configured`, and the apps load no Messenger.
+ * Intercom is the one chat provider an operator can pick (`support.chat.provider`, chat.ts). This
+ * path stays working but is off unless an operator picks "intercom": with "none" it answers
+ * `not_configured`, and the apps load no Messenger.
  *
  * Off (enabled: false, with a reason) when `support.chat.enabled` is off for the academy, the
  * caller is not academy staff, the caller is inside an Impersonation Session (an operator never

@@ -197,8 +197,10 @@ Rules learned:
   only if `GOOGLE_IOS_URL_SCHEME` is set.
 - `ios.config.usesNonExemptEncryption: false` answers export compliance in the binary.
 - `EXPO_NO_CAPABILITY_SYNC=1` in the `base` build profile (see section 3 and 9).
-- `android.blockedPermissions: ["com.google.android.gms.permission.AD_ID"]` removes the advertising-ID
-  permission (needed for the Families policy). `scripts/check-android-permissions.mjs`
+- `android.blockedPermissions` holds `com.google.android.gms.permission.AD_ID` (advertising ID, needed for
+  the Families policy) and the two foreground-service permissions `android.permission.FOREGROUND_SERVICE`
+  and `android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK` (no background playback, ACA-2868).
+  `scripts/check-android-permissions.mjs`
   (`pnpm --filter @academorix/mobile check:android-permissions`) guards `app.json`.
 
 ### 2.8 Permission strings

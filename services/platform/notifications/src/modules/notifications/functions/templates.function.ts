@@ -401,15 +401,6 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "event-notice",
   },
   {
-    key: "account.organization_break_glass",
-    category: "account",
-    name: "Break-glass sign-in",
-    description:
-      "Owners and admins: an owner used the break-glass passkey while single sign-on is required",
-    channels: ["in_app"],
-    emailTemplate: null,
-  },
-  {
     key: "account.requirement_requested",
     category: "account",
     name: "Document asked for",

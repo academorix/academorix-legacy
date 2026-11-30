@@ -148,9 +148,12 @@ Known doc drift to fix while automating (do not trust these without checking):
    **EAS upload** key; both public). **Pending:** set it once Play shows the app-signing fingerprint
    (Play Console, Test and release, App integrity) and read the upload fingerprint from
    `eas credentials -p android`. Until then the route returns no fingerprints.
-8. `com.google.android.gms.permission.AD_ID` is blocked (`android.blockedPermissions`, Families
-   policy). `scripts/check-android-permissions.mjs` (`pnpm --filter @academorix/mobile
-   check:android-permissions`) guards the merged manifest.
+8. `com.google.android.gms.permission.AD_ID` (Families policy), `android.permission.FOREGROUND_SERVICE`
+   and `android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK` (Play rejects a bundle that declares a
+   media-playback foreground service nothing uses, ACA-2868, section 4e) are blocked in
+   `android.blockedPermissions`. `scripts/check-android-permissions.mjs` (`pnpm --filter
+   @academorix/mobile check:android-permissions`) guards `app.json`; section 4e checks the merged
+   manifest of the built `.aab`.
 
 ### 2.3 EAS, Sentry, OTA
 
@@ -525,6 +528,418 @@ xcodebuild build-for-testing -project apps/academorix/mobile/scripts/device-qa/i
 apps/academorix/mobile/scripts/device-qa-ios.sh --device <udid> --out /tmp/device-qa --derived-data /tmp/device-qa-dd
 ```
 
+### 4e. Android 1.1.0 for Play: no foreground-service permissions (ACA-2868, 2026-11-29)
+
+Play blocked the Android production release because both 1.1.0 bundles (versionCode 39 and 41)
+declared `android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK`. Nothing in the app plays or records
+in the background (`lib/community-sound.ts` and `lib/scanner-sound.ts` set `shouldPlayInBackground:
+false`; the video players set `allowsPictureInPicture={false}`).
+
+**Cause.** The `expo-audio` config plugin defaults `enableBackgroundPlayback` to `true`. That adds
+`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, the `AudioControlsService` service
+(`foregroundServiceType="mediaPlayback"`) and the iOS `audio` background mode. `expo-video` does the
+same only when `supportsBackgroundPlayback` is `true` (it was unset).
+
+**Fix (`apps/academorix/mobile/app.json`).**
+
+1. `android.blockedPermissions` holds `AD_ID`, `FOREGROUND_SERVICE` and
+   `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, so the merge removes them even when a library adds them.
+2. `expo-audio`: `enableBackgroundPlayback: false`, `enableBackgroundRecording: false`.
+   `expo-video`: `supportsBackgroundPlayback: false`, `supportsPictureInPicture: false`.
+   `expo-av` is not installed.
+3. Guarded by `scripts/check-android-permissions.mjs` (mobile `check:android-permissions`) and
+   `scripts/android-permissions.test.ts` (vitest, over `app.json` and the resolved `app.config.ts`).
+
+Result of the config plugins (`expo config --type introspect`, offline, 29 Nov): the `uses-permission` list
+loses the two foreground-service entries, the `AudioControlsService` service is gone, and iOS
+`UIBackgroundModes` is empty instead of `["audio"]` (the next iOS build only; nothing plays in the
+background there either).
+
+**Version.** The app version stays **1.1.0** (`app.json`, `store.config.json`). `eas.json` has
+`cli.appVersionSource: "remote"` and `build.production.autoIncrement: true`, and `app.json` sets no
+`android.versionCode`, so EAS's remote counter picks the code: the previous production `.aab` is
+versionCode 41, the next is 42 or higher (check: `eas build:version:get -p android -e production`).
+Do not add a local `versionCode` unless the remote source is changed on purpose. The runtime version
+stays `1.1.0` (policy `appVersion`): an OTA update still reaches the 39 and 41 binaries, and nothing
+in JS depends on the foreground service.
+
+**Build the `.aab` (one command, from `apps/mobile`).** Production profile: `distribution: store`,
+`autoIncrement`, `channel: production`, the default EAS resource class (the account has no paid plan, so
+no profile may ask for `large`: `scripts/check-eas-resource-class.mjs` runs in `lint`), arm-only
+architectures (`armeabi-v7a,arm64-v8a`).
+
+```bash
+cd apps/mobile && eas build -p android --profile production --non-interactive   # EAS cloud, needs EXPO_TOKEN
+```
+
+On a machine with the Android SDK (the Mac, section 2.2 item 4) the same profile builds locally:
+
+```bash
+cd apps/mobile && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 ANDROID_HOME=$HOME/Library/Android/sdk \
+  eas build -p android --profile production --local --output ./dist/academorix.aab
+```
+
+Build box 1 has no Android SDK (`ANDROID_HOME` unset, no `sdkmanager`) and no default `eas` version,
+so it only stores finished bundles in `/work/state/builds/`. `.eas/workflows/production.yml` builds
+iOS and Android and sends both to the stores, but it needs a green Mobile E2E run on the commit
+first and starts an iOS build too; use the command above for the Android fix alone.
+
+**Check the built `.aab` before upload (the merged manifest, section 4b has the `CP` setup):**
+
+```bash
+java -cp "$CP" com.android.tools.build.bundletool.BundleToolMain dump manifest --bundle=app.aab \
+  | grep -E "FOREGROUND_SERVICE|AD_ID|foregroundServiceType"      # must print nothing
+java -cp "$CP" com.android.tools.build.bundletool.BundleToolMain dump manifest --bundle=app.aab \
+  --xpath=/manifest/@android:versionCode                          # must be above 41
+```
+
+**Upload.** `eas.json` `submit.production.android` has no `serviceAccountKeyPath` and the Play service
+account is not set up (section 2.2 item 5), so uploading the `.aab` to Play (Test and release,
+Production or Internal testing) is the owner's step. With the service account in EAS credentials:
+`eas submit -p android --profile production --path ./dist/academorix.aab` (internal track, draft).
+
+### 4f. Store builds on box 1: `academorix-mobile-build` (ACA-2868, 2026-11-29)
+
+Store builds run on box 1, never from the owner's Mac (CTO, 29 Nov). `packages/academorix/cli/src/core/scripts/box/academorix-mobile-build`
+takes a hub commit, a platform and an `eas.json` profile:
+
+```bash
+sudo -u academorix-deploy /usr/local/bin/academorix-mobile-build <sha> android production \
+  --expect-version-name 1.1.0 --min-version-code 44
+```
+
+It checks the arguments against the hub (before any network call), exports the commit with
+`git archive` into `/work/tmp/mobile-build/`, installs it frozen and offline from the shared pnpm store
+(scripts off, hard links), reads `EXPO_TOKEN` from Infisical through the box identity (as `encore-login`
+reads the Encore login), runs `eas build --no-wait`, polls `eas build:view` until the build finishes,
+errors, is cancelled or times out (90 minutes by default, `--timeout-min`), downloads the artifact to
+`/work/state/idris-box/artifacts/<sha>-<platform>-<profile>-<buildId>.<aab|apk|ipa>` and, for an
+`.aab`, writes a bundletool manifest proof next to it (`.proof.json`, `.proof.txt`: package, version,
+every `uses-permission`, yes/no for each `FOREGROUND_SERVICE*` and for `AD_ID`, any `mediaPlayback`
+service, the sha256). Exit 4 means the build is there but the proof failed: do not upload it. Its log
+is `/work/state/idris-box/logs/mobile-build/mobile-build.log`. The threat model is in the tool's
+header; `packages/academorix/cli/__tests__/box/academorix-mobile-build.test.mjs` proves it with fakes (never real EAS or
+Infisical). It builds only commits on the hub's `development` or `main`: EAS evaluates the commit's
+`app.config.ts` on the box, inside the process that holds the token. `--check` proves readiness without
+building: the arguments, that core dumps cannot reach a crash handler (no piped `core_pattern`), every
+tool and folder, that the installed eas-cli is exactly 27.11.0 and matches the lockfile committed at
+`tools/box/eas-cli/` (whose sha256 the tool pins), and that `EXPO_TOKEN` is present and non-empty in
+Infisical (the value is held in memory for the check and dropped; it is never printed).
+
+**npm audit of eas-cli 27.11.0 (accepted, CTO 29 Nov).** An online `npm audit` of the committed lockfile reports
+0 critical, 0 high, 14 moderate and 1 low, all transitive under eas-cli: glob 9.0.0-14.0.1 (GHSA-3g3m-2fjr-6pw4),
+minimatch 7.0.0-11.0.0 (GHSA-g3hv-75wg-m249), ts-deepmerge <8.0.0 (GHSA-87mf-gv2c-c62c), uuid <11.1.1
+(GHSA-w5hq-g745-h8pq), diff 6.0.0-8.0.2 (low, GHSA-73rr-hh4g-fpgx), plus range-only flags on @expo/bunyan,
+@expo/config, @expo/config-plugins, @expo/prebuild-config, @expo/rudder-sdk-node, @oclif/core,
+@oclif/plugin-autocomplete, sucrase and xcode. The only fix npm offers is a major downgrade to eas-cli 13.4.2, which
+is not taken. They are accepted because eas-cli here is an owner-installed CLI that only reads the hub commit the
+tool exports and its own arguments (trusted input), with scripts off. Re-audit on the next eas-cli bump.
+
+**Owner steps (once).**
+
+1. In expo.dev, account `academorix`: create a robot user named `box1-eas` with the Developer role,
+   then create its token. (Done 29 Nov.)
+2. In Infisical, project `academorix-box-deploy`, environment `prod`, folder `/box/deploy`: add the
+   secret `EXPO_TOKEN` with that token. (Done 29 Nov, about 19:35Z.)
+3. On box 1, as `build`: the install below. It is **short commands, pasted one at a time**, each followed by its own
+   CHECK line with the output to expect. **If any CHECK fails (different output, or nothing), stop and send that
+   step's output to the CTO; do not paste the next command.** Every command starts with `cd` into a literal folder,
+   can be pasted again safely (it skips or repeats harmlessly), and nothing in it deletes anything: the
+   tool, eas-cli and bundletool go into **new, versioned** folders and a symlink is switched with `ln -sfn`; old
+   versions stay where they are (removing one later is a separate step with a literal path, not part of this
+   install). The scratch files in `/work/tmp` (`eas-cli-27.11.0-install`, `eas-cli-27.11.0-cache`,
+   `bundletool-all-1.18.3.jar`, `academorix-mobile-build.sudoers`) also stay.
+   Needs: root disk about 300 MB free for the eas-cli tree; network once (npm registry and GitHub). Two things
+   differ from a plain install:
+
+   - eas-cli is **not** installed with pnpm and never found on PATH. The tool runs only
+     `/usr/local/lib/academorix-deploy/eas-cli/node_modules/.bin/eas`, made by `npm ci --ignore-scripts` from the lockfile
+     committed at `tools/box/eas-cli/` (eas-cli 27.11.0 pinned exactly). `--check` (and every build) refuses unless the
+     installed `package.json` and `package-lock.json` are byte-identical (sha256) to the ones on the hub's
+     `development` or `main`, the lockfile's sha256 is the one pinned in the tool (`EAS_LOCK_SHA256`), the lockfile pins
+     27.11.0 with an integrity hash for every package, and the installed tree matches it. A new lock therefore needs a
+     new tool and these steps again.
+   - **apport must be off.** Step 10 turns it off and checks it.
+
+   The tool, the lockfile and `package.json` are taken from their **git blobs** in the hub, named by their full blob id
+   below: the owner pastes no commit id and no placeholder, and a file that is not exactly the reviewed one cannot be
+   installed. Step 0 proves the three blobs are what `development` holds.
+
+**Step 0. The reviewed files are on `development`**
+
+Nothing is installed yet. If a line prints nothing, Lukas has not landed the branch on `development`: stop here.
+
+CHECK, expect three lines `ok ... is on development`:
+
+```bash
+cd /work/git/academorix.git && test "$(git rev-parse development:packages/academorix/cli/src/core/scripts/box/academorix-mobile-build)" = 34bbf63557b07c34c43f91ac0ea27f9beb076ac5 && echo ok tool is on development
+```
+
+```bash
+cd /work/git/academorix.git && test "$(git rev-parse development:packages/academorix/cli/src/core/scripts/box/eas-cli/package-lock.json)" = 9c1f8aed689ffb552d8ce99a146258965b231a5b && echo ok lockfile is on development
+```
+
+```bash
+cd /work/git/academorix.git && test "$(git rev-parse development:packages/academorix/cli/src/core/scripts/box/eas-cli/package.json)" = 1bae42a6135371e3234cefda671fd42622691cfb && echo ok package.json is on development
+```
+
+**Step 1. The tool, root-owned, in its own versioned file**
+
+The file name carries the first 12 characters of the tool's git blob id (`34bbf63557b0`), so a changed tool is a new file and the old one stays.
+
+Paste:
+
+```bash
+cd /work/git/academorix.git && test ! -e /usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0 && git cat-file blob 34bbf63557b07c34c43f91ac0ea27f9beb076ac5 | sudo tee /usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0 >/dev/null
+```
+
+```bash
+cd /usr/local/lib/academorix-deploy && sudo chmod 0755 /usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0
+```
+
+CHECK, expect `ok root:root 755`:
+
+```bash
+cd /work/git/academorix.git && git cat-file blob 34bbf63557b07c34c43f91ac0ea27f9beb076ac5 | cmp - /usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0 && stat -c "ok %U:%G %a" /usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0
+```
+
+**Step 2. Switch the symlinks to that version**
+
+Paste:
+
+```bash
+cd /usr/local/lib/academorix-deploy && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0 /usr/local/lib/academorix-deploy/academorix-mobile-build
+```
+
+```bash
+cd /usr/local/bin && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build /usr/local/bin/academorix-mobile-build
+```
+
+CHECK, expect `/usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0`:
+
+```bash
+cd /usr/local/bin && readlink -f /usr/local/bin/academorix-mobile-build
+```
+
+**Step 3. The sudoers line: `build` may run the tool as `academorix-deploy`, nothing else**
+
+`visudo -c -f` checks the file before `install` copies it; an invalid file is never installed.
+
+Paste:
+
+```bash
+cd /work/tmp && printf '%s\n' 'build ALL=(academorix-deploy) NOPASSWD: /usr/local/bin/academorix-mobile-build *' > /work/tmp/academorix-mobile-build.sudoers
+```
+
+```bash
+cd /work/tmp && sudo visudo -c -f /work/tmp/academorix-mobile-build.sudoers && sudo install -o root -g root -m 0440 /work/tmp/academorix-mobile-build.sudoers /etc/sudoers.d/academorix-mobile-build
+```
+
+CHECK, expect `/etc/sudoers.d/academorix-mobile-build: parsed OK`, then `ok root:root 440`:
+
+```bash
+cd /etc/sudoers.d && sudo visudo -c -f /etc/sudoers.d/academorix-mobile-build && sudo stat -c 'ok %U:%G %a' /etc/sudoers.d/academorix-mobile-build
+```
+
+**Step 4. `academorix-deploy` joins group `build`**
+
+The shared pnpm store and `/work` are group `build`: hard links and the store index need it.
+
+Paste:
+
+```bash
+cd /tmp && sudo usermod -aG build academorix-deploy
+```
+
+CHECK, expect `build`:
+
+```bash
+cd /tmp && id -nG academorix-deploy | tr ' ' '\n' | grep -x build
+```
+
+**Step 5. The three folders, mode 2750 with the setgid bit**
+
+Paste:
+
+```bash
+cd /work/tmp && sudo install -d -o academorix-deploy -g build -m 2750 /work/tmp/mobile-build /work/state/idris-box/artifacts /work/state/idris-box/logs/mobile-build
+```
+
+CHECK, expect three lines, each starting `2750 academorix-deploy:build` (the leading 2 of 2750 is the setgid bit):
+
+```bash
+cd /work/tmp && stat -c '%a %U:%G %n' /work/tmp/mobile-build /work/state/idris-box/artifacts /work/state/idris-box/logs/mobile-build
+```
+
+**Step 6. eas-cli 27.11.0: build the tree unprivileged from the committed lockfile**
+
+The lockfile is read from its git blob, so it cannot differ from the reviewed one; the tool pins this same sha256.
+
+Paste:
+
+```bash
+cd /work/tmp && mkdir -p /work/tmp/eas-cli-27.11.0-install
+```
+
+```bash
+cd /work/git/academorix.git && git cat-file blob 1bae42a6135371e3234cefda671fd42622691cfb > /work/tmp/eas-cli-27.11.0-install/package.json
+```
+
+```bash
+cd /work/git/academorix.git && git cat-file blob 9c1f8aed689ffb552d8ce99a146258965b231a5b > /work/tmp/eas-cli-27.11.0-install/package-lock.json
+```
+
+CHECK, expect `75a69343f52246e0045cad4d3e9a6484953b6af964f76a9f057cf50c3753b4a6  package-lock.json`:
+
+```bash
+cd /work/tmp/eas-cli-27.11.0-install && sha256sum package-lock.json
+```
+
+**Step 6b. `npm ci --ignore-scripts` (network once: the npm registry)**
+
+Paste:
+
+```bash
+cd /work/tmp/eas-cli-27.11.0-install && npm_config_cache=/work/tmp/eas-cli-27.11.0-cache /opt/mise/bin/mise x node@24.22.3 -- npm ci --ignore-scripts --no-audit --no-fund
+```
+
+CHECK, expect `27.11.0`:
+
+```bash
+cd /work/tmp/eas-cli-27.11.0-install && jq -r .version node_modules/eas-cli/package.json
+```
+
+**Step 7. Copy the tree into its own versioned, root-owned folder and switch the symlink**
+
+`cp` writes only to a new path (`test ! -e` first); an existing `eas-cli-27.11.0` is left alone and the CHECK lines show whether it is the right one.
+
+Paste:
+
+```bash
+cd /work/tmp && test ! -e /usr/local/lib/academorix-deploy/eas-cli-27.11.0 && sudo cp -a /work/tmp/eas-cli-27.11.0-install /usr/local/lib/academorix-deploy/eas-cli-27.11.0
+```
+
+```bash
+cd /usr/local/lib/academorix-deploy && sudo chown -R root:root /usr/local/lib/academorix-deploy/eas-cli-27.11.0
+```
+
+```bash
+cd /usr/local/lib/academorix-deploy && sudo ln -sfn /usr/local/lib/academorix-deploy/eas-cli-27.11.0 /usr/local/lib/academorix-deploy/eas-cli
+```
+
+CHECK, expect `/usr/local/lib/academorix-deploy/eas-cli-27.11.0`:
+
+```bash
+cd /usr/local/lib/academorix-deploy && readlink -f /usr/local/lib/academorix-deploy/eas-cli
+```
+
+CHECK, expect `75a69343f52246e0045cad4d3e9a6484953b6af964f76a9f057cf50c3753b4a6  package-lock.json`, then `27.11.0`:
+
+```bash
+cd /usr/local/lib/academorix-deploy/eas-cli && sha256sum package-lock.json && jq -r .version node_modules/eas-cli/package.json
+```
+
+CHECK, expect `root`:
+
+```bash
+cd /usr/local/lib/academorix-deploy/eas-cli && stat -L -c %U node_modules/.bin/eas
+```
+
+**Step 8. bundletool 1.18.3, pinned by version and sha256**
+
+Paste:
+
+```bash
+cd /work/tmp && curl -fsSL -o /work/tmp/bundletool-all-1.18.3.jar https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+```
+
+CHECK, expect `bundletool-all-1.18.3.jar: OK`:
+
+```bash
+cd /work/tmp && echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  bundletool-all-1.18.3.jar" | sha256sum -c -
+```
+
+**Step 8b. Put the checked jar into its own versioned folder and switch the symlink**
+
+Paste:
+
+```bash
+cd /usr/local/lib/academorix-deploy && sudo install -d -o root -g root -m 0755 /usr/local/lib/academorix-deploy/bundletool-1.18.3
+```
+
+```bash
+cd /work/tmp && test ! -e /usr/local/lib/academorix-deploy/bundletool-1.18.3/bundletool-all-1.18.3.jar && sudo install -o root -g root -m 0644 /work/tmp/bundletool-all-1.18.3.jar /usr/local/lib/academorix-deploy/bundletool-1.18.3/bundletool-all-1.18.3.jar
+```
+
+```bash
+cd /usr/local/lib/academorix-deploy && sudo ln -sfn /usr/local/lib/academorix-deploy/bundletool-1.18.3 /usr/local/lib/academorix-deploy/bundletool
+```
+
+CHECK, expect `bundletool-all-1.18.3.jar: OK`:
+
+```bash
+cd /usr/local/lib/academorix-deploy/bundletool && echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  bundletool-all-1.18.3.jar" | sha256sum -c -
+```
+
+**Step 9. Java 17, only if it is missing**
+
+Box 1 already has OpenJDK 17 (17.0.21), so the install normally does nothing.
+
+Paste:
+
+```bash
+cd /tmp && java -version 2>&1 | grep -q 'version "17' || sudo apt-get install -y openjdk-17-jre-headless
+```
+
+CHECK, expect `ok java 17`:
+
+```bash
+cd /tmp && java -version 2>&1 | grep -q 'version "17' && echo ok java 17
+```
+
+**Step 10. Core dumps off (T6): apport off, so `core_pattern` is a plain file pattern**
+
+Box 1's `core_pattern` pipes crashes to apport, which ignores `ulimit -c 0` and would write a crashing bash or infisical (token inside) to `/var/crash`. The tool refuses to read the token until the pattern is a plain file pattern.
+
+Paste:
+
+```bash
+cd /tmp && sudo systemctl disable --now apport.service
+```
+
+```bash
+cd /etc/default && sudo sed -i 's/^enabled=1/enabled=0/' /etc/default/apport
+```
+
+CHECK, expect `core`:
+
+```bash
+cd /tmp && cat /proc/sys/kernel/core_pattern
+```
+
+**Step 11. Readiness, nothing built**
+
+This is the last step and its own CHECK: it proves the arguments, core dumps, every tool and folder, eas-cli against the lockfile, and that `EXPO_TOKEN` is in Infisical (held in memory, never printed). It builds nothing.
+
+CHECK, expect the last two lines: `academorix-mobile-build: eas-cli 27.11.0: installed tree matches the committed lockfile (sha256 75a69343f52246e0045cad4d3e9a6484953b6af964f76a9f057cf50c3753b4a6)` and `academorix-mobile-build: ready: EXPO_TOKEN is present in Infisical prod:/box/deploy; tools, folders and the store are in place; nothing was built`:
+
+```bash
+cd /tmp && sudo -u academorix-deploy /usr/local/bin/academorix-mobile-build fbb0958792 android production --check
+```
+
+**First run (after step 11 ends with `ready`):** Android, profile `production`, from the hub's `development`
+(`fbb0958792cfc2ba74446c9607d60d388aba25aa` on 29 Nov; the commit `fbb0958792` holds `ce5d84dec8`, PR #1076, the
+foreground-service fix, and the resourceClass fix, PR #1077; step 11 proves it is on `development`):
+
+```bash
+cd /tmp && sudo -u academorix-deploy /usr/local/bin/academorix-mobile-build fbb0958792 android production --min-version-code 44
+```
+
+The proof must show `FOREGROUND_SERVICE*` all `no`, `AD_ID no`, no `mediaPlayback` service, versionCode
+44 or higher (EAS's remote counter) and `RESULT PASS`; report the EAS build URL, the versionCode, the
+`.aab` path, its sha256 and the proof. Then the owner uploads the `.aab` to Play and revokes the old
+`box1-eas-build` token.
+
 ## 5. Problems we hit and fixes
 
 | Problem | Cause | Fix |
@@ -532,6 +947,7 @@ apps/academorix/mobile/scripts/device-qa-ios.sh --device <udid> --out /tmp/devic
 | `Failed to patch capabilities: APPLE_ID_AUTH OFF` | EAS capability sync tries to disable Sign in with Apple | `EXPO_NO_CAPABILITY_SYNC=1` (set in the `base` profile); declare `usesAppleSignIn` |
 | Upload to EAS hangs / 76 GB archive | agent worktrees under `.claude/worktrees` inside the project | gitignore (`ba8f4a4`), local `.git/info/exclude`; worktrees cleaned to 4.6 GB |
 | Apple limits APNs keys per team | the temporary team already has the maximum | one key carries Sign in with Apple and APNs; or reuse the team's existing key |
+| Play blocks the Android production release: `FOREGROUND_SERVICE_MEDIA_PLAYBACK` declared | `expo-audio`'s plugin defaults `enableBackgroundPlayback` to `true` | block both foreground-service permissions, switch background playback off in the `expo-audio` and `expo-video` plugins (section 4e, ACA-2868) |
 | 403 on the App Store Connect API key | key role or Apple-side access too low | App Manager key (or Admin on the user) created by Account Holder; details lost, `TODO(verify)` |
 | Provisioning profile build failure | stale or revoked profile | `eas credentials -p ios`, delete profile, "All: set up all required credentials", reuse certificate |
 | `eas build --local` needs fastlane | not on PATH | fastlane 2.241 present on the Mac; set `LANG`/`LC_ALL` to UTF-8 |

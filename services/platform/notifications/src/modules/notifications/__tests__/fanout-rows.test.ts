@@ -1,5 +1,10 @@
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
-import { localMinutes } from "@academorix/domain";
+import {
+  defaultPreference,
+  localMinutes,
+  notificationIntent,
+  shouldDeliver,
+} from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications, settings, tenancy } from "~encore/clients";
 
@@ -839,16 +844,51 @@ describe("batched and one-by-one delivery give the same rows", () => {
           .map((d) => d.channel);
         expect(channels.sort(), `${name} alert channels`).toEqual(["email", "in_app", "push"]);
       }
-      // No live device: no push, but the inbox and the email stay.
+      // No live device (ACA-2251): nothing is sent or queued on push. The plan's push skip is written
+      // as exactly ONE skipped push row, "no registered device" (channels.ts `NO_PUSH_DEVICE`): the
+      // outbox `reportUndeliveredEmergencies` reads, so the roll-call shows "not delivered, no working
+      // device" and nobody is dropped silently.
+      // An emergency never ends at "no device": the other channels still carry it. Safeguarding is
+      // mandatory, so in_app and email are forced (`MANDATORY_CHANNELS`); the SMS fallback
+      // (`TEXT_POLICY` "fallback": SMS only when push can't reach) gets no row here only because this
+      // academy has no SMS set up (no sms rows at all, asserted below).
       for (const name of ["noDev", "revokedDevice"]) {
-        const channels = rows.deliveries
-          .filter(
-            (d) =>
-              d.recipient === name && String(d.notification).startsWith("emergency_alert:bc_cmp:<"),
-          )
-          .map((d) => d.channel);
-        expect(channels).toContain("in_app");
-        expect(channels).not.toContain("push");
+        const dels = rows.deliveries.filter(
+          (d) =>
+            d.recipient === name && String(d.notification).startsWith("emergency_alert:bc_cmp:<"),
+        );
+        const push = dels.filter((d) => d.channel === "push");
+        expect(
+          push.filter((d) => d.status !== "skipped"),
+          `${name} push sent or queued`,
+        ).toEqual([]);
+        expect(push, `${name} push rows`).toHaveLength(1);
+        expect(push[0], `${name} skipped push row`).toMatchObject({
+          mode: "instant",
+          status: "skipped",
+          lastError: "no registered device",
+          providerRef: null,
+          nextRetryAt: null,
+        });
+        expect(push[0]?.attempts, `${name} skipped push attempts`).toEqual([
+          { at: "now", error: "no registered device", status: "skipped" },
+        ]);
+        // The fallback channels: the inbox (delivered, asserted in `assertAlertsVisible`) and the
+        // email, planned and attempted at once (it reached the address lookup: this fixture's people
+        // have no address, so it bounces there, never skipped by the plan).
+        expect(dels.map((d) => d.channel).sort(), `${name} alert channels`).toEqual([
+          "email",
+          "in_app",
+          "push",
+        ]);
+        const email = dels.filter((d) => d.channel === "email");
+        expect(email, `${name} email rows`).toHaveLength(1);
+        expect(email[0], `${name} email row`).toMatchObject({
+          mode: "instant",
+          sendAt: "now",
+          status: "bounced",
+          lastError: "no email address for the recipient in this academy",
+        });
       }
       // The channel the academy has not set up (sms) never gets a delivery row, the inbox does.
       const text = rows.deliveries.filter((d) => d.channel === "sms");
@@ -865,6 +905,50 @@ describe("batched and one-by-one delivery give the same rows", () => {
       expect(mkt("mkt-none")).not.toContain("email");
     }
   }, 360_000);
+
+  it("a zero-device emergency recipient: push is the one skip, the inbox and email stay, and SMS when the academy has it (ACA-2251)", () => {
+    // Both paths plan with the same `shouldDeliver`, `pushPermitted` = a live (unrevoked) device
+    // (core.ts `deliverIntent`, fanout.ts). This pins the plan the rows above come from, including
+    // the SMS fallback the fixture academy cannot show (it has no SMS set up).
+    const intent = notificationIntent("safeguarding", "emergency_alert", {
+      dedupeKey: "emergency_alert:bc_plan:usr_nodev",
+      recipientUserId: "usr_nodev",
+      title: "Lightning",
+      body: "Training is paused",
+      createdAt: AT,
+      data: { broadcastId: "bc_plan", requiresAck: true },
+    });
+    const now = new Date(AT);
+    const plan = (pushPermitted: boolean, sms: boolean) =>
+      Object.fromEntries(
+        shouldDeliver(intent, defaultPreference("usr_nodev"), now, {
+          pushPermitted,
+          channelAvailable: { sms },
+        }).decisions.map((d) => [d.channel, `${d.action}:${d.reason}`]),
+      );
+    // No device, academy with SMS: push is skipped with the reason `recordNoDevicePushes` writes the
+    // "no registered device" row for, and the inbox, the email and the SMS all go now.
+    expect(plan(false, true)).toMatchObject({
+      in_app: "send:enabled",
+      push: "skip:no_push_permission",
+      email: "send:enabled",
+      sms: "send:enabled",
+    });
+    // No device, academy without SMS (the fixture above): the inbox and the email still go.
+    expect(plan(false, false)).toMatchObject({
+      in_app: "send:enabled",
+      push: "skip:no_push_permission",
+      email: "send:enabled",
+      sms: "skip:channel_unavailable",
+    });
+    // A live device: push goes and SMS stays the fallback only, so no skipped push row is due.
+    expect(plan(true, true)).toMatchObject({
+      in_app: "send:enabled",
+      push: "send:enabled",
+      email: "send:enabled",
+      sms: "skip:push_available",
+    });
+  });
 
   it("a sandbox academy: staff get every channel, a family member only the inbox, on both paths", async () => {
     const fa = await sandboxFixture(sbA);

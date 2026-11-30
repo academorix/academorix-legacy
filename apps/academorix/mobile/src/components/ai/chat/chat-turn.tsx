@@ -36,6 +36,7 @@ import { AskCard, type AskAnswer } from "./ask-card";
 import { attachmentLineText, mobileAttachmentFormat } from "./attachments-model";
 import type { BlockRoute } from "./blocks-model";
 import { StepProgress, useElapsed } from "./step-progress";
+import { stoppedAnswer } from "./stopped-model";
 
 /*
  * One question and its answer in the assistant sheet (apps/academorix/docs/src/internal/standards/ui.md "Assistant
@@ -84,6 +85,32 @@ export function ChatTurn({
   const fileFormat = mobileAttachmentFormat(t, formatNumber);
   const sent = sentAttachmentsView(turn, fileFormat);
   const refused = attachmentRefusalView(turn, fileFormat);
+  // ACA-2616: stopped after some text (a provider error mid-answer): keep the text, say it stopped.
+  const stopped = stoppedAnswer(turn, last);
+  const answerText = turn.status === "failed" ? (stopped?.partial ?? "") : turn.text;
+  const why = turn.notKept
+    ? t("mobile.ai.threads.notKept")
+    : turn.failure === "generic" && turn.message
+      ? turn.message
+      : t(FAILURE_KEY[turn.failure ?? "generic"]);
+  const retryLabel = turn.status === "done" ? t("mobile.ai.regenerate") : t("mobile.ai.retry");
+  const retryButton = (
+    <Button
+      size="sm"
+      variant={stopped ? "secondary" : "ghost"}
+      className={stopped ? "min-h-11 self-start" : "min-h-11"}
+      isDisabled={busy}
+      testID="ai-regenerate"
+      accessibilityLabel={retryLabel}
+      onPress={() => {
+        void Haptics.selectionAsync();
+        onRerun();
+      }}
+    >
+      <Icon as={RotateCcw} size={14} />
+      <Button.Label className="font-body-semibold">{retryLabel}</Button.Label>
+    </Button>
+  );
   return (
     <View className="gap-3">
       <View className="max-w-[88%] self-end rounded-2xl rounded-ee-md bg-surface-secondary px-3.5 py-2.5">
@@ -189,7 +216,7 @@ export function ChatTurn({
         />
       ) : null}
 
-      {turn.text && turn.status !== "failed" ? (
+      {answerText ? (
         <AiPanel testID="ai-answer">
           <View className="flex-row items-center gap-1.5">
             <AiMark size={14} />
@@ -197,7 +224,7 @@ export function ChatTurn({
               {t("mobile.ai.answer.label")}
             </Text>
           </View>
-          <AnswerText text={turn.text} />
+          <AnswerText text={answerText} />
         </AiPanel>
       ) : null}
 
@@ -251,45 +278,35 @@ export function ChatTurn({
           {attachmentLineText(refused.body, t)}
         </Notice>
       ) : null}
-      {turn.status === "failed" && !refused ? (
+      {stopped ? (
+        // The answer stopped after some text: the text stays above, this says it stopped and why.
+        <Notice
+          tone="danger"
+          title={t("mobile.ai.answerStopped")}
+          testID="ai-answer-stopped"
+          action={stopped.retry ? retryButton : undefined}
+        >
+          {why}
+        </Notice>
+      ) : turn.status === "failed" && !refused ? (
         <Text accessibilityLiveRegion="polite" className="font-body text-sm text-foreground">
-          {turn.notKept
-            ? t("mobile.ai.threads.notKept")
-            : turn.failure === "generic" && turn.message
-              ? turn.message
-              : t(FAILURE_KEY[turn.failure ?? "generic"])}
+          {why}
         </Text>
       ) : null}
 
       {!running ? (
         <View className="flex-row flex-wrap items-center gap-1">
           {last &&
+          // A stopped answer carries Try again in its notice.
+          !stopped &&
           !turn.promptRefused &&
           // No retry after a refusal of the files: the same files would be refused again.
           !refused &&
           // No retry after a budget stop: the same question would spend a credit and stop again.
           !(turn.status === "failed" && turn.failure === "budget") &&
-          (turn.status !== "done" || turn.agent) ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="min-h-11"
-              isDisabled={busy}
-              testID="ai-regenerate"
-              accessibilityLabel={
-                turn.status === "done" ? t("mobile.ai.regenerate") : t("mobile.ai.retry")
-              }
-              onPress={() => {
-                void Haptics.selectionAsync();
-                onRerun();
-              }}
-            >
-              <Icon as={RotateCcw} size={14} />
-              <Button.Label className="font-body-semibold">
-                {turn.status === "done" ? t("mobile.ai.regenerate") : t("mobile.ai.retry")}
-              </Button.Label>
-            </Button>
-          ) : null}
+          (turn.status !== "done" || turn.agent)
+            ? retryButton
+            : null}
           {answered && turn.draftId ? (
             <>
               <Button

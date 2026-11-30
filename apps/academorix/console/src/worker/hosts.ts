@@ -52,8 +52,6 @@ export const AUTH_PATHS: ReadonlySet<string> = new Set([
   "/signed-out",
   // Mints the one-time code a custom domain exchanges for its own session (custom-host.ts).
   "/custom-host",
-  // A realm's single sign-on returns here: the hand-off becomes the session on this host (ADR 0056).
-  "/sso/complete",
 ]);
 
 export interface Redirect {

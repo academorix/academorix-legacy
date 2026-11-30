@@ -352,7 +352,9 @@ describe("payments gate: production after the owner's all-on decision", () => {
 
   it("an academy override still switches it off", async () => {
     await setFlag(w.tenantId, "payments", false);
-    expect(await outcome(commerce.adminOrders({}, as(w.owner)))).toBe(OFF);
+    // adminRefunds, not adminOrders: the orders list lets a desk holder through while
+    // frontDesk.mobilePayments is on (requirePaymentsOrDesk), and the owner holds the desk
+    expect(await outcome(commerce.adminRefunds({}, as(w.owner)))).toBe(OFF);
     await setFlag(w.tenantId, "payments", null);
   });
 });

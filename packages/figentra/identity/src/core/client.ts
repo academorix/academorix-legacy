@@ -119,21 +119,6 @@ export interface IdentityClient {
     host: string;
     codeChallenge: string;
   }): Promise<{ code: string; expiresAt: string }>;
-  /**
-   * Single sign-on, first hop (sign-in by realm, step d): the address that sends the browser to
-   * the realm's own identity provider for `connection` (a public `sso_…` id from the sign-in
-   * context), coming back for `host`. Built, never fetched: the server checks the connection and
-   * keeps `host` only when it is a platform host or one of that connection's own realm.
-   */
-  ssoStartUrl(input: { connection: string; host: string }): string;
-  /**
-   * Single sign-on, last hop: the one-time hand-off code the provider's answer left in the auth
-   * page's fragment, redeemed for this browser's session cookie (`POST /auth/sso/redeem`, 60 s,
-   * single use). Answers the host the sign-in started from, or null. A used or expired code
-   * rejects with `link_expired`; a browser signed in as someone else with detail
-   * `SIGNED_IN_AS_OTHER`.
-   */
-  redeemSso(code: string): Promise<{ returnHost: string | null }>;
 
   /**
    * The browser's side of the desktop app's sign-in (backlog 3D.4): a one-time code (60 s,

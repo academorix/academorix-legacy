@@ -70,6 +70,21 @@ export type CloudRunRunnerName = (typeof CLOUD_RUN_RUNNERS)[number];
 export const isCloudRunRunner = (name: string | null | undefined): name is CloudRunRunnerName =>
   (CLOUD_RUN_RUNNERS as readonly string[]).includes((name ?? "").trim());
 
+/**
+ * The global switches the server reads from the flag store (operator-set, never per academy):
+ * the signed video privacy assessment, the EU / US GPU transfer assessment and the US GPU fallback.
+ * Named here so every read (`storeSwitch` in access.ts, `globalSwitch` in batch-runner.ts, blur.ts)
+ * passes one of these, and the flag catalogue's coverage check sees each key as read.
+ */
+export const ASSESSMENT_SIGNED_FLAG = "video.privacy.assessmentSigned";
+export const GPU_TRANSFER_FLAG = "video.privacy.gpuTransferAssessed";
+export const US_FALLBACK_FLAG = "video.gpu.usFallback";
+/** A global video switch read from the store. */
+export type VideoStoreSwitch =
+  | typeof ASSESSMENT_SIGNED_FLAG
+  | typeof GPU_TRANSFER_FLAG
+  | typeof US_FALLBACK_FLAG;
+
 /** What the server read when it chose: the kind's flag value and the privacy switch. */
 export interface RunnerChoice {
   kind: VideoRunnerKind;

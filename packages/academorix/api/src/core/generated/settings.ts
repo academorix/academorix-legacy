@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1c7p5dx";
+export const SETTINGS_REGISTRY_FINGERPRINT = "cfdc0r";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -378,8 +378,6 @@ export type SettingKey =
   | "support.chat.enabled"
   | "support.chat.mobile"
   | "support.chat.provider"
-  | "support.chatwoot.baseUrl"
-  | "support.chatwoot.websiteToken"
   | "support.helpCentre.url"
   | "support.intercom.appId"
   | "support.intercom.region"
@@ -794,9 +792,7 @@ export interface SettingValues {
   "support.chat.consent": boolean;
   "support.chat.enabled": boolean;
   "support.chat.mobile": boolean;
-  "support.chat.provider": "none" | "intercom" | "chatwoot";
-  "support.chatwoot.baseUrl": string;
-  "support.chatwoot.websiteToken": string;
+  "support.chat.provider": "none" | "intercom";
   "support.helpCentre.url": string;
   "support.intercom.appId": string;
   "support.intercom.region": "us" | "eu" | "au";
@@ -9118,7 +9114,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform"
     ],
     "keywords": [
-      "chatwoot",
       "intercom",
       "chat",
       "provider"
@@ -9133,47 +9128,8 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       {
         "id": "intercom",
         "i18n": "setting.option.chatProvider.intercom"
-      },
-      {
-        "id": "chatwoot",
-        "i18n": "setting.option.chatProvider.chatwoot"
       }
     ],
-    "operatorOnly": true
-  }),
-  "support.chatwoot.baseUrl": /* @__PURE__ */ formMeta("support.chatwoot.baseUrl", {
-    "module": "support",
-    "type": "string",
-    "default": "",
-    "scopes": [
-      "platform"
-    ],
-    "keywords": [
-      "chatwoot",
-      "chat",
-      "address"
-    ],
-    "page": "support",
-    "group": "chat",
-    "order": 6,
-    "operatorOnly": true
-  }),
-  "support.chatwoot.websiteToken": /* @__PURE__ */ formMeta("support.chatwoot.websiteToken", {
-    "module": "support",
-    "type": "string",
-    "default": "",
-    "scopes": [
-      "platform"
-    ],
-    "keywords": [
-      "chatwoot",
-      "chat",
-      "website token",
-      "inbox"
-    ],
-    "page": "support",
-    "group": "chat",
-    "order": 7,
     "operatorOnly": true
   }),
   "support.helpCentre.url": /* @__PURE__ */ formMeta("support.helpCentre.url", {
@@ -10703,7 +10659,6 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.bookingFunding.off",
   "setting.option.calendar.gregory",
   "setting.option.calendar.islamicUmalqura",
-  "setting.option.chatProvider.chatwoot",
   "setting.option.chatProvider.intercom",
   "setting.option.chatProvider.none",
   "setting.option.coachLead.0",
@@ -11067,10 +11022,6 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.support.chat.mobile",
   "setting.support.chat.provider",
   "setting.support.chat.provider.description",
-  "setting.support.chatwoot.baseUrl",
-  "setting.support.chatwoot.baseUrl.description",
-  "setting.support.chatwoot.websiteToken",
-  "setting.support.chatwoot.websiteToken.description",
   "setting.support.helpCentre.url",
   "setting.support.intercom.appId",
   "setting.support.intercom.appId.description",

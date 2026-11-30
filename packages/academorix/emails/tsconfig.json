@@ -1,7 +1,15 @@
 {
   "extends": "../../../packages/academorix/typescript-config/base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    // Workspace imports resolve to source, so the Encore backend bundles them (see services/README.md).
+    // The bundler reads the tsconfig nearest to the importing file: without this entry
+    // `import { defaultCastId } from "@academorix/domain"` stays external and Node loads the unbuilt
+    // dist/index.mjs at startup (ACA-2850, second hotfix). packages/academorix/cli/src/core/scripts/deploy/check-backend-closure.mjs
+    // fails the build when a reached package imports a workspace package it does not map here.
+    "paths": {
+      "@academorix/domain": ["../domain/src/index.ts"]
+    }
   },
   "include": ["src"]
 }

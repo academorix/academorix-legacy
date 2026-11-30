@@ -103,8 +103,7 @@ test("the callback exchanges the code once and sets the host-only session", asyn
     headers: { cookie },
   });
   assert.equal(res.status, 302);
-  // The return page says who is signed in here, then opens the path (board AuthRealmStates C).
-  assert.equal(res.headers.get("location"), "/auth/return?next=%2Fteams");
+  assert.equal(res.headers.get("location"), "/teams");
   assert.deepEqual(calls, [
     {
       url: `${API}/identity/custom-host/exchange`,

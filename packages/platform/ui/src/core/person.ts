@@ -16,6 +16,11 @@
  * (named by the person, with no letters). The lettered tile is for things that are not one person
  * (a team, a branch, an academy, a venue, a household): `initialsOf` in `./names`.
  */
+import { CAST_IDS, defaultCastId, type CastId } from "@academorix/domain";
+
+/** The cast data is pure and lives in `@academorix/domain` (the backend's emails read it there). */
+export { CAST_IDS, defaultCastId, type CastId };
+
 export const PERSON_SIZES = { xs: 24, sm: 32, md: 40, lg: 56, xl: 80 } as const;
 export type PersonSize = keyof typeof PERSON_SIZES;
 
@@ -26,42 +31,10 @@ const CAST_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export const isCastId = (id: string): boolean => CAST_ID.test(id);
 
-/**
- * The cast heads every app ships (webp; `apps/academorix/landing/public/cast`, `apps/academorix/console/public/cast`,
- * `apps/academorix/mobile/src/assets/cast`, kept byte-equal by the apps' tests). The default character of a person
- * is one of these. Append-only: never rename, reorder or remove one, or every default moves.
- */
-export const CAST_IDS = [
-  "char-hana",
-  "char-idris",
-  "char-layla",
-  "char-lina",
-  "char-maya",
-  "char-musa",
-  "char-noura",
-  "char-zayd",
-] as const;
-export type CastId = (typeof CAST_IDS)[number];
-
 const SHIPPED: ReadonlySet<string> = new Set(CAST_IDS);
 
 /** Is this cast head shipped with the apps (so it needs no other source)? */
 export const isShippedCast = (id: string): id is CastId => SHIPPED.has(id);
-
-/**
- * The default cast character of a person: FNV-1a (32 bit) over their public id, onto `CAST_IDS`.
- * Deterministic, so the same person is the same character on every screen, in every app and after
- * every reload. Only ever a public id: a name would give two people with one name one face and
- * change the face when the name is corrected.
- */
-export function defaultCastId(publicId: string): CastId {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < publicId.length; i++) {
-    h ^= publicId.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return CAST_IDS[h % CAST_IDS.length] ?? "char-zayd";
-}
 
 /**
  * The address of a cast image (webp as shipped). `size` is the displayed width in px; one file

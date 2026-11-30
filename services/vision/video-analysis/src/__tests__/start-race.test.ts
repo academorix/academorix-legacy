@@ -96,7 +96,7 @@ async function start(jobId: string) {
   const key = cpu.envOf(i).VIDEO_ENROL_TOKEN ?? "";
   const body = JSON.stringify({ v: 1, tenantId: w.tenantId, jobId, action: "start" });
   const ts = String(nowS);
-  const nonce = `r${(++nonceN).toString(16).padStart(31, "0")}`;
+  const nonce = `2${(++nonceN).toString(16).padStart(31, "0")}`;
   const headers = { timestamp: ts, nonce, signature: signWorkerCall(key, ts, nonce, body) };
   return handleWorkerCall(body, headers, { secret: SECRET, cloudRun: cpu }, nowS);
 }

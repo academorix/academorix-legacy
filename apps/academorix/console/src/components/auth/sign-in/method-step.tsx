@@ -18,8 +18,7 @@ import { OrDivider, StepCard } from "./parts";
  * Step 2: what this account can use. "Email me a link and a code" leads when the server offers it
  * (the one accent button); the password is a normal option and stays one (owner, 16 Nov); then a
  * passkey, Google and Apple where configured, and UAE PASS only where it is switched on. Without
- * the emailed link the password button is the accent one. A realm that allows no password
- * (an organization's policy, ADR 0056) shows none.
+ * the emailed link the password button is the accent one.
  */
 export function MethodStep({
   chosen,
@@ -97,60 +96,52 @@ export function MethodStep({
             <Envelope aria-hidden className="size-4" />
             {t("console.signIn.codeLink")}
           </Button>
-          {plan.password ? <OrDivider /> : null}
+          <OrDivider />
         </>
       ) : null}
 
-      {plan.password ? (
-        <form
-          noValidate
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!password) return onError(t("auth.signIn.error.password"));
-            onSubmitPassword();
-          }}
-        >
-          <PasswordField
-            autoComplete="current-password"
-            autoFocus={!plan.code}
-            errorMessage={error}
-            isInvalid={Boolean(error)}
-            label={t("auth.signIn.password")}
-            name="password"
-            value={password}
-            onChange={onPassword}
-          />
-          {/* The email travels in router state, never in the URL. */}
-          <p className="text-end">
-            <Link
-              className="type-small"
-              href="/forgot-password"
-              routerOptions={{ state: { email: chosen.email } }}
-            >
-              {t("console.passwordReset.forgotLink")}
-            </Link>
-          </p>
-          <Button
-            fullWidth
-            isPending={busy === "password"}
-            type="submit"
-            variant={accent ? "primary" : "secondary"}
+      <form
+        noValidate
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!password) return onError(t("auth.signIn.error.password"));
+          onSubmitPassword();
+        }}
+      >
+        <PasswordField
+          autoComplete="current-password"
+          autoFocus={!plan.code}
+          errorMessage={error}
+          isInvalid={Boolean(error)}
+          label={t("auth.signIn.password")}
+          name="password"
+          value={password}
+          onChange={onPassword}
+        />
+        {/* The email travels in router state, never in the URL. */}
+        <p className="text-end">
+          <Link
+            className="type-small"
+            href="/forgot-password"
+            routerOptions={{ state: { email: chosen.email } }}
           >
-            {t("auth.signIn.submit")}
-          </Button>
-        </form>
-      ) : null}
-
-      {!plan.password && error ? (
-        <p className="type-small text-danger" role="alert">
-          {error}
+            {t("console.passwordReset.forgotLink")}
+          </Link>
         </p>
-      ) : null}
+        <Button
+          fullWidth
+          isPending={busy === "password"}
+          type="submit"
+          variant={accent ? "primary" : "secondary"}
+        >
+          {t("auth.signIn.submit")}
+        </Button>
+      </form>
 
       {others ? (
         <>
-          {plan.code || plan.password ? <OrDivider /> : null}
+          <OrDivider />
           <div className="grid gap-2 sm:grid-cols-2">
             {plan.passkey ? (
               <Button

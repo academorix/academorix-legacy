@@ -22,6 +22,7 @@ import { PROVIDER_SECRET, providerConfigured } from "../services/config.service"
 import {
   ModelRefusedError,
   assertRouteApproved,
+  bedrockExceptionName,
   engineFor,
   providerFailure,
 } from "../functions/engine.function";
@@ -71,7 +72,11 @@ export interface TierSmokeModel {
   reason: string | null;
   /** The provider's HTTP status (0: none, or not called). */
   httpStatus: number;
-  /** The provider's error type (e.g. "ThrottlingException"), never its text; null when none. */
+  /**
+   * The Bedrock exception name (e.g. "ThrottlingException", "AccessDeniedException": the
+   * `x-amzn-errortype` header, which Mantle sends beside an OpenAI-shaped body), else the body's
+   * error type; never the provider's text; null when none.
+   */
   errorType: string | null;
   /** How long the call took (0: not called). */
   latencyMs: number;
@@ -124,7 +129,7 @@ async function probe(model: string, region: string, geo: InferenceGeo): Promise<
       status: "fail",
       lasting: statusAfter(classifyProviderFailure(f)),
       httpStatus: f.status,
-      errorType: f.type,
+      errorType: bedrockExceptionName(e) ?? f.type,
     };
   }
 }

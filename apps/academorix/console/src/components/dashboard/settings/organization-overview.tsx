@@ -4,10 +4,10 @@ import {
   type OrganizationMember,
   type OrganizationAcademyRollup,
 } from "@academorix/api";
-import { formatMoney } from "@academorix/domain";
+import { dataRegion, formatMoney } from "@academorix/domain";
 import { Chip } from "@heroui/react";
 
-import { DataRegionChip } from "@/components/platform/data-region";
+import { DataRegionHostingLabel, DataRegionLabel } from "@/components/platform/data-region";
 import { EmptyState } from "@/components/platform/empty-state";
 import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
 import { useI18n, useT } from "@/components/i18n/i18n";
@@ -20,6 +20,9 @@ import { SettingsCard } from "./kit";
  * `useOrganizationHome` / `useOrganizationMembers`. Who may read is the server's answer
  * (permission_denied shows through `ErrorNote`); money is integer minor units and is never summed
  * across currencies; the safeguarding figure is a count, or "not shown" when the server sends null.
+ * Each academy row names two facts in their own columns, as the academies table does (ACA-2872 r3,
+ * r4): its region (flag + the country's full name) and where its personal data is hosted (map pin
+ * + the place). The visible words are each cell's accessible text; no combined chip or label.
  */
 
 type RollupRow = OrganizationAcademyRollup;
@@ -55,12 +58,26 @@ export function OrganizationOverviewCard({
     {
       id: "name",
       header: t("console.settings.organization.overview.academy"),
-      cell: (r) => (
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate font-medium">{r.name}</span>
-          <DataRegionChip id={r.dataRegion} />
-        </span>
-      ),
+      cell: (r) => <span className="block truncate font-medium">{r.name}</span>,
+    },
+    {
+      // The region the academy operates in: its flag, then the country's full name.
+      id: "region",
+      header: t("console.settings.organization.academyRegion"),
+      cell: (r) => {
+        const region = dataRegion(r.dataRegion);
+        return region ? <DataRegionLabel region={region} /> : null;
+      },
+    },
+    {
+      // Where its personal data is hosted: the map pin, then the place ("Doha, Qatar"), by the
+      // one hosting label every console screen draws (ui.md "Flags").
+      id: "hosting",
+      header: t("dataRegion.personalDataHostedIn"),
+      cell: (r) => {
+        const region = dataRegion(r.dataRegion);
+        return region ? <DataRegionHostingLabel region={region} /> : null;
+      },
     },
     {
       id: "athletes",
@@ -149,7 +166,7 @@ export function OrganizationOverviewCard({
             columns={columns}
             rows={data.academies}
             getRowId={(r) => r.tenantId}
-            minWidth={720}
+            minWidth={960}
           />
         </>
       )}

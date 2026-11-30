@@ -693,11 +693,6 @@ export interface NotificationPayloads {
     /** Someone was added to or removed from the organization. */
     organization_member_changed: { change: "added" | "removed"; role?: string };
     /**
-     * An owner signed in with the break-glass passkey while the organization requires its single
-     * sign-on: to its other owners and admins. The way only, never who or where.
-     */
-    organization_break_glass: { via: "passkey" };
-    /**
      * Academorix asked the academy for a document (ACA-2444, the requirement register): to owners
      * and admins. The requirement id and its kind only: never a value, a document or the reviewer's
      * reason.
@@ -1924,7 +1919,6 @@ export const NEEDS_YOU: {
     invite_accepted: false,
     invite_expiring: { deadline: "expiresAt" },
     organization_member_changed: false,
-    organization_break_glass: false,
     requirement_requested: true, // send the document the academy was asked for
     ai_credits_low: false,
     ai_credits_used_up: false,

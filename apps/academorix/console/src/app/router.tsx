@@ -381,8 +381,6 @@ const InviteAccept = named(authStatus, "InviteAcceptPage");
 const InviteLink = named(authStatus, "InviteLinkPage");
 const Handoff = named(authStatus, "HandoffPage");
 const CustomHost = named(authStatus, "CustomHostPage");
-const AuthReturn = named(authStatus, "AuthReturnPage");
-const SsoComplete = named(() => import("@/routes/sso-complete"), "default");
 const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
 const SearchResults = named(() => import("@/routes/search"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
@@ -882,11 +880,6 @@ export const routes: RouteObject[] = [
       { path: "handoff", element: fullPage("auth.handoff.docTitle", <Handoff />) },
       // An academy's custom domain signing in by PKCE redirect (public; needs the session).
       { path: "custom-host", element: fullPage("auth.customHost.docTitle", <CustomHost />) },
-      // A custom domain's return from the hand-off (board AuthRealmStates C; src/worker/custom-host.ts).
-      { path: "auth/return", element: fullPage("auth.realm.return.docTitle", <AuthReturn />) },
-      // A realm's single sign-on comes back here with a one-time code in the fragment (public;
-      // ADR 0056, identity sso.ts `completePage`).
-      { path: "sso/complete", element: fullPage("auth.realm.sso.docTitle", <SsoComplete />) },
       // The desktop app signing in through this browser (public; Continue needs the session).
       {
         path: "desktop/authorize",

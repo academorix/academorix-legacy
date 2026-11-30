@@ -70,7 +70,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Staff show the approved official photo with a verified mark; families and athletes keep drawn avatars | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
 | MUST | No stand-in people anywhere: never a grey bar, grey circle, generic person glyph or "Lorem" line for a person or their words, in product, boards, shots, decks or emails | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Three or more people in one place: `AvatarGroup` with "+N" and every name in the label | [Avatar group](#avatar-group) |
-| MUST | A country name has its flag; a language never does | [Flags](#flags) |
+| MUST | A country name has its flag, except the hosting/processing location line, which uses the map pin (CTO ruling 29 Nov, FIG-88); a language never does | [Flags](#flags) |
 | MUST | A child's photo only with photo consent, from the derived variant on a signed URL | [5g.1](#5g1-foundations) |
 | MUST | Marketing and boards use realistic photos of a fictional cast; no real child, academy or sportswear brand | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
 
@@ -227,7 +227,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | One notice per level (app strip, page, section, overlay, field, toast, Activity); the more severe stays | [Notices](#where-a-notice-may-appear) |
 | MUST | One app-strip slot: the most severe true banner, decided once per page visit, painted at once from the kept answer | [App strip](#the-app-strip-one-slot-most-severe-first) |
 | MUST | Video analysis output the server marks `sample` shows the "Sample result" notice (`SampleResultNotice`, console and mobile): neutral, the flask, title and one line, never colour alone; a screen never works the mark out itself | [Sample results](#sample-results) |
-| MUST | Every video analysis output processed outside Qatar (Doha), assistant answers built from it included, shows "Analysed on secure servers in the EU" (or "in the US") from the server's `processedIn` (`ProcessedInNotice`, console and mobile): neutral, the globe, title and one line; Doha, the demo engine and a run that has not succeeded show nothing | [Processing location](#processing-location-video-analysis) |
+| MUST | Every video analysis output processed outside Qatar (Doha), assistant answers built from it included, shows "Analysed on secure servers in the EU" (or "in the US") from the server's `processedIn` (`ProcessedInNotice`, console and mobile): neutral, the map pin then the place in words (the processing-location rule, see Flags), title and one line; Doha, the demo engine and a run that has not succeeded show nothing | [Processing location](#processing-location-video-analysis) |
 | MUST | Notices are `Notice`: icon and soft tint, one sentence and one action; blocking notices cannot be dismissed | [§3](#3-choosing-a-component-stop-at-the-first-that-fits), [Notices](#where-a-notice-may-appear) |
 | MUST | Progress is the speed bar with its value as text; long work says where it is in words | [5g.8](#5g8-feedback) |
 | MUST | The last step of a drawer or wizard is `SuccessState`; it closes itself only when nothing failed | [Success state](#the-last-step-one-success-state) |
@@ -1352,6 +1352,12 @@ outside the assistant never renders these.
 - **Controls** — Stop on the prompt input while a turn runs; Copy, Regenerate and thumbs up / down
   (pressed state, `aria-pressed`) under an answer that has a draft; saved conversations behind a
   "Conversations" menu with "+ New chat", and a title menu (Rename inline, Delete with `ConfirmDialog`).
+- **Stopped answer** (ACA-2616) — when the server's stream stops on an error after some text, that text
+  stays (`partialAnswer` in `@academorix/api` assistant-turns), drawn by `AnswerText` like a finished
+  answer but read-only: no Copy, Edit, Share or thumbs. Under it a danger `Notice` titled "The answer
+  stopped." with the reason as its line and, where asking again can help, Try again as its one action
+  (console: generic failure or rate limit; mobile: the last turn, never after a budget stop). Never a
+  silent cut; with no text the failure line shows as before; a refusal of the files keeps its own notice.
 - **Web search** (`WebToggle`, only while `GET /assistant/availability` says `features.webSearch`) —
   console: a HeroUI `ToggleButton` ("Search the web", globe icon that becomes a tick when pressed,
   `aria-pressed`) at the start of the prompt input's toolbar, with a line under the input saying only
@@ -1443,7 +1449,7 @@ Boards: `apps/academorix/docs/src/internal/product/design/ai-sources`.
 - **Ops switch.** Three surfaces on the page ground: Primary (the provider as a segment, the model as the
   picker), Fallback (No fallback or a provider, its model, and what starts it as checkboxes; a refusal or a
   safety block is never a choice), and the providers academies may choose (checkbox cards). Each chosen model
-  shows its status chip, where the data goes (flag, then the place), the price per 1,000 tokens with the date it
+  shows its status chip, where the data goes (pin, then the place), the price per 1,000 tokens with the date it
   was read, and the addendum note as a neutral chip that informs and never blocks. A model that is not available
   yet stays in the list, disabled, with its icon, "Not available yet" and the server's reason under it. Recent
   changes sit beside the form. Saving is one confirm: the changes as "from … to …" lines, what moves, a reason
@@ -2153,10 +2159,17 @@ stored video stays in Qatar (Doha) (ADR 0073 EU GPU addendum, 27 Nov 2026).
   results folds their answers with `processedAbroadOf` (the US before the EU), as it folds `sample` with
   `anySampleResult`.
 - **MUST** The disclosure is `ProcessedInNotice` (console `components/dashboard/video/processed-in-notice.tsx`,
-  mobile `components/video/processed-in-notice.tsx`): the neutral `Notice` (info) with the globe, the title
-  "Analysed on secure servers in the EU" (or "… in the US") and one line saying the video stays stored in Qatar
-  (Doha) and only a temporary copy is sent for analysis, then deleted. It cannot be dismissed. Served copy
-  names Qatar (Doha), never a vague region word (CTO, 28 Nov 2026).
+  mobile `components/video/processed-in-notice.tsx`): the neutral `Notice` (info) with the map pin from the
+  platform icon set (Gravity on web, Lucide on mobile), decorative (`aria-hidden`), then the place in words:
+  the title "Analysed on secure servers in the EU" (or "… in the US") and one line saying the video stays
+  stored in Qatar (Doha) and only a temporary copy is sent for analysis, then deleted. The place is never left
+  to the icon, and it is never a flag (see Flags). It cannot be dismissed. Served copy names Qatar (Doha),
+  never a vague region word (CTO, 28 Nov 2026).
+- **MUST** The globe is reserved for the language switcher (section 5, [Language switcher](#language-switcher),
+  Trigger: a globe icon and the current language), which keeps it. No line that says where data is hosted or
+  processed uses the globe; that line uses the map pin, then the place in words (CTO ruling 30 Nov 2026, ui.md
+  r3). The other globes in this file (a link preview's site icon, "Search the web" and its url source, the
+  "Shown on the website" chip) are not locations and stay.
 - **MUST** It sits where the "Sample result" notice sits, beside every video analysis output: a page notice on
   match review only while it shows results (review or approved), a section notice on each highlight reel (the
   coach's queue, the family's reels), on the skills board and the score after recording, on the trial day's
@@ -2202,8 +2215,14 @@ rest as a count ("+4"), with every name in the accessible label.
 
 ### Flags
 
-A country or region name is preceded by its flag, from `country-flag-icons`, decorative
-(`aria-hidden`). A language is never shown with a flag (section 4, "Navigation").
+A country or region name shown as a country is preceded by its flag, from `country-flag-icons`,
+decorative (`aria-hidden`): a phone code, a nationality, the country of a currency. **MUST** The one
+exception is a line that says where data is hosted or processed (CTO ruling 29 Nov, FIG-88): it uses
+the map pin from the platform icon set (Gravity on web, Lucide on mobile), never a flag, followed by
+the place written in words. The pin is decorative (`aria-hidden`); the place is never left to the icon.
+A language is never shown with a flag (section 5, [Language switcher](#language-switcher)). The globe is
+reserved for the language switcher (it keeps it) and is never the mark of a hosting or processing location
+(CTO ruling 30 Nov 2026).
 
 ### Verification marks (ACA-2323)
 
@@ -2416,67 +2435,6 @@ On desktop the slot opens 460 px wide at the inline end and pushes the page, nev
 resizes it by its inner edge (a separator with its value: drag, the arrow keys, Home for the default, End for
 the widest, double-click to reset) between 360 and 720 px, never leaving the page under 600 px, and the width
 is remembered per person on the device (ACA-2434). On a phone it is a sheet.
-
-### Sign-in by realm (ADR 0056, 27 Nov 2026)
-
-The sign-in host (`auth.<apex>`) draws one page per realm; the HOST decides which, never what the person types
-(`apps/academorix/console/src/functions/sign-in-realm.function.ts`, boards `AuthRealmSignIn`, `AuthRealmStates`, `AuthRecovery`).
-
-- **Which realm.** The page's own `<slug>.<apex>` or custom domain; on the sign-in host, the `return` host of a realm
-  host's hand-off (`/custom-host?…`, also inside `next`), else `?workspace=`. The public sign-in context of that host
-  draws the page; the academy's bootstrap branding fills a logo or colour the context leaves empty, and stands in
-  while the context loads only on that academy's own `<slug>.<apex>`. While the realm is still unknown no way in is
-  drawn (a spinner line, "Sign in" with no kind, a quiet art panel), so an official never sees a password field first.
-  **MUST** A context that could not be read (offline, rate-limited, a server error, after two retries) is "We couldn't
-  open this sign-in page" with "Try again" (busy while it asks again) and no way in: never the platform's sign-in with
-  every way.
-- **The art panel.** **MUST** The realm's lock-up (logo, name, and "Organization" under it; an authority's short name
-  over its full name, else its name over "Officials"), its own heading and welcome line (else ours for its kind), and
-  "Powered by Academorix" at the foot ("Powered by Academorix Oversight" for an authority, its host beside it). An
-  organization's and an authority's panel is a band of its colour mixed into Night. **MUST** The share is at most 36 %
-  (organization) and 45 % (authority), reduced one point at a time to the largest that keeps the foreground and muted
-  text at 4.5:1 on the band (`realmBandMix` / `realmBandColour` in `@academorix/theming`, gated for light and dark
-  realm colours in both modes); the screen only writes the computed colour inline, and a colour that allows no share
-  keeps the Night stage. A light colour (lime, yellow, white) gets about 28 to 33 %. An academy keeps the Night stage
-  with its colour as the accent bar. An authority's heading is in the endorse face, upright. The form column's top bar
-  shows an academy's logo and name, an organization's "<name> members" and an authority's host, each after a lock
-  (below 1024 px, with no panel, an organization and an authority keep their logo and name there), and "Powered by"
-  stays under the form. Logos are https only; a colour is `#rrggbb` or nothing.
-- **Ways in per realm.** An academy keeps every way. An organization offers what its policy allows and, after the
-  email, its single sign-on when the address's domain has one ("We found your company", the address read-only with
-  "Change", one accent button, then "Can't sign in?", "Use a different email" and "Use another way" only when it is
-  not required; "Change" is named "Change email" for a screen reader). Its email step says "If your company uses single
-  sign-on, we take you to it next." under Continue and whom the passkey is for directly under the passkey button,
-  wherever that button sits. "Get the desktop app" sits beside "Can't sign in?" on the email step. **MUST** An authority's officials get its single sign-on (required when
-  connected) or, for invited reviewers, the invitation's email and a passkey: never a password, a social sign-in or
-  an email link, whatever a context says. "For authorised users only. Every sign-in is recorded." closes the card.
-- **An unknown host.** One plain page, the same for a host that never existed, a paused academy and a removed one:
-  "This address isn't set up", a way to Academorix's own sign-in, and help. Nothing about what exists.
-- **The way back.** A finished sign-in returns to the person's own address only: this console, a `<slug>.<apex>`, or
-  a host the server answered `found` for (a custom domain or realm host goes through its hand-off). Never a host the
-  page did not verify. The emailed link and the providers keep `?workspace=` so the return still knows the realm.
-- **Single sign-on failed.** What went wrong in one sentence, "What to do" in numbered steps (ask the IT
-  administrator; give the reference, which holds the time and the kind of error and no personal details), then
-  "Try again" and "Back to sign-in". A cancelled passkey on any realm page follows 5g.8 (one neutral line).
-- **The hand-off.** On the sign-in host for a custom domain or realm host: "Signing you in through Academorix", where
-  the person returns, the checks (where the sign-in was opened from; that Academorix knows the address, only when the
-  server answered for it; who is being signed in, when known), that nothing is asked here, and "Cancel and go back",
-  which leads only to a host `safeReturnOrigin` accepts.
-- **The return** (board `AuthRealmStates` C). Back on a custom domain after the hand-off (`/auth/return`): a "Signed
-  in" chip (icon and word), "Welcome back, <first name>", "Opening <academy>." with an indeterminate bar, then the
-  address, how the person signed in and when, and "Your session lives on this address only. It does not carry over to
-  <slug>.<apex>." "Not you? Sign out" ends this host's session before anything opens; otherwise the academy opens
-  after a short hold. **MUST** No place or IP is shown or stored: the time stands where the board draws a city.
-- **An organization's academies** (board `AuthRealmSignIn` B). The panel lists the organization's live academies
-  (at most 12: crest or initial, name, the country's flag beside its name in the reader's language, never a flag
-  alone) and its lock-up says "Organization · 3 academies". Academies in set-up, sandboxes and closing ones are never
-  named. Presentation only: signing in still checks every membership.
-- **Single sign-on only** (CTO ruling, 28 Nov, board D). **MUST** When an organization requires its single sign-on the
-  server refuses every other way in for its members (`ORGANIZATION_SSO_REQUIRED`, identity `org-sso-sign-in.ts`); the
-  page says, in the person's language, "<organization> signs in with <label> only. Continue with its single sign-on
-  instead." Its page still offers a passkey, with "Owners keep a passkey for when single sign-on is down." under it:
-  the owners' one break-glass way in, audited and alerted to the organization's admins. Hiding a way in is never the
-  enforcement.
 
 ### Settings, split in two
 
@@ -3604,14 +3562,10 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | Date | Change |
 | --- | --- |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm academorix check glass` (5e) |
-| 28 Nov 2026 | Sign-in by realm, round 4: the custom domain's return page, an organization's academies on its panel, and single sign-on only for an organization's members with the owners' break-glass passkey (5e "Sign-in by realm") |
-| 28 Nov 2026 | Sign-in by realm, round 3: the band's share is computed by `@academorix/theming` (at most 36 / 45 %, the largest that keeps foreground and muted text at 4.5:1), the top bar says "<name> members" or the authority's host, "Powered by Academorix Oversight" for an authority, the passkey hint sits under the passkey button, "Try again" shows it is busy and "Change" is named "Change email" (5e "Sign-in by realm") |
-| 28 Nov 2026 | Sign-in by realm, round 2: an unreadable context is "try again" with no way in (never the platform's page), no kind named while the realm loads, the organization and authority band in the realm's colour, the authority lock-up (short name over full name, endorse face), the single sign-on step's read-only address with "Change", the organization's two hints, "Get the desktop app" and the hand-off's checks (5e "Sign-in by realm") |
 | 28 Nov 2026 | Coach Studio on the approved canvas: the `StudioPage` hub frame and its section tabs, the Studio no-access state, editors as a focus modal over Studio, mode tabs as links, the header order and More menu, the offline and read-only save chips, zoom as one button group, counts on panel tabs, the plan and drill library frames, the comments head (Coach Studio v2) |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 28 Nov 2026 | Full-page states always carry a brand illustration through the app's shared state page (heading, one line, actions), decorative, light + dark + RTL, no new art; the nearest-drawing table; `check-state-illustrations` (section 5, owner request) |
-| 27 Nov 2026 | Sign-in by realm: the realm decides the page (academy, organization, authority), the art panel with "Powered by Academorix", officials never get a password, the unknown-host page, the single sign-on failure and the hand-off (5e "Sign-in by realm", ADR 0056) |
 | 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `apps/academorix/docs/src/internal/product/design/ai-sources` (ACA-1399) |
 | 27 Nov 2026 | One lock screen for the console and Ops: never prompts by itself, routes unmounted while locked, passkey first with "Use a code instead", a cancelled passkey is a muted line, locks by hand, on idle and in every tab ("Lock screen (console and Ops)", 5g.14) |
 | 27 Nov 2026 | Academy websites: a consent line is the checkbox's own label, unticked, a 44 px target, the policy link underlined (5g.6, SITE-T27, ACA-1022) |

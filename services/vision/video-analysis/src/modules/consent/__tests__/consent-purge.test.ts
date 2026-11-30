@@ -91,6 +91,12 @@ const jobsPrefix = () => `${fromPublicId("tenant", w.tenantId)}/video-jobs/`;
 const outputKey = (jobId: string, name: string) =>
   `${jobsPrefix()}${fromPublicId("videoJob", jobId)}/${name}`;
 
+/**
+ * Keys in the order the listing returns them (by name). Job ids are UUIDv7s made within the same
+ * millisecond, so their name order is not the order they were created in: never assume it.
+ */
+const sortedKeys = (...keys: string[]) => [...keys].sort();
+
 /** The fake GCS listing of every job output of the academy (blurred copies included). */
 async function listed(): Promise<string[]> {
   const names: string[] = [];
@@ -492,10 +498,9 @@ describe("a consent withdrawal purges every derived copy that can show the athle
       contentType: "application/json",
     });
     const other = await matchNotShowingP3(w.fixture2Id);
-    expect(await listedOf(blurJobId, r.jobId)).toEqual([
-      outputKey(blurJobId, "blurred.mp4"),
-      outputKey(r.jobId, "result.json"),
-    ]);
+    expect(await listedOf(blurJobId, r.jobId)).toEqual(
+      sortedKeys(outputKey(blurJobId, "blurred.mp4"), outputKey(r.jobId, "result.json")),
+    );
 
     const { out, purges } = await audited(() =>
       onConsentChanged(withdrawal(w.p[3] ?? "", new Date().toISOString())),
@@ -567,10 +572,9 @@ describe("a consent withdrawal purges every derived copy that can show the athle
     const [fx] = w.fixtureIds.filter((id) => id !== w.fixtureId && id !== w.fixture2Id);
     if (!fx) throw new Error("test world: expected a third fixture");
     const s = await settledMatchWithoutP0Records(fx);
-    expect(await listedOf(s.blurJobId, s.jobId)).toEqual([
-      outputKey(s.blurJobId, "blurred.mp4"),
-      outputKey(s.jobId, "result.json"),
-    ]);
+    expect(await listedOf(s.blurJobId, s.jobId)).toEqual(
+      sortedKeys(outputKey(s.blurJobId, "blurred.mp4"), outputKey(s.jobId, "result.json")),
+    );
 
     // P0 is in U10 Boys' squad (placed since 1 Sep 2025) on the match day; nothing else names them.
     const { out, purges } = await audited(() =>
@@ -602,10 +606,9 @@ describe("a consent withdrawal purges every derived copy that can show the athle
     const t = await trialSessionWithCopies(slotId);
     // Another slot's session: the trialist was never in it, its copy stays.
     const other = await trialSessionWithCopies(newPublicId("trialSlot"));
-    expect(await listedOf(t.blurJobId, t.analysisJobId)).toEqual([
-      outputKey(t.blurJobId, "blurred.mp4"),
-      outputKey(t.analysisJobId, "result.json"),
-    ]);
+    expect(await listedOf(t.blurJobId, t.analysisJobId)).toEqual(
+      sortedKeys(outputKey(t.blurJobId, "blurred.mp4"), outputKey(t.analysisJobId, "result.json")),
+    );
 
     const { out, purges } = await audited(
       () => onTrialVideoConsentChanged(trialWithdrawal(candidateId, slotId)),
@@ -614,10 +617,12 @@ describe("a consent withdrawal purges every derived copy that can show the athle
 
     expect(await listedOf(t.blurJobId, t.analysisJobId)).toEqual([]);
     expect(await inW((em) => em.count(VideoBlurRow, { ownerId: t.sessionId }))).toBe(0);
-    expect(await listedOf(other.blurJobId, other.analysisJobId)).toEqual([
-      outputKey(other.blurJobId, "blurred.mp4"),
-      outputKey(other.analysisJobId, "result.json"),
-    ]);
+    expect(await listedOf(other.blurJobId, other.analysisJobId)).toEqual(
+      sortedKeys(
+        outputKey(other.blurJobId, "blurred.mp4"),
+        outputKey(other.analysisJobId, "result.json"),
+      ),
+    );
     expect(await inW((em) => em.count(VideoBlurRow, { ownerId: other.sessionId }))).toBe(1);
     // The running GPU trial analysis was cancelled with its own runtime, its videos given back.
     expect(await job(t.analysisJobId)).toMatchObject({ status: "failed", errorCode: "cancelled" });

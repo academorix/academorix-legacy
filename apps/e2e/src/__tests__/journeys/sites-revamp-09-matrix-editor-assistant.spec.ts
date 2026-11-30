@@ -23,7 +23,7 @@ import {
  */
 
 // The notice version the server asks the academy to accept before AI runs (domain: AI_NOTICE_VERSION).
-const NOTICE = "2026-11-13.1";
+const NOTICE = "2026-11-30.1";
 
 test.describe("editor matrix: the Assistant panel", () => {
   test.skip(!canDevSignIn(), "the password-less sign-in runs only against a local API");

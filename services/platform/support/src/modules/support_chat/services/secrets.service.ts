@@ -17,18 +17,12 @@ import {
 /*
  * Application secrets — names only. A human sets each value per environment:
  *   encore secret set --type <local|dev|prod> IntercomIdentitySecret
- *   encore secret set --type <local|dev|prod> ChatwootIdentityValidationToken
  * Never in a file, test, fixture, log or chat. Tests run with none set.
  */
 
 /** The secret, or undefined when it is not set (local / test): no hash, so no Messenger. */
 export function intercomSecret(): string | undefined {
   return readAppSecret(intercomIdentitySecret);
-}
-
-/** The token, or undefined when it is not set (local / test): no hash, so no Chatwoot widget. */
-export function chatwootSecret(): string | undefined {
-  return readAppSecret(chatwootIdentityValidationToken);
 }
 
 export function slackOpsWebhook(): string | undefined {

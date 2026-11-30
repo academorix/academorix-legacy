@@ -27,7 +27,7 @@ export const supportKeys = {
   apiKeyRequests: (keyId: string) => ["support", "api-key-requests", keyId] as const,
   routing: ["support", "routing"] as const,
   intercom: (locale?: string) => ["support", "intercom", locale ?? ""] as const,
-  chat: (locale?: string) => ["support", "chat", locale ?? ""] as const,
+  chat: () => ["support", "chat"] as const,
   operatorTenants: ["support", "operator", "tenants"] as const,
   operatorSubscriptions: ["support", "operator", "subscriptions"] as const,
   operatorGrowth: ["support", "operator", "growth"] as const,
@@ -232,15 +232,14 @@ export const useIntercomIdentity = (locale?: string, opts: { enabled?: boolean }
 };
 
 /**
- * Which support chat runs (`support.chat.provider`) and, for Chatwoot, whether the widget may load
- * for this member and with what server-signed identity. Intercom's identity stays
+ * Which support chat runs (`support.chat.provider`: none / intercom). Intercom's identity stays
  * `useIntercomIdentity` (asked only while the provider is "intercom").
  */
-export const useSupportChatIdentity = (locale?: string, opts: { enabled?: boolean } = {}) => {
+export const useSupportChatIdentity = (opts: { enabled?: boolean } = {}) => {
   const api = useApi();
   return useQuery({
-    queryKey: supportKeys.chat(locale),
-    queryFn: () => api.supportChatIdentity(locale ? { locale } : {}),
+    queryKey: supportKeys.chat(),
+    queryFn: () => api.supportChatIdentity(),
     staleTime: 10 * 60_000,
     retry: false,
     enabled: opts.enabled ?? true,

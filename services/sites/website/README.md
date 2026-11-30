@@ -141,20 +141,22 @@ claims no source. Read on 27 Nov 2026:
 
 The same list feeds the sub-processor list (ACA-105, `apps/academorix/docs/src/internal/policies/sub-processors.md`).
 
-## Provider catalogue (`provider-catalogue.ts`, 31 providers, no Intercom)
+## Provider catalogue (`provider-catalogue.ts`, 30 providers, no Intercom)
 
 The list and each provider's PRODUCT status come from the code and are locked; an operator edits only the site
 fields in `website_providers` (wording, show on site, subprocessor facts). Groups: payments, messaging,
 accounting, support desks, sign-in, automation, AI, infrastructure.
 
-- Live: Stripe, Unifonic, Twilio, Resend (ours), Expo, Chatwoot, UAE PASS, Zapier, Webhooks and API, Google Calendar,
+- Live: Stripe, Unifonic, Twilio, Resend (ours), Expo, UAE PASS, Zapier, Webhooks and API, Google Calendar,
   Footbar, Anthropic, Amazon Bedrock, AWS, Cloudflare, Twenty, GlitchTip.
 - Coming: WhatsApp, Resend with your own account (`resend_byo`), QuickBooks, Xero, Odoo, Zoho, Zendesk, Freshdesk,
   Tawk.to, Meta, TikTok, Snapchat, Buffer, YouTube. Each is `soon` in the integrations catalogue (`INTEGRATIONS`) or declared
   Coming next to the code that would prove it.
 - Intercom: not in the catalogue, no seeded row (migration 6), never named on the site.
-- Subprocessors from the code (`SUBPROCESSOR_FROM_CODE`): Unifonic and Twilio yes (managed accounts), Chatwoot, Twenty and
-  GlitchTip never (self-hosted). The seeds add Anthropic, Amazon Bedrock, Expo, Resend, AWS, Stripe and Cloudflare. Where
+- The self-hosted support chat (retired 29 Nov 2026, ACA-2838): not in the catalogue, its seeded row removed
+  (migration 11), never named on the site.
+- Subprocessors from the code (`SUBPROCESSOR_FROM_CODE`): Unifonic and Twilio yes (managed accounts), Twenty and GlitchTip
+  never (self-hosted). The seeds add Anthropic, Amazon Bedrock, Expo, Resend, AWS, Stripe and Cloudflare. Where
   Stripe and Cloudflare process is not known yet and stays empty; Resend, WhatsApp and Google Calendar carry the
   location read from the provider's own page (migration 10, ACA-1088).
 

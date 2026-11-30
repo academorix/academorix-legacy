@@ -82,7 +82,6 @@ export * from "./core/care/medical";
 export * from "./core/coaching/player-card";
 export * from "./core/platform/console-pages";
 export * from "./core/platform/signup";
-export * from "./core/platform/sign-in-realm";
 export * from "./core/platform/access";
 export * from "./core/flags";
 export * from "./core/flags.gates";

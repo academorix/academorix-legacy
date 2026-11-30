@@ -273,6 +273,39 @@ describe("the model fallback on a throttle or an outage (recorded on ai_usage)",
     ]);
   });
 
+  it("a one-shot call (ai.generate) falls back after ONE attempt, as the step path does", async () => {
+    // The SDK's own retries would answer a throttle on the same model; the tier's fallback is
+    // what the operator configured, so it runs at once (api.ts oneShotRequest).
+    llm.scriptBedrock([{ fail: 429 }, { text: "Start with rondos." }]);
+    const before = await count();
+    expect(await gen("assistant.chat")).toMatchObject({ model: "minimax.minimax-m2.5" });
+    expect(llm.bedrockCalls().map((c) => c.modelId)).toEqual(["zai.glm-5", "minimax.minimax-m2.5"]);
+    expect(
+      (await rowsSince(before)).map((r) => [r.outcome, r.model, r.fallbackFrom, r.fallbackTrigger]),
+    ).toEqual([
+      ["error", "zai.glm-5", null, null],
+      ["ok", "minimax.minimax-m2.5", "zai.glm-5", "throttle"],
+    ]);
+  });
+
+  it("a one-shot deep call with a server error moves Kimi K2.5 to GLM-5 at once", async () => {
+    llm.scriptBedrock([{ fail: 500 }, { text: "A plan." }]);
+    expect(await gen("coach.brief")).toMatchObject({ model: "zai.glm-5" });
+    expect(llm.bedrockCalls().map((c) => c.modelId)).toEqual(["moonshotai.kimi-k2.5", "zai.glm-5"]);
+  });
+
+  it("a one-shot call that fails on its fallback too fails with nothing else tried", async () => {
+    llm.scriptBedrock([{ fail: 503 }, { fail: 503 }, { text: "should not run" }]);
+    await expect(gen("assistant.chat")).rejects.toMatchObject({ code: "unavailable" });
+    expect(llm.bedrockCalls().map((c) => c.modelId)).toEqual(["zai.glm-5", "minimax.minimax-m2.5"]);
+  });
+
+  it("a one-shot call is never moved on a request the model rejected (4xx)", async () => {
+    llm.scriptBedrock([{ fail: 400 }, { text: "should not run" }]);
+    await expect(gen("assistant.chat")).rejects.toMatchObject({ code: "unavailable" });
+    expect(llm.bedrockCalls()).toHaveLength(1);
+  });
+
   it("never on a request the model refused or rejected (4xx)", async () => {
     llm.scriptBedrock([{ fail: 400 }, { text: "should not run" }]);
     const { frames } = await step("assistant.chat");

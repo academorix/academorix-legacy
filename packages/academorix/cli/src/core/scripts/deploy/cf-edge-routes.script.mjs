@@ -25,6 +25,9 @@ import {
   ZONE,
 } from "../../../../../../../workers/platform/edge/src/functions/table.function.ts";
 
+/** The routes of the zone this script manages; a pattern of another zone (`*.academorix.site/*`) is declared, not applied. */
+export const routesOfZone = (routes) => routes.filter((r) => (r.zone ?? ZONE) === ZONE);
+
 const API = "https://api.cloudflare.com/client/v4";
 
 /** The zone lookup: by name and by account, never by name alone. */
@@ -128,7 +131,7 @@ async function main() {
   const edge = EDGE_WORKER[envName];
   const { changes, errors } = planRoutes({
     zoneRoutes,
-    catalogue: ROUTES[envName],
+    catalogue: routesOfZone(ROUTES[envName]),
     owned: OWNED[envName],
     edge,
   });
@@ -146,7 +149,7 @@ async function main() {
     else await cf("PUT", `/zones/${zone.id}/workers/routes/${c.id}`, body);
   }
   console.log(
-    `cf-edge-routes: ${envName}: the edge (${edge}) owns ${OWNED[envName].length} of ${ROUTES[envName].length} routes; ` +
+    `cf-edge-routes: ${envName}: the edge (${edge}) owns ${OWNED[envName].length} of ${routesOfZone(ROUTES[envName]).length} routes; ` +
       `${changes.length} change(s)${checkOnly ? " to make" : " made"}`,
   );
 }

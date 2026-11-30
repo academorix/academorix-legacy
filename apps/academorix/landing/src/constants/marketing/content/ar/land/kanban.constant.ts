@@ -1,7 +1,7 @@
 /** Dictionary part for the kanban boards (kit/kanban.tsx): column, card and session words. See `../index.ts`. */
 export const STRINGS: Record<string, string> = {
   "The enrolment pipeline in the console: five stages from New enquiry to Registered, each card with the child, the owner, the date and one status chip; a card moves from Trial done to Offer sent":
-    "مسار التسجيل في وحدة التحكم: خمس مراحل من استفسار جديد إلى مسجّل، وكل بطاقة تعرض الطفل والمسؤول والتاريخ ورمز حالة واحداً؛ وتنتقل بطاقة من «انتهت التجربة» إلى «أُرسل عرض»",
+    "مسار التسجيل في لوحة التحكم: خمس مراحل من استفسار جديد إلى مسجّل، وكل بطاقة تعرض الطفل والمسؤول والتاريخ ورمز حالة واحداً؛ وتنتقل بطاقة من «انتهت التجربة» إلى «أُرسل عرض»",
   Enrolment: "التسجيل",
   "Enquiries, trials and registrations in one pipeline, by stage. 22 open, 3 follow-ups due, 7 registrations waiting for review.":
     "الاستفسارات والتجارب والتسجيلات في مسار واحد، حسب المرحلة. 22 مفتوحاً، و3 متابعات مستحقة، و7 تسجيلات بانتظار المراجعة.",

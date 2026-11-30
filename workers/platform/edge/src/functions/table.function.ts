@@ -27,6 +27,20 @@ export const BINDINGS: Readonly<Record<AppKey, string>> = {
   pitch: "PITCH",
 };
 
+/**
+ * Apps of the host table whose Worker does not exist in an environment yet (ACA-2088, the staging
+ * deploy fix of 29 Nov: `academorix-oversight-staging` is not in the account). Wrangler binds nothing
+ * for them (a service binding to a Worker that is missing fails the whole deploy), src/owned.ts
+ * attaches no route for their hosts, and a request that still reaches the edge for one is answered
+ * with the branded 404 (src/index.ts `bindingOf`). Bringing one back, once its Worker is deployed, is
+ * one change: its binding in workers/platform/edge/wrangler.jsonc, its route in src/owned.ts, its matrix row and
+ * browser spec in apps/edge/test, and its name out of this list. src/edge.test.ts pins all of it.
+ */
+export const PENDING_WORKERS: Readonly<Record<EdgeEnv, readonly AppKey[]>> = {
+  production: [],
+  staging: ["oversight"],
+};
+
 /** The edge Worker's own name per environment (wrangler.jsonc). */
 export const EDGE_WORKER: Readonly<Record<EdgeEnv, string>> = {
   staging: "academorix-edge-staging",
@@ -34,6 +48,23 @@ export const EDGE_WORKER: Readonly<Record<EdgeEnv, string>> = {
 };
 
 export const ZONE = "academorix.com";
+
+/**
+ * Hosts that stay OUT of the edge, in every environment (ACA-2088, owner 29 Nov): `api.` and
+ * `staging.api.` are Encore's gateway (DNS-only, never through a Worker), `downloads.`, `assets.`
+ * and `investors.` are served by their own Workers or buckets. The edge never owns a route for them
+ * (`ROUTES` lists each with `excluded: true`, no Worker to fall back to), and a request for one that
+ * still reaches the edge is answered 404, never handed to an app and never to the console's
+ * academy-host catch-all. workers/platform/edge/wrangler.jsonc names the same list (`EDGE_EXCLUDED_HOSTS`);
+ * edge.test.ts keeps the two in step.
+ */
+export const EXCLUDED_HOSTS: readonly string[] = [
+  "api.academorix.com",
+  "staging.api.academorix.com",
+  "downloads.academorix.com",
+  "assets.academorix.com",
+  "investors.academorix.com",
+];
 
 export interface HostTable {
   /** Exact hosts → app. */
@@ -49,7 +80,14 @@ export interface HostTable {
     readonly app: AppKey;
     readonly join?: "." | "-";
   }[];
-  /** Hosts nobody serves yet: 404 from the edge itself (support, crm, errors until their apps exist). */
+  /** Hosts that answer a permanent redirect (301) to another host, path and query kept: `docs.` → `help.`. */
+  readonly redirects: Readonly<Record<string, string>>;
+  /** Hosts that stay out of the edge (EXCLUDED_HOSTS): 404 from the edge if one ever arrives. */
+  readonly excluded: readonly string[];
+  /**
+   * Hosts nobody serves yet: 404 from the edge itself (support, crm, errors until their apps exist;
+   * Oversight in production until after launch).
+   */
   readonly reserved: readonly string[];
   /**
    * Any other single label under the zone (`<slug>.academorix.com`) → this app, which decides
@@ -76,20 +114,34 @@ export const TABLES: Readonly<Record<EdgeEnv, HostTable>> = {
       "auth.academorix.com": "console",
       "console.academorix.com": "console",
       "go.academorix.com": "console",
+      // The apps store (ACA-2603, CTO: a route group of apps/web served on this host).
+      "apps.academorix.com": "web",
       "help.academorix.com": "docs",
       "ops.academorix.com": "ops",
-      "oversight-demo.academorix.com": "oversight",
       "pitch.academorix.com": "pitch",
     },
-    // Interim academy-website apex (ADR-0021 §4 amendment): `<slug>.sites.academorix.com`.
-    families: [{ suffix: "sites.academorix.com", app: "sites" }],
-    // ACA-2119 (support, Chatwoot) and ACA-2121 (errors, GlitchTip); crm until its app exists.
-    // staging. belongs to the staging edge: the production edge never serves it, even as a slug.
+    // docs. is the help centre's old name: a permanent redirect to help.
+    redirects: { "docs.academorix.com": "help.academorix.com" },
+    excluded: EXCLUDED_HOSTS,
+    // Academy websites: the interim apex `<slug>.sites.academorix.com` (ADR-0021 §4 amendment) and
+    // their own domain `<slug>.academorix.site` (ACA-2095).
+    families: [
+      { suffix: "sites.academorix.com", app: "sites" },
+      { suffix: "academorix.site", app: "sites" },
+    ],
+    // ACA-2119 (support, Zoho Desk) and ACA-2121 (errors, GlitchTip); crm until its app
+    // exists. Oversight is "Beta, by invitation": no production Worker, no binding (owner 29 Nov), so
+    // its hosts answer the branded 404, never the console's catch-all. The staging hosts belong to the
+    // staging edge: the production edge never serves them, even as a slug.
     reserved: [
       "support.academorix.com",
       "crm.academorix.com",
       "errors.academorix.com",
+      "oversight-demo.academorix.com",
+      "oversight.academorix.com",
       "staging.academorix.com",
+      "apps-staging.academorix.com",
+      "oversight-staging.academorix.com",
     ],
     slugApp: "console",
     customDomains: "console",
@@ -100,7 +152,16 @@ export const TABLES: Readonly<Record<EdgeEnv, HostTable>> = {
       "staging.console.academorix.com": "console",
       "staging.help.academorix.com": "docs",
       "staging.ops.academorix.com": "ops",
+      // The apps store and Oversight (staging only), one label under the zone like the staging
+      // sites (ACA-2171): Universal SSL covers `<name>-staging.academorix.com`, a two-level
+      // `staging.<name>` host would need its own certificate. Oversight has no production host, and
+      // its staging Worker is missing (PENDING_WORKERS): the host stays in the table, has no binding,
+      // and answers the branded 404 until the Worker is deployed.
+      "apps-staging.academorix.com": "web",
+      "oversight-staging.academorix.com": "oversight",
     },
+    redirects: {},
+    excluded: EXCLUDED_HOSTS,
     // ACA-2171 (CTO decision 26 Nov): staging academy sites on the single-level host
     // `<slug>-sites-staging.academorix.com`, covered by the Universal SSL `*.academorix.com`
     // certificate. The two-level `<slug>.sites-staging.academorix.com` never had a certificate (no
@@ -120,7 +181,10 @@ export type Resolution =
   | { readonly kind: "app"; readonly app: AppKey; readonly binding: string }
   | { readonly kind: "slug"; readonly app: AppKey; readonly binding: string }
   | { readonly kind: "custom"; readonly app: AppKey; readonly binding: string }
+  /** A permanent redirect to `to` (a host of the same zone), path and query kept. */
+  | { readonly kind: "redirect"; readonly to: string }
   | { readonly kind: "reserved" }
+  | { readonly kind: "excluded" }
   | { readonly kind: "unknown" };
 
 /** Lower case, no port, no trailing dot. */
@@ -259,9 +323,12 @@ export function looksLikeUs(host: string): boolean {
 export function resolveHost(rawHost: string, table: HostTable): Resolution {
   const host = normaliseHost(rawHost);
   if (!host || host.startsWith("[") || /^[\d.]+$/.test(host)) return { kind: "unknown" };
+  if (table.excluded.includes(host)) return { kind: "excluded" };
   if (table.reserved.includes(host)) return { kind: "reserved" };
   const exact = table.exact[host];
   if (exact) return app("app", exact);
+  const to = table.redirects[host];
+  if (to) return { kind: "redirect", to };
   for (const f of table.families) {
     const tail = `${f.join ?? "."}${f.suffix}`;
     if (!host.endsWith(tail)) continue;
@@ -302,11 +369,24 @@ export interface EdgeRoute {
    * edge; src/functions/owned.function.ts never names it.
    */
   readonly retired?: true;
+  /**
+   * A host that stays OUT of the edge (EXCLUDED_HOSTS): listed so cf-edge-routes hands the route back
+   * to no Worker if it ever points at the edge; src/owned.ts never names it.
+   */
+  readonly excluded?: true;
+  /**
+   * The zone the pattern lives on when it is not ZONE (`*.academorix.site/*`). cf-edge-routes only
+   * manages ZONE, so such a pattern is declared and tested here but never owned until it learns the
+   * other zone (src/owned.ts must not name it).
+   */
+  readonly zone?: string;
 }
 
 export const ROUTES: Readonly<Record<EdgeEnv, readonly EdgeRoute[]>> = {
   production: [
-    // Move order (runbook): help → sites → oversight → console + website (+ ops, pitch, go, reserved).
+    // Move order (runbook): help → sites → console + website (+ ops, pitch, go, apps, docs, reserved).
+    // Oversight has no production route: no Worker, no binding until after launch (owner 29 Nov);
+    // its hosts are `reserved` in the table and the catch-all hands them to the edge's 404.
     {
       pattern: "help.academorix.com/*",
       fallback: null,
@@ -320,11 +400,14 @@ export const ROUTES: Readonly<Record<EdgeEnv, readonly EdgeRoute[]>> = {
       probe: "edge-check.sites.academorix.com",
       expect: "below-500",
     },
+    // Academy websites on their own domain (ACA-2095): the sites Worker's zone route on the
+    // academorix.site zone, not this one.
     {
-      pattern: "oversight-demo.academorix.com/*",
-      fallback: null,
-      probe: "oversight-demo.academorix.com",
-      expect: "2xx-3xx",
+      pattern: "*.academorix.site/*",
+      fallback: "academorix-sites",
+      probe: "edge-check.academorix.site",
+      expect: "below-500",
+      zone: "academorix.site",
     },
     { pattern: "academorix.com/*", fallback: null, probe: "academorix.com", expect: "2xx-3xx" },
     {
@@ -364,6 +447,21 @@ export const ROUTES: Readonly<Record<EdgeEnv, readonly EdgeRoute[]>> = {
       probe: "pitch.academorix.com",
       expect: "2xx-3xx",
     },
+    // The help centre's old name: the docs Worker's Custom Domain, answered by the edge as a 301 to help.
+    {
+      pattern: "docs.academorix.com/*",
+      fallback: null,
+      probe: "docs.academorix.com",
+      expect: "2xx-3xx",
+    },
+    // The apps store (ACA-2603): a route group of the landing Worker. No Custom Domain of its own yet,
+    // so a host handed back goes to the console's catch-all, as today.
+    {
+      pattern: "apps.academorix.com/*",
+      fallback: "academorix-console",
+      probe: "apps.academorix.com",
+      expect: "2xx-3xx",
+    },
     {
       pattern: "support.academorix.com/*",
       fallback: "academorix-console",
@@ -381,6 +479,42 @@ export const ROUTES: Readonly<Record<EdgeEnv, readonly EdgeRoute[]>> = {
       fallback: "academorix-console",
       probe: "errors.academorix.com",
       expect: "404",
+    },
+    // Hosts that stay out of the edge (EXCLUDED_HOSTS): never owned, handed back to no Worker.
+    {
+      pattern: "api.academorix.com/*",
+      fallback: null,
+      probe: "api.academorix.com",
+      expect: "below-500",
+      excluded: true,
+    },
+    {
+      pattern: "staging.api.academorix.com/*",
+      fallback: null,
+      probe: "staging.api.academorix.com",
+      expect: "below-500",
+      excluded: true,
+    },
+    {
+      pattern: "downloads.academorix.com/*",
+      fallback: null,
+      probe: "downloads.academorix.com",
+      expect: "below-500",
+      excluded: true,
+    },
+    {
+      pattern: "assets.academorix.com/*",
+      fallback: null,
+      probe: "assets.academorix.com",
+      expect: "below-500",
+      excluded: true,
+    },
+    {
+      pattern: "investors.academorix.com/*",
+      fallback: null,
+      probe: "investors.academorix.com",
+      expect: "below-500",
+      excluded: true,
     },
     // The console's two catch-alls, last: academy slug hosts and academies' own domains.
     {
@@ -440,6 +574,60 @@ export const ROUTES: Readonly<Record<EdgeEnv, readonly EdgeRoute[]>> = {
       fallback: null,
       probe: "staging.academorix.com",
       expect: "2xx-3xx",
+    },
+    // The apps store and Oversight, staging only. One label under the zone, so Universal SSL and the
+    // proxied `*.academorix.com` record cover them (no DNS change). The Worker named as fallback is the
+    // app's own staging Worker (apps/web; apps/oversight once its Worker exists).
+    {
+      pattern: "apps-staging.academorix.com/*",
+      fallback: "academorix-web-staging",
+      probe: "apps-staging.academorix.com",
+      expect: "2xx-3xx",
+    },
+    // Oversight's staging Worker does not exist yet (PENDING_WORKERS): the route is catalogued, never
+    // attached (src/owned.ts), and handed back to NO Worker if it ever points at the edge, never to a
+    // Worker that is not in the account. Once the Worker exists the fallback is `academorix-oversight-staging`.
+    {
+      pattern: "oversight-staging.academorix.com/*",
+      fallback: null,
+      probe: "oversight-staging.academorix.com",
+      expect: "below-500",
+    },
+    // Hosts that stay out of the edge (EXCLUDED_HOSTS).
+    {
+      pattern: "api.academorix.com/*",
+      fallback: null,
+      probe: "api.academorix.com",
+      expect: "below-500",
+      excluded: true,
+    },
+    {
+      pattern: "staging.api.academorix.com/*",
+      fallback: null,
+      probe: "staging.api.academorix.com",
+      expect: "below-500",
+      excluded: true,
+    },
+    {
+      pattern: "downloads.academorix.com/*",
+      fallback: null,
+      probe: "downloads.academorix.com",
+      expect: "below-500",
+      excluded: true,
+    },
+    {
+      pattern: "assets.academorix.com/*",
+      fallback: null,
+      probe: "assets.academorix.com",
+      expect: "below-500",
+      excluded: true,
+    },
+    {
+      pattern: "investors.academorix.com/*",
+      fallback: null,
+      probe: "investors.academorix.com",
+      expect: "below-500",
+      excluded: true,
     },
   ],
 };

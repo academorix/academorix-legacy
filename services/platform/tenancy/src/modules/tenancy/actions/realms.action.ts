@@ -387,10 +387,7 @@ const liveSso: SsoButtons = async (realm) => {
 const pick = (name: Record<string, string> | null | undefined, lang = "en") =>
   (name && (name[lang] ?? Object.values(name)[0])) || "";
 
-/**
- * The presentation-safe context of a host (no ids, plans or statuses). An organization's lists its
- * live academies by name, country and logo, as its sign-in page shows them (board AuthRealmSignIn B).
- */
+/** The presentation-safe context of a host (no ids, counts, plans or statuses). */
 export async function signInContextFor(
   input: string,
   opts: { map?: HostMap; sso?: SsoButtons } = {},
@@ -459,23 +456,9 @@ export async function signInContextFor(
       );
       if (!a) return { outcome: "unknown_host" };
       const p = await profileOf("organization", uuid);
-      // Live academies only (an academy in set-up, a sandbox or one closing is never named here).
-      const academies = await withGlobal(orm, (em) =>
-        em.execute<{ name: string; country: string | null; logo_url: string | null }[]>(
-          `SELECT name, country, logo_url FROM tenants
-            WHERE account_id = ? AND status = 'active' AND live_at IS NOT NULL AND sandbox_of IS NULL
-            ORDER BY name LIMIT 12`,
-          [uuid],
-        ),
-      );
       return base(
         {
           realm: { kind: "organization", name: a.name, shortName: null, surface: null },
-          academies: academies.map((t) => ({
-            name: t.name,
-            country: t.country,
-            logoUrl: t.logo_url,
-          })),
           copy: { heading: p.branding.heading, welcome: p.branding.welcome },
           languages: p.branding.languages ?? ["en"],
           defaultLocale: p.branding.languages?.[0] ?? null,
@@ -564,8 +547,6 @@ export interface SignInContextWire {
   legal: SignInContext["legal"] | null;
   environment: string | null;
   host: string | null;
-  /** An organization's live academies (name, country, logo); empty otherwise. */
-  academies: { name: string; country: string | null; logoUrl: string | null }[];
 }
 
 export function toWire(c: SignInContextAnswer): SignInContextWire {
@@ -582,9 +563,8 @@ export function toWire(c: SignInContextAnswer): SignInContextWire {
       legal: null,
       environment: null,
       host: null,
-      academies: [],
     };
-  return { ...c, academies: c.academies ?? [] };
+  return { ...c };
 }
 
 /* ----------------------------------------------------------------- organization address */

@@ -84,7 +84,7 @@ export const statusStrings = defineStrings(
   {
     title: "شارات الحالة",
     description:
-      "قائمة واحدة لموقع academorix.com وصفحة التطبيقات في وحدة التحكم وصفحات الثقة. {count, plural, zero {لا عناصر} one {عنصر واحد} two {عنصران} few {# عناصر} many {# عنصرًا} other {# عنصر}}.",
+      "قائمة واحدة لموقع academorix.com وصفحة التطبيقات في لوحة التحكم وصفحات الثقة. {count, plural, zero {لا عناصر} one {عنصر واحد} two {عنصران} few {# عناصر} many {# عنصرًا} other {# عنصر}}.",
     exportList: "صدّر القائمة",
     exportFile: "status-chips.csv",
     listWhat: "قائمة الحالات",

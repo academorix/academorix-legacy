@@ -67,12 +67,25 @@ describe("ProcessedInNotice", () => {
     expect(notice).not.toMatch(/runner/);
   });
 
-  it("is the info notice with the globe, a title and one line (never colour alone)", () => {
+  it("is the info notice with the map pin, then the place in words (never colour alone)", () => {
     expect(notice).toMatch(/tone="info"/);
-    expect(notice).toMatch(/icon=\{Globe\}/);
-    expect(notice).toMatch(/t\("mobile\.video\.processedIn\.eu"\)/);
-    expect(notice).toMatch(/t\("mobile\.video\.processedIn\.us"\)/);
+    expect(notice).toMatch(/import \{ MapPin \} from "lucide-react-native";/);
+    expect(notice).toMatch(/icon=\{MapPin\}/);
+    // The place is in words: the title names the EU or the US, and one line follows.
+    expect(notice).toMatch(
+      /title=\{place === "eu" \? t\("mobile\.video\.processedIn\.eu"\) : t\("mobile\.video\.processedIn\.us"\)\}/,
+    );
     expect(notice).toMatch(/\{t\("mobile\.video\.processedIn\.body"\)\}/);
+  });
+
+  it("never draws the globe or a flag, and the pin is never spoken or flipped in RTL", () => {
+    // The globe is reserved for the language switcher (ui.md "Processing location", CTO 30 Nov 2026).
+    expect(notice).not.toMatch(/\bGlobe\b/);
+    expect(notice).not.toMatch(/country-flag-icons|<\w*Flag/);
+    // The notice is read out as one element (title, then words), so the pin is never announced, and
+    // it keeps `Icon`'s default: not mirrored (only directional glyphs pass `mirror`).
+    expect(notice).not.toMatch(/\baccessible=\{false\}|\bmirror/);
+    expect(read("../ui/icon.tsx")).toMatch(/mirror = false,/);
   });
 
   it.each(SURFACES)("shows on %s from the server's place", (file, mark) => {

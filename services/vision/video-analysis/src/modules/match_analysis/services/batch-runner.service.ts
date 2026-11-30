@@ -14,7 +14,10 @@ import { cloudRunExecutions } from "../../cloudrun/services/cloudrun-config.serv
 import { workerNonces } from "../../../infra/cache";
 import { VideoBlurRow } from "../../blur/functions/blur-entities.function";
 import { BLUR_UNAVAILABLE, gpuBlurRefusal } from "../../blur/functions/blur-rules.function";
-import type { VideoConsentSnapshot } from "../../consent/functions/consent-snapshot.function";
+import {
+  consentReadTime,
+  type VideoConsentSnapshot,
+} from "../../consent/functions/consent-snapshot.function";
 import { VideoJobRow, VideoMatchRow, type VideoJob } from "../../../database/entities/entities";
 import { consentAtStart, inTenant, ingestResult } from "./pipeline.service";
 import {
@@ -39,7 +42,12 @@ import {
   type KillSwitchReason,
 } from "../../video_analysis/functions/kill-switch-rules.function";
 import type { RunOutcome, VideoJobRunner, VideoJobSpec } from "./runner.service";
-import { isCloudRunRunner, rawInputAllowed } from "../functions/runner-choice.function";
+import {
+  ASSESSMENT_SIGNED_FLAG,
+  GPU_TRANSFER_FLAG,
+  isCloudRunRunner,
+  rawInputAllowed,
+} from "../functions/runner-choice.function";
 import {
   deriveAttemptKey,
   deriveEnrolKey,
@@ -71,7 +79,8 @@ import {
  *             links asks again instead of holding a long-lived URL.
  *   consent   a match's `start` reads its athletes' video consent again (V3, consent-snapshot.ts): the
  *             job's snapshot only narrows (a withdrawal since it was created leaves), is recorded
- *             with the time it was read, and the spec answered carries only the shirt numbers of
+ *             with the time it was read (milliseconds, taken once the read answered, never before
+ *             the job's earlier read), and the spec answered carries only the shirt numbers of
  *             those still consented (none without a snapshot); a failed read answers 503 (retry).
  *   switches  every call that moves a job on (`start`, `input`, `outputs`, a succeeded `complete`)
  *             reads the kill switches again (kill-switch-rules.ts): the academy's switch for the
@@ -345,7 +354,7 @@ async function loadKindJob(
  * worker retries, never a stop decided on a guess (kill-switch-rules.ts `globalSwitchAnswer`).
  */
 async function globalSwitch(
-  key: "video.privacy.assessmentSigned" | "video.privacy.gpuTransferAssessed",
+  key: typeof ASSESSMENT_SIGNED_FLAG | typeof GPU_TRANSFER_FLAG,
 ): Promise<boolean | null> {
   try {
     return globalSwitchAnswer(await config.platformCapabilityFlag({ key }));
@@ -382,8 +391,8 @@ export async function jobSwitches(
     return "unknown";
   }
   const [assessmentSigned, gpuTransferAssessed] = await Promise.all([
-    globalSwitch("video.privacy.assessmentSigned"),
-    globalSwitch("video.privacy.gpuTransferAssessed"),
+    globalSwitch(ASSESSMENT_SIGNED_FLAG),
+    globalSwitch(GPU_TRANSFER_FLAG),
   ]);
   if (assessmentSigned === null || gpuTransferAssessed === null) return "unknown";
   return killSwitchReason(job.runner, { academyOn, assessmentSigned, gpuTransferAssessed });
@@ -626,9 +635,15 @@ async function dispatchWorkerCall(
       const attempt = seen.attempt;
       // V3: a match's consent is read again before the attempt is taken (a failed read is retried).
       let consent: VideoConsentSnapshot | null = null;
+      // When it was read: the millisecond clock once the read has answered, never the
+      // whole-second `nowS` of the signature check (a stamp up to 999 ms early could sit before
+      // the creation read or before a withdrawal this read saw), and never before the job's
+      // earlier read (consent-snapshot.ts `consentReadTime`).
+      let consentReadAt: Date | null = null;
       if (job.kind === "match")
         try {
           consent = await consentAtStart(starterCaller(tenantId, job), job);
+          consentReadAt = consentReadTime(job.consentReadAt, Date.now());
         } catch {
           return reply(503, { error: "not ready" });
         }
@@ -658,7 +673,7 @@ async function dispatchWorkerCall(
             { id: jobId },
             {
               workerSpec: spec,
-              ...(consent ? { consentRecord: consent, consentReadAt: new Date(nowS * 1000) } : {}),
+              ...(consent && consentReadAt ? { consentRecord: consent, consentReadAt } : {}),
             },
           ),
         );

@@ -1004,15 +1004,6 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // the session lock (identity session-lock.ts): ids and the way (manual / idle / the factor) only
   "session.locked": a("Session locked", "access", "user", "transition", "security"),
   "session.unlocked": a("Session unlocked", "access", "user", "transition", "security"),
-  // an organization owner's break-glass passkey while its single sign-on is required (identity
-  // org-sso-sign-in.ts, tenancy org-break-glass.ts): one line per academy, actor and organization ids only
-  "organization.break_glass_sign_in": a(
-    "Break-glass sign-in to the organization",
-    "access",
-    "user",
-    "transition",
-    "security",
-  ),
   "custom_role.created": a("Custom role created", "access", "custom_role", "create", "security"),
   "custom_role.changed": a("Custom role changed", "access", "custom_role", "update", "security"),
   "custom_role.deleted": a("Custom role deleted", "access", "custom_role", "delete", "security"),

@@ -10,6 +10,7 @@ import {
   applyFrame,
   historyOf,
   newTurn,
+  partialAnswer,
   pressing,
   turnsFromThread,
   answerInline,
@@ -145,6 +146,40 @@ describe("assistant turns", () => {
     );
     assert.equal(off.status, "failed");
     assert.equal(off.failure, "off");
+  });
+
+  it("ACA-2616: a stream that rejects after some text keeps that text as the partial answer", () => {
+    let t = applyFrame(base(), { t: "delta", turnId: "t1", text: "Two players missed " }, 0);
+    t = applyFrame(t, { t: "delta", turnId: "t1", text: "Saturday:" }, 0);
+    t = applyError(t, { code: "unavailable", message: "", open: false }, 0);
+    partial(t, { status: "failed", failure: "generic", text: "Two players missed Saturday:" });
+    assert.equal(partialAnswer(t), "Two players missed Saturday:");
+  });
+
+  it("ACA-2616: no partial answer without text, before a failure, when not kept or files refused", () => {
+    const empty = applyError(base(), { code: "unavailable", message: "", open: false }, 0);
+    assert.equal(partialAnswer(empty), "");
+    const blank = applyError(
+      applyFrame(base(), { t: "delta", turnId: "t1", text: "  \n " }, 0),
+      { code: "unavailable", message: "", open: false },
+      0,
+    );
+    assert.equal(partialAnswer(blank), "");
+    const running = applyFrame(base(), { t: "delta", turnId: "t1", text: "Two" }, 0);
+    assert.equal(partialAnswer(running), "");
+    const done = applyFrame(running, { t: "done", turnId: "t1", id: "aic", model: "m" }, 0);
+    assert.equal(partialAnswer(done), "");
+    const cancelled = applyError(running, { code: "cancelled", message: "", open: false }, 0);
+    assert.equal(partialAnswer(cancelled), "");
+    const notKept: Turn = { ...running, status: "failed", failure: "generic", notKept: true };
+    assert.equal(partialAnswer(notKept), "");
+    const refused: Turn = {
+      ...running,
+      status: "failed",
+      failure: "generic",
+      attachmentRefusal: "type",
+    };
+    assert.equal(partialAnswer(refused), "");
   });
 
   it("history holds answered chat turns only", () => {

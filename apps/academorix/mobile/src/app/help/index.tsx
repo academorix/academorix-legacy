@@ -61,11 +61,7 @@ export default function Help() {
   const chat = useMobileSupportChat();
   const { toast } = useToast();
   const openChat = () => {
-    // Chatwoot (self-hosted, UAE) opens in its own sheet; Intercom presents its native Messenger.
-    if (chat.provider === "chatwoot") {
-      router.push("/help/chat");
-      return;
-    }
+    // The one chat provider an operator can pick is Intercom: its native Messenger.
     void presentSupportChat().catch((e: unknown) => {
       // The SDK's own error text stays out of the toast (the fallback replaces it).
       toastFailure(toast, t("support.mobile.chat.failed"), e, {

@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: pins the consent gate of video jobs (V3): consented roster players are the only ones identified and the only shirt numbers read, everyone else stays an anonymous track; a shared number says nobody; a withdrawal narrows a snapshot and stops identification at load and on later jobs; a trial day is analysed only with a consented trialist; a stored snapshot is read back strictly.
+// Purpose: pins the consent gate of video jobs (V3): consented roster players are the only ones identified and the only shirt numbers read, everyone else stays an anonymous track; a shared number says nobody; a withdrawal narrows a snapshot and stops identification at load and on later jobs; a trial day is analysed only with a consented trialist; a consent read is recorded with milliseconds, never before the job's earlier read; a stored snapshot is read back strictly.
 // Boundary: pure functions only; runs without Encore or a database.
 // Runtime: vitest
 // Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   CONSENT_SNAPSHOT_VERSION,
+  consentReadTime,
   identifiableByNumber,
   keptShirtNumber,
   narrowConsentSnapshot,
@@ -172,5 +173,46 @@ describe("a stored snapshot", () => {
       { ...trialConsentSnapshot([]), numbers: [4] },
     ];
     for (const b of bad) expect(parseConsentSnapshot(b)).toBeNull();
+  });
+});
+
+describe("when a consent read is recorded", () => {
+  // The 22c-fix failure: the creation read at ...824.267, the worker-start re-read at ...824.000.
+  const created = new Date(1795960824267);
+
+  it("keeps the milliseconds of the read: never truncated to the second", () => {
+    expect(consentReadTime(null, 1795960824531).getTime()).toBe(1795960824531);
+    expect(consentReadTime(created, 1795960825001).getTime()).toBe(1795960825001);
+  });
+
+  it("a re-read in the same second as the creation read is never recorded before it", () => {
+    const reread = consentReadTime(created, 1795960824300);
+    expect(reread.getTime()).toBe(1795960824300);
+    expect(reread.getTime()).toBeGreaterThanOrEqual(created.getTime());
+    // The old whole-second stamp of that re-read would have sat 267 ms before the creation read.
+    expect(Math.floor(1795960824300 / 1000) * 1000).toBeLessThan(created.getTime());
+  });
+
+  it("a clock a few milliseconds behind the earlier read's still records the re-read after it", () => {
+    expect(consentReadTime(created, 1795960824260).getTime()).toBe(created.getTime());
+  });
+
+  it("is a new Date: the job's earlier stamp is never shared or changed", () => {
+    const previous = new Date(created.getTime());
+    const out = consentReadTime(previous, 1795960824100);
+    expect(out).not.toBe(previous);
+    expect(previous.getTime()).toBe(created.getTime());
+  });
+
+  it("an earlier stamp that is not a real time is ignored; a clock that is not one reads Date.now", () => {
+    expect(consentReadTime(new Date(Number.NaN), 1795960824300).getTime()).toBe(1795960824300);
+    expect(consentReadTime(undefined, 1795960824300).getTime()).toBe(1795960824300);
+    const before = Date.now();
+    const t = consentReadTime(null, Number.NaN).getTime();
+    expect(t).toBeGreaterThanOrEqual(before);
+    expect(t).toBeLessThanOrEqual(Date.now());
+    expect(consentReadTime(created, Number.POSITIVE_INFINITY).getTime()).toBeGreaterThanOrEqual(
+      created.getTime(),
+    );
   });
 });

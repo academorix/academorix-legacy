@@ -69,7 +69,6 @@ check_format() {
     OpsBootstrapOperators) [[ "$v" =~ ^[^@[:space:],]+@[^@[:space:],]+(([[:space:],;]+)[^@[:space:],]+@[^@[:space:],]+){0,4}$ ]] || echo "must be one to five email addresses separated by commas" ;;
     TwentyBaseUrl) [[ "$v" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?/?$ ]] || echo "must be an https origin with no path, like https://crm.academorix.com" ;;
     TwentyApiKey) (( len >= 20 )) || echo "too short ($len chars) for a Twenty API key" ;;
-    ChatwootIdentityValidationToken) (( len >= 16 )) || echo "too short ($len chars); copy the website inbox's identity validation (HMAC) token" ;;
     CalendarTokenEncryptionKey|FootbarTokenEncryptionKey|ProviderCredentialKey|SettingsEnvelopeKey|WebhookSecretKeyring|ZatcaCredentialKey)
       [[ "$v" =~ ^[A-Za-z0-9_-]+:[A-Za-z0-9+/_-]{43}=?(,[A-Za-z0-9_-]+:[A-Za-z0-9+/_-]{43}=?)*$ ]] ||
         echo "must be <kid>:<base64 of 32 bytes>[,…]" ;;

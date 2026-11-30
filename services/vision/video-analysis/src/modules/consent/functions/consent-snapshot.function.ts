@@ -12,7 +12,9 @@
  *    anonymous track with no number; a number also worn by another roster athlete (consented or
  *    not) is never read, because it can't say who it is;
  *  - at the worker's signed start the consent is read again and the snapshot only narrows (a
- *    withdrawal since the job was created takes the athlete and their number out);
+ *    withdrawal since the job was created takes the athlete and their number out); each read is
+ *    recorded with a millisecond time taken after it answered, never before the job's earlier
+ *    read (`consentReadTime`);
  *  - when the result loads, a number is kept and a suggestion made only for an athlete in the
  *    snapshot who is STILL consented (`identifiableByNumber`): a withdrawal at any point before
  *    stops identification, and a later job starts from the later consent;
@@ -166,6 +168,21 @@ export function trialConsentSnapshot(trialists: readonly TrialistEntry[]): Video
 /** A trial day's video is analysed only when at least one live trialist has a valid consent. */
 export const trialAnalysisRefusal = (s: VideoConsentSnapshot): string | null =>
   s.basis === "trialists" && s.identified.length > 0 ? null : TRIAL_ANALYSIS_NEEDS_CONSENT;
+
+/**
+ * When a consent read is recorded on its job (`consent_read_at`): the millisecond clock taken once
+ * the read has answered (`nowMs`), so the stamp is never before a consent decision the read saw;
+ * never a whole-second clock, which can land up to 999 ms before the read it records. A re-read
+ * (the worker's start) follows the job's earlier read by construction, so it is never recorded
+ * before it (`previous`), even when two instances' clocks differ by a few milliseconds. A
+ * previous stamp that is not a real time is ignored; a `nowMs` that is not one reads the clock.
+ * The stamp is a record only: no consent decision reads it.
+ */
+export function consentReadTime(previous: Date | null | undefined, nowMs: number): Date {
+  const at = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const before = previous ? previous.getTime() : Number.NaN;
+  return new Date(Number.isFinite(before) && before > at ? before : at);
+}
 
 /**
  * A stored snapshot, read back strictly (exactly its fields, of their types): anything else is

@@ -20,7 +20,6 @@ import {
   invoiceVoidedIntent,
   membershipPausedIntent,
   operatorActionIntent,
-  organizationBreakGlassIntent,
   organizationMemberIntent,
   planCancelledIntent,
   privateSessionIntents,
@@ -199,12 +198,6 @@ const all = (): NotificationIntent[] => [
     at: AT,
   }),
   organizationMemberIntent({ recipientUserId: U1, memberId: "acm_1", change: "removed", at: AT }),
-  organizationBreakGlassIntent({
-    recipientUserId: U1,
-    accountId: "acc_1",
-    actorUserId: "usr_owner",
-    at: AT,
-  }),
   ...(["requested", "approved", "declined"] as const).flatMap((change) =>
     transferIntents({
       transferId: "trf_1",
@@ -419,7 +412,6 @@ const ADDED_KINDS = [
   "account.invite_accepted",
   "account.invite_expiring",
   "account.organization_member_changed",
-  "account.organization_break_glass",
   "account.requirement_requested",
 ];
 

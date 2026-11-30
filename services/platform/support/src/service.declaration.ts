@@ -97,7 +97,7 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       // the session is read with caller(), which does not need an active academy
       { export: "supportSession", file: "./modules/support/actions/endpoints.action" },
       // the session is read with caller(), which does not need an active academy
-      { export: "supportChatIdentity", file: "./modules/support_chat/queries/chatwoot.query" },
+      { export: "supportChatIdentity", file: "./modules/support/actions/chat" },
       // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)
       { export: "operatorErasure", file: "./modules/support/actions/erasure-ops.action" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()

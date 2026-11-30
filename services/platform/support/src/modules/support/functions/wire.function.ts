@@ -436,40 +436,11 @@ export interface IntercomAttributes {
 
 /**
  * The support chat answer for the apps (`GET /support/chat/identity`): which provider the platform
- * runs and, for Chatwoot, everything the widget needs. The apps load nothing while `provider` is
- * "none"; for "intercom" they go on to `GET /support/intercom/identity`.
+ * runs (`support.chat.provider`). The apps load nothing while it is "none"; for "intercom" they go
+ * on to `GET /support/intercom/identity`, which decides whether the Messenger may load.
  */
 export interface SupportChatIdentityWire {
-  provider: "none" | "intercom" | "chatwoot";
-  /** True only for Chatwoot, when the widget may load for this member right now. */
-  enabled: boolean;
-  /** Why not (flag off, not staff, inside a session, not configured, no consent); null when on. */
-  reason: string | null;
-  /** The Chatwoot widget's identity; null unless `enabled`. */
-  chatwoot: ChatwootIdentityWire | null;
-}
-
-/** Chatwoot widget identity (HMAC identity validation, computed on the server). */
-export interface ChatwootIdentityWire {
-  /** The self-hosted Chatwoot origin (no trailing slash); the widget script loads from it. */
-  baseUrl: string;
-  /** The website inbox's public token. */
-  websiteToken: string;
-  /** Chatwoot's contact identifier: the member's public user id. */
-  identifier: string;
-  /** HMAC-SHA256 (hex) of `identifier` with ChatwootIdentityValidationToken. */
-  identifierHash: string;
-  /** Exactly the Chatwoot custom-attribute allow-list. */
-  attributes: ChatwootAttributes;
-}
-
-/** The Chatwoot custom-attribute allow-list (same data as Intercom's; the user id is the identifier). */
-export interface ChatwootAttributes {
-  role: string;
-  academy_id: string;
-  academy_name: string;
-  plan: string | null;
-  locale: string;
+  provider: "none" | "intercom";
 }
 
 /** An academy owner on the ops console's detail page: name and a MASKED address only. */

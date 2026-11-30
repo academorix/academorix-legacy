@@ -121,6 +121,8 @@ describe("website migrations", () => {
       for (const k of ["whatsapp", "google_calendar"])
         expect(by[k]!.processing_location, k).toBe(LOCATION_FROM_SOURCE[k]!.location);
       expect(by.intercom).toBeUndefined();
+      // Migration 11 (ACA-2838): the retired self-hosted chat's seeded row is gone.
+      expect(by.chatwoot).toBeUndefined();
       expect(by.resend_byo).toMatchObject({ subprocessor: false });
     });
   });
@@ -291,12 +293,12 @@ describe("website migrations", () => {
       await em.execute(migration6()); // idempotent
       again = await intercomRows(em);
       siblings = await em.execute<{ key: string }[]>(
-        `SELECT key FROM website_providers WHERE key IN ('zendesk', 'chatwoot', 'resend') ORDER BY key`,
+        `SELECT key FROM website_providers WHERE key IN ('zendesk', 'tawk_to', 'resend') ORDER BY key`,
       );
     });
     expect(after).toEqual([]);
     expect(again).toEqual([]);
-    expect(siblings.map((s) => s.key)).toEqual(["chatwoot", "resend", "zendesk"]);
+    expect(siblings.map((s) => s.key)).toEqual(["resend", "tawk_to", "zendesk"]);
   });
 
   it("migration 6 is safe where there is no intercom row at all (rolled back after)", async () => {
@@ -307,6 +309,69 @@ describe("website migrations", () => {
       after = await intercomRows(em);
     });
     expect(after).toEqual([]);
+  });
+
+  it("migration 11 is one guarded DELETE: it never removes a row an operator edited (ACA-2838)", () => {
+    const code = migration11().replace(/--.*$/gm, "").trim();
+    expect(code.match(/\b(INSERT|UPDATE|DELETE|DROP|TRUNCATE|ALTER)\b/g)).toEqual(["DELETE"]);
+    expect(code).toBe(
+      "DELETE FROM website_providers WHERE key = 'chatwoot' AND changed_by IS NULL;",
+    );
+  });
+
+  const migration11 = () =>
+    readFileSync(join(__dirname, "migrations", "11_drop_chatwoot.up.sql"), "utf8");
+  const chatRows = (em: EntityManager) =>
+    em.execute<
+      { changed_by: string | null; processing_location: string | null; wording: unknown }[]
+    >(
+      `SELECT changed_by, processing_location, wording FROM website_providers WHERE key = 'chatwoot'`,
+    );
+
+  it("migration 11 keeps a chatwoot row an operator edited, exactly as they left it (rolled back after)", async () => {
+    let before: Awaited<ReturnType<typeof chatRows>> = [];
+    let after: Awaited<ReturnType<typeof chatRows>> = [];
+    let again: Awaited<ReturnType<typeof chatRows>> = [];
+    await inRollback(async (em) => {
+      await em.execute(`DELETE FROM website_providers WHERE key = 'chatwoot'`);
+      await em.execute(
+        `INSERT INTO website_providers (key, show_on_site, wording, subprocessor, processing_location, purpose, changed_by, changed_at)
+         VALUES ('chatwoot', false, '{"en":"Operator wording"}', false, 'Doha', '{"en":"Operator purpose"}', gen_random_uuid(), now())`,
+      );
+      before = await chatRows(em);
+      await em.execute(migration11());
+      after = await chatRows(em);
+      await em.execute(migration11()); // a second run changes nothing
+      again = await chatRows(em);
+    });
+    expect(before).toHaveLength(1);
+    expect(before[0]?.changed_by).not.toBeNull();
+    expect(after).toEqual(before);
+    expect(again).toEqual(before);
+  });
+
+  it("migration 11 drops the chatwoot row the system seeded and nothing else (rolled back after)", async () => {
+    let after: Awaited<ReturnType<typeof chatRows>> = [];
+    let again: Awaited<ReturnType<typeof chatRows>> = [];
+    let siblings: { key: string }[] = [];
+    await inRollback(async (em) => {
+      await em.execute(`DELETE FROM website_providers WHERE key = 'chatwoot'`);
+      // The row as migration 2 seeded it.
+      await em.execute(
+        `INSERT INTO website_providers (key, show_on_site, wording, subprocessor, processing_location, purpose, changed_by, changed_at)
+         VALUES ('chatwoot', false, '{}', false, NULL, '{"en":"Self-hosted support chat."}', NULL, now())`,
+      );
+      await em.execute(migration11());
+      after = await chatRows(em);
+      await em.execute(migration11()); // idempotent
+      again = await chatRows(em);
+      siblings = await em.execute<{ key: string }[]>(
+        `SELECT key FROM website_providers WHERE key IN ('zendesk', 'tawk_to', 'twenty') ORDER BY key`,
+      );
+    });
+    expect(after).toEqual([]);
+    expect(again).toEqual([]);
+    expect(siblings.map((s) => s.key)).toEqual(["tawk_to", "twenty", "zendesk"]);
   });
 
   it("migration 7's public claim is the owner's decision, written in the migration (its history row is migration 8's)", () => {

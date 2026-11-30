@@ -1044,6 +1044,30 @@
         "toHash": null
       },
       {
+        "notification": "emerg-defaults",
+        "recipient": "defaults",
+        "channel": "push",
+        "mode": "instant",
+        "status": "skipped",
+        "attempts": [
+          {
+            "at": "now",
+            "error": "no registered device",
+            "status": "skipped"
+          }
+        ],
+        "providerRef": null,
+        "sendAt": "now",
+        "nextRetryAt": null,
+        "lastError": "no registered device",
+        "createdAt": "now",
+        "updatedAt": "now",
+        "provider": null,
+        "accountModel": null,
+        "units": null,
+        "toHash": null
+      },
+      {
         "notification": "emerg-dev",
         "recipient": "pushFam",
         "channel": "email",
@@ -1223,6 +1247,30 @@
         "sendAt": "now",
         "nextRetryAt": null,
         "lastError": null,
+        "createdAt": "now",
+        "updatedAt": "now",
+        "provider": null,
+        "accountModel": null,
+        "units": null,
+        "toHash": null
+      },
+      {
+        "notification": "emerg-nodev",
+        "recipient": "noDev",
+        "channel": "push",
+        "mode": "instant",
+        "status": "skipped",
+        "attempts": [
+          {
+            "at": "now",
+            "error": "no registered device",
+            "status": "skipped"
+          }
+        ],
+        "providerRef": null,
+        "sendAt": "now",
+        "nextRetryAt": null,
+        "lastError": "no registered device",
         "createdAt": "now",
         "updatedAt": "now",
         "provider": null,

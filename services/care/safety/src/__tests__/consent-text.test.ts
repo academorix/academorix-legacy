@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { CONSENT_CENTER_LABELS } from "@academorix/domain";
+import {
+  AI_CONSENT_TEXT_VERSION,
+  CONSENT_CENTER_LABELS,
+  consentTextVersion,
+} from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 /*
@@ -39,6 +43,24 @@ describe("the AI consent text in the apps", () => {
     ])
       expect(self).toContain(item);
     expect(self).not.toContain("child");
+  });
+});
+
+describe("the AI consent text names no condition and no model (ACA-2872 r7)", () => {
+  it("neither the guardian's text nor the adult athlete's own says 'if Academorix switches to it'", () => {
+    for (const key of [
+      "mobile.safety.consentKind.ai.description",
+      "mobile.safety.consentKind.ai.descriptionSelf",
+    ]) {
+      expect(en[key], key).not.toMatch(/switch/i);
+      expect(en[key], key).not.toMatch(/GLM|Z\.ai|Kimi|MiniMax/i);
+      expect(en[key], key).toContain("or Amazon Bedrock in the EU (Sweden). ");
+    }
+  });
+
+  it("they are versioned with the ledger: one AI_CONSENT_TEXT_VERSION for both, 2026-11-30.1", () => {
+    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-11-30.1");
+    expect(consentTextVersion("ai")).toBe(AI_CONSENT_TEXT_VERSION);
   });
 });
 

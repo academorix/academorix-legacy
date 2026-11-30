@@ -12,7 +12,6 @@ export {
 } from "./core/define-locales";
 export {
   createFormatters,
-  regionNameOf,
   regionOf,
   relativeUnit,
   resolveFormatLocale,

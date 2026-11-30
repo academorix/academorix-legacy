@@ -85,6 +85,10 @@ export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
     "a highlight reel is cut after an approved match from a clip provider; the top-up stops its match at review",
   ),
   ...videoTables(
+    ["video_blurs"],
+    "the Doha face-blur pass (ADR 0073 phase B) is made only before a GPU job reads a stored file; the demo top-up analyses its one match on the local fake runner, which never blurs or starts a GPU job",
+  ),
+  ...videoTables(
     [
       "video_trial_sessions",
       "video_trial_tracks",

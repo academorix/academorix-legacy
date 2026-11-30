@@ -7,10 +7,14 @@ import { coachPaths } from "#lib/coach-scope";
 import { isOwnerOrAdmin } from "#lib/relations";
 import { recordAudit } from "../../video_analysis/functions/audit-publish.function";
 import {
+  ASSESSMENT_SIGNED_FLAG,
   CLOUDRUN_GPU,
+  GPU_TRANSFER_FLAG,
   isCloudRunRunner,
+  US_FALLBACK_FLAG,
   type RunnerChoice,
   type VideoRunnerKind,
+  type VideoStoreSwitch,
 } from "../functions/runner-choice.function";
 import { teamAccessPolicy } from "../../skills_challenges/listeners/skills-settings.listener";
 
@@ -83,19 +87,14 @@ async function runnerFlagValue(a: Caller, kind: VideoRunnerKind): Promise<string
  * signs the DPIA); false when it can't be read, so "cloudrun" fails closed.
  */
 async function videoAssessmentSigned(): Promise<boolean> {
-  return storeSwitch("video.privacy.assessmentSigned");
+  return storeSwitch(ASSESSMENT_SIGNED_FLAG);
 }
 
 /**
  * A global switch from the flag store: on only when an operator set it there (a default never
  * counts); false when it can't be read, so every GPU rule fails closed.
  */
-export async function storeSwitch(
-  key:
-    | "video.privacy.assessmentSigned"
-    | "video.privacy.gpuTransferAssessed"
-    | "video.gpu.usFallback",
-): Promise<boolean> {
+export async function storeSwitch(key: VideoStoreSwitch): Promise<boolean> {
   try {
     const f = await config.platformCapabilityFlag({ key });
     return f.on && f.source === "store";
@@ -118,8 +117,8 @@ export async function runnerChoice(a: Caller, kind: VideoRunnerKind): Promise<Ru
   const assessmentSigned = await videoAssessmentSigned();
   if (v !== CLOUDRUN_GPU) return { kind, value, assessmentSigned };
   const [gpuTransferAssessed, usFallback] = await Promise.all([
-    storeSwitch("video.privacy.gpuTransferAssessed"),
-    storeSwitch("video.gpu.usFallback"),
+    storeSwitch(GPU_TRANSFER_FLAG),
+    storeSwitch(US_FALLBACK_FLAG),
   ]);
   return { kind, value, assessmentSigned, gpuTransferAssessed, usFallback };
 }

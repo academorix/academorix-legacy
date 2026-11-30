@@ -105,6 +105,20 @@ async function storedMatch(fixtureId: string) {
 }
 
 /**
+ * A match whose video is stored the real way: uploaded, then marked uploaded (`videoState`
+ * "stored"), with the runner flag at its default, so the fake run settles at once and no Batch
+ * job is made. Only a stored video has anything for a start to refuse the original of.
+ */
+async function uploadedMatch(fixtureId: string) {
+  const id = await storedMatch(fixtureId);
+  const done = await video_analysis.matchUploaded({ idempotencyKey: idem(), id }, as());
+  expect(done.videoState).toBe("stored");
+  expect(done.job).toMatchObject({ runner: "fake" });
+  expect(fake.submitted).toHaveLength(0);
+  return id;
+}
+
+/**
  * A batch job row as one made before the ruling would be: queued on its match, submitted to (fake)
  * Batch, with a deadline and its spec. Nothing today can create one.
  */
@@ -291,7 +305,9 @@ describe("the batch runner is refused (the Doha blur rule)", () => {
 
   it("a batch row from before the ruling: its signed start gets no read link of the original, and the job fails", async () => {
     const [, fx] = spareFixtures();
-    const matchId = await storedMatch(fx);
+    // Stored for real: the refusal under test is the Doha blur rule (no usable blur, so no read
+    // link of the original), not a video that was never stored.
+    const matchId = await uploadedMatch(fx);
     const { jobId, ext } = await legacyBatchRow(matchId);
     fake.setStatus(ext, "RUNNING");
     const r = await start(jobId);

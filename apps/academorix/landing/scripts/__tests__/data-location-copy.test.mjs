@@ -1231,7 +1231,7 @@ test("the region chip and the sign-up card name the UAE as the region and Qatar 
     chipLabel(APP_CATALOGUE.en, uae, "en"),
     "Academy region: United Arab Emirates · data stored in Qatar",
   );
-  assert.equal(dataRegionHosting(uae, "en").stored, "Data stored in Doha, Qatar (Google Cloud)");
+  assert.equal(dataRegionHosting(uae, "en").stored, "Data stored in Doha, Qatar");
   const found = [];
   for (const region of DATA_REGION_REGISTRY)
     for (const lang of ["en", "ar", "ru"]) {

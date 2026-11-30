@@ -373,18 +373,6 @@ export function methodSatisfies(policy: SignInPolicy, method: SignInMethod | nul
 /* ------------------------------------------------------------------------- public context */
 
 /** Presentation-safe sign-in context of a host. No ids, counts, plans or statuses. */
-/**
- * One academy an organization's sign-in page lists (board AuthRealmSignIn B, "One sign-in for every
- * academy"): its name, the country it is based in and its logo. Live academies only; no id.
- */
-export interface SignInAcademy {
-  name: string;
-  /** ISO 3166-1 alpha-2 ("AE"), or null when the academy didn't say. */
-  country: string | null;
-  /** A public https logo, or null. */
-  logoUrl: string | null;
-}
-
 export interface SignInContext {
   outcome: "found";
   realm: {
@@ -415,8 +403,6 @@ export interface SignInContext {
   environment: "beta" | "staging" | "production" | null;
   /** The cleaned host the context is for; the auth page returns there after sign-in. */
   host: string;
-  /** An organization's live academies, by name (at most 12); empty for any other realm. */
-  academies?: SignInAcademy[];
 }
 
 export type SignInContextAnswer = SignInContext | { outcome: "unknown_host" };

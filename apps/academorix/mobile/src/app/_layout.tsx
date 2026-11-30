@@ -595,7 +595,6 @@ function RootStack() {
           />
           {sheetScreens(t, [
             ["help/contact", "support.ticket.title", [0.85, 1]],
-            ["help/chat", "support.mobile.chat.title", [0.9, 1]],
             ["help/grant", "support.grant.title", [0.9, 1]],
           ])}
           {/* Footbar (wearables): consent sheet, sessions list, session detail. */}

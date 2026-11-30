@@ -561,6 +561,8 @@ export interface GenerateResult {
 }
 
 interface Prepared extends Admitted {
+  /** The SDK retries (engine.ts `EngineRequest.maxRetries`, set by `oneShotRequest`). */
+  maxRetries?: number;
   /** The question this call serves (GenerateRequest.turnId), metered as its step 0. */
   turn?: { id: string; step: number };
   system: string;
@@ -1276,6 +1278,38 @@ async function academyAiConsent(a: AuthData & { tenantID: string }): Promise<boo
 }
 
 /**
+ * The Bedrock model a call on its tier would move to (`modelFallbackFor`), from what is known
+ * before the call: a Bedrock call, the tier's fallback model (a vision call WITH an image: GLM-5),
+ * offered and (token-priced) priced in the Region. Null when it has none.
+ */
+function modelFallbackTarget(x: Admitted): { to: string; vision: boolean; region: string } | null {
+  if (x.provider !== "bedrock" || x.region === null) return null;
+  const vision = x.tier === "vision";
+  // A vision call with no image (it only `needs` vision) is never answered without vision.
+  if (vision && !x.route?.images) return null;
+  const to = vision ? VISION_TEXT_FALLBACK : tierFallbackModel(x.tier, x.model);
+  if (to === null || to === x.model || !bedrockOffered(to, x.region)) return null;
+  if (x.tokenPriced && !isPriced(to, new Date(), x.region)) return null;
+  return { to, vision, region: x.region };
+}
+
+/**
+ * The engine request for a one-shot call (ai.generate / ai.stream) with its SDK retries. A call
+ * that may take a Bedrock model fallback runs ONE attempt (`maxRetries: 0`) and then the tier's
+ * fallback, as ai.step does (step.ts calls doStream, which never retries): with the SDK's retries
+ * a throttle or an outage is answered on the same model and the fallback (for a vision call,
+ * GLM-5 without the image and `ai_image_not_read`) never runs. A model fallback's own attempt is
+ * final, one attempt too. Every other call keeps the SDK's default retries.
+ */
+function oneShotRequest(x: Prepared, fallback?: "model" | "provider"): Prepared {
+  const once =
+    fallback === undefined
+      ? !!x.route && x.keySource !== "academy" && modelFallbackTarget(x) !== null
+      : fallback === "model";
+  return once ? { ...x, maxRetries: 0 } : x;
+}
+
+/**
  * The Bedrock model fallback a failed call may take (`fallbackFor` step 1), or null. A vision call
  * (Idris r2 addendum) moves to GLM-5 (`VISION_TEXT_FALLBACK`), which reads text only: it runs as a
  * main-tier call WITHOUT the image (`dropsImages`), and the answer carries `ai_image_not_read`.
@@ -1284,15 +1318,11 @@ async function modelFallbackFor(
   x: Admitted,
   e: unknown,
 ): Promise<{ pick: ProviderPick; trigger: FallbackTrigger; dropsImages: boolean } | null> {
-  if (x.provider !== "bedrock" || x.region === null) return null;
+  const target = modelFallbackTarget(x);
+  if (!target) return null;
   const trigger = modelFallbackTrigger(e);
   if (!trigger) return null;
-  const vision = x.tier === "vision";
-  // A vision call with no image (it only `needs` vision) is never answered without vision.
-  if (vision && !x.route?.images) return null;
-  const to = vision ? VISION_TEXT_FALLBACK : tierFallbackModel(x.tier, x.model);
-  if (to === null || to === x.model || !bedrockOffered(to, x.region)) return null;
-  if (x.tokenPriced && !isPriced(to, new Date(), x.region)) return null;
+  const { to, vision, region } = target;
   const status = await modelStatusOf(x.provider, to);
   if (status !== "unknown" && status !== "callable") return null;
   return {
@@ -1300,7 +1330,7 @@ async function modelFallbackFor(
       provider: x.provider,
       model: to,
       inferenceGeo: x.inferenceGeo,
-      region: x.region,
+      region,
       tier: vision ? "main" : x.tier,
     },
     trigger,
@@ -1393,7 +1423,7 @@ export const generate = api(
         let moved: MeterOptions = {};
         let dropped = false;
         try {
-          res = await engine.generate(x);
+          res = await engine.generate(oneShotRequest(x));
         } catch (e) {
           const err = logFailure(e, engine, req.capability, x.keySource === "academy");
           const fb = await fallbackFor(x, e, req.capability);
@@ -1410,7 +1440,7 @@ export const generate = api(
           x = fallbackRequest(first, fb.pick, fb.dropsImages);
           engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
           try {
-            res = await engine.generate(x);
+            res = await engine.generate(oneShotRequest(x, fb.kind));
           } catch (e2) {
             // A fallback's own failure is final.
             const err2 = logFailure(e2, engine, req.capability);
@@ -1578,7 +1608,7 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
           x.region ?? undefined,
           callKeyOf(x),
         );
-        let out = engine.stream(x);
+        let out = engine.stream(oneShotRequest(x));
         let sent = 0;
         const pump = async () => {
           for await (const d of out.deltas) {
@@ -1605,7 +1635,7 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
           dropped = fb.dropsImages;
           x = fallbackRequest(first, fb.pick, fb.dropsImages);
           engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
-          out = engine.stream(x);
+          out = engine.stream(oneShotRequest(x, fb.kind));
           try {
             await pump();
           } catch (e2) {

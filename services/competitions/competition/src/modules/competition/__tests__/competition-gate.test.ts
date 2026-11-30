@@ -106,7 +106,8 @@ function calls(): Record<string, (a: AuthData) => Promise<unknown>> {
 
 describe("competition gate: every endpoint is accounted for", () => {
   it("each gated endpoint calls the gate first; the rest are the open ones", () => {
-    expect(endpointsGatedAs(FILES, "competition")).toEqual(DIRECT);
+    // the row's `calls` count too: the three manager writes gate through manageCompetition
+    expect(endpointsGatedAs(FILES, "competition")).toEqual([...DIRECT, ...VIA_MANAGE].sort());
     const first = 'tenantCaller(); await gate.requireModule("competition", a.tenantID);';
     for (const e of FILES.flatMap((f) => declaredEndpoints(f)).filter((x) =>
       DIRECT.includes(x.name),

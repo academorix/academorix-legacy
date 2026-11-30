@@ -1,4 +1,4 @@
-import { defaultCastId } from "@academorix/ui/person";
+import { defaultCastId } from "@academorix/domain";
 import { Button, Heading, Img, Link, Section, Text } from "../react/react-email";
 import type { ReactNode } from "react";
 

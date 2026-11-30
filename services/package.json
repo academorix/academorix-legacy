@@ -18,7 +18,7 @@
     "public-help-corpus:gen": "node --no-warnings --experimental-transform-types --import ../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs scripts/public-help-corpus-gen.ts",
     "seed:dev": "node scripts/seed-dev.mjs",
     "seed:documents": "node --no-warnings --experimental-transform-types scripts/render-demo-documents.ts",
-    "lint": "oxlint -c ../.oxlintrc.jsonc . && node ../packages/academorix/cli/bin/academorix.mjs events versions && node ../packages/academorix/cli/bin/academorix.mjs check queries && node ../packages/academorix/cli/bin/academorix.mjs check ai-deps --root .. && node ../packages/academorix/cli/bin/academorix.mjs check lazy-imports",
+    "lint": "oxlint -c ../.oxlintrc.jsonc . && node ../tools/scripts/event-versions.mjs && node ../tools/scripts/guard-queries.mjs && node ../ci/scripts/check-ai-deps.mjs --root .. && node ../tools/scripts/check-lazy-imports.mjs && node ../tools/scripts/check-backend-closure.mjs",
     "format": "oxfmt -c ../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../.oxfmtrc.jsonc --check ."
   },

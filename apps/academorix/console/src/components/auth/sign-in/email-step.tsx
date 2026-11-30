@@ -4,9 +4,8 @@ import type { ReactNode, RefObject } from "react";
 import { Link as RouterLink } from "react-router";
 
 import { AppleMark, GoogleMark } from "@/components/auth/social-icons";
-import { ExternalLink, Notice } from "@/components/platform";
+import { Notice } from "@/components/platform";
 import { useT } from "@/components/i18n/i18n";
-import { desktopDownloadUrl } from "@/functions/landing.function";
 
 import { OrDivider } from "./parts";
 
@@ -32,12 +31,6 @@ export function EmailStep({
   signupClosed,
   uaePassUpgrade,
   onFind,
-  onHelp,
-  showPasskey = true,
-  showFind = true,
-  showSignUp = true,
-  continueHint = null,
-  passkeyHint = null,
   footer,
 }: {
   email: string;
@@ -58,18 +51,6 @@ export function EmailStep({
   signupClosed: boolean;
   uaePassUpgrade: boolean;
   onFind: () => void;
-  /** "Can't sign in?" (board AuthRecovery). */
-  onHelp: () => void;
-  /** The realm allows a passkey (ADR 0056; every academy does). */
-  showPasskey?: boolean;
-  /** "Find your academy": the platform and academies, never an organization's own page. */
-  showFind?: boolean;
-  /** "Start an academy": not on an organization's or an authority's page. */
-  showSignUp?: boolean;
-  /** One muted line under "Continue" (an organization: its single sign-on comes next). */
-  continueHint?: string | null;
-  /** One muted line under the passkey button, wherever it sits (an organization: whom it is for). */
-  passkeyHint?: string | null;
   /** Local development: the Dev tools button. Nothing in a production build. */
   footer?: ReactNode;
 }) {
@@ -120,20 +101,15 @@ export function EmailStep({
                   {t("auth.signIn.apple")}
                 </Button>
               ) : null}
-              {showPasskey ? (
-                <Button
-                  fullWidth
-                  isPending={busy === "passkey"}
-                  variant="secondary"
-                  onPress={onPasskey}
-                >
-                  <Fingerprint aria-hidden className="size-4" />
-                  {t("auth.signIn.passkey")}
-                </Button>
-              ) : null}
-              {showPasskey && passkeyHint ? (
-                <p className="type-small text-muted">{passkeyHint}</p>
-              ) : null}
+              <Button
+                fullWidth
+                isPending={busy === "passkey"}
+                variant="secondary"
+                onPress={onPasskey}
+              >
+                <Fingerprint aria-hidden className="size-4" />
+                {t("auth.signIn.passkey")}
+              </Button>
             </div>
             <OrDivider className="my-4" />
           </>
@@ -172,9 +148,8 @@ export function EmailStep({
           <Button fullWidth isPending={busy === "identify"} type="submit">
             {t("auth.signIn.continue")}
           </Button>
-          {continueHint ? <p className="type-small text-muted">{continueHint}</p> : null}
         </form>
-        {!quick && showPasskey ? (
+        {!quick ? (
           <Button
             fullWidth
             className="mt-3"
@@ -186,22 +161,10 @@ export function EmailStep({
             {t("auth.signIn.passkey")}
           </Button>
         ) : null}
-        {!quick && showPasskey && passkeyHint ? (
-          <p className="mt-2 type-small text-muted">{passkeyHint}</p>
-        ) : null}
-        <p className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-          {showFind ? (
-            <Link className="type-small" onPress={onFind}>
-              {t("auth.signIn.findAcademy")}
-            </Link>
-          ) : null}
-          <Link className="type-small" onPress={onHelp}>
-            {t("auth.realm.help.link")}
+        <p className="mt-4 text-center">
+          <Link className="type-small" onPress={onFind}>
+            {t("auth.signIn.findAcademy")}
           </Link>
-          {/* The desktop app's own window never shows this page's methods (sign-in.tsx). */}
-          <ExternalLink className="type-small" href={desktopDownloadUrl()}>
-            {t("auth.signIn.desktopApp")}
-          </ExternalLink>
         </p>
 
         {uaePassUpgrade ? (
@@ -216,17 +179,15 @@ export function EmailStep({
         ) : null}
       </Card>
 
-      {showSignUp ? (
-        <p className="type-small text-center text-muted">
-          {t("auth.signIn.noAccount")}{" "}
-          <RouterLink
-            className="font-semibold text-link underline-offset-4 hover:underline"
-            to="/sign-up"
-          >
-            {t("auth.signIn.createAcademy")}
-          </RouterLink>
-        </p>
-      ) : null}
+      <p className="type-small text-center text-muted">
+        {t("auth.signIn.noAccount")}{" "}
+        <RouterLink
+          className="font-semibold text-link underline-offset-4 hover:underline"
+          to="/sign-up"
+        >
+          {t("auth.signIn.createAcademy")}
+        </RouterLink>
+      </p>
       {footer}
     </>
   );

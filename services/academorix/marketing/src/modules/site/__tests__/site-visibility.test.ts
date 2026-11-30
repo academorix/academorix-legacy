@@ -1,6 +1,10 @@
 import { randomBytes } from "node:crypto";
 
-import type { SiteDocumentV2, SiteProgrammesSection } from "@academorix/domain";
+import type {
+  SiteContactSectionV2,
+  SiteDocumentV2,
+  SiteProgrammesSection,
+} from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { iam, identity, marketing, tenancy } from "~encore/clients";
@@ -120,6 +124,15 @@ function doc(w: World, title: string): SiteDocumentV2 {
     kind: "programmes",
     items: [{ ref: w.u10.id, label: { en: "Mini Falcons" } }],
   };
+  // The enquiry form exists only where the published site shows a contact section (site-forms.ts
+  // `hasForm`, plan §9.3), so the document carries one: the forms read below are then open to a
+  // visitor the mode lets in, and shut for every other.
+  const contact: SiteContactSectionV2 = {
+    id: "contact",
+    kind: "contact",
+    title: { en: "Find us" },
+    email: "hello@falcons.example",
+  };
   return {
     schema: 2,
     defaultLocale: "en",
@@ -136,6 +149,7 @@ function doc(w: World, title: string): SiteDocumentV2 {
         sections: [
           { id: "hero", kind: "hero", title: { en: title }, background: "pattern" },
           programmes,
+          contact,
         ],
       },
     ],
@@ -288,6 +302,17 @@ describe("password mode", () => {
     expect(await stable(setMode(P, { idempotencyKey: idem(), mode: "password" }))).toBe(
       "marketing_site_password_required",
     );
+    // An academy that chose another mode and never set a password is refused the same way (a
+    // refusal, not a NULL hash reaching `site_visibility_password_check`), and stays as it was.
+    await setMode(P, { idempotencyKey: idem(), mode: "live" });
+    expect(await stable(setMode(P, { idempotencyKey: idem(), mode: "password" }))).toBe(
+      "marketing_site_password_required",
+    );
+    expect(await marketing.siteVisibility({ authData: P.owner })).toMatchObject({
+      mode: "live",
+      chosen: true,
+      hasPassword: false,
+    });
     expect(
       await stable(setMode(P, { idempotencyKey: idem(), mode: "password", password: "short" })),
     ).toBe("marketing_site_password_short");
@@ -362,12 +387,25 @@ describe("password mode", () => {
     expect((await resolve(A, now)).academy.slug).toBe(A.host.split(".")[0]);
   });
 
-  it("switching away keeps the hash, so switching back needs no new password", async () => {
+  it("switching away keeps the hash and the access key, so switching back needs no new password", async () => {
+    const before = await unlock(A, `${PASSWORD}-new`);
+    const stored = async () =>
+      withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        em.execute<{ password_hash: string; access_key: string }[]>(
+          `SELECT password_hash, access_key FROM site_visibility WHERE tenant_id = ?::uuid`,
+          [fromPublicId("tenant", A.tenantId)],
+        ),
+      );
+    const [kept] = await stored();
     await setMode(A, { idempotencyKey: idem(), mode: "live" });
     expect((await access(A, `${PASSWORD}-new`)).outcome).toBe("not_protected");
     const back = await setMode(A, { idempotencyKey: idem(), mode: "password" });
     expect(back.hasPassword).toBe(true);
     expect((await access(A, `${PASSWORD}-new`)).outcome).toBe("ok");
+    // Neither was replaced: the same hash and key, so a visitor's earlier value still opens it.
+    const [again] = await stored();
+    expect(again).toEqual(kept);
+    expect((await resolve(A, before)).academy.slug).toBe(A.host.split(".")[0]);
   });
 
   it("limits wrong passwords per network and site, then refuses even the right one", async () => {

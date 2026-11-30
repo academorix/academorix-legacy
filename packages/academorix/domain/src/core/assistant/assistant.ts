@@ -45,7 +45,11 @@ export const ASSISTANT_MAX_PROMPT = 2000;
  * Turning AI on without accepting this version is refused; the acceptance (who, when, version)
  * is recorded in the `ai_settings.changed` audit event. Bump it when the notice text changes.
  */
-export const AI_NOTICE_VERSION = "2026-11-23.1"; // hosted in Doha, Qatar; Claude API (US) or Bedrock (EU)
+export const AI_NOTICE_VERSION = "2026-11-30.1"; // processors and places as before; no model named
+// 2026-11-30.1 (ACA-2872 r6): the notice names no model and no "if Academorix switches to it"
+// clause, so it stays true however the model tiers change. Every processor, place, hosting and
+// no-training statement is unchanged word for word. An academy that accepted 2026-11-23.1 reads as
+// off until an owner or admin accepts this one (addendum decision D3).
 // 2026-11-23.1 (ACA-2125, DPA v1.0 section 8): the data is hosted on Google Cloud in Doha, Qatar,
 // not stored in the UAE; processed outside Qatar by the same two sub-processors. Bedrock stays
 // allowed (BEDROCK_NOTICE_FROM 2026-11-13.1 is older). An academy that accepted 2026-11-13.1 reads

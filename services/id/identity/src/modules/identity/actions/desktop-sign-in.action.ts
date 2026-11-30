@@ -20,7 +20,6 @@ import { signupAttempts } from "../../../infra/cache";
 import { cleanHost } from "./custom-host-sign-in.action";
 import { db } from "../../../infra/database";
 import { activeMembershipsOf, membershipOf } from "../services/membership-store.service";
-import { runDerivedSessionCreate } from "../../org/services/org-sso-sign-in.service";
 import { asSecondFactor } from "../functions/second-factor.function";
 import { isLocal } from "../services/secrets.service";
 import { sessionMaxAgeHoursFor } from "../../security/services/security-settings.service";
@@ -492,13 +491,10 @@ export async function exchangeDesktopCode(
   if (!isBrowserSignIn(await sessionChain(used.session_id, from.userId))) throw refused();
   await refuseOperator(userID, refused);
   const ctx = await getAuth().$context;
-  // Better Auth's hooks run here: a deleted account is refused, the sign-in is recorded. The create
-  // is marked as derived from the browser session, so an organization that requires single sign-on
-  // lets its member's desktop app in only while that session is live (org-sso-rule.ts).
-  const session = await runDerivedSessionCreate(
-    { via: "desktop_exchange", priorSessionId: used.session_id },
-    () => ctx.internalAdapter.createSession(from.userId, false, { userAgent }),
-  ).catch(() => null);
+  // Better Auth's hooks run here: a deleted account is refused, the sign-in is recorded.
+  const session = await ctx.internalAdapter
+    .createSession(from.userId, false, { userAgent })
+    .catch(() => null);
   if (!session) throw refused();
   // The academy that was active in the browser, only while the member still belongs to it.
   const tenantId =

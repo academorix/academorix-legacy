@@ -45,11 +45,11 @@
       "console.trialVideo.uploadHelp",
       "console.skills.howNote",
       "mobile.skills.howNote",
-      "support.chat.privacy.chatwoot",
-      "setting.option.chatProvider.chatwoot",
+      "support.chat.privacy.zohoDesk",
       "dataRegion.storedIn",
       "dataRegion.chipLabel",
       "dataRegion.helpLink",
+      "dataRegion.personalDataHostedIn",
       "console.signup.academy.region",
       "console.signup.academy.regionHint",
       "console.website.widgets.usage.how.hosting"

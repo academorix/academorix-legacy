@@ -681,7 +681,10 @@ describe("website control", () => {
         expect(by[k]!.ownerRule).toBe("never_shown");
       }
       expect(by.intercom).toBeUndefined();
-      expect(by.chatwoot!).toMatchObject({ subprocessor: false, subprocessorLock: "never" });
+      // The retired self-hosted chat is no provider at all (ACA-2838, migration 11).
+      expect(by.chatwoot).toBeUndefined();
+      for (const k of ["twenty", "glitchtip"])
+        expect(by[k], k).toMatchObject({ subprocessor: false, subprocessorLock: "never" });
       // Managed Academorix SMS accounts (secrets in the code): subprocessors, taken from the code, locked.
       for (const k of ["unifonic", "twilio"])
         expect(by[k]!).toMatchObject({ subprocessor: true, subprocessorLock: "from_code" });
@@ -783,15 +786,7 @@ describe("website control", () => {
       expect(pub.groups.map((g) => g.group)).toEqual(
         expect.arrayContaining(["payments", "messaging", "ai"]),
       );
-      for (const hidden of [
-        "zoho",
-        "snapchat",
-        "buffer",
-        "youtube",
-        "chatwoot",
-        "twenty",
-        "glitchtip",
-      ])
+      for (const hidden of ["zoho", "snapchat", "buffer", "youtube", "twenty", "glitchtip"])
         expect(all.some((p) => p.key === hidden)).toBe(false);
       expect(all.find((p) => p.key === "stripe")!.status).toBe("live");
       expect(all.find((p) => p.key === "quickbooks")!.status).toBe("coming");

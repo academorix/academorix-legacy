@@ -10,7 +10,8 @@
     "lint": "turbo run lint",
     "format": "oxfmt .",
     "verify": "pnpm academorix verify",
-    "prepare": "node packages/academorix/cli/bin/academorix.mjs hooks install || true"
+    "prepare": "node packages/academorix/cli/bin/academorix.mjs hooks install || true",
+    "ci:scripts:test": "node --test ci/scripts/*.test.mjs packages/academorix/cli/__tests__/deploy/oryx-import-rehearsal.test.mjs packages/academorix/cli/__tests__/deploy/oryx-prepare-athletes.test.mjs packages/academorix/cli/__tests__/check/check-lazy-imports.test.mjs packages/academorix/cli/__tests__/gen/check-backend-closure.test.mjs packages/academorix/cli/__tests__/check/check-console-deep-imports.test.mjs packages/academorix/cli/__tests__/deploy/check-worker-size.test.mjs packages/academorix/cli/__tests__/deploy/deploy-frontends.test.mjs packages/academorix/cli/__tests__/hooks/hooks-fail-closed.test.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "catalog:",

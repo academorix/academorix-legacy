@@ -1,5 +1,6 @@
 import { join } from "node:path";
 
+import type { SiteDocumentV2 } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, marketing, tenancy } from "~encore/clients";
 
@@ -20,6 +21,7 @@ import {
   resolveShortCode,
   shortLinkHttpStatus,
 } from "../modules/short_links/actions/short-links.action";
+import { publishSiteV2 } from "./test-fixtures";
 
 /*
  * The marketing module gate (ACA-2583): with `marketing` off for an academy, every exposed
@@ -58,6 +60,39 @@ const OPEN: Record<string, string> = {
 };
 
 const as = (authData: AuthData) => ({ authData });
+
+/** A one-page site, enough to publish. */
+const SITE: SiteDocumentV2 = {
+  schema: 2,
+  defaultLocale: "en",
+  locales: ["en"],
+  design: { preset: "bold", mode: "system" },
+  announcement: null,
+  header: { links: [], button: null },
+  footer: { links: [] },
+  pages: [
+    {
+      id: "home",
+      path: "/",
+      title: { en: "Home" },
+      sections: [{ id: "hero", kind: "hero", title: { en: "Gate academy" } }],
+    },
+  ],
+  seo: {},
+};
+
+/**
+ * Publishes the academy's website, so its host is a live site (an unpublished site is coming soon,
+ * and every public read of it, the website bar included, answers like an unknown host).
+ */
+async function publishSite(owner: AuthData) {
+  const v = await marketing.siteEditorV2(as(owner));
+  const saved = await marketing.saveSiteV2(
+    { idempotencyKey: idem(), version: v.version, draft: SITE },
+    as(owner),
+  );
+  await publishSiteV2({ idempotencyKey: idem(), version: saved.version }, as(owner));
+}
 
 /** Switches `marketing` for one academy as an operator would, then drops the gate's cached answers. */
 async function setModule(tenantId: string, value: boolean | null) {
@@ -108,6 +143,8 @@ describe("marketing gate: the module is off", () => {
 
   beforeAll(async () => {
     w = await buildTestWorld("mkgate");
+    // A live website, published while the module was on: the bar is read on a live site's host.
+    await publishSite(w.owner);
     // A link printed while the module was on.
     const link = await marketing.createShortLink(
       { idempotencyKey: idem(), label: "Printed poster", targetUrl: "https://example.com/p" },

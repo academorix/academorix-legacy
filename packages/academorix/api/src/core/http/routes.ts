@@ -5,7 +5,6 @@ import { ApiError } from "../errors";
 import type Client from "../generated/encore-client";
 import { newIdempotencyKey } from "../idempotency";
 import type { ShareSnapshot } from "../platform/shares";
-import { signInContextFromWire, signInDiscoveryFromWire } from "../platform/sign-in-realm";
 import type { SignupOutboxEntry } from "../platform/signup";
 import type { TenancySnapshot } from "../platform/tenancy";
 import { clampLimit, collectAll, MAX_PAGE_SIZE } from "./pagination";
@@ -441,20 +440,6 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "tenancy",
     endpoint: "GET /signup/data-regions",
     impl: (c) => () => wire(c.enc.tenancy.signupDataRegions()),
-  },
-  // Sign-in by realm (ADR 0056): both public, read by the auth pages before anyone signs in.
-  signInContext: {
-    service: "tenancy",
-    endpoint: "GET /public/sign-in/context",
-    impl: (c) => async (host) => signInContextFromWire(await c.enc.tenancy.signInContext({ host })),
-  },
-  discoverSignIn: {
-    service: "identity",
-    endpoint: "POST /public/sign-in/discover",
-    impl: (c) => async (input) =>
-      signInDiscoveryFromWire(
-        await c.enc.identity.discoverSignIn({ host: input.host, email: input.email }),
-      ),
   },
   createAcademy: {
     service: "tenancy",

@@ -40,19 +40,6 @@ export function regionOf(tag: string | null | undefined): string | null {
 }
 
 /**
- * A region's name ("AE") in the reader's language ("United Arab Emirates", "الإمارات"), from the
- * platform's own data; null when it has none (an unknown code, or a reader the platform can't read).
- */
-export function regionNameOf(code: string, reader: string): string | null {
-  try {
-    const name = new Intl.DisplayNames([reader], { type: "region", fallback: "none" }).of(code);
-    return name && name.toUpperCase() !== code.toUpperCase() ? name : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
  * The BCP 47 tag every formatter uses: UI language + the scope's region + digits (+ calendar).
  * `{ locale: "ar", region: "en-SA" }` → "ar-SA-u-nu-latn". Unicode extension keys are sorted
  * (`ca` before `nu`), as BCP 47 requires.

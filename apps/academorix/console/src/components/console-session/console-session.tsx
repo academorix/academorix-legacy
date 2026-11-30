@@ -35,10 +35,8 @@ import { pendingInvite } from "../../functions/invite-flow.function";
 import { clearConsoleJourneys } from "@/components/onboarding/local-cache";
 import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flows/flow-draft";
 
-import { resetChatwoot } from "../../functions/chatwoot.function";
 import { identity } from "../../functions/identity.function";
 import { isNetworkFailure } from "../../functions/network-error.function";
-import { orgSsoRefusal } from "../../functions/sign-in-realm.function";
 import { browserPeers, startupSessionState } from "../../functions/session-check.function";
 import {
   holdsConsoleSession,
@@ -70,10 +68,6 @@ const SIGN_IN_PAGES = new Set([
   "/session-expired",
   "/signed-out",
   "/custom-host",
-  // A custom domain's return from the hand-off: it opens the academy itself (board AuthRealmStates C).
-  "/auth/return",
-  // A realm's single sign-on return: it routes the person to their own address (ADR 0056).
-  "/sso/complete",
   // The desktop app's sign-in, in the browser: it shows who continues and hands back to the app.
   DESKTOP_AUTHORIZE_PATH,
 ]);
@@ -98,11 +92,6 @@ export type SignInResult =
   | { ok: false; reason: "invalid_code" | "rate_limited"; message: string }
   /** The request never got an answer (offline, DNS, the API down): say so, never the raw text. */
   | { ok: false; reason: "network" }
-  /**
-   * The account's organization signs in only through its single sign-on (identity
-   * `ORGANIZATION_SSO_REQUIRED`): the words name it and its sign-in.
-   */
-  | { ok: false; reason: "sso_required"; words: ReturnType<typeof orgSsoRefusal> }
   | { ok: false; reason: "unknown_account" | "error"; message: string };
 
 /**
@@ -281,8 +270,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
    */
   const clear = useCallback(
     (serverSignOut = true) => {
-      // The support chat forgets this person on this browser too.
-      resetChatwoot();
+      // A support session on this tab ends with it.
       dropSupportToken();
       if (serverSignOut) {
         void endSession().catch(() => undefined);
@@ -391,13 +379,6 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
             message: "That email and password don't match.",
           };
         if (isNetworkFailure(e)) return { ok: false, reason: "network" };
-        // Before the passkey's own reading: this refusal comes after a ceremony that worked.
-        if (isIdentityError(e, "sso_required"))
-          return {
-            ok: false,
-            reason: "sso_required",
-            words: orgSsoRefusal(e.realm ?? { name: "", sso: null }),
-          };
         // A closed, cancelled or timed-out passkey prompt is a cancel, not an error (ui.md 5g.8);
         // any other failed ceremony says why in plain words (spec 044, 4.3).
         if (input.method === "passkey") {
@@ -437,12 +418,6 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         if (isIdentityError(e, "rate_limited"))
           return { ok: false, reason: "rate_limited", message: "Too many attempts." };
         if (isNetworkFailure(e)) return { ok: false, reason: "network" };
-        if (isIdentityError(e, "sso_required"))
-          return {
-            ok: false,
-            reason: "sso_required",
-            words: orgSsoRefusal(e.realm ?? { name: "", sso: null }),
-          };
         return {
           ok: false,
           reason: "error",

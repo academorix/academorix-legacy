@@ -19,6 +19,7 @@ import Constants from "expo-constants";
 import type { Href } from "expo-router";
 import * as Haptics from "@/src/functions/haptics.function";
 import { ListGroup } from "heroui-native";
+import { MapPin } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Platform, Text, View } from "react-native";
 
@@ -34,6 +35,7 @@ import { USER_SETTING_GROUPS, UserSettings } from "@/src/components/settings/use
 import { LanguageSwitcher } from "@/src/components/ui/language-switcher";
 import { PersonalSetupRow } from "@/src/components/onboarding/onboarding-cards";
 import { ExternalMark } from "@/src/components/ui/external-mark";
+import { Icon } from "@/src/components/ui/icon";
 import { NavRow as ListNavRow } from "@/src/components/ui/nav-row";
 import { Rise } from "@/src/components/ui/rise";
 import { Screen } from "@/src/components/ui/screen";
@@ -204,9 +206,17 @@ export default function Settings() {
                 <ListGroup.ItemTitle className="font-body-semibold">
                   {t("dataRegion.storedIn")}
                 </ListGroup.ItemTitle>
-                <ListGroup.ItemDescription className="font-body">
-                  {region}
-                </ListGroup.ItemDescription>
+                {/* Where the data is hosted: the map pin, then the place in words (ui.md "Flags",
+                    ACA-2872 r2). The pin is decorative (the row is read out by its label) and
+                    not mirrored; never a flag, the globe or the database icon. */}
+                <View className="flex-row items-start gap-1.5">
+                  <View className="pt-0.5">
+                    <Icon as={MapPin} size={14} color="muted" />
+                  </View>
+                  <ListGroup.ItemDescription className="flex-1 font-body">
+                    {region}
+                  </ListGroup.ItemDescription>
+                </View>
               </ListGroup.ItemContent>
               {/* The help page opens outside the app: it carries the external mark. */}
               <ListGroup.ItemSuffix>

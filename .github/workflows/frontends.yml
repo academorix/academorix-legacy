@@ -58,6 +58,7 @@ on:
       - packages/academorix/cli/src/core/scripts/deploy/cf-cache-bindings.script.mjs
       - workers/platform/edge/**
       - packages/academorix/cli/src/core/scripts/deploy/cf-edge-routes.script.mjs
+      - packages/academorix/cli/src/core/scripts/deploy/cf-edge-bindings.mjs
       - packages/academorix/cli/src/core/scripts/deploy/edge-host-check.script.mjs
       - packages/academorix/cli/src/core/scripts/deploy/cf-host-routes.script.mjs
       - packages/academorix/cli/src/core/deploy/functions/sites-routes.function.mjs
@@ -279,6 +280,12 @@ jobs:
       - if: steps.guard.outputs.ok == 'true'
         name: Host table tests
         run: pnpm --filter @academorix/edge test
+      # ACA-2088: wrangler fails the whole deploy on a service binding to a Worker that is not in the
+      # account. List the account's Workers (the deploy's own token, read only, nothing written) and
+      # stop here, naming every bound Worker that is missing, before anything is deployed.
+      - if: steps.guard.outputs.ok == 'true'
+        name: Every bound Worker exists
+        run: node packages/academorix/cli/src/core/scripts/deploy/cf-edge-bindings.mjs "$EDGE_ENV"
       - if: steps.guard.outputs.ok == 'true'
         name: Deploy the edge Worker
         working-directory: workers/platform/edge

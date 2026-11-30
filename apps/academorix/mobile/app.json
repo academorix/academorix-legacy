@@ -203,7 +203,11 @@
     },
     "android": {
       "package": "app.academorix.mobile",
-      "blockedPermissions": ["com.google.android.gms.permission.AD_ID"],
+      "blockedPermissions": [
+        "com.google.android.gms.permission.AD_ID",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ],
       "intentFilters": [
         {
           "action": "VIEW",
@@ -272,7 +276,13 @@
       "expo-router",
       "expo-secure-store",
       "expo-image",
-      "expo-video",
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": false,
+          "supportsPictureInPicture": false
+        }
+      ],
       "expo-web-browser",
       "expo-apple-authentication",
       "expo-font",
@@ -317,7 +327,9 @@
         "expo-audio",
         {
           "microphonePermission": "Used when you choose to record audio.",
-          "recordAudioAndroid": true
+          "recordAudioAndroid": true,
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
         }
       ],
       [

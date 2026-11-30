@@ -211,4 +211,7 @@ for a reason only on sensitive ones, these are the answers if it does:
 | `CAMERA` | Scan pickup and check-in QR codes; photograph pickup people and documents |
 | `READ_CALENDAR`, `WRITE_CALENDAR` | Add a session or match to the device calendar when the user taps "Add to calendar"; nothing is read back to the server |
 | `USE_BIOMETRIC` (and legacy `USE_FINGERPRINT`) | Re-authenticate to unlock the app and confirm payments |
+| `RECORD_AUDIO` | Dictation (speech to text) and the opt-in voice message, only after the user taps record; nothing records in the background |
+| `NFC` | Read a member's wristband or card at the gate check-in; optional (`android.hardware.nfc` is not required) |
 | `com.google.android.gms.permission.AD_ID` | **Blocked** (`blockedPermissions`); Advertising ID declaration: **No** |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | **Blocked** (`blockedPermissions`); the app has no foreground service (nothing plays or records in the background), so no foreground-service declaration is needed (ACA-2868, `apps/academorix/docs/src/internal/runbooks/mobile-release.md` section 4e) |

@@ -24,6 +24,7 @@ import type { FinanceApi } from "../finance";
 import type { FormsApi } from "../forms";
 import type { FrontDeskApi } from "../front-desk";
 import type { GateCredentialsApi } from "../gate-credentials";
+import type { GoLiveRequirementsApi } from "../go-live-requirements";
 import type { GoalsApi } from "../goals";
 import type { HeldInvitesApi } from "../held-invites";
 import type { HighlightsApi } from "../highlights";
@@ -109,6 +110,7 @@ export interface AcademorixClient
     FrontDeskApi,
     GateCredentialsApi,
     GoalsApi,
+    GoLiveRequirementsApi,
     HeldInvitesApi,
     HighlightsApi,
     HireApi,
@@ -179,7 +181,7 @@ export interface ContractMethod {
 }
 
 /** The contract interfaces the client is composed from. */
-export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "HeldInvitesApi", "HighlightsApi", "HireApi", "HistoryImportApi", "HouseholdsApi", "MarketingApi", "MatchApi", "MedicalApi", "MessagingApi", "NotificationsApi", "OcrApi", "OnboardingApi", "OpsWebsiteApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SavedClipsApi", "SearchApi", "SecurityApi", "SessionLockApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignupApi", "SiteOffersApi", "SiteRevampApi", "SiteTeamsApi", "SkillsApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteAsksApi", "WebsiteContentApi", "WebsiteWordsApi", "WorkflowsApi", "WorkforceBoardApi"] as const;
+export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "GoLiveRequirementsApi", "HeldInvitesApi", "HighlightsApi", "HireApi", "HistoryImportApi", "HouseholdsApi", "MarketingApi", "MatchApi", "MedicalApi", "MessagingApi", "NotificationsApi", "OcrApi", "OnboardingApi", "OpsWebsiteApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SavedClipsApi", "SearchApi", "SecurityApi", "SessionLockApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignupApi", "SiteOffersApi", "SiteRevampApi", "SiteTeamsApi", "SkillsApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteAsksApi", "WebsiteContentApi", "WebsiteWordsApi", "WorkflowsApi", "WorkforceBoardApi"] as const;
 
 /** Adapter-local session plumbing: these never have an endpoint of their own. */
 export const SESSION_METHODS = ["signIn", "signOut", "setToken", "demoAccounts", "devSeedSignIn"] as const satisfies readonly ContractMethodName[];
@@ -199,6 +201,7 @@ export const CONTRACT_METHODS = {
   academyPlan: { part: "SignupApi", service: "tenancy", endpoint: "GET /tenancy/plan", encore: ["tenancy.academyPlan"], idempotent: false, resource: null, sensitive: false },
   academyRequirements: { part: "VerificationApi", service: "verification", endpoint: "GET /verification/requirements", encore: ["verification.listRequirements"], idempotent: false, resource: "verification", sensitive: false },
   academySignIns: { part: "SecurityApi", service: "identity", endpoint: "GET /identity/security/sign-ins", encore: ["identity.academySignIns"], idempotent: false, resource: "security", sensitive: false },
+  acceptAgreement: { part: "GoLiveRequirementsApi", service: "tenancy", endpoint: "POST /tenancy/agreements/accept", encore: ["tenancy.acceptAgreement"], idempotent: true, resource: null, sensitive: false },
   acceptCommunityRules: { part: "CommunityApi", service: "community", endpoint: "POST /community/rules/accept", encore: ["community.acceptRules"], idempotent: true, resource: null, sensitive: false },
   acceptDisputes: { part: "CommerceApi", service: "commerce", endpoint: "POST /commerce/admin/disputes/accept", encore: ["commerce.acceptDisputes"], idempotent: true, resource: null, sensitive: false },
   acceptFamilyInvite: { part: "FamilyInviteeApi", service: "people", endpoint: "PUT /people/invites/:id/accept", encore: ["people.acceptFamilyInvite"], idempotent: true, resource: "family-invites", sensitive: false },
@@ -712,6 +715,7 @@ export const CONTRACT_METHODS = {
   goalOptions: { part: "GoalsApi", service: "development", endpoint: "GET /development/athletes/:athleteId/goal-options", encore: ["development.goalOptions"], idempotent: false, resource: "goals", sensitive: false },
   goalSettings: { part: "GoalsApi", service: "development", endpoint: "GET /development/settings/goals", encore: ["development.goalSettings"], idempotent: false, resource: "goals", sensitive: false },
   goLive: { part: "SignupApi", service: "tenancy", endpoint: "POST /tenancy/go-live", encore: ["tenancy.goLive"], idempotent: true, resource: null, sensitive: false },
+  goLiveRequirements: { part: "GoLiveRequirementsApi", service: "tenancy", endpoint: "GET /tenancy/requirements", encore: ["tenancy.getRequirements"], idempotent: false, resource: null, sensitive: false },
   grading: { part: "DevelopmentApi", service: "development", endpoint: "GET /development/gradings/:id", encore: ["development.grading"], idempotent: false, resource: null, sensitive: false },
   gradingReadiness: { part: "DevelopmentApi", service: "development", endpoint: "GET /development/teams/:teamId/grading-readiness", encore: ["development.gradingReadiness"], idempotent: false, resource: null, sensitive: false },
   gradings: { part: "DevelopmentApi", service: "development", endpoint: "GET /development/gradings", encore: ["development.gradings"], idempotent: false, resource: null, sensitive: false },

@@ -28,6 +28,7 @@ import { HISTORY_IMPORT_ROUTES } from "./routes-history-import";
 import { FILES_ROUTES } from "./routes-files";
 import { SEARCH_ROUTES } from "./routes-search";
 import { OPS_ROUTES } from "./routes-ops";
+import { GO_LIVE_REQUIREMENTS_ROUTES } from "./routes-go-live-requirements";
 import { HELD_INVITES_ROUTES } from "./routes-held-invites";
 import { OPS2_ROUTES } from "./routes-ops2";
 import { PERSON_REGISTRY_ROUTES } from "./routes-person-registry";
@@ -1820,6 +1821,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...OPS_ROUTES,
   // Held family invites (V6): the count and "Send invites now".
   ...HELD_INVITES_ROUTES,
+  ...GO_LIVE_REQUIREMENTS_ROUTES,
   ...FAMILY_INVITE_ROUTES,
   ...FILES_ROUTES,
   ...SEARCH_ROUTES,

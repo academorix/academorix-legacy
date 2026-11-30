@@ -2022,6 +2022,12 @@ export namespace tenancy {
         items: RequirementItemWire[]
         agreements: AgreementWire[]
         coaches: CoachVerificationWire[]
+        /**
+         * The caller may accept agreements here (ACA-2585): an owner or admin (`settings.tenant.edit` on
+         * the academy) in their own session, never a support session. The console shows Accept only
+         * when this is true; `POST /tenancy/agreements/accept` checks the same thing again.
+         */
+        canAccept: boolean
     }
 
     /**

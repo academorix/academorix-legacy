@@ -132,7 +132,7 @@ test("a link without a usable token says it is incomplete, in every kind and lan
 });
 
 test("one invite host in every environment: the app's origin is the origin the invite emails use (11.21)", () => {
-  // The services' `siteUrl` per environment (services/lib/env-config.ts) and the app's own copy
+  // The services' `siteUrl` per environment (services/platform/service-kit/env-config.ts) and the app's own copy
   // (apps/mobile/lib/site-url.ts) must name the same site for production and staging, or a link the
   // app shares would open a different host than the one the invite email (and the universal-link
   // claim) uses.

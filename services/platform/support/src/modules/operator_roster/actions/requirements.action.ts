@@ -6,15 +6,15 @@
 import { api, type Header } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { guard } from "../../../../../../lib/errors";
-import { idempotencyActor, idempotent } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import { guard } from "#lib/errors";
+import { idempotencyActor, idempotent } from "#lib/idempotency";
 import type {
   OpsRequirementDetailWire,
   OpsRequirementRowWire,
-} from "../../../../../tenancy/requirements-ops";
+} from "../../../../../tenancy/src/modules/requirements/actions/requirements-ops.action";
 import { operatorWith } from "../services/authority.service";
-import { idempotencyStore } from "../../../../cache";
+import { idempotencyStore } from "../../../infra/cache";
 import { logOperatorActionQuietly } from "../services/trail.service";
 
 /*

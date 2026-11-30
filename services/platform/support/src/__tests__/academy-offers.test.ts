@@ -3,16 +3,16 @@ import { FOUNDING_OFFER_DEFAULTS, offerLockedUntil } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { support, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
-import { auditRecorded } from "../../../audit/events";
-import { OperatorTenantLogRow } from "../../entities";
-import { getOrm } from "../../orm";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
+import { auditRecorded } from "../../../audit/src/infra/topics";
+import { OperatorTenantLogRow } from "../database/entities/entities";
+import { getOrm } from "../database/orm";
 import { supportWorld, type SupportWorld } from "../contracts/testing/test-world";
 
-import { fakeStripeBilling } from "../../../tenancy/fake-stripe-billing";
-import { COUPON_CHECKOUT_OPEN_MESSAGE } from "../../../tenancy/founding-offer-ops";
-import { overrideFoundingTerms } from "../../../tenancy/founding-terms";
-import { getOrm as tenancyOrm } from "../../../tenancy/orm";
+import { fakeStripeBilling } from "../../../tenancy/src/__tests__/fake-stripe-billing";
+import { COUPON_CHECKOUT_OPEN_MESSAGE } from "../../../tenancy/src/modules/founding/actions/founding-offer-ops.action";
+import { overrideFoundingTerms } from "../../../tenancy/src/modules/founding/services/founding-terms.service";
+import { getOrm as tenancyOrm } from "../../../tenancy/src/database/orm";
 
 /*
  * ACA-2135 (owner scope, 23 Nov 2026): from Ops, per academy — grant founding, apply a coupon,

@@ -48,7 +48,7 @@ import type { SitePreviewView } from "./marketing";
 /** A picture's widths: being checked and made, ready, or failed (the file service's answer). */
 export type SiteImageState = "checking" | "ready" | "failed";
 
-/** A picture registered for the website (`services/comms/marketing/site-images.ts`). */
+/** A picture registered for the website (`services/academorix/marketing/src/modules/site/actions/site-images.action.ts`). */
 export interface SiteImageView {
   /** `img_…`: what the draft names. */
   key: string;

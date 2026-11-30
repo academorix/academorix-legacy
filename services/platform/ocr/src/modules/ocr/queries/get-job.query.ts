@@ -3,7 +3,7 @@
 // Boundary: what get-job.query declares and nothing the rest of the ocr module owns.
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md
-import { defineQuery } from "../../../../../../lib/kit/declaration";
+import { defineQuery } from "#lib/kit/declaration";
 
 export const getJob = defineQuery({
   key: "job.get",
@@ -12,7 +12,7 @@ export const getJob = defineQuery({
   permission: "member",
   input: "{ id: string }",
   output: "OcrJobWire",
-  typeImports: [{ from: "../../../../endpoints", names: ["OcrJobWire"] }],
-  handler: { file: "../../../../endpoints", export: "getJobHandler" },
+  typeImports: [{ from: "../actions/endpoints.action", names: ["OcrJobWire"] }],
+  handler: { file: "../actions/endpoints.action", export: "getJobHandler" },
   meta: { risk: "L0", app: null, sensitive: false },
 });

@@ -1,0 +1,227 @@
+import { newPublicId, withTenant } from "@academorix/db";
+import { describe, expect, it, vi } from "vitest";
+import { tenancy } from "~encore/clients";
+
+import { testSlug } from "#lib/testing";
+import { auditRecorded, type AuditRecordedV1 } from "../../../../../audit/src/infra/topics";
+import { getOrm } from "../../../database/orm";
+
+/*
+ * The audit lines and the scheduled end of add-ons (add-ons.ts, follow-up Y12): the end line states
+ * the end time the ROW holds (also on a retry) and is keyed by it, so a call that moves the end is
+ * its own line and a same-end retry is not repeated; cancelling a scheduled end is audited with the
+ * end it cancelled; a replay of the start that began the stretch leaves a scheduled end alone and a
+ * renewal (a later `at`) cancels it. The idiom is the tenancy endpoint tests: real tenancy
+ * endpoints, the published `audit.recorded` messages read off a spy.
+ */
+
+const DAY = 24 * 60 * 60 * 1000;
+const iso = (offsetMs: number) => new Date(Date.now() + offsetMs).toISOString();
+
+async function addOnAcademy(tag: string) {
+  const t = await tenancy.provisionTenant({
+    accountId: null,
+    accountName: `${tag} group`,
+    slug: testSlug(tag),
+    name: `${tag} academy`,
+    businessType: "academy",
+    brandColor: "#123456",
+    reportingCurrency: "AED",
+    sports: [],
+    flags: {},
+    scopeConfig: { enabled: ["academy", "team"] },
+  });
+  /** The stored stretches of one add-on: start and end as the table holds them. */
+  const rows = async (addOn: string) =>
+    (
+      await withTenant(await getOrm(), { tenantID: t.tenantId }, (em) =>
+        em.execute<{ active_since: Date | string; ended_at: Date | string | null }[]>(
+          `SELECT active_since, ended_at FROM tenant_add_ons WHERE add_on = ? ORDER BY active_since`,
+          [addOn],
+        ),
+      )
+    ).map((r) => ({
+      // a raw read may hand a timestamp back as text: always a Date here
+      active_since: new Date(r.active_since),
+      ended_at: r.ended_at === null ? null : new Date(r.ended_at),
+    }));
+  return { tenantId: t.tenantId, rows };
+}
+
+/** What tenancy publishes for the add-on's `add_on.*` actions (the audit service records it later). */
+const auditOf = (spy: { mock: { calls: unknown[][] } }, tenantId: string, action: string) =>
+  spy.mock.calls
+    .map(([m]) => m as AuditRecordedV1)
+    .filter((m) => m.tenantId === tenantId && m.action === action);
+
+const change = (m: AuditRecordedV1, field: string) => m.changes.find((c) => c.field === field)!;
+
+describe("add-on end audit: the stored time and the key (Y12)", () => {
+  it("a retry that passes no time repairs the line with the end the row holds, under the same key", async () => {
+    const A = await addOnAcademy("aoendtime");
+    await tenancy.startAddOn({ tenantId: A.tenantId, addOn: "own_domain", at: iso(-3 * DAY) });
+    const at = iso(-1 * DAY);
+    const spy = vi.spyOn(auditRecorded, "publish");
+    try {
+      await tenancy.endAddOn({ tenantId: A.tenantId, addOn: "own_domain", at });
+      // The retry (the first publish may have been lost) passes no time: now is not the end.
+      await tenancy.endAddOn({ tenantId: A.tenantId, addOn: "own_domain" });
+      const lines = auditOf(spy, A.tenantId, "add_on.ended");
+      expect(lines).toHaveLength(2);
+      for (const l of lines) expect(change(l, "endsAt").after).toBe(new Date(at).toISOString());
+      expect(new Set(lines.map((l) => l.dedupeKey)).size).toBe(1);
+      expect((await A.rows("own_domain"))[0]!.ended_at?.toISOString()).toBe(
+        new Date(at).toISOString(),
+      );
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("a second end that changes the date is its own line, naming the end it replaced", async () => {
+    const A = await addOnAcademy("aoendmoved");
+    await tenancy.startAddOn({ tenantId: A.tenantId, addOn: "own_domain", at: iso(-3 * DAY) });
+    const first = iso(10 * DAY);
+    const sooner = iso(5 * DAY);
+    const later = iso(20 * DAY);
+    const spy = vi.spyOn(auditRecorded, "publish");
+    try {
+      await tenancy.endAddOn({ tenantId: A.tenantId, addOn: "own_domain", at: first });
+      await tenancy.endAddOn({ tenantId: A.tenantId, addOn: "own_domain", at: sooner });
+      // The same date again is a repeat, not a change.
+      await tenancy.endAddOn({ tenantId: A.tenantId, addOn: "own_domain", at: sooner });
+      await tenancy.endAddOn({ tenantId: A.tenantId, addOn: "own_domain", at: later });
+      const lines = auditOf(spy, A.tenantId, "add_on.ended");
+      expect(lines).toHaveLength(4);
+      // first, sooner (= repeated), later: three distinct keys.
+      expect(new Set(lines.map((l) => l.dedupeKey)).size).toBe(3);
+      expect(lines[1]!.dedupeKey).toBe(lines[2]!.dedupeKey);
+      expect(lines[1]!.dedupeKey).not.toBe(lines[0]!.dedupeKey);
+      expect(change(lines[0]!, "endsAt")).toMatchObject({ before: null, after: first });
+      expect(change(lines[1]!, "endsAt")).toMatchObject({ before: first, after: sooner });
+      // Moving the paid-for end LATER is on the record too.
+      expect(change(lines[3]!, "endsAt")).toMatchObject({ before: sooner, after: later });
+      expect((await A.rows("own_domain"))[0]!.ended_at?.toISOString()).toBe(later);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("bringing a scheduled end forward to now is audited with the time it stopped", async () => {
+    const A = await addOnAcademy("aoendnow");
+    await tenancy.startAddOn({ tenantId: A.tenantId, addOn: "branded_app", at: iso(-3 * DAY) });
+    const scheduled = iso(10 * DAY);
+    const spy = vi.spyOn(auditRecorded, "publish");
+    try {
+      await tenancy.endAddOn({ tenantId: A.tenantId, addOn: "branded_app", at: scheduled });
+      await tenancy.endAddOn({ tenantId: A.tenantId, addOn: "branded_app" });
+      const lines = auditOf(spy, A.tenantId, "add_on.ended");
+      expect(lines).toHaveLength(2);
+      expect(lines[1]!.dedupeKey).not.toBe(lines[0]!.dedupeKey);
+      const stored = (await A.rows("branded_app"))[0]!.ended_at!.toISOString();
+      expect(change(lines[1]!, "endsAt")).toMatchObject({ before: scheduled, after: stored });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
+describe("a scheduled end and a start (Y12)", () => {
+  it("a renewal (a later start) cancels the scheduled end and the cancel is audited", async () => {
+    const A = await addOnAcademy("aocancel");
+    const by = newPublicId("user");
+    await tenancy.startAddOn({
+      tenantId: A.tenantId,
+      addOn: "white_label",
+      source: "operator",
+      by,
+      at: iso(-3 * DAY),
+    });
+    const scheduled = iso(10 * DAY);
+    await tenancy.endAddOn({ tenantId: A.tenantId, addOn: "white_label", at: scheduled });
+    // The wire says so: it still runs, and its end is scheduled (ACA-962).
+    const listed = async () =>
+      (await tenancy.academyAddOnsInternal({ tenantId: A.tenantId })).addOns.find(
+        (x) => x.id === "white_label",
+      )!;
+    expect(await listed()).toMatchObject({ active: true, endsAt: scheduled });
+    const spy = vi.spyOn(auditRecorded, "publish");
+    try {
+      const started = await tenancy.startAddOn({
+        tenantId: A.tenantId,
+        addOn: "white_label",
+        source: "operator",
+        by,
+        at: iso(-1 * DAY),
+      });
+      // The purchase is not a silent no-op: the answer shows the end gone.
+      expect(started.addOn).toMatchObject({ active: true, endsAt: null });
+      expect(await listed()).toMatchObject({ active: true, endsAt: null });
+      const rows = await A.rows("white_label");
+      expect(rows).toHaveLength(1);
+      expect(rows[0]!.ended_at).toBeNull();
+      const lines = auditOf(spy, A.tenantId, "add_on.ended");
+      expect(lines).toHaveLength(1);
+      expect(change(lines[0]!, "endsAt")).toMatchObject({ before: scheduled, after: null });
+      expect(change(lines[0]!, "operator").after).toBe(by);
+      // Its key names the stretch and the end it cancelled, so it is not the end line's key.
+      expect(lines[0]!.dedupeKey).toContain(scheduled);
+      expect(lines[0]!.dedupeKey).toContain("end_cancelled");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("end, cancel, the same end again, cancel again: every step is its own line", async () => {
+    const A = await addOnAcademy("aoseq");
+    await tenancy.startAddOn({ tenantId: A.tenantId, addOn: "own_domain", at: iso(-3 * DAY) });
+    const T = iso(10 * DAY);
+    const spy = vi.spyOn(auditRecorded, "publish");
+    try {
+      await tenancy.endAddOn({ tenantId: A.tenantId, addOn: "own_domain", at: T });
+      await tenancy.startAddOn({ tenantId: A.tenantId, addOn: "own_domain", at: iso(-1 * DAY) });
+      await tenancy.endAddOn({ tenantId: A.tenantId, addOn: "own_domain", at: T });
+      await tenancy.startAddOn({ tenantId: A.tenantId, addOn: "own_domain", at: iso(-1 * DAY) });
+      const lines = auditOf(spy, A.tenantId, "add_on.ended");
+      // end(T), cancel(T), end(T), cancel(T): four lines, four keys, none dropped as a repeat.
+      expect(lines).toHaveLength(4);
+      expect(new Set(lines.map((l) => l.dedupeKey)).size).toBe(4);
+      expect(change(lines[1]!, "endsAt")).toMatchObject({ before: T, after: null });
+      expect(change(lines[2]!, "endsAt")).toMatchObject({ before: null, after: T });
+      expect(change(lines[3]!, "endsAt")).toMatchObject({ before: T, after: null });
+      expect((await A.rows("own_domain"))[0]!.ended_at).toBeNull();
+      // The same end sent twice with nothing in between is still one key (a retry).
+      await tenancy.endAddOn({ tenantId: A.tenantId, addOn: "own_domain", at: T });
+      await tenancy.endAddOn({ tenantId: A.tenantId, addOn: "own_domain", at: T });
+      const again = auditOf(spy, A.tenantId, "add_on.ended").slice(4);
+      expect(again).toHaveLength(2);
+      expect(again[0]!.dedupeKey).toBe(again[1]!.dedupeKey);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("a replay of the start that began the stretch leaves the scheduled end alone", async () => {
+    const A = await addOnAcademy("aoreplay");
+    const at = iso(-3 * DAY);
+    await tenancy.startAddOn({ tenantId: A.tenantId, addOn: "own_domain", at });
+    const scheduled = iso(10 * DAY);
+    await tenancy.endAddOn({ tenantId: A.tenantId, addOn: "own_domain", at: scheduled });
+    const spy = vi.spyOn(auditRecorded, "publish");
+    try {
+      // The same call again (a retry of the purchase), and one that is even earlier.
+      await tenancy.startAddOn({ tenantId: A.tenantId, addOn: "own_domain", at });
+      await tenancy.startAddOn({ tenantId: A.tenantId, addOn: "own_domain", at: iso(-4 * DAY) });
+      const rows = await A.rows("own_domain");
+      expect(rows).toHaveLength(1);
+      expect(rows[0]!.ended_at?.toISOString()).toBe(scheduled);
+      expect(rows[0]!.active_since.toISOString()).toBe(at);
+      // Nothing was cancelled, so no cancel line; the start line is the stretch's own (same key).
+      expect(auditOf(spy, A.tenantId, "add_on.ended")).toHaveLength(0);
+      const starts = auditOf(spy, A.tenantId, "add_on.started").map((m) => m.dedupeKey);
+      expect(new Set(starts).size).toBe(1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});

@@ -7,15 +7,15 @@ import { api, type Header } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
 import { notifications, tenancy } from "~encore/clients";
 
-import { guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { recordAudit } from "../../../../audit-publish";
-import { idempotencyStore } from "../../../../cache";
+import { guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { recordAudit } from "../../support/functions/audit-publish.function";
+import { idempotencyStore } from "../../../infra/cache";
 import { CRON_CATALOGUE } from "../functions/cron-catalogue.function";
-import { rosterOf } from "../../../../operator";
-import { logOperatorAction, operatorFor } from "../../../../operator-console";
+import { rosterOf } from "../../support/actions/operator.action";
+import { logOperatorAction, operatorFor } from "../../support/actions/operator-console.action";
 import { operatorReason } from "../../support_chat/services/settings-read.service";
-import type { OperatorJobsWire } from "../../../../wire";
+import type { OperatorJobsWire } from "../../support/functions/wire.function";
 
 /*
  * Technical ops (ACA-505): background jobs running or finished in the last 24 hours, the

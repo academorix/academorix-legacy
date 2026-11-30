@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { grant } from "../../../../../../../lib/testing";
+import { grant } from "#lib/testing";
 import { pinnedChatwootOrigin } from "@academorix/api";
 
 import {
@@ -9,7 +9,7 @@ import {
   chatwootIdentifierHash,
 } from "../../../support_chat/queries/chatwoot.query";
 import supportSettingDefs from "../../../support_chat/support_chat.settings";
-import { articlesFor } from "../../../../../help-articles";
+import { articlesFor } from "../../../support/functions/help-articles.function";
 import {
   chatAudience,
   INTERCOM_ATTRIBUTE_KEYS,
@@ -30,7 +30,7 @@ import {
   rootPathOf,
   seesAcademyGrants,
   validReason,
-} from "../../../../../policy";
+} from "../../../support/functions/policy.function";
 
 describe("support policy (spec 046)", () => {
   it("durations are 1, 4, 24, 72 hours or 7 days; reasons 10–500 characters", () => {

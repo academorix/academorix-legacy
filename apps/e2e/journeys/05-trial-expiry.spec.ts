@@ -11,7 +11,7 @@ import { billingLoaded, choosePlan, openConsole } from "../support/live/ui";
  *   • plan page + choosing a plan during the trial — runs against any local backend.
  *   • expiry → read-only → refused writes → choose a plan → writes work — moves the new
  *     academy's trial into the past through the local-only `POST /dev/expire-trial`
- *     (services/platform/tenancy/plans.ts; tenant from AuthData, refused outside a local backend).
+ *     (services/platform/tenancy/src/modules/tenancy/actions/plans.action.ts; tenant from AuthData, refused outside a local backend).
  *
  * Choosing a plan: with no Stripe key the local backend's fake billing takes it at once; with a
  * Stripe test key the console sends the founder to Stripe Checkout (stubbed here), so what

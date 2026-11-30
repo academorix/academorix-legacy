@@ -1,0 +1,242 @@
+import { randomUUID } from "node:crypto";
+
+import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
+import type { MikroORM } from "@mikro-orm/postgresql";
+import { beforeAll, describe, expect, it } from "vitest";
+
+import { getOrm } from "../../../database/orm";
+import { seedAcademy, userUuid, WORKFORCE_TABLES } from "../services/test-seed.service";
+
+/*
+ * ACA-1965, the workforce migrations: every table is tenant-owned (RLS ENABLE + FORCE with the
+ * tenant policy, no global table), the entities match the SQL, the closed word lists and the
+ * "one live row" rules hold in the database itself, and the erasure lookup returns tenant ids
+ * only.
+ */
+
+let orm: MikroORM;
+beforeAll(async () => {
+  orm = await getOrm();
+});
+
+/** The error a statement raises, or "ok". */
+const refusal = async (p: Promise<unknown>): Promise<string> => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+};
+
+describe("workforce migrations", () => {
+  it("every table is tenant-owned: RLS enabled + forced with a tenant policy, none global", async () => {
+    const s = await rlsState(orm);
+    expect([...s.values()].map((t) => t.table).sort()).toEqual([...WORKFORCE_TABLES].sort());
+    for (const [t, st] of s)
+      expect(st, t).toMatchObject({
+        enabled: true,
+        forced: true,
+        has_policy: true,
+        has_tenant_id: true,
+      });
+  });
+
+  it("entities and migrations agree", async () => {
+    expect(await schemaDrift(orm)).toBe("");
+  });
+
+  describe("constraints", () => {
+    const tenantId = newPublicId("tenant");
+    const t = fromPublicId("tenant", tenantId);
+    const staff = userUuid();
+    const manager = userUuid();
+    let shiftId = "";
+
+    beforeAll(async () => {
+      shiftId = (await seedAcademy(orm, { staff, manager, colleague: userUuid() }, tenantId))
+        .shiftId;
+    });
+
+    const inA = (sql: string, params: unknown[]) =>
+      withTenant(orm, { tenantID: tenantId }, (em) => em.execute(sql, params));
+
+    it("a shift ends after it starts and keeps a known status", async () => {
+      const insert = (window: string, status: string) =>
+        inA(
+          `INSERT INTO workforce_shifts (id, tenant_id, venue_id, role, starts_at, ends_at, status, created_by, created_at, updated_at)
+           VALUES (?::uuid, ?::uuid, ?::uuid, 'Coach', now(), ${window}, ?, ?::uuid, now(), now())`,
+          [randomUUID(), t, randomUUID(), status, manager],
+        );
+      expect(await refusal(insert("now()", "open"))).toMatch(/workforce_shifts_window_chk/);
+      expect(await refusal(insert("now() + interval '1 hour'", "paused"))).toMatch(
+        /workforce_shifts_status_chk/,
+      );
+      expect(await refusal(insert("now() + interval '1 hour'", "open"))).toBe("ok");
+    });
+
+    it("one live assignment per staff member per shift; a released one does not count", async () => {
+      const assign = (status: string) =>
+        inA(
+          `INSERT INTO workforce_assignments (id, tenant_id, shift_id, staff_id, status, created_at)
+           VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?, now())`,
+          [randomUUID(), t, shiftId, staff, status],
+        );
+      expect(await refusal(assign("confirmed"))).toMatch(/workforce_assignments_live_uq/);
+      expect(await refusal(assign("released"))).toBe("ok");
+      expect(await refusal(assign("gone"))).toMatch(/workforce_assignments_status_chk/);
+    });
+
+    it("one live swap per shift and kind; a closed one does not count", async () => {
+      const ask = (kind: string, state: string) =>
+        inA(
+          `INSERT INTO workforce_swaps (id, tenant_id, shift_id, from_staff_id, kind, state, created_at, updated_at)
+           VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?, ?, now(), now())`,
+          [randomUUID(), t, shiftId, staff, kind, state],
+        );
+      expect(await refusal(ask("swap", "accepted"))).toMatch(/workforce_swaps_live_uq/);
+      expect(await refusal(ask("swap", "declined"))).toBe("ok");
+      expect(await refusal(ask("cover", "asked"))).toBe("ok");
+      expect(await refusal(ask("trade", "asked"))).toMatch(/workforce_swaps_kind_chk/);
+      expect(await refusal(ask("swap", "pending"))).toMatch(/workforce_swaps_state_chk/);
+    });
+
+    it("an availability window is weekly (a weekday) or dated (a date), inside the day", async () => {
+      const window = (
+        kind: string,
+        weekday: number | null,
+        onDate: string | null,
+        from: number,
+        to: number,
+      ) =>
+        inA(
+          `INSERT INTO workforce_availability (id, tenant_id, staff_id, kind, weekday, on_date, from_minute, to_minute, available, created_at, updated_at)
+           VALUES (?::uuid, ?::uuid, ?::uuid, ?, ?, ?::date, ?, ?, true, now(), now())`,
+          [randomUUID(), t, staff, kind, weekday, onDate, from, to],
+        );
+      expect(await refusal(window("weekly", null, "2026-12-01", 540, 600))).toMatch(
+        /workforce_availability_shape_chk/,
+      );
+      expect(await refusal(window("date", 2, null, 540, 600))).toMatch(
+        /workforce_availability_shape_chk/,
+      );
+      expect(await refusal(window("weekly", 7, null, 540, 600))).toMatch(
+        /workforce_availability_weekday_chk/,
+      );
+      expect(await refusal(window("weekly", 2, null, 600, 600))).toMatch(
+        /workforce_availability_minutes_chk/,
+      );
+      expect(await refusal(window("weekly", 2, null, 0, 1441))).toMatch(
+        /workforce_availability_minutes_chk/,
+      );
+      expect(await refusal(window("date", null, "2026-12-01", 0, 1440))).toBe("ok");
+    });
+
+    it("leave has a known kind, an end on or after its start and at least a day", async () => {
+      const leave = (kind: string, from: string, to: string, days: number) =>
+        inA(
+          `INSERT INTO workforce_leave_requests (id, tenant_id, staff_id, kind, from_date, to_date, days, state, created_at, updated_at)
+           VALUES (?::uuid, ?::uuid, ?::uuid, ?, ?::date, ?::date, ?, 'requested', now(), now())`,
+          [randomUUID(), t, staff, kind, from, to, days],
+        );
+      expect(await refusal(leave("sabbatical", "2026-12-01", "2026-12-01", 1))).toMatch(
+        /workforce_leave_kind_chk/,
+      );
+      expect(await refusal(leave("annual", "2026-12-02", "2026-12-01", 1))).toMatch(
+        /workforce_leave_dates_chk/,
+      );
+      expect(await refusal(leave("annual", "2026-12-01", "2026-12-01", 0))).toMatch(
+        /workforce_leave_days_chk/,
+      );
+    });
+
+    it("one balance per staff member, year and kind, never negative", async () => {
+      const balance = (days: number) =>
+        inA(
+          `INSERT INTO workforce_leave_balances (id, tenant_id, staff_id, year, kind, entitled_days, created_at, updated_at)
+           VALUES (?::uuid, ?::uuid, ?::uuid, 2026, 'annual', ?, now(), now())`,
+          [randomUUID(), t, staff, days],
+        );
+      expect(await refusal(balance(10))).toMatch(/workforce_leave_balances_uq/);
+      expect(await refusal(balance(-1))).toMatch(/workforce_leave_balances_days_chk/);
+    });
+
+    it("a clock event has a known kind and method and never a negative distance", async () => {
+      const clock = (kind: string, method: string, distance: number | null) =>
+        inA(
+          `INSERT INTO workforce_clock_events (id, tenant_id, staff_id, kind, method, at, distance_m, created_at)
+           VALUES (?::uuid, ?::uuid, ?::uuid, ?, ?, now(), ?, now())`,
+          [randomUUID(), t, staff, kind, method, distance],
+        );
+      expect(await refusal(clock("break", "own_phone", null))).toMatch(/workforce_clock_kind_chk/);
+      expect(await refusal(clock("in", "badge", null))).toMatch(/workforce_clock_method_chk/);
+      expect(await refusal(clock("in", "own_phone", -1))).toMatch(/workforce_clock_distance_chk/);
+    });
+
+    it("deleting a shift takes its assignments and swaps and keeps its clock events unlinked", async () => {
+      // A staff member of its own: the beforeAll above already seeded staff, and the second seed
+      // would repeat the 2026 annual balance (workforce_leave_balances_uq).
+      const own = await seedAcademy(
+        orm,
+        { staff: userUuid(), manager, colleague: userUuid() },
+        tenantId,
+      );
+      await inA(`DELETE FROM workforce_shifts WHERE id = ?::uuid`, [own.pastShiftId]);
+      const [left] = await withTenant(orm, { tenantID: tenantId }, (em) =>
+        em.execute<{ shift_id: string | null }[]>(
+          `SELECT shift_id FROM workforce_clock_events WHERE id = ?::uuid`,
+          [own.clockId],
+        ),
+      );
+      expect(left).toEqual({ shift_id: null });
+      await inA(`DELETE FROM workforce_shifts WHERE id = ?::uuid`, [own.shiftId]);
+      const [gone] = await withTenant(orm, { tenantID: tenantId }, (em) =>
+        em.execute<{ a: number; s: number }[]>(
+          `SELECT (SELECT count(*)::int FROM workforce_assignments WHERE id = ?::uuid) AS a,
+                  (SELECT count(*)::int FROM workforce_swaps WHERE id = ?::uuid) AS s`,
+          [own.assignmentId, own.swapId],
+        ),
+      );
+      expect(gone).toEqual({ a: 0, s: 0 });
+    });
+  });
+
+  describe("workforce_tenants_of_user (member erasure lookup)", () => {
+    it("names every academy that holds a row about the person, tenant ids only", async () => {
+      const staff = userUuid();
+      const manager = userUuid();
+      const a = await seedAcademy(orm, { staff, manager, colleague: userUuid() });
+      const b = await seedAcademy(orm, { staff, manager: userUuid(), colleague: userUuid() });
+      const lookup = (u: string) =>
+        withGlobal(orm, (em) =>
+          em.execute<Record<string, string>[]>(`SELECT workforce_tenants_of_user(?::uuid)`, [u]),
+        );
+
+      const rows = await lookup(staff);
+      expect(rows.every((r) => Object.keys(r).length === 1)).toBe(true);
+      expect(rows.map((r) => r.workforce_tenants_of_user).sort()).toEqual(
+        [fromPublicId("tenant", a.tenantId), fromPublicId("tenant", b.tenantId)].sort(),
+      );
+      // The manager of academy A only: links as a manager count too.
+      expect((await lookup(manager)).map((r) => r.workforce_tenants_of_user)).toEqual([
+        fromPublicId("tenant", a.tenantId),
+      ]);
+      expect(await lookup(userUuid())).toEqual([]);
+    });
+
+    it("turns the bypass off before it returns: the next statement sees no rows", async () => {
+      const staff = userUuid();
+      await seedAcademy(orm, { staff, manager: userUuid(), colleague: userUuid() });
+      const after = await withGlobal(orm, async (em) => {
+        await em.execute(`SELECT workforce_tenants_of_user(?::uuid)`, [staff]);
+        const [r] = await em.execute<{ n: number; bypass: string | null }[]>(
+          `SELECT (SELECT count(*)::int FROM workforce_shifts) AS n,
+                  NULLIF(current_setting('app.bypass_rls', true), '') AS bypass`,
+        );
+        return r;
+      });
+      expect(after).toEqual({ n: 0, bypass: null });
+    });
+  });
+});

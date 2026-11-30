@@ -18,7 +18,7 @@ type Wire<S extends keyof Client, M extends keyof Client[S]> = Client[S][M] exte
   : never;
 /** Records keyed by a closed union (categories, channels, personas…) travel as `Record<string, …>`. */
 type Widen<T> = T extends FixtureResult
-  ? competition.FixtureResultWire // the union travels as one object with optional parts (see services/academy/competition/wire.ts)
+  ? competition.FixtureResultWire // the union travels as one object with optional parts (see services/competitions/competition/src/modules/competition/functions/wire.function.ts)
   : T extends string
     ? string
     : T extends number

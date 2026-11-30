@@ -1,7 +1,7 @@
 import type { AssistantCapability } from "@academorix/api";
 
 /*
- * The card topics the screens pass are the server's capability ids (services/insights/assistant).
+ * The card topics the screens pass are the server's capability ids (services/academorix/assistant).
  * Each says whether it needs the record on screen. Message summaries and translations are not
  * here: the server refuses them (MESSAGES_OFF), since message text is never sent to Academorix AI.
  */

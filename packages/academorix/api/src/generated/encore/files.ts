@@ -16,63 +16,6 @@ import { makeRecord, BaseClient, type CallParameters } from "./base";
  * logo, copied to the `brand-assets` bucket for emails and signed-out screens.
  */
 export namespace files {
-    /**
-     * One library item, as staff see it: no file name, no uploader, no owner record.
-     */
-    export interface MediaItemWire {
-        id: string
-        purpose: string
-        mime: string
-        uploadedAt: string
-        /**
-         * The EXIF-free 256 px copy, signed for 5 minutes.
-         */
-        thumbnailUrl: string
-
-        /**
-         * The EXIF-free 1024 px copy (the 256 px one until it is made), signed for 5 minutes.
-         */
-        previewUrl: string
-
-        expiresAt: string
-    }
-
-    export interface MediaTakedownWire {
-        id: string
-        hiddenAt: string
-        /**
-         * When the objects are deleted (the files retention window after the take-down).
-         */
-        deleteAfter: string
-
-        /**
-         * Copies made from this item that went with it.
-         */
-        copies: number
-    }
-
-    export interface StoredFileWire {
-        id: string
-        name: string
-        mime: string
-        sizeBytes: number
-        sha256: string | null
-        storage: string
-        /**
-         * Null for every file but an attached academy logo, whose public `brand-assets` address it is
-         * (row 15.31); any other URL is minted per read by `downloadUrl`.
-         */
-        url: string | null
-
-        uploadedBy: string
-        uploadedAt: string
-        status: string
-        purpose: string
-        /**
-         * Voice notes only: the recording's length in whole seconds.
-         */
-        durationSeconds?: number | null
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -284,5 +227,63 @@ export namespace files {
         public async uploadContent(method: "PUT", token: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/file-uploads/${encodeURIComponent(token)}`, body, options)
         }
+    }
+
+    /**
+     * One library item, as staff see it: no file name, no uploader, no owner record.
+     */
+    export interface MediaItemWire {
+        id: string
+        purpose: string
+        mime: string
+        uploadedAt: string
+        /**
+         * The EXIF-free 256 px copy, signed for 5 minutes.
+         */
+        thumbnailUrl: string
+
+        /**
+         * The EXIF-free 1024 px copy (the 256 px one until it is made), signed for 5 minutes.
+         */
+        previewUrl: string
+
+        expiresAt: string
+    }
+
+    export interface MediaTakedownWire {
+        id: string
+        hiddenAt: string
+        /**
+         * When the objects are deleted (the files retention window after the take-down).
+         */
+        deleteAfter: string
+
+        /**
+         * Copies made from this item that went with it.
+         */
+        copies: number
+    }
+
+    export interface StoredFileWire {
+        id: string
+        name: string
+        mime: string
+        sizeBytes: number
+        sha256: string | null
+        storage: string
+        /**
+         * Null for every file but an attached academy logo, whose public `brand-assets` address it is
+         * (row 15.31); any other URL is minted per read by `downloadUrl`.
+         */
+        url: string | null
+
+        uploadedBy: string
+        uploadedAt: string
+        status: string
+        purpose: string
+        /**
+         * Voice notes only: the recording's length in whole seconds.
+         */
+        durationSeconds?: number | null
     }
 }

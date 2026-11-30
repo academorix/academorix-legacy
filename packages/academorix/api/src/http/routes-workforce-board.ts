@@ -1,7 +1,7 @@
 import type { WorkforcePeriod, WorkforceToday } from "../workforce-board";
 import type { HttpRoutes } from "./routes";
 
-/* Workforce insight board (services/academy/workforce, W13, ACA-1358) — spread into `HTTP_ROUTES`. */
+/* Workforce insight board (services/workforce/workforce, W13, ACA-1358) — spread into `HTTP_ROUTES`. */
 
 export const WORKFORCE_BOARD_ROUTES: HttpRoutes = {
   workforceToday: {

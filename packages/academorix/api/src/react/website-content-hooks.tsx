@@ -1,6 +1,6 @@
 /*
  * Website content hooks (Ops > Website > Pages, Page detail, Structure, Redirects, Activity): the content
- * bridge (`services/platform/website`, `content-*`) — the words stay in the content engine (Sanity), Ops is
+ * bridge (`services/sites/website`, `content-*`) — the words stay in the content engine (Sanity), Ops is
  * the door. Reads: every operator. Writes: the roster capability `website`; publish, restore, schedule, a
  * structure publish and every redirect change need a fresh second factor and refuse with
  * `operator_step_up_required` (ask for the factor, then send the same request again). A restore needs a

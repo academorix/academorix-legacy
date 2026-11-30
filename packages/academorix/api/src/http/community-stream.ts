@@ -1,7 +1,7 @@
 import { Reconnector, type SocketOpener } from "@academorix/collaboration";
 
 /*
- * The community stream `/community/stream` (`api.streamOut`, services/comms/community/stream.ts):
+ * The community stream `/community/stream` (`api.streamOut`, services/community/community/src/modules/realtime/actions/stream.action.ts):
  * `hello` on connect, then a `post`, `comment`, `reaction` or `live` frame (the kind, the post or
  * live session it concerns, the time — ids only, never a body, a name or an emoji) for each
  * committed change to an item the caller may see, and `ping` as a keep-alive. The tenant and user

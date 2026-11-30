@@ -1,0 +1,381 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { config, messaging } from "~encore/clients";
+
+import {
+  careWorld,
+  code,
+  type CareWorld,
+} from "../../../../../../care/safety/src/__tests__/test-world";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, idem } from "#lib/testing";
+import {
+  flagEnvForTest,
+  flagStoreUnreachableForTest,
+} from "../../../../../../platform/config/src/modules/flags/services/store.service";
+import { MessageRow, ThreadRow } from "../../../database/entities/entities";
+import {
+  gateKey,
+  messagingOnForAcademy,
+  requireMessaging,
+  resetGateCache,
+} from "../functions/gate.function";
+import { getOrm } from "../../../database/orm";
+import { onWhatsappInbound } from "../listeners/whatsapp-inbound.listener";
+
+/*
+ * The pilot gate (owner decision D2, ACA-2011): with the `messages` module off for an academy,
+ * every exposed endpoint (and the stream) refuses with `failed_precondition` before it reads or
+ * writes anything, a failed config read counts as off, and an inbound WhatsApp reply is dropped.
+ * With it on, everything works as before.
+ */
+
+const operator = { ...authAs({ tenantID: null, operator: true }), secondFactor: "totp" as const };
+
+async function setMessages(tenantId: string, value: boolean | null) {
+  await config.setFlagOverride(
+    {
+      idempotencyKey: idem(),
+      layer: "tenant",
+      tenantId,
+      key: "messages",
+      value,
+      reason: "messaging gate test",
+    },
+    { authData: operator },
+  );
+  resetGateCache();
+}
+
+const as = (authData: AuthData) => ({ authData });
+
+/** Every exposed endpoint, called with a well-formed request. */
+function everyEndpoint(w: CareWorld): Record<string, (a: AuthData) => Promise<unknown>> {
+  const k = () => idem();
+  const thr = newPublicId("thread");
+  const msg = newPublicId("message");
+  return {
+    messageInbox: (a) => messaging.messageInbox({}, as(a)),
+    markDelivered: (a) => messaging.markDelivered({}, as(a)),
+    messageThread: (a) => messaging.messageThread({ threadId: thr }, as(a)),
+    messageContacts: (a) => messaging.messageContacts({}, as(a)),
+    previewThread: (a) => messaging.previewThread({ userIds: [w.guardian.userID] }, as(a)),
+    startThread: (a) =>
+      messaging.startThread(
+        { idempotencyKey: k(), subject: "Gate", userIds: [w.guardian.userID], body: "Hello" },
+        as(a),
+      ),
+    startGroup: (a) =>
+      messaging.startGroup(
+        { idempotencyKey: k(), subject: "Gate", userIds: [w.guardian.userID], body: "Hello" },
+        as(a),
+      ),
+    sendBroadcast: (a) =>
+      messaging.sendBroadcast(
+        { idempotencyKey: k(), subject: "Gate", teamId: w.u10.id, body: "Hello" },
+        as(a),
+      ),
+    sendMessage: (a) =>
+      messaging.sendMessage({ idempotencyKey: k(), threadId: thr, body: "Hello" }, as(a)),
+    replyPrivately: (a) =>
+      messaging.replyPrivately({ idempotencyKey: k(), threadId: thr, body: "Hello" }, as(a)),
+    markThreadRead: (a) => messaging.markThreadRead({ threadId: thr }, as(a)),
+    muteThread: (a) =>
+      messaging.muteThread({ idempotencyKey: k(), threadId: thr, until: "2999-01-01" }, as(a)),
+    hideMessage: (a) => messaging.hideMessage({ idempotencyKey: k(), messageId: msg }, as(a)),
+    reportMessage: (a) =>
+      messaging.reportMessage({ idempotencyKey: k(), messageId: msg, note: "Not right" }, as(a)),
+    reactToMessage: (a) =>
+      messaging.reactToMessage(
+        { idempotencyKey: k(), messageId: msg, emoji: "👍", on: true },
+        as(a),
+      ),
+    editMessage: (a) =>
+      messaging.editMessage({ idempotencyKey: k(), messageId: msg, body: "Edited" }, as(a)),
+    pinThread: (a) => messaging.pinThread({ idempotencyKey: k(), threadId: thr, on: true }, as(a)),
+    archiveThread: (a) =>
+      messaging.archiveThread({ idempotencyKey: k(), threadId: thr, on: true }, as(a)),
+    searchMessages: (a) => messaging.searchMessages({ q: "hello" }, as(a)),
+  };
+}
+
+/** Every source file of the service (the handlers can live in any of them). */
+function sourceFiles(): string[] {
+  const out: string[] = [];
+  const walk = (dir: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory()) {
+        if (e.name !== "migrations" && e.name !== "node_modules") walk(join(dir, e.name));
+      } else if (e.name.endsWith(".ts") && !e.name.endsWith(".test.ts"))
+        out.push(join(dir, e.name));
+    }
+  };
+  walk(__dirname);
+  return out;
+}
+
+/** The exposed endpoints declared anywhere in the service's source (`expose: true`). */
+function declaredEndpoints(): { name: string; file: string }[] {
+  const out: { name: string; file: string }[] = [];
+  const re = /export const (\w+) = api(?:\.\w+)?(?:<[^>]*>)?\(\s*\{[^}]*expose:\s*true/g;
+  for (const file of sourceFiles())
+    for (const m of readFileSync(file, "utf8").matchAll(re)) out.push({ name: m[1]!, file });
+  return out.sort((x, y) => x.name.localeCompare(y.name));
+}
+
+const rows = async (tenantId: string) =>
+  withTenant(await getOrm(), { tenantID: tenantId }, async (em) => ({
+    threads: await em.count(ThreadRow, {}),
+    messages: await em.count(MessageRow, {}),
+  }));
+
+describe("messaging gate: the module flag is off", () => {
+  let w: CareWorld;
+  let before: { threads: number; messages: number };
+
+  beforeAll(async () => {
+    w = await careWorld("msgoff");
+    await setMessages(w.tenantId, false);
+    before = await rows(w.tenantId);
+  });
+
+  afterAll(async () => {
+    await setMessages(w.tenantId, null);
+  });
+
+  it("every exposed endpoint is in this test (a new one must be added here)", () => {
+    const tested = Object.keys(everyEndpoint(w));
+    // The stream can't be called like a request: it is checked by source order below.
+    expect(
+      declaredEndpoints()
+        .map((e) => e.name)
+        .filter((n) => n !== "stream"),
+    ).toEqual([...tested].sort());
+  });
+
+  it("refuses every exposed endpoint with failed_precondition, for every role", async () => {
+    const calls = everyEndpoint(w);
+    for (const who of [w.owner, w.headCoach, w.guardian, w.dsl, w.teen]) {
+      for (const [name, call] of Object.entries(calls)) {
+        const c = await code(call(who));
+        expect({ name, c }).toEqual({ name, c: "failed_precondition" });
+      }
+    }
+  });
+
+  it("the refusal names the reason in words a person can act on", async () => {
+    await expect(
+      messaging.startThread(
+        { idempotencyKey: idem(), subject: "Gate", userIds: [w.guardian.userID], body: "Hi" },
+        as(w.headCoach),
+      ),
+    ).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: expect.stringMatching(/isn't switched on/),
+    });
+  });
+
+  it("every exposed handler (the stream too) starts at the gate, before any other work", () => {
+    const api = readFileSync(join(__dirname, "../actions/api.action.ts"), "utf8");
+    expect(api).not.toMatch(/\btenantCaller\(/);
+    const parts = api.split(/export const (\w+) = api/).slice(1);
+    let checked = 0;
+    for (let i = 0; i < parts.length; i += 2) {
+      const name = parts[i]!;
+      const h = parts[i + 1]!;
+      if (!/expose:\s*true/.test(h.slice(0, 200))) continue;
+      checked++;
+      // pin and archive hand over to threadFlag, whose first statement is the gate (below).
+      if (name === "pinThread" || name === "archiveThread") continue;
+      const body = h.slice(h.indexOf("=>"));
+      const first = body.search(/await |gatedCaller\(/);
+      expect({ name, first: body.slice(first, first + 19) }).toEqual({
+        name,
+        first: "await gatedCaller()",
+      });
+    }
+    expect(checked).toBe(19);
+    const flag = api.slice(api.indexOf("function threadFlag("));
+    const firstInFlag = flag.search(/await |gatedCaller\(/);
+    expect(flag.slice(firstInFlag, firstInFlag + 19)).toBe("await gatedCaller()");
+    const stream = readFileSync(join(__dirname, "../actions/stream.action.ts"), "utf8");
+    expect(stream).not.toMatch(/\btenantCaller\(/);
+    expect(stream.indexOf("await gatedCaller()")).toBeLessThan(stream.indexOf("hub.open("));
+  });
+
+  it("the stream's gate fails closed: no signed-in caller for the tenant is off", async () => {
+    await expect(requireMessaging(w.tenantId)).rejects.toMatchObject({
+      code: "failed_precondition",
+    });
+  });
+
+  it("nothing was written while off", async () => {
+    expect(await rows(w.tenantId)).toEqual(before);
+  });
+
+  it("caches one answer per tenant and user", () => {
+    expect(gateKey(w.tenantId, w.owner.userID)).not.toBe(gateKey(w.tenantId, w.guardian.userID));
+    expect(gateKey(w.tenantId, "academy")).not.toBe(gateKey(w.tenantId, w.owner.userID));
+  });
+});
+
+describe("messaging gate: the module flag is on", () => {
+  let w: CareWorld;
+
+  beforeAll(async () => {
+    w = await careWorld("msgon");
+    // Development and test default `messages` on; an explicit override proves the switch itself.
+    await setMessages(w.tenantId, true);
+  });
+
+  afterAll(async () => {
+    await setMessages(w.tenantId, null);
+  });
+
+  it("startThread, sendMessage, messageInbox and search work as before", async () => {
+    const t = await messaging.startThread(
+      { idempotencyKey: idem(), subject: "Gate on", userIds: [w.guardian.userID], body: "Hello" },
+      as(w.headCoach),
+    );
+    expect(t.subject).toBe("Gate on");
+    const m = await messaging.sendMessage(
+      { idempotencyKey: idem(), threadId: t.id, body: "Second" },
+      as(w.headCoach),
+    );
+    expect(m.body).toBe("Second");
+    const inbox = await messaging.messageInbox({}, as(w.guardian));
+    expect(inbox.threads.some((x) => x.id === t.id)).toBe(true);
+    expect((await rows(w.tenantId)).messages).toBeGreaterThanOrEqual(2);
+  });
+
+  it("a switch-off takes effect once the cached answer is dropped", async () => {
+    await setMessages(w.tenantId, false);
+    expect(await code(messaging.messageInbox({}, as(w.guardian)))).toBe("failed_precondition");
+    await setMessages(w.tenantId, true);
+    expect(await code(messaging.messageInbox({}, as(w.guardian)))).not.toBe("failed_precondition");
+  });
+});
+
+describe("messaging gate: the flag store is unreadable", () => {
+  let w: CareWorld;
+
+  beforeAll(async () => {
+    w = await careWorld("msgstore");
+    resetGateCache();
+  });
+
+  afterAll(async () => {
+    flagStoreUnreachableForTest(false);
+    resetGateCache();
+  });
+
+  it("a failed read counts as off, although the catalogue default is on", async () => {
+    flagStoreUnreachableForTest(true);
+    try {
+      resetGateCache();
+      for (const who of [w.owner, w.guardian])
+        expect(await code(messaging.messageInbox({}, as(who)))).toBe("failed_precondition");
+      expect(await messagingOnForAcademy(w.tenantId)).toBe(false);
+    } finally {
+      flagStoreUnreachableForTest(false);
+      resetGateCache();
+    }
+  });
+
+  it("a thrown config call is off too", async () => {
+    const spy = vi.spyOn(config, "moduleFlag").mockRejectedValue(new Error("config is down"));
+    try {
+      resetGateCache();
+      expect(await messagingOnForAcademy(w.tenantId)).toBe(false);
+      expect(await code(messaging.messageInbox({}, as(w.guardian)))).toBe("failed_precondition");
+    } finally {
+      spy.mockRestore();
+      resetGateCache();
+    }
+  });
+
+  it("readable again, the module answers as its default", async () => {
+    expect(await code(messaging.messageInbox({}, as(w.guardian)))).not.toBe("failed_precondition");
+  });
+});
+
+describe("messaging gate: inbound WhatsApp", () => {
+  let w: CareWorld;
+  let threadId: string;
+
+  const reply = (text: string) => ({
+    version: 1 as const,
+    dedupeKey: `whatsapp:${idem()}`,
+    tenantId: w.tenantId,
+    senderUserId: w.guardian.userID,
+    text,
+    occurredAt: new Date().toISOString(),
+  });
+  const bodies = async () =>
+    withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) =>
+      (await em.find(MessageRow, { threadId: threadId as never })).map((m) => m.body),
+    );
+
+  beforeAll(async () => {
+    w = await careWorld("msgwa");
+    await setMessages(w.tenantId, true);
+    threadId = (
+      await messaging.startThread(
+        { idempotencyKey: idem(), subject: "WA", userIds: [w.guardian.userID], body: "Hello" },
+        as(w.headCoach),
+      )
+    ).id;
+    fromPublicId("thread", threadId);
+  });
+
+  afterAll(async () => {
+    await setMessages(w.tenantId, null);
+  });
+
+  it("with the module on, the reply is appended to the direct thread", async () => {
+    await onWhatsappInbound(reply("Yes, see you there"));
+    expect(await bodies()).toContain("Yes, see you there");
+  });
+
+  it("with the module off, the reply is dropped and nothing is stored", async () => {
+    await setMessages(w.tenantId, false);
+    const before = await bodies();
+    await onWhatsappInbound(reply("Sent while off"));
+    expect(await bodies()).toEqual(before);
+    expect(await bodies()).not.toContain("Sent while off");
+  });
+});
+
+/*
+ * The owner's "all on now" (28 Nov 2026, FIG-88): `messages` is on in production by default and as
+ * a global override (config migration 3), so an academy with no override of its own gets messaging.
+ */
+describe("messaging gate: production after the owner's all-on decision", () => {
+  let w: CareWorld;
+
+  beforeAll(async () => {
+    w = await careWorld("msgallon");
+    await setMessages(w.tenantId, null);
+    flagEnvForTest("production");
+    resetGateCache();
+  });
+
+  afterAll(() => {
+    flagEnvForTest(null);
+    resetGateCache();
+  });
+
+  it("opens for a member and for the academy's own work, with no academy override", async () => {
+    expect(await code(messaging.messageInbox({}, as(w.guardian)))).not.toBe("failed_precondition");
+    expect(await messagingOnForAcademy(w.tenantId)).toBe(true);
+  });
+
+  it("an academy override still switches it off", async () => {
+    await setMessages(w.tenantId, false);
+    expect(await code(messaging.messageInbox({}, as(w.guardian)))).toBe("failed_precondition");
+    await setMessages(w.tenantId, null);
+  });
+});

@@ -124,7 +124,7 @@ jobs:
       # The seed of the made-up demo world, set on THIS job only, as on the e2e demo world job (seed A: that job seeded in 18
       # minutes against 33 to 35 before, train 10): 8 internal RPCs in flight instead of the demo seed's 2 (the box has 4 cores
       # and one Postgres), and no pause between the seed's writes. The pause switch is REFUSED by the code in any Encore cloud
-      # environment (services/lib/seed/breathe.ts: fail closed); the 2-wide bound protects a serving 512 MiB production
+      # environment (services/platform/service-kit/seed/breathe.ts: fail closed); the 2-wide bound protects a serving 512 MiB production
       # instance, which this job has none of.
       DEMO_RPC_LIMIT: "8"
       ACADEMORIX_CI_SKIP_BREATHE: "1"

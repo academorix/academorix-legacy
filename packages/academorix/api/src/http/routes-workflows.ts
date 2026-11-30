@@ -1,7 +1,7 @@
 import type { WorkflowRun, WorkflowRunDetail } from "../workflows";
 import type { HttpRoutes } from "./routes";
 
-/* Workflow runs (BL 14.15, services/lib/workflow-runs.ts): one trio per adopting service — spread into `HTTP_ROUTES`. */
+/* Workflow runs (BL 14.15, services/platform/service-kit/workflow-runs.ts): one trio per adopting service — spread into `HTTP_ROUTES`. */
 
 const runs = async (p: Promise<{ items: WorkflowRun[] }>) => ({ items: (await p).items });
 const detail = async (p: Promise<WorkflowRunDetail>) => await p;

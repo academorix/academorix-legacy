@@ -15,19 +15,19 @@ import { api, type Header } from "encore.dev/api";
 import log from "encore.dev/log";
 import { files, iam, people } from "~encore/clients";
 
-import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import type { ActionContext, Caller } from "../../../../../../lib/kit/action";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
-import { recordChanged } from "../../../../../../platform/live/events";
-import { recordAudit } from "../../../../audit-publish";
-import { idempotencyStore } from "../../../../cache";
-import { DocRow, type Doc } from "../../../../entities";
-import { getOrm } from "../../../../orm";
+import { can, requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import type { ActionContext, Caller } from "#lib/kit/action";
+import { announce, recordChange } from "#lib/realtime/changes";
+import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
+import { recordAudit } from "../functions/audit-publish.function";
+import { idempotencyStore } from "../../../infra/cache";
+import { DocRow, type Doc } from "../../../database/entities/entities";
+import { getOrm } from "../../../database/orm";
 import { uploadedNotices } from "../functions/update-notices.function";
 import { careAthletes, notify, queueRows, today } from "../services/views.service";
-import type { DocumentQueueWire, QueueDocumentWire } from "../../../../wire";
+import type { DocumentQueueWire, QueueDocumentWire } from "../functions/wire.function";
 
 /*
  * The review queue. `documentQueue` is generated (prepareQueue, documentQueueHandler and finishQueue

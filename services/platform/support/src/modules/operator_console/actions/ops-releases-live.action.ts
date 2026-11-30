@@ -9,14 +9,9 @@ import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import {
-  envConfig,
-  hostSetFor,
-  previewNumber,
-  type HostSet,
-} from "../../../../../../lib/env-config";
-import { guard } from "../../../../../../lib/errors";
-import { operatorFor } from "../../../../operator-console";
+import { envConfig, hostSetFor, previewNumber, type HostSet } from "#lib/env-config";
+import { guard } from "#lib/errors";
+import { operatorFor } from "../../support/actions/operator-console.action";
 import {
   appStoreConnectKey,
   cloudflareWorkersReadToken,
@@ -27,7 +22,7 @@ import type {
   OperatorLiveReleaseEntryWire,
   OperatorLiveReleaseSourceWire,
   OperatorLiveReleaseSource,
-} from "../../../../wire";
+} from "../../support/functions/wire.function";
 
 /*
  * Ops → Releases, "Live now" (ACA-2433): what is actually live, read-only, next to the hand-set

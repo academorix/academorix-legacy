@@ -2,7 +2,7 @@ import { newPublicId, withGlobal } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { support } from "~encore/clients";
 
-import { OperatorRosterChangeRow, OperatorRosterRow } from "../../../../../entities";
+import { OperatorRosterChangeRow, OperatorRosterRow } from "../../../../database/entities/entities";
 import {
   BOOTSTRAP_CAPABILITIES,
   BOOTSTRAP_REASON,
@@ -13,7 +13,7 @@ import {
   writeBootstrap,
 } from "../ops-bootstrap.action";
 import { OPERATOR_ENROL_WINDOW_MS, assertRosterAuthority } from "../internal.action";
-import { getOrm } from "../../../../../orm";
+import { getOrm } from "../../../../database/orm";
 
 /*
  * ACA-2142: the first operators come from the OpsBootstrapOperators secret, applied once on an empty roster; a request

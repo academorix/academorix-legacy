@@ -3,7 +3,7 @@
  * `invalid_argument` …) and the human message, and adds one of these in
  * `details.fields[{ field: "code", message: <code> }]`, so a client can translate it
  * (`error.code.<code>` in the i18n catalogue) whatever the English wording. Codes are
- * snake_case, never renamed, and added here before a service throws them (`services/lib/errors.ts`).
+ * snake_case, never renamed, and added here before a service throws them (`services/platform/service-kit/errors.ts`).
  */
 import { ACADEMY_CARE_ERROR_CODES } from "./error-codes-academy-care";
 import { OVERSIGHT_ERROR_CODES } from "./error-codes-oversight";
@@ -21,10 +21,10 @@ export {
 } from "./error-code-shape";
 
 export const ERROR_CODES = [
-  // shared (services/lib)
+  // shared (services/platform/service-kit)
   "sign_in_required",
   "no_active_tenant",
-  // a module switched off for the caller's academy (services/lib/module-gate.ts makeModuleGate,
+  // a module switched off for the caller's academy (services/platform/service-kit/module-gate.ts makeModuleGate,
   // ACA-2583): the same flag answer the clients hide the module by
   "module_off",
   "missing_permission",
@@ -38,21 +38,21 @@ export const ERROR_CODES = [
   "step_up_required",
   "step_up_authenticator_required",
   // a second session asks for an emailed step-up code while the first one's is still live
-  // (services/platform/identity/step-up.ts, ID3): it is told to use that code or wait
+  // (services/id/identity/src/modules/step_up/actions/step-up.action.ts, ID3): it is told to use that code or wait
   "identity_step_up_code_waiting_elsewhere",
-  // a site offer's price is read for a day the caller must name (services/money/commerce/site-offers.ts)
+  // a site offer's price is read for a day the caller must name (services/pay/commerce/src/modules/site/actions/site-offers.action.ts)
   "commerce_today_required",
-  // operator authority (services/lib/operator-authority.ts, lib/support-access.ts)
+  // operator authority (services/platform/service-kit/operator-authority.ts, lib/support-access.ts)
   "operator_step_up_required",
   "operator_reason_must_be_characters",
   "operator_capability_required",
   "operator_session_locked",
   "operator_session_expired",
-  // the member session lock (services/lib/principal-guard.ts, identity/session-lock.ts)
+  // the member session lock (services/platform/service-kit/principal-guard.ts, identity/session-lock.ts)
   "session_locked",
   "api_key_not_allowed",
   "api_key_read_only",
-  // background jobs (services/lib/queued-jobs.ts, V3): `details` also carries the running job's id
+  // background jobs (services/platform/service-kit/queued-jobs.ts, V3): `details` also carries the running job's id
   "job_already_running",
   "job_scope_locked",
   "read_only_auth",

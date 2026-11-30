@@ -32,6 +32,6 @@ export const sweepServices: string[] | null = process.env.API_SWEEP_SERVICE
       .filter(Boolean)
   : null;
 
-/** Academy names of the demo world (services/lib/seed/demo-world.ts). */
+/** Academy names of the demo world (services/platform/service-kit/seed/demo-world.ts). */
 export const ELITE = "Elite Sports Academy";
 export const ACE = "Ace Tennis Club";

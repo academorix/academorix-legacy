@@ -8,17 +8,20 @@ import type jsonwebtoken from "jsonwebtoken";
 import { warn } from "encore.dev/log";
 import { settings as settingsSvc, tenancy } from "~encore/clients";
 
-import { lazyRequire } from "../../../../../../lib/lazy-require";
+import { lazyRequire } from "#lib/lazy-require";
 
 // jsonwebtoken loads when the first Intercom token is signed, not at startup (ACA-2096).
 const loadJwt = lazyRequire<typeof jsonwebtoken>("jsonwebtoken");
 
-import { consoleRoleOf } from "../../../../../../lib/audit";
-import { caller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
+import { consoleRoleOf } from "#lib/audit";
+import { caller } from "#lib/authz";
+import { guard } from "#lib/errors";
 import { intercomSecret } from "../services/secrets.service";
 import { supportSettings } from "../services/settings-read.service";
-import type { IntercomAttributes, IntercomIdentityWire } from "../../../../wire";
+import type {
+  IntercomAttributes,
+  IntercomIdentityWire,
+} from "../../support/functions/wire.function";
 
 /*
  * Intercom Messenger identity for console staff (spec 046, criteria 6.7–6.9, 6.11; owner decision

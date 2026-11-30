@@ -6,10 +6,10 @@
 import { withGlobal } from "@academorix/db";
 import { iam, identity, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../lib/testing";
-import { OperatorRosterRow } from "../../../entities";
-import { getOrm } from "../../../orm";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
+import { OperatorRosterRow } from "../../database/entities/entities";
+import { getOrm } from "../../database/orm";
 
 /*
  * A small world for support tests: one academy with an owner, an admin and a coach (real users
@@ -99,7 +99,7 @@ export async function supportWorld(prefix = "sup"): Promise<SupportWorld> {
       operator: true,
       // Criterion 5.3: the operator signed in with a second factor …
       secondFactor: "totp",
-      // … just now, so the sensitive writes' step-up passes (lib/operator-authority.ts).
+      // … just now, so the sensitive writes' step-up passes (platform/service-kit/operator-authority.ts).
       secondFactorAt: new Date().toISOString(),
     },
   };

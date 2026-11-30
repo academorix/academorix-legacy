@@ -7,9 +7,9 @@ import { newPublicId } from "@academorix/db";
 import type { StoredForm } from "@academorix/forms/stored";
 import { APIError } from "encore.dev/api";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { coded, withCode } from "../../../../../../lib/errors";
-import type { ActionContext, ActionResult, Em } from "../../../../../../lib/kit/action";
+import type { AuthData } from "#lib/auth-data";
+import { coded, withCode } from "#lib/errors";
+import type { ActionContext, ActionResult, Em } from "#lib/kit/action";
 import {
   fieldCount,
   FORM_KEY,
@@ -22,7 +22,7 @@ import {
   FormAssignmentRow,
   FormDefinitionRow,
   type FormDefinitionEntity,
-} from "../../../../entities";
+} from "../../../database/entities/entities";
 import type {
   AssignRequest,
   FormAssignmentWire,
@@ -32,7 +32,7 @@ import type {
   GetPublishedRequest,
   PublishRequest,
   SaveDraftRequest,
-} from "../../../../wire";
+} from "./wire.service";
 
 /*
  * Academy-authored forms (row 12.37, ADR 0027). Tenant and editor come from AuthData only:

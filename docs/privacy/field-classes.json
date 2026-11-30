@@ -25,8 +25,13 @@
   }
  },
  "services": {
-  "academy/attendance": {
-   "file": "services/academy/attendance/field-classes.ts",
+  "academorix/assistant": {
+   "file": null,
+   "entities": 13,
+   "fields": 155
+  },
+  "academorix/attendance": {
+   "file": "services/academorix/attendance/src/database/entities/field-classes.ts",
    "entities": {
     "AccessCredentialRow": {
      "table": "access_credentials",
@@ -141,399 +146,23 @@
    },
    "unknownEntities": []
   },
-  "academy/calendar-sync": {
+  "academorix/calendar-sync": {
    "file": null,
    "entities": 5,
    "fields": 37
   },
-  "academy/competition": {
-   "file": null,
-   "entities": 11,
-   "fields": 128
-  },
-  "academy/front-desk": {
-   "file": null,
-   "entities": 9,
-   "fields": 118
-  },
-  "academy/people": {
-   "file": null,
-   "entities": 21,
-   "fields": 314
-  },
-  "academy/planner": {
-   "file": null,
-   "entities": 2,
-   "fields": 19
-  },
-  "academy/scheduling": {
-   "file": null,
-   "entities": 16,
-   "fields": 205
-  },
-  "academy/structure": {
-   "file": null,
-   "entities": 5,
-   "fields": 54
-  },
-  "academy/workforce": {
-   "file": "services/academy/workforce/field-classes.ts",
-   "entities": {
-    "AssignmentRow": {
-     "table": "workforce_assignments",
-     "fields": {
-      "assignedBy": "internal",
-      "createdAt": "internal",
-      "id": "internal",
-      "shiftId": "internal",
-      "staffId": "internal",
-      "status": "internal",
-      "tenantId": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "AvailabilityRow": {
-     "table": "workforce_availability",
-     "fields": {
-      "available": "internal",
-      "createdAt": "internal",
-      "fromMinute": "internal",
-      "id": "internal",
-      "kind": "internal",
-      "note": "personal",
-      "onDate": "internal",
-      "staffId": "internal",
-      "tenantId": "internal",
-      "toMinute": "internal",
-      "updatedAt": "internal",
-      "weekday": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "ClockEventRow": {
-     "table": "workforce_clock_events",
-     "fields": {
-      "at": "internal",
-      "atVenue": "personal",
-      "createdAt": "internal",
-      "distanceM": "personal",
-      "enteredBy": "internal",
-      "flags": "internal",
-      "id": "internal",
-      "kind": "internal",
-      "method": "internal",
-      "phoneSeenAt": "internal",
-      "proof": "internal",
-      "reason": "personal",
-      "recordedOffline": "internal",
-      "shiftId": "internal",
-      "staffId": "internal",
-      "tenantId": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "LeaveBalanceRow": {
-     "table": "workforce_leave_balances",
-     "fields": {
-      "createdAt": "internal",
-      "entitledDays": "internal",
-      "id": "internal",
-      "kind": "internal",
-      "setBy": "internal",
-      "staffId": "internal",
-      "tenantId": "internal",
-      "updatedAt": "internal",
-      "year": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "LeaveRequestRow": {
-     "table": "workforce_leave_requests",
-     "fields": {
-      "createdAt": "internal",
-      "days": "internal",
-      "decidedAt": "internal",
-      "decidedBy": "internal",
-      "decisionNote": "personal",
-      "fromDate": "internal",
-      "id": "internal",
-      "kind": "personal",
-      "note": "personal",
-      "staffId": "internal",
-      "state": "internal",
-      "tenantId": "internal",
-      "toDate": "internal",
-      "updatedAt": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "ShiftRow": {
-     "table": "workforce_shifts",
-     "fields": {
-      "createdAt": "internal",
-      "createdBy": "internal",
-      "endsAt": "internal",
-      "id": "internal",
-      "note": "internal",
-      "offSite": "internal",
-      "remoteAllowed": "internal",
-      "role": "internal",
-      "startsAt": "internal",
-      "status": "internal",
-      "tenantId": "internal",
-      "updatedAt": "internal",
-      "venueId": "internal",
-      "version": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "SwapRow": {
-     "table": "workforce_swaps",
-     "fields": {
-      "createdAt": "internal",
-      "decidedAt": "internal",
-      "decidedBy": "internal",
-      "decisionNote": "personal",
-      "fromStaffId": "internal",
-      "id": "internal",
-      "kind": "internal",
-      "offeredShiftId": "internal",
-      "reason": "personal",
-      "respondedAt": "internal",
-      "respondedBy": "internal",
-      "shiftId": "internal",
-      "state": "internal",
-      "tenantId": "internal",
-      "toStaffId": "internal",
-      "updatedAt": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    }
-   },
-   "unknownEntities": []
-  },
-  "care/documents": {
-   "file": null,
-   "entities": 5,
-   "fields": 65
-  },
-  "care/medical": {
-   "file": "services/care/medical/field-classes.ts",
-   "entities": {
-    "CardPromptRow": {
-     "table": "card_prompts",
-     "fields": {
-      "answeredAt": "internal",
-      "answeredBy": "internal",
-      "athleteId": "internal",
-      "remindAt": "internal",
-      "state": "internal",
-      "tenantId": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "CardRow": {
-     "table": "cards",
-     "fields": {
-      "alertRule": "internal",
-      "allergies": "special",
-      "athleteId": "internal",
-      "bloodType": "special",
-      "conditions": "special",
-      "emergencyContacts": "special",
-      "medications": "special",
-      "tenantId": "internal",
-      "updatedAt": "internal",
-      "updatedBy": "internal",
-      "version": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "ClearanceReminderRow": {
-     "table": "clearance_reminders",
-     "fields": {
-      "clearanceId": "internal",
-      "id": "internal",
-      "sentAt": "internal",
-      "step": "internal",
-      "tenantId": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "ClearanceRow": {
-     "table": "clearances",
-     "fields": {
-      "athleteId": "internal",
-      "expiresOn": "internal",
-      "id": "internal",
-      "injuryId": "internal",
-      "issuedBy": "internal",
-      "issuedByName": "personal",
-      "issuedOn": "internal",
-      "kind": "special",
-      "outcome": "special",
-      "recordedAt": "internal",
-      "reference": "special",
-      "restrictions": "special",
-      "tenantId": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "ClinicalRow": {
-     "table": "clinical_notes",
-     "fields": {
-      "athleteId": "internal",
-      "notes": "special",
-      "tenantId": "internal",
-      "updatedAt": "internal",
-      "updatedBy": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "InjuryEntryRow": {
-     "table": "injury_entries",
-     "fields": {
-      "body": "special",
-      "enteredOn": "special",
-      "fileId": "special",
-      "id": "internal",
-      "injuryId": "internal",
-      "kind": "special",
-      "recordedAt": "internal",
-      "recordedBy": "internal",
-      "tenantId": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "InjuryRow": {
-     "table": "injuries",
-     "fields": {
-      "athleteId": "internal",
-      "id": "internal",
-      "incidentId": "internal",
-      "label": "special",
-      "occurredOn": "special",
-      "recordedAt": "internal",
-      "recordedBy": "internal",
-      "resolvedBy": "internal",
-      "resolvedOn": "internal",
-      "status": "special",
-      "tenantId": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "ProfileRow": {
-     "table": "profiles",
-     "fields": {
-      "alertRule": "internal",
-      "athleteId": "internal",
-      "emergencyPlan": "special",
-      "immunisations": "special",
-      "tenantId": "internal",
-      "updatedAt": "internal",
-      "updatedBy": "internal",
-      "version": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    }
-   },
-   "unknownEntities": []
-  },
-  "care/safety": {
-   "file": null,
-   "entities": 19,
-   "fields": 210
-  },
-  "coaching/development": {
+  "academorix/development": {
    "file": null,
    "entities": 36,
    "fields": 373
   },
-  "coaching/mediaday": {
-   "file": "services/coaching/mediaday/field-classes.ts",
-   "entities": {
-    "PortraitEventRow": {
-     "table": "portrait_events",
-     "fields": {
-      "actorId": "internal",
-      "at": "internal",
-      "fromStatus": "internal",
-      "id": "internal",
-      "jobId": "internal",
-      "tenantId": "internal",
-      "toStatus": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    },
-    "PortraitJobRow": {
-     "table": "portrait_jobs",
-     "fields": {
-      "athleteId": "personal",
-      "attempts": "internal",
-      "costMicros": "internal",
-      "createdAt": "internal",
-      "credits": "internal",
-      "failureCode": "internal",
-      "finishedAt": "internal",
-      "id": "internal",
-      "kitFileIds": "personal",
-      "method": "internal",
-      "provider": "internal",
-      "providerRef": "personal",
-      "referenceFileId": "personal",
-      "requestedBy": "internal",
-      "resultFileId": "personal",
-      "retryAfter": "internal",
-      "startedAt": "internal",
-      "status": "internal",
-      "tenantId": "internal",
-      "updatedAt": "internal",
-      "version": "internal"
-     },
-     "missing": [],
-     "unknown": []
-    }
-   },
-   "unknownEntities": []
-  },
-  "coaching/studio": {
-   "file": null,
-   "entities": 12,
-   "fields": 145
-  },
-  "coaching/wearables": {
-   "file": null,
-   "entities": 5,
-   "fields": 69
-  },
-  "comms/community": {
-   "file": null,
-   "entities": 14,
-   "fields": 176
-  },
-  "comms/marketing": {
+  "academorix/marketing": {
    "file": null,
    "entities": 22,
    "fields": 227
   },
-  "comms/messaging": {
-   "file": "services/comms/messaging/field-classes.ts",
+  "academorix/messaging": {
+   "file": "services/academorix/messaging/src/database/entities/field-classes.ts",
    "entities": {
     "EditRow": {
      "table": "message_edits",
@@ -676,25 +305,215 @@
    },
    "unknownEntities": []
   },
-  "insights/assistant": {
+  "academorix/onboarding": {
    "file": null,
-   "entities": 13,
-   "fields": 155
+   "entities": 2,
+   "fields": 26
   },
-  "insights/reports": {
+  "academorix/people": {
+   "file": null,
+   "entities": 21,
+   "fields": 314
+  },
+  "academorix/reports": {
    "file": null,
    "entities": 15,
    "fields": 132
   },
-  "money/commerce": {
+  "academorix/scheduling": {
+   "file": null,
+   "entities": 16,
+   "fields": 205
+  },
+  "academorix/structure": {
+   "file": null,
+   "entities": 5,
+   "fields": 54
+  },
+  "academorix/wearables": {
+   "file": null,
+   "entities": 5,
+   "fields": 69
+  },
+  "care/documents": {
+   "file": null,
+   "entities": 5,
+   "fields": 65
+  },
+  "care/medical": {
+   "file": "services/care/medical/src/database/entities/field-classes.ts",
+   "entities": {
+    "CardPromptRow": {
+     "table": "card_prompts",
+     "fields": {
+      "answeredAt": "internal",
+      "answeredBy": "internal",
+      "athleteId": "internal",
+      "remindAt": "internal",
+      "state": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "CardRow": {
+     "table": "cards",
+     "fields": {
+      "alertRule": "internal",
+      "allergies": "special",
+      "athleteId": "internal",
+      "bloodType": "special",
+      "conditions": "special",
+      "emergencyContacts": "special",
+      "medications": "special",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ClearanceReminderRow": {
+     "table": "clearance_reminders",
+     "fields": {
+      "clearanceId": "internal",
+      "id": "internal",
+      "sentAt": "internal",
+      "step": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ClearanceRow": {
+     "table": "clearances",
+     "fields": {
+      "athleteId": "internal",
+      "expiresOn": "internal",
+      "id": "internal",
+      "injuryId": "internal",
+      "issuedBy": "internal",
+      "issuedByName": "personal",
+      "issuedOn": "internal",
+      "kind": "special",
+      "outcome": "special",
+      "recordedAt": "internal",
+      "reference": "special",
+      "restrictions": "special",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ClinicalRow": {
+     "table": "clinical_notes",
+     "fields": {
+      "athleteId": "internal",
+      "notes": "special",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "InjuryEntryRow": {
+     "table": "injury_entries",
+     "fields": {
+      "body": "special",
+      "enteredOn": "special",
+      "fileId": "special",
+      "id": "internal",
+      "injuryId": "internal",
+      "kind": "special",
+      "recordedAt": "internal",
+      "recordedBy": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "InjuryRow": {
+     "table": "injuries",
+     "fields": {
+      "athleteId": "internal",
+      "id": "internal",
+      "incidentId": "internal",
+      "label": "special",
+      "occurredOn": "special",
+      "recordedAt": "internal",
+      "recordedBy": "internal",
+      "resolvedBy": "internal",
+      "resolvedOn": "internal",
+      "status": "special",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ProfileRow": {
+     "table": "profiles",
+     "fields": {
+      "alertRule": "internal",
+      "athleteId": "internal",
+      "emergencyPlan": "special",
+      "immunisations": "special",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
+  },
+  "care/safety": {
+   "file": null,
+   "entities": 19,
+   "fields": 210
+  },
+  "community/community": {
+   "file": null,
+   "entities": 14,
+   "fields": 176
+  },
+  "competitions/competition": {
+   "file": null,
+   "entities": 11,
+   "fields": 128
+  },
+  "desk/front-desk": {
+   "file": null,
+   "entities": 9,
+   "fields": 118
+  },
+  "id/identity": {
+   "file": null,
+   "entities": 2,
+   "fields": 12
+  },
+  "pay/commerce": {
    "file": null,
    "entities": 18,
    "fields": 284
   },
-  "money/finance": {
+  "pay/finance": {
    "file": null,
    "entities": 11,
    "fields": 144
+  },
+  "pay/wallet": {
+   "file": null,
+   "entities": 1,
+   "fields": 11
+  },
+  "planner/planner": {
+   "file": null,
+   "entities": 2,
+   "fields": 19
   },
   "platform/activity": {
    "file": null,
@@ -731,11 +550,6 @@
    "entities": 3,
    "fields": 30
   },
-  "platform/identity": {
-   "file": null,
-   "entities": 2,
-   "fields": 12
-  },
   "platform/notifications": {
    "file": null,
    "entities": 5,
@@ -745,11 +559,6 @@
    "file": null,
    "entities": 2,
    "fields": 20
-  },
-  "platform/onboarding": {
-   "file": null,
-   "entities": 2,
-   "fields": 26
   },
   "platform/settings": {
    "file": null,
@@ -771,23 +580,71 @@
    "entities": 9,
    "fields": 100
   },
-  "platform/wallet": {
-   "file": null,
-   "entities": 1,
-   "fields": 11
-  },
   "platform/webhooks": {
    "file": null,
    "entities": 2,
    "fields": 27
   },
-  "platform/website": {
+  "showcase/mediaday": {
+   "file": "services/showcase/mediaday/src/database/entities/field-classes.ts",
+   "entities": {
+    "PortraitEventRow": {
+     "table": "portrait_events",
+     "fields": {
+      "actorId": "internal",
+      "at": "internal",
+      "fromStatus": "internal",
+      "id": "internal",
+      "jobId": "internal",
+      "tenantId": "internal",
+      "toStatus": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PortraitJobRow": {
+     "table": "portrait_jobs",
+     "fields": {
+      "athleteId": "personal",
+      "attempts": "internal",
+      "costMicros": "internal",
+      "createdAt": "internal",
+      "credits": "internal",
+      "failureCode": "internal",
+      "finishedAt": "internal",
+      "id": "internal",
+      "kitFileIds": "personal",
+      "method": "internal",
+      "provider": "internal",
+      "providerRef": "personal",
+      "referenceFileId": "personal",
+      "requestedBy": "internal",
+      "resultFileId": "personal",
+      "retryAfter": "internal",
+      "startedAt": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
+  },
+  "sites/website": {
    "file": null,
    "entities": 8,
    "fields": 94
   },
+  "studio/studio": {
+   "file": null,
+   "entities": 12,
+   "fields": 145
+  },
   "venue/facilities": {
-   "file": "services/venue/facilities/field-classes.ts",
+   "file": "services/venue/facilities/src/database/entities/field-classes.ts",
    "entities": {
     "BlockRow": {
      "table": "facility_blocks",
@@ -1008,7 +865,7 @@
    "unknownEntities": []
   },
   "vision/video-analysis": {
-   "file": "services/vision/video-analysis/field-classes.ts",
+   "file": "services/vision/video-analysis/src/database/entities/field-classes.ts",
    "entities": {
     "VideoEventRow": {
      "table": "video_events",
@@ -1172,6 +1029,149 @@
       "tenantId": "internal",
       "venueKey": "internal",
       "venueLabel": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
+  },
+  "workforce/workforce": {
+   "file": "services/workforce/workforce/src/database/entities/field-classes.ts",
+   "entities": {
+    "AssignmentRow": {
+     "table": "workforce_assignments",
+     "fields": {
+      "assignedBy": "internal",
+      "createdAt": "internal",
+      "id": "internal",
+      "shiftId": "internal",
+      "staffId": "internal",
+      "status": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AvailabilityRow": {
+     "table": "workforce_availability",
+     "fields": {
+      "available": "internal",
+      "createdAt": "internal",
+      "fromMinute": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "note": "personal",
+      "onDate": "internal",
+      "staffId": "internal",
+      "tenantId": "internal",
+      "toMinute": "internal",
+      "updatedAt": "internal",
+      "weekday": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ClockEventRow": {
+     "table": "workforce_clock_events",
+     "fields": {
+      "at": "internal",
+      "atVenue": "personal",
+      "createdAt": "internal",
+      "distanceM": "personal",
+      "enteredBy": "internal",
+      "flags": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "method": "internal",
+      "phoneSeenAt": "internal",
+      "proof": "internal",
+      "reason": "personal",
+      "recordedOffline": "internal",
+      "shiftId": "internal",
+      "staffId": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "LeaveBalanceRow": {
+     "table": "workforce_leave_balances",
+     "fields": {
+      "createdAt": "internal",
+      "entitledDays": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "setBy": "internal",
+      "staffId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "year": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "LeaveRequestRow": {
+     "table": "workforce_leave_requests",
+     "fields": {
+      "createdAt": "internal",
+      "days": "internal",
+      "decidedAt": "internal",
+      "decidedBy": "internal",
+      "decisionNote": "personal",
+      "fromDate": "internal",
+      "id": "internal",
+      "kind": "personal",
+      "note": "personal",
+      "staffId": "internal",
+      "state": "internal",
+      "tenantId": "internal",
+      "toDate": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ShiftRow": {
+     "table": "workforce_shifts",
+     "fields": {
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "endsAt": "internal",
+      "id": "internal",
+      "note": "internal",
+      "offSite": "internal",
+      "remoteAllowed": "internal",
+      "role": "internal",
+      "startsAt": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "venueId": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "SwapRow": {
+     "table": "workforce_swaps",
+     "fields": {
+      "createdAt": "internal",
+      "decidedAt": "internal",
+      "decidedBy": "internal",
+      "decisionNote": "personal",
+      "fromStaffId": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "offeredShiftId": "internal",
+      "reason": "personal",
+      "respondedAt": "internal",
+      "respondedBy": "internal",
+      "shiftId": "internal",
+      "state": "internal",
+      "tenantId": "internal",
+      "toStaffId": "internal",
+      "updatedAt": "internal"
      },
      "missing": [],
      "unknown": []

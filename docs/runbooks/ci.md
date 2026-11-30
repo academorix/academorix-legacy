@@ -58,7 +58,7 @@ a file at the root of `services/` (`encore.app`,
 package the backend depends on directly or through another package (today: `api`, `brand`, `domain`, `emails`,
 `footbar`, `audit`, `backend-kit`, `collaboration`, `db`, `forms`, `iam`, `identity`, `pdf`, `settings`, `theming`,
 `workflows`; its tests, stories and notes excepted), `pnpm-lock.yaml`, the root `package.json`,
-`pnpm-workspace.yaml`, `.npmrc`, `tsconfig.base.json`, `backend.yml`, `.github/actions/**`, or the selection
+`pnpm-workspace.yaml`, `.npmrc`, `packages/academorix/typescript-config/base.json`, `backend.yml`, `.github/actions/**`, or the selection
 scripts themselves.
 
 **Otherwise**, starting from the changed files:

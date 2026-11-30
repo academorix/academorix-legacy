@@ -17,16 +17,16 @@
   safeguarding evidence; pickup photos), medical injury media, community posts (`api-posts.ts`),
   commerce dispute evidence and case attachments, finance receipts, documents and staff documents,
   tenancy entity documents and profile photos, activity attachments, player-card photos,
-  development goal photos (`coaching/development/goal-photos.ts`) and studio prop images
-  (`coaching/studio/props.ts`). A new owner does one or the other.
+  development goal photos (`academorix/development/goal-photos.ts`) and studio prop images
+  (`studio/studio/props.ts`). A new owner does one or the other.
 - The one public bucket is `brand-assets` (owner decision 2026-10-11 #2, row 15.31): only a `clean`
   `brand_logo` attached to its academy is copied there (`brand-assets.ts`, from `attachFiles` and the
   scan verdict). Never put any other purpose in it.
 - Owner services attach files by id (`attachFiles`) and grant readers; they never read bytes. The
   exceptions all go through `fileContent` (a clean file's bytes, only when the caller names the
-  file's uploader, never stored): `platform/ocr` for one extraction (ADR 0024), `money/commerce`
+  file's uploader, never stored): `platform/ocr` for one extraction (ADR 0024), `pay/commerce`
   forwarding dispute evidence to Stripe Files on submit (row 2.2), and the row 12.25 providers —
-  `coaching/development` (a consented photo → stylised avatar) and `coaching/studio` (a reference
+  `academorix/development` (a consented photo → stylised avatar) and `studio/studio` (a reference
   image of an object → prop model; `studio_prop_image` is never a person's photo).
 
 - Image variants (row 2.64, `derive.ts`): after a `clean` verdict, profile photos, academy logos,

@@ -6,7 +6,7 @@ import type { HttpRoutes } from "./routes";
 import { uploadFile } from "./routes-ops";
 
 /*
- * The academy community's slice of the method map (spec 055, services/comms/community). Spread
+ * The academy community's slice of the method map (spec 055, services/community/community). Spread
  * into `HTTP_ROUTES` (routes.ts). Same rules as routes.ts: one entry per contract method; the
  * wire casts are made honest by `routes-community.fit.ts` (typecheck).
  */

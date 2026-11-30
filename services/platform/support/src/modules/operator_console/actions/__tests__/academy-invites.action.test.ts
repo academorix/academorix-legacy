@@ -8,7 +8,10 @@ vi.mock("encore.dev/log", () => ({
   debug: (...a: unknown[]) => void logged.push(a),
 }));
 
-import { emailAcademyInvite, type InviteEmailSend } from "../../../../../academy-invites";
+import {
+  emailAcademyInvite,
+  type InviteEmailSend,
+} from "../../../support/actions/academy-invites.action";
 
 /*
  * The founder's invitation email: one message to the invite's address, in the language the

@@ -6,12 +6,16 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { recordAudit } from "../../../../audit-publish";
-import { idempotencyStore } from "../../../../cache";
-import { endpointUrlProblem, newSigningSecret, normalizeEvents } from "../../../../domain";
-import { WebhookEndpointRow } from "../../../../entities";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { recordAudit } from "../functions/audit-publish.function";
+import { idempotencyStore } from "../../../infra/cache";
+import {
+  endpointUrlProblem,
+  newSigningSecret,
+  normalizeEvents,
+} from "../functions/domain.function";
+import { WebhookEndpointRow } from "../../../database/entities/entities";
 import {
   authorize,
   endpointWire,
@@ -19,9 +23,9 @@ import {
   rootPathOf,
   validDescription,
 } from "../services/webhook-handlers.service";
-import { getOrm } from "../../../../orm";
+import { getOrm } from "../../../database/orm";
 import { keyring } from "../services/secrets.service";
-import type { CreateEndpointRequest, EndpointWithSecret } from "../../../../wire";
+import type { CreateEndpointRequest, EndpointWithSecret } from "../services/wire.service";
 
 /*
  * `POST /webhooks/endpoints` and `POST /webhooks/endpoints/:id/rotate-secret`, written by hand

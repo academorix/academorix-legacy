@@ -84,7 +84,7 @@ Small packages may skip `contracts/` or `testing/`; `src/index.ts` and `src/core
 
 Every export is hybrid (structure-v2 Wave D): `academorix-source` points at the `.ts` source and `default` at
 `dist/`, built by `tsdown.config.ts` (unbundled ESM + `.d.mts`, one entry per export). The condition is on in
-`tsconfig.base.json`, the app tsconfigs, Vite (console, operator), Metro (mobile), Vitest (each
+`packages/academorix/typescript-config/base.json`, the app tsconfigs, Vite (console, operator), Metro (mobile), Vitest (each
 `vitest.config.ts`) and `packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs` (Node scripts); the Next apps get the same mapping as
 aliases from `packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs`. A package with tests that import another workspace package
 keeps a `vitest.config.ts` with the condition. CSS, JSON and asset exports stay plain file paths.

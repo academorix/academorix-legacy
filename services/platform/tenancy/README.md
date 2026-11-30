@@ -203,7 +203,7 @@ the source of truth for coach grants — iam follows `team-changed`, see iam's R
 one derived from the country until saved) and `structure_nodes` (branch / organization profiles),
 RLS ENABLE + FORCE. Seasons, registration windows, age rules and the rollover live only here
 (`structure_seasons`, `structure_registration_windows`, `structure_age_rules`; `seasons-rules.ts`) —
-`services/academy/structure` keeps no copy (row 2.40).
+`services/academorix/structure` keeps no copy (row 2.40).
 Fixed: moving a scope node (`saveNode`) failed with "invalid positions" (ltree `subpath` on the
 node itself).
 
@@ -235,7 +235,7 @@ completion, the D3 clash check, the People 360 timeline and the console screen (
 ## Demo world (owner decision 2026-10-04) — `demo-run.ts`, `demo-ops.ts`, `demo-world-*.ts`
 
 Every non-production environment holds the same full demo world; production never seeds or wipes,
-refused in code (`../../lib/seed/policy.ts`).
+refused in code (`../../platform/service-kit/seed/policy.ts`).
 
 | Endpoint | Exposure | Does |
 | --- | --- | --- |
@@ -248,7 +248,7 @@ refused in code (`../../lib/seed/policy.ts`).
 The run: `seedDemoTenancy` (`dev-seed.ts`), the per-service seeds (`development.seedGoalsDemo`,
 `commerce.seedCommerceDemo`, `notifications.seedOpsDemo` / `seedCompetitionDemo`), the areas
 (`demo-world-platform|operations|money|development|care.ts`, through `~encore/clients`), then every
-service's `demoCoverage` (rows per tenant-owned table; `../../lib/seed/tenant-data.ts`). Each service's
+service's `demoCoverage` (rows per tenant-owned table; `../../platform/service-kit/seed/tenant-data.ts`). Each service's
 `demo-data.ts` holds its private `demoCoverage` (and any demo writer it needs), `demo-purge.ts` its `purgeAll`.
 Every area block is timed, beats the heartbeat, is cut off after 120 s and followed by `breathe()`
 (`blockRunner`, `demo-world-context.ts`); the world is built once per step (`ctx.world`).
@@ -306,7 +306,7 @@ ids (`data-region.test.ts` compares them).
 - One live region today: `uae` (AWS me-central-1; Encore environments `staging-aws` and `prod-aws`,
   plus Encore Cloud's `staging` as the demo environment and `prod` as the legacy one). `ksa` is
   coming soon; `bhr` is planned and shown in no UI.
-- `services/lib/env-config.ts` `currentRegion()` is the region this cell serves, from the Encore
+- `services/platform/service-kit/env-config.ts` `currentRegion()` is the region this cell serves, from the Encore
   environment name. Local runs, tests and previews resolve to the default region.
 - A cell stores only its own region's academies: `provisionTenant` and `POST /signup/academy`
   accept an optional `dataRegion` and refuse any region other than the cell's own live one with

@@ -13,1244 +13,10 @@ import { makeRecord, BaseClient, type CallParameters } from "./base";
  * safety's ratio guard, RSVPs, ICS feeds, free/busy, and the `session-changed` event.
  */
 export namespace scheduling {
-    export interface AddExceptionRequest {
-        from: string
-        until: string
-        reason: string
-        idempotencyKey: string
-    }
-
-    export interface AssignSessionCoachRequest {
-        idempotencyKey: string
-        staffId: string
-    }
-
-    export interface AssignSessionCoachResult {
-        eventId: string
-        coachStaffIds: string[]
-        /**
-         * false when the coach was already on the session (nothing changed, nothing audited).
-         */
-        added: boolean
-    }
-
     /**
      * A literal union (not `typeof …[number]`): Encore's parser reads this type on the wire.
      */
     export type AvailabilityExceptionReason = "leave" | "tournament" | "other"
-
-    export interface AvailabilityExceptionWire {
-        id: string
-        /**
-         * First and last local day away (inclusive, the academy calendar's zone).
-         */
-        from: string
-
-        until: string
-        reason: AvailabilityExceptionReason
-    }
-
-    export interface AvailabilityExceptionsWire {
-        exceptions: AvailabilityExceptionWire[]
-        /**
-         * The academy calendar's IANA zone the days are read in.
-         */
-        timeZone: string
-    }
-
-    export interface BoardBranchWire {
-        scopeId: string
-        name: string
-        location?: GeoPointWire | null
-    }
-
-    export interface BoardCoachWire {
-        staffId: string
-        name: string
-        sports: string[]
-        resourceId: string | null
-        syncsFreeBusy: boolean
-    }
-
-    export interface BoardRequest {
-        from: string
-        to: string
-        branchScopeId?: string
-        teamId?: string
-        coachStaffId?: string
-        resourceId?: string
-        includeBusy?: boolean
-    }
-
-    export interface BoardSeriesRefWire {
-        id: string
-        key: string
-        label: string
-        description: string
-        isException: boolean
-    }
-
-    export interface BoardSessionWire {
-        eventId: string
-        title: string
-        kind: string
-        status: string
-        teamId: string
-        teamName: string
-        sportKey: string
-        branchScopeId: string
-        branchName: string
-        start: string
-        end: string
-        venue: string
-        resourceIds: string[]
-        coachStaffIds: string[]
-        rosterSize: number
-        rsvp: RsvpSummaryWire
-        series: BoardSeriesRefWire | null
-        conflicts: ConflictWire[]
-        canEdit: boolean
-        /**
-         * Optimistic lock for move / resize.
-         */
-        version: number
-    }
-
-    export interface BoardTeamWire {
-        id: string
-        name: string
-        sportKey: string
-        branchScopeId: string
-        rosterSize: number
-        coachStaffIds: string[]
-    }
-
-    export interface BookSessionRequest {
-        athleteId: string
-        /**
-         * The family agreed to pay as they go if no allowance or credits cover the session.
-         */
-        paygAuthorized?: boolean
-
-        /**
-         * The family's pick (egr_… or "payg"), honoured only when the academy allows the override.
-         */
-        prefer?: string | null
-
-        /**
-         * A promotion code for a pay-as-you-go booking (spec 058 E.35).
-         */
-        promoCode?: string | null
-
-        /**
-         * What this app can do (billing day 1, B2). `pay_sheet`: it opens the payment sheet for the
-         * answer's `paymentDue`. Without it, an academy taking pay as you go online refuses PAYG with
-         * `commerce_update_app_to_pay` ("Update the app to pay for this session").
-         */
-        clientCaps?: string[]
-
-        /**
-         * Staff only (billing day 1, item 7): book pay as you go FOR a family — `desk` collects now
-         * (the answer's `invoiceToCollect`: cash, card terminal or a card link), `arrival` when the child
-         * is marked present. With `payerUserId` (a guardian of the child); `desk` without one is a
-         * visitor paying on the spot.
-         */
-        paygCollect?: "desk" | "arrival"
-
-        /**
-         * Staff only: the paying guardian (usr_…) of a desk pay-as-you-go booking.
-         */
-        payerUserId?: string
-
-        idempotencyKey: string
-    }
-
-    /**
-     * `POST /events/:id/bookings`: the booking, and the payment it waits for (D4), if any.
-     */
-    export interface BookedSessionWire {
-        paymentDue: BookingPaymentDueWire | null
-        /**
-         * Item 7: a desk pay-as-you-go booking collected at the desk — the invoice to take now.
-         */
-        invoiceToCollect: {
-            invoiceId: string
-            amountMinor: number
-            currency: string
-        } | null
-
-        id: string
-        eventId: string
-        athleteId: string
-        athleteName: string
-        status: "booked" | "cancelled"
-        bookedAt: string
-        cancelledAt: string | null
-        cancelReason: string | null
-        /**
-         * Online PAYG payment still owed: a held place or an attended session kept by staff.
-         * Set on booking lists (`GET /events/:id/bookings`); absent on other answers.
-         */
-        waitingForPayment?: BookingPaymentDueWire | null
-    }
-
-    export interface BookingFundingDrawWire {
-        grantId: string
-        units: number
-    }
-
-    /**
-     * One source the family may pick when the academy allows it (spec 058 E.24).
-     */
-    export interface BookingFundingOptionWire {
-        /**
-         * What `prefer` takes back: egr_… or "payg".
-         */
-        prefer: string
-
-        source: "allowance" | "credits" | "payg"
-        /**
-         * The lot's kind (allowance, pack, make_up …); null for pay as you go.
-         */
-        grantSource: string | null
-
-        units: number
-        available: number
-        expiresOn: string | null
-        amountMinor: number | null
-        currency: string | null
-    }
-
-    /**
-     * What would fund the booking: the same answer commerce's reserve will act on.
-     */
-    export interface BookingFundingQuoteWire {
-        source: "allowance" | "credits" | "payg" | "none"
-        reason: "no_eligible_source" | "payg_not_allowed" | null
-        draws: BookingFundingDrawWire[]
-        units: number
-        amountMinor: number | null
-        currency: string | null
-        paygRateId: string | null
-        remainingAfter: number
-        cancelDeadline: string
-        override: boolean
-        /**
-         * PAYG: the price before the sibling discount and the promotion.
-         */
-        listMinor: number | null
-
-        siblingMinor: number
-        promotionMinor: number
-        /**
-         * Why a typed promotion code doesn't apply; null when it does (or none was typed).
-         */
-        promotionMessage: string | null
-
-        /**
-         * The academy lets the family pick the source (`funding.parentOverride`).
-         */
-        parentOverride: boolean
-
-        /**
-         * The eligible sources, in the funding order; empty unless `parentOverride`.
-         */
-        options: BookingFundingOptionWire[]
-
-        /**
-         * The family may choose "Pay for this session": the academy's policy allows pay as you go
-         * (online at booking, or unpaid bookings permitted), a rate prices this session and, for online
-         * payment, the academy can take payments now. False: show no pay-as-you-go switch.
-         */
-        paygAvailable: boolean
-
-        /**
-         * When pay as you go is paid: `online` before the booking is confirmed, else later.
-         */
-        paygMode: "online" | "on_arrival" | "invoice_after"
-
-        /**
-         * Item 9: the pay-as-you-go price as the family sees it (VAT included and its part), or null.
-         */
-        familyPrice: {
-            vatIncluded: boolean
-            rateBps: number
-            amountMinor: number
-            netMinor: number
-            vatMinor: number
-            totalMinor: number
-            currency: string
-        } | null
-    }
-
-    /**
-     * Owner decision D4: a pay-as-you-go booking the academy takes "online at booking" is paid before
-     * it is confirmed. The seat is held while the family pays this invoice in the app's payment sheet;
-     * paid → commerce confirms it, not paid by `payBy` (or the payment failed) → the seat is released.
-     */
-    export interface BookingPaymentDueWire {
-        /**
-         * inv_… — pay it with the ordinary invoice payment flow.
-         */
-        invoiceId: string
-
-        /**
-         * The invoice total (VAT included), integer minor units.
-         */
-        amountMinor: number
-
-        currency: string
-        /**
-         * Hold expiry, or the invoice due date when `attended` is true (no seat release).
-         */
-        payBy: string
-
-        /**
-         * Staff kept an attended session whose invoice is still owed; absent for a held place.
-         */
-        attended?: boolean
-    }
-
-    export interface BookingSettingsRequest {
-        bookable: boolean
-        /**
-         * null = no seat limit.
-         */
-        capacity: number | null
-
-        idempotencyKey: string
-    }
-
-    export interface CalendarBreakWire {
-        id: string
-        kind: string
-        name: string
-        startsOn: string
-        endsOn: string
-        closed: boolean
-    }
-
-    export interface CalendarFeedCreatedWire {
-        feed: CalendarFeedWire
-        url: string
-        webcalUrl: string
-        googleUrl: string
-    }
-
-    export interface CalendarFeedListWire {
-        feeds: CalendarFeedWire[]
-        options: {
-            owner: {
-                kind: string
-                userId?: string
-                athleteId?: string
-                staffId?: string
-                teamId?: string
-            }
-            label: string
-            feedId: string | null
-        }[]
-    }
-
-    export interface CalendarFeedWire {
-        id: string
-        owner: {
-            kind: string
-            userId?: string
-            athleteId?: string
-            staffId?: string
-            teamId?: string
-        }
-        label: string
-        createdAt: string
-        createdBy: string
-        revokedAt: string | null
-        tokenHint: string
-        lastFetchedAt: string | null
-        ownerName: string
-        active: boolean
-    }
-
-    export interface CalendarRequest {
-        idempotencyKey: string
-        timeZone: string
-        season: {
-            seasonId: string | null
-            name: string
-            startsOn: string
-            endsOn: string
-        } | null
-        breaks: CalendarBreakWire[]
-    }
-
-    export interface CancelRequest {
-        idempotencyKey: string
-        eventId: string
-        scope?: string
-        reason: string
-    }
-
-    /**
-     * A coach on a session / team — the apps' `Staff & { role }`.
-     */
-    export interface CoachWire {
-        id: string
-        userId: string
-        displayName: string
-        title: string
-        avatarUrl: string | null
-        sports: string[]
-        /**
-         * head_coach | assistant
-         */
-        role: string
-    }
-
-    export interface ConflictWire {
-        kind: string
-        severity: string
-        message: string
-        withSlotId?: string
-        resourceId?: string
-        staffId?: string
-        athleteIds?: string[]
-    }
-
-    export interface CreateBookingRequest {
-        staffId: string
-        athleteIds: string[]
-        startsAt: string
-        durationMinutes: number
-        venue?: string | null
-        note?: string | null
-        /**
-         * Default: priced from the coach's rate. `false` books a free session.
-         */
-        charge?: boolean
-
-        idempotencyKey: string
-    }
-
-    export interface CreateSessionsRequest {
-        idempotencyKey: string
-        acknowledgeWarnings?: boolean
-        teamId: string
-        kind: "training" | "match" | "trial" | "private_session"
-        title: string
-        startLocal: string
-        durationMinutes: number
-        resourceIds: string[]
-        coachStaffIds: string[]
-        recurrence: RecurrenceDraftWire | null
-        skipBreaks: boolean
-        rsvp: RsvpSettingsWire
-        notes?: string | null
-    }
-
-    export interface DraftOccurrencePreviewWire {
-        startLocal: string
-        start: string
-        end: string
-        status: string
-        reason: string | null
-        conflicts: ConflictWire[]
-    }
-
-    export interface EventDetailWire {
-        /**
-         * The team's coaches, head coach first.
-         */
-        coaches: CoachWire[]
-
-        rsvps: {
-            eventId: string
-            athleteId: string
-            status: string
-            note: string | null
-            respondedBy: string | null
-            respondedAt: string | null
-            /**
-             * Optimistic lock: pass it back as `expectedVersion`.
-             */
-            version: number
-
-            athlete: {
-                id: string
-                firstName: string
-                lastName: string
-                photoUrl: string | null
-            }
-        }[]
-        canManage: boolean
-        lastChasedAt: string | null
-        resourceIds: string[]
-        coachStaffIds: string[]
-        version: number
-        /**
-         * The session's picture (ACA-706), for everyone who may see the session; null = none.
-         */
-        picture: EventPictureWire | null
-
-        /**
-         * The picture of the venue the session is held at (ACA-706); null = none.
-         */
-        venuePicture: VenuePictureWire | null
-
-        event: ScheduledEventWire
-        team: TeamRefWire
-        branchName: string
-        rsvp: RsvpSummaryWire
-        /**
-         * The caller's own children's (or own) RSVPs.
-         */
-        mine: {
-            eventId: string
-            athleteId: string
-            status: string
-            note: string | null
-            respondedBy: string | null
-            respondedAt: string | null
-            /**
-             * Optimistic lock: pass it back as `expectedVersion`.
-             */
-            version: number
-
-            athlete: {
-                id: string
-                firstName: string
-                lastName: string
-                photoUrl: string | null
-            }
-        }[]
-
-        recurrence: {
-            seriesId: string
-            label: string
-        } | null
-        /**
-         * Staff only (families never see conflicts).
-         */
-        conflicts?: ConflictWire[]
-    }
-
-    export interface EventPictureResult {
-        eventId: string
-        picture: EventPictureWire | null
-        version: number
-    }
-
-    /**
-     * A session's picture (ACA-706): the derived copy, signed for this read (5 min).
-     */
-    export interface EventPictureWire {
-        /**
-         * fil_…
-         */
-        fileId: string
-
-        /**
-         * null while the scan runs or the derived copy isn't made yet.
-         */
-        url: string | null
-
-        expiresAt: string | null
-    }
-
-    export interface EventSummaryWire {
-        event: ScheduledEventWire
-        team: TeamRefWire
-        branchName: string
-        rsvp: RsvpSummaryWire
-        /**
-         * The caller's own children's (or own) RSVPs.
-         */
-        mine: {
-            eventId: string
-            athleteId: string
-            status: string
-            note: string | null
-            respondedBy: string | null
-            respondedAt: string | null
-            /**
-             * Optimistic lock: pass it back as `expectedVersion`.
-             */
-            version: number
-
-            athlete: {
-                id: string
-                firstName: string
-                lastName: string
-                photoUrl: string | null
-            }
-        }[]
-
-        recurrence: {
-            seriesId: string
-            label: string
-        } | null
-        /**
-         * Staff only (families never see conflicts).
-         */
-        conflicts?: ConflictWire[]
-    }
-
-    export interface EventsRequest {
-        from: string
-        to: string
-        teamId?: string
-        athleteId?: string
-        /**
-         * The app persona asking (`coach` | `family` | `athlete`). A person who is staff and a parent
-         * sees their children's sessions in the family view and their teams' in the coach view.
-         * Omitted: staff reach when the caller has one, else the family view. Never widens access.
-         */
-        view?: string
-
-        /**
-         * Only sessions of this kind (`training` | `match` | `trial` | `private_session`).
-         */
-        kind?: string
-    }
-
-    export interface FreeBusyBlockWire {
-        staffId: string
-        start: string
-        end: string
-        provider: string
-    }
-
-    export interface FreeBusyRequest {
-        staffId: string
-        from: string
-        to: string
-        minMinutes?: number
-    }
-
-    export interface GeoPointWire {
-        lat: number
-        lng: number
-    }
-
-    export type HistoryJsonRowWire = { [key: string]: string | number | null }
-
-    export interface ImportSessionHistoryRequest {
-        idempotencyKey: string
-        /**
-         * CSV text (header row: external_id, team, kind, title, start, duration_minutes, location, status).
-         */
-        csv?: string
-
-        /**
-         * The same fields as JSON rows. Send CSV or rows, not both.
-         */
-        rows?: HistoryJsonRowWire[]
-
-        dryRun: boolean
-    }
-
-    export interface JoinRequest {
-        athleteId: string
-        /**
-         * The family agrees to pay as they go if the offer can't be funded from their sessions.
-         */
-        paygAuthorized?: boolean
-
-        idempotencyKey: string
-    }
-
-    export interface MoneyWire {
-        amountMinor: number
-        currency: string
-    }
-
-    export interface MovePreviewRequest {
-        eventId: string
-        start: string
-        end: string
-        resourceIds?: string[]
-        coachStaffIds?: string[]
-    }
-
-    export interface MoveRequest {
-        idempotencyKey: string
-        scope?: string
-        acknowledgeWarnings?: boolean
-        /**
-         * Optimistic lock: the session's `version` the editor saw.
-         */
-        expectedVersion?: number
-
-        eventId: string
-        start: string
-        end: string
-        resourceIds?: string[]
-        coachStaffIds?: string[]
-    }
-
-    export interface OwnerWire {
-        kind: string
-        userId?: string
-        athleteId?: string
-        staffId?: string
-        teamId?: string
-    }
-
-    export interface PrivateBookingViewWire {
-        id: string
-        coach: {
-            staffId: string
-            name: string
-        }
-        athletes: {
-            id: string
-            name: string
-        }[]
-        kind: "one_to_one" | "small_group"
-        startsAt: string
-        endsAt: string
-        venue: string
-        status: "requested" | "proposed" | "booked" | "completed" | "cancelled" | "no_show"
-        price: MoneyWire | null
-        /**
-         * For a proposal: what the caller's family pays (the caller's share of `price`, the same rule the
-         * orders use at accept, on the same basis as `price`: VAT is applied by the display rule and the
-         * order, not here). `null` when the session is free, the caller pays for none of
-         * its athletes, or the booking is not a proposal.
-         */
-        ownPrice: MoneyWire | null
-
-        /**
-         * A family request's preferred start times (ISO, earliest first); [] for a staff booking.
-         */
-        preferredSlots: string[]
-
-        payment: {
-            status: "free" | "unpaid" | "overdue" | "paid" | "void"
-            invoices: {
-                orderId: string
-                invoiceId: string | null
-                invoiceNumber: string | null
-                status: string
-                payerName: string
-                amount: MoneyWire
-            }[]
-        } | null
-        note: string | null
-        cancelReason: string | null
-        /**
-         * The payer cancelled after the academy's cutoff: the order stands in commerce.
-         */
-        lateCancel: boolean
-
-        /**
-         * The coach's clearance lapsed after this upcoming booking was made (row 2.56): staff and the
-         * coach see it so a cover coach is found; false for families and past or closed bookings.
-         */
-        coachNotCleared: boolean
-
-        can: {
-            cancel: boolean
-            markNoShow: boolean
-            propose: boolean
-            accept: boolean
-        }
-        /**
-         * For the paying guardian while he may cancel: free until `freeUntil`; after it the cancel is
-         * late and `fee` (his own orders, null when free) stays to pay. Null for staff and others.
-         */
-        cancelQuote: {
-            freeUntil: string
-            late: boolean
-            fee: MoneyWire | null
-        } | null
-    }
-
-    export interface PrivateCoachViewWire {
-        staffId: string
-        name: string
-        sports: string[]
-        availability: {
-            weekday: number
-            from: string
-            to: string
-            branchName: string
-        }[]
-        hourlyRate: MoneyWire
-        bookedMinutesThisWeek: number
-        /**
-         * Safety's vetting gate: required credentials valid + verified today (bookable).
-         */
-        cleared: boolean
-    }
-
-    export interface PrivateSessionsBoardWire {
-        coaches: PrivateCoachViewWire[]
-        bookings: PrivateBookingViewWire[]
-        can: {
-            book: boolean
-            seePayments: boolean
-            request: boolean
-        }
-        /**
-         * The academy calendar's IANA zone: availability windows are read in it.
-         */
-        timeZone: string
-
-        /**
-         * A family viewer's own athletes (his children, or himself as an adult athlete); else [].
-         */
-        athletes: {
-            id: string
-            name: string
-        }[]
-    }
-
-    export interface QuoteRequest {
-        athleteId: string
-        paygAuthorized?: boolean
-        prefer?: string
-        promoCode?: string
-        /**
-         * What this app can do (B2): `pay_sheet` lets online pay as you go show as available.
-         */
-        clientCaps?: string[]
-
-        /**
-         * Staff only (item 7): quote a desk pay-as-you-go booking — how it is collected, and who pays.
-         */
-        paygCollect?: "desk" | "arrival"
-
-        payerUserId?: string
-    }
-
-    export interface RecurrenceDraftWire {
-        frequency: "daily" | "weekly" | "monthly"
-        interval: number
-        weekdays: ("MO" | "TU" | "WE" | "TH" | "FR" | "SA" | "SU")[]
-        until: string | null
-        count: number | null
-    }
-
-    export interface RequestSessionRequest {
-        staffId: string
-        athleteIds: string[]
-        /**
-         * 1–3 preferred start times (ISO, in the future).
-         */
-        preferredSlots: string[]
-
-        durationMinutes: number
-        note?: string | null
-        idempotencyKey: string
-    }
-
-    export interface ResourceWire {
-        id: string
-        kind: string
-        name: string
-        branchScopeId: string
-        parentId: string | null
-        capacity: number | null
-        shared: boolean
-        staffId: string | null
-        sportKeys: string[]
-        order: number
-        location?: GeoPointWire | null
-    }
-
-    export interface RespondRsvpRequest {
-        idempotencyKey: string
-        athleteId: string
-        status: string
-        note?: string
-        /**
-         * Optimistic lock: the invitation's `version` the screen showed.
-         */
-        expectedVersion?: number
-    }
-
-    export interface RsvpSettingsWire {
-        required: boolean
-        opensDaysBefore: number
-        closesHoursBefore: number
-        reminderHoursBefore: number | null
-    }
-
-    export interface RsvpSummaryWire {
-        confirmed: number
-        declined: number
-        pending: number
-        total: number
-    }
-
-    export interface RsvpWire {
-        eventId: string
-        athleteId: string
-        status: string
-        note: string | null
-        respondedBy: string | null
-        respondedAt: string | null
-        /**
-         * Optimistic lock: pass it back as `expectedVersion`.
-         */
-        version: number
-    }
-
-    export interface SaveAvailabilityRequest {
-        availability: {
-            weekday: number
-            from: string
-            to: string
-        }[]
-        idempotencyKey: string
-    }
-
-    export interface SaveCoachRequest {
-        availability: {
-            weekday: number
-            from: string
-            to: string
-        }[]
-        hourlyRate: MoneyWire
-        idempotencyKey: string
-    }
-
-    export interface SaveResourceRequest {
-        idempotencyKey: string
-        id?: string
-        version?: number
-        kind: string
-        name: string
-        branchScopeId: string
-        parentId?: string | null
-        capacity?: number | null
-        shared?: boolean
-        staffId?: string | null
-        sportKeys?: string[]
-        /**
-         * Where the space is on the map (Schedule → Map draws a venue with one as a pin). Omitted = unchanged.
-         */
-        location?: {
-            lat: number
-            lng: number
-        } | null
-    }
-
-    export interface ScheduleBoardWire {
-        from: string
-        to: string
-        timeZone: string
-        sessions: BoardSessionWire[]
-        resources: ResourceWire[]
-        coaches: BoardCoachWire[]
-        teams: BoardTeamWire[]
-        branches: BoardBranchWire[]
-        busy: FreeBusyBlockWire[]
-        season: SeasonCalendarWire | null
-        canManage: boolean
-    }
-
-    export interface ScheduledEventWire {
-        id: string
-        kind: string
-        status: string
-        teamId: string
-        branchScopeId: string
-        sportKey: string
-        title: string
-        startsAt: string
-        endsAt: string
-        meetAt: string | null
-        venue: string
-        opponent: string | null
-        homeAway: string | null
-        notes: string | null
-        cancelReason: string | null
-        result: {
-            ours: number
-            theirs: number
-            outcome: string
-        } | null
-        /**
-         * Coach Studio attachments (studio ids), when set.
-         */
-        sessionPlanId?: string | null
-
-        lineupId?: string | null
-    }
-
-    export interface SeasonCalendarWire {
-        seasonId: string
-        name: string
-        startsOn: string
-        endsOn: string
-        timeZone: string
-        breaks: CalendarBreakWire[]
-    }
-
-    export interface SessionBookingQuoteWire {
-        /**
-         * false: the academy doesn't fund bookings from session entitlements (a seat only).
-         */
-        funded: boolean
-
-        seats: SessionSeatsWire
-        quote: BookingFundingQuoteWire | null
-    }
-
-    export interface SessionBookingWire {
-        id: string
-        eventId: string
-        athleteId: string
-        athleteName: string
-        status: "booked" | "cancelled"
-        bookedAt: string
-        cancelledAt: string | null
-        cancelReason: string | null
-        /**
-         * Online PAYG payment still owed: a held place or an attended session kept by staff.
-         * Set on booking lists (`GET /events/:id/bookings`); absent on other answers.
-         */
-        waitingForPayment?: BookingPaymentDueWire | null
-    }
-
-    export interface SessionBookingsWire {
-        seats: SessionSeatsWire
-        bookings: SessionBookingWire[]
-        can: {
-            manage: boolean
-        }
-    }
-
-    export interface SessionCreateResultWire {
-        seriesId: string | null
-        eventIds: string[]
-        skipped: number
-    }
-
-    export interface SessionDraftPreviewWire {
-        invalid: string | null
-        recurrenceText: string | null
-        occurrences: DraftOccurrencePreviewWire[]
-        scheduled: number
-        skipped: number
-        blocked: number
-        warned: number
-    }
-
-    export interface SessionDraftWire {
-        teamId: string
-        kind: "training" | "match" | "trial" | "private_session"
-        title: string
-        startLocal: string
-        durationMinutes: number
-        resourceIds: string[]
-        coachStaffIds: string[]
-        recurrence: RecurrenceDraftWire | null
-        skipBreaks: boolean
-        rsvp: RsvpSettingsWire
-        notes?: string | null
-    }
-
-    export interface SessionFillWire {
-        eventId: string
-        title: string
-        startsAt: string
-        capacity: number | null
-        /**
-         * Live bookings now.
-         */
-        booked: number
-
-        expectedBooked: number
-        fillPercent: number | null
-        likelyFull: boolean
-        /**
-         * Past occurrences the forecast stands on.
-         */
-        basedOn: number
-    }
-
-    export interface SessionHistoryResultWire {
-        dryRun: boolean
-        total: number
-        /**
-         * Rows a commit creates (or created).
-         */
-        valid: number
-
-        /**
-         * Rows already loaded.
-         */
-        existing: number
-
-        invalid: number
-        fileErrors: string[]
-        ignoredColumns: string[]
-        rows: SessionHistoryRowWire[]
-        /**
-         * Public session ids a commit created (empty on a dry run).
-         */
-        created: string[]
-    }
-
-    export interface SessionHistoryRowWire {
-        line: number
-        raw: { [key: string]: string }
-        errors: {
-            field: string
-            message: string
-        }[]
-        /**
-         * Already loaded by an earlier run (skipped).
-         */
-        exists: boolean
-    }
-
-    export interface SessionMovePreviewWire {
-        eventId: string
-        start: string
-        end: string
-        resourceIds: string[]
-        conflicts: ConflictWire[]
-        blocked: boolean
-        needsAcknowledgement: boolean
-        reason: string | null
-        series: {
-            id: string
-            label: string
-            scopes: string[]
-            hasHistory: boolean
-        } | null
-    }
-
-    export interface SessionMoveResultWire {
-        appliedScope: string
-        changed: string[]
-        created: string[]
-        cancelled: string[]
-    }
-
-    /**
-     * The search contract's hit (`SearchHitBase` in @academorix/domain), spelled out for Encore.
-     */
-    export interface SessionSearchHitWire {
-        kind: "session"
-        /**
-         * The session (event) id.
-         */
-        id: string
-
-        title: string
-        /**
-         * When it starts (ISO); the console formats it.
-         */
-        subtitle: string | null
-
-        /**
-         * The team node the session sits on.
-         */
-        scopeId: string | null
-    }
-
-    export interface SessionSeatsWire {
-        eventId: string
-        bookable: boolean
-        /**
-         * null = no seat limit.
-         */
-        capacity: number | null
-
-        booked: number
-        /**
-         * null = no seat limit.
-         */
-        left: number | null
-    }
-
-    export interface SessionWaitlistEntryWire {
-        id: string
-        eventId: string
-        athleteId: string
-        athleteName: string
-        status: "waiting" | "offered" | "accepted" | "declined" | "expired" | "left"
-        /**
-         * 1-based place among those still waiting; null once offered or done.
-         */
-        position: number | null
-
-        joinedAt: string
-        offerExpiresAt: string | null
-    }
-
-    export interface SessionWaitlistWire {
-        eventId: string
-        waiting: number
-        entries: SessionWaitlistEntryWire[]
-    }
-
-    export interface SetEventPictureRequest {
-        idempotencyKey: string
-        /**
-         * fil_… of the caller's own `event_picture` image upload; null clears the picture.
-         */
-        fileId: string | null
-
-        /**
-         * Optimistic lock: the session's `version` the screen showed.
-         */
-        expectedVersion?: number
-    }
-
-    export interface SetVenuePictureRequest {
-        idempotencyKey: string
-        /**
-         * fil_… of the caller's own `venue_picture` image upload; null clears the picture.
-         */
-        fileId: string | null
-
-        /**
-         * Optimistic lock: the venue's `version` the screen showed.
-         */
-        expectedVersion?: number
-    }
-
-    export interface TeamRefWire {
-        id: string
-        name: string
-        sportKey: string
-        ageGroup: string
-        level: string
-    }
-
-    export interface VenuePictureResult {
-        resourceId: string
-        picture: EventPictureWire | null
-        version: number
-    }
-
-    /**
-     * A venue's picture (ACA-706): the derived copy, signed for this read, with the venue it shows.
-     */
-    export interface VenuePictureWire {
-        /**
-         * res_… of the venue.
-         */
-        resourceId: string
-
-        venueName: string
-        /**
-         * fil_…
-         */
-        fileId: string
-
-        /**
-         * null while the scan runs or the derived copy isn't made yet.
-         */
-        url: string | null
-
-        expiresAt: string | null
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -2196,5 +962,1239 @@ export namespace scheduling {
             const resp = await this.baseClient.callTypedAPI("PUT", `/schedule/resources/${encodeURIComponent(id)}/picture`, JSON.stringify(body), {headers})
             return await resp.json() as VenuePictureResult
         }
+    }
+
+    export interface AddExceptionRequest {
+        from: string
+        until: string
+        reason: string
+        idempotencyKey: string
+    }
+
+    export interface AssignSessionCoachRequest {
+        idempotencyKey: string
+        staffId: string
+    }
+
+    export interface AssignSessionCoachResult {
+        eventId: string
+        coachStaffIds: string[]
+        /**
+         * false when the coach was already on the session (nothing changed, nothing audited).
+         */
+        added: boolean
+    }
+
+    export interface AvailabilityExceptionWire {
+        id: string
+        /**
+         * First and last local day away (inclusive, the academy calendar's zone).
+         */
+        from: string
+
+        until: string
+        reason: scheduling.AvailabilityExceptionReason
+    }
+
+    export interface AvailabilityExceptionsWire {
+        exceptions: AvailabilityExceptionWire[]
+        /**
+         * The academy calendar's IANA zone the days are read in.
+         */
+        timeZone: string
+    }
+
+    export interface BoardRequest {
+        from: string
+        to: string
+        branchScopeId?: string
+        teamId?: string
+        coachStaffId?: string
+        resourceId?: string
+        includeBusy?: boolean
+    }
+
+    export interface BookSessionRequest {
+        athleteId: string
+        /**
+         * The family agreed to pay as they go if no allowance or credits cover the session.
+         */
+        paygAuthorized?: boolean
+
+        /**
+         * The family's pick (egr_… or "payg"), honoured only when the academy allows the override.
+         */
+        prefer?: string | null
+
+        /**
+         * A promotion code for a pay-as-you-go booking (spec 058 E.35).
+         */
+        promoCode?: string | null
+
+        /**
+         * What this app can do (billing day 1, B2). `pay_sheet`: it opens the payment sheet for the
+         * answer's `paymentDue`. Without it, an academy taking pay as you go online refuses PAYG with
+         * `commerce_update_app_to_pay` ("Update the app to pay for this session").
+         */
+        clientCaps?: string[]
+
+        /**
+         * Staff only (billing day 1, item 7): book pay as you go FOR a family — `desk` collects now
+         * (the answer's `invoiceToCollect`: cash, card terminal or a card link), `arrival` when the child
+         * is marked present. With `payerUserId` (a guardian of the child); `desk` without one is a
+         * visitor paying on the spot.
+         */
+        paygCollect?: "desk" | "arrival"
+
+        /**
+         * Staff only: the paying guardian (usr_…) of a desk pay-as-you-go booking.
+         */
+        payerUserId?: string
+
+        idempotencyKey: string
+    }
+
+    /**
+     * `POST /events/:id/bookings`: the booking, and the payment it waits for (D4), if any.
+     */
+    export interface BookedSessionWire {
+        paymentDue: BookingPaymentDueWire | null
+        /**
+         * Item 7: a desk pay-as-you-go booking collected at the desk — the invoice to take now.
+         */
+        invoiceToCollect: {
+            invoiceId: string
+            amountMinor: number
+            currency: string
+        } | null
+
+        id: string
+        eventId: string
+        athleteId: string
+        athleteName: string
+        status: "booked" | "cancelled"
+        bookedAt: string
+        cancelledAt: string | null
+        cancelReason: string | null
+        /**
+         * Online PAYG payment still owed: a held place or an attended session kept by staff.
+         * Set on booking lists (`GET /events/:id/bookings`); absent on other answers.
+         */
+        waitingForPayment?: BookingPaymentDueWire | null
+    }
+
+    export interface BookingFundingDrawWire {
+        grantId: string
+        units: number
+    }
+
+    /**
+     * One source the family may pick when the academy allows it (spec 058 E.24).
+     */
+    export interface BookingFundingOptionWire {
+        /**
+         * What `prefer` takes back: egr_… or "payg".
+         */
+        prefer: string
+
+        source: "allowance" | "credits" | "payg"
+        /**
+         * The lot's kind (allowance, pack, make_up …); null for pay as you go.
+         */
+        grantSource: string | null
+
+        units: number
+        available: number
+        expiresOn: string | null
+        amountMinor: number | null
+        currency: string | null
+    }
+
+    /**
+     * What would fund the booking: the same answer commerce's reserve will act on.
+     */
+    export interface BookingFundingQuoteWire {
+        source: "allowance" | "credits" | "payg" | "none"
+        reason: "no_eligible_source" | "payg_not_allowed" | null
+        draws: BookingFundingDrawWire[]
+        units: number
+        amountMinor: number | null
+        currency: string | null
+        paygRateId: string | null
+        remainingAfter: number
+        cancelDeadline: string
+        override: boolean
+        /**
+         * PAYG: the price before the sibling discount and the promotion.
+         */
+        listMinor: number | null
+
+        siblingMinor: number
+        promotionMinor: number
+        /**
+         * Why a typed promotion code doesn't apply; null when it does (or none was typed).
+         */
+        promotionMessage: string | null
+
+        /**
+         * The academy lets the family pick the source (`funding.parentOverride`).
+         */
+        parentOverride: boolean
+
+        /**
+         * The eligible sources, in the funding order; empty unless `parentOverride`.
+         */
+        options: BookingFundingOptionWire[]
+
+        /**
+         * The family may choose "Pay for this session": the academy's policy allows pay as you go
+         * (online at booking, or unpaid bookings permitted), a rate prices this session and, for online
+         * payment, the academy can take payments now. False: show no pay-as-you-go switch.
+         */
+        paygAvailable: boolean
+
+        /**
+         * When pay as you go is paid: `online` before the booking is confirmed, else later.
+         */
+        paygMode: "online" | "on_arrival" | "invoice_after"
+
+        /**
+         * Item 9: the pay-as-you-go price as the family sees it (VAT included and its part), or null.
+         */
+        familyPrice: {
+            vatIncluded: boolean
+            rateBps: number
+            amountMinor: number
+            netMinor: number
+            vatMinor: number
+            totalMinor: number
+            currency: string
+        } | null
+    }
+
+    /**
+     * Owner decision D4: a pay-as-you-go booking the academy takes "online at booking" is paid before
+     * it is confirmed. The seat is held while the family pays this invoice in the app's payment sheet;
+     * paid → commerce confirms it, not paid by `payBy` (or the payment failed) → the seat is released.
+     */
+    export interface BookingPaymentDueWire {
+        /**
+         * inv_… — pay it with the ordinary invoice payment flow.
+         */
+        invoiceId: string
+
+        /**
+         * The invoice total (VAT included), integer minor units.
+         */
+        amountMinor: number
+
+        currency: string
+        /**
+         * Hold expiry, or the invoice due date when `attended` is true (no seat release).
+         */
+        payBy: string
+
+        /**
+         * Staff kept an attended session whose invoice is still owed; absent for a held place.
+         */
+        attended?: boolean
+    }
+
+    export interface BookingSettingsRequest {
+        bookable: boolean
+        /**
+         * null = no seat limit.
+         */
+        capacity: number | null
+
+        idempotencyKey: string
+    }
+
+    export interface CalendarRequest {
+        idempotencyKey: string
+        timeZone: string
+        season: {
+            seasonId: string | null
+            name: string
+            startsOn: string
+            endsOn: string
+        } | null
+        breaks: CalendarBreakWire[]
+    }
+
+    export interface CancelRequest {
+        idempotencyKey: string
+        eventId: string
+        scope?: string
+        reason: string
+    }
+
+    export interface CreateBookingRequest {
+        staffId: string
+        athleteIds: string[]
+        startsAt: string
+        durationMinutes: number
+        venue?: string | null
+        note?: string | null
+        /**
+         * Default: priced from the coach's rate. `false` books a free session.
+         */
+        charge?: boolean
+
+        idempotencyKey: string
+    }
+
+    export interface CreateSessionsRequest {
+        idempotencyKey: string
+        acknowledgeWarnings?: boolean
+        teamId: string
+        kind: "training" | "match" | "trial" | "private_session"
+        title: string
+        startLocal: string
+        durationMinutes: number
+        resourceIds: string[]
+        coachStaffIds: string[]
+        recurrence: RecurrenceDraftWire | null
+        skipBreaks: boolean
+        rsvp: RsvpSettingsWire
+        notes?: string | null
+    }
+
+    export interface EventPictureResult {
+        eventId: string
+        picture: EventPictureWire | null
+        version: number
+    }
+
+    export interface EventsRequest {
+        from: string
+        to: string
+        teamId?: string
+        athleteId?: string
+        /**
+         * The app persona asking (`coach` | `family` | `athlete`). A person who is staff and a parent
+         * sees their children's sessions in the family view and their teams' in the coach view.
+         * Omitted: staff reach when the caller has one, else the family view. Never widens access.
+         */
+        view?: string
+
+        /**
+         * Only sessions of this kind (`training` | `match` | `trial` | `private_session`).
+         */
+        kind?: string
+    }
+
+    export interface FreeBusyRequest {
+        staffId: string
+        from: string
+        to: string
+        minMinutes?: number
+    }
+
+    export type HistoryJsonRowWire = { [key: string]: string | number | null }
+
+    export interface ImportSessionHistoryRequest {
+        idempotencyKey: string
+        /**
+         * CSV text (header row: external_id, team, kind, title, start, duration_minutes, location, status).
+         */
+        csv?: string
+
+        /**
+         * The same fields as JSON rows. Send CSV or rows, not both.
+         */
+        rows?: HistoryJsonRowWire[]
+
+        dryRun: boolean
+    }
+
+    export interface JoinRequest {
+        athleteId: string
+        /**
+         * The family agrees to pay as they go if the offer can't be funded from their sessions.
+         */
+        paygAuthorized?: boolean
+
+        idempotencyKey: string
+    }
+
+    export interface MoneyWire {
+        amountMinor: number
+        currency: string
+    }
+
+    export interface MovePreviewRequest {
+        eventId: string
+        start: string
+        end: string
+        resourceIds?: string[]
+        coachStaffIds?: string[]
+    }
+
+    export interface MoveRequest {
+        idempotencyKey: string
+        scope?: string
+        acknowledgeWarnings?: boolean
+        /**
+         * Optimistic lock: the session's `version` the editor saw.
+         */
+        expectedVersion?: number
+
+        eventId: string
+        start: string
+        end: string
+        resourceIds?: string[]
+        coachStaffIds?: string[]
+    }
+
+    export interface OwnerWire {
+        kind: string
+        userId?: string
+        athleteId?: string
+        staffId?: string
+        teamId?: string
+    }
+
+    export interface PrivateBookingViewWire {
+        id: string
+        coach: {
+            staffId: string
+            name: string
+        }
+        athletes: {
+            id: string
+            name: string
+        }[]
+        kind: "one_to_one" | "small_group"
+        startsAt: string
+        endsAt: string
+        venue: string
+        status: "requested" | "proposed" | "booked" | "completed" | "cancelled" | "no_show"
+        price: MoneyWire | null
+        /**
+         * For a proposal: what the caller's family pays (the caller's share of `price`, the same rule the
+         * orders use at accept, on the same basis as `price`: VAT is applied by the display rule and the
+         * order, not here). `null` when the session is free, the caller pays for none of
+         * its athletes, or the booking is not a proposal.
+         */
+        ownPrice: MoneyWire | null
+
+        /**
+         * A family request's preferred start times (ISO, earliest first); [] for a staff booking.
+         */
+        preferredSlots: string[]
+
+        payment: {
+            status: "free" | "unpaid" | "overdue" | "paid" | "void"
+            invoices: {
+                orderId: string
+                invoiceId: string | null
+                invoiceNumber: string | null
+                status: string
+                payerName: string
+                amount: MoneyWire
+            }[]
+        } | null
+        note: string | null
+        cancelReason: string | null
+        /**
+         * The payer cancelled after the academy's cutoff: the order stands in commerce.
+         */
+        lateCancel: boolean
+
+        /**
+         * The coach's clearance lapsed after this upcoming booking was made (row 2.56): staff and the
+         * coach see it so a cover coach is found; false for families and past or closed bookings.
+         */
+        coachNotCleared: boolean
+
+        can: {
+            cancel: boolean
+            markNoShow: boolean
+            propose: boolean
+            accept: boolean
+        }
+        /**
+         * For the paying guardian while he may cancel: free until `freeUntil`; after it the cancel is
+         * late and `fee` (his own orders, null when free) stays to pay. Null for staff and others.
+         */
+        cancelQuote: {
+            freeUntil: string
+            late: boolean
+            fee: MoneyWire | null
+        } | null
+    }
+
+    export interface PrivateCoachViewWire {
+        staffId: string
+        name: string
+        sports: string[]
+        availability: {
+            weekday: number
+            from: string
+            to: string
+            branchName: string
+        }[]
+        hourlyRate: MoneyWire
+        bookedMinutesThisWeek: number
+        /**
+         * Safety's vetting gate: required credentials valid + verified today (bookable).
+         */
+        cleared: boolean
+    }
+
+    export interface PrivateSessionsBoardWire {
+        coaches: PrivateCoachViewWire[]
+        bookings: PrivateBookingViewWire[]
+        can: {
+            book: boolean
+            seePayments: boolean
+            request: boolean
+        }
+        /**
+         * The academy calendar's IANA zone: availability windows are read in it.
+         */
+        timeZone: string
+
+        /**
+         * A family viewer's own athletes (his children, or himself as an adult athlete); else [].
+         */
+        athletes: {
+            id: string
+            name: string
+        }[]
+    }
+
+    export interface QuoteRequest {
+        athleteId: string
+        paygAuthorized?: boolean
+        prefer?: string
+        promoCode?: string
+        /**
+         * What this app can do (B2): `pay_sheet` lets online pay as you go show as available.
+         */
+        clientCaps?: string[]
+
+        /**
+         * Staff only (item 7): quote a desk pay-as-you-go booking — how it is collected, and who pays.
+         */
+        paygCollect?: "desk" | "arrival"
+
+        payerUserId?: string
+    }
+
+    export interface RequestSessionRequest {
+        staffId: string
+        athleteIds: string[]
+        /**
+         * 1–3 preferred start times (ISO, in the future).
+         */
+        preferredSlots: string[]
+
+        durationMinutes: number
+        note?: string | null
+        idempotencyKey: string
+    }
+
+    export interface RespondRsvpRequest {
+        idempotencyKey: string
+        athleteId: string
+        status: string
+        note?: string
+        /**
+         * Optimistic lock: the invitation's `version` the screen showed.
+         */
+        expectedVersion?: number
+    }
+
+    export interface SaveAvailabilityRequest {
+        availability: {
+            weekday: number
+            from: string
+            to: string
+        }[]
+        idempotencyKey: string
+    }
+
+    export interface SaveCoachRequest {
+        availability: {
+            weekday: number
+            from: string
+            to: string
+        }[]
+        hourlyRate: MoneyWire
+        idempotencyKey: string
+    }
+
+    export interface SaveResourceRequest {
+        idempotencyKey: string
+        id?: string
+        version?: number
+        kind: string
+        name: string
+        branchScopeId: string
+        parentId?: string | null
+        capacity?: number | null
+        shared?: boolean
+        staffId?: string | null
+        sportKeys?: string[]
+        /**
+         * Where the space is on the map (Schedule → Map draws a venue with one as a pin). Omitted = unchanged.
+         */
+        location?: {
+            lat: number
+            lng: number
+        } | null
+    }
+
+    export interface SessionBookingQuoteWire {
+        /**
+         * false: the academy doesn't fund bookings from session entitlements (a seat only).
+         */
+        funded: boolean
+
+        seats: SessionSeatsWire
+        quote: BookingFundingQuoteWire | null
+    }
+
+    export interface SessionBookingWire {
+        id: string
+        eventId: string
+        athleteId: string
+        athleteName: string
+        status: "booked" | "cancelled"
+        bookedAt: string
+        cancelledAt: string | null
+        cancelReason: string | null
+        /**
+         * Online PAYG payment still owed: a held place or an attended session kept by staff.
+         * Set on booking lists (`GET /events/:id/bookings`); absent on other answers.
+         */
+        waitingForPayment?: BookingPaymentDueWire | null
+    }
+
+    export interface SessionBookingsWire {
+        seats: SessionSeatsWire
+        bookings: SessionBookingWire[]
+        can: {
+            manage: boolean
+        }
+    }
+
+    export interface SessionFillWire {
+        eventId: string
+        title: string
+        startsAt: string
+        capacity: number | null
+        /**
+         * Live bookings now.
+         */
+        booked: number
+
+        expectedBooked: number
+        fillPercent: number | null
+        likelyFull: boolean
+        /**
+         * Past occurrences the forecast stands on.
+         */
+        basedOn: number
+    }
+
+    export interface SessionHistoryResultWire {
+        dryRun: boolean
+        total: number
+        /**
+         * Rows a commit creates (or created).
+         */
+        valid: number
+
+        /**
+         * Rows already loaded.
+         */
+        existing: number
+
+        invalid: number
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: SessionHistoryRowWire[]
+        /**
+         * Public session ids a commit created (empty on a dry run).
+         */
+        created: string[]
+    }
+
+    export interface SessionHistoryRowWire {
+        line: number
+        raw: { [key: string]: string }
+        errors: {
+            field: string
+            message: string
+        }[]
+        /**
+         * Already loaded by an earlier run (skipped).
+         */
+        exists: boolean
+    }
+
+    /**
+     * The search contract's hit (`SearchHitBase` in @academorix/domain), spelled out for Encore.
+     */
+    export interface SessionSearchHitWire {
+        kind: "session"
+        /**
+         * The session (event) id.
+         */
+        id: string
+
+        title: string
+        /**
+         * When it starts (ISO); the console formats it.
+         */
+        subtitle: string | null
+
+        /**
+         * The team node the session sits on.
+         */
+        scopeId: string | null
+    }
+
+    export interface SessionSeatsWire {
+        eventId: string
+        bookable: boolean
+        /**
+         * null = no seat limit.
+         */
+        capacity: number | null
+
+        booked: number
+        /**
+         * null = no seat limit.
+         */
+        left: number | null
+    }
+
+    export interface SessionWaitlistEntryWire {
+        id: string
+        eventId: string
+        athleteId: string
+        athleteName: string
+        status: "waiting" | "offered" | "accepted" | "declined" | "expired" | "left"
+        /**
+         * 1-based place among those still waiting; null once offered or done.
+         */
+        position: number | null
+
+        joinedAt: string
+        offerExpiresAt: string | null
+    }
+
+    export interface SessionWaitlistWire {
+        eventId: string
+        waiting: number
+        entries: SessionWaitlistEntryWire[]
+    }
+
+    export interface SetEventPictureRequest {
+        idempotencyKey: string
+        /**
+         * fil_… of the caller's own `event_picture` image upload; null clears the picture.
+         */
+        fileId: string | null
+
+        /**
+         * Optimistic lock: the session's `version` the screen showed.
+         */
+        expectedVersion?: number
+    }
+
+    export interface SetVenuePictureRequest {
+        idempotencyKey: string
+        /**
+         * fil_… of the caller's own `venue_picture` image upload; null clears the picture.
+         */
+        fileId: string | null
+
+        /**
+         * Optimistic lock: the venue's `version` the screen showed.
+         */
+        expectedVersion?: number
+    }
+
+    export interface VenuePictureResult {
+        resourceId: string
+        picture: EventPictureWire | null
+        version: number
+    }
+
+    export interface BoardBranchWire {
+        scopeId: string
+        name: string
+        location?: GeoPointWire | null
+    }
+
+    export interface BoardCoachWire {
+        staffId: string
+        name: string
+        sports: string[]
+        resourceId: string | null
+        syncsFreeBusy: boolean
+    }
+
+    export interface BoardSeriesRefWire {
+        id: string
+        key: string
+        label: string
+        description: string
+        isException: boolean
+    }
+
+    export interface BoardSessionWire {
+        eventId: string
+        title: string
+        kind: string
+        status: string
+        teamId: string
+        teamName: string
+        sportKey: string
+        branchScopeId: string
+        branchName: string
+        start: string
+        end: string
+        venue: string
+        resourceIds: string[]
+        coachStaffIds: string[]
+        rosterSize: number
+        rsvp: RsvpSummaryWire
+        series: BoardSeriesRefWire | null
+        conflicts: ConflictWire[]
+        canEdit: boolean
+        /**
+         * Optimistic lock for move / resize.
+         */
+        version: number
+    }
+
+    export interface BoardTeamWire {
+        id: string
+        name: string
+        sportKey: string
+        branchScopeId: string
+        rosterSize: number
+        coachStaffIds: string[]
+    }
+
+    export interface CalendarBreakWire {
+        id: string
+        kind: string
+        name: string
+        startsOn: string
+        endsOn: string
+        closed: boolean
+    }
+
+    export interface CalendarFeedCreatedWire {
+        feed: CalendarFeedWire
+        url: string
+        webcalUrl: string
+        googleUrl: string
+    }
+
+    export interface CalendarFeedListWire {
+        feeds: CalendarFeedWire[]
+        options: {
+            owner: {
+                kind: string
+                userId?: string
+                athleteId?: string
+                staffId?: string
+                teamId?: string
+            }
+            label: string
+            feedId: string | null
+        }[]
+    }
+
+    export interface CalendarFeedWire {
+        id: string
+        owner: {
+            kind: string
+            userId?: string
+            athleteId?: string
+            staffId?: string
+            teamId?: string
+        }
+        label: string
+        createdAt: string
+        createdBy: string
+        revokedAt: string | null
+        tokenHint: string
+        lastFetchedAt: string | null
+        ownerName: string
+        active: boolean
+    }
+
+    /**
+     * A coach on a session / team — the apps' `Staff & { role }`.
+     */
+    export interface CoachWire {
+        id: string
+        userId: string
+        displayName: string
+        title: string
+        avatarUrl: string | null
+        sports: string[]
+        /**
+         * head_coach | assistant
+         */
+        role: string
+    }
+
+    export interface ConflictWire {
+        kind: string
+        severity: string
+        message: string
+        withSlotId?: string
+        resourceId?: string
+        staffId?: string
+        athleteIds?: string[]
+    }
+
+    export interface DraftOccurrencePreviewWire {
+        startLocal: string
+        start: string
+        end: string
+        status: string
+        reason: string | null
+        conflicts: ConflictWire[]
+    }
+
+    export interface EventDetailWire {
+        /**
+         * The team's coaches, head coach first.
+         */
+        coaches: CoachWire[]
+
+        rsvps: {
+            eventId: string
+            athleteId: string
+            status: string
+            note: string | null
+            respondedBy: string | null
+            respondedAt: string | null
+            /**
+             * Optimistic lock: pass it back as `expectedVersion`.
+             */
+            version: number
+
+            athlete: {
+                id: string
+                firstName: string
+                lastName: string
+                photoUrl: string | null
+            }
+        }[]
+        canManage: boolean
+        lastChasedAt: string | null
+        resourceIds: string[]
+        coachStaffIds: string[]
+        version: number
+        /**
+         * The session's picture (ACA-706), for everyone who may see the session; null = none.
+         */
+        picture: EventPictureWire | null
+
+        /**
+         * The picture of the venue the session is held at (ACA-706); null = none.
+         */
+        venuePicture: VenuePictureWire | null
+
+        event: ScheduledEventWire
+        team: TeamRefWire
+        branchName: string
+        rsvp: RsvpSummaryWire
+        /**
+         * The caller's own children's (or own) RSVPs.
+         */
+        mine: {
+            eventId: string
+            athleteId: string
+            status: string
+            note: string | null
+            respondedBy: string | null
+            respondedAt: string | null
+            /**
+             * Optimistic lock: pass it back as `expectedVersion`.
+             */
+            version: number
+
+            athlete: {
+                id: string
+                firstName: string
+                lastName: string
+                photoUrl: string | null
+            }
+        }[]
+
+        recurrence: {
+            seriesId: string
+            label: string
+        } | null
+        /**
+         * Staff only (families never see conflicts).
+         */
+        conflicts?: ConflictWire[]
+    }
+
+    /**
+     * A session's picture (ACA-706): the derived copy, signed for this read (5 min).
+     */
+    export interface EventPictureWire {
+        /**
+         * fil_…
+         */
+        fileId: string
+
+        /**
+         * null while the scan runs or the derived copy isn't made yet.
+         */
+        url: string | null
+
+        expiresAt: string | null
+    }
+
+    export interface EventSummaryWire {
+        event: ScheduledEventWire
+        team: TeamRefWire
+        branchName: string
+        rsvp: RsvpSummaryWire
+        /**
+         * The caller's own children's (or own) RSVPs.
+         */
+        mine: {
+            eventId: string
+            athleteId: string
+            status: string
+            note: string | null
+            respondedBy: string | null
+            respondedAt: string | null
+            /**
+             * Optimistic lock: pass it back as `expectedVersion`.
+             */
+            version: number
+
+            athlete: {
+                id: string
+                firstName: string
+                lastName: string
+                photoUrl: string | null
+            }
+        }[]
+
+        recurrence: {
+            seriesId: string
+            label: string
+        } | null
+        /**
+         * Staff only (families never see conflicts).
+         */
+        conflicts?: ConflictWire[]
+    }
+
+    export interface FreeBusyBlockWire {
+        staffId: string
+        start: string
+        end: string
+        provider: string
+    }
+
+    export interface GeoPointWire {
+        lat: number
+        lng: number
+    }
+
+    export interface RecurrenceDraftWire {
+        frequency: "daily" | "weekly" | "monthly"
+        interval: number
+        weekdays: ("MO" | "TU" | "WE" | "TH" | "FR" | "SA" | "SU")[]
+        until: string | null
+        count: number | null
+    }
+
+    export interface ResourceWire {
+        id: string
+        kind: string
+        name: string
+        branchScopeId: string
+        parentId: string | null
+        capacity: number | null
+        shared: boolean
+        staffId: string | null
+        sportKeys: string[]
+        order: number
+        location?: GeoPointWire | null
+    }
+
+    export interface RsvpSettingsWire {
+        required: boolean
+        opensDaysBefore: number
+        closesHoursBefore: number
+        reminderHoursBefore: number | null
+    }
+
+    export interface RsvpSummaryWire {
+        confirmed: number
+        declined: number
+        pending: number
+        total: number
+    }
+
+    export interface RsvpWire {
+        eventId: string
+        athleteId: string
+        status: string
+        note: string | null
+        respondedBy: string | null
+        respondedAt: string | null
+        /**
+         * Optimistic lock: pass it back as `expectedVersion`.
+         */
+        version: number
+    }
+
+    export interface ScheduleBoardWire {
+        from: string
+        to: string
+        timeZone: string
+        sessions: BoardSessionWire[]
+        resources: ResourceWire[]
+        coaches: BoardCoachWire[]
+        teams: BoardTeamWire[]
+        branches: BoardBranchWire[]
+        busy: FreeBusyBlockWire[]
+        season: SeasonCalendarWire | null
+        canManage: boolean
+    }
+
+    export interface ScheduledEventWire {
+        id: string
+        kind: string
+        status: string
+        teamId: string
+        branchScopeId: string
+        sportKey: string
+        title: string
+        startsAt: string
+        endsAt: string
+        meetAt: string | null
+        venue: string
+        opponent: string | null
+        homeAway: string | null
+        notes: string | null
+        cancelReason: string | null
+        result: {
+            ours: number
+            theirs: number
+            outcome: string
+        } | null
+        /**
+         * Coach Studio attachments (studio ids), when set.
+         */
+        sessionPlanId?: string | null
+
+        lineupId?: string | null
+    }
+
+    export interface SeasonCalendarWire {
+        seasonId: string
+        name: string
+        startsOn: string
+        endsOn: string
+        timeZone: string
+        breaks: CalendarBreakWire[]
+    }
+
+    export interface SessionCreateResultWire {
+        seriesId: string | null
+        eventIds: string[]
+        skipped: number
+    }
+
+    export interface SessionDraftPreviewWire {
+        invalid: string | null
+        recurrenceText: string | null
+        occurrences: DraftOccurrencePreviewWire[]
+        scheduled: number
+        skipped: number
+        blocked: number
+        warned: number
+    }
+
+    export interface SessionDraftWire {
+        teamId: string
+        kind: "training" | "match" | "trial" | "private_session"
+        title: string
+        startLocal: string
+        durationMinutes: number
+        resourceIds: string[]
+        coachStaffIds: string[]
+        recurrence: RecurrenceDraftWire | null
+        skipBreaks: boolean
+        rsvp: RsvpSettingsWire
+        notes?: string | null
+    }
+
+    export interface SessionMovePreviewWire {
+        eventId: string
+        start: string
+        end: string
+        resourceIds: string[]
+        conflicts: ConflictWire[]
+        blocked: boolean
+        needsAcknowledgement: boolean
+        reason: string | null
+        series: {
+            id: string
+            label: string
+            scopes: string[]
+            hasHistory: boolean
+        } | null
+    }
+
+    export interface SessionMoveResultWire {
+        appliedScope: string
+        changed: string[]
+        created: string[]
+        cancelled: string[]
+    }
+
+    export interface TeamRefWire {
+        id: string
+        name: string
+        sportKey: string
+        ageGroup: string
+        level: string
+    }
+
+    /**
+     * A venue's picture (ACA-706): the derived copy, signed for this read, with the venue it shows.
+     */
+    export interface VenuePictureWire {
+        /**
+         * res_… of the venue.
+         */
+        resourceId: string
+
+        venueName: string
+        /**
+         * fil_…
+         */
+        fileId: string
+
+        /**
+         * null while the scan runs or the derived copy isn't made yet.
+         */
+        url: string | null
+
+        expiresAt: string | null
     }
 }

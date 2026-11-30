@@ -7,7 +7,7 @@ import { ACE } from "../support/env";
 import { ALL_PERSONAS, expectThat, list, rec, str, want } from "./_foundation";
 
 /*
- * identity (services/platform/identity): who the caller is, switching academy, appearance, the public
+ * identity (services/id/identity): who the caller is, switching academy, appearance, the public
  * pre-sign-in endpoints (lookup, password policy/reset, sign-up). Sessions are minted by the
  * harness; the public endpoints are rate limited, so each makes only a few calls with distinct
  * addresses.

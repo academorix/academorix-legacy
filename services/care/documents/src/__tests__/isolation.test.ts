@@ -2,12 +2,16 @@ import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/d
 import { beforeAll, describe, expect, it } from "vitest";
 import { documents, people, safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { idem } from "../../../../lib/testing";
-import { buildTestWorld, draft, type TestWorld } from "../../../../academy/people/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
+import {
+  buildTestWorld,
+  draft,
+  type TestWorld,
+} from "../../../../academorix/people/src/__tests__/testing";
 import { onDocumentChanged } from "../modules/documents/listeners/records.listener";
-import { DocRow, RequestRow, SignatureRow, TemplateRow } from "../../entities";
-import { getOrm } from "../../orm";
+import { DocRow, RequestRow, SignatureRow, TemplateRow } from "../database/entities/entities";
+import { getOrm } from "../database/orm";
 
 /**
  * Spec 052: athlete-registered carries no guardian until the invite is claimed, and safety

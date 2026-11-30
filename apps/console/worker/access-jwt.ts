@@ -1,7 +1,7 @@
 // The staging console Worker's own check of the Cloudflare Access token (CTO, 27 Nov): before Dev
 // tools' two prefixes are forwarded to the API (dev-tools-proxy.ts), the Worker verifies
 // `Cf-Access-Jwt-Assertion` itself, against the one Access application it was configured with, and
-// never relies on the edge alone. The API verifies the same token again (services/lib/cf-access.ts).
+// never relies on the edge alone. The API verifies the same token again (services/platform/service-kit/cf-access.ts).
 //
 // The checks, all of which must pass (WebCrypto only, no library):
 //   - the header is `{ alg: "RS256", kid }`: no other algorithm (`none`, HS256 …) is ever tried;

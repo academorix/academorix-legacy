@@ -699,7 +699,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "safety_athletes_per_call_at_most",
   "safety_staff_cover_at_most",
   "safety_unknown_source",
-  // planner (Planner by Academorix, services/academy/planner)
+  // planner (Planner by Academorix, services/planner/planner)
   "planner_invalid_input",
   "planner_missing_permission",
   "planner_person_in_text",

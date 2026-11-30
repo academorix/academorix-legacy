@@ -2,9 +2,9 @@ import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/d
 import { beforeAll, describe, expect, it } from "vitest";
 import { support } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
-import { SupportGrantRow, SupportTicketRow } from "../../entities";
-import { getOrm } from "../../orm";
+import { idem } from "#lib/testing";
+import { SupportGrantRow, SupportTicketRow } from "../database/entities/entities";
+import { getOrm } from "../database/orm";
 import { supportWorld, type SupportWorld } from "../contracts/testing/test-world";
 
 /*

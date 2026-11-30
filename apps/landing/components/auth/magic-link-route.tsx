@@ -1,5 +1,5 @@
 /**
- * `/auth/magic?token=…` — where the mobile app's magic-link email points (services/platform/identity
+ * `/auth/magic?token=…` — where the mobile app's magic-link email points (services/id/identity
  * better-auth.ts `magicLinkURL`). With the app installed, iOS / Android open the link in the app
  * (applinks `/auth/magic*` in `/.well-known/apple-app-site-association`, the `autoVerify` intent
  * filter in apps/mobile app.json) and this page is never seen. Here it means the link was opened

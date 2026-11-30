@@ -7,7 +7,7 @@ import { expect, test } from "../support/fixtures";
 /*
  * assistant: interest capture only (nothing answers a prompt). Any signed-in member may ask;
  * every read is the caller's own rows; a safeguarding / medical kind is refused; a prompt is
- * capped at 2000 characters and never reaches the audit log (services/insights/assistant/AGENTS.md).
+ * capped at 2000 characters and never reaches the audit log (services/academorix/assistant/AGENTS.md).
  */
 const SERVICE = "assistant";
 const DENIED = [401, 403, 404];

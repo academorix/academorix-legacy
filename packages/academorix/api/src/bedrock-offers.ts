@@ -1,6 +1,6 @@
 /*
  * The Amazon Bedrock allow-list (AI-D7, ACA-1383) and the model tiers (ACA-2616): ONE source for
- * the server's model x Region check (services/platform/ai/bedrock-policy.ts), the tier allow-lists
+ * the server's model x Region check (services/platform/ai/src/modules/ai/functions/bedrock-policy.function.ts), the tier allow-lists
  * the engine checks on every call, and the operator flags' formats in flags.ts (`ai.model.deep`,
  * `ai.model.main`, `ai.model.fast`, `ai.model.vision` → the enum of each tier's allow-list;
  * `ai.bedrock.region` → the enum of `BEDROCK_REGIONS`). Adding an offer or a tier entry here widens the door and the server
@@ -11,7 +11,7 @@
  *      separate, explicit `inference` value, see `BedrockOffer`), and
  *   2. AWS prices its standard on-demand input and output tokens in that Region (the Amazon Bedrock
  *      pricing page or the AWS Price List offer file for the Region),
- * and the server's price table in force prices it in that Region (services/platform/ai/prices.ts
+ * and the server's price table in force prices it in that Region (services/platform/ai/src/modules/ai/functions/prices.function.ts
  * `regional`; prices.test.ts proves every offer is priced). A model with no confirmed price has no
  * offer, so it can never run or be chosen.
  *
@@ -69,7 +69,7 @@ export const BEDROCK_REGION_AREA: Readonly<Record<string, BedrockArea>> = {
 };
 
 /**
- * How the engine talks to a Bedrock model (services/platform/ai/engine.ts picks the SDK by this):
+ * How the engine talks to a Bedrock model (services/platform/ai/src/modules/ai/functions/engine.function.ts picks the SDK by this):
  *   mantle    the OpenAI-compatible Chat Completions API on `bedrock-mantle.{region}.api.aws/v1`
  *             (`@ai-sdk/amazon-bedrock/mantle`), the Bedrock API key as the bearer token. Every
  *             model offered today.
@@ -207,7 +207,7 @@ export const BEDROCK_MODEL_ID = `^(?:${BEDROCK_MODELS.map(escapeRegExp).join("|"
  * The model tiers. Three text tiers, by the class of model they need: `deep` (Opus-class:
  * multi-step planning, agentic tool loops), `main` (Sonnet-class: the assistant chat and help),
  * `fast` (Haiku-class: summaries, labels, classification, short translations). Which capability
- * runs on which text tier is code (services/platform/ai/routing.ts `TIER_MAP`). The fourth tier,
+ * runs on which text tier is code (services/platform/ai/src/modules/ai/functions/routing.function.ts `TIER_MAP`). The fourth tier,
  * `vision` (Idris r2), is picked by the request, never by the map: a call that carries an image
  * runs on it, whatever its capability. Which model each tier runs is the operator's flag below,
  * checked against the tier's allow-list on every call.

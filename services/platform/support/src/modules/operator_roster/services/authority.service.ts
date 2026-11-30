@@ -5,13 +5,16 @@
 // Governing contract: docs/plans/member-standard-2026-11.md
 import { withGlobal } from "@academorix/db";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { caller } from "../../../../../../lib/authz";
-import { coded } from "../../../../../../lib/errors";
-import { requireOperatorStepUp } from "../../../../../../lib/operator-authority";
-import { OperatorRosterRow } from "../../../../entities";
-import { getOrm } from "../../../../orm";
-import { requireOperatorFlag, type OperatorCapability } from "../../../../policy";
+import type { AuthData } from "#lib/auth-data";
+import { caller } from "#lib/authz";
+import { coded } from "#lib/errors";
+import { requireOperatorStepUp } from "#lib/operator-authority";
+import { OperatorRosterRow } from "../../../database/entities/entities";
+import { getOrm } from "../../../database/orm";
+import {
+  requireOperatorFlag,
+  type OperatorCapability,
+} from "../../support/functions/policy.function";
 
 /*
  * The one gate of every operator WRITE in this service (ops auth hardening):
@@ -22,7 +25,7 @@ import { requireOperatorFlag, type OperatorCapability } from "../../../../policy
  *      capabilities applies to the very next request) — anyone without it gets `not_found`;
  *   3. for a write that changes platform behaviour or an academy's commercial state (`stepUp`):
  *      a second factor proved in the last few minutes, else `operator_step_up_required`
- *      (lib/operator-authority.ts). Asked last, so only someone who may make the change is told.
+ *      (platform/service-kit/operator-authority.ts). Asked last, so only someone who may make the change is told.
  *
  * Which capability carries what:
  *

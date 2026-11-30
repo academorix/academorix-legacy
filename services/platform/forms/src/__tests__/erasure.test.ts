@@ -2,9 +2,9 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import type { TenantErasureRequestedV1 } from "../../../tenancy/events";
-import { onTenantErasure } from "../../erasure";
-import { getOrm } from "../../orm";
+import type { TenantErasureRequestedV1 } from "../../../tenancy/src/infra/topics";
+import { onTenantErasure } from "../modules/forms/listeners/erasure.listener";
+import { getOrm } from "../database/orm";
 
 /*
  * forms' tenant-erasure handler: `due` hard-deletes the academy's rows (and only them);

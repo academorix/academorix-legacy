@@ -1,5 +1,5 @@
 /**
- * The landing's door to the website endpoints (`services/platform/website`, the public reads: no
+ * The landing's door to the website endpoints (`services/sites/website`, the public reads: no
  * sign-in, no personal data, `Cache-Control: public, max-age=60`). Server only.
  *
  * It reaches the backend the way the help chat does (`app/api/help/route.ts`): the API origin from

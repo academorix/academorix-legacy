@@ -35,7 +35,7 @@ rows 14.23 (Wave C: services generated from package manifests by `figentra encor
 
 - `packages/figentra/backend-kit`: `build` = tsdown (`tsdown.config.ts`, unbundled ESM + `.d.mts`); every export is
   `{ "academorix-source": src, "types": dist, "default": dist }`. `check-package-shape.mjs` checks the source target.
-- The condition is on in TS (`customConditions` in `tsconfig.base.json` and `services/tsconfig.json`), Vitest
+- The condition is on in TS (`customConditions` in `packages/academorix/typescript-config/base.json` and `services/tsconfig.json`), Vitest
   (`services/vite.config.ts` `ssr.resolve.conditions`), Vite (console, operator) and Metro (`unstable_conditionNames`).
 - `services/tsconfig.json` keeps its backend-kit path entry. Measured with the entry removed: `tsc` resolves
   backend-kit through the condition (6.7 s before / 6.6 s after, no measurable change), but `encore gen wrappers`
@@ -52,7 +52,7 @@ rows 14.23 (Wave C: services generated from package manifests by `figentra encor
   `node:test` files resolve src/. `workflows` has a `vitest.config.ts` with the condition for its `@academorix/db` import.
 - Next: `footbar` (academorix family, services-only), then the app-facing packages. Those need the condition in the
   apps first: Next (`apps/web`), Sanity (`apps/studio`), and `customConditions` in the console/operator/studio/web
-  tsconfigs, which don't extend `tsconfig.base.json`.
+  tsconfigs, which don't extend `packages/academorix/typescript-config/base.json`.
 
 ### Wave D, remaining packages (2026-11-10)
 
@@ -62,7 +62,7 @@ rows 14.23 (Wave C: services generated from package manifests by `figentra encor
   JSON and asset exports stay plain file paths. Browser / native packages build with `platform: "neutral"`,
   server-only ones (`emails`, `footbar`) with `"node"`. `i18n` and `brand` have entries outside `src/`, so
   their `dist/` mirrors the package root (`dist/src/…`, `dist/definitions/…`; `dist/pictograms.mjs`).
-- Where the condition is read: `customConditions` in `tsconfig.base.json` and in the console, operator, web,
+- Where the condition is read: `customConditions` in `packages/academorix/typescript-config/base.json` and in the console, operator, web,
   sites and mobile tsconfigs (mobile keeps Expo's `react-native`); Vite (console, operator); Metro (mobile);
   Vitest through a `vitest.config.ts` in each package with tests, `apps/mobile/vitest.config.ts` and
   `services/vite.config.ts`; the two console tests that start their own Vite server; Node scripts through

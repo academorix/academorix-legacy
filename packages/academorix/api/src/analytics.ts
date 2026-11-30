@@ -23,7 +23,7 @@ import type {
  * the teams they coach whatever they pass; a filter outside the caller's reach answers
  * `not_found`. Money figures need `reports.finance` and are null without it.
  *
- * Phase 2 moves these onto `services/insights/reports` (see ANALYTICS.md, "Phase 2 — endpoints needed").
+ * Phase 2 moves these onto `services/academorix/reports` (see ANALYTICS.md, "Phase 2 — endpoints needed").
  */
 
 /** A figure and the same-length period before it; null when nothing countable happened. */

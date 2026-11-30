@@ -11,7 +11,7 @@ import type { ModuleKey } from "./flags";
 // call in services/ sits in a path its module's row lists. Paths are relative to services/ (a
 // directory or one file).
 //
-//   server         the shared gate (services/lib/module-gate.ts): `requireModule("<key>", …)`, or
+//   server         the shared gate (services/platform/service-kit/module-gate.ts): `requireModule("<key>", …)`, or
 //                  `requireModuleForAcademy("<key>", …)` on a public endpoint, in the endpoint's
 //                  own text (a generated wrapper writes it from `meta.module`). The money gate's
 //                  `requireModule("payments" | "expenses", …)` counts too, and so does the
@@ -38,7 +38,7 @@ import type { ModuleKey } from "./flags";
 //                  server answers (CTO ruling D2 (b), 28 Nov 2026). There is no third state: the
 //                  check refuses an on-everywhere (or none) module whose flag takes an override,
 //                  and one that ships off anywhere, so a new module cannot ship with a
-//                  client-only gate. services/platform/config/on-everywhere.test.ts names each
+//                  client-only gate. services/platform/config/src/modules/flags/__tests__/on-everywhere.test.ts names each
 //                  one with its reason and proves config refuses both overrides.
 
 /** Endpoints of a `server` row's paths that stay open on purpose: name -> the one-line reason. */
@@ -65,7 +65,7 @@ const everywhere = { gate: "on-everywhere" } as const;
 
 // Open endpoints that sit in files several rows list (each of those rows names them).
 
-/** coaching/development/api.ts: the player card, assessments, gradings and coach notes. */
+/** academorix/development/src/modules/development/actions/api.action.ts: the player card, assessments, gradings and coach notes. */
 const developmentCore = {
   playerCard: "The player card: the pilot's athlete profile reads it; no development module's.",
   athleteAssessments: "Assessments feed the player card; no development module's.",
@@ -79,7 +79,7 @@ const developmentCore = {
   coachNotes: "A coach's notes: no development module's.",
 } as const;
 
-/** money/finance/api.ts: what every finance module's screens read. */
+/** pay/finance/src/modules/finance/actions/api.action.ts: what every finance module's screens read. */
 const financeShared = {
   financeSettings:
     "Finance settings (expense policy, WPS employer ids): expenses and payroll read them.",
@@ -88,7 +88,7 @@ const financeShared = {
     "The finance pages' pickers and what the caller may do: every finance screen reads it.",
 } as const;
 
-/** money/commerce/api-admin.ts and api-family.ts: invoices, memberships and the catalogue. */
+/** pay/commerce/src/modules/commerce/actions/api-admin.action.ts and api-family.ts: invoices, memberships and the catalogue. */
 const commerceShared = {
   adminProducts: "The product catalogue: memberships and the front desk sell from it (pilot).",
   upsertProduct: "The product catalogue: memberships and the front desk sell from it (pilot).",
@@ -120,7 +120,7 @@ export const MODULE_SERVER_GATES = {
   // The staff bookings endpoints; the family self-booking is `facilities`, hire series `schedule`.
   bookings: {
     gate: "server",
-    paths: ["venue/facilities/endpoints.ts"],
+    paths: ["venue/facilities/src/modules/facilities/actions/endpoints.action.ts"],
     open: {
       facilities: "Spaces: the `facilities` module (the schedule reads them).",
       updateFacility: "Spaces: the `facilities` module.",
@@ -138,7 +138,7 @@ export const MODULE_SERVER_GATES = {
   staff: everywhere,
   coaches: everywhere,
   // Every exposed person-registry endpoint, after the registry's own enabled check.
-  globalIds: { gate: "server", paths: ["platform/person-registry"] },
+  globalIds: { gate: "server", paths: ["id/person-registry"] },
   documents: everywhere,
   // By type: writes that add, edit, replace, verify or reject an identity document (and creating an
   // athlete with one, through documents.ts's requireIdentityModule); every other type is
@@ -146,7 +146,7 @@ export const MODULE_SERVER_GATES = {
   // reads are the athlete page's (`athletes`), where on-file records read back masked.
   identityDocuments: {
     gate: "server",
-    paths: ["academy/people/documents.ts"],
+    paths: ["academorix/people/src/modules/athletes/actions/documents.action.ts"],
     calls: ["requireIdentityModule"],
     open: {
       archiveDocument: "Archiving an on-file record (read back masked) stays open: `documents`.",
@@ -158,7 +158,10 @@ export const MODULE_SERVER_GATES = {
   rosters: everywhere,
   trials: {
     gate: "server",
-    paths: ["academy/people/trials", "vision/video-analysis/trial-day-api.ts"],
+    paths: [
+      "academorix/people/src/modules/trials",
+      "vision/video-analysis/src/modules/trial_day/actions/trial-day-api.action.ts",
+    ],
     calls: ["trialDayCaller"],
   },
   // CRM only: `placements.ts` places an athlete on a team and is not this module; the lead
@@ -166,15 +169,18 @@ export const MODULE_SERVER_GATES = {
   enrollment: {
     gate: "server",
     paths: [
-      "academy/people/crm/leads.ts",
-      "academy/people/crm/registrations.ts",
-      "academy/people/crm/search.ts",
-      "academy/people/crm/waitlist.ts",
+      "academorix/people/src/modules/crm/actions/leads.action.ts",
+      "academorix/people/src/modules/crm/actions/registrations.action.ts",
+      "academorix/people/src/modules/crm/actions/search.action.ts",
+      "academorix/people/src/modules/crm/actions/waitlist.action.ts",
     ],
   },
   // --- schedule & attendance --------------------------------------------------------
   schedule: everywhere,
-  privateSessions: { gate: "server", paths: ["academy/scheduling/private-sessions.ts"] },
+  privateSessions: {
+    gate: "server",
+    paths: ["academorix/scheduling/src/modules/scheduling/actions/private-sessions.action.ts"],
+  },
   attendance: everywhere,
   attendanceAnalytics: everywhere,
   // --- development ------------------------------------------------------------------
@@ -182,7 +188,10 @@ export const MODULE_SERVER_GATES = {
   // gradings and coach notes are none of these four modules and stay open (pilot screens read them).
   goals: {
     gate: "server",
-    paths: ["coaching/development/api-goals.ts", "coaching/development/api.ts"],
+    paths: [
+      "academorix/development/src/modules/development/actions/api-goals.action.ts",
+      "academorix/development/src/modules/development/actions/api.action.ts",
+    ],
     open: {
       ...developmentCore,
       seedGoals: "The open dev seed: local and development only (a 404 elsewhere), no session.",
@@ -190,7 +199,10 @@ export const MODULE_SERVER_GATES = {
   },
   performance: {
     gate: "server",
-    paths: ["coaching/development/api-tests.ts", "coaching/development/api.ts"],
+    paths: [
+      "academorix/development/src/modules/development/actions/api-tests.action.ts",
+      "academorix/development/src/modules/development/actions/api.action.ts",
+    ],
     open: {
       ...developmentCore,
       pbSuggestions: "The card-suggestion queue: assessments and wearables feed it.",
@@ -201,20 +213,23 @@ export const MODULE_SERVER_GATES = {
   pathways: {
     gate: "server",
     paths: [
-      "coaching/development/api-pathways.ts",
-      "coaching/development/api-scouting.ts",
-      "coaching/development/api.ts",
+      "academorix/development/src/modules/development/actions/api-pathways.action.ts",
+      "academorix/development/src/modules/development/actions/api-scouting.action.ts",
+      "academorix/development/src/modules/development/actions/api.action.ts",
     ],
     open: developmentCore,
   },
   awards: {
     gate: "server",
-    paths: ["coaching/development/api-awards.ts", "coaching/development/api.ts"],
+    paths: [
+      "academorix/development/src/modules/development/actions/api-awards.action.ts",
+      "academorix/development/src/modules/development/actions/api.action.ts",
+    ],
     open: developmentCore,
   },
   wearables: {
     gate: "server",
-    paths: ["coaching/wearables"],
+    paths: ["academorix/wearables"],
     open: {
       footbarCallback:
         "Footbar's browser callback: the provider redirects to it; it only completes a gated connect.",
@@ -224,7 +239,7 @@ export const MODULE_SERVER_GATES = {
   // Curricula included (the console route moved under `studio`).
   studio: {
     gate: "server",
-    paths: ["coaching/studio", "coaching/studio-sync"],
+    paths: ["studio/studio", "studio/studio-sync"],
     open: {
       athleteEventMap: "An athlete's event map: the athlete profile reads it.",
       studioLineups: "A team's lineups list: the schedule's matches view reads it.",
@@ -232,7 +247,7 @@ export const MODULE_SERVER_GATES = {
   },
   competition: {
     gate: "server",
-    paths: ["academy/competition"],
+    paths: ["competitions/competition"],
     calls: ["manageCompetition"],
     open: {
       fixtures: "The fixture list: the schedule, coach dashboard and family card read it.",
@@ -265,9 +280,9 @@ export const MODULE_SERVER_GATES = {
   payments: {
     gate: "server",
     paths: [
-      "money/commerce/api-admin.ts",
-      "money/commerce/api-family.ts",
-      "money/commerce/desk-card.ts",
+      "pay/commerce/src/modules/commerce/actions/api-admin.action.ts",
+      "pay/commerce/src/modules/commerce/actions/api-family.action.ts",
+      "pay/commerce/src/modules/commerce/actions/desk-card.action.ts",
     ],
     calls: ["paymentsCaller", "deskOrdersCaller"],
     open: commerceShared,
@@ -277,12 +292,19 @@ export const MODULE_SERVER_GATES = {
   // budget list and ledger export the Reports page's).
   expenses: {
     gate: "server",
-    paths: ["money/finance/api.ts", "money/finance/recurring.ts"],
+    paths: [
+      "pay/finance/src/modules/finance/actions/api.action.ts",
+      "pay/finance/src/modules/expense_planning/actions/recurring.action.ts",
+    ],
     calls: ["expensesCaller"],
     open: financeShared,
   },
   // Pay profiles, the payroll preview and pay runs; the staff file is `staff`.
-  payroll: { gate: "server", paths: ["money/finance/api.ts"], open: financeShared },
+  payroll: {
+    gate: "server",
+    paths: ["pay/finance/src/modules/finance/actions/api.action.ts"],
+    open: financeShared,
+  },
   // The P&L, budget edits, disputes, cases (staff and family), wallets admin, discounts, payment
   // plans, dunning, the ledger summary, finance alerts and returns (after `payments`). Open: the
   // finance overview and the budget list (the console's Reports › Finance › Budgets tab reads
@@ -292,17 +314,17 @@ export const MODULE_SERVER_GATES = {
   financeOps: {
     gate: "server",
     paths: [
-      "money/finance/api.ts",
-      "money/finance/budgets.ts",
-      "money/commerce/alerts.ts",
-      "money/commerce/api-admin.ts",
-      "money/commerce/api-family.ts",
-      "money/commerce/api-wallets.ts",
+      "pay/finance/src/modules/finance/actions/api.action.ts",
+      "pay/finance/src/modules/expense_planning/actions/budgets.action.ts",
+      "pay/commerce/src/modules/commerce/actions/alerts.action.ts",
+      "pay/commerce/src/modules/commerce/actions/api-admin.action.ts",
+      "pay/commerce/src/modules/commerce/actions/api-family.action.ts",
+      "pay/commerce/src/modules/commerce/actions/api-wallets.action.ts",
     ],
     openPaths: [
-      "money/finance/overview.ts",
-      "money/finance/journal.ts",
-      "money/commerce/entitlements/forecast.ts",
+      "pay/finance/src/modules/reporting/actions/overview.action.ts",
+      "pay/finance/src/modules/reporting/actions/journal.action.ts",
+      "pay/commerce/src/modules/entitlements/actions/forecast.action.ts",
     ],
     open: {
       ...financeShared,
@@ -320,14 +342,14 @@ export const MODULE_SERVER_GATES = {
   announcements: everywhere,
   messages: {
     gate: "own",
-    paths: ["comms/messaging"],
-    reads: "comms/messaging/gate.ts",
+    paths: ["academorix/messaging"],
+    reads: "academorix/messaging/src/modules/messaging/functions/gate.function.ts",
     calls: ["gatedCaller", "requireMessaging"],
   },
   community: {
     gate: "own",
-    paths: ["comms/community"],
-    reads: "comms/community/gate.ts",
+    paths: ["community/community"],
+    reads: "community/community/src/modules/access/services/gate.service.ts",
     calls: ["gatedCaller", "requireCommunity"],
   },
   // The campaign side only: the `site-*` website files are the academy website, not this module.
@@ -337,14 +359,14 @@ export const MODULE_SERVER_GATES = {
   marketing: {
     gate: "server",
     paths: [
-      "comms/marketing/api-campaigns.ts",
-      "comms/marketing/api-consent.ts",
-      "comms/marketing/api-library.ts",
-      "comms/marketing/api-automations.ts",
-      "comms/marketing/api-in-app.ts",
-      "comms/marketing/api-referrals.ts",
-      "comms/marketing/imports.ts",
-      "comms/marketing/short-links.ts",
+      "academorix/marketing/src/modules/campaigns/actions/api-campaigns.action.ts",
+      "academorix/marketing/src/modules/consent/actions/api-consent.action.ts",
+      "academorix/marketing/src/modules/campaigns/actions/api-library.action.ts",
+      "academorix/marketing/src/modules/campaigns/actions/api-automations.action.ts",
+      "academorix/marketing/src/modules/marketing/actions/api-in-app.action.ts",
+      "academorix/marketing/src/modules/referrals/actions/api-referrals.action.ts",
+      "academorix/marketing/src/modules/consent/actions/imports.action.ts",
+      "academorix/marketing/src/modules/short_links/actions/short-links.action.ts",
     ],
     open: {
       myMarketingConsent: "A member's own marketing consent: a privacy right.",
@@ -359,19 +381,19 @@ export const MODULE_SERVER_GATES = {
   },
   reports: everywhere,
   // Every exposed front-desk endpoint, by business type (makeTypeGate, CTO ruling 2).
-  frontDesk: { gate: "server", paths: ["academy/front-desk"] },
+  frontDesk: { gate: "server", paths: ["desk/front-desk"] },
   workforce: {
     gate: "own",
-    paths: ["academy/workforce"],
-    reads: "academy/workforce/authz.ts",
+    paths: ["workforce/workforce"],
+    reads: "workforce/workforce/src/modules/workforce/functions/authz.function.ts",
     calls: ["assertModuleOn"],
   },
   // Media day's own gate (authz.ts `assertModuleOn`, mediaday_module_off): every endpoint refuses
   // while the module is off for the academy.
   mediaday: {
     gate: "own",
-    paths: ["coaching/mediaday"],
-    reads: "coaching/mediaday/authz.ts",
+    paths: ["showcase/mediaday"],
+    reads: "showcase/mediaday/src/modules/mediaday/functions/authz.function.ts",
     calls: ["assertModuleOn"],
   },
 } as const satisfies Record<ModuleKey, ModuleServerGate>;

@@ -16,7 +16,7 @@
  * Badges
  *  - `birthday` and `new-joiner` are worked out here from dates the caller may already see.
  *  - `captain`, `player-of-the-week`, `perfect-attendance` and `champion` are drawn but not
- *    awarded yet: they need the awards system (`services/coaching/development`, awards and
+ *    awarded yet: they need the awards system (`services/academorix/development`, awards and
  *    recognitions), which would hand a badge id to the read models. Until then nothing sets them.
  */
 
@@ -59,7 +59,7 @@ export const AVATAR_SEASON_DEFAULTS: readonly AvatarSeasonOption[] = [
   "season-kickoff",
 ];
 
-/** Settings Service keys (`services/academy/people/settings-definitions.ts`). */
+/** Settings Service keys (`services/academorix/people/src/modules/athletes/functions/settings-definitions.function.ts`). */
 export const AVATAR_SEASON_SETTINGS = {
   enabled: "avatars.seasonal.enabled",
   themes: "avatars.seasonal.themes",

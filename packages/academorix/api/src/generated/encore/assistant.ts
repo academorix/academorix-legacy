@@ -7,11 +7,8 @@
 /*jslint-disable*/
 
 import { makeRecord, StreamInOut, BaseClient, type CallParameters } from "./base";
-import type { agent } from "./agent";
 import type { src } from "./src";
-import type { stories } from "./stories";
 import type { walkthroughs } from "./walkthroughs";
-import type { workflows } from "./workflows";
 
 /**
  * assistant — the Academorix Assistant's capabilities (product tier of the AI engine,
@@ -20,1032 +17,6 @@ import type { workflows } from "./workflows";
  * and the caller's saved prompts. It never receives safeguarding or medical records.
  */
 export namespace assistant {
-    /**
-     * Only the switches to change.
-     */
-    export interface AcademyFeaturesPatch {
-        chat?: boolean
-        familyBilling?: boolean
-        studio?: boolean
-        scheduledBriefs?: boolean
-        webSearch?: boolean
-        uiTools?: boolean
-        guides?: boolean
-    }
-
-    export interface AcademyFeaturesResponse {
-        features: AcademyFeaturesWire
-    }
-
-    /**
-     * The academy's ceiling switches (spelled out for the Encore parser).
-     */
-    export interface AcademyFeaturesWire {
-        chat: boolean
-        familyBilling: boolean
-        studio: boolean
-        scheduledBriefs: boolean
-        webSearch: boolean
-        uiTools: boolean
-        guides: boolean
-    }
-
-    export interface AiDraftWire {
-        id: string
-        capability: string
-        subjectKind: string | null
-        subjectId: string | null
-        locale: string
-        /**
-         * generated | held
-         */
-        status: string
-
-        /**
-         * The model's answer; empty when held.
-         */
-        content: string
-
-        checks: DraftChecks
-        model: string
-        /**
-         * Written from the demo engine's numbers, not from the video (video.match-summary, or a chat
-         * answer whose tools returned a sample): the apps show the "Sample result" notice with it.
-         */
-        sample: boolean
-
-        createdAt: string
-        /**
-         * The caller's own verdict, if they left one.
-         */
-        feedback: {
-            verdict: string
-            note: string
-        } | null
-    }
-
-    export interface AiHintCounterWire {
-        shown: number
-        used: number
-        off: boolean
-    }
-
-    /**
-     * `ai.hints.state` on the wire (domain `AiHintState`): coded kinds and counts only.
-     */
-    export interface AiHintStateWire {
-        v: number
-        kinds: { [key: string]: AiHintCounterWire }
-        day: string
-        today: number
-    }
-
-    export interface AiHintsWire {
-        /**
-         * "Suggest AI on tasks" (Settings → Me).
-         */
-        suggest: boolean
-
-        state: AiHintStateWire
-        /**
-         * Today (UTC), the day the per-day cap counts.
-         */
-        day: string
-    }
-
-    export type AiLength = "short" | "detailed"
-
-    export interface AiPermissionGroupWire {
-        id: src.AiPermissionGroupId
-        allowed: number
-        total: number
-        permissions: AiPermissionRowWire[]
-    }
-
-    export interface AiPermissionRowWire {
-        id: src.AiPermissionId
-        kind: src.AiPermissionKind
-        /**
-         * The person's own choice.
-         */
-        chosen: boolean
-
-        /**
-         * What the AI may do (academy ceiling ∩ role ∩ choice).
-         */
-        allowed: boolean
-
-        /**
-         * "academy" when the academy switched the area off (the row can't be turned on).
-         */
-        locked: string | null
-    }
-
-    export interface AiPermissionsWire {
-        preset: src.AiPermissionPreset
-        groups: AiPermissionGroupWire[]
-        allowed: number
-        total: number
-        /**
-         * Rows the academy switched off.
-         */
-        lockedByAcademy: number
-
-        /**
-         * Never on any setting (the "Never on any setting" line).
-         */
-        never: src.AiNeverAction[]
-    }
-
-    export interface AiPreferencesWire {
-        tone: AiTone
-        length: AiLength
-        language: AiReplyLanguage
-    }
-
-    export type AiReplyLanguage = "auto" | "en" | "ar" | "ru"
-
-    /**
-     * Explicit unions (not `(typeof X)[number]`): the Encore parser reads these wire types.
-     */
-    export type AiTone = "friendly" | "formal"
-
-    /**
-     * A next step the assistant offers beside its answer (spec 058 E.42). Built from the records,
-     * never from the model's text; the app opens its own screen, where the person confirms and the
-     * write runs under the same permission checks as doing it by hand.
-     */
-    export interface AssistantActionWire {
-        kind: "pay_invoice"
-        invoiceId: string
-        number: string
-        amountDue: src.Money
-    }
-
-    /**
-     * Whether Academorix AI is available to the caller, and why not (DPIA C10): an athlete under 18
-     * and a member whose only roles are medical or safeguarding staff never get it (plan
-     * ai-full-scope §2, "none, stated in the product"); otherwise the platform kill switch and the
-     * academy's switch decide. The apps hide their AI entry points from this answer and show the
-     * "not available for this role" line for `minor_athlete` / `role_excluded`; every AI endpoint
-     * still checks on its own.
-     */
-    export interface AssistantAvailabilityWire {
-        available: boolean
-        reason: "minor_athlete" | "role_excluded" | "platform_off" | "academy_off" | null
-        /**
-         * The optional assistant features on for the caller, read from the capability flags on the
-         * server (every one off by default). Present whenever `available` is true; absent otherwise.
-         * The server still checks each flag on every use.
-         */
-        features?: AssistantFeaturesWire
-    }
-
-    /**
-     * A next step the app runs through its own hook and screen (never a write here).
-     */
-    export interface AssistantBlockActionWire {
-        /**
-         * pay_invoice | open_record | studio_proposal
-         */
-        kind: string
-
-        /**
-         * pay_invoice (today's AssistantAction shape)
-         */
-        invoiceId?: string
-
-        number?: string
-        amountDue?: src.Money
-        /**
-         * open_record; studio_proposal (the board, kind "board")
-         */
-        record?: AssistantBlockItemWire
-
-        /**
-         * studio_proposal (item 13): what to ask Studio AI, ≤ 500 characters. The app opens the board in
-         * Coach Studio with this in the Studio AI box; the coach sends it, previews and applies there.
-         */
-        instruction?: string
-    }
-
-    /**
-     * One record in a block: the apps build the link from `{ kind, id }` through their own routes.
-     */
-    export interface AssistantBlockItemWire {
-        kind: string
-        id: string
-        label: string
-        sub?: string | null
-        at?: string | null
-    }
-
-    /**
-     * A resolved answer block (flat, for Encore's static types).
-     */
-    export interface AssistantBlockWire {
-        /**
-         * kpi | trend | record_list | timeline | action | source | guide | message_draft | sample
-         * (server-built, never the model's: the answer used the demo engine's output, "Sample result") |
-         * processed_in (server-built: the answer used video analysis output processed in the EU or the
-         * US, "Analysed on secure servers in the EU").
-         */
-        kind: string
-
-        label?: string
-        title?: string
-        value?: number
-        /**
-         * Integer minor units; clients show it with formatMoney.
-         */
-        money?: src.Money
-
-        unit?: string
-        delta?: number
-        chart?: string
-        series?: {
-            x: string
-            y: number
-        }[]
-        items?: AssistantBlockItemWire[]
-        action?: AssistantBlockActionWire
-        /**
-         * guide: the steps (manifest anchors and routes only, already filtered for this person).
-         */
-        guide?: GuideWire
-
-        /**
-         * message_draft: the draft (staff in the console only; nothing is sent from the assistant).
-         */
-        draft?: MessageDraftWire
-
-        /**
-         * processed_in: where the video output the answer used was processed (never Doha).
-         */
-        processedIn?: "eu" | "us"
-    }
-
-    export interface AssistantFeaturesWire {
-        /**
-         * The tool-calling agent, chat protocol v2 (`ai.agent`).
-         */
-        agent: boolean
-
-        /**
-         * Saved conversations (`ai.threads`).
-         */
-        threads: boolean
-
-        /**
-         * Web questions in the no-record mode (`ai.webSearch` + the operator's domains).
-         */
-        webSearch: boolean
-
-        /**
-         * Coach Studio proposals from the assistant (`ai.studio.agent`, staff only; item 13).
-         */
-        studio: boolean
-
-        /**
-         * Credits priced from tokens (`ai.credits.tokenPriced`, ADR 0038).
-         */
-        credits: boolean
-
-        /**
-         * The Sidekick settings drawer behind the panel's gear (`ai.sidekick.settings`).
-         */
-        settings: boolean
-
-        /**
-         * Answer preferences: tone, length, language (`ai.preferences`).
-         */
-        preferences: boolean
-
-        /**
-         * "Let AI draft this" hints (`ai.hints`).
-         */
-        hints: boolean
-
-        /**
-         * Dictation in the mobile composer, on device (`ai.dictation`).
-         */
-        dictation: boolean
-
-        /**
-         * What Academorix AI may do for me (`ai.permissions`).
-         */
-        permissions: boolean
-
-        /**
-         * Outside assistant consent and Connected apps (`ai.connectors.consent`).
-         */
-        connectors: boolean
-
-        /**
-         * AI drives the interface through the UI registry (`ai.uiTools`, ADR 0037).
-         */
-        uiTools: boolean
-
-        /**
-         * AI guides from guide anchors (`ai.guides`).
-         */
-        guides: boolean
-
-        /**
-         * Academorix AI as a Live Board participant (`ai.studio.liveParticipant`, staff only).
-         */
-        liveBoard: boolean
-
-        /**
-         * The Coach Studio redesign (`studio.layout.v2`, staff only).
-         */
-        studioV2: boolean
-
-        /**
-         * Match Day: the match event log (`match.eventLog`).
-         */
-        matchDay: boolean
-
-        /**
-         * Auto story drafts (`stories.auto`).
-         */
-        stories: boolean
-
-        /**
-         * Video match analysis (`video.analysis`).
-         */
-        video: boolean
-
-        /**
-         * "Ask about this match" (`ai.video.ask`, staff only): on only for a US-region academy, the
-         * same rule that offers the chat agent its `video_match_events` tool.
-         */
-        videoAsk: boolean
-
-        /**
-         * Attach images and PDFs to a question (`ai.attachments`, ACA-1513): on only while the provider
-         * in effect reads them (the Claude API; never Bedrock). The server checks every file again.
-         */
-        attachments: boolean
-    }
-
-    export interface AssistantInterestWire {
-        id: string
-        savedAt: string
-        notifying: boolean
-    }
-
-    export interface AssistantRunWire {
-        /**
-         * The metered engine call (`aic_…`).
-         */
-        id: string
-
-        /**
-         * The stored draft (`aid_…`) with its check results; feedback goes to `/assistant/drafts/:id/feedback`.
-         */
-        draftId: string
-
-        capability: string
-        text: string
-        /**
-         * Always true — the apps show the AI-generated label and an editable draft.
-         */
-        aiGenerated: boolean
-
-        model: string
-        /**
-         * coach.assessment-wording: validated attribute suggestions to pre-fill; [] otherwise.
-         */
-        suggestions: AttributeSuggestion[]
-
-        /**
-         * onboarding.structure: the validated structure draft (null when nothing usable / otherwise).
-         */
-        structure: StructureDraftWire | null
-
-        /**
-         * family.billing: next steps from the records (spec 058 E.42); the app confirms each.
-         */
-        actions: AssistantActionWire[]
-
-        /**
-         * video.match-summary: made from the demo engine's numbers (video-analysis' `sample` mark), not
-         * from the video; the apps show the "Sample result" notice with the draft. False otherwise.
-         */
-        sample: boolean
-
-        /**
-         * video.match-summary: the numbers were processed on secure servers in the EU ("eu") or the US
-         * ("us"), never in Doha (null); the apps show `ProcessedInNotice` with the draft. Null otherwise.
-         */
-        processedIn: "eu" | "us" | null
-
-        /**
-         * ADR 0038 §11, only while `ai.credits.tokenPriced` is on (null / false otherwise): this
-         * answer's credits (with its one regeneration), what the person has left this month, what that
-         * is "of", and whether they are at 80% of their own cap. From the ledger, never the model.
-         */
-        credits: number | null
-
-        remaining: number | null
-        allowance: number | null
-        nearCap: boolean
-    }
-
-    export interface AssistantSavedRequestWire {
-        id: string
-        savedAt: string
-        prompt: string
-        route: string
-        kind: string | null
-    }
-
-    export interface AssistantThreadMessageWire {
-        id: string
-        /**
-         * user | assistant
-         */
-        role: string
-
-        /**
-         * message | ask | answer
-         */
-        kind: string
-
-        /**
-         * Empty unless done (a refused question, a held / failed / cancelled answer).
-         */
-        text: string
-
-        blocks: AssistantBlockWire[] | null
-        /**
-         * done | held | refused | failed | cancelled
-         */
-        status: string
-
-        toolNames: string[]
-        /**
-         * The answer's AI draft (thumbs up / down use the drafts feedback endpoint).
-         */
-        draftId: string | null
-
-        /**
-         * The caller's verdict on that draft, if any.
-         */
-        feedback: string | null
-
-        createdAt: string
-    }
-
-    export interface AssistantThreadSummaryWire {
-        id: string
-        title: string
-        updatedAt: string
-        lastMessageAt: string
-        messageCount: number
-    }
-
-    export interface AssistantThreadWire {
-        id: string
-        title: string
-        /**
-         * question | model | user
-         */
-        titleSource: string
-
-        createdAt: string
-        updatedAt: string
-    }
-
-    export interface AttributeSuggestion {
-        key: string
-        label: string
-        value: number | string | boolean
-    }
-
-    export interface ChatInFrame {
-        /**
-         * ask | regenerate | answer | approve | deny | uiResult | cancel
-         */
-        t: string
-
-        /**
-         * 2 = the agent protocol; absent = v1.
-         */
-        v?: number
-
-        question?: string
-        history?: {
-            role: string
-            text: string
-        }[]
-        context?: {
-            route?: string
-            kind?: string | null
-            recordId?: string | null
-            /**
-             * The UI actions this screen can run now (ADR 0037; catalogue names). Read only while
-             * `ai.uiTools` is on; old clients send none and get no UI tools.
-             */
-            uiActions?: string[]
-
-            /**
-             * "console" | "mobile": which app's routes and guide anchors apply.
-             */
-            app?: string
-        }
-        locale?: string
-        /**
-         * ask (v2): "web" asks the question in the no-record web mode (item 11), honoured only while
-         * `ai.webSearch` is on for the academy; otherwise ignored. Absent or "records": as before.
-         */
-        mode?: string
-
-        /**
-         * ask (v2, `ai.attachments` on, ACA-1513): up to five file ids the person uploaded for the
-         * assistant (purpose `assistant_attachment`). Checked before the question starts (attachments.ts)
-         * and by the engine on every step; refused on a web question. A regenerate in a saved
-         * conversation re-sends the stored question's own ids (checked again).
-         */
-        attachments?: string[]
-
-        /**
-         * ask / regenerate (v2, `ai.threads` on): the saved conversation to continue; absent or null
-         * starts a new one. A regenerate with it re-runs that conversation's last question.
-         */
-        threadId?: string | null
-
-        /**
-         * answer / approve / deny / cancel: the turn they belong to.
-         */
-        turnId?: string
-
-        /**
-         * answer
-         */
-        askId?: string
-
-        values?: string[]
-        text?: string
-        skip?: boolean
-        /**
-         * approve / deny: the token on the approval card.
-         */
-        token?: string
-
-        /**
-         * uiResult (ADR 0037): the `ui` frame it answers and what happened (a status word only).
-         */
-        uiId?: string
-
-        status?: string
-        /**
-         * uiResult: the UI actions the screen registers now (after a navigate).
-         */
-        uiActions?: string[]
-    }
-
-    export type ChatOutFrame = agent.AgentOutFrame
-
-    export interface ConnectorConsentWire {
-        clientId: string
-        clientName: string
-        /**
-         * What the app may be allowed (the person picks; at least one).
-         */
-        scopes: src.AiConnectorScope[]
-
-        /**
-         * The grant lasts this many days.
-         */
-        expiresInDays: number
-
-        /**
-         * A live grant for this app already exists (Allow replaces it).
-         */
-        connected: boolean
-    }
-
-    export interface ConnectorGrantCreated {
-        grant: ConnectorGrantWire
-        /**
-         * The connector token: shown once, given to the outside assistant; only its hash is kept.
-         */
-        token: string
-    }
-
-    export interface ConnectorGrantWire {
-        id: string
-        clientId: string
-        clientName: string
-        scopes: src.AiConnectorScope[]
-        createdAt: string
-        expiresAt: string
-        lastUsedAt: string | null
-    }
-
-    export interface CreateGrantRequest {
-        idempotencyKey: string
-        clientId: string
-        clientName?: string
-        scopes: string[]
-    }
-
-    /**
-     * What is stored on the draft row (`ai_drafts.checks`) so a reviewer can see why it was held.
-     */
-    export interface DraftChecks {
-        /**
-         * Every check passed; false means the draft was held.
-         */
-        pass: boolean
-
-        /**
-         * Generations tried: 1, or 2 when the first answer was held.
-         */
-        attempts: number
-
-        /**
-         * §2.6.3 mechanical leakage scan of the last answer: the stems it introduced (none = pass).
-         */
-        leak: {
-            pass: boolean
-            terms: string[]
-        }
-
-        /**
-         * §2.6.4 grading / ranking phrases the model introduced (none = pass).
-         */
-        ratings: {
-            pass: boolean
-            phrases: string[]
-        }
-
-        /**
-         * §2.6.6 the answer is in the requested locale (no word list kept: it may hold names).
-         */
-        language: {
-            pass: boolean
-            expected: string
-            foreignWords: number
-        }
-    }
-
-    export interface FeedbackGroupWire {
-        capability: string
-        model: string
-        /**
-         * The price table the answer was charged with (null for answers before ADR 0038).
-         */
-        priceVersion: string | null
-
-        /**
-         * Answers saved as drafts in the window.
-         */
-        drafts: number
-
-        /**
-         * Drafts the output checks held (no text kept).
-         */
-        held: number
-
-        /**
-         * Thumbs up (`useful`).
-         */
-        up: number
-
-        /**
-         * Thumbs down, any reason.
-         */
-        down: number
-
-        /**
-         * The reasons given with a thumbs down.
-         */
-        reasons: {
-            wrong: number
-            notNeeded: number
-            tone: number
-        }
-    }
-
-    export interface FeedbackRequest {
-        idempotencyKey: string
-        /**
-         * useful | wrong | not_needed | tone
-         */
-        verdict: string
-
-        /**
-         * Optional, ≤ 500 characters.
-         */
-        note?: string | null
-    }
-
-    export interface FeedbackSampleWire {
-        draftId: string
-        capability: string
-        model: string
-        verdict: string
-        /**
-         * The asker's note (≤ 500 characters).
-         */
-        note: string
-
-        /**
-         * The draft text ('' when it was held).
-         */
-        text: string
-
-        createdAt: string
-    }
-
-    export interface GenerateRequest {
-        idempotencyKey: string
-        fixtureId: string
-        /**
-         * The coach's and owner's report language.
-         */
-        locale: string
-
-        /**
-         * Families' languages (en | ar | ru); defaults to `locale`.
-         */
-        familyLocales?: string[]
-    }
-
-    /**
-     * One step of an AI guide (guide-plan.ts `GuideStep`; flat for Encore's static types).
-     */
-    export interface GuideStepWire {
-        /**
-         * navigate | spotlight | wait_for_action
-         */
-        kind: string
-
-        route: string | null
-        anchor?: string
-        labelKey?: string
-        drawer?: string
-        tab?: string
-        text?: string
-    }
-
-    /**
-     * An AI guide the app's guide player runs (plan ai-full-scope §15).
-     */
-    export interface GuideWire {
-        title: string
-        steps: GuideStepWire[]
-    }
-
-    export interface HintPress {
-        idempotencyKey: string
-    }
-
-    export interface HintPress {
-        idempotencyKey: string
-    }
-
-    export interface HintPress {
-        idempotencyKey: string
-    }
-
-    export interface InjuryFollowUpWire {
-        athleteId: string
-        name: string | null
-        minute: number
-    }
-
-    export interface InterestRequest {
-        idempotencyKey: string
-        context: {
-            route: string
-            kind?: string | null
-            recordId?: string | null
-        }
-        prompt?: string
-        assistant?: string | null
-        notify: boolean
-    }
-
-    export interface MatchReportWire {
-        id: string
-        fixtureId: string
-        teamName: string
-        /**
-         * coach | guardian | athlete | owner
-         */
-        role: string
-
-        subjectAthleteId: string | null
-        locale: string
-        body: string
-        /**
-         * draft | approved | discarded
-         */
-        status: string
-
-        /**
-         * Always true: the apps show the AI-generated label.
-         */
-        aiGenerated: boolean
-
-        createdAt: string
-        approvedAt: string | null
-    }
-
-    export interface MatchReportsWire {
-        reports: MatchReportWire[]
-        /**
-         * Medical staff only: the match's injury flags to follow up (no AI).
-         */
-        injuryFollowUp: InjuryFollowUpWire[]
-
-        /**
-         * The caller may approve or discard these drafts (the team's coaches).
-         */
-        canApprove: boolean
-
-        /**
-         * Drafts still to generate (a second generate call continues).
-         */
-        remaining: number
-    }
-
-    /**
-     * A message draft the person edits and sends from the app's own composer (ACA-2434).
-     */
-    export interface MessageDraftWire {
-        title: string
-        body: string
-        /**
-         * guardian | athlete | coach | staff
-         */
-        audience: string[]
-
-        /**
-         * push | email (in-app always goes)
-         */
-        channels: string[]
-    }
-
-    export interface OperatorFeedbackWire {
-        /**
-         * Days covered (drafts are kept 90 days).
-         */
-        days: number
-
-        /**
-         * "operator" = counts across academies; "session" = one academy inside a support session.
-         */
-        view: "operator" | "session"
-
-        groups: FeedbackGroupWire[]
-        /**
-         * Rated-down drafts with text: inside a support session only; [] otherwise.
-         */
-        samples: FeedbackSampleWire[]
-    }
-
-    export interface PreferencesRequest {
-        idempotencyKey: string
-        tone?: string
-        length?: string
-        language?: string
-        dictation?: boolean
-        suggestHints?: boolean
-    }
-
-    export interface PublicHelpWire {
-        answer: string
-        /**
-         * True when answered here without a model (health / safeguarding words).
-         */
-        local: boolean
-
-        aiGenerated: boolean
-    }
-
-    export interface RenameRequest {
-        idempotencyKey: string
-        /**
-         * 1–80 characters.
-         */
-        title: string
-    }
-
-    export interface RunRequest {
-        idempotencyKey: string
-        capability: string
-        /**
-         * The record the capability is about (athlete / event / thread id), when it needs one.
-         */
-        subjectId?: string | null
-
-        /**
-         * Language of the answer: en | ar | ru.
-         */
-        locale: string
-
-        /**
-         * What the person typed (a coach's observation or rough notes); ≤ 2000 characters.
-         */
-        text?: string | null
-
-        /**
-         * family.translate: the language to translate into (defaults to `locale`).
-         */
-        targetLocale?: string | null
-
-        /**
-         * coach.assessment-wording: which placement's attributes (defaults to the first).
-         */
-        enrollmentId?: string | null
-
-        /**
-         * assistant.ask: what `subjectId` is (athlete | event | register | thread | other).
-         */
-        subjectKind?: string | null
-    }
-
-    export interface SaveGuideRequest {
-        idempotencyKey: string
-        app: string
-        guide: GuideWire
-    }
-
-    export interface SavePlatformGuideRequest {
-        idempotencyKey: string
-        tour: walkthroughs.PlatformTour
-        reason: string
-    }
-
-    export interface SavedGuideWire {
-        id: string
-        app: src.UiApp
-        title: string
-        guide: GuideWire
-        /**
-         * Steps were dropped because their anchors are gone (the guide needs a curator's look).
-         */
-        stale: boolean
-
-        createdAt: string
-    }
-
-    export interface SetAcademyFeaturesRequest {
-        idempotencyKey: string
-        features: AcademyFeaturesPatch
-    }
-
-    export interface SetPermissionsRequest {
-        idempotencyKey: string
-        preset: string
-        /**
-         * Custom switches (merged over the stored ones; kept while another preset is chosen).
-         */
-        custom?: { [key: string]: boolean }
-    }
-
-    export interface SidekickSettingsWire {
-        /**
-         * The tabs this person gets, in order (the server's answer).
-         */
-        tabs: SidekickTab[]
-
-        /**
-         * Tone, length and reply language; null while `ai.preferences` is off.
-         */
-        preferences: AiPreferencesWire | null
-
-        /**
-         * The mobile composer mic; null while `ai.dictation` is off.
-         */
-        dictation: boolean | null
-
-        /**
-         * "Suggest AI on tasks"; null while `ai.hints` is off.
-         */
-        suggestHints: boolean | null
-
-        /**
-         * The person is a guardian: the app shows their children's AI consent summary (Me tab).
-         */
-        guardian: boolean
-    }
-
-    export type SidekickTab = "me" | "permissions" | "academy" | "usage" | "history"
-
-    export interface StructureDraftWire {
-        branches: string[]
-        seasonName: string | null
-        sports: {
-            sport: string
-            ageGroups: string[]
-        }[]
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -1209,7 +180,7 @@ export namespace assistant {
 
         public async approveStoryDraft(id: string, params: {
     idempotencyKey: string
-}): Promise<stories.StoryDraftWire> {
+}): Promise<StoryDraftWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1217,7 +188,7 @@ export namespace assistant {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/stories/drafts/${encodeURIComponent(id)}/approve`, undefined, {headers})
-            return await resp.json() as stories.StoryDraftWire
+            return await resp.json() as StoryDraftWire
         }
 
         public async assistantAvailability(): Promise<AssistantAvailabilityWire> {
@@ -1345,7 +316,7 @@ export namespace assistant {
     athleteId?: string
     termKey?: string
 }): Promise<{
-    drafts: workflows.TermDraftWire[]
+    drafts: TermDraftWire[]
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
@@ -1356,7 +327,7 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/term-drafts`, undefined, {query})
             return await resp.json() as {
-    drafts: workflows.TermDraftWire[]
+    drafts: TermDraftWire[]
 }
         }
 
@@ -1410,12 +381,12 @@ export namespace assistant {
         }
 
         public async assistantWorkflows(): Promise<{
-    workflows: workflows.AssistantWorkflowWire[]
+    workflows: AssistantWorkflowWire[]
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/workflows`)
             return await resp.json() as {
-    workflows: workflows.AssistantWorkflowWire[]
+    workflows: AssistantWorkflowWire[]
 }
         }
 
@@ -1462,7 +433,7 @@ export namespace assistant {
             return await resp.json() as ConnectorGrantCreated
         }
 
-        public async createStoryDraft(params: stories.CreateStoryRequest): Promise<stories.StoryDraftWire> {
+        public async createStoryDraft(params: CreateStoryRequest): Promise<StoryDraftWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1484,7 +455,7 @@ export namespace assistant {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/stories/drafts`, JSON.stringify(body), {headers})
-            return await resp.json() as stories.StoryDraftWire
+            return await resp.json() as StoryDraftWire
         }
 
         /**
@@ -1522,7 +493,7 @@ export namespace assistant {
 
         public async discardStoryDraft(id: string, params: {
     idempotencyKey: string
-}): Promise<stories.StoryDraftWire> {
+}): Promise<StoryDraftWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1530,13 +501,13 @@ export namespace assistant {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/stories/drafts/${encodeURIComponent(id)}/discard`, undefined, {headers})
-            return await resp.json() as stories.StoryDraftWire
+            return await resp.json() as StoryDraftWire
         }
 
         public async editAssistantTermDraft(id: string, params: {
     idempotencyKey: string
     text: string
-}): Promise<workflows.TermDraftWire> {
+}): Promise<TermDraftWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1549,7 +520,7 @@ export namespace assistant {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/term-drafts/${encodeURIComponent(id)}/text`, JSON.stringify(body), {headers})
-            return await resp.json() as workflows.TermDraftWire
+            return await resp.json() as TermDraftWire
         }
 
         public async editStoryDraft(id: string, params: {
@@ -1561,7 +532,7 @@ export namespace assistant {
     }
     audience?: string | null
     saveToHighlights?: boolean | null
-}): Promise<stories.StoryDraftWire> {
+}): Promise<StoryDraftWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1576,7 +547,7 @@ export namespace assistant {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/assistant/stories/drafts/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
-            return await resp.json() as stories.StoryDraftWire
+            return await resp.json() as StoryDraftWire
         }
 
         public async generateMatchReports(params: GenerateRequest): Promise<MatchReportsWire> {
@@ -1618,12 +589,12 @@ export namespace assistant {
         }
 
         public async myAssistantJobs(): Promise<{
-    jobs: workflows.ActivityJobWire[]
+    jobs: ActivityJobWire[]
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/jobs`)
             return await resp.json() as {
-    jobs: workflows.ActivityJobWire[]
+    jobs: ActivityJobWire[]
 }
         }
 
@@ -1882,7 +853,7 @@ export namespace assistant {
      * kept | discarded
      */
     status: string
-}): Promise<workflows.TermDraftWire> {
+}): Promise<TermDraftWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1895,10 +866,10 @@ export namespace assistant {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/term-drafts/${encodeURIComponent(id)}/status`, JSON.stringify(body), {headers})
-            return await resp.json() as workflows.TermDraftWire
+            return await resp.json() as TermDraftWire
         }
 
-        public async setAssistantWorkflow(kind: string, params: workflows.SetWorkflowRequest): Promise<workflows.AssistantWorkflowWire> {
+        public async setAssistantWorkflow(kind: string, params: SetWorkflowRequest): Promise<AssistantWorkflowWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1912,12 +883,12 @@ export namespace assistant {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/workflows/${encodeURIComponent(kind)}`, JSON.stringify(body), {headers})
-            return await resp.json() as workflows.AssistantWorkflowWire
+            return await resp.json() as AssistantWorkflowWire
         }
 
         public async shareAssistantTermDraft(id: string, params: {
     idempotencyKey: string
-}): Promise<workflows.TermDraftWire> {
+}): Promise<TermDraftWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1925,7 +896,7 @@ export namespace assistant {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/term-drafts/${encodeURIComponent(id)}/share`, undefined, {headers})
-            return await resp.json() as workflows.TermDraftWire
+            return await resp.json() as TermDraftWire
         }
 
         public async sidekickSettings(): Promise<SidekickSettingsWire> {
@@ -1941,7 +912,7 @@ export namespace assistant {
     status?: string
 
     fixtureId?: string
-}): Promise<stories.StoryDraftsWire> {
+}): Promise<StoryDraftsWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 fixtureId: params.fixtureId,
@@ -1950,7 +921,1410 @@ export namespace assistant {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/stories/drafts`, undefined, {query})
-            return await resp.json() as stories.StoryDraftsWire
+            return await resp.json() as StoryDraftsWire
         }
+    }
+
+    /**
+     * Only the switches to change.
+     */
+    export interface AcademyFeaturesPatch {
+        chat?: boolean
+        familyBilling?: boolean
+        studio?: boolean
+        scheduledBriefs?: boolean
+        webSearch?: boolean
+        uiTools?: boolean
+        guides?: boolean
+    }
+
+    export interface AcademyFeaturesResponse {
+        features: AcademyFeaturesWire
+    }
+
+    /**
+     * The academy's ceiling switches (spelled out for the Encore parser).
+     */
+    export interface AcademyFeaturesWire {
+        chat: boolean
+        familyBilling: boolean
+        studio: boolean
+        scheduledBriefs: boolean
+        webSearch: boolean
+        uiTools: boolean
+        guides: boolean
+    }
+
+    export interface ActivityJobWire {
+        id: string
+        /**
+         * coach_brief | family_weekly | term_report
+         */
+        kind: string
+
+        /**
+         * pending | sent | skipped | failed
+         */
+        status: string
+
+        startedAt: string
+        /**
+         * Where the result shows (the member's inbox); null when there is nothing to open.
+         */
+        link: string | null
+    }
+
+    export interface AiDraftWire {
+        id: string
+        capability: string
+        subjectKind: string | null
+        subjectId: string | null
+        locale: string
+        /**
+         * generated | held
+         */
+        status: string
+
+        /**
+         * The model's answer; empty when held.
+         */
+        content: string
+
+        checks: DraftChecks
+        model: string
+        /**
+         * Written from the demo engine's numbers, not from the video (video.match-summary, or a chat
+         * answer whose tools returned a sample): the apps show the "Sample result" notice with it.
+         */
+        sample: boolean
+
+        createdAt: string
+        /**
+         * The caller's own verdict, if they left one.
+         */
+        feedback: {
+            verdict: string
+            note: string
+        } | null
+    }
+
+    export interface AiHintCounterWire {
+        shown: number
+        used: number
+        off: boolean
+    }
+
+    /**
+     * `ai.hints.state` on the wire (domain `AiHintState`): coded kinds and counts only.
+     */
+    export interface AiHintStateWire {
+        v: number
+        kinds: { [key: string]: AiHintCounterWire }
+        day: string
+        today: number
+    }
+
+    export interface AiHintsWire {
+        /**
+         * "Suggest AI on tasks" (Settings → Me).
+         */
+        suggest: boolean
+
+        state: AiHintStateWire
+        /**
+         * Today (UTC), the day the per-day cap counts.
+         */
+        day: string
+    }
+
+    export interface AiPermissionGroupWire {
+        id: src.AiPermissionGroupId
+        allowed: number
+        total: number
+        permissions: AiPermissionRowWire[]
+    }
+
+    export interface AiPermissionRowWire {
+        id: src.AiPermissionId
+        kind: src.AiPermissionKind
+        /**
+         * The person's own choice.
+         */
+        chosen: boolean
+
+        /**
+         * What the AI may do (academy ceiling ∩ role ∩ choice).
+         */
+        allowed: boolean
+
+        /**
+         * "academy" when the academy switched the area off (the row can't be turned on).
+         */
+        locked: string | null
+    }
+
+    export interface AiPermissionsWire {
+        preset: src.AiPermissionPreset
+        groups: AiPermissionGroupWire[]
+        allowed: number
+        total: number
+        /**
+         * Rows the academy switched off.
+         */
+        lockedByAcademy: number
+
+        /**
+         * Never on any setting (the "Never on any setting" line).
+         */
+        never: src.AiNeverAction[]
+    }
+
+    export interface AiPreferencesWire {
+        tone: AiTone
+        length: AiLength
+        language: AiReplyLanguage
+    }
+
+    /**
+     * Whether Academorix AI is available to the caller, and why not (DPIA C10): an athlete under 18
+     * and a member whose only roles are medical or safeguarding staff never get it (plan
+     * ai-full-scope §2, "none, stated in the product"); otherwise the platform kill switch and the
+     * academy's switch decide. The apps hide their AI entry points from this answer and show the
+     * "not available for this role" line for `minor_athlete` / `role_excluded`; every AI endpoint
+     * still checks on its own.
+     */
+    export interface AssistantAvailabilityWire {
+        available: boolean
+        reason: "minor_athlete" | "role_excluded" | "platform_off" | "academy_off" | null
+        /**
+         * The optional assistant features on for the caller, read from the capability flags on the
+         * server (every one off by default). Present whenever `available` is true; absent otherwise.
+         * The server still checks each flag on every use.
+         */
+        features?: AssistantFeaturesWire
+    }
+
+    export interface AssistantFeaturesWire {
+        /**
+         * The tool-calling agent, chat protocol v2 (`ai.agent`).
+         */
+        agent: boolean
+
+        /**
+         * Saved conversations (`ai.threads`).
+         */
+        threads: boolean
+
+        /**
+         * Web questions in the no-record mode (`ai.webSearch` + the operator's domains).
+         */
+        webSearch: boolean
+
+        /**
+         * Coach Studio proposals from the assistant (`ai.studio.agent`, staff only; item 13).
+         */
+        studio: boolean
+
+        /**
+         * Credits priced from tokens (`ai.credits.tokenPriced`, ADR 0038).
+         */
+        credits: boolean
+
+        /**
+         * The Sidekick settings drawer behind the panel's gear (`ai.sidekick.settings`).
+         */
+        settings: boolean
+
+        /**
+         * Answer preferences: tone, length, language (`ai.preferences`).
+         */
+        preferences: boolean
+
+        /**
+         * "Let AI draft this" hints (`ai.hints`).
+         */
+        hints: boolean
+
+        /**
+         * Dictation in the mobile composer, on device (`ai.dictation`).
+         */
+        dictation: boolean
+
+        /**
+         * What Academorix AI may do for me (`ai.permissions`).
+         */
+        permissions: boolean
+
+        /**
+         * Outside assistant consent and Connected apps (`ai.connectors.consent`).
+         */
+        connectors: boolean
+
+        /**
+         * AI drives the interface through the UI registry (`ai.uiTools`, ADR 0037).
+         */
+        uiTools: boolean
+
+        /**
+         * AI guides from guide anchors (`ai.guides`).
+         */
+        guides: boolean
+
+        /**
+         * Academorix AI as a Live Board participant (`ai.studio.liveParticipant`, staff only).
+         */
+        liveBoard: boolean
+
+        /**
+         * The Coach Studio redesign (`studio.layout.v2`, staff only).
+         */
+        studioV2: boolean
+
+        /**
+         * Match Day: the match event log (`match.eventLog`).
+         */
+        matchDay: boolean
+
+        /**
+         * Auto story drafts (`stories.auto`).
+         */
+        stories: boolean
+
+        /**
+         * Video match analysis (`video.analysis`).
+         */
+        video: boolean
+
+        /**
+         * "Ask about this match" (`ai.video.ask`, staff only): on only for a US-region academy, the
+         * same rule that offers the chat agent its `video_match_events` tool.
+         */
+        videoAsk: boolean
+
+        /**
+         * Attach images and PDFs to a question (`ai.attachments`, ACA-1513): on only while the provider
+         * in effect reads them (the Claude API; never Bedrock). The server checks every file again.
+         */
+        attachments: boolean
+    }
+
+    export interface AssistantInterestWire {
+        id: string
+        savedAt: string
+        notifying: boolean
+    }
+
+    export interface AssistantRunWire {
+        /**
+         * The metered engine call (`aic_…`).
+         */
+        id: string
+
+        /**
+         * The stored draft (`aid_…`) with its check results; feedback goes to `/assistant/drafts/:id/feedback`.
+         */
+        draftId: string
+
+        capability: string
+        text: string
+        /**
+         * Always true — the apps show the AI-generated label and an editable draft.
+         */
+        aiGenerated: boolean
+
+        model: string
+        /**
+         * coach.assessment-wording: validated attribute suggestions to pre-fill; [] otherwise.
+         */
+        suggestions: AttributeSuggestion[]
+
+        /**
+         * onboarding.structure: the validated structure draft (null when nothing usable / otherwise).
+         */
+        structure: StructureDraftWire | null
+
+        /**
+         * family.billing: next steps from the records (spec 058 E.42); the app confirms each.
+         */
+        actions: AssistantActionWire[]
+
+        /**
+         * video.match-summary: made from the demo engine's numbers (video-analysis' `sample` mark), not
+         * from the video; the apps show the "Sample result" notice with the draft. False otherwise.
+         */
+        sample: boolean
+
+        /**
+         * video.match-summary: the numbers were processed on secure servers in the EU ("eu") or the US
+         * ("us"), never in Doha (null); the apps show `ProcessedInNotice` with the draft. Null otherwise.
+         */
+        processedIn: "eu" | "us" | null
+
+        /**
+         * ADR 0038 §11, only while `ai.credits.tokenPriced` is on (null / false otherwise): this
+         * answer's credits (with its one regeneration), what the person has left this month, what that
+         * is "of", and whether they are at 80% of their own cap. From the ledger, never the model.
+         */
+        credits: number | null
+
+        remaining: number | null
+        allowance: number | null
+        nearCap: boolean
+    }
+
+    export interface AssistantSavedRequestWire {
+        id: string
+        savedAt: string
+        prompt: string
+        route: string
+        kind: string | null
+    }
+
+    export interface AssistantThreadMessageWire {
+        id: string
+        /**
+         * user | assistant
+         */
+        role: string
+
+        /**
+         * message | ask | answer
+         */
+        kind: string
+
+        /**
+         * Empty unless done (a refused question, a held / failed / cancelled answer).
+         */
+        text: string
+
+        blocks: AssistantBlockWire[] | null
+        /**
+         * done | held | refused | failed | cancelled
+         */
+        status: string
+
+        toolNames: string[]
+        /**
+         * The answer's AI draft (thumbs up / down use the drafts feedback endpoint).
+         */
+        draftId: string | null
+
+        /**
+         * The caller's verdict on that draft, if any.
+         */
+        feedback: string | null
+
+        createdAt: string
+    }
+
+    export interface AssistantThreadSummaryWire {
+        id: string
+        title: string
+        updatedAt: string
+        lastMessageAt: string
+        messageCount: number
+    }
+
+    export interface AssistantThreadWire {
+        id: string
+        title: string
+        /**
+         * question | model | user
+         */
+        titleSource: string
+
+        createdAt: string
+        updatedAt: string
+    }
+
+    export interface AssistantWorkflowWire {
+        /**
+         * coach_brief | family_weekly | term_report
+         */
+        kind: string
+
+        /**
+         * The academy's flag is on and the caller may receive it (server-decided).
+         */
+        available: boolean
+
+        optedIn: boolean
+        /**
+         * en | ar | ru — the language it is written in (null when not opted in).
+         */
+        locale: string | null
+    }
+
+    export interface ConnectorConsentWire {
+        clientId: string
+        clientName: string
+        /**
+         * What the app may be allowed (the person picks; at least one).
+         */
+        scopes: src.AiConnectorScope[]
+
+        /**
+         * The grant lasts this many days.
+         */
+        expiresInDays: number
+
+        /**
+         * A live grant for this app already exists (Allow replaces it).
+         */
+        connected: boolean
+    }
+
+    export interface ConnectorGrantCreated {
+        grant: ConnectorGrantWire
+        /**
+         * The connector token: shown once, given to the outside assistant; only its hash is kept.
+         */
+        token: string
+    }
+
+    export interface ConnectorGrantWire {
+        id: string
+        clientId: string
+        clientName: string
+        scopes: src.AiConnectorScope[]
+        createdAt: string
+        expiresAt: string
+        lastUsedAt: string | null
+    }
+
+    export interface CreateGrantRequest {
+        idempotencyKey: string
+        clientId: string
+        clientName?: string
+        scopes: string[]
+    }
+
+    export interface CreateStoryRequest {
+        idempotencyKey: string
+        /**
+         * player_of_match | swimming_pb | athletics_time | belt_grading | gymnastics_medal | tournament_win | training_highlight | drill_of_week
+         */
+        trigger: string
+
+        teamId: string
+        /**
+         * The children the story is about (the team's own; consent decides what is shown).
+         */
+        athleteIds?: string[]
+
+        /**
+         * The coach's own photos / clips: file slots and who is in each (at most 4).
+         */
+        media?: StoryMediaWire[]
+
+        /**
+         * The result in its own words ("1:02.45", "Yellow belt", "Gold").
+         */
+        result?: string | null
+
+        /**
+         * A tournament's name.
+         */
+        label?: string | null
+
+        /**
+         * drill_of_week: a Studio drill the caller can see.
+         */
+        drillId?: string | null
+
+        /**
+         * player_of_match: the fixture (its score joins the card).
+         */
+        fixtureId?: string | null
+
+        audience?: string | null
+        saveToHighlights?: boolean
+    }
+
+    export interface FeedbackRequest {
+        idempotencyKey: string
+        /**
+         * useful | wrong | not_needed | tone
+         */
+        verdict: string
+
+        /**
+         * Optional, ≤ 500 characters.
+         */
+        note?: string | null
+    }
+
+    export interface GenerateRequest {
+        idempotencyKey: string
+        fixtureId: string
+        /**
+         * The coach's and owner's report language.
+         */
+        locale: string
+
+        /**
+         * Families' languages (en | ar | ru); defaults to `locale`.
+         */
+        familyLocales?: string[]
+    }
+
+    export interface HintPress {
+        idempotencyKey: string
+    }
+
+    export interface HintPress {
+        idempotencyKey: string
+    }
+
+    export interface HintPress {
+        idempotencyKey: string
+    }
+
+    export interface InjuryFollowUpWire {
+        athleteId: string
+        name: string | null
+        minute: number
+    }
+
+    export interface InterestRequest {
+        idempotencyKey: string
+        context: {
+            route: string
+            kind?: string | null
+            recordId?: string | null
+        }
+        prompt?: string
+        assistant?: string | null
+        notify: boolean
+    }
+
+    export interface MatchReportWire {
+        id: string
+        fixtureId: string
+        teamName: string
+        /**
+         * coach | guardian | athlete | owner
+         */
+        role: string
+
+        subjectAthleteId: string | null
+        locale: string
+        body: string
+        /**
+         * draft | approved | discarded
+         */
+        status: string
+
+        /**
+         * Always true: the apps show the AI-generated label.
+         */
+        aiGenerated: boolean
+
+        createdAt: string
+        approvedAt: string | null
+    }
+
+    export interface MatchReportsWire {
+        reports: MatchReportWire[]
+        /**
+         * Medical staff only: the match's injury flags to follow up (no AI).
+         */
+        injuryFollowUp: InjuryFollowUpWire[]
+
+        /**
+         * The caller may approve or discard these drafts (the team's coaches).
+         */
+        canApprove: boolean
+
+        /**
+         * Drafts still to generate (a second generate call continues).
+         */
+        remaining: number
+    }
+
+    export interface PreferencesRequest {
+        idempotencyKey: string
+        tone?: string
+        length?: string
+        language?: string
+        dictation?: boolean
+        suggestHints?: boolean
+    }
+
+    export interface PublicHelpWire {
+        answer: string
+        /**
+         * True when answered here without a model (health / safeguarding words).
+         */
+        local: boolean
+
+        aiGenerated: boolean
+    }
+
+    export interface RenameRequest {
+        idempotencyKey: string
+        /**
+         * 1–80 characters.
+         */
+        title: string
+    }
+
+    export interface RunRequest {
+        idempotencyKey: string
+        capability: string
+        /**
+         * The record the capability is about (athlete / event / thread id), when it needs one.
+         */
+        subjectId?: string | null
+
+        /**
+         * Language of the answer: en | ar | ru.
+         */
+        locale: string
+
+        /**
+         * What the person typed (a coach's observation or rough notes); ≤ 2000 characters.
+         */
+        text?: string | null
+
+        /**
+         * family.translate: the language to translate into (defaults to `locale`).
+         */
+        targetLocale?: string | null
+
+        /**
+         * coach.assessment-wording: which placement's attributes (defaults to the first).
+         */
+        enrollmentId?: string | null
+
+        /**
+         * assistant.ask: what `subjectId` is (athlete | event | register | thread | other).
+         */
+        subjectKind?: string | null
+    }
+
+    export interface SaveGuideRequest {
+        idempotencyKey: string
+        app: string
+        guide: GuideWire
+    }
+
+    export interface SavePlatformGuideRequest {
+        idempotencyKey: string
+        tour: walkthroughs.PlatformTour
+        reason: string
+    }
+
+    export interface SavedGuideWire {
+        id: string
+        app: src.UiApp
+        title: string
+        guide: GuideWire
+        /**
+         * Steps were dropped because their anchors are gone (the guide needs a curator's look).
+         */
+        stale: boolean
+
+        createdAt: string
+    }
+
+    export interface SetAcademyFeaturesRequest {
+        idempotencyKey: string
+        features: AcademyFeaturesPatch
+    }
+
+    export interface SetPermissionsRequest {
+        idempotencyKey: string
+        preset: string
+        /**
+         * Custom switches (merged over the stored ones; kept while another preset is chosen).
+         */
+        custom?: { [key: string]: boolean }
+    }
+
+    export interface SetWorkflowRequest {
+        idempotencyKey: string
+        optedIn: boolean
+        /**
+         * en | ar | ru (default en): the language the text is written in.
+         */
+        locale?: string | null
+    }
+
+    export interface SidekickSettingsWire {
+        /**
+         * The tabs this person gets, in order (the server's answer).
+         */
+        tabs: SidekickTab[]
+
+        /**
+         * Tone, length and reply language; null while `ai.preferences` is off.
+         */
+        preferences: AiPreferencesWire | null
+
+        /**
+         * The mobile composer mic; null while `ai.dictation` is off.
+         */
+        dictation: boolean | null
+
+        /**
+         * "Suggest AI on tasks"; null while `ai.hints` is off.
+         */
+        suggestHints: boolean | null
+
+        /**
+         * The person is a guardian: the app shows their children's AI consent summary (Me tab).
+         */
+        guardian: boolean
+    }
+
+    export type SidekickTab = "me" | "permissions" | "academy" | "usage" | "history"
+
+    export interface StoryCaptionsWire {
+        en: string
+        ar: string
+        ru: string
+    }
+
+    export interface StoryCardWire {
+        template: string
+        frame: string
+        frameBrand: string
+        illustration: string
+        layout: string
+        colors: {
+            background: string
+            ink: string
+            accent: string
+        }
+        teamName: string
+        score: {
+            ours: number
+            theirs: number
+        } | null
+        /**
+         * First names the consent check allowed.
+         */
+        names: string[]
+
+        result: string | null
+        label: string | null
+    }
+
+    export interface StoryDraftWire {
+        id: string
+        /**
+         * lineup_confirmed | goal | half_time | full_time | player_of_match | milestone | …
+         */
+        trigger: string
+
+        /**
+         * lineup | moment | score_card | spotlight | milestone | result | highlight | drill
+         */
+        kind: string
+
+        /**
+         * draft | needs_approval | approved | auto_posted | discarded
+         */
+        status: string
+
+        teamId: string
+        teamName: string
+        fixtureId: string | null
+        card: StoryCardWire
+        captions: StoryCaptionsWire
+        /**
+         * ai | template | edited
+         */
+        captionSource: string
+
+        /**
+         * team | academy
+         */
+        audience: string
+
+        taggedAthleteIds: string[]
+        media: StoryMediaWire[]
+        /**
+         * Counts only: who was kept, left out for want of photo consent, and photos dropped.
+         */
+        consentCheck: {
+            tagged: number
+            leftOut: number
+            droppedMedia: number
+            checkedAt: string
+        }
+
+        saveToHighlights: boolean
+        expiresInHours: number
+        communityStoryId: string | null
+        /**
+         * The captions were written by Academorix AI (the apps show the AI draft label).
+         */
+        aiGenerated: boolean
+
+        createdAt: string
+        decidedAt: string | null
+    }
+
+    export interface StoryDraftsWire {
+        drafts: StoryDraftWire[]
+        /**
+         * The caller decides drafts somewhere (team coach or media admin).
+         */
+        canApprove: boolean
+
+        /**
+         * The academy's `stories.autoPublishScoreCards`.
+         */
+        autoPublishScoreCards: boolean
+
+        /**
+         * Community stories exist (approving hands the story over); false until that service is live.
+         */
+        communityReady: boolean
+    }
+
+    export interface StoryMediaWire {
+        fileId: string
+        athleteIds: string[]
+    }
+
+    export interface StructureDraftWire {
+        branches: string[]
+        seasonName: string | null
+        sports: {
+            sport: string
+            ageGroups: string[]
+        }[]
+    }
+
+    export type TermDraftStatus = "draft" | "kept" | "discarded" | "shared"
+
+    export interface TermDraftWire {
+        id: string
+        athleteId: string
+        athleteFirstName: string
+        termKey: string
+        text: string
+        /**
+         * draft | kept | discarded | shared
+         */
+        status: TermDraftStatus
+
+        createdAt: string
+        updatedAt: string
+    }
+
+    /**
+     * Server → client frames of a v2 chat turn (flat, for Encore's static types).
+     */
+    export interface AgentOutFrame {
+        /**
+         * thread | step | ask | approval | ui | delta | blocks | done | error
+         */
+        t: string
+
+        turnId?: string
+        /**
+         * step
+         */
+        step?: number
+
+        phase?: string
+        tools?: string[]
+        ms?: number
+        /**
+         * ask
+         */
+        askId?: string
+
+        question?: string
+        mode?: string
+        options?: AskOptionWire[]
+        defaultValues?: string[]
+        maxLength?: number
+        /**
+         * approval
+         */
+        token?: string
+
+        tool?: string
+        preview?: ApprovalPreview
+        expiresAt?: string
+        /**
+         * The card's Edit: where the person finishes the change by hand (approval-edit.ts).
+         */
+        edit?: ApprovalEditRoute | null
+
+        /**
+         * ui (ADR 0037): one catalogued action for the person's app to run.
+         */
+        uiId?: string
+
+        action?: string
+        tier?: string
+        args?: UiArgsWire
+        /**
+         * delta
+         */
+        text?: string
+
+        /**
+         * blocks (resolved, blocks.ts)
+         */
+        blocks?: AssistantBlockWire[]
+
+        /**
+         * done
+         */
+        id?: string
+
+        model?: string
+        draftId?: string
+        /**
+         * done, only while `ai.credits.tokenPriced` is on (ADR 0038 §11): the question's credits, what
+         * the person has left this month and what that is "of" (their cap when it binds, else the
+         * academy's allowance), and whether they are at 80% of their own cap. From the ledger, never the
+         * model's text.
+         */
+        credits?: number
+
+        remaining?: number | null
+        allowance?: number | null
+        nearCap?: boolean
+        /**
+         * thread / done, only while `ai.threads` is on: the saved conversation and the answer's message.
+         */
+        threadId?: string
+
+        title?: string
+        messageId?: string
+        /**
+         * error
+         */
+        code?: string
+
+        message?: string
+    }
+
+    export type AiLength = "short" | "detailed"
+
+    export type AiReplyLanguage = "auto" | "en" | "ar" | "ru"
+
+    /**
+     * Explicit unions (not `(typeof X)[number]`): the Encore parser reads these wire types.
+     */
+    export type AiTone = "friendly" | "formal"
+
+    export interface ApprovalEditRoute {
+        /**
+         * expo-router path in the mobile app.
+         */
+        mobile: string
+
+        /**
+         * Console path, or null when the console has no such flow (the card shows no Edit there).
+         */
+        console: string | null
+    }
+
+    /**
+     * The server-built approval card (never written by the model).
+     */
+    export interface ApprovalPreview {
+        title: string
+        lines: string[]
+        /**
+         * What the write charges, in integer minor units (clients show it with formatMoney).
+         */
+        amount?: src.Money | null
+    }
+
+    /**
+     * An option the person can pick in an `ask` (records: the id is the record's handle).
+     */
+    export interface AskOptionWire {
+        id: string
+        label: string
+    }
+
+    /**
+     * A next step the assistant offers beside its answer (spec 058 E.42). Built from the records,
+     * never from the model's text; the app opens its own screen, where the person confirms and the
+     * write runs under the same permission checks as doing it by hand.
+     */
+    export interface AssistantActionWire {
+        kind: "pay_invoice"
+        invoiceId: string
+        number: string
+        amountDue: src.Money
+    }
+
+    /**
+     * A next step the app runs through its own hook and screen (never a write here).
+     */
+    export interface AssistantBlockActionWire {
+        /**
+         * pay_invoice | open_record | studio_proposal
+         */
+        kind: string
+
+        /**
+         * pay_invoice (today's AssistantAction shape)
+         */
+        invoiceId?: string
+
+        number?: string
+        amountDue?: src.Money
+        /**
+         * open_record; studio_proposal (the board, kind "board")
+         */
+        record?: AssistantBlockItemWire
+
+        /**
+         * studio_proposal (item 13): what to ask Studio AI, ≤ 500 characters. The app opens the board in
+         * Coach Studio with this in the Studio AI box; the coach sends it, previews and applies there.
+         */
+        instruction?: string
+    }
+
+    /**
+     * One record in a block: the apps build the link from `{ kind, id }` through their own routes.
+     */
+    export interface AssistantBlockItemWire {
+        kind: string
+        id: string
+        label: string
+        sub?: string | null
+        at?: string | null
+    }
+
+    /**
+     * A resolved answer block (flat, for Encore's static types).
+     */
+    export interface AssistantBlockWire {
+        /**
+         * kpi | trend | record_list | timeline | action | source | guide | message_draft | sample
+         * (server-built, never the model's: the answer used the demo engine's output, "Sample result") |
+         * processed_in (server-built: the answer used video analysis output processed in the EU or the
+         * US, "Analysed on secure servers in the EU").
+         */
+        kind: string
+
+        label?: string
+        title?: string
+        value?: number
+        /**
+         * Integer minor units; clients show it with formatMoney.
+         */
+        money?: src.Money
+
+        unit?: string
+        delta?: number
+        chart?: string
+        series?: {
+            x: string
+            y: number
+        }[]
+        items?: AssistantBlockItemWire[]
+        action?: AssistantBlockActionWire
+        /**
+         * guide: the steps (manifest anchors and routes only, already filtered for this person).
+         */
+        guide?: GuideWire
+
+        /**
+         * message_draft: the draft (staff in the console only; nothing is sent from the assistant).
+         */
+        draft?: MessageDraftWire
+
+        /**
+         * processed_in: where the video output the answer used was processed (never Doha).
+         */
+        processedIn?: "eu" | "us"
+    }
+
+    export interface AttributeSuggestion {
+        key: string
+        label: string
+        value: number | string | boolean
+    }
+
+    export interface ChatInFrame {
+        /**
+         * ask | regenerate | answer | approve | deny | uiResult | cancel
+         */
+        t: string
+
+        /**
+         * 2 = the agent protocol; absent = v1.
+         */
+        v?: number
+
+        question?: string
+        history?: {
+            role: string
+            text: string
+        }[]
+        context?: {
+            route?: string
+            kind?: string | null
+            recordId?: string | null
+            /**
+             * The UI actions this screen can run now (ADR 0037; catalogue names). Read only while
+             * `ai.uiTools` is on; old clients send none and get no UI tools.
+             */
+            uiActions?: string[]
+
+            /**
+             * "console" | "mobile": which app's routes and guide anchors apply.
+             */
+            app?: string
+        }
+        locale?: string
+        /**
+         * ask (v2): "web" asks the question in the no-record web mode (item 11), honoured only while
+         * `ai.webSearch` is on for the academy; otherwise ignored. Absent or "records": as before.
+         */
+        mode?: string
+
+        /**
+         * ask (v2, `ai.attachments` on, ACA-1513): up to five file ids the person uploaded for the
+         * assistant (purpose `assistant_attachment`). Checked before the question starts (attachments.ts)
+         * and by the engine on every step; refused on a web question. A regenerate in a saved
+         * conversation re-sends the stored question's own ids (checked again).
+         */
+        attachments?: string[]
+
+        /**
+         * ask / regenerate (v2, `ai.threads` on): the saved conversation to continue; absent or null
+         * starts a new one. A regenerate with it re-runs that conversation's last question.
+         */
+        threadId?: string | null
+
+        /**
+         * answer / approve / deny / cancel: the turn they belong to.
+         */
+        turnId?: string
+
+        /**
+         * answer
+         */
+        askId?: string
+
+        values?: string[]
+        text?: string
+        skip?: boolean
+        /**
+         * approve / deny: the token on the approval card.
+         */
+        token?: string
+
+        /**
+         * uiResult (ADR 0037): the `ui` frame it answers and what happened (a status word only).
+         */
+        uiId?: string
+
+        status?: string
+        /**
+         * uiResult: the UI actions the screen registers now (after a navigate).
+         */
+        uiActions?: string[]
+    }
+
+    export type ChatOutFrame = AgentOutFrame
+
+    /**
+     * What is stored on the draft row (`ai_drafts.checks`) so a reviewer can see why it was held.
+     */
+    export interface DraftChecks {
+        /**
+         * Every check passed; false means the draft was held.
+         */
+        pass: boolean
+
+        /**
+         * Generations tried: 1, or 2 when the first answer was held.
+         */
+        attempts: number
+
+        /**
+         * §2.6.3 mechanical leakage scan of the last answer: the stems it introduced (none = pass).
+         */
+        leak: {
+            pass: boolean
+            terms: string[]
+        }
+
+        /**
+         * §2.6.4 grading / ranking phrases the model introduced (none = pass).
+         */
+        ratings: {
+            pass: boolean
+            phrases: string[]
+        }
+
+        /**
+         * §2.6.6 the answer is in the requested locale (no word list kept: it may hold names).
+         */
+        language: {
+            pass: boolean
+            expected: string
+            foreignWords: number
+        }
+    }
+
+    export interface FeedbackGroupWire {
+        capability: string
+        model: string
+        /**
+         * The price table the answer was charged with (null for answers before ADR 0038).
+         */
+        priceVersion: string | null
+
+        /**
+         * Answers saved as drafts in the window.
+         */
+        drafts: number
+
+        /**
+         * Drafts the output checks held (no text kept).
+         */
+        held: number
+
+        /**
+         * Thumbs up (`useful`).
+         */
+        up: number
+
+        /**
+         * Thumbs down, any reason.
+         */
+        down: number
+
+        /**
+         * The reasons given with a thumbs down.
+         */
+        reasons: {
+            wrong: number
+            notNeeded: number
+            tone: number
+        }
+    }
+
+    export interface FeedbackSampleWire {
+        draftId: string
+        capability: string
+        model: string
+        verdict: string
+        /**
+         * The asker's note (≤ 500 characters).
+         */
+        note: string
+
+        /**
+         * The draft text ('' when it was held).
+         */
+        text: string
+
+        createdAt: string
+    }
+
+    /**
+     * One step of an AI guide (guide-plan.ts `GuideStep`; flat for Encore's static types).
+     */
+    export interface GuideStepWire {
+        /**
+         * navigate | spotlight | wait_for_action
+         */
+        kind: string
+
+        route: string | null
+        anchor?: string
+        labelKey?: string
+        drawer?: string
+        tab?: string
+        text?: string
+    }
+
+    /**
+     * An AI guide the app's guide player runs (plan ai-full-scope §15).
+     */
+    export interface GuideWire {
+        title: string
+        steps: GuideStepWire[]
+    }
+
+    /**
+     * A message draft the person edits and sends from the app's own composer (ACA-2434).
+     */
+    export interface MessageDraftWire {
+        title: string
+        body: string
+        /**
+         * guardian | athlete | coach | staff
+         */
+        audience: string[]
+
+        /**
+         * push | email (in-app always goes)
+         */
+        channels: string[]
+    }
+
+    export interface OperatorFeedbackWire {
+        /**
+         * Days covered (drafts are kept 90 days).
+         */
+        days: number
+
+        /**
+         * "operator" = counts across academies; "session" = one academy inside a support session.
+         */
+        view: "operator" | "session"
+
+        groups: FeedbackGroupWire[]
+        /**
+         * Rated-down drafts with text: inside a support session only; [] otherwise.
+         */
+        samples: FeedbackSampleWire[]
+    }
+
+    /**
+     * The checked arguments of a `ui` frame (flat, for Encore's static types).
+     */
+    export interface UiArgsWire {
+        route?: string
+        drawer?: string
+        record?: UiRecordWire
+        list?: string
+        filter?: string
+        value?: string
+        text?: string
+        anchor?: string
+        /**
+         * spotlight: the anchor's name for people (i18n key, from the manifest).
+         */
+        labelKey?: string
+
+        flow?: string
+        mode?: string
+        density?: string
+        state?: string
+        locale?: string
+    }
+
+    /**
+     * A resolved record in a `ui` frame (the handle replaced by the record's id).
+     */
+    export interface UiRecordWire {
+        /**
+         * The record type (RECORD_TYPES key).
+         */
+        kind: string
+
+        id: string
+        label: string
     }
 }

@@ -1,11 +1,11 @@
 import type { HttpRoutes } from "./routes";
 
 /*
- * Teams › Trials (`TrialsApi`) over people's endpoints (`services/academy/people/trials/trials.ts`).
+ * Teams › Trials (`TrialsApi`) over people's endpoints (`services/academorix/people/src/modules/trials/actions/trials.action.ts`).
  * Spread into `HTTP_ROUTES` (routes.ts) — its own file so parallel lanes don't edit the same
  * table. All six methods are mapped, so they ride the `people` switch with the rest of the
  * enrollment pipeline (converting files a registration people already serves). The wire cast
- * is made honest by `services/lib/contracts-trials.test.ts` and the `trials` contract scenario.
+ * is made honest by `services/platform/service-kit/contracts-trials.test.ts` and the `trials` contract scenario.
  */
 
 const wire = async <T>(p: unknown): Promise<T> => (await p) as T;

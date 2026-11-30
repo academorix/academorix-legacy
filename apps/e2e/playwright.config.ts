@@ -203,7 +203,7 @@ const pilotProjects: Project[] = [
 
 /**
  * The preview project exists only when asked for (E2E_ONLY=preview, row 14.25): a pull request's
- * Encore preview environment, where every provider is fake (services/lib/provider-mode.ts). It
+ * Encore preview environment, where every provider is fake (services/platform/service-kit/provider-mode.ts). It
  * reads codes and links from the recorded inbox and replays signed provider webhooks; no browser,
  * no servers started here. URL from E2E_PREVIEW_API_URL or E2E_PREVIEW_PR, password from
  * ACADEMORIX_DEMO_PASSWORD (apps/e2e/preview/support/env.ts). Run: `pnpm e2e:preview`.

@@ -7,11 +7,14 @@ import { withTenant } from "@academorix/db";
 import { UniqueConstraintViolationException } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
 
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
-import { documentChanged, type DocumentChangedV1 } from "../../../../../../academy/people/events";
-import { recordChanged } from "../../../../../../platform/live/events";
-import { DocRow } from "../../../../entities";
-import { getOrm } from "../../../../orm";
+import { announce, recordChange } from "#lib/realtime/changes";
+import {
+  documentChanged,
+  type DocumentChangedV1,
+} from "../../../../../../academorix/people/src/infra/topics";
+import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
+import { DocRow } from "../../../database/entities/entities";
+import { getOrm } from "../../../database/orm";
 import { rememberTenant } from "../services/views.service";
 
 /*

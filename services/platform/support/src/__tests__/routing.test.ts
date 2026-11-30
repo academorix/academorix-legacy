@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { support, tenancy } from "~encore/clients";
 
-import { routingOf } from "../../routing";
+import { routingOf } from "../modules/support/actions/routing.action";
 import { supportWorld } from "../contracts/testing/test-world";
 
 /* ACA-949: premium support routing follows the `premium_support` add-on, never a price or plan change. */

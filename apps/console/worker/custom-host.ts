@@ -2,7 +2,7 @@
 //
 // A custom host (`portal.example.com`) can't share the academorix.com session cookie, and the
 // browser won't send a cookie of its own to `api.academorix.com`. So the console Worker on that
-// host does three things (the backend half is services/platform/identity/custom-host-sign-in.ts):
+// host does three things (the backend half is services/id/identity/src/modules/identity/actions/custom-host-sign-in.action.ts):
 //
 //   GET /auth/start?next=/x   PKCE verifier + state into a short-lived host-only cookie, then
 //                             302 to auth.academorix.com/custom-host?return&state&code_challenge

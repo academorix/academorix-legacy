@@ -1,6 +1,6 @@
 /*
  * Spec 044 — the member's own sign-in factors and the active academy's requirement
- * (`GET /identity/me/security`, services/platform/identity/security.ts). Enrolment itself goes through
+ * (`GET /identity/me/security`, services/id/identity/src/modules/security/actions/security.action.ts). Enrolment itself goes through
  * `@academorix/identity` (Better Auth); this is the status both apps' security step and
  * "Sign-in & security" pages read.
  */

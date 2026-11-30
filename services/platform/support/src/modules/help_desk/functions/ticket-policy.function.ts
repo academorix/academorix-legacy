@@ -3,9 +3,9 @@
 // Boundary: what ticket-policy.function declares and nothing the rest of the help_desk module owns.
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { seesAcademyGrants } from "../../../../policy";
-import { coded } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { seesAcademyGrants } from "../../support/functions/policy.function";
+import { coded } from "#lib/errors";
 
 /*
  * Pure rules of the Support Ticket lifecycle (row 2.50). No database, unit-tested directly.

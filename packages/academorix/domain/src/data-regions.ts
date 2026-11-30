@@ -25,7 +25,7 @@
  *
  * Read it through the helpers below; never compare region ids in a screen. The services resolve
  * their own region from the Encore environment name (`regionForEncoreEnv`, used by
- * `services/lib/env-config.ts` `currentRegion()`).
+ * `services/platform/service-kit/env-config.ts` `currentRegion()`).
  */
 
 import { DATA_LOCATION } from "./company-facts";
@@ -188,7 +188,7 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
       },
     },
     // The origins of the primary environments: `staging-aws` lives on academorix.online; the
-    // demo environment `staging` keeps `staging.api.academorix.com` (services/lib/env-config.ts).
+    // demo environment `staging` keeps `staging.api.academorix.com` (services/platform/service-kit/env-config.ts).
     apiOrigin: {
       staging: "https://api.academorix.online",
       production: "https://api.academorix.com",

@@ -36,7 +36,7 @@ export type {
 
 /*
  * Every word a visitor reads comes from the backend (content control, 15 Nov 2026). The platform's
- * word catalogue (services/comms/marketing, edited by Academorix staff in Ops, with the academy's
+ * word catalogue (services/academorix/marketing, edited by Academorix staff in Ops, with the academy's
  * own overrides for a fixed list of phrases) is served inside the site data. This file turns it into
  * the shapes the components read: `wordsFor(data, locale)` gives `Words`, one object per group
  * (`frame`, `labels`, `content`, `forms` …) in the visited language.

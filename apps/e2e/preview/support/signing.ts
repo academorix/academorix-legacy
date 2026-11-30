@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 /*
  * Signs replayed provider callbacks the way each provider does, with the fixed values a preview's
  * webhooks verify against (row 14.25). These MUST equal PREVIEW_SIGNING in
- * services/lib/provider-mode.ts — services/lib/provider-mode.test.ts reads this file and fails
+ * services/platform/service-kit/provider-mode.ts — services/platform/service-kit/__tests__/provider-mode.test.ts reads this file and fails
  * when they drift. They are public test values, honoured only where the fake providers run (a
  * preview environment), never by staging or production.
  */

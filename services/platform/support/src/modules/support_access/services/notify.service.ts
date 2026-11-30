@@ -6,8 +6,8 @@
 import { warn } from "encore.dev/log";
 import { identity, notifications } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
-import type { AnyGrant } from "../../../../store";
+import { authAs } from "#lib/synthetic-auth";
+import type { AnyGrant } from "../../support/services/store.service";
 
 /*
  * Notices to the Grantor (criterion 2.6): every create, enter, revoke and expiry, by email and

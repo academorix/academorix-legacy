@@ -4,7 +4,7 @@ import { openConsole } from "../support/live/ui";
 /*
  * J8 — /marketing/automations is a real screen (TASKLIST S.2): the list loads from the
  * marketing service, "New automation" opens the editor with its three steps, and an unknown id
- * says so plainly. The send pipeline itself is covered by services/comms/marketing/marketing.test.ts.
+ * says so plainly. The send pipeline itself is covered by services/academorix/marketing/marketing.test.ts.
  */
 
 test.use({ persona: "owner" });

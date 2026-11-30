@@ -6,7 +6,7 @@ import type { HttpRoutes } from "./routes";
  * Marketing (`MarketingApi`, spec 048) over the `marketing` service, plus the SMS provider
  * routes `notifications` serves. Spread into `HTTP_ROUTES` (routes.ts) — its own file so
  * parallel lanes don't edit the same table. The wire casts are made honest by
- * `services/lib/contracts-marketing.test.ts`.
+ * `services/platform/service-kit/contracts-marketing.test.ts`.
  *
  * The SMS provider methods ride the `notifications` switch (already on by default); the rest
  * ride `marketing` (on by default; the console gates the area with the `marketing` module flag).

@@ -1,0 +1,11 @@
+import { SQLDatabase } from "encore.dev/storage/sqldb";
+
+export { db } from "../../../infra/database";
+
+/**
+ * tenancy's database, READ-ONLY, for scope-node ancestry (ltree `scopes.path`) — the one
+ * cross-database read spec 049's design names (module-boundary rule: "product reading
+ * tenancy.scopes for scope_path resolution"). Only `chain.ts` uses it, inside a transaction
+ * that sets `app.tenant_id` from AuthData so tenancy's RLS still applies.
+ */
+export const tenancyDb = SQLDatabase.named("tenancy");

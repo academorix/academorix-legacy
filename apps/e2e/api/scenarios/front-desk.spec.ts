@@ -936,7 +936,7 @@ test.describe("front desk: approvals", () => {
       "kind=refund excludes a leave request",
     );
 
-    // Rejecting needs a note where the row says so (a leave request does not: services/academy/front-desk
+    // Rejecting needs a note where the row says so (a leave request does not: services/desk/front-desk
     // approvals.ts); the failure is reported per request, and the request stays pending.
     const row = arr(all.json, "rows").find((r) => r.id === id);
     if (row?.noteRequiredToReject === true) {

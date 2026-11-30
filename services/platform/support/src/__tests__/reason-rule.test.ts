@@ -2,8 +2,8 @@ import { errorCodeOf } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { settings, support } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { idem } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 import { operatorWithCapabilities } from "../contracts/testing/test-world";
 
 /*

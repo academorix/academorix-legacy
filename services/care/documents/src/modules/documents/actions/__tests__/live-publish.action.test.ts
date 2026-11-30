@@ -2,13 +2,17 @@ import { fromPublicId, newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { documents, files, people, safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../../lib/auth-data";
-import { idem } from "../../../../../../../lib/testing";
-import { careFiles } from "../../../../../../../platform/files/bucket";
-import { onFileUploaded } from "../../../../../../../platform/files/scan";
-import { buildTestWorld, draft, type TestWorld } from "../../../../../../../academy/people/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
+import { careFiles } from "../../../../../../../platform/files/src/modules/files/services/bucket.service";
+import { onFileUploaded } from "../../../../../../../platform/files/src/modules/files/actions/scan.action";
+import {
+  buildTestWorld,
+  draft,
+  type TestWorld,
+} from "../../../../../../../academorix/people/src/__tests__/testing";
 import { onDocumentChanged } from "../../listeners/records.listener";
-import * as events from "../../../../../../../platform/live/events";
+import * as events from "../../../../../../../platform/live/src/infra/topics";
 
 /**
  * Spec: documents announces record-changed v1 after each committed write.

@@ -46,7 +46,7 @@ Lead ruling 19 Nov 2026 (PL-8j / ACA-1024), for the product separation:
   prefixes.
 - **Flags.** A product's module flag is one entry in the coded catalogue `MODULE_FLAGS`
   (`packages/academorix/api/src/flags.ts`); config declares it as the `modules.<key>` setting
-  (`services/platform/config/settings.ts`), so its overrides live in this store like any other key.
+  (`services/platform/config/src/modules/flags/functions/settings.function.ts`), so its overrides live in this store like any other key.
   No product keeps its own flag table or registers flags at run time.
 - `product-registration.test.ts` holds the settings half: the product list, each entry against the
   placement table, each import from its own unit, and the shared prefixes.
@@ -64,7 +64,7 @@ Lead ruling 19 Nov 2026 (PL-8j / ACA-1024), for the product separation:
 | `POST /internal/settings/effective`, `/read-secret` | other services (AuthData of the request) |
 | `POST /internal/settings/import-042`, `/compare-042` | the system move of 042's override tables; marketing also writes through it |
 
-Consumers read through `services/lib/settings-client.ts` (per-tenant cache, invalidated by
+Consumers read through `services/platform/service-kit/settings-client.ts` (per-tenant cache, invalidated by
 `settings-changed`, 10-minute stale fallback, then Registry defaults).
 
 ## Secrets and config (names only)
@@ -75,7 +75,7 @@ Consumers read through `services/lib/settings-client.ts` (per-tenant cache, inva
 
 ## Cross-spec points
 
-- **042** `services/platform/config/settings.ts` declares `modules.<key>`, `platform.status` and
+- **042** `services/platform/config/src/modules/flags/functions/settings.function.ts` declares `modules.<key>`, `platform.status` and
   `platform.release.policy`; `internal.ts`
   `importLegacyOverrides` / `compareLegacyOverrides` move 042's override tables.
 - **046** `AuthData.operator` (set by the authHandler from the support roster, read in

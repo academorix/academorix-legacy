@@ -1,6 +1,6 @@
 /*
  * Media day (ACA-1068, MD-1): AI studio portraits of athletes. The pure half, shared by the service
- * `services/coaching/mediaday` and its tests; no I/O, no Encore.
+ * `services/showcase/mediaday` and its tests; no I/O, no Encore.
  *
  * Owner decisions (14, 15 and 16 Nov 2026): one reference photo plus the real kit photos make one
  * studio portrait; the face is kept and only kit, light and background change; the product owns the

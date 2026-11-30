@@ -188,9 +188,10 @@ jobs:
         # illustration check in their own lint, the shared packages here. tailwind-variants:check
         # resolves the copy every HeroUI / Stackra user loads, as Metro and Vite do (ACA-1995, ACA-2379).
         run: pnpm academorix test ci && pnpm academorix check tailwind-variants && pnpm academorix check illustrations && pnpm academorix check glass && pnpm academorix check links && pnpm academorix check migrations && pnpm academorix check lint-budget
-      - name: Repository layout (report only, never fails the job; docs/standards/repo-layout.md)
-        # Stage 0 of the reorganising plan: prints the findings and exits 0; --strict is the lead's call.
-        run: pnpm academorix structure check
+      - name: Repository layout (strict, blocking; docs/standards/repo-layout.md)
+        # ACA-2841 (Window B): names, layout, product placement, kind suffixes, stale paths and shims all read zero; any finding fails the job.
+        # The per-rule counts print first. Locally: pnpm academorix structure check --strict
+        run: pnpm academorix structure check --strict
       - name: Exposed writes declare a permission (ACA-2006) and none is gated by a role name alone
         # .generated/write-permissions.json: every exposed write names a permission or a written reason (public,
         # own, operator, byDesign with its ruling); pending only shrinks. --check exits 1 on a new write that declares

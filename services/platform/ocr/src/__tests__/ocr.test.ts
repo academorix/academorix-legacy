@@ -3,14 +3,14 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { config, files, ocr, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
-import { careFiles } from "../../../files/bucket";
-import { onFileUploaded } from "../../../files/scan";
-import { OcrFieldRow, OcrJobRow } from "../../entities";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
+import { careFiles } from "../../../files/src/modules/files/services/bucket.service";
+import { onFileUploaded } from "../../../files/src/modules/files/actions/scan.action";
+import { OcrFieldRow, OcrJobRow } from "../database/entities/entities";
 import { ocrJobQueued } from "../modules/ocr/events/ocr-events.event";
 import { runExtraction } from "../modules/ocr/listeners/extract-job.listener";
-import { getOrm } from "../../orm";
+import { getOrm } from "../database/orm";
 import {
   chooseOcrProvider,
   OCR_NOT_AVAILABLE,

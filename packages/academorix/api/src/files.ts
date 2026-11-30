@@ -33,7 +33,7 @@ import {
 import { ApiError, isApiError, stableErrorCode } from "./errors";
 import { newIdempotencyKey, type Idempotent } from "./idempotency";
 
-/** What a file is for — the service rejects any other value (`services/platform/files/api.ts` PURPOSES). */
+/** What a file is for — the service rejects any other value (`services/platform/files/src/modules/files/actions/api.action.ts` PURPOSES). */
 export const UPLOAD_PURPOSES = [
   "document",
   "message",
@@ -75,7 +75,7 @@ export const UPLOAD_PURPOSES = [
   "site_download",
   // support (ACA-949): a file support asked for inside a case; read by support through the request.
   "support_file",
-  // Media day (services/coaching/mediaday): a child's reference photo and a kit photo.
+  // Media day (services/showcase/mediaday): a child's reference photo and a kit photo.
   "portrait_reference",
   "portrait_kit",
   // assistant (ACA-1513): an image or PDF attached to one chat question (JPEG, PNG, WebP, PDF;
@@ -86,7 +86,7 @@ export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 
 /**
  * The media library (ACA-893): the consented purposes it lists, and nothing else
- * (`services/platform/files/media-library.ts` MEDIA_LIBRARY_PURPOSES).
+ * (`services/platform/files/src/modules/files/actions/media-library.action.ts` MEDIA_LIBRARY_PURPOSES).
  */
 export const MEDIA_LIBRARY_PURPOSES = [
   "community_media",

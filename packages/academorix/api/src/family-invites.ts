@@ -1,5 +1,5 @@
 /**
- * Family invites, the invitee's side (`services/academy/people/invites.ts`). A guardian or an adult
+ * Family invites, the invitee's side (`services/academorix/people/src/modules/family_invites/actions/invites.action.ts`). A guardian or an adult
  * athlete opens `/join/<token>`; the public preview names the academy and the masked address, then
  * the signed-in account accepts, or declines with "This isn't me". Wire shapes mirror the backend.
  */

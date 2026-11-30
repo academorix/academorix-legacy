@@ -83,7 +83,7 @@ seats:
   - { id: website-b, kind: lane, since: 2026-11-19, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "apps/landing: the page group 'motion, targets, theme styles and pins' (third seat)" }
   - { id: sites-revamp, kind: lane, since: 2026-11-17, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "apps/sites and the site builder (the site side of services/comms/marketing)" }
+      owns: "apps/sites and the site builder (the site side of services/academorix/marketing)" }
   - { id: sites-b, kind: lane, since: 2026-11-19, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "apps/sites: the rows split to it in /work/state/split-sites.md (second seat)" }
   - { id: oversight, kind: lane, since: 2026-11-17, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,

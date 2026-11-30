@@ -3,12 +3,16 @@ import { ERROR_CODE_FIELD } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { documents, people, safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { forgetIdempotency, idempotencyActor } from "../../../../lib/idempotency";
-import { idem } from "../../../../lib/testing";
-import { buildTestWorld, draft, type TestWorld } from "../../../../academy/people/testing";
-import { auditRecorded } from "../../../../platform/audit/events";
-import { idempotencyStore } from "../../cache";
+import type { AuthData } from "#lib/auth-data";
+import { forgetIdempotency, idempotencyActor } from "#lib/idempotency";
+import { idem } from "#lib/testing";
+import {
+  buildTestWorld,
+  draft,
+  type TestWorld,
+} from "../../../../academorix/people/src/__tests__/testing";
+import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
+import { idempotencyStore } from "../infra/cache";
 import { onDocumentChanged } from "../modules/documents/listeners/records.listener";
 
 /*

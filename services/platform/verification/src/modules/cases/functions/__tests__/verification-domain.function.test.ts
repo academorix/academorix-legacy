@@ -11,7 +11,7 @@ import {
   missingRequiredRoles,
   POLICY_VERSION,
   returnUrlAllowed,
-} from "../../../../../domain";
+} from "../../../verification/functions/domain.function";
 import {
   diditKyb,
   diditKyc,

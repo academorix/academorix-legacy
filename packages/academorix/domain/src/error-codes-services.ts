@@ -1093,7 +1093,7 @@ export const SERVICE_ERROR_CODES = [
   // sample results out of development and Studio (G-15 follow-up, the operator sample purge)
   "development_at_most_keys_of_each_kind_per_call",
   "studio_at_most_boards_per_call",
-  // mediaday (AI studio portraits: services/coaching/mediaday)
+  // mediaday (AI studio portraits: services/showcase/mediaday)
   "mediaday_module_off",
   "mediaday_missing_permission",
   "mediaday_invalid_id",

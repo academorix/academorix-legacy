@@ -3,7 +3,7 @@ import type { NotificationChannel } from "@academorix/domain";
 
 /*
  * Backlog 2.47: pure helpers for the notification wording editor (template-copy-sheet.tsx).
- * Languages match the server's list (`COPY_LOCALES` in services/platform/notifications/copy.ts).
+ * Languages match the server's list (`COPY_LOCALES` in services/platform/notifications/src/modules/notifications/services/copy.service.ts).
  */
 
 export const COPY_LOCALES = ["en", "ar", "ru"] as const;

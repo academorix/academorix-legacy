@@ -102,7 +102,7 @@ Footbar shows the client secret **once**. Store it straight into the vault, neve
 or a log. This package only ever receives it as the `clientSecret` argument to `exchangeCode` or
 `refreshTokens`.
 
-## Stage-4 (backend `services/coaching/wearables`, built 2026-09-29)
+## Stage-4 (backend `services/academorix/wearables`, built 2026-09-29)
 
 - [x] `GET /integrations/footbar/callback`: check `state`, `exchangeCode`, store the tokens encrypted, then
       redirect to `academorix://integrations/footbar/connected`.

@@ -15,758 +15,6 @@ import { makeRecord, BaseClient } from "./base";
  * for now, behind the `workforce` module flag.
  */
 export namespace workforce {
-    export interface AskSwapRequest {
-        idempotencyKey: string
-        /**
-         * The shift (`wsh_…`) the caller holds and wants to give away.
-         */
-        shiftId: string
-
-        /**
-         * swap | cover
-         */
-        kind: string
-
-        /**
-         * The staff member (`usr_…`) asked. A swap needs one; a cover offer without one is open to anyone.
-         */
-        toStaffId?: string | null
-
-        /**
-         * A swap only: a shift the taker holds that the caller takes in exchange.
-         */
-        offeredShiftId?: string | null
-
-        /**
-         * The caller's own words (not audited).
-         */
-        reason?: string | null
-    }
-
-    export interface AssignShiftRequest {
-        idempotencyKey: string
-        /**
-         * The staff member (`usr_…`) who takes the shift.
-         */
-        staffId: string
-    }
-
-    export type AssignmentStatus = "assigned" | "confirmed" | "released"
-
-    export interface AssignmentWire {
-        id: string
-        shiftId: string
-        /**
-         * Null once the person's account was erased.
-         */
-        staffId: string | null
-
-        status: AssignmentStatus
-        assignedBy: string | null
-        createdAt: string
-    }
-
-    export type AvailabilityKind = "weekly" | "date"
-
-    export interface AvailabilityList {
-        items: AvailabilityWire[]
-    }
-
-    export interface AvailabilityWindowInput {
-        kind: AvailabilityKind
-        /**
-         * 0 (Sunday) to 6; only for a weekly window.
-         */
-        weekday?: number | null
-
-        /**
-         * YYYY-MM-DD; only for a date window.
-         */
-        onDate?: string | null
-
-        /**
-         * Minutes of the academy's day, 0..1440.
-         */
-        fromMinute: number
-
-        toMinute: number
-        available: boolean
-        note?: string | null
-    }
-
-    export interface AvailabilityWire {
-        id: string
-        staffId: string | null
-        kind: AvailabilityKind
-        /**
-         * 0 (Sunday) to 6; only for a weekly window.
-         */
-        weekday: number | null
-
-        /**
-         * YYYY-MM-DD; only for a date window.
-         */
-        onDate: string | null
-
-        fromMinute: number
-        toMinute: number
-        available: boolean
-        note: string | null
-        updatedAt: string
-    }
-
-    export interface CancelShiftRequest {
-        idempotencyKey: string
-        reason?: string | null
-    }
-
-    export interface ClockEventWire {
-        id: string
-        staffId: string | null
-        shiftId: string | null
-        kind: ClockKind
-        method: ClockMethod
-        at: string
-        phoneSeenAt: string | null
-        recordedOffline: boolean
-        /**
-         * Whether the phone was at the venue; null when no check was possible. Never a coordinate.
-         */
-        atVenue: boolean | null
-
-        distanceM: number | null
-        /**
-         * The closed words of `CLOCK_WORDS`: the stored flags plus duplicate_in, no_open_in, weak_location.
-         */
-        flags: ClockWord[]
-
-        reason: string | null
-        enteredBy: string | null
-        createdAt: string
-    }
-
-    /**
-     * The words a clock event's `flags` may hold.
-     */
-    export type ClockFlag = "off_site" | "remote" | "offline" | "late" | "early" | "no_shift" | "no_venue_pin" | "manual"
-
-    export type ClockKind = "in" | "out"
-
-    export type ClockMethod = "own_phone" | "manager"
-
-    export interface ClockRequest {
-        idempotencyKey: string
-        /**
-         * in | out
-         */
-        kind: string
-
-        /**
-         * The shift (`wsh_…`) being clocked; default: the caller's one live shift around now.
-         */
-        shiftId?: string
-
-        /**
-         * The phone's reading at the moment. Reduced to at venue yes / no + a distance; never kept.
-         */
-        lat?: number
-
-        lng?: number
-        /**
-         * The reading's accuracy radius in metres; wider than the place radius counts as unknown.
-         */
-        accuracyM?: number
-
-        /**
-         * When the phone saw the moment (ISO): older than two minutes marks the event offline.
-         */
-        phoneSeenAt?: string
-    }
-
-    export type ClockWord = ClockFlag | "duplicate_in" | "no_open_in" | "weak_location"
-
-    export type CoverGap = "first_aider" | "safeguarding_lead"
-
-    export interface CreateShiftRequest {
-        idempotencyKey: string
-        /**
-         * The facilities venue (`res_…`).
-         */
-        venueId: string
-
-        role: string
-        startsAt: string
-        endsAt: string
-        /**
-         * Worked away from the venue: a phone clock-in is not place-checked against the pin.
-         */
-        offSite?: boolean
-
-        /**
-         * May be worked from anywhere (a phone clock-in is not refused away from the venue).
-         */
-        remoteAllowed?: boolean
-
-        note?: string | null
-    }
-
-    export interface DecideLeaveRequest {
-        idempotencyKey: string
-        /**
-         * Shown to the person who asked (up to 500 characters). Never in the audit.
-         */
-        note?: string | null
-    }
-
-    export interface DecideLeaveRequest {
-        idempotencyKey: string
-        /**
-         * Shown to the person who asked (up to 500 characters). Never in the audit.
-         */
-        note?: string | null
-    }
-
-    export interface DecideRequest {
-        idempotencyKey: string
-        /**
-         * The state the caller last saw; a different stored state answers `aborted`.
-         */
-        expectedState?: string | null
-    }
-
-    export interface DecideRequest {
-        idempotencyKey: string
-        /**
-         * The state the caller last saw; a different stored state answers `aborted`.
-         */
-        expectedState?: string | null
-    }
-
-    export interface DecideRequest {
-        idempotencyKey: string
-        /**
-         * The state the caller last saw; a different stored state answers `aborted`.
-         */
-        expectedState?: string | null
-    }
-
-    export interface DecisionRequest {
-        /**
-         * A manager's words on the decision (not audited).
-         */
-        decisionNote?: string | null
-
-        idempotencyKey: string
-        /**
-         * The state the caller last saw; a different stored state answers `aborted`.
-         */
-        expectedState?: string | null
-    }
-
-    export interface DecisionRequest {
-        /**
-         * A manager's words on the decision (not audited).
-         */
-        decisionNote?: string | null
-
-        idempotencyKey: string
-        /**
-         * The state the caller last saw; a different stored state answers `aborted`.
-         */
-        expectedState?: string | null
-    }
-
-    export interface GetAvailabilityRequest {
-        /**
-         * Another person's windows (`usr_…`): only with `workforce.view` / `workforce.manage`.
-         */
-        staffId?: string
-    }
-
-    export interface InsightPeriodWire {
-        from: string
-        to: string
-        timeZone: string
-        coverChecked: boolean
-        /**
-         * True when the period held more shifts or events than the read cap, so the figures are partial.
-         */
-        truncated: boolean
-
-        board: PeriodBoard
-    }
-
-    export interface InsightTodayWire {
-        /**
-         * The academy-local date the board is for.
-         */
-        date: string
-
-        timeZone: string
-        /**
-         * The instant the board was worked out at.
-         */
-        asOf: string
-
-        /**
-         * False when safety did not answer: the cover answers are null.
-         */
-        coverChecked: boolean
-
-        /**
-         * True when the day held more shifts or events than the read cap, so the figures are partial.
-         */
-        truncated: boolean
-
-        board: TodayBoard
-    }
-
-    export type LapsingStatus = "expiring" | "expired"
-
-    /**
-     * An entitlement with the days used (approved requests of that year and kind) and what is left.
-     */
-    export interface LeaveBalanceWire {
-        staffId: string
-        year: number
-        kind: LeaveKind
-        entitledDays: number
-        usedDays: number
-        remainingDays: number
-        setBy: string | null
-        updatedAt: string | null
-    }
-
-    export type LeaveKind = "annual" | "sick" | "unpaid" | "other"
-
-    export interface LeaveRequestedWire {
-        /**
-         * True when annual leave was checked against an entitlement; false = none set (or not annual).
-         */
-        balanceKnown: boolean
-
-        /**
-         * Annual days left before this request, in the tightest year touched; null when unknown.
-         */
-        remainingDays: number | null
-
-        id: string
-        staffId: string | null
-        kind: LeaveKind
-        fromDate: string
-        toDate: string
-        days: number
-        note: string | null
-        state: LeaveState
-        decidedBy: string | null
-        decidedAt: string | null
-        decisionNote: string | null
-        createdAt: string
-        updatedAt: string
-    }
-
-    export type LeaveState = "requested" | "approved" | "declined" | "cancelled"
-
-    export interface LeaveWire {
-        id: string
-        staffId: string | null
-        kind: LeaveKind
-        fromDate: string
-        toDate: string
-        days: number
-        note: string | null
-        state: LeaveState
-        decidedBy: string | null
-        decidedAt: string | null
-        decisionNote: string | null
-        createdAt: string
-        updatedAt: string
-    }
-
-    export interface ListBalancesRequest {
-        /**
-         * Another person's balances (`usr_…`): only with `workforce.view` / `workforce.manage`.
-         */
-        staffId?: string
-
-        year?: number
-        /**
-         * annual | sick | unpaid | other
-         */
-        kind?: string
-
-        cursor?: string
-        limit?: number
-    }
-
-    export interface ListClockRequest {
-        /**
-         * One staff member (`usr_…`); only for `workforce.view` holders.
-         */
-        staffId?: string
-
-        /**
-         * Events at or after this instant (ISO).
-         */
-        from?: string
-
-        /**
-         * Events before this instant (ISO).
-         */
-        to?: string
-
-        /**
-         * true: only events that carry flags.
-         */
-        exceptions?: boolean
-
-        cursor?: string
-        limit?: number
-    }
-
-    export interface ListLeaveRequest {
-        /**
-         * Another person's requests (`usr_…`): only with `workforce.view` / `workforce.manage`.
-         */
-        staffId?: string
-
-        /**
-         * requested | approved | declined | cancelled
-         */
-        state?: string
-
-        /**
-         * annual | sick | unpaid | other
-         */
-        kind?: string
-
-        /**
-         * Requests that end on or after this date (YYYY-MM-DD).
-         */
-        from?: string
-
-        /**
-         * Requests that start on or before this date (YYYY-MM-DD).
-         */
-        to?: string
-
-        cursor?: string
-        limit?: number
-    }
-
-    export interface ListShiftsRequest {
-        /**
-         * Shifts that end after this instant (ISO).
-         */
-        from?: string
-
-        /**
-         * Shifts that start before this instant (ISO).
-         */
-        to?: string
-
-        venueId?: string
-        /**
-         * open | assigned | cancelled
-         */
-        status?: string
-
-        cursor?: string
-        limit?: number
-    }
-
-    export interface ListSwapsRequest {
-        /**
-         * asked | accepted | approved | declined | cancelled | rejected | expired, as the request
-         * reads now (a live request on a shift that has started is `expired`).
-         */
-        state?: string
-
-        shiftId?: string
-        /**
-         * Requests on shifts that end after this instant (ISO).
-         */
-        from?: string
-
-        /**
-         * Requests on shifts that start before this instant (ISO).
-         */
-        to?: string
-
-        cursor?: string
-        limit?: number
-    }
-
-    export interface ManualClockRequest {
-        idempotencyKey: string
-        /**
-         * The staff member (`usr_…`) the event is for.
-         */
-        staffId: string
-
-        /**
-         * in | out
-         */
-        kind: string
-
-        /**
-         * When it happened (ISO): not in the future, not older than 31 days.
-         */
-        at: string
-
-        shiftId?: string
-        /**
-         * Why (10 to 500 characters); kept with the event and in the audit.
-         */
-        reason: string
-    }
-
-    export interface MyShiftWire {
-        assignmentId: string
-        assignmentStatus: AssignmentStatus
-        id: string
-        venueId: string
-        role: string
-        startsAt: string
-        endsAt: string
-        status: ShiftStatus
-        offSite: boolean
-        remoteAllowed: boolean
-        note: string | null
-        createdBy: string
-        createdAt: string
-        updatedAt: string
-        version: number
-    }
-
-    export interface MyShiftsRequest {
-        from?: string
-        to?: string
-        cursor?: string
-        limit?: number
-    }
-
-    export interface PeriodBoard {
-        plannedMinutes: number
-        workedMinutes: number
-        /**
-         * Worked against planned, whole per-mille (null when nothing was planned).
-         */
-        workedShare: number | null
-
-        byVenue: PeriodVenue[]
-        arrivals: number
-        lateArrivals: number
-        earlyArrivals: number
-        /**
-         * Arrivals that were not late, whole per-mille (null with no arrivals).
-         */
-        onTimeShare: number | null
-
-        flaggedEvents: number
-        manualEvents: number
-        openIns: number
-        strayOuts: number
-        emptyShifts: number
-        swapsAsked: number
-        swapsFilled: number
-        /**
-         * Cover and swaps asked that were approved, whole per-mille.
-         */
-        filledShare: number | null
-
-        lapsing: PeriodLapsing[]
-    }
-
-    export interface PeriodLapsing {
-        staffId: string
-        kind: string
-        status: LapsingStatus
-        expiresOn: string
-    }
-
-    export interface PeriodVenue {
-        /**
-         * null: hours clocked with no shift attached.
-         */
-        venueId: string | null
-
-        plannedMinutes: number
-        workedMinutes: number
-    }
-
-    export interface RequestLeaveRequest {
-        idempotencyKey: string
-        /**
-         * annual | sick | unpaid | other
-         */
-        kind: LeaveKind
-
-        /**
-         * YYYY-MM-DD, the first day away.
-         */
-        fromDate: string
-
-        /**
-         * YYYY-MM-DD, the last day away (not before fromDate).
-         */
-        toDate: string
-
-        /**
-         * The whole working days away: 1 up to the calendar days from fromDate to toDate.
-         */
-        days: number
-
-        note?: string | null
-    }
-
-    export interface SaveAvailabilityRequest {
-        idempotencyKey: string
-        /**
-         * The whole set: it replaces what the caller had (an empty list clears it). At most 40.
-         */
-        windows: AvailabilityWindowInput[]
-    }
-
-    export interface SetBalanceRequest {
-        idempotencyKey: string
-        year: number
-        /**
-         * annual | sick | unpaid | other
-         */
-        kind: LeaveKind
-
-        entitledDays: number
-    }
-
-    export type ShiftStatus = "open" | "assigned" | "cancelled"
-
-    /**
-     * A shift with who is on it (live assignments only).
-     */
-    export interface ShiftWithAssignmentsWire {
-        assignments: AssignmentWire[]
-        id: string
-        venueId: string
-        role: string
-        startsAt: string
-        endsAt: string
-        status: ShiftStatus
-        offSite: boolean
-        remoteAllowed: boolean
-        note: string | null
-        createdBy: string
-        createdAt: string
-        updatedAt: string
-        version: number
-    }
-
-    export type SwapKind = "swap" | "cover"
-
-    export type SwapState = "asked" | "accepted" | "approved" | "declined" | "cancelled" | "rejected" | "expired"
-
-    export interface SwapWire {
-        id: string
-        shiftId: string
-        fromStaffId: string | null
-        /**
-         * The named taker; null = an open cover offer.
-         */
-        toStaffId: string | null
-
-        kind: SwapKind
-        offeredShiftId: string | null
-        state: SwapState
-        reason: string | null
-        respondedBy: string | null
-        respondedAt: string | null
-        decidedBy: string | null
-        decidedAt: string | null
-        decisionNote: string | null
-        createdAt: string
-        updatedAt: string
-    }
-
-    export interface TodayBoard {
-        venues: TodayVenue[]
-        totals: {
-            expected: number
-            inCount: number
-            lateCount: number
-            emptyShifts: number
-            liveShifts: number
-            plannedMinutes: number
-            workedMinutes: number
-            /**
-             * Worked so far against the day's plan, whole per-mille (null when nothing is planned).
-             */
-            workedShare: number | null
-
-            /**
-             * Venues with a live shift and a cover gap, by gap (null when safety was not asked).
-             */
-            venuesWithoutFirstAider: number | null
-
-            venuesWithoutSafeguardingLead: number | null
-        }
-    }
-
-    export interface TodayVenue {
-        venueId: string
-        /**
-         * People on a live or coming shift today.
-         */
-        expected: number
-
-        /**
-         * People whose last clock event today is an `in`, at this venue.
-         */
-        inCount: number
-
-        inStaffIds: string[]
-        /**
-         * People on a live shift with no clock event after the grace.
-         */
-        lateCount: number
-
-        lateStaffIds: string[]
-        /**
-         * People who clocked in with the `late` flag today.
-         */
-        arrivedLate: number
-
-        liveShifts: number
-        /**
-         * Shifts not cancelled, not over, that nobody holds.
-         */
-        emptyShiftIds: string[]
-
-        /**
-         * null = not asked (safety did not answer); else whether anyone in here has it.
-         */
-        firstAiderOnSite: boolean | null
-
-        /**
-         * The people in here who hold a valid first-aid credential (ids only; empty when not asked).
-         */
-        firstAiderStaffIds: string[]
-
-        safeguardingLeadOnSite: boolean | null
-        /**
-         * Closed words: a live shift here with nobody in who holds the cover.
-         */
-        coverGaps: CoverGap[]
-
-        /**
-         * The day's held shift minutes here (each person on a shift counts its length).
-         */
-        plannedMinutes: number
-
-        /**
-         * Minutes clocked here so far today: closed pairs, plus an open `in` up to now.
-         */
-        workedMinutes: number
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -1279,5 +527,758 @@ export namespace workforce {
             const resp = await this.baseClient.callTypedAPI("PUT", `/workforce/leave-balances/${encodeURIComponent(staffId)}`, JSON.stringify(body), {headers})
             return await resp.json() as LeaveBalanceWire
         }
+    }
+
+    export interface AskSwapRequest {
+        idempotencyKey: string
+        /**
+         * The shift (`wsh_…`) the caller holds and wants to give away.
+         */
+        shiftId: string
+
+        /**
+         * swap | cover
+         */
+        kind: string
+
+        /**
+         * The staff member (`usr_…`) asked. A swap needs one; a cover offer without one is open to anyone.
+         */
+        toStaffId?: string | null
+
+        /**
+         * A swap only: a shift the taker holds that the caller takes in exchange.
+         */
+        offeredShiftId?: string | null
+
+        /**
+         * The caller's own words (not audited).
+         */
+        reason?: string | null
+    }
+
+    export interface AssignShiftRequest {
+        idempotencyKey: string
+        /**
+         * The staff member (`usr_…`) who takes the shift.
+         */
+        staffId: string
+    }
+
+    export interface AvailabilityList {
+        items: AvailabilityWire[]
+    }
+
+    export interface AvailabilityWindowInput {
+        kind: AvailabilityKind
+        /**
+         * 0 (Sunday) to 6; only for a weekly window.
+         */
+        weekday?: number | null
+
+        /**
+         * YYYY-MM-DD; only for a date window.
+         */
+        onDate?: string | null
+
+        /**
+         * Minutes of the academy's day, 0..1440.
+         */
+        fromMinute: number
+
+        toMinute: number
+        available: boolean
+        note?: string | null
+    }
+
+    export interface CancelShiftRequest {
+        idempotencyKey: string
+        reason?: string | null
+    }
+
+    export interface ClockRequest {
+        idempotencyKey: string
+        /**
+         * in | out
+         */
+        kind: string
+
+        /**
+         * The shift (`wsh_…`) being clocked; default: the caller's one live shift around now.
+         */
+        shiftId?: string
+
+        /**
+         * The phone's reading at the moment. Reduced to at venue yes / no + a distance; never kept.
+         */
+        lat?: number
+
+        lng?: number
+        /**
+         * The reading's accuracy radius in metres; wider than the place radius counts as unknown.
+         */
+        accuracyM?: number
+
+        /**
+         * When the phone saw the moment (ISO): older than two minutes marks the event offline.
+         */
+        phoneSeenAt?: string
+    }
+
+    export interface CreateShiftRequest {
+        idempotencyKey: string
+        /**
+         * The facilities venue (`res_…`).
+         */
+        venueId: string
+
+        role: string
+        startsAt: string
+        endsAt: string
+        /**
+         * Worked away from the venue: a phone clock-in is not place-checked against the pin.
+         */
+        offSite?: boolean
+
+        /**
+         * May be worked from anywhere (a phone clock-in is not refused away from the venue).
+         */
+        remoteAllowed?: boolean
+
+        note?: string | null
+    }
+
+    export interface DecideLeaveRequest {
+        idempotencyKey: string
+        /**
+         * Shown to the person who asked (up to 500 characters). Never in the audit.
+         */
+        note?: string | null
+    }
+
+    export interface DecideLeaveRequest {
+        idempotencyKey: string
+        /**
+         * Shown to the person who asked (up to 500 characters). Never in the audit.
+         */
+        note?: string | null
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+        /**
+         * The state the caller last saw; a different stored state answers `aborted`.
+         */
+        expectedState?: string | null
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+        /**
+         * The state the caller last saw; a different stored state answers `aborted`.
+         */
+        expectedState?: string | null
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+        /**
+         * The state the caller last saw; a different stored state answers `aborted`.
+         */
+        expectedState?: string | null
+    }
+
+    export interface DecisionRequest {
+        /**
+         * A manager's words on the decision (not audited).
+         */
+        decisionNote?: string | null
+
+        idempotencyKey: string
+        /**
+         * The state the caller last saw; a different stored state answers `aborted`.
+         */
+        expectedState?: string | null
+    }
+
+    export interface DecisionRequest {
+        /**
+         * A manager's words on the decision (not audited).
+         */
+        decisionNote?: string | null
+
+        idempotencyKey: string
+        /**
+         * The state the caller last saw; a different stored state answers `aborted`.
+         */
+        expectedState?: string | null
+    }
+
+    export interface GetAvailabilityRequest {
+        /**
+         * Another person's windows (`usr_…`): only with `workforce.view` / `workforce.manage`.
+         */
+        staffId?: string
+    }
+
+    export interface InsightPeriodWire {
+        from: string
+        to: string
+        timeZone: string
+        coverChecked: boolean
+        /**
+         * True when the period held more shifts or events than the read cap, so the figures are partial.
+         */
+        truncated: boolean
+
+        board: PeriodBoard
+    }
+
+    export interface InsightTodayWire {
+        /**
+         * The academy-local date the board is for.
+         */
+        date: string
+
+        timeZone: string
+        /**
+         * The instant the board was worked out at.
+         */
+        asOf: string
+
+        /**
+         * False when safety did not answer: the cover answers are null.
+         */
+        coverChecked: boolean
+
+        /**
+         * True when the day held more shifts or events than the read cap, so the figures are partial.
+         */
+        truncated: boolean
+
+        board: TodayBoard
+    }
+
+    export interface LeaveRequestedWire {
+        /**
+         * True when annual leave was checked against an entitlement; false = none set (or not annual).
+         */
+        balanceKnown: boolean
+
+        /**
+         * Annual days left before this request, in the tightest year touched; null when unknown.
+         */
+        remainingDays: number | null
+
+        id: string
+        staffId: string | null
+        kind: LeaveKind
+        fromDate: string
+        toDate: string
+        days: number
+        note: string | null
+        state: LeaveState
+        decidedBy: string | null
+        decidedAt: string | null
+        decisionNote: string | null
+        createdAt: string
+        updatedAt: string
+    }
+
+    export interface ListBalancesRequest {
+        /**
+         * Another person's balances (`usr_…`): only with `workforce.view` / `workforce.manage`.
+         */
+        staffId?: string
+
+        year?: number
+        /**
+         * annual | sick | unpaid | other
+         */
+        kind?: string
+
+        cursor?: string
+        limit?: number
+    }
+
+    export interface ListClockRequest {
+        /**
+         * One staff member (`usr_…`); only for `workforce.view` holders.
+         */
+        staffId?: string
+
+        /**
+         * Events at or after this instant (ISO).
+         */
+        from?: string
+
+        /**
+         * Events before this instant (ISO).
+         */
+        to?: string
+
+        /**
+         * true: only events that carry flags.
+         */
+        exceptions?: boolean
+
+        cursor?: string
+        limit?: number
+    }
+
+    export interface ListLeaveRequest {
+        /**
+         * Another person's requests (`usr_…`): only with `workforce.view` / `workforce.manage`.
+         */
+        staffId?: string
+
+        /**
+         * requested | approved | declined | cancelled
+         */
+        state?: string
+
+        /**
+         * annual | sick | unpaid | other
+         */
+        kind?: string
+
+        /**
+         * Requests that end on or after this date (YYYY-MM-DD).
+         */
+        from?: string
+
+        /**
+         * Requests that start on or before this date (YYYY-MM-DD).
+         */
+        to?: string
+
+        cursor?: string
+        limit?: number
+    }
+
+    export interface ListShiftsRequest {
+        /**
+         * Shifts that end after this instant (ISO).
+         */
+        from?: string
+
+        /**
+         * Shifts that start before this instant (ISO).
+         */
+        to?: string
+
+        venueId?: string
+        /**
+         * open | assigned | cancelled
+         */
+        status?: string
+
+        cursor?: string
+        limit?: number
+    }
+
+    export interface ListSwapsRequest {
+        /**
+         * asked | accepted | approved | declined | cancelled | rejected | expired, as the request
+         * reads now (a live request on a shift that has started is `expired`).
+         */
+        state?: string
+
+        shiftId?: string
+        /**
+         * Requests on shifts that end after this instant (ISO).
+         */
+        from?: string
+
+        /**
+         * Requests on shifts that start before this instant (ISO).
+         */
+        to?: string
+
+        cursor?: string
+        limit?: number
+    }
+
+    export interface ManualClockRequest {
+        idempotencyKey: string
+        /**
+         * The staff member (`usr_…`) the event is for.
+         */
+        staffId: string
+
+        /**
+         * in | out
+         */
+        kind: string
+
+        /**
+         * When it happened (ISO): not in the future, not older than 31 days.
+         */
+        at: string
+
+        shiftId?: string
+        /**
+         * Why (10 to 500 characters); kept with the event and in the audit.
+         */
+        reason: string
+    }
+
+    export interface MyShiftWire {
+        assignmentId: string
+        assignmentStatus: AssignmentStatus
+        id: string
+        venueId: string
+        role: string
+        startsAt: string
+        endsAt: string
+        status: ShiftStatus
+        offSite: boolean
+        remoteAllowed: boolean
+        note: string | null
+        createdBy: string
+        createdAt: string
+        updatedAt: string
+        version: number
+    }
+
+    export interface MyShiftsRequest {
+        from?: string
+        to?: string
+        cursor?: string
+        limit?: number
+    }
+
+    export interface RequestLeaveRequest {
+        idempotencyKey: string
+        /**
+         * annual | sick | unpaid | other
+         */
+        kind: LeaveKind
+
+        /**
+         * YYYY-MM-DD, the first day away.
+         */
+        fromDate: string
+
+        /**
+         * YYYY-MM-DD, the last day away (not before fromDate).
+         */
+        toDate: string
+
+        /**
+         * The whole working days away: 1 up to the calendar days from fromDate to toDate.
+         */
+        days: number
+
+        note?: string | null
+    }
+
+    export interface SaveAvailabilityRequest {
+        idempotencyKey: string
+        /**
+         * The whole set: it replaces what the caller had (an empty list clears it). At most 40.
+         */
+        windows: AvailabilityWindowInput[]
+    }
+
+    export interface SetBalanceRequest {
+        idempotencyKey: string
+        year: number
+        /**
+         * annual | sick | unpaid | other
+         */
+        kind: LeaveKind
+
+        entitledDays: number
+    }
+
+    export type AssignmentStatus = "assigned" | "confirmed" | "released"
+
+    export type AvailabilityKind = "weekly" | "date"
+
+    /**
+     * The words a clock event's `flags` may hold.
+     */
+    export type ClockFlag = "off_site" | "remote" | "offline" | "late" | "early" | "no_shift" | "no_venue_pin" | "manual"
+
+    export type ClockKind = "in" | "out"
+
+    export type ClockMethod = "own_phone" | "manager"
+
+    export type ClockWord = ClockFlag | "duplicate_in" | "no_open_in" | "weak_location"
+
+    export type CoverGap = "first_aider" | "safeguarding_lead"
+
+    export type LapsingStatus = "expiring" | "expired"
+
+    export type LeaveKind = "annual" | "sick" | "unpaid" | "other"
+
+    export type LeaveState = "requested" | "approved" | "declined" | "cancelled"
+
+    export interface PeriodBoard {
+        plannedMinutes: number
+        workedMinutes: number
+        /**
+         * Worked against planned, whole per-mille (null when nothing was planned).
+         */
+        workedShare: number | null
+
+        byVenue: PeriodVenue[]
+        arrivals: number
+        lateArrivals: number
+        earlyArrivals: number
+        /**
+         * Arrivals that were not late, whole per-mille (null with no arrivals).
+         */
+        onTimeShare: number | null
+
+        flaggedEvents: number
+        manualEvents: number
+        openIns: number
+        strayOuts: number
+        emptyShifts: number
+        swapsAsked: number
+        swapsFilled: number
+        /**
+         * Cover and swaps asked that were approved, whole per-mille.
+         */
+        filledShare: number | null
+
+        lapsing: PeriodLapsing[]
+    }
+
+    export interface PeriodLapsing {
+        staffId: string
+        kind: string
+        status: LapsingStatus
+        expiresOn: string
+    }
+
+    export interface PeriodVenue {
+        /**
+         * null: hours clocked with no shift attached.
+         */
+        venueId: string | null
+
+        plannedMinutes: number
+        workedMinutes: number
+    }
+
+    export type ShiftStatus = "open" | "assigned" | "cancelled"
+
+    export type SwapKind = "swap" | "cover"
+
+    export type SwapState = "asked" | "accepted" | "approved" | "declined" | "cancelled" | "rejected" | "expired"
+
+    export interface TodayBoard {
+        venues: TodayVenue[]
+        totals: {
+            expected: number
+            inCount: number
+            lateCount: number
+            emptyShifts: number
+            liveShifts: number
+            plannedMinutes: number
+            workedMinutes: number
+            /**
+             * Worked so far against the day's plan, whole per-mille (null when nothing is planned).
+             */
+            workedShare: number | null
+
+            /**
+             * Venues with a live shift and a cover gap, by gap (null when safety was not asked).
+             */
+            venuesWithoutFirstAider: number | null
+
+            venuesWithoutSafeguardingLead: number | null
+        }
+    }
+
+    export interface TodayVenue {
+        venueId: string
+        /**
+         * People on a live or coming shift today.
+         */
+        expected: number
+
+        /**
+         * People whose last clock event today is an `in`, at this venue.
+         */
+        inCount: number
+
+        inStaffIds: string[]
+        /**
+         * People on a live shift with no clock event after the grace.
+         */
+        lateCount: number
+
+        lateStaffIds: string[]
+        /**
+         * People who clocked in with the `late` flag today.
+         */
+        arrivedLate: number
+
+        liveShifts: number
+        /**
+         * Shifts not cancelled, not over, that nobody holds.
+         */
+        emptyShiftIds: string[]
+
+        /**
+         * null = not asked (safety did not answer); else whether anyone in here has it.
+         */
+        firstAiderOnSite: boolean | null
+
+        /**
+         * The people in here who hold a valid first-aid credential (ids only; empty when not asked).
+         */
+        firstAiderStaffIds: string[]
+
+        safeguardingLeadOnSite: boolean | null
+        /**
+         * Closed words: a live shift here with nobody in who holds the cover.
+         */
+        coverGaps: CoverGap[]
+
+        /**
+         * The day's held shift minutes here (each person on a shift counts its length).
+         */
+        plannedMinutes: number
+
+        /**
+         * Minutes clocked here so far today: closed pairs, plus an open `in` up to now.
+         */
+        workedMinutes: number
+    }
+
+    export interface AssignmentWire {
+        id: string
+        shiftId: string
+        /**
+         * Null once the person's account was erased.
+         */
+        staffId: string | null
+
+        status: AssignmentStatus
+        assignedBy: string | null
+        createdAt: string
+    }
+
+    export interface AvailabilityWire {
+        id: string
+        staffId: string | null
+        kind: AvailabilityKind
+        /**
+         * 0 (Sunday) to 6; only for a weekly window.
+         */
+        weekday: number | null
+
+        /**
+         * YYYY-MM-DD; only for a date window.
+         */
+        onDate: string | null
+
+        fromMinute: number
+        toMinute: number
+        available: boolean
+        note: string | null
+        updatedAt: string
+    }
+
+    export interface ClockEventWire {
+        id: string
+        staffId: string | null
+        shiftId: string | null
+        kind: ClockKind
+        method: ClockMethod
+        at: string
+        phoneSeenAt: string | null
+        recordedOffline: boolean
+        /**
+         * Whether the phone was at the venue; null when no check was possible. Never a coordinate.
+         */
+        atVenue: boolean | null
+
+        distanceM: number | null
+        /**
+         * The closed words of `CLOCK_WORDS`: the stored flags plus duplicate_in, no_open_in, weak_location.
+         */
+        flags: ClockWord[]
+
+        reason: string | null
+        enteredBy: string | null
+        createdAt: string
+    }
+
+    /**
+     * An entitlement with the days used (approved requests of that year and kind) and what is left.
+     */
+    export interface LeaveBalanceWire {
+        staffId: string
+        year: number
+        kind: LeaveKind
+        entitledDays: number
+        usedDays: number
+        remainingDays: number
+        setBy: string | null
+        updatedAt: string | null
+    }
+
+    export interface LeaveWire {
+        id: string
+        staffId: string | null
+        kind: LeaveKind
+        fromDate: string
+        toDate: string
+        days: number
+        note: string | null
+        state: LeaveState
+        decidedBy: string | null
+        decidedAt: string | null
+        decisionNote: string | null
+        createdAt: string
+        updatedAt: string
+    }
+
+    /**
+     * A shift with who is on it (live assignments only).
+     */
+    export interface ShiftWithAssignmentsWire {
+        assignments: AssignmentWire[]
+        id: string
+        venueId: string
+        role: string
+        startsAt: string
+        endsAt: string
+        status: ShiftStatus
+        offSite: boolean
+        remoteAllowed: boolean
+        note: string | null
+        createdBy: string
+        createdAt: string
+        updatedAt: string
+        version: number
+    }
+
+    export interface SwapWire {
+        id: string
+        shiftId: string
+        fromStaffId: string | null
+        /**
+         * The named taker; null = an open cover offer.
+         */
+        toStaffId: string | null
+
+        kind: SwapKind
+        offeredShiftId: string | null
+        state: SwapState
+        reason: string | null
+        respondedBy: string | null
+        respondedAt: string | null
+        decidedBy: string | null
+        decidedAt: string | null
+        decisionNote: string | null
+        createdAt: string
+        updatedAt: string
     }
 }

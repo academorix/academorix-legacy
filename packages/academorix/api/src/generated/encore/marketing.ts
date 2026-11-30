@@ -18,2791 +18,6 @@ import type { src } from "./src";
  * (category `marketing`, one idempotency key per recipient × channel).
  */
 export namespace marketing {
-    /**
-     * One A/B variant's measures and its rate on the test's metric (0–1).
-     */
-    export interface AbVariantResultWire {
-        rate: number
-        key: src.AbVariantKey
-        recipients: number
-        sent: number
-        delivered: number
-        opened: number
-        clicked: number
-        conversions: number
-    }
-
-    export interface ApplyRewardRequest {
-        idempotencyKey: string
-        side: "referrer" | "referee"
-        version: number
-    }
-
-    export interface ApproveRequest {
-        /**
-         * The language the approver uses the console in. Approving an Arabic or Russian translation in
-         * that same language records the native read (assumed: the approver reads it natively).
-         */
-        readerLocale?: string | null
-
-        idempotencyKey: string
-    }
-
-    export interface ApproveWidgetConnectRequest {
-        /**
-         * Let the shop's side (the plugin's poll answer) show the approver's name. Default false.
-         */
-        showApproverName?: boolean
-
-        idempotencyKey: string
-        code: string
-    }
-
-    export interface AudienceInputWire {
-        name: string
-        filters: src.AudienceFilters
-        idempotencyKey: string
-    }
-
-    export interface AudienceOptionsWire {
-        branches: {
-            id: string
-            name: string
-        }[]
-        teams: {
-            id: string
-            name: string
-            branchName: string
-            sportKey: string
-        }[]
-        sports: {
-            key: string
-            name: string
-        }[]
-    }
-
-    export interface AudiencePatchWire {
-        name?: string
-        filters?: src.AudienceFilters
-        archived?: boolean
-        idempotencyKey: string
-    }
-
-    export interface AudiencePreviewWire {
-        recipients: number
-        reachable: { [key: string]: number }
-        excludedNoConsent: { [key: string]: number }
-        excludedBlocked: number
-        byPersona: {
-            guardian: number
-            "adult_athlete": number
-        }
-        description: string
-        bucket: string
-        approvalRequired: boolean
-    }
-
-    export interface AudienceViewWire {
-        id: string
-        name: string
-        filters: src.AudienceFilters
-        description: string
-        updatedAt: string
-        lastCount: number | null
-    }
-
-    export interface AutomationCanWire {
-        edit: boolean
-        activate: boolean
-        pause: boolean
-        archive: boolean
-    }
-
-    export interface AutomationInputWire {
-        idempotencyKey: string
-        name: string
-        audienceId: string
-        channels: string[]
-        content: src.MarketingContent
-        delayDays: number
-    }
-
-    export interface AutomationPatchWire {
-        idempotencyKey: string
-        name?: string
-        audienceId?: string
-        channels?: string[]
-        content?: src.MarketingContent
-        delayDays?: number
-    }
-
-    export interface AutomationStatusWire {
-        status: "active" | "paused" | "archived"
-        idempotencyKey: string
-    }
-
-    export interface AutomationViewWire {
-        id: string
-        name: string
-        status: string
-        audienceId: string
-        audienceName: string
-        channels: string[]
-        content: src.MarketingContent
-        delayDays: number
-        /**
-         * People who joined since it was switched on (waiting + sent + skipped).
-         */
-        enrolled: number
-
-        /**
-         * Joined, message not due yet.
-         */
-        waiting: number
-
-        results: src.CampaignResults
-        updatedAt: string
-        updatedByName: string
-        can: AutomationCanWire
-    }
-
-    export interface CampaignCanWire {
-        edit: boolean
-        send: boolean
-        approve: boolean
-        cancel: boolean
-        testSend: boolean
-    }
-
-    export interface CampaignDetailWire {
-        audienceId: string | null
-        audience: src.AudienceFilters
-        templateId: string | null
-        content: src.MarketingContent
-        schedule: src.CampaignSchedule | null
-        nextSendTimes: string[]
-        approvalRequired: boolean
-        approvedByName: string | null
-        approvedAt: string | null
-        requestedByName: string | null
-        cancelledAt: string | null
-        version: number
-        can: CampaignCanWire
-        /**
-         * A/B test (row 2.74): variants, share, metric, wait and — once picked — the winner.
-         */
-        abTest: src.AbTest | null
-
-        /**
-         * In-app format and window (row R1-100); null for an ordinary campaign.
-         */
-        inApp: src.InAppSpec | null
-
-        id: string
-        name: string
-        kind: string
-        state: string
-        channels: string[]
-        audienceLabel: string
-        recipients: number
-        sendAt: string | null
-        sentAt: string | null
-        createdByName: string
-        createdAt: string
-        results: src.CampaignResults
-    }
-
-    export interface CampaignInputWire {
-        name: string
-        kind: string
-        audienceId?: string | null
-        audience?: src.AudienceFilters | null
-        channels: string[]
-        templateId?: string | null
-        content: src.MarketingContent
-        /**
-         * Test variants first (bulk only); null / absent = no A/B test.
-         */
-        abTest?: src.AbTest | null
-
-        /**
-         * An in-app format (row R1-100): the in-app channel only; null / absent = an ordinary campaign.
-         */
-        inApp?: src.InAppSpec | null
-
-        idempotencyKey: string
-    }
-
-    export interface CampaignPatchWire {
-        version: number
-        name?: string
-        audienceId?: string | null
-        audience?: src.AudienceFilters | null
-        channels?: string[]
-        templateId?: string | null
-        content?: src.MarketingContent
-        /**
-         * null removes the A/B test; absent leaves it as it is.
-         */
-        abTest?: src.AbTest | null
-
-        /**
-         * null makes it an ordinary campaign; absent leaves it as it is.
-         */
-        inApp?: src.InAppSpec | null
-
-        idempotencyKey: string
-    }
-
-    export interface CampaignQueryWire {
-        state?: string
-        cursor?: string
-        limit?: number
-    }
-
-    export interface CampaignResultsViewWire {
-        campaignId: string
-        state: string
-        results: src.CampaignResults
-        recent: CampaignSendRowWire[]
-        updatedAt: string
-        /**
-         * Per-variant results of an A/B campaign; null otherwise.
-         */
-        ab: {
-            metric: src.AbMetric
-            winner: src.AbVariantKey | null
-            decideAt: string | null
-            variants: AbVariantResultWire[]
-        } | null
-    }
-
-    export interface CampaignSendRowWire {
-        id: string
-        recipientName: string
-        channel: string
-        status: string
-        reason: string | null
-        at: string
-    }
-
-    export interface CampaignSummaryWire {
-        id: string
-        name: string
-        kind: string
-        state: string
-        channels: string[]
-        audienceLabel: string
-        recipients: number
-        sendAt: string | null
-        sentAt: string | null
-        createdByName: string
-        createdAt: string
-        results: src.CampaignResults
-    }
-
-    export interface ConsentCaptureWire {
-        userId: string
-        channels: string[]
-        value: string
-        source: string
-        textVersion: string
-        evidence?: string | null
-        idempotencyKey: string
-    }
-
-    export interface ConsentChannelStateWire {
-        channel: string
-        value: string
-        changedAt: string | null
-        textVersion: string | null
-    }
-
-    export interface ConsentLedgerPageWire {
-        items: ConsentLedgerRowWire[]
-        nextCursor: string | null
-    }
-
-    export interface ConsentLedgerRowWire {
-        id: string
-        userId: string
-        name: string
-        channel: string
-        value: string
-        source: string
-        textVersion: string | null
-        actorName: string | null
-        at: string
-    }
-
-    export interface ConsentRecordViewWire {
-        id: string
-        channel: string
-        value: string
-        source: string
-        textVersion: string | null
-        actorName: string | null
-        at: string
-    }
-
-    export interface ContactImportWire {
-        id: string
-        channels: string[]
-        evidence: string
-        rows: number
-        invalid: number
-        unmatched: number
-        notEligible: number
-        already: number
-        optedOut: number
-        invited: number
-        /**
-         * Confirmation emails sent so far / people who confirmed.
-         */
-        sent: number
-
-        confirmed: number
-        createdByName: string
-        createdAt: string
-    }
-
-    export interface CreateShortLinkRequest {
-        label: string
-        targetUrl: string
-        /**
-         * Applied to the target with the house convention; omitted = the target as given.
-         */
-        utm?: src.UtmParams
-
-        /**
-         * ISO time; omitted = never expires.
-         */
-        expiresAt?: string
-
-        idempotencyKey: string
-    }
-
-    export interface CreateTemplateRequest {
-        name: src.SiteText
-        suits?: string[]
-        /**
-         * A copy of this template's newest version (words, layout, facts), as a draft with no academies.
-         */
-        copyOf?: string
-
-        /**
-         * The page structure of a template that is not a copy.
-         */
-        layout?: src.StarterLayout
-
-        /**
-         * The card's colour (a copy keeps the original's unless this is given).
-         */
-        colour?: src.SiteTemplateColour
-
-        idempotencyKey: string
-    }
-
-    export interface DecideRequest {
-        idempotencyKey: string
-        code: string
-    }
-
-    export interface DeleteRequest {
-        idempotencyKey: string
-    }
-
-    export interface DisconnectRequest {
-        idempotencyKey: string
-    }
-
-    export interface DismissRequest {
-        idempotencyKey: string
-        host: string
-    }
-
-    export interface EditTemplateRequest {
-        key: string
-        name?: src.SiteText
-        description?: src.SiteText
-        suits?: string[]
-        layout?: src.StarterLayout
-        needs?: src.StarterNeeds | null
-        colour?: src.SiteTemplateColour
-        /**
-         * Words to set; a word not named is left as it is. A language's text may be "" to clear it.
-         */
-        words?: {
-            home?: src.SiteText
-            programmes?: src.SiteText
-            bySport?: src.SiteText
-            timetable?: src.SiteText
-            branches?: src.SiteText
-            trial?: src.SiteText
-            seeTimetable?: src.SiteText
-            contact?: src.SiteText
-            coaches?: src.SiteText
-            fees?: src.SiteText
-            events?: src.SiteText
-            news?: src.SiteText
-            about?: src.SiteText
-            privacy?: src.SiteText
-            terms?: src.SiteText
-            refunds?: src.SiteText
-            safeguarding?: src.SiteText
-            trialsTitle?: src.SiteText
-            ctaTitle?: src.SiteText
-        }
-
-        idempotencyKey: string
-    }
-
-    export interface EditWordRequest {
-        key: string
-        /**
-         * The languages to change; a language not named is left as it is in the draft.
-         */
-        text: src.SiteWordText
-
-        idempotencyKey: string
-    }
-
-    export interface HandleRequest {
-        workerToken?: string
-        forwardedFor?: string
-        /**
-         * A password-mode site's visitor access value (site-visibility.ts).
-         */
-        siteAccess?: string
-
-        host: string
-        handle: string
-        /**
-         * Set by the Worker when the form runs in a widget frame (the frame's key and embedding page).
-         */
-        embed?: src.SiteFormEmbed | null
-    }
-
-    export interface Idem {
-        idempotencyKey: string
-    }
-
-    export interface Idem {
-        idempotencyKey: string
-    }
-
-    export interface Idem {
-        idempotencyKey: string
-    }
-
-    export interface Idem {
-        idempotencyKey: string
-    }
-
-    export interface Idem {
-        idempotencyKey: string
-    }
-
-    export interface Idem {
-        idempotencyKey: string
-    }
-
-    export interface Idem {
-        idempotencyKey: string
-    }
-
-    export interface Idem {
-        idempotencyKey: string
-    }
-
-    export interface Idem {
-        idempotencyKey: string
-    }
-
-    export interface Idem {
-        idempotencyKey: string
-    }
-
-    export interface ImportInputWire {
-        /**
-         * The file's text (UTF-8). Only the email column is read.
-         */
-        csv: string
-
-        channels: string[]
-        /**
-         * Where and how the academy collected the consent (no personal details).
-         */
-        evidence: string
-
-        idempotencyKey: string
-    }
-
-    export interface InAppCampaignRowWire {
-        id: string
-        name: string
-        format: string
-        state: string
-        /**
-         * Showing now (sent and inside its window).
-         */
-        live: boolean
-
-        startsAt: string | null
-        endsAt: string | null
-        recipients: number
-        createdByName: string
-        createdAt: string
-    }
-
-    export interface InAppCampaignsWire {
-        formats: InAppFormatSummaryWire[]
-        items: InAppCampaignRowWire[]
-    }
-
-    export interface InAppEventInputWire {
-        /**
-         * seen | clicked | dismissed
-         */
-        kind: string
-
-        idempotencyKey: string
-    }
-
-    export interface InAppFormatSummaryWire {
-        format: string
-        live: number
-        scheduled: number
-        drafts: number
-    }
-
-    /**
-     * Counts only, never a person.
-     */
-    export interface InAppResultsWire {
-        campaignId: string
-        format: string
-        state: string
-        live: boolean
-        startsAt: string | null
-        endsAt: string | null
-        sentAt: string | null
-        recipients: number
-        delivered: number
-        skipped: number
-        /**
-         * Members whose app showed it at least once.
-         */
-        seen: number
-
-        impressions: number
-        clicked: number
-        dismissed: number
-        /**
-         * False: a website bar counts no visitor (nobody is tracked).
-         */
-        countsVisitors: boolean
-
-        updatedAt: string
-    }
-
-    export type LeadKind = "demo" | "waitlist" | "dpa" | "beta"
-
-    /**
-     * The landing's languages (`apps/landing/lib/i18n/locale.ts`).
-     */
-    export type LeadLocale = "en" | "ar" | "ru"
-
-    export interface LinkPictureWire {
-        /**
-         * The copied picture, registered on the site (put its key in the section's `image`).
-         */
-        image: SiteImageWire
-
-        /**
-         * The service the link belongs to ("youtube", "instagram" …).
-         */
-        service: src.SiteVideoService | src.SiteSocialService
-
-        /**
-         * The video's title as its service gives it (a suggestion for the block's title), or null.
-         */
-        title: string | null
-    }
-
-    export interface ListConsentRequest {
-        channel?: string
-        value?: string
-        source?: string
-        search?: string
-        cursor?: string
-        limit?: number
-    }
-
-    export interface ListReferralsRequest {
-        /**
-         * pending · qualified · owed (a reward still to give)
-         */
-        status?: string
-
-        cursor?: string
-        limit?: string
-    }
-
-    export interface MyConsentInputWire {
-        channel: string
-        value: string
-        textVersion: string
-        idempotencyKey: string
-    }
-
-    export interface MyConsentWire {
-        academyName: string
-        channels: ConsentChannelStateWire[]
-        consentText: {
-            version: string
-            en: string
-            ar: string
-        }
-    }
-
-    /**
-     * The signed-in member's active banner or pop-up (their language; their own first name only).
-     */
-    export interface MyInAppMessageWire {
-        sendId: string
-        /**
-         * banner | popup
-         */
-        format: string
-
-        title: string
-        body: string
-        cta: {
-            label: string
-            url: string
-        } | null
-        dismissible: boolean
-        /**
-         * How to turn marketing messages off (6.2).
-         */
-        footnote: string
-
-        locale: string
-        endsAt: string | null
-    }
-
-    /**
-     * The guardian's own view of an ask.
-     */
-    export interface MyQuoteAskWire {
-        id: string
-        quote: string
-        source: string | null
-        status: QuoteAskStatus
-        nameAs: QuoteNameAs | null
-        /**
-         * The three ways to be named, as the guardian sees them before choosing.
-         */
-        names: {
-            firstName: string
-            surname: string
-            team: string | null
-        }
-
-        askedAt: string
-        answeredAt: string | null
-        withdrawnAt: string | null
-        /**
-         * First yes: "since 14 Nov 2026".
-         */
-        since: string | null
-
-        history: QuoteAskEvent[]
-        /**
-         * The website's address; null when none.
-         */
-        host: string | null
-    }
-
-    export interface MyReferralWire {
-        enabled: boolean
-        /**
-         * The caller's code; null while the programme is off.
-         */
-        code: string | null
-
-        rewardMonths: number
-        qualify: string
-        invited: number
-        qualified: number
-        rewardsOwed: number
-        rewardsApplied: number
-    }
-
-    export interface NewsCreateRequest {
-        idempotencyKey: string
-        post: src.SiteNewsPostInput
-    }
-
-    export interface NewsSaveRequest {
-        idempotencyKey: string
-        /**
-         * The version the editor holds (the save guard).
-         */
-        version: number
-
-        post: src.SiteNewsPostInput
-    }
-
-    export interface OpsDraftChange {
-        key: string
-        kind: src.SiteWordKind
-        /**
-         * The languages the draft changes, with live and draft side by side.
-         */
-        locales: {
-            locale: src.SiteWordLocale
-            live: string | null
-            draft: string
-        }[]
-
-        problems: src.SiteWordCheck[]
-        overrides: number
-    }
-
-    export interface OpsDraftDiff {
-        draft: OpsDraftView | null
-        changes: OpsDraftChange[]
-        /**
-         * Phrases the draft lacks a language for (the warning, never a block).
-         */
-        missing: number
-
-        /**
-         * True when sending is blocked until a problem is fixed.
-         */
-        blocked: boolean
-    }
-
-    export interface OpsDraftView {
-        version: number
-        status: "draft" | "waiting" | "rejected"
-        authorName: string
-        submittedName: string | null
-        submittedAt: string | null
-        decidedName: string | null
-        decidedAt: string | null
-        rejectReason: string | null
-        note: string | null
-        restoredFrom: number | null
-        /**
-         * How many phrases the draft changes.
-         */
-        changes: number
-
-        /**
-         * The caller sent it, so cannot approve it.
-         */
-        sentByYou: boolean
-
-        /**
-         * Waiting, the caller is not who sent it, and (when an approver was asked) is that operator.
-         */
-        canApprove: boolean
-
-        /**
-         * The operator asked to approve it, or null when any other operator may.
-         */
-        approverId: string | null
-
-        approverName: string | null
-    }
-
-    export interface OpsPolicyTemplateView {
-        kind: src.SitePolicyRecordKind
-        version: number
-        publishedAt: string
-        publishedByName: string
-        note: string | null
-        content: src.SitePolicyContent
-    }
-
-    export interface OpsPolicyTemplatesView {
-        /**
-         * The newest version of each template, then older ones, newest first.
-         */
-        templates: OpsPolicyTemplateView[]
-    }
-
-    export interface OpsTemplateCard {
-        key: string
-        status: "live" | "draft" | "retired"
-        layout: src.StarterLayout
-        name: src.SiteText
-        description: src.SiteText
-        /**
-         * Sport keys it suits, or `any`.
-         */
-        suits: string[]
-
-        needs: src.StarterNeeds | null
-        /**
-         * The card's colour (a fact of the version: frozen when published).
-         */
-        colour: src.SiteTemplateColour
-
-        /**
-         * The section kinds it includes, hero first.
-         */
-        sections: string[]
-
-        /**
-         * The version shown on the card: the draft when there is one, else the live one.
-         */
-        shown: {
-            version: number
-            state: "draft" | "published"
-            at: string
-        }
-
-        live: {
-            version: number
-            publishedAt: string
-            publishedByName: string
-        } | null
-        draft: {
-            version: number
-            updatedAt: string
-        } | null
-        readiness: src.StarterReadiness
-        copiedFrom: string | null
-        retired: {
-            reason: string
-            at: string
-            byName: string
-        } | null
-        /**
-         * Academies on any version of it.
-         */
-        academies: number
-    }
-
-    export interface OpsTemplateDetail {
-        card: OpsTemplateCard
-        versions: OpsTemplateVersionView[]
-        /**
-         * The draft against the live version ("What changes"); empty without both.
-         */
-        changes: src.TemplateChange[]
-
-        /**
-         * The publish checks the server makes, for the version shown (the draft when there is one).
-         */
-        checks: src.TemplateCheck[]
-
-        /**
-         * Every check passes: Publish is open.
-         */
-        ready: boolean
-
-        /**
-         * The draft's texts when there is one, else the live version's (what the editor shows).
-         */
-        texts: {
-            version: number
-            state: "draft" | "published"
-            words: {
-                home?: src.SiteText
-                programmes?: src.SiteText
-                bySport?: src.SiteText
-                timetable?: src.SiteText
-                branches?: src.SiteText
-                trial?: src.SiteText
-                seeTimetable?: src.SiteText
-                contact?: src.SiteText
-                coaches?: src.SiteText
-                fees?: src.SiteText
-                events?: src.SiteText
-                news?: src.SiteText
-                about?: src.SiteText
-                privacy?: src.SiteText
-                terms?: src.SiteText
-                refunds?: src.SiteText
-                safeguarding?: src.SiteText
-                trialsTitle?: src.SiteText
-                ctaTitle?: src.SiteText
-            }
-        }
-    }
-
-    export interface OpsTemplateVersionView {
-        version: number
-        state: "draft" | "published"
-        authorName: string
-        publishedByName: string | null
-        at: string
-        note: string | null
-        /**
-         * Academies that started from this version and have not changed template since.
-         */
-        academies: number
-    }
-
-    export interface OpsTemplatesView {
-        templates: OpsTemplateCard[]
-        counts: {
-            all: number
-            live: number
-            draft: number
-            retired: number
-        }
-    }
-
-    export interface OpsWordCounts {
-        all: number
-        button: number
-        eyebrow: number
-        sticky: number
-        form: number
-        email: number
-        other: number
-        /**
-         * Phrases missing in any language of the fifteen.
-         */
-        missing: number
-
-        /**
-         * Phrases missing in each language (the language chooser's counts).
-         */
-        missingByLocale: {
-            en: number
-            ar: number
-            hi: number
-            ur: number
-            bn: number
-            ml: number
-            fil: number
-            fa: number
-            ru: number
-            "zh-Hans": number
-            fr: number
-            es: number
-            "pt-BR": number
-            de: number
-            tr: number
-        }
-
-        changed: number
-    }
-
-    /**
-     * One of the fifteen languages with its record, or `null` until a native reader has read it.
-     */
-    export interface OpsWordLanguageView {
-        locale: src.SiteLocale
-        /**
-         * Beta by the domain's flag, before any record (English, Arabic and Russian never are).
-         */
-        beta: boolean
-
-        read: src.SiteLanguageRead | null
-    }
-
-    export interface OpsWordOverrider {
-        /**
-         * `ten_…`
-         */
-        id: string
-
-        name: string
-        /**
-         * The languages in which it has its own words.
-         */
-        locales: src.SiteWordLocale[]
-    }
-
-    export interface OpsWordOverridersView {
-        key: string
-        /**
-         * All academies that reword it; `academies` lists at most `OVERRIDER_LIST` of them, by name.
-         */
-        total: number
-
-        academies: OpsWordOverrider[]
-    }
-
-    export interface OpsWordRow {
-        key: string
-        kind: src.SiteWordKind
-        area: string
-        usedIn: string[]
-        /**
-         * The editor's group and places when academies may reword the phrase; else null / empty.
-         */
-        group: src.SiteWordGroup | null
-
-        places: src.SiteWordPlace[]
-        /**
-         * The place ids the catalogue stores for the phrase ("trial", "sticky", "email": the board's "Used
-         * in" says "Trial booking", "Sticky bar"), a phrase's own finer places first, then those of its
-         * source files. `usedIn` keeps the files.
-         */
-        usedPlaces: src.SiteWordUsedPlace[]
-
-        overridable: boolean
-        max: {
-            en: number
-            ar: number
-            hi: number
-            ur: number
-            bn: number
-            ml: number
-            fil: number
-            fa: number
-            ru: number
-            "zh-Hans": number
-            fr: number
-            es: number
-            "pt-BR": number
-            de: number
-            tr: number
-        }
-        live: src.SiteWordText
-        /**
-         * The draft's words (live where the draft changes nothing); null when the draft does not touch it.
-         */
-        draft: src.SiteWordText | null
-
-        /**
-         * The languages that still lack their words, in the draft when it touches the phrase, else live.
-         */
-        missing: src.SiteWordLocale[]
-
-        problems: src.SiteWordCheck[]
-        /**
-         * How many academies reword this phrase ("3 academies override this").
-         */
-        overrides: number
-    }
-
-    export interface OpsWordVersionView {
-        version: number
-        status: Status
-        authorName: string
-        submittedName: string | null
-        decidedName: string | null
-        at: string
-        changes: number
-        restoredFrom: number | null
-        /**
-         * The most recently published version.
-         */
-        live: boolean
-
-        rejectReason: string | null
-    }
-
-    export interface OpsWordsView {
-        rows: OpsWordRow[]
-        /**
-         * Phrases matching the filters (before the page).
-         */
-        total: number
-
-        counts: OpsWordCounts
-        draft: OpsDraftView | null
-        liveVersion: number
-    }
-
-    export interface OverviewWire {
-        campaigns: {
-            scheduled: number
-            awaitingApproval: number
-            sentThisMonth: number
-        }
-        latest: CampaignSummaryWire[]
-        consentedRecipients: { [key: string]: number }
-        channels: {
-            channel: string
-            available: boolean
-            note: string | null
-        }[]
-    }
-
-    export interface PersonConsentViewWire {
-        userId: string
-        name: string
-        channels: ConsentChannelStateWire[]
-        marketingBlocker: string | null
-        history: ConsentRecordViewWire[]
-        consentText: {
-            version: string
-            en: string
-            ar: string
-        }
-    }
-
-    export interface PreviewTemplateRequest {
-        key: string
-        defaultLocale: src.SiteLocale
-        /**
-         * The site's languages, comma separated (`en,ar`); includes the default.
-         */
-        locales: string
-
-        preset?: "bold" | "clean" | "night"
-        mode?: "system" | "light" | "dark"
-        headline?: string
-        eyebrowEn?: string
-        eyebrowAr?: string
-        eyebrowRu?: string
-        /**
-         * The small line in the other languages, as JSON (`{"hi":"…"}`), at most 2000 characters.
-         */
-        eyebrows?: string
-
-        /**
-         * The branches (`scp_…`), comma separated.
-         */
-        branches?: string
-
-        email?: string
-        phone?: string
-        fees?: boolean
-    }
-
-    export interface PreviewWire {
-        filters: src.AudienceFilters
-        channels: string[]
-    }
-
-    export interface PublicSiteWire {
-        academy: {
-            slug: string
-            name: string
-            logoUrl: string | null
-            brandColor: string
-            defaultLocale: src.SiteLocale
-            /**
-             * ISO country of the academy (public: it picks `og:locale`, e.g. `en_AE`), or null.
-             */
-            country: string | null
-
-            theme: contracts.TenantThemeInputWire | null
-        }
-        /**
-         * The classic (v1) document, or the v2 public view when `renderer` is `v2` (an organisation's
-         * hub page is a v2 view with no pages and an `orgHub` part, site-hub.ts). The hub document is
-         * listed first: the response is encoded by the first member that fits, so a hub keeps `orgHub`.
-         */
-        site: src.OrgHubDocument | src.SiteDocument | src.PublicSiteDocument
-
-        /**
-         * Present (`v2`) only when the redesigned renderer must draw `site`, which then is v2's public
-         * view (`safePublicSiteView`). Only for a caller that said it can (`accept=v2`); absent for
-         * every classic answer, which is exactly as before.
-         */
-        renderer?: "v2"
-
-        /**
-         * v2 only: the platform's words with this academy's own over the fixed list (site-words.ts).
-         */
-        words?: src.SiteWordsPayload
-
-        /**
-         * v2 only: the trial and VAT words the academy chose, from its records.
-         */
-        terms?: src.SiteTerms
-
-        /**
-         * v2 only: the policies the academy has published (privacy, refunds, terms).
-         */
-        policies?: src.PublicPolicies
-
-        /**
-         * v2 only: the academy's Verified academy mark with the day it was last checked (site-marks.ts),
-         * present only while the verification source says verified. Every page's header and footer
-         * chip reads it; absent = no chip.
-         */
-        academyMark?: src.SiteAcademyMark
-
-        /**
-         * The one canonical host of this site (SEO audit C1): the academy's verified website custom
-         * domain when it has one, else its slug host. `apps/sites` builds canonical, og:url, sitemap,
-         * hreflang and JSON-LD ids from it, whichever host the visitor asked for.
-         */
-        primaryHost: string
-
-        /**
-         * When the live copy was published (ISO), for the sitemap's lastmod; null if unknown.
-         */
-        publishedAt: string | null
-
-        /**
-         * True when the asked host is under an apex the sites have left (ADR-0021 §4): `apps/sites`
-         * answers a permanent redirect to `primaryHost` instead of the page.
-         */
-        moved: boolean
-    }
-
-    /**
-     * The academy website's live bar (public): the campaign's own words, no field, no person.
-     */
-    export interface PublicWebsiteBarWire {
-        id: string
-        title: string
-        body: string
-        cta: {
-            label: string
-            url: string
-        } | null
-        dismissible: boolean
-        endsAt: string | null
-        locale: string
-        /**
-         * ltr | rtl
-         */
-        dir: string
-    }
-
-    export interface PublishPolicyTemplateRequest {
-        kind: src.SitePolicyRecordKind
-        content: src.SitePolicyContent
-        /**
-         * What changed, shown beside the version (at most 500 characters).
-         */
-        note?: string
-
-        idempotencyKey: string
-    }
-
-    export interface PublishRequest {
-        idempotencyKey: string
-        version: number
-        /**
-         * When it goes live (ISO, in the future, within a year); absent or null = now.
-         */
-        at?: string | null
-    }
-
-    export interface QuoteAskEvent {
-        event: "asked" | "yes" | "no" | "withdrawn"
-        at: string
-        nameAs?: QuoteNameAs
-    }
-
-    export type QuoteAskStatus = "asked" | "yes" | "no" | "withdrawn"
-
-    export type QuoteNameAs = "full" | "short" | "role"
-
-    /**
-     * The permission record a yes gives the quote (what the editor copies onto it).
-     */
-    export interface QuotePermissionWire {
-        recordedBy: string
-        recordedAt: string
-    }
-
-    export interface ReadRequest {
-        locale: string
-        readerName: string
-        /**
-         * The day the reader finished, `YYYY-MM-DD`.
-         */
-        readOn: string
-
-        idempotencyKey: string
-    }
-
-    /**
-     * One check of the explicit validation stage (backlog 12.19) shown before a campaign is scheduled.
-     */
-    export interface ReadinessCheck {
-        key: "content" | "audience" | "approval"
-        status: "pass" | "fail" | "info"
-        /**
-         * The first problem (content), or null. Wording is resolved client-side from `key` + status.
-         */
-        detail: string | null
-    }
-
-    export interface ReadinessWire {
-        ready: boolean
-        checks: ReadinessCheck[]
-    }
-
-    export interface ReferralListWire {
-        programme: {
-            enabled: boolean
-            rewardMonths: number
-            qualify: string
-        }
-        items: ReferralWire[]
-        nextCursor: string | null
-        totals: {
-            pending: number
-            qualified: number
-            rewardsOwed: number
-            rewardsApplied: number
-        }
-    }
-
-    export interface ReferralWire {
-        id: string
-        referrerUserId: string
-        referrerName: string
-        refereeUserId: string
-        refereeName: string
-        status: string
-        rewardMonths: number
-        /**
-         * null until the referral qualifies, then owed → applied.
-         */
-        referrerReward: string | null
-
-        refereeReward: string | null
-        createdAt: string
-        qualifiedAt: string | null
-        version: number
-    }
-
-    export interface ReportQueryWire {
-        from?: string
-        to?: string
-    }
-
-    export interface ReportQueryWire {
-        from?: string
-        to?: string
-    }
-
-    export interface ReportRowWire {
-        month: string
-        channel: string
-        campaigns: number
-        sent: number
-        delivered: number
-        failed: number
-        opened: number
-        clicked: number
-        unsubscribed: number
-        units: number
-    }
-
-    export interface ReportWire {
-        from: string
-        to: string
-        rows: ReportRowWire[]
-    }
-
-    export interface RestoreRequest {
-        idempotencyKey: string
-        /**
-         * The draft version the editor holds (the save's guard).
-         */
-        version: number
-    }
-
-    export interface RestoreSitePolicyRequest {
-        version: number
-        kind: src.SitePolicyRecordKind
-        idempotencyKey: string
-    }
-
-    export interface RestoreVersionWire {
-        version: number
-        idempotencyKey: string
-    }
-
-    export interface ReviewSitePolicyRequest {
-        /**
-         * Per differing section: keep the academy's text or use the new template's.
-         */
-        choices: {
-            id: string
-            use: "mine" | "template"
-        }[]
-
-        kind: src.SitePolicyRecordKind
-        idempotencyKey: string
-    }
-
-    export interface RevokeRequest {
-        idempotencyKey: string
-        /**
-         * Why (optional): kept in the audit log with the key's first characters.
-         */
-        reason?: string
-    }
-
-    export interface RotateRequest {
-        idempotencyKey: string
-        /**
-         * true: the old key keeps working 7 days; false: it stops now.
-         */
-        grace: boolean
-    }
-
-    export interface SaveSitePolicyRequest {
-        kind: src.SitePolicyRecordKind
-        content: src.SitePolicyContent
-        idempotencyKey: string
-    }
-
-    export interface SaveSiteRequest {
-        /**
-         * The version the editor loaded (0 for a site never saved).
-         */
-        version: number
-
-        draft: src.SiteDocument
-        idempotencyKey: string
-    }
-
-    export interface SaveSiteTermsRequest {
-        /**
-         * "A trial is free" / "A trial costs ..."; null = not chosen (no claim).
-         */
-        trial: src.SiteTrialTerms | null
-
-        /**
-         * "Prices include VAT" / "No VAT charged"; null = no note.
-         */
-        vatNote: "included" | "none" | null
-
-        idempotencyKey: string
-    }
-
-    export interface SaveSiteWordRequest {
-        key: string
-        locale: src.SiteWordLocale
-        /**
-         * The academy's words, or null (or blank) for "Back to default".
-         */
-        text: string | null
-
-        idempotencyKey: string
-    }
-
-    export interface SaveV2Request {
-        /**
-         * The version the editor loaded (0 for a site never saved).
-         */
-        version: number
-
-        draft: src.SiteDocumentV2
-        /**
-         * Start only: the template this draft is made from (kept until another Start).
-         */
-        template?: string | null
-
-        idempotencyKey: string
-    }
-
-    export interface SavedWidgetRequest {
-        idempotencyKey: string
-        name: string
-        widget: string
-        settings: src.SavedWidgetSettings
-    }
-
-    export interface ScheduleWire {
-        version: number
-        schedule: src.CampaignSchedule
-        idempotencyKey: string
-    }
-
-    export interface SectionDraftRequest {
-        pageId: string
-        sectionId: string
-        /**
-         * The language the editor is writing in.
-         */
-        locale: string
-
-        /**
-         * What the person asks for (1 to 500 characters).
-         */
-        ask: string
-
-        idempotencyKey: string
-    }
-
-    export interface SeenRequest {
-        /**
-         * The sites Worker's bearer (`SitesFormsToken`), as on the forms.
-         */
-        workerToken?: string
-
-        host: string
-        key: string
-        widget: string
-        parent: string
-        /**
-         * "filter": a timetable filter used; "book": "Book a place" pressed in the frame.
-         */
-        event?: "view" | "filter" | "book"
-    }
-
-    export interface SetScheduleRequest {
-        /**
-         * ISO instant, a whole minute (the console turns Dubai date + time into it).
-         */
-        runAt: string
-
-        /**
-         * The draft version the editor holds.
-         */
-        version: number
-
-        idempotencyKey: string
-    }
-
-    export interface SettingsPatchWire {
-        version: number
-        emailFromName?: string
-        emailReplyTo?: string | null
-        consentText?: {
-            en: string
-            ar: string
-        }
-        quietHours?: {
-            start: string
-            end: string
-        }
-        frequencyCap?: number
-        approvalThreshold?: number
-        idempotencyKey: string
-    }
-
-    export interface SettingsViewWire {
-        emailFromName: string
-        emailReplyTo: string | null
-        consentTextVersion: string
-        consentText: {
-            en: string
-            ar: string
-        }
-        quietHours: {
-            start: string
-            end: string
-        }
-        frequencyCap: number
-        approvalThreshold: number
-        timezone: string
-        canEdit: boolean
-        version: number
-    }
-
-    export interface ShortLinkScanDayWire {
-        /**
-         * UTC day, `YYYY-MM-DD`.
-         */
-        day: string
-
-        scans: number
-    }
-
-    export interface ShortLinkWire {
-        id: string
-        label: string
-        code: string
-        /**
-         * What to share or print as a QR.
-         */
-        url: string
-
-        /**
-         * The destination, UTM included.
-         */
-        targetUrl: string
-
-        status: src.ShortLinkStatus
-        expiresAt: string | null
-        revokedAt: string | null
-        createdAt: string
-        /**
-         * All-time scans (sum of the day counters).
-         */
-        scans: number
-    }
-
-    /**
-     * A branch on the live site with the key its live items carry (`publicKey` under the published
-     * version's salt): the widget set-up's step 3 narrows a widget to one branch with it
-     * (`data-branch`), and the widget frame filters by it.
-     */
-    export interface SiteBranchKeyWire {
-        /**
-         * `scp_…`, for the editor to match its own records.
-         */
-        ref: string
-
-        /**
-         * The opaque public key (the same as the branch's item in `/sites/data`).
-         */
-        key: string
-
-        /**
-         * The branch's public name, as the site's branches section shows it.
-         */
-        label: src.SiteText
-    }
-
-    export interface SiteCampChoiceView {
-        /**
-         * `prd_…`
-         */
-        ref: string
-
-        name: string
-        amountMinor: number
-        currency: string
-    }
-
-    export interface SiteCoachAnswerWire {
-        /**
-         * The `stf_…` ref the editor chose.
-         */
-        ref: string
-
-        /**
-         * Their own answer: true "Shown", false "Said no", null "Asked, waiting" (never answered).
-         */
-        shows: boolean | null
-
-        answeredAt: string | null
-    }
-
-    export interface SiteCoachAskWire {
-        /**
-         * The `stf_…` ref asked.
-         */
-        ref: string
-
-        askedAt: string
-    }
-
-    export type SiteDownloadState = "checking" | "ready" | "failed"
-
-    export interface SiteDownloadWire {
-        key: string
-        /**
-         * The file name the visitor saves.
-         */
-        name: string
-
-        /**
-         * The PDF's size once scanned clean; null before.
-         */
-        bytes: number | null
-
-        state: SiteDownloadState
-        /**
-         * Set when the file was deleted (unused for 30 days).
-         */
-        removed: boolean
-
-        /**
-         * When the PDF was added (ISO instant) and by whom (a name as identity has it now).
-         */
-        addedAt: string
-
-        addedByName: string | null
-        /**
-         * When a draft stopped naming it (ISO instant) and who saved that; null while it is in use.
-         */
-        removedAt: string | null
-
-        removedByName: string | null
-    }
-
-    export interface SiteEditorV2Wire {
-        draft: src.SiteDocumentV2
-        /**
-         * What visitors see now as v2 (a classic copy upgraded), or null when the site isn't live.
-         */
-        published: src.SiteDocumentV2 | null
-
-        renderer: "classic" | "v2" | null
-        unpublishedChanges: boolean
-        version: number
-        updatedAt: string | null
-        publishedAt: string | null
-        /**
-         * A classic copy exists to go back to.
-         */
-        canRevert: boolean
-
-        /**
-         * The caller may choose fee plans and show fees (commerce decides, F6).
-         */
-        canShowFees: boolean
-
-        canEdit: boolean
-        /**
-         * The template the draft was started from (the Design tab's template card); null when none.
-         */
-        template: string | null
-
-        /**
-         * Who saved the draft since it last went live, first saver first (EditorHistory "unpublished
-         * changes by you and Dalia Ghanem"). Names read now; `you` marks the caller.
-         */
-        editedBy: {
-            name: string | null
-            you: boolean
-        }[]
-
-        /**
-         * For an editor who can't publish the brand (read-only Brand tab, "Ask Khalid … or Mariam …"):
-         * the names of up to three members who can (`settings.tenant.edit`). Empty for one who
-         * can, or when unknown.
-         */
-        brandPublishers: string[]
-
-        /**
-         * The branches of the LIVE site and their public keys, once per branch, in the site's order
-         * (empty before the first publish: no key exists yet). Branches chosen only in the draft get a
-         * key when they go live.
-         */
-        branchKeys: SiteBranchKeyWire[]
-
-        /**
-         * The branded app add-on as the App settings show it (canvas EditorApp); "none" when not taken.
-         */
-        brandedApp: src.SiteBrandedApp
-
-        /**
-         * The post links of the draft's social sections whose post no longer exists on its service
-         * (site-post-checks.ts, canvas EditorEmbedBlocks "When the post is gone").
-         */
-        gonePosts?: string[]
-
-        /**
-         * Publish readiness per language of the draft (default first): the texts each language has, what
-         * is missing, whether a Beta language was confirmed. A language with gaps can still be published.
-         */
-        languages: src.SiteLanguageReadiness[]
-    }
-
-    export interface SiteEditorWire {
-        draft: src.SiteDocument
-        /**
-         * What visitors see now; null = the site isn't live yet.
-         */
-        published: src.SiteDocument | null
-
-        /**
-         * True when the draft differs from what is live.
-         */
-        unpublishedChanges: boolean
-
-        /**
-         * 0 = never saved (the draft is the starter site).
-         */
-        version: number
-
-        updatedAt: string | null
-        publishedAt: string | null
-        canEdit: boolean
-    }
-
-    /**
-     * A staff member the notice can go to (name for the drawer only; never stored here).
-     */
-    export interface SiteFormPersonWire {
-        userId: string
-        name: string
-    }
-
-    export interface SiteFormProgrammeWire {
-        ref: string
-        /**
-         * The academy's own words for it on the published site (default language).
-         */
-        label: string
-
-        place: string | null
-        /**
-         * Upcoming trial dates the site shows for it.
-         */
-        trialDates: number
-
-        full: boolean
-    }
-
-    export interface SiteFormSettingsWire {
-        settings: src.SiteFormSettings
-        smsReady: boolean
-        /**
-         * The verified text message provider's key (`unifonic`, `twilio`), or null.
-         */
-        smsProvider: string | null
-
-        programmes: SiteFormProgrammeWire[]
-        /**
-         * The registration form is on (Settings, Forms): a Register form section needs it.
-         */
-        registerReady: boolean
-
-        /**
-         * EditorForms "Enrolment team · 3": the members who work leads (`leads.manage`).
-         */
-        team: SiteFormPersonWire[]
-
-        /**
-         * "Add someone": staff who may get the notice (work leads, review registrations, edit the site).
-         */
-        people: SiteFormPersonWire[]
-
-        updatedAt: string | null
-    }
-
-    export type SiteImageState = "checking" | "ready" | "failed"
-
-    export interface SiteImageWire {
-        key: string
-        people: src.SiteImagePeople
-        /**
-         * The athletes tagged (`ath_…`); staff with `site.content.edit` only, never public.
-         */
-        athletes: string[]
-
-        /**
-         * The largest width's size once ready; null before.
-         */
-        width: number | null
-
-        height: number | null
-        state: SiteImageState
-        /**
-         * Set when the picture was deleted: unused for 30 days, or a family withdrew photo consent.
-         */
-        removed: "unused" | "withdrawn" | null
-
-        /**
-         * For a picture of athletes, the photo-consent answers checked at this read ("Checked at save:
-         * 2 of 3"): `shown` of the `tagged` athletes may be shown now. The picture stays off the public
-         * site until every one may (counts only, never who). Null when no athlete is tagged.
-         */
-        consent: {
-            shown: number
-            tagged: number
-        } | null
-    }
-
-    export interface SiteOfferChoiceView {
-        /**
-         * `sibling` or `dsc_…`.
-         */
-        ref: string
-
-        type: "sibling" | "promotion" | "early_bird"
-        /**
-         * The name staff gave it; empty for the sibling rule.
-         */
-        name: string
-
-        /**
-         * `live` and `upcoming` can be chosen; `ended` and `off` cannot.
-         */
-        status: "live" | "upcoming" | "ended" | "off"
-
-        siblings: {
-            secondChildBps: number
-            thirdPlusBps: number
-        } | null
-        discount: {
-            kind: "percent" | "fixed"
-            value: number
-            currency: string | null
-        } | null
-        startsOn: string | null
-        endsOn: string | null
-        appliesTo: {
-            scope: src.SiteOfferScope
-            /**
-             * For `programmes`: the names of the groups it is limited to, as staff know them.
-             */
-            names: string[]
-        }
-    }
-
-    export interface SiteOfferChoicesWire {
-        /**
-         * False for staff who may not change offers (the drawer is closed; the panel says why).
-         */
-        allowed: boolean
-
-        /**
-         * How many offers and camps one fees section can show.
-         */
-        limits: {
-            offers: number
-            camps: number
-        }
-
-        offers: SiteOfferChoiceView[]
-        camps: SiteCampChoiceView[]
-    }
-
-    export interface SitePoliciesView {
-        policies: SitePolicySummary[]
-        terms: SiteTermsView
-        /**
-         * A site goes live only with a published privacy policy.
-         */
-        canGoLive: boolean
-    }
-
-    export interface SitePolicyDetail {
-        kind: src.SitePolicyRecordKind
-        template: {
-            version: number
-            publishedAt: string
-            content: src.SitePolicyContent
-        }
-        live: {
-            version: number
-            content: src.SitePolicyContent
-        } | null
-        draft: {
-            version: number
-            content: src.SitePolicyContent
-        } | null
-        versions: SitePolicyVersionView[]
-        /**
-         * Live against the newest template, section by section (only the sections that differ).
-         */
-        review: src.SitePolicyReviewRow[]
-
-        /**
-         * The languages the academy's site is written in.
-         */
-        locales: src.SiteLocale[]
-
-        /**
-         * The languages a publish needs: the site's default and its English, Arabic and Russian, plus any
-         * other language the draft has started. A language with no words shows the default's policy.
-         */
-        required: src.SiteLocale[]
-    }
-
-    export interface SitePolicyKindRequest {
-        kind: src.SitePolicyRecordKind
-        idempotencyKey: string
-    }
-
-    export interface SitePolicyKindRequest {
-        kind: src.SitePolicyRecordKind
-        idempotencyKey: string
-    }
-
-    export interface SitePolicySummary {
-        kind: src.SitePolicyRecordKind
-        path: string
-        /**
-         * `draft` (never published), `published` (live, the template has not moved or the academy
-         * took its changes), `review` (live, and the template changed in a way to look at) or
-         * `editing` (live, with a newer draft).
-         */
-        state: "draft" | "published" | "review" | "editing"
-
-        live: SitePolicyVersionView | null
-        draft: SitePolicyVersionView | null
-        /**
-         * The platform template's newest version and when it was published.
-         */
-        template: {
-            version: number
-            publishedAt: string
-        }
-
-        /**
-         * Sections where the platform template and this academy differ (empty when nothing to review).
-         */
-        differing: number
-
-        shownIn: string[]
-    }
-
-    export interface SitePolicyVersionView {
-        version: number
-        status: "draft" | "published" | "superseded"
-        templateVersion: number | null
-        restoredFrom: number | null
-        authorName: string | null
-        publishedByName: string | null
-        publishedAt: string | null
-        updatedAt: string
-    }
-
-    export interface SitePreviewTokenWire {
-        token: string
-        /**
-         * ISO time the token ends unless renewed.
-         */
-        expiresAt: string
-    }
-
-    export interface SitePreviewViewWire {
-        /**
-         * The one segment of the framed URL `/~preview/<handle>/…`; works for 60 s.
-         */
-        handle: string
-
-        /**
-         * ISO time the handle ends.
-         */
-        expiresAt: string
-    }
-
-    /**
-     * The draft as the sites Worker draws it on `/~preview/<handle>/…`.
-     */
-    export interface SitePreviewWire {
-        /**
-         * The academy fields `/sites/resolve` sends with a v2 site: the live brand, with the member's staged brand laid over it.
-         */
-        academy: {
-            slug: string
-            name: string
-            logoUrl: string | null
-            brandColor: string
-            defaultLocale: src.SiteLocale
-            country: string | null
-            theme: contracts.TenantThemeInputWire | null
-        }
-
-        /**
-         * The draft through `upgradeSite` → the public view (hidden parts and every ref dropped).
-         */
-        site: src.PublicSiteDocument
-
-        renderer: "v2"
-        primaryHost: string
-        /**
-         * Always null: a draft has not been published.
-         */
-        publishedAt: string | null
-
-        /**
-         * Always false: a preview is never redirected.
-         */
-        moved: boolean
-
-        /**
-         * Live data for the draft's choices, limited to what the token's member may choose.
-         */
-        live: src.SiteLiveData
-
-        /**
-         * The one origin allowed to frame the preview (`frame-ancestors`, the bridge's postMessage).
-         */
-        consoleOrigin: string
-    }
-
-    /**
-     * How each half of a Publish went. The only half state possible is brand new, site old.
-     */
-    export interface SitePublishResultWire {
-        site: "ok" | {
-            error: string
-        }
-        /**
-         * "skipped": nothing staged, or the publisher can't change the brand.
-         */
-        brand: "ok" | "skipped" | {
-            error: string
-        }
-    }
-
-    export interface SitePublishV2Wire {
-        result: SitePublishResultWire
-        draft: src.SiteDocumentV2
-        /**
-         * What visitors see now as v2 (a classic copy upgraded), or null when the site isn't live.
-         */
-        published: src.SiteDocumentV2 | null
-
-        renderer: "classic" | "v2" | null
-        unpublishedChanges: boolean
-        version: number
-        updatedAt: string | null
-        publishedAt: string | null
-        /**
-         * A classic copy exists to go back to.
-         */
-        canRevert: boolean
-
-        /**
-         * The caller may choose fee plans and show fees (commerce decides, F6).
-         */
-        canShowFees: boolean
-
-        canEdit: boolean
-        /**
-         * The template the draft was started from (the Design tab's template card); null when none.
-         */
-        template: string | null
-
-        /**
-         * Who saved the draft since it last went live, first saver first (EditorHistory "unpublished
-         * changes by you and Dalia Ghanem"). Names read now; `you` marks the caller.
-         */
-        editedBy: {
-            name: string | null
-            you: boolean
-        }[]
-
-        /**
-         * For an editor who can't publish the brand (read-only Brand tab, "Ask Khalid … or Mariam …"):
-         * the names of up to three members who can (`settings.tenant.edit`). Empty for one who
-         * can, or when unknown.
-         */
-        brandPublishers: string[]
-
-        /**
-         * The branches of the LIVE site and their public keys, once per branch, in the site's order
-         * (empty before the first publish: no key exists yet). Branches chosen only in the draft get a
-         * key when they go live.
-         */
-        branchKeys: SiteBranchKeyWire[]
-
-        /**
-         * The branded app add-on as the App settings show it (canvas EditorApp); "none" when not taken.
-         */
-        brandedApp: src.SiteBrandedApp
-
-        /**
-         * The post links of the draft's social sections whose post no longer exists on its service
-         * (site-post-checks.ts, canvas EditorEmbedBlocks "When the post is gone").
-         */
-        gonePosts?: string[]
-
-        /**
-         * Publish readiness per language of the draft (default first): the texts each language has, what
-         * is missing, whether a Beta language was confirmed. A language with gaps can still be published.
-         */
-        languages: src.SiteLanguageReadiness[]
-    }
-
-    /**
-     * The editor's view of an ask: never the guardian's name unless they chose to be named.
-     */
-    export interface SiteQuoteAskWire {
-        id: string
-        quote: string
-        source: string | null
-        status: QuoteAskStatus
-        askedAt: string
-        answeredAt: string | null
-        withdrawnAt: string | null
-        /**
-         * How the guardian chose to be named, in each language; null until a yes.
-         */
-        attribution: SiteText | null
-
-        /**
-         * Set while the answer is yes: copy it onto the quote.
-         */
-        permission: QuotePermissionWire | null
-    }
-
-    export interface SiteReferencePlace {
-        id: string
-        /**
-         * The public label the website gives the record (site's first language); null when none.
-         */
-        label: string | null
-
-        /**
-         * The visible pages that show it, in the site's order.
-         */
-        pages: {
-            id: string
-            path: string
-            title: string
-        }[]
-    }
-
-    export interface SiteRestoreWire {
-        restored: {
-            number: number
-            /**
-             * Chosen records the version had that can't come back (deleted, not yours to choose, an ended or switched-off offer, a camp no longer sold).
-             */
-            leftOutRecords: number
-
-            /**
-             * Pictures the version had that the public site won't show now (withdrawn, removed).
-             */
-            hiddenPictures: number
-        }
-        draft: src.SiteDocumentV2
-        /**
-         * What visitors see now as v2 (a classic copy upgraded), or null when the site isn't live.
-         */
-        published: src.SiteDocumentV2 | null
-
-        renderer: "classic" | "v2" | null
-        unpublishedChanges: boolean
-        version: number
-        updatedAt: string | null
-        publishedAt: string | null
-        /**
-         * A classic copy exists to go back to.
-         */
-        canRevert: boolean
-
-        /**
-         * The caller may choose fee plans and show fees (commerce decides, F6).
-         */
-        canShowFees: boolean
-
-        canEdit: boolean
-        /**
-         * The template the draft was started from (the Design tab's template card); null when none.
-         */
-        template: string | null
-
-        /**
-         * Who saved the draft since it last went live, first saver first (EditorHistory "unpublished
-         * changes by you and Dalia Ghanem"). Names read now; `you` marks the caller.
-         */
-        editedBy: {
-            name: string | null
-            you: boolean
-        }[]
-
-        /**
-         * For an editor who can't publish the brand (read-only Brand tab, "Ask Khalid … or Mariam …"):
-         * the names of up to three members who can (`settings.tenant.edit`). Empty for one who
-         * can, or when unknown.
-         */
-        brandPublishers: string[]
-
-        /**
-         * The branches of the LIVE site and their public keys, once per branch, in the site's order
-         * (empty before the first publish: no key exists yet). Branches chosen only in the draft get a
-         * key when they go live.
-         */
-        branchKeys: SiteBranchKeyWire[]
-
-        /**
-         * The branded app add-on as the App settings show it (canvas EditorApp); "none" when not taken.
-         */
-        brandedApp: src.SiteBrandedApp
-
-        /**
-         * The post links of the draft's social sections whose post no longer exists on its service
-         * (site-post-checks.ts, canvas EditorEmbedBlocks "When the post is gone").
-         */
-        gonePosts?: string[]
-
-        /**
-         * Publish readiness per language of the draft (default first): the texts each language has, what
-         * is missing, whether a Beta language was confirmed. A language with gaps can still be published.
-         */
-        languages: src.SiteLanguageReadiness[]
-    }
-
-    export interface SiteShareImageWire {
-        /**
-         * The image's public https address (its EXIF-free 1024 px copy in the brand-assets bucket) for
-         * `seo.ogImage`. It answers once the virus scan and the copy are done, usually seconds.
-         */
-        url: string
-    }
-
-    export interface SiteTemplateChoice {
-        key: string
-        version: number
-        layout: src.StarterLayout
-        name: src.SiteText
-        description: src.SiteText
-        suits: string[]
-        needs: src.StarterNeeds | null
-        /**
-         * The section kinds it creates, hero first.
-         */
-        sections: string[]
-
-        /**
-         * The words the template carries, in every language (`STARTER_WORD_NAMES`): the Start step builds
-         * its live document with `buildStarterDocument(layout, words, input)`; nothing else is needed.
-         */
-        words: src.StarterWords
-
-        /**
-         * The pages it creates, with their titles in every language the words have.
-         */
-        pages: src.StarterPage[]
-
-        /**
-         * False when the academy's own shape does not fit ("Not offered: needs 2 branches").
-         */
-        offered: boolean
-    }
-
-    export interface SiteTemplatesView {
-        templates: SiteTemplateChoice[]
-        /**
-         * The one the academy's shape suggests, when it is among the live templates.
-         */
-        suggested: string | null
-    }
-
-    export interface SiteTermsView {
-        trial: src.SiteTrialTerms | null
-        vatNote: "included" | "none" | null
-        /**
-         * Finance's answer, read now: what a VAT note may say.
-         */
-        finance: {
-            status: "unconfirmed" | "not_registered" | "registered"
-            rateBps: number | null
-            currency: string
-        } | null
-    }
-
-    export interface SiteText {
-        en?: string
-        ar?: string
-        hi?: string
-        ur?: string
-        bn?: string
-        ml?: string
-        fil?: string
-        fa?: string
-        ru?: string
-        "zh-Hans"?: string
-        fr?: string
-        es?: string
-        "pt-BR"?: string
-        de?: string
-        tr?: string
-    }
-
-    export interface SiteVersionListWire {
-        versions: SiteVersionSummaryWire[]
-        /**
-         * How many are kept, and for how long (the screen says so).
-         */
-        kept: number
-
-        maxAgeDays: number
-    }
-
-    export interface SiteVersionSummaryWire {
-        id: string
-        /**
-         * 1, 2, 3 … per academy: "Version 12".
-         */
-        number: number
-
-        publishedAt: string
-        /**
-         * The publisher's name as identity has it now (never stored); null when unknown.
-         */
-        publishedBy: string | null
-
-        /**
-         * What this publish changed against the copy that was live before it (ids, names client-side).
-         */
-        changes: src.SiteChanges
-
-        /**
-         * The site visitors see now is this version.
-         */
-        live: boolean
-    }
-
-    export interface SiteVersionWire {
-        document: src.SiteDocumentV2
-        id: string
-        /**
-         * 1, 2, 3 … per academy: "Version 12".
-         */
-        number: number
-
-        publishedAt: string
-        /**
-         * The publisher's name as identity has it now (never stored); null when unknown.
-         */
-        publishedBy: string | null
-
-        /**
-         * What this publish changed against the copy that was live before it (ids, names client-side).
-         */
-        changes: src.SiteChanges
-
-        /**
-         * The site visitors see now is this version.
-         */
-        live: boolean
-    }
-
-    export interface SiteWordPhraseView {
-        key: string
-        group: src.SiteWordGroup
-        slot: string
-        places: src.SiteWordPlace[]
-        /**
-         * Characters allowed per language.
-         */
-        max: {
-            en: number
-            ar: number
-            hi: number
-            ur: number
-            bn: number
-            ml: number
-            fil: number
-            fa: number
-            ru: number
-            "zh-Hans": number
-            fr: number
-            es: number
-            "pt-BR": number
-            de: number
-            tr: number
-        }
-
-        /**
-         * The platform's words per language, as a visitor would read them without the academy's own.
-         */
-        defaults: {
-            en: string
-            ar: string
-            hi: string
-            ur: string
-            bn: string
-            ml: string
-            fil: string
-            fa: string
-            ru: string
-            "zh-Hans": string
-            fr: string
-            es: string
-            "pt-BR": string
-            de: string
-            tr: string
-        }
-
-        /**
-         * The academy's own words (the draft): a language is absent when it has none.
-         */
-        words: src.SiteWordText
-
-        /**
-         * What visitors read now (absent = the platform's). Differs from `words` until the site is published.
-         */
-        live: src.SiteWordText
-
-        /**
-         * Problems of the saved words (a limit that moved since); empty normally.
-         */
-        problems: src.SiteWordCheck[]
-    }
-
-    export interface SiteWordsView {
-        phrases: SiteWordPhraseView[]
-        /**
-         * How many phrases the academy changed, per language (board: "3 of 14 changed").
-         */
-        changed: {
-            en: number
-            ar: number
-            hi: number
-            ur: number
-            bn: number
-            ml: number
-            fil: number
-            fa: number
-            ru: number
-            "zh-Hans": number
-            fr: number
-            es: number
-            "pt-BR": number
-            de: number
-            tr: number
-        }
-
-        /**
-         * Phrases the academy changed in one language but not another (board "missing in Arabic").
-         */
-        missingIn: {
-            locale: src.SiteWordLocale
-            keys: string[]
-        }[]
-    }
-
-    export interface SitesRequest {
-        idempotencyKey: string
-        /**
-         * A site to add (normalised: https, or http://localhost on a test key).
-         */
-        add?: string
-
-        /**
-         * A site to remove, exactly as listed.
-         */
-        remove?: string
-    }
-
-    export interface StageRequest {
-        changes: src.SiteTeamStageInput[]
-        idempotencyKey: string
-    }
-
-    export interface StartRequest {
-        platform: string
-        shop: string
-        /**
-         * A path on the shop for "Back to your site" (optional).
-         */
-        returnPath?: string
-    }
-
-    export interface StartRequest {
-        workerToken?: string
-        forwardedFor?: string
-        /**
-         * A password-mode site's visitor access value (site-visibility.ts).
-         */
-        siteAccess?: string
-
-        host: string
-        kind: string
-        locale: string
-        stamp: string
-        challenge: string | null
-        idempotencyKey: string
-        channel: string
-        choice: {
-            trial: string | null
-            programme: string | null
-            branch: string | null
-            sport: string | null
-        }
-        details: { [key: string]: any }
-        forWhom?: string | null
-        answers?: {
-            id: string
-            value: string
-        }[]
-        questionsKey?: string | null
-        questionsVersion?: number | null
-        /**
-         * The ids of the consent boxes the family ticked ("guardian", "terms"), never a count or a yes: the
-         * server works out which are required (SI32). An older post that carries `consent` instead is
-         * read as nothing ticked.
-         */
-        ticked?: string[] | null
-
-        /**
-         * Set by the Worker when the form runs in a widget frame.
-         */
-        embed?: src.SiteFormEmbed | null
-    }
-
-    export interface StartSitePolicyRequest {
-        kind: src.SitePolicyRecordKind
-        /**
-         * `template` (default; the newest platform template) or `live` (a copy of the published text).
-         */
-        from?: "template" | "live"
-
-        idempotencyKey: string
-    }
-
-    export type Status = "draft" | "waiting" | "rejected" | "published"
-
-    export interface TemplateInputWire {
-        name: string
-        channels: string[]
-        content: src.MarketingContent
-        idempotencyKey: string
-    }
-
-    export interface TemplatePatchWire {
-        name?: string
-        channels?: string[]
-        content?: src.MarketingContent
-        archived?: boolean
-        idempotencyKey: string
-    }
-
-    export interface TemplatePreviewRequestWire {
-        channel: string
-    }
-
-    export interface TemplatePreviewResultWire {
-        html: string
-        text: string
-    }
-
-    export interface TemplateVersionViewWire {
-        version: number
-        name: string
-        channels: string[]
-        content: src.MarketingContent
-        updatedAt: string
-        updatedByName: string
-    }
-
-    export interface TemplateViewWire {
-        id: string
-        name: string
-        channels: string[]
-        content: src.MarketingContent
-        version: number
-        updatedAt: string
-        updatedByName: string
-    }
-
-    export interface TestSendWire {
-        channels: string[]
-        locale: string
-        /**
-         * A/B campaigns: the variant to preview (a | b | c); default the campaign's own copy.
-         */
-        variant?: string | null
-
-        idempotencyKey: string
-    }
-
-    export interface TransitionWire {
-        version: number
-        idempotencyKey: string
-    }
-
-    export interface TransitionWire {
-        version: number
-        idempotencyKey: string
-    }
-
-    export interface TranslationDraftRequest {
-        pageId: string
-        /**
-         * The language to draft (one of the site's languages, not its main one).
-         */
-        locale: string
-
-        idempotencyKey: string
-    }
-
-    export interface UseTemplateRequest {
-        key: string
-        input: src.StarterInput
-        idempotencyKey: string
-    }
-
-    export interface UsedTemplate {
-        document: src.SiteDocumentV2
-        template: {
-            key: string
-            version: number
-        }
-    }
-
-    export interface VersionedRequest {
-        idempotencyKey: string
-        version: number
-    }
-
-    export interface WebsiteLeadField {
-        name: string
-        value: string
-    }
-
-    export interface WebsiteLeadRequest {
-        kind: LeadKind
-        /**
-         * The landing's reference for this submission; a repeated POST with it is a no-op.
-         */
-        ref: string
-
-        email: string
-        fields: WebsiteLeadField[]
-        /**
-         * The language of the landing page the form was sent from (the acknowledgement's); default en.
-         */
-        locale?: LeadLocale
-
-        /**
-         * Honeypot: humans never fill it. A filled one is accepted and dropped.
-         */
-        website?: string
-
-        /**
-         * The landing already emailed the team and acknowledged the visitor: nothing is kept for
-         * email or acknowledged here; the lead is only handed to the CRM (when it is on).
-         */
-        emailed?: boolean
-    }
-
-    export interface WebsiteLeadResponse {
-        ok: true
-        /**
-         * Whether the team inbox already has it (otherwise it is queued for retry).
-         */
-        delivered: boolean
-    }
-
-    export interface WebsiteProfileWire {
-        /**
-         * Their `stf_…` record.
-         */
-        ref: string
-
-        firstName: string
-        surname: string
-        /**
-         * The role title on their staff record ("Head football coach").
-         */
-        title: string
-
-        /**
-         * Their own answer: true shown, false said no, null never answered.
-         */
-        shows: boolean | null
-
-        /**
-         * When they gave it.
-         */
-        since: string | null
-
-        /**
-         * When the academy last asked them; null when never.
-         */
-        askedAt: string | null
-
-        showSurname: boolean
-        bio: string
-        /**
-         * Whether they have an APPROVED official photo (the one the website shows).
-         */
-        hasOfficialPhoto: boolean
-
-        /**
-         * The website's address families see ("elitesports.sites.academorix.com"); null when none.
-         */
-        host: string | null
-    }
-
-    export interface WidgetKeyCreateRequest {
-        idempotencyKey: string
-        name: string
-        kind: src.WidgetKeyKind
-        /**
-         * Allowed sites to start with (0 to 10).
-         */
-        sites?: string[]
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -6803,5 +4018,2791 @@ export namespace marketing {
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/me/quote-asks/${encodeURIComponent(id)}/withdraw`, undefined, {headers})
             return await resp.json() as MyQuoteAskWire
         }
+    }
+
+    export interface ApplyRewardRequest {
+        idempotencyKey: string
+        side: "referrer" | "referee"
+        version: number
+    }
+
+    export interface ApproveRequest {
+        /**
+         * The language the approver uses the console in. Approving an Arabic or Russian translation in
+         * that same language records the native read (assumed: the approver reads it natively).
+         */
+        readerLocale?: string | null
+
+        idempotencyKey: string
+    }
+
+    export interface ApproveWidgetConnectRequest {
+        /**
+         * Let the shop's side (the plugin's poll answer) show the approver's name. Default false.
+         */
+        showApproverName?: boolean
+
+        idempotencyKey: string
+        code: string
+    }
+
+    export interface AudienceInputWire {
+        name: string
+        filters: src.AudienceFilters
+        idempotencyKey: string
+    }
+
+    export interface AudiencePatchWire {
+        name?: string
+        filters?: src.AudienceFilters
+        archived?: boolean
+        idempotencyKey: string
+    }
+
+    export interface AutomationInputWire {
+        idempotencyKey: string
+        name: string
+        audienceId: string
+        channels: string[]
+        content: src.MarketingContent
+        delayDays: number
+    }
+
+    export interface AutomationPatchWire {
+        idempotencyKey: string
+        name?: string
+        audienceId?: string
+        channels?: string[]
+        content?: src.MarketingContent
+        delayDays?: number
+    }
+
+    export interface AutomationStatusWire {
+        status: "active" | "paused" | "archived"
+        idempotencyKey: string
+    }
+
+    export interface CampaignInputWire {
+        name: string
+        kind: string
+        audienceId?: string | null
+        audience?: src.AudienceFilters | null
+        channels: string[]
+        templateId?: string | null
+        content: src.MarketingContent
+        /**
+         * Test variants first (bulk only); null / absent = no A/B test.
+         */
+        abTest?: src.AbTest | null
+
+        /**
+         * An in-app format (row R1-100): the in-app channel only; null / absent = an ordinary campaign.
+         */
+        inApp?: src.InAppSpec | null
+
+        idempotencyKey: string
+    }
+
+    export interface CampaignPatchWire {
+        version: number
+        name?: string
+        audienceId?: string | null
+        audience?: src.AudienceFilters | null
+        channels?: string[]
+        templateId?: string | null
+        content?: src.MarketingContent
+        /**
+         * null removes the A/B test; absent leaves it as it is.
+         */
+        abTest?: src.AbTest | null
+
+        /**
+         * null makes it an ordinary campaign; absent leaves it as it is.
+         */
+        inApp?: src.InAppSpec | null
+
+        idempotencyKey: string
+    }
+
+    export interface CampaignQueryWire {
+        state?: string
+        cursor?: string
+        limit?: number
+    }
+
+    export interface ConsentCaptureWire {
+        userId: string
+        channels: string[]
+        value: string
+        source: string
+        textVersion: string
+        evidence?: string | null
+        idempotencyKey: string
+    }
+
+    export interface ContactImportWire {
+        id: string
+        channels: string[]
+        evidence: string
+        rows: number
+        invalid: number
+        unmatched: number
+        notEligible: number
+        already: number
+        optedOut: number
+        invited: number
+        /**
+         * Confirmation emails sent so far / people who confirmed.
+         */
+        sent: number
+
+        confirmed: number
+        createdByName: string
+        createdAt: string
+    }
+
+    export interface CreateShortLinkRequest {
+        label: string
+        targetUrl: string
+        /**
+         * Applied to the target with the house convention; omitted = the target as given.
+         */
+        utm?: src.UtmParams
+
+        /**
+         * ISO time; omitted = never expires.
+         */
+        expiresAt?: string
+
+        idempotencyKey: string
+    }
+
+    export interface CreateTemplateRequest {
+        name: src.SiteText
+        suits?: string[]
+        /**
+         * A copy of this template's newest version (words, layout, facts), as a draft with no academies.
+         */
+        copyOf?: string
+
+        /**
+         * The page structure of a template that is not a copy.
+         */
+        layout?: src.StarterLayout
+
+        /**
+         * The card's colour (a copy keeps the original's unless this is given).
+         */
+        colour?: src.SiteTemplateColour
+
+        idempotencyKey: string
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+        code: string
+    }
+
+    export interface DeleteRequest {
+        idempotencyKey: string
+    }
+
+    export interface DisconnectRequest {
+        idempotencyKey: string
+    }
+
+    export interface DismissRequest {
+        idempotencyKey: string
+        host: string
+    }
+
+    export interface EditTemplateRequest {
+        key: string
+        name?: src.SiteText
+        description?: src.SiteText
+        suits?: string[]
+        layout?: src.StarterLayout
+        needs?: src.StarterNeeds | null
+        colour?: src.SiteTemplateColour
+        /**
+         * Words to set; a word not named is left as it is. A language's text may be "" to clear it.
+         */
+        words?: {
+            home?: src.SiteText
+            programmes?: src.SiteText
+            bySport?: src.SiteText
+            timetable?: src.SiteText
+            branches?: src.SiteText
+            trial?: src.SiteText
+            seeTimetable?: src.SiteText
+            contact?: src.SiteText
+            coaches?: src.SiteText
+            fees?: src.SiteText
+            events?: src.SiteText
+            news?: src.SiteText
+            about?: src.SiteText
+            privacy?: src.SiteText
+            terms?: src.SiteText
+            refunds?: src.SiteText
+            safeguarding?: src.SiteText
+            trialsTitle?: src.SiteText
+            ctaTitle?: src.SiteText
+        }
+
+        idempotencyKey: string
+    }
+
+    export interface EditWordRequest {
+        key: string
+        /**
+         * The languages to change; a language not named is left as it is in the draft.
+         */
+        text: src.SiteWordText
+
+        idempotencyKey: string
+    }
+
+    export interface HandleRequest {
+        workerToken?: string
+        forwardedFor?: string
+        /**
+         * A password-mode site's visitor access value (site-visibility.ts).
+         */
+        siteAccess?: string
+
+        host: string
+        handle: string
+        /**
+         * Set by the Worker when the form runs in a widget frame (the frame's key and embedding page).
+         */
+        embed?: src.SiteFormEmbed | null
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface ImportInputWire {
+        /**
+         * The file's text (UTF-8). Only the email column is read.
+         */
+        csv: string
+
+        channels: string[]
+        /**
+         * Where and how the academy collected the consent (no personal details).
+         */
+        evidence: string
+
+        idempotencyKey: string
+    }
+
+    export interface InAppEventInputWire {
+        /**
+         * seen | clicked | dismissed
+         */
+        kind: string
+
+        idempotencyKey: string
+    }
+
+    export type LeadKind = "demo" | "waitlist" | "dpa" | "beta"
+
+    /**
+     * The landing's languages (`apps/landing/lib/i18n/locale.ts`).
+     */
+    export type LeadLocale = "en" | "ar" | "ru"
+
+    export interface LinkPictureWire {
+        /**
+         * The copied picture, registered on the site (put its key in the section's `image`).
+         */
+        image: SiteImageWire
+
+        /**
+         * The service the link belongs to ("youtube", "instagram" …).
+         */
+        service: src.SiteVideoService | src.SiteSocialService
+
+        /**
+         * The video's title as its service gives it (a suggestion for the block's title), or null.
+         */
+        title: string | null
+    }
+
+    export interface ListConsentRequest {
+        channel?: string
+        value?: string
+        source?: string
+        search?: string
+        cursor?: string
+        limit?: number
+    }
+
+    export interface ListReferralsRequest {
+        /**
+         * pending · qualified · owed (a reward still to give)
+         */
+        status?: string
+
+        cursor?: string
+        limit?: string
+    }
+
+    export interface MyConsentInputWire {
+        channel: string
+        value: string
+        textVersion: string
+        idempotencyKey: string
+    }
+
+    /**
+     * The guardian's own view of an ask.
+     */
+    export interface MyQuoteAskWire {
+        id: string
+        quote: string
+        source: string | null
+        status: QuoteAskStatus
+        nameAs: QuoteNameAs | null
+        /**
+         * The three ways to be named, as the guardian sees them before choosing.
+         */
+        names: {
+            firstName: string
+            surname: string
+            team: string | null
+        }
+
+        askedAt: string
+        answeredAt: string | null
+        withdrawnAt: string | null
+        /**
+         * First yes: "since 14 Nov 2026".
+         */
+        since: string | null
+
+        history: QuoteAskEvent[]
+        /**
+         * The website's address; null when none.
+         */
+        host: string | null
+    }
+
+    export interface NewsCreateRequest {
+        idempotencyKey: string
+        post: src.SiteNewsPostInput
+    }
+
+    export interface NewsSaveRequest {
+        idempotencyKey: string
+        /**
+         * The version the editor holds (the save guard).
+         */
+        version: number
+
+        post: src.SiteNewsPostInput
+    }
+
+    export interface OpsDraftChange {
+        key: string
+        kind: src.SiteWordKind
+        /**
+         * The languages the draft changes, with live and draft side by side.
+         */
+        locales: {
+            locale: src.SiteWordLocale
+            live: string | null
+            draft: string
+        }[]
+
+        problems: src.SiteWordCheck[]
+        overrides: number
+    }
+
+    export interface OpsDraftDiff {
+        draft: OpsDraftView | null
+        changes: OpsDraftChange[]
+        /**
+         * Phrases the draft lacks a language for (the warning, never a block).
+         */
+        missing: number
+
+        /**
+         * True when sending is blocked until a problem is fixed.
+         */
+        blocked: boolean
+    }
+
+    export interface OpsDraftView {
+        version: number
+        status: "draft" | "waiting" | "rejected"
+        authorName: string
+        submittedName: string | null
+        submittedAt: string | null
+        decidedName: string | null
+        decidedAt: string | null
+        rejectReason: string | null
+        note: string | null
+        restoredFrom: number | null
+        /**
+         * How many phrases the draft changes.
+         */
+        changes: number
+
+        /**
+         * The caller sent it, so cannot approve it.
+         */
+        sentByYou: boolean
+
+        /**
+         * Waiting, the caller is not who sent it, and (when an approver was asked) is that operator.
+         */
+        canApprove: boolean
+
+        /**
+         * The operator asked to approve it, or null when any other operator may.
+         */
+        approverId: string | null
+
+        approverName: string | null
+    }
+
+    export interface OpsPolicyTemplateView {
+        kind: src.SitePolicyRecordKind
+        version: number
+        publishedAt: string
+        publishedByName: string
+        note: string | null
+        content: src.SitePolicyContent
+    }
+
+    export interface OpsPolicyTemplatesView {
+        /**
+         * The newest version of each template, then older ones, newest first.
+         */
+        templates: OpsPolicyTemplateView[]
+    }
+
+    export interface OpsTemplateCard {
+        key: string
+        status: "live" | "draft" | "retired"
+        layout: src.StarterLayout
+        name: src.SiteText
+        description: src.SiteText
+        /**
+         * Sport keys it suits, or `any`.
+         */
+        suits: string[]
+
+        needs: src.StarterNeeds | null
+        /**
+         * The card's colour (a fact of the version: frozen when published).
+         */
+        colour: src.SiteTemplateColour
+
+        /**
+         * The section kinds it includes, hero first.
+         */
+        sections: string[]
+
+        /**
+         * The version shown on the card: the draft when there is one, else the live one.
+         */
+        shown: {
+            version: number
+            state: "draft" | "published"
+            at: string
+        }
+
+        live: {
+            version: number
+            publishedAt: string
+            publishedByName: string
+        } | null
+        draft: {
+            version: number
+            updatedAt: string
+        } | null
+        readiness: src.StarterReadiness
+        copiedFrom: string | null
+        retired: {
+            reason: string
+            at: string
+            byName: string
+        } | null
+        /**
+         * Academies on any version of it.
+         */
+        academies: number
+    }
+
+    export interface OpsTemplateDetail {
+        card: OpsTemplateCard
+        versions: OpsTemplateVersionView[]
+        /**
+         * The draft against the live version ("What changes"); empty without both.
+         */
+        changes: src.TemplateChange[]
+
+        /**
+         * The publish checks the server makes, for the version shown (the draft when there is one).
+         */
+        checks: src.TemplateCheck[]
+
+        /**
+         * Every check passes: Publish is open.
+         */
+        ready: boolean
+
+        /**
+         * The draft's texts when there is one, else the live version's (what the editor shows).
+         */
+        texts: {
+            version: number
+            state: "draft" | "published"
+            words: {
+                home?: src.SiteText
+                programmes?: src.SiteText
+                bySport?: src.SiteText
+                timetable?: src.SiteText
+                branches?: src.SiteText
+                trial?: src.SiteText
+                seeTimetable?: src.SiteText
+                contact?: src.SiteText
+                coaches?: src.SiteText
+                fees?: src.SiteText
+                events?: src.SiteText
+                news?: src.SiteText
+                about?: src.SiteText
+                privacy?: src.SiteText
+                terms?: src.SiteText
+                refunds?: src.SiteText
+                safeguarding?: src.SiteText
+                trialsTitle?: src.SiteText
+                ctaTitle?: src.SiteText
+            }
+        }
+    }
+
+    export interface OpsTemplateVersionView {
+        version: number
+        state: "draft" | "published"
+        authorName: string
+        publishedByName: string | null
+        at: string
+        note: string | null
+        /**
+         * Academies that started from this version and have not changed template since.
+         */
+        academies: number
+    }
+
+    export interface OpsTemplatesView {
+        templates: OpsTemplateCard[]
+        counts: {
+            all: number
+            live: number
+            draft: number
+            retired: number
+        }
+    }
+
+    export interface OpsWordCounts {
+        all: number
+        button: number
+        eyebrow: number
+        sticky: number
+        form: number
+        email: number
+        other: number
+        /**
+         * Phrases missing in any language of the fifteen.
+         */
+        missing: number
+
+        /**
+         * Phrases missing in each language (the language chooser's counts).
+         */
+        missingByLocale: {
+            en: number
+            ar: number
+            hi: number
+            ur: number
+            bn: number
+            ml: number
+            fil: number
+            fa: number
+            ru: number
+            "zh-Hans": number
+            fr: number
+            es: number
+            "pt-BR": number
+            de: number
+            tr: number
+        }
+
+        changed: number
+    }
+
+    /**
+     * One of the fifteen languages with its record, or `null` until a native reader has read it.
+     */
+    export interface OpsWordLanguageView {
+        locale: src.SiteLocale
+        /**
+         * Beta by the domain's flag, before any record (English, Arabic and Russian never are).
+         */
+        beta: boolean
+
+        read: src.SiteLanguageRead | null
+    }
+
+    export interface OpsWordOverrider {
+        /**
+         * `ten_…`
+         */
+        id: string
+
+        name: string
+        /**
+         * The languages in which it has its own words.
+         */
+        locales: src.SiteWordLocale[]
+    }
+
+    export interface OpsWordOverridersView {
+        key: string
+        /**
+         * All academies that reword it; `academies` lists at most `OVERRIDER_LIST` of them, by name.
+         */
+        total: number
+
+        academies: OpsWordOverrider[]
+    }
+
+    export interface OpsWordRow {
+        key: string
+        kind: src.SiteWordKind
+        area: string
+        usedIn: string[]
+        /**
+         * The editor's group and places when academies may reword the phrase; else null / empty.
+         */
+        group: src.SiteWordGroup | null
+
+        places: src.SiteWordPlace[]
+        /**
+         * The place ids the catalogue stores for the phrase ("trial", "sticky", "email": the board's "Used
+         * in" says "Trial booking", "Sticky bar"), a phrase's own finer places first, then those of its
+         * source files. `usedIn` keeps the files.
+         */
+        usedPlaces: src.SiteWordUsedPlace[]
+
+        overridable: boolean
+        max: {
+            en: number
+            ar: number
+            hi: number
+            ur: number
+            bn: number
+            ml: number
+            fil: number
+            fa: number
+            ru: number
+            "zh-Hans": number
+            fr: number
+            es: number
+            "pt-BR": number
+            de: number
+            tr: number
+        }
+        live: src.SiteWordText
+        /**
+         * The draft's words (live where the draft changes nothing); null when the draft does not touch it.
+         */
+        draft: src.SiteWordText | null
+
+        /**
+         * The languages that still lack their words, in the draft when it touches the phrase, else live.
+         */
+        missing: src.SiteWordLocale[]
+
+        problems: src.SiteWordCheck[]
+        /**
+         * How many academies reword this phrase ("3 academies override this").
+         */
+        overrides: number
+    }
+
+    export interface OpsWordVersionView {
+        version: number
+        status: Status
+        authorName: string
+        submittedName: string | null
+        decidedName: string | null
+        at: string
+        changes: number
+        restoredFrom: number | null
+        /**
+         * The most recently published version.
+         */
+        live: boolean
+
+        rejectReason: string | null
+    }
+
+    export interface OpsWordsView {
+        rows: OpsWordRow[]
+        /**
+         * Phrases matching the filters (before the page).
+         */
+        total: number
+
+        counts: OpsWordCounts
+        draft: OpsDraftView | null
+        liveVersion: number
+    }
+
+    export interface PreviewTemplateRequest {
+        key: string
+        defaultLocale: src.SiteLocale
+        /**
+         * The site's languages, comma separated (`en,ar`); includes the default.
+         */
+        locales: string
+
+        preset?: "bold" | "clean" | "night"
+        mode?: "system" | "light" | "dark"
+        headline?: string
+        eyebrowEn?: string
+        eyebrowAr?: string
+        eyebrowRu?: string
+        /**
+         * The small line in the other languages, as JSON (`{"hi":"…"}`), at most 2000 characters.
+         */
+        eyebrows?: string
+
+        /**
+         * The branches (`scp_…`), comma separated.
+         */
+        branches?: string
+
+        email?: string
+        phone?: string
+        fees?: boolean
+    }
+
+    export interface PreviewWire {
+        filters: src.AudienceFilters
+        channels: string[]
+    }
+
+    export interface PublicSiteWire {
+        academy: {
+            slug: string
+            name: string
+            logoUrl: string | null
+            brandColor: string
+            defaultLocale: src.SiteLocale
+            /**
+             * ISO country of the academy (public: it picks `og:locale`, e.g. `en_AE`), or null.
+             */
+            country: string | null
+
+            theme: contracts.TenantThemeInputWire | null
+        }
+        /**
+         * The classic (v1) document, or the v2 public view when `renderer` is `v2` (an organisation's
+         * hub page is a v2 view with no pages and an `orgHub` part, site-hub.ts). The hub document is
+         * listed first: the response is encoded by the first member that fits, so a hub keeps `orgHub`.
+         */
+        site: src.OrgHubDocument | src.SiteDocument | src.PublicSiteDocument
+
+        /**
+         * Present (`v2`) only when the redesigned renderer must draw `site`, which then is v2's public
+         * view (`safePublicSiteView`). Only for a caller that said it can (`accept=v2`); absent for
+         * every classic answer, which is exactly as before.
+         */
+        renderer?: "v2"
+
+        /**
+         * v2 only: the platform's words with this academy's own over the fixed list (site-words.ts).
+         */
+        words?: src.SiteWordsPayload
+
+        /**
+         * v2 only: the trial and VAT words the academy chose, from its records.
+         */
+        terms?: src.SiteTerms
+
+        /**
+         * v2 only: the policies the academy has published (privacy, refunds, terms).
+         */
+        policies?: src.PublicPolicies
+
+        /**
+         * v2 only: the academy's Verified academy mark with the day it was last checked (site-marks.ts),
+         * present only while the verification source says verified. Every page's header and footer
+         * chip reads it; absent = no chip.
+         */
+        academyMark?: src.SiteAcademyMark
+
+        /**
+         * The one canonical host of this site (SEO audit C1): the academy's verified website custom
+         * domain when it has one, else its slug host. `apps/sites` builds canonical, og:url, sitemap,
+         * hreflang and JSON-LD ids from it, whichever host the visitor asked for.
+         */
+        primaryHost: string
+
+        /**
+         * When the live copy was published (ISO), for the sitemap's lastmod; null if unknown.
+         */
+        publishedAt: string | null
+
+        /**
+         * True when the asked host is under an apex the sites have left (ADR-0021 §4): `apps/sites`
+         * answers a permanent redirect to `primaryHost` instead of the page.
+         */
+        moved: boolean
+    }
+
+    export interface PublishPolicyTemplateRequest {
+        kind: src.SitePolicyRecordKind
+        content: src.SitePolicyContent
+        /**
+         * What changed, shown beside the version (at most 500 characters).
+         */
+        note?: string
+
+        idempotencyKey: string
+    }
+
+    export interface PublishRequest {
+        idempotencyKey: string
+        version: number
+        /**
+         * When it goes live (ISO, in the future, within a year); absent or null = now.
+         */
+        at?: string | null
+    }
+
+    export interface QuoteAskEvent {
+        event: "asked" | "yes" | "no" | "withdrawn"
+        at: string
+        nameAs?: QuoteNameAs
+    }
+
+    export type QuoteAskStatus = "asked" | "yes" | "no" | "withdrawn"
+
+    export type QuoteNameAs = "full" | "short" | "role"
+
+    /**
+     * The permission record a yes gives the quote (what the editor copies onto it).
+     */
+    export interface QuotePermissionWire {
+        recordedBy: string
+        recordedAt: string
+    }
+
+    export interface ReadRequest {
+        locale: string
+        readerName: string
+        /**
+         * The day the reader finished, `YYYY-MM-DD`.
+         */
+        readOn: string
+
+        idempotencyKey: string
+    }
+
+    export interface ReportQueryWire {
+        from?: string
+        to?: string
+    }
+
+    export interface ReportQueryWire {
+        from?: string
+        to?: string
+    }
+
+    export interface RestoreRequest {
+        idempotencyKey: string
+        /**
+         * The draft version the editor holds (the save's guard).
+         */
+        version: number
+    }
+
+    export interface RestoreSitePolicyRequest {
+        version: number
+        kind: src.SitePolicyRecordKind
+        idempotencyKey: string
+    }
+
+    export interface RestoreVersionWire {
+        version: number
+        idempotencyKey: string
+    }
+
+    export interface ReviewSitePolicyRequest {
+        /**
+         * Per differing section: keep the academy's text or use the new template's.
+         */
+        choices: {
+            id: string
+            use: "mine" | "template"
+        }[]
+
+        kind: src.SitePolicyRecordKind
+        idempotencyKey: string
+    }
+
+    export interface RevokeRequest {
+        idempotencyKey: string
+        /**
+         * Why (optional): kept in the audit log with the key's first characters.
+         */
+        reason?: string
+    }
+
+    export interface RotateRequest {
+        idempotencyKey: string
+        /**
+         * true: the old key keeps working 7 days; false: it stops now.
+         */
+        grace: boolean
+    }
+
+    export interface SaveSitePolicyRequest {
+        kind: src.SitePolicyRecordKind
+        content: src.SitePolicyContent
+        idempotencyKey: string
+    }
+
+    export interface SaveSiteRequest {
+        /**
+         * The version the editor loaded (0 for a site never saved).
+         */
+        version: number
+
+        draft: src.SiteDocument
+        idempotencyKey: string
+    }
+
+    export interface SaveSiteTermsRequest {
+        /**
+         * "A trial is free" / "A trial costs ..."; null = not chosen (no claim).
+         */
+        trial: src.SiteTrialTerms | null
+
+        /**
+         * "Prices include VAT" / "No VAT charged"; null = no note.
+         */
+        vatNote: "included" | "none" | null
+
+        idempotencyKey: string
+    }
+
+    export interface SaveSiteWordRequest {
+        key: string
+        locale: src.SiteWordLocale
+        /**
+         * The academy's words, or null (or blank) for "Back to default".
+         */
+        text: string | null
+
+        idempotencyKey: string
+    }
+
+    export interface SaveV2Request {
+        /**
+         * The version the editor loaded (0 for a site never saved).
+         */
+        version: number
+
+        draft: src.SiteDocumentV2
+        /**
+         * Start only: the template this draft is made from (kept until another Start).
+         */
+        template?: string | null
+
+        idempotencyKey: string
+    }
+
+    export interface SavedWidgetRequest {
+        idempotencyKey: string
+        name: string
+        widget: string
+        settings: src.SavedWidgetSettings
+    }
+
+    export interface ScheduleWire {
+        version: number
+        schedule: src.CampaignSchedule
+        idempotencyKey: string
+    }
+
+    export interface SectionDraftRequest {
+        pageId: string
+        sectionId: string
+        /**
+         * The language the editor is writing in.
+         */
+        locale: string
+
+        /**
+         * What the person asks for (1 to 500 characters).
+         */
+        ask: string
+
+        idempotencyKey: string
+    }
+
+    export interface SeenRequest {
+        /**
+         * The sites Worker's bearer (`SitesFormsToken`), as on the forms.
+         */
+        workerToken?: string
+
+        host: string
+        key: string
+        widget: string
+        parent: string
+        /**
+         * "filter": a timetable filter used; "book": "Book a place" pressed in the frame.
+         */
+        event?: "view" | "filter" | "book"
+    }
+
+    export interface SetScheduleRequest {
+        /**
+         * ISO instant, a whole minute (the console turns Dubai date + time into it).
+         */
+        runAt: string
+
+        /**
+         * The draft version the editor holds.
+         */
+        version: number
+
+        idempotencyKey: string
+    }
+
+    export interface SettingsPatchWire {
+        version: number
+        emailFromName?: string
+        emailReplyTo?: string | null
+        consentText?: {
+            en: string
+            ar: string
+        }
+        quietHours?: {
+            start: string
+            end: string
+        }
+        frequencyCap?: number
+        approvalThreshold?: number
+        idempotencyKey: string
+    }
+
+    export interface ShortLinkScanDayWire {
+        /**
+         * UTC day, `YYYY-MM-DD`.
+         */
+        day: string
+
+        scans: number
+    }
+
+    export interface ShortLinkWire {
+        id: string
+        label: string
+        code: string
+        /**
+         * What to share or print as a QR.
+         */
+        url: string
+
+        /**
+         * The destination, UTM included.
+         */
+        targetUrl: string
+
+        status: src.ShortLinkStatus
+        expiresAt: string | null
+        revokedAt: string | null
+        createdAt: string
+        /**
+         * All-time scans (sum of the day counters).
+         */
+        scans: number
+    }
+
+    /**
+     * A branch on the live site with the key its live items carry (`publicKey` under the published
+     * version's salt): the widget set-up's step 3 narrows a widget to one branch with it
+     * (`data-branch`), and the widget frame filters by it.
+     */
+    export interface SiteBranchKeyWire {
+        /**
+         * `scp_…`, for the editor to match its own records.
+         */
+        ref: string
+
+        /**
+         * The opaque public key (the same as the branch's item in `/sites/data`).
+         */
+        key: string
+
+        /**
+         * The branch's public name, as the site's branches section shows it.
+         */
+        label: src.SiteText
+    }
+
+    export interface SiteCampChoiceView {
+        /**
+         * `prd_…`
+         */
+        ref: string
+
+        name: string
+        amountMinor: number
+        currency: string
+    }
+
+    export interface SiteCoachAnswerWire {
+        /**
+         * The `stf_…` ref the editor chose.
+         */
+        ref: string
+
+        /**
+         * Their own answer: true "Shown", false "Said no", null "Asked, waiting" (never answered).
+         */
+        shows: boolean | null
+
+        answeredAt: string | null
+    }
+
+    export interface SiteCoachAskWire {
+        /**
+         * The `stf_…` ref asked.
+         */
+        ref: string
+
+        askedAt: string
+    }
+
+    export type SiteDownloadState = "checking" | "ready" | "failed"
+
+    export interface SiteDownloadWire {
+        key: string
+        /**
+         * The file name the visitor saves.
+         */
+        name: string
+
+        /**
+         * The PDF's size once scanned clean; null before.
+         */
+        bytes: number | null
+
+        state: SiteDownloadState
+        /**
+         * Set when the file was deleted (unused for 30 days).
+         */
+        removed: boolean
+
+        /**
+         * When the PDF was added (ISO instant) and by whom (a name as identity has it now).
+         */
+        addedAt: string
+
+        addedByName: string | null
+        /**
+         * When a draft stopped naming it (ISO instant) and who saved that; null while it is in use.
+         */
+        removedAt: string | null
+
+        removedByName: string | null
+    }
+
+    export interface SiteEditorV2Wire {
+        draft: src.SiteDocumentV2
+        /**
+         * What visitors see now as v2 (a classic copy upgraded), or null when the site isn't live.
+         */
+        published: src.SiteDocumentV2 | null
+
+        renderer: "classic" | "v2" | null
+        unpublishedChanges: boolean
+        version: number
+        updatedAt: string | null
+        publishedAt: string | null
+        /**
+         * A classic copy exists to go back to.
+         */
+        canRevert: boolean
+
+        /**
+         * The caller may choose fee plans and show fees (commerce decides, F6).
+         */
+        canShowFees: boolean
+
+        canEdit: boolean
+        /**
+         * The template the draft was started from (the Design tab's template card); null when none.
+         */
+        template: string | null
+
+        /**
+         * Who saved the draft since it last went live, first saver first (EditorHistory "unpublished
+         * changes by you and Dalia Ghanem"). Names read now; `you` marks the caller.
+         */
+        editedBy: {
+            name: string | null
+            you: boolean
+        }[]
+
+        /**
+         * For an editor who can't publish the brand (read-only Brand tab, "Ask Khalid … or Mariam …"):
+         * the names of up to three members who can (`settings.tenant.edit`). Empty for one who
+         * can, or when unknown.
+         */
+        brandPublishers: string[]
+
+        /**
+         * The branches of the LIVE site and their public keys, once per branch, in the site's order
+         * (empty before the first publish: no key exists yet). Branches chosen only in the draft get a
+         * key when they go live.
+         */
+        branchKeys: SiteBranchKeyWire[]
+
+        /**
+         * The branded app add-on as the App settings show it (canvas EditorApp); "none" when not taken.
+         */
+        brandedApp: src.SiteBrandedApp
+
+        /**
+         * The post links of the draft's social sections whose post no longer exists on its service
+         * (site-post-checks.ts, canvas EditorEmbedBlocks "When the post is gone").
+         */
+        gonePosts?: string[]
+
+        /**
+         * Publish readiness per language of the draft (default first): the texts each language has, what
+         * is missing, whether a Beta language was confirmed. A language with gaps can still be published.
+         */
+        languages: src.SiteLanguageReadiness[]
+    }
+
+    export interface SiteEditorWire {
+        draft: src.SiteDocument
+        /**
+         * What visitors see now; null = the site isn't live yet.
+         */
+        published: src.SiteDocument | null
+
+        /**
+         * True when the draft differs from what is live.
+         */
+        unpublishedChanges: boolean
+
+        /**
+         * 0 = never saved (the draft is the starter site).
+         */
+        version: number
+
+        updatedAt: string | null
+        publishedAt: string | null
+        canEdit: boolean
+    }
+
+    /**
+     * A staff member the notice can go to (name for the drawer only; never stored here).
+     */
+    export interface SiteFormPersonWire {
+        userId: string
+        name: string
+    }
+
+    export interface SiteFormProgrammeWire {
+        ref: string
+        /**
+         * The academy's own words for it on the published site (default language).
+         */
+        label: string
+
+        place: string | null
+        /**
+         * Upcoming trial dates the site shows for it.
+         */
+        trialDates: number
+
+        full: boolean
+    }
+
+    export interface SiteFormSettingsWire {
+        settings: src.SiteFormSettings
+        smsReady: boolean
+        /**
+         * The verified text message provider's key (`unifonic`, `twilio`), or null.
+         */
+        smsProvider: string | null
+
+        programmes: SiteFormProgrammeWire[]
+        /**
+         * The registration form is on (Settings, Forms): a Register form section needs it.
+         */
+        registerReady: boolean
+
+        /**
+         * EditorForms "Enrolment team · 3": the members who work leads (`leads.manage`).
+         */
+        team: SiteFormPersonWire[]
+
+        /**
+         * "Add someone": staff who may get the notice (work leads, review registrations, edit the site).
+         */
+        people: SiteFormPersonWire[]
+
+        updatedAt: string | null
+    }
+
+    export type SiteImageState = "checking" | "ready" | "failed"
+
+    export interface SiteImageWire {
+        key: string
+        people: src.SiteImagePeople
+        /**
+         * The athletes tagged (`ath_…`); staff with `site.content.edit` only, never public.
+         */
+        athletes: string[]
+
+        /**
+         * The largest width's size once ready; null before.
+         */
+        width: number | null
+
+        height: number | null
+        state: SiteImageState
+        /**
+         * Set when the picture was deleted: unused for 30 days, or a family withdrew photo consent.
+         */
+        removed: "unused" | "withdrawn" | null
+
+        /**
+         * For a picture of athletes, the photo-consent answers checked at this read ("Checked at save:
+         * 2 of 3"): `shown` of the `tagged` athletes may be shown now. The picture stays off the public
+         * site until every one may (counts only, never who). Null when no athlete is tagged.
+         */
+        consent: {
+            shown: number
+            tagged: number
+        } | null
+    }
+
+    export interface SiteOfferChoiceView {
+        /**
+         * `sibling` or `dsc_…`.
+         */
+        ref: string
+
+        type: "sibling" | "promotion" | "early_bird"
+        /**
+         * The name staff gave it; empty for the sibling rule.
+         */
+        name: string
+
+        /**
+         * `live` and `upcoming` can be chosen; `ended` and `off` cannot.
+         */
+        status: "live" | "upcoming" | "ended" | "off"
+
+        siblings: {
+            secondChildBps: number
+            thirdPlusBps: number
+        } | null
+        discount: {
+            kind: "percent" | "fixed"
+            value: number
+            currency: string | null
+        } | null
+        startsOn: string | null
+        endsOn: string | null
+        appliesTo: {
+            scope: src.SiteOfferScope
+            /**
+             * For `programmes`: the names of the groups it is limited to, as staff know them.
+             */
+            names: string[]
+        }
+    }
+
+    export interface SiteOfferChoicesWire {
+        /**
+         * False for staff who may not change offers (the drawer is closed; the panel says why).
+         */
+        allowed: boolean
+
+        /**
+         * How many offers and camps one fees section can show.
+         */
+        limits: {
+            offers: number
+            camps: number
+        }
+
+        offers: SiteOfferChoiceView[]
+        camps: SiteCampChoiceView[]
+    }
+
+    export interface SitePoliciesView {
+        policies: SitePolicySummary[]
+        terms: SiteTermsView
+        /**
+         * A site goes live only with a published privacy policy.
+         */
+        canGoLive: boolean
+    }
+
+    export interface SitePolicyDetail {
+        kind: src.SitePolicyRecordKind
+        template: {
+            version: number
+            publishedAt: string
+            content: src.SitePolicyContent
+        }
+        live: {
+            version: number
+            content: src.SitePolicyContent
+        } | null
+        draft: {
+            version: number
+            content: src.SitePolicyContent
+        } | null
+        versions: SitePolicyVersionView[]
+        /**
+         * Live against the newest template, section by section (only the sections that differ).
+         */
+        review: src.SitePolicyReviewRow[]
+
+        /**
+         * The languages the academy's site is written in.
+         */
+        locales: src.SiteLocale[]
+
+        /**
+         * The languages a publish needs: the site's default and its English, Arabic and Russian, plus any
+         * other language the draft has started. A language with no words shows the default's policy.
+         */
+        required: src.SiteLocale[]
+    }
+
+    export interface SitePolicyKindRequest {
+        kind: src.SitePolicyRecordKind
+        idempotencyKey: string
+    }
+
+    export interface SitePolicyKindRequest {
+        kind: src.SitePolicyRecordKind
+        idempotencyKey: string
+    }
+
+    export interface SitePolicySummary {
+        kind: src.SitePolicyRecordKind
+        path: string
+        /**
+         * `draft` (never published), `published` (live, the template has not moved or the academy
+         * took its changes), `review` (live, and the template changed in a way to look at) or
+         * `editing` (live, with a newer draft).
+         */
+        state: "draft" | "published" | "review" | "editing"
+
+        live: SitePolicyVersionView | null
+        draft: SitePolicyVersionView | null
+        /**
+         * The platform template's newest version and when it was published.
+         */
+        template: {
+            version: number
+            publishedAt: string
+        }
+
+        /**
+         * Sections where the platform template and this academy differ (empty when nothing to review).
+         */
+        differing: number
+
+        shownIn: string[]
+    }
+
+    export interface SitePolicyVersionView {
+        version: number
+        status: "draft" | "published" | "superseded"
+        templateVersion: number | null
+        restoredFrom: number | null
+        authorName: string | null
+        publishedByName: string | null
+        publishedAt: string | null
+        updatedAt: string
+    }
+
+    export interface SitePreviewTokenWire {
+        token: string
+        /**
+         * ISO time the token ends unless renewed.
+         */
+        expiresAt: string
+    }
+
+    export interface SitePreviewViewWire {
+        /**
+         * The one segment of the framed URL `/~preview/<handle>/…`; works for 60 s.
+         */
+        handle: string
+
+        /**
+         * ISO time the handle ends.
+         */
+        expiresAt: string
+    }
+
+    /**
+     * The draft as the sites Worker draws it on `/~preview/<handle>/…`.
+     */
+    export interface SitePreviewWire {
+        /**
+         * The academy fields `/sites/resolve` sends with a v2 site: the live brand, with the member's staged brand laid over it.
+         */
+        academy: {
+            slug: string
+            name: string
+            logoUrl: string | null
+            brandColor: string
+            defaultLocale: src.SiteLocale
+            country: string | null
+            theme: contracts.TenantThemeInputWire | null
+        }
+
+        /**
+         * The draft through `upgradeSite` → the public view (hidden parts and every ref dropped).
+         */
+        site: src.PublicSiteDocument
+
+        renderer: "v2"
+        primaryHost: string
+        /**
+         * Always null: a draft has not been published.
+         */
+        publishedAt: string | null
+
+        /**
+         * Always false: a preview is never redirected.
+         */
+        moved: boolean
+
+        /**
+         * Live data for the draft's choices, limited to what the token's member may choose.
+         */
+        live: src.SiteLiveData
+
+        /**
+         * The one origin allowed to frame the preview (`frame-ancestors`, the bridge's postMessage).
+         */
+        consoleOrigin: string
+    }
+
+    /**
+     * How each half of a Publish went. The only half state possible is brand new, site old.
+     */
+    export interface SitePublishResultWire {
+        site: "ok" | {
+            error: string
+        }
+        /**
+         * "skipped": nothing staged, or the publisher can't change the brand.
+         */
+        brand: "ok" | "skipped" | {
+            error: string
+        }
+    }
+
+    export interface SitePublishV2Wire {
+        result: SitePublishResultWire
+        draft: src.SiteDocumentV2
+        /**
+         * What visitors see now as v2 (a classic copy upgraded), or null when the site isn't live.
+         */
+        published: src.SiteDocumentV2 | null
+
+        renderer: "classic" | "v2" | null
+        unpublishedChanges: boolean
+        version: number
+        updatedAt: string | null
+        publishedAt: string | null
+        /**
+         * A classic copy exists to go back to.
+         */
+        canRevert: boolean
+
+        /**
+         * The caller may choose fee plans and show fees (commerce decides, F6).
+         */
+        canShowFees: boolean
+
+        canEdit: boolean
+        /**
+         * The template the draft was started from (the Design tab's template card); null when none.
+         */
+        template: string | null
+
+        /**
+         * Who saved the draft since it last went live, first saver first (EditorHistory "unpublished
+         * changes by you and Dalia Ghanem"). Names read now; `you` marks the caller.
+         */
+        editedBy: {
+            name: string | null
+            you: boolean
+        }[]
+
+        /**
+         * For an editor who can't publish the brand (read-only Brand tab, "Ask Khalid … or Mariam …"):
+         * the names of up to three members who can (`settings.tenant.edit`). Empty for one who
+         * can, or when unknown.
+         */
+        brandPublishers: string[]
+
+        /**
+         * The branches of the LIVE site and their public keys, once per branch, in the site's order
+         * (empty before the first publish: no key exists yet). Branches chosen only in the draft get a
+         * key when they go live.
+         */
+        branchKeys: SiteBranchKeyWire[]
+
+        /**
+         * The branded app add-on as the App settings show it (canvas EditorApp); "none" when not taken.
+         */
+        brandedApp: src.SiteBrandedApp
+
+        /**
+         * The post links of the draft's social sections whose post no longer exists on its service
+         * (site-post-checks.ts, canvas EditorEmbedBlocks "When the post is gone").
+         */
+        gonePosts?: string[]
+
+        /**
+         * Publish readiness per language of the draft (default first): the texts each language has, what
+         * is missing, whether a Beta language was confirmed. A language with gaps can still be published.
+         */
+        languages: src.SiteLanguageReadiness[]
+    }
+
+    /**
+     * The editor's view of an ask: never the guardian's name unless they chose to be named.
+     */
+    export interface SiteQuoteAskWire {
+        id: string
+        quote: string
+        source: string | null
+        status: QuoteAskStatus
+        askedAt: string
+        answeredAt: string | null
+        withdrawnAt: string | null
+        /**
+         * How the guardian chose to be named, in each language; null until a yes.
+         */
+        attribution: SiteText | null
+
+        /**
+         * Set while the answer is yes: copy it onto the quote.
+         */
+        permission: QuotePermissionWire | null
+    }
+
+    export interface SiteReferencePlace {
+        id: string
+        /**
+         * The public label the website gives the record (site's first language); null when none.
+         */
+        label: string | null
+
+        /**
+         * The visible pages that show it, in the site's order.
+         */
+        pages: {
+            id: string
+            path: string
+            title: string
+        }[]
+    }
+
+    export interface SiteRestoreWire {
+        restored: {
+            number: number
+            /**
+             * Chosen records the version had that can't come back (deleted, not yours to choose, an ended or switched-off offer, a camp no longer sold).
+             */
+            leftOutRecords: number
+
+            /**
+             * Pictures the version had that the public site won't show now (withdrawn, removed).
+             */
+            hiddenPictures: number
+        }
+        draft: src.SiteDocumentV2
+        /**
+         * What visitors see now as v2 (a classic copy upgraded), or null when the site isn't live.
+         */
+        published: src.SiteDocumentV2 | null
+
+        renderer: "classic" | "v2" | null
+        unpublishedChanges: boolean
+        version: number
+        updatedAt: string | null
+        publishedAt: string | null
+        /**
+         * A classic copy exists to go back to.
+         */
+        canRevert: boolean
+
+        /**
+         * The caller may choose fee plans and show fees (commerce decides, F6).
+         */
+        canShowFees: boolean
+
+        canEdit: boolean
+        /**
+         * The template the draft was started from (the Design tab's template card); null when none.
+         */
+        template: string | null
+
+        /**
+         * Who saved the draft since it last went live, first saver first (EditorHistory "unpublished
+         * changes by you and Dalia Ghanem"). Names read now; `you` marks the caller.
+         */
+        editedBy: {
+            name: string | null
+            you: boolean
+        }[]
+
+        /**
+         * For an editor who can't publish the brand (read-only Brand tab, "Ask Khalid … or Mariam …"):
+         * the names of up to three members who can (`settings.tenant.edit`). Empty for one who
+         * can, or when unknown.
+         */
+        brandPublishers: string[]
+
+        /**
+         * The branches of the LIVE site and their public keys, once per branch, in the site's order
+         * (empty before the first publish: no key exists yet). Branches chosen only in the draft get a
+         * key when they go live.
+         */
+        branchKeys: SiteBranchKeyWire[]
+
+        /**
+         * The branded app add-on as the App settings show it (canvas EditorApp); "none" when not taken.
+         */
+        brandedApp: src.SiteBrandedApp
+
+        /**
+         * The post links of the draft's social sections whose post no longer exists on its service
+         * (site-post-checks.ts, canvas EditorEmbedBlocks "When the post is gone").
+         */
+        gonePosts?: string[]
+
+        /**
+         * Publish readiness per language of the draft (default first): the texts each language has, what
+         * is missing, whether a Beta language was confirmed. A language with gaps can still be published.
+         */
+        languages: src.SiteLanguageReadiness[]
+    }
+
+    export interface SiteShareImageWire {
+        /**
+         * The image's public https address (its EXIF-free 1024 px copy in the brand-assets bucket) for
+         * `seo.ogImage`. It answers once the virus scan and the copy are done, usually seconds.
+         */
+        url: string
+    }
+
+    export interface SiteTemplateChoice {
+        key: string
+        version: number
+        layout: src.StarterLayout
+        name: src.SiteText
+        description: src.SiteText
+        suits: string[]
+        needs: src.StarterNeeds | null
+        /**
+         * The section kinds it creates, hero first.
+         */
+        sections: string[]
+
+        /**
+         * The words the template carries, in every language (`STARTER_WORD_NAMES`): the Start step builds
+         * its live document with `buildStarterDocument(layout, words, input)`; nothing else is needed.
+         */
+        words: src.StarterWords
+
+        /**
+         * The pages it creates, with their titles in every language the words have.
+         */
+        pages: src.StarterPage[]
+
+        /**
+         * False when the academy's own shape does not fit ("Not offered: needs 2 branches").
+         */
+        offered: boolean
+    }
+
+    export interface SiteTemplatesView {
+        templates: SiteTemplateChoice[]
+        /**
+         * The one the academy's shape suggests, when it is among the live templates.
+         */
+        suggested: string | null
+    }
+
+    export interface SiteTermsView {
+        trial: src.SiteTrialTerms | null
+        vatNote: "included" | "none" | null
+        /**
+         * Finance's answer, read now: what a VAT note may say.
+         */
+        finance: {
+            status: "unconfirmed" | "not_registered" | "registered"
+            rateBps: number | null
+            currency: string
+        } | null
+    }
+
+    export interface SiteText {
+        en?: string
+        ar?: string
+        hi?: string
+        ur?: string
+        bn?: string
+        ml?: string
+        fil?: string
+        fa?: string
+        ru?: string
+        "zh-Hans"?: string
+        fr?: string
+        es?: string
+        "pt-BR"?: string
+        de?: string
+        tr?: string
+    }
+
+    export interface SiteVersionListWire {
+        versions: SiteVersionSummaryWire[]
+        /**
+         * How many are kept, and for how long (the screen says so).
+         */
+        kept: number
+
+        maxAgeDays: number
+    }
+
+    export interface SiteVersionSummaryWire {
+        id: string
+        /**
+         * 1, 2, 3 … per academy: "Version 12".
+         */
+        number: number
+
+        publishedAt: string
+        /**
+         * The publisher's name as identity has it now (never stored); null when unknown.
+         */
+        publishedBy: string | null
+
+        /**
+         * What this publish changed against the copy that was live before it (ids, names client-side).
+         */
+        changes: src.SiteChanges
+
+        /**
+         * The site visitors see now is this version.
+         */
+        live: boolean
+    }
+
+    export interface SiteVersionWire {
+        document: src.SiteDocumentV2
+        id: string
+        /**
+         * 1, 2, 3 … per academy: "Version 12".
+         */
+        number: number
+
+        publishedAt: string
+        /**
+         * The publisher's name as identity has it now (never stored); null when unknown.
+         */
+        publishedBy: string | null
+
+        /**
+         * What this publish changed against the copy that was live before it (ids, names client-side).
+         */
+        changes: src.SiteChanges
+
+        /**
+         * The site visitors see now is this version.
+         */
+        live: boolean
+    }
+
+    export interface SiteWordPhraseView {
+        key: string
+        group: src.SiteWordGroup
+        slot: string
+        places: src.SiteWordPlace[]
+        /**
+         * Characters allowed per language.
+         */
+        max: {
+            en: number
+            ar: number
+            hi: number
+            ur: number
+            bn: number
+            ml: number
+            fil: number
+            fa: number
+            ru: number
+            "zh-Hans": number
+            fr: number
+            es: number
+            "pt-BR": number
+            de: number
+            tr: number
+        }
+
+        /**
+         * The platform's words per language, as a visitor would read them without the academy's own.
+         */
+        defaults: {
+            en: string
+            ar: string
+            hi: string
+            ur: string
+            bn: string
+            ml: string
+            fil: string
+            fa: string
+            ru: string
+            "zh-Hans": string
+            fr: string
+            es: string
+            "pt-BR": string
+            de: string
+            tr: string
+        }
+
+        /**
+         * The academy's own words (the draft): a language is absent when it has none.
+         */
+        words: src.SiteWordText
+
+        /**
+         * What visitors read now (absent = the platform's). Differs from `words` until the site is published.
+         */
+        live: src.SiteWordText
+
+        /**
+         * Problems of the saved words (a limit that moved since); empty normally.
+         */
+        problems: src.SiteWordCheck[]
+    }
+
+    export interface SiteWordsView {
+        phrases: SiteWordPhraseView[]
+        /**
+         * How many phrases the academy changed, per language (board: "3 of 14 changed").
+         */
+        changed: {
+            en: number
+            ar: number
+            hi: number
+            ur: number
+            bn: number
+            ml: number
+            fil: number
+            fa: number
+            ru: number
+            "zh-Hans": number
+            fr: number
+            es: number
+            "pt-BR": number
+            de: number
+            tr: number
+        }
+
+        /**
+         * Phrases the academy changed in one language but not another (board "missing in Arabic").
+         */
+        missingIn: {
+            locale: src.SiteWordLocale
+            keys: string[]
+        }[]
+    }
+
+    export interface SitesRequest {
+        idempotencyKey: string
+        /**
+         * A site to add (normalised: https, or http://localhost on a test key).
+         */
+        add?: string
+
+        /**
+         * A site to remove, exactly as listed.
+         */
+        remove?: string
+    }
+
+    export interface StageRequest {
+        changes: src.SiteTeamStageInput[]
+        idempotencyKey: string
+    }
+
+    export interface StartRequest {
+        platform: string
+        shop: string
+        /**
+         * A path on the shop for "Back to your site" (optional).
+         */
+        returnPath?: string
+    }
+
+    export interface StartRequest {
+        workerToken?: string
+        forwardedFor?: string
+        /**
+         * A password-mode site's visitor access value (site-visibility.ts).
+         */
+        siteAccess?: string
+
+        host: string
+        kind: string
+        locale: string
+        stamp: string
+        challenge: string | null
+        idempotencyKey: string
+        channel: string
+        choice: {
+            trial: string | null
+            programme: string | null
+            branch: string | null
+            sport: string | null
+        }
+        details: { [key: string]: any }
+        forWhom?: string | null
+        answers?: {
+            id: string
+            value: string
+        }[]
+        questionsKey?: string | null
+        questionsVersion?: number | null
+        /**
+         * The ids of the consent boxes the family ticked ("guardian", "terms"), never a count or a yes: the
+         * server works out which are required (SI32). An older post that carries `consent` instead is
+         * read as nothing ticked.
+         */
+        ticked?: string[] | null
+
+        /**
+         * Set by the Worker when the form runs in a widget frame.
+         */
+        embed?: src.SiteFormEmbed | null
+    }
+
+    export interface StartSitePolicyRequest {
+        kind: src.SitePolicyRecordKind
+        /**
+         * `template` (default; the newest platform template) or `live` (a copy of the published text).
+         */
+        from?: "template" | "live"
+
+        idempotencyKey: string
+    }
+
+    export type Status = "draft" | "waiting" | "rejected" | "published"
+
+    export interface TemplateInputWire {
+        name: string
+        channels: string[]
+        content: src.MarketingContent
+        idempotencyKey: string
+    }
+
+    export interface TemplatePatchWire {
+        name?: string
+        channels?: string[]
+        content?: src.MarketingContent
+        archived?: boolean
+        idempotencyKey: string
+    }
+
+    export interface TemplatePreviewRequestWire {
+        channel: string
+    }
+
+    export interface TestSendWire {
+        channels: string[]
+        locale: string
+        /**
+         * A/B campaigns: the variant to preview (a | b | c); default the campaign's own copy.
+         */
+        variant?: string | null
+
+        idempotencyKey: string
+    }
+
+    export interface TransitionWire {
+        version: number
+        idempotencyKey: string
+    }
+
+    export interface TransitionWire {
+        version: number
+        idempotencyKey: string
+    }
+
+    export interface TranslationDraftRequest {
+        pageId: string
+        /**
+         * The language to draft (one of the site's languages, not its main one).
+         */
+        locale: string
+
+        idempotencyKey: string
+    }
+
+    export interface UseTemplateRequest {
+        key: string
+        input: src.StarterInput
+        idempotencyKey: string
+    }
+
+    export interface UsedTemplate {
+        document: src.SiteDocumentV2
+        template: {
+            key: string
+            version: number
+        }
+    }
+
+    export interface VersionedRequest {
+        idempotencyKey: string
+        version: number
+    }
+
+    export interface WebsiteLeadField {
+        name: string
+        value: string
+    }
+
+    export interface WebsiteLeadRequest {
+        kind: LeadKind
+        /**
+         * The landing's reference for this submission; a repeated POST with it is a no-op.
+         */
+        ref: string
+
+        email: string
+        fields: WebsiteLeadField[]
+        /**
+         * The language of the landing page the form was sent from (the acknowledgement's); default en.
+         */
+        locale?: LeadLocale
+
+        /**
+         * Honeypot: humans never fill it. A filled one is accepted and dropped.
+         */
+        website?: string
+
+        /**
+         * The landing already emailed the team and acknowledged the visitor: nothing is kept for
+         * email or acknowledged here; the lead is only handed to the CRM (when it is on).
+         */
+        emailed?: boolean
+    }
+
+    export interface WebsiteLeadResponse {
+        ok: true
+        /**
+         * Whether the team inbox already has it (otherwise it is queued for retry).
+         */
+        delivered: boolean
+    }
+
+    export interface WebsiteProfileWire {
+        /**
+         * Their `stf_…` record.
+         */
+        ref: string
+
+        firstName: string
+        surname: string
+        /**
+         * The role title on their staff record ("Head football coach").
+         */
+        title: string
+
+        /**
+         * Their own answer: true shown, false said no, null never answered.
+         */
+        shows: boolean | null
+
+        /**
+         * When they gave it.
+         */
+        since: string | null
+
+        /**
+         * When the academy last asked them; null when never.
+         */
+        askedAt: string | null
+
+        showSurname: boolean
+        bio: string
+        /**
+         * Whether they have an APPROVED official photo (the one the website shows).
+         */
+        hasOfficialPhoto: boolean
+
+        /**
+         * The website's address families see ("elitesports.sites.academorix.com"); null when none.
+         */
+        host: string | null
+    }
+
+    export interface WidgetKeyCreateRequest {
+        idempotencyKey: string
+        name: string
+        kind: src.WidgetKeyKind
+        /**
+         * Allowed sites to start with (0 to 10).
+         */
+        sites?: string[]
+    }
+
+    /**
+     * One A/B variant's measures and its rate on the test's metric (0–1).
+     */
+    export interface AbVariantResultWire {
+        rate: number
+        key: src.AbVariantKey
+        recipients: number
+        sent: number
+        delivered: number
+        opened: number
+        clicked: number
+        conversions: number
+    }
+
+    export interface AudienceOptionsWire {
+        branches: {
+            id: string
+            name: string
+        }[]
+        teams: {
+            id: string
+            name: string
+            branchName: string
+            sportKey: string
+        }[]
+        sports: {
+            key: string
+            name: string
+        }[]
+    }
+
+    export interface AudiencePreviewWire {
+        recipients: number
+        reachable: { [key: string]: number }
+        excludedNoConsent: { [key: string]: number }
+        excludedBlocked: number
+        byPersona: {
+            guardian: number
+            "adult_athlete": number
+        }
+        description: string
+        bucket: string
+        approvalRequired: boolean
+    }
+
+    export interface AudienceViewWire {
+        id: string
+        name: string
+        filters: src.AudienceFilters
+        description: string
+        updatedAt: string
+        lastCount: number | null
+    }
+
+    export interface AutomationCanWire {
+        edit: boolean
+        activate: boolean
+        pause: boolean
+        archive: boolean
+    }
+
+    export interface AutomationViewWire {
+        id: string
+        name: string
+        status: string
+        audienceId: string
+        audienceName: string
+        channels: string[]
+        content: src.MarketingContent
+        delayDays: number
+        /**
+         * People who joined since it was switched on (waiting + sent + skipped).
+         */
+        enrolled: number
+
+        /**
+         * Joined, message not due yet.
+         */
+        waiting: number
+
+        results: src.CampaignResults
+        updatedAt: string
+        updatedByName: string
+        can: AutomationCanWire
+    }
+
+    export interface CampaignCanWire {
+        edit: boolean
+        send: boolean
+        approve: boolean
+        cancel: boolean
+        testSend: boolean
+    }
+
+    export interface CampaignDetailWire {
+        audienceId: string | null
+        audience: src.AudienceFilters
+        templateId: string | null
+        content: src.MarketingContent
+        schedule: src.CampaignSchedule | null
+        nextSendTimes: string[]
+        approvalRequired: boolean
+        approvedByName: string | null
+        approvedAt: string | null
+        requestedByName: string | null
+        cancelledAt: string | null
+        version: number
+        can: CampaignCanWire
+        /**
+         * A/B test (row 2.74): variants, share, metric, wait and — once picked — the winner.
+         */
+        abTest: src.AbTest | null
+
+        /**
+         * In-app format and window (row R1-100); null for an ordinary campaign.
+         */
+        inApp: src.InAppSpec | null
+
+        id: string
+        name: string
+        kind: string
+        state: string
+        channels: string[]
+        audienceLabel: string
+        recipients: number
+        sendAt: string | null
+        sentAt: string | null
+        createdByName: string
+        createdAt: string
+        results: src.CampaignResults
+    }
+
+    export interface CampaignResultsViewWire {
+        campaignId: string
+        state: string
+        results: src.CampaignResults
+        recent: CampaignSendRowWire[]
+        updatedAt: string
+        /**
+         * Per-variant results of an A/B campaign; null otherwise.
+         */
+        ab: {
+            metric: src.AbMetric
+            winner: src.AbVariantKey | null
+            decideAt: string | null
+            variants: AbVariantResultWire[]
+        } | null
+    }
+
+    export interface CampaignSendRowWire {
+        id: string
+        recipientName: string
+        channel: string
+        status: string
+        reason: string | null
+        at: string
+    }
+
+    export interface CampaignSummaryWire {
+        id: string
+        name: string
+        kind: string
+        state: string
+        channels: string[]
+        audienceLabel: string
+        recipients: number
+        sendAt: string | null
+        sentAt: string | null
+        createdByName: string
+        createdAt: string
+        results: src.CampaignResults
+    }
+
+    export interface ConsentChannelStateWire {
+        channel: string
+        value: string
+        changedAt: string | null
+        textVersion: string | null
+    }
+
+    export interface ConsentLedgerPageWire {
+        items: ConsentLedgerRowWire[]
+        nextCursor: string | null
+    }
+
+    export interface ConsentLedgerRowWire {
+        id: string
+        userId: string
+        name: string
+        channel: string
+        value: string
+        source: string
+        textVersion: string | null
+        actorName: string | null
+        at: string
+    }
+
+    export interface ConsentRecordViewWire {
+        id: string
+        channel: string
+        value: string
+        source: string
+        textVersion: string | null
+        actorName: string | null
+        at: string
+    }
+
+    export interface InAppCampaignRowWire {
+        id: string
+        name: string
+        format: string
+        state: string
+        /**
+         * Showing now (sent and inside its window).
+         */
+        live: boolean
+
+        startsAt: string | null
+        endsAt: string | null
+        recipients: number
+        createdByName: string
+        createdAt: string
+    }
+
+    export interface InAppCampaignsWire {
+        formats: InAppFormatSummaryWire[]
+        items: InAppCampaignRowWire[]
+    }
+
+    export interface InAppFormatSummaryWire {
+        format: string
+        live: number
+        scheduled: number
+        drafts: number
+    }
+
+    /**
+     * Counts only, never a person.
+     */
+    export interface InAppResultsWire {
+        campaignId: string
+        format: string
+        state: string
+        live: boolean
+        startsAt: string | null
+        endsAt: string | null
+        sentAt: string | null
+        recipients: number
+        delivered: number
+        skipped: number
+        /**
+         * Members whose app showed it at least once.
+         */
+        seen: number
+
+        impressions: number
+        clicked: number
+        dismissed: number
+        /**
+         * False: a website bar counts no visitor (nobody is tracked).
+         */
+        countsVisitors: boolean
+
+        updatedAt: string
+    }
+
+    export interface MyConsentWire {
+        academyName: string
+        channels: ConsentChannelStateWire[]
+        consentText: {
+            version: string
+            en: string
+            ar: string
+        }
+    }
+
+    /**
+     * The signed-in member's active banner or pop-up (their language; their own first name only).
+     */
+    export interface MyInAppMessageWire {
+        sendId: string
+        /**
+         * banner | popup
+         */
+        format: string
+
+        title: string
+        body: string
+        cta: {
+            label: string
+            url: string
+        } | null
+        dismissible: boolean
+        /**
+         * How to turn marketing messages off (6.2).
+         */
+        footnote: string
+
+        locale: string
+        endsAt: string | null
+    }
+
+    export interface MyReferralWire {
+        enabled: boolean
+        /**
+         * The caller's code; null while the programme is off.
+         */
+        code: string | null
+
+        rewardMonths: number
+        qualify: string
+        invited: number
+        qualified: number
+        rewardsOwed: number
+        rewardsApplied: number
+    }
+
+    export interface OverviewWire {
+        campaigns: {
+            scheduled: number
+            awaitingApproval: number
+            sentThisMonth: number
+        }
+        latest: CampaignSummaryWire[]
+        consentedRecipients: { [key: string]: number }
+        channels: {
+            channel: string
+            available: boolean
+            note: string | null
+        }[]
+    }
+
+    export interface PersonConsentViewWire {
+        userId: string
+        name: string
+        channels: ConsentChannelStateWire[]
+        marketingBlocker: string | null
+        history: ConsentRecordViewWire[]
+        consentText: {
+            version: string
+            en: string
+            ar: string
+        }
+    }
+
+    /**
+     * The academy website's live bar (public): the campaign's own words, no field, no person.
+     */
+    export interface PublicWebsiteBarWire {
+        id: string
+        title: string
+        body: string
+        cta: {
+            label: string
+            url: string
+        } | null
+        dismissible: boolean
+        endsAt: string | null
+        locale: string
+        /**
+         * ltr | rtl
+         */
+        dir: string
+    }
+
+    /**
+     * One check of the explicit validation stage (backlog 12.19) shown before a campaign is scheduled.
+     */
+    export interface ReadinessCheck {
+        key: "content" | "audience" | "approval"
+        status: "pass" | "fail" | "info"
+        /**
+         * The first problem (content), or null. Wording is resolved client-side from `key` + status.
+         */
+        detail: string | null
+    }
+
+    export interface ReadinessWire {
+        ready: boolean
+        checks: ReadinessCheck[]
+    }
+
+    export interface ReferralListWire {
+        programme: {
+            enabled: boolean
+            rewardMonths: number
+            qualify: string
+        }
+        items: ReferralWire[]
+        nextCursor: string | null
+        totals: {
+            pending: number
+            qualified: number
+            rewardsOwed: number
+            rewardsApplied: number
+        }
+    }
+
+    export interface ReferralWire {
+        id: string
+        referrerUserId: string
+        referrerName: string
+        refereeUserId: string
+        refereeName: string
+        status: string
+        rewardMonths: number
+        /**
+         * null until the referral qualifies, then owed → applied.
+         */
+        referrerReward: string | null
+
+        refereeReward: string | null
+        createdAt: string
+        qualifiedAt: string | null
+        version: number
+    }
+
+    export interface ReportRowWire {
+        month: string
+        channel: string
+        campaigns: number
+        sent: number
+        delivered: number
+        failed: number
+        opened: number
+        clicked: number
+        unsubscribed: number
+        units: number
+    }
+
+    export interface ReportWire {
+        from: string
+        to: string
+        rows: ReportRowWire[]
+    }
+
+    export interface SettingsViewWire {
+        emailFromName: string
+        emailReplyTo: string | null
+        consentTextVersion: string
+        consentText: {
+            en: string
+            ar: string
+        }
+        quietHours: {
+            start: string
+            end: string
+        }
+        frequencyCap: number
+        approvalThreshold: number
+        timezone: string
+        canEdit: boolean
+        version: number
+    }
+
+    export interface TemplatePreviewResultWire {
+        html: string
+        text: string
+    }
+
+    export interface TemplateVersionViewWire {
+        version: number
+        name: string
+        channels: string[]
+        content: src.MarketingContent
+        updatedAt: string
+        updatedByName: string
+    }
+
+    export interface TemplateViewWire {
+        id: string
+        name: string
+        channels: string[]
+        content: src.MarketingContent
+        version: number
+        updatedAt: string
+        updatedByName: string
     }
 }

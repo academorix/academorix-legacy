@@ -1,6 +1,6 @@
 // Dev tools on staging (R1-07; CTO ruling 27 Nov). The staging console is behind Cloudflare Access,
 // its API (`staging.api.`) is not: mobile and other clients call it directly. The API's Dev tools
-// answer only a request that carries a valid Access token (services/lib/test-env-only.ts), and
+// answer only a request that carries a valid Access token (services/platform/service-kit/test-env-only.ts), and
 // Access adds that token (`Cf-Access-Jwt-Assertion`) only to requests for the console's own host.
 // So the staging console Worker forwards exactly two prefixes to the API, on its own origin:
 //

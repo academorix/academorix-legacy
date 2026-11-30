@@ -542,7 +542,7 @@ export type PreviewSurface = "website" | "app" | "email" | "invoice";
  * The academy site's origin for the preview iframe: an explicit origin (local development), else
  * `https://<slug>.<apex>`, or `https://<slug><apex>` on one DNS label when the apex starts with
  * "-" (staging's `-sites-staging.academorix.com` → `https://<slug>-sites-staging.academorix.com`,
- * ACA-2171; = siteSlugHost in services/lib/site-hosts.ts). Null when neither is configured or the
+ * ACA-2171; = siteSlugHost in services/platform/service-kit/site-hosts.ts). Null when neither is configured or the
  * slug isn't a host label.
  */
 export function siteOrigin(

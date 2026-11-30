@@ -1,5 +1,5 @@
 # The Doha CPU image (Cloud Run job in GCP me-central1, ADR 0073; Dockerfile.cpu). Pinned;
-# Apache-2.0 / MIT / BSD only (tools/ci/check-ai-deps.mjs refuses ultralytics, BoxMOT and the rest).
+# Apache-2.0 / MIT / BSD only (packages/academorix/cli/src/scripts/check/check-ai-deps.script.mjs refuses ultralytics, BoxMOT and the rest).
 # Installed only inside Dockerfile.cpu's build stage, or into a throwaway venv for the CPU benchmark
 # (worker/evaluation/cpu_bench.py), never system-wide. No CUDA: torch and torchvision come from the
 # PyTorch CPU wheel index (pip --extra-index-url https://download.pytorch.org/whl/cpu), so the image

@@ -18,6 +18,27 @@ import type { src } from "./src";
  * minute, and persists through marketing's internal endpoints as the member. Online only.
  */
 export namespace site_sync {
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.websiteSync = this.websiteSync.bind(this)
+        }
+
+        /**
+         * The website's shared live draft (plan sites-builder-2026-11-12 §18): Yjs sync and the selected
+         * section for the caller's own academy. No parameter: the tenant is AuthData's, never a frame's.
+         * Admission and the minute-by-minute re-admission are marketing's, called as the member; a member
+         * who is not admitted (no `site.content.edit`, `sites.builder` or `sites.coedit` off) gets
+         * `not_found` and the stream closes.
+         */
+        public async websiteSync(): Promise<StreamInOut<SiteInFrame, SiteOutFrame>> {
+            return await this.baseClient.createStreamInOut(`/website/sync`)
+        }
+    }
+
     /**
      * Inbound frame (flat; narrowed by `parseDocClientMessage`).
      */
@@ -47,25 +68,5 @@ export namespace site_sync {
         code?: string
         version?: number
         problem?: string | null
-    }
-
-    export class ServiceClient {
-        private baseClient: BaseClient
-
-        constructor(baseClient: BaseClient) {
-            this.baseClient = baseClient
-            this.websiteSync = this.websiteSync.bind(this)
-        }
-
-        /**
-         * The website's shared live draft (plan sites-builder-2026-11-12 §18): Yjs sync and the selected
-         * section for the caller's own academy. No parameter: the tenant is AuthData's, never a frame's.
-         * Admission and the minute-by-minute re-admission are marketing's, called as the member; a member
-         * who is not admitted (no `site.content.edit`, `sites.builder` or `sites.coedit` off) gets
-         * `not_found` and the stream closes.
-         */
-        public async websiteSync(): Promise<StreamInOut<SiteInFrame, SiteOutFrame>> {
-            return await this.baseClient.createStreamInOut(`/website/sync`)
-        }
     }
 }

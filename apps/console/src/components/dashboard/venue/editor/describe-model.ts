@@ -6,7 +6,7 @@ import type { VenueModel } from "@academorix/venue";
  * "Use this draft" puts in the editor. No React, no I/O. Places only: nothing here holds a person.
  */
 
-/** The text limit the server accepts (`MAX_DESCRIPTION` in services/venue/facilities/venue-draft-ai.ts). */
+/** The text limit the server accepts (`MAX_DESCRIPTION` in services/venue/facilities/src/modules/venue/actions/venue-draft-ai.action.ts). */
 export const DESCRIPTION_MAX = 2000;
 
 /**

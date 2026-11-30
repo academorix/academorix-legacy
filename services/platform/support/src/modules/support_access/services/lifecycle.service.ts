@@ -6,10 +6,15 @@
 import { error, warn } from "encore.dev/log";
 import { identity } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { recordAudit, recordSystemAudit } from "../../../../audit-publish";
+import type { AuthData } from "#lib/auth-data";
+import { recordAudit, recordSystemAudit } from "../../support/functions/audit-publish.function";
 import { notifyGrantor } from "./notify.service";
-import { activeSessionsOf, endGrantRow, endSessionRows, type AnyGrant } from "../../../../store";
+import {
+  activeSessionsOf,
+  endGrantRow,
+  endSessionRows,
+  type AnyGrant,
+} from "../../support/services/store.service";
 
 /*
  * Grant lifecycle (Property 4): status moves only active → revoked | expired; at the transition

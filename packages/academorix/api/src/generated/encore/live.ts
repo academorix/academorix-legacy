@@ -16,20 +16,6 @@ import { StreamIn, BaseClient } from "./base";
  * No database: a change notice is ephemeral, and the client refetches through the owner's API.
  */
 export namespace live {
-    /**
-     * An outbound frame (flat: Encore parses the stream's message type).
-     */
-    export interface LiveFrame {
-        /**
-         * `hello` on connect, `change` per notice, `ping` as a keep-alive.
-         */
-        t: "hello" | "change" | "ping"
-
-        resource?: string
-        id?: string
-        op?: "create" | "update" | "delete" | "archive"
-        at?: string
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -49,5 +35,20 @@ export namespace live {
         public async changes(): Promise<StreamIn<LiveFrame>> {
             return await this.baseClient.createStreamIn(`/live/changes`)
         }
+    }
+
+    /**
+     * An outbound frame (flat: Encore parses the stream's message type).
+     */
+    export interface LiveFrame {
+        /**
+         * `hello` on connect, `change` per notice, `ping` as a keep-alive.
+         */
+        t: "hello" | "change" | "ping"
+
+        resource?: string
+        id?: string
+        op?: "create" | "update" | "delete" | "archive"
+        at?: string
     }
 }

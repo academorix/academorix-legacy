@@ -1,5 +1,5 @@
 /**
- * Website control (Ops > Website) — the contract. Served by `services/platform/website`.
+ * Website control (Ops > Website) — the contract. Served by `services/sites/website`.
  *
  *   - Promotions: announcement bars, pricing callouts and page banners with words per language,
  *     targets, a schedule, a priority and a live number source. A state machine with a second

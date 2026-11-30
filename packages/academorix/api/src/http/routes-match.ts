@@ -1,6 +1,6 @@
 /**
- * Match Day (plan ai-full-scope §16): the match event log and live view (services/academy/competition
- * match-events.ts) and the per-role match reports (services/insights/assistant match-reports.ts).
+ * Match Day (plan ai-full-scope §16): the match event log and live view (services/competitions/competition
+ * match-events.ts) and the per-role match reports (services/academorix/assistant match-reports.ts).
  * Spread into `HTTP_ROUTES` (routes.ts); the wire cast is checked by `routes-match.fit.ts`.
  */
 import type { HttpRoutes } from "./routes";

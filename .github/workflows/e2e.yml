@@ -127,7 +127,7 @@ jobs:
       # seed's own bounds protect a 512 MiB production instance; a hosted box has no instance to protect): 8 internal RPCs in
       # flight instead of 2 (the box has 4 cores and one Postgres; 16 only if 8 is clean and the job's CPU and memory lines
       # show headroom), and no pause between the seed's writes. The pause switch is REFUSED by the code in any Encore cloud
-      # environment (services/lib/seed/breathe.ts: fail closed).
+      # environment (services/platform/service-kit/seed/breathe.ts: fail closed).
       DEMO_RPC_LIMIT: "8"
       ACADEMORIX_CI_SKIP_BREATHE: "1"
       # Encore runs its own pnpm install; pnpm asks before it rebuilds node_modules, and fails

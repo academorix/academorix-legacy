@@ -2,7 +2,7 @@
  * Stable error codes as the API sweep reads them (backlog K1). Encore's top-level `code`
  * (`not_found`, `invalid_argument` …) is always present and says nothing about whether the service
  * named the refusal; the stable code rides in `details.fields` as `{ field: "code", message:
- * <snake_case code> }` (services/lib/errors.ts `withCode`), which is where the console's
+ * <snake_case code> }` (services/platform/service-kit/errors.ts `withCode`), which is where the console's
  * `HttpApiError.errorCode` reads it (packages/academorix/api/src/http/errors.ts). Dependency-free so
  * `node --test` can load it (error-code.unit.mjs).
  */

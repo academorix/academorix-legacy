@@ -2,9 +2,9 @@ import { withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { settings, support, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../../../lib/testing";
-import { AccountGrantRow, SupportGrantRow } from "../../entities";
-import { getOrm } from "../../orm";
+import { authAs, grant, idem } from "#lib/testing";
+import { AccountGrantRow, SupportGrantRow } from "../database/entities/entities";
+import { getOrm } from "../database/orm";
 import { supportWorld, type SupportWorld } from "../contracts/testing/test-world";
 
 /*

@@ -2,9 +2,9 @@ import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ai, config, support } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../../lib/auth-data";
-import { idem } from "../../../../../../../lib/testing";
-import { fakeAi } from "../../../../../../ai/fake-ai";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
+import { fakeAi } from "../../../../../../ai/src/__tests__/fake-ai";
 import { supportWorld, type SupportWorld } from "../../../../contracts/testing/test-world";
 
 /*

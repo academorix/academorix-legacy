@@ -10,13 +10,13 @@ import { warn } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { config } from "~encore/clients";
 
-import type { ActingFor } from "../../../../../../lib/auth-data";
-import { caller } from "../../../../../../lib/authz";
+import type { ActingFor } from "#lib/auth-data";
+import { caller } from "#lib/authz";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
-import { coded, guard } from "../../../../../../lib/errors";
-import { OPERATOR_SIGN_IN_FLAG } from "../../../../../../lib/operator-sign-in-flag";
-import { OPERATOR_REASON_MAX_BOUNDS } from "../../../../../../lib/operator-authority";
-import { recordAudit } from "../../../../audit-publish";
+import { coded, guard } from "#lib/errors";
+import { OPERATOR_SIGN_IN_FLAG } from "#lib/operator-sign-in-flag";
+import { OPERATOR_REASON_MAX_BOUNDS } from "#lib/operator-authority";
+import { recordAudit } from "../../support/functions/audit-publish.function";
 import {
   AccountGrantRow,
   ImpersonationRequestRow,
@@ -25,9 +25,9 @@ import {
   OperatorRosterRow,
   OperatorTenantLogRow,
   SupportGrantRow,
-} from "../../../../entities";
+} from "../../../database/entities/entities";
 import { endGrant, endSessionsOf } from "../services/lifecycle.service";
-import { getOrm } from "../../../../orm";
+import { getOrm } from "../../../database/orm";
 import {
   OPERATOR_CAPABILITIES,
   OPERATOR_FACTOR_REQUIRED,
@@ -36,7 +36,7 @@ import {
   requireOperatorFlag,
   rootPathOf,
   selfLockout,
-} from "../../../../policy";
+} from "../../support/functions/policy.function";
 import { operatorReason } from "../../support_chat/services/settings-read.service";
 import {
   academyGrant,
@@ -44,7 +44,7 @@ import {
   fromAcademy,
   fromAccount,
   withPrivileged,
-} from "../../../../store";
+} from "../../support/services/store.service";
 import { logOperatorAction } from "../../operator_roster/services/trail.service";
 
 /*

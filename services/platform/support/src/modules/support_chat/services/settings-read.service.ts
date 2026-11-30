@@ -6,14 +6,10 @@
 import { Subscription } from "encore.dev/pubsub";
 import { settings } from "~encore/clients";
 
-import { reasonRule, type ReasonRule } from "../../../../../../lib/operator-authority";
-import {
-  consumerRegistry,
-  createSettingsClient,
-  type SettingsClient,
-} from "../../../../../../lib/settings-client";
-import { settingsChanged } from "../../../../../settings/events";
-import { validReason } from "../../../../policy";
+import { reasonRule, type ReasonRule } from "#lib/operator-authority";
+import { consumerRegistry, createSettingsClient, type SettingsClient } from "#lib/settings-client";
+import { settingsChanged } from "../../../../../settings/src/infra/topics";
+import { validReason } from "../../support/functions/policy.function";
 
 /*
  * The `support.*` Effective Values (./settings.ts) for the caller's academy, read from the

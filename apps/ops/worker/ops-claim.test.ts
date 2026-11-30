@@ -13,7 +13,7 @@ import {
 
 /*
  * ACA-2141: the Worker forwards a signed claim that a request passed Access, and only its own: a client's header is
- * dropped. The API side (services/platform/identity/ops-claim.ts) verifies the same format with the same secret.
+ * dropped. The API side (services/id/identity/src/modules/identity/services/ops-claim.service.ts) verifies the same format with the same secret.
  */
 
 const SECRET = "test-secret-not-a-real-one";

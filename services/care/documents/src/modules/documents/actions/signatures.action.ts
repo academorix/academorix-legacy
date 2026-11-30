@@ -12,16 +12,21 @@ import {
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 
-import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import type { ActionContext } from "../../../../../../lib/kit/action";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
-import { recordChanged } from "../../../../../../platform/live/events";
-import { recordAudit } from "../../../../audit-publish";
-import { idempotencyStore } from "../../../../cache";
-import { RequestRow, SignatureRow, TemplateRow, type Request_ } from "../../../../entities";
-import { getOrm } from "../../../../orm";
+import { can, requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import type { ActionContext } from "#lib/kit/action";
+import { announce, recordChange } from "#lib/realtime/changes";
+import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
+import { recordAudit } from "../functions/audit-publish.function";
+import { idempotencyStore } from "../../../infra/cache";
+import {
+  RequestRow,
+  SignatureRow,
+  TemplateRow,
+  type Request_,
+} from "../../../database/entities/entities";
+import { getOrm } from "../../../database/orm";
 import { signedNotices } from "../functions/update-notices.function";
 import {
   careAthletes,
@@ -35,7 +40,7 @@ import {
   today,
   versionOf,
 } from "../services/views.service";
-import type { SignableDocumentWire, SignatureRequestWire } from "../../../../wire";
+import type { SignableDocumentWire, SignatureRequestWire } from "../functions/wire.function";
 
 /*
  * E-signature requests. `signatureRequests` and `signatureRequest` are generated. The four writes

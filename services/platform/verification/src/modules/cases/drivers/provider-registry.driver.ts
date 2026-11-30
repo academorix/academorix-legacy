@@ -9,7 +9,7 @@ import { diditCredentials } from "../services/didit-secrets.service";
 import type {
   BusinessVerificationProvider,
   IndividualVerificationProvider,
-} from "../../../../domain";
+} from "../../verification/functions/domain.function";
 import { diditKyb, diditKyc } from "./didit.driver";
 
 /*

@@ -12,7 +12,7 @@ test.describe("commerce (owner)", () => {
     const grid = page.getByRole("grid", { name: "Refunds" });
     // The seed holds two requests waiting: Sara's AED 20 (her own, to the wallet) and an
     // over-threshold AED 600 one raised by Karim Saleh (finance). Its payer is the second family in
-    // the seed's name order (services/platform/tenancy/demo-world-money.ts), so the spec finds the
+    // the seed's name order (services/platform/tenancy/src/database/seeders/demo-world-money.seeder.ts), so the spec finds the
     // request by its amount and reads the payer from the row, never from a hard-coded name.
     const large = /AED\s600(\.00)?/;
     await expect(grid.getByRole("row")).toHaveCount(3); // header + 2 waiting

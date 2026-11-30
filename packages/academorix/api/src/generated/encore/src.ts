@@ -474,7 +474,7 @@ export namespace src {
      * The model tiers. Three text tiers, by the class of model they need: `deep` (Opus-class:
      * multi-step planning, agentic tool loops), `main` (Sonnet-class: the assistant chat and help),
      * `fast` (Haiku-class: summaries, labels, classification, short translations). Which capability
-     * runs on which text tier is code (services/platform/ai/routing.ts `TIER_MAP`). The fourth tier,
+     * runs on which text tier is code (services/platform/ai/src/modules/ai/functions/routing.function.ts `TIER_MAP`). The fourth tier,
      * `vision` (Idris r2), is picked by the request, never by the map: a call that carries an image
      * runs on it, whatever its capability. Which model each tier runs is the operator's flag below,
      * checked against the tier's allow-list on every call.

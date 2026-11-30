@@ -185,7 +185,7 @@ export interface WireDetails {
 
 /**
  * The body of every failed response, the platform's own (Encore's error JSON,
- * `services/lib/errors.ts`): `{ code, message, details }`. `code` is Encore's coarse code, the
+ * `services/platform/service-kit/errors.ts`): `{ code, message, details }`. `code` is Encore's coarse code, the
  * contract's family; `details` is `null` when there is nothing to add.
  */
 export interface WireErrorBody {

@@ -8,7 +8,7 @@
  * "support access ended" (2.5); `lib/query.ts` reports that here and the session drops the token.
  */
 
-/** The server's message for an ended Impersonation Session (`services/lib/support-access.ts`). */
+/** The server's message for an ended Impersonation Session (`services/platform/service-kit/support-access.ts`). */
 export const SUPPORT_SESSION_ENDED = "support access ended";
 
 /** True for the error an ended (revoked / expired / exited) Impersonation Session answers with. */

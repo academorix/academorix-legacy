@@ -10,7 +10,7 @@ You report; the owning builder fixes.
 
 ## Authorities you must never collapse
 
-Authentication = `platform/identity` (Better Auth). Authorization = `platform/iam` (`check()`). Tenant + scope context = `platform/tenancy` via the `authHandler`. Commercial access = `platform/billing` entitlements. AI exposure = `platform/ai`, filtered by the human's grants.
+Authentication = `id/identity` (Better Auth). Authorization = `platform/iam` (`check()`). Tenant + scope context = `platform/tenancy` via the `authHandler`. Commercial access = `platform/billing` entitlements. AI exposure = `platform/ai`, filtered by the human's grants.
 
 ## Must read
 

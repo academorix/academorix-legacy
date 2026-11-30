@@ -5,7 +5,7 @@ import type { ApiErrorCode } from "./errors";
 /*
  * OVERSIGHT'S REASONS ON THE PLATFORM'S WIRE. A failed call answers in the platform's own shape:
  * Encore's error JSON, with a stable machine code in `details.fields[{ field: "code", message }]`
- * (`ERROR_CODE_FIELD`, `services/lib/errors.ts`). Oversight's screens translate a `reason` word
+ * (`ERROR_CODE_FIELD`, `services/platform/service-kit/errors.ts`). Oversight's screens translate a `reason` word
  * (`same_approver`, `person_in_text`); on the wire that word is a stable code of the platform's
  * catalogue (`ERROR_CODES` in `@academorix/domain`), so a client of either product reads one kind
  * of error:
@@ -257,12 +257,12 @@ export const OVERSIGHT_REASONS: readonly string[] = Object.keys(OVERSIGHT_REASON
  * not in it does not compile.)
  */
 export const PLATFORM_REASON_CODES = {
-  /** The last step-up is older than the window: `services/lib/step-up.ts` (`requireFreshSecondFactor`, 10 minutes). */
+  /** The last step-up is older than the window: `services/platform/service-kit/step-up.ts` (`requireFreshSecondFactor`, 10 minutes). */
   reauth_required: "step_up_required",
 } as const satisfies Readonly<Record<string, ErrorCode>>;
 
 /**
- * The sign-in session's own codes (`error-codes-platform.ts`, `services/lib/principal-guard.ts` and
+ * The sign-in session's own codes (`error-codes-platform.ts`, `services/platform/service-kit/principal-guard.ts` and
  * `authz.ts`), in the catalogue, so a code that is not there does not compile.
  *
  * - `second_factor_required` is `realm_second_factor_required` (`failed_precondition`): the authority
@@ -344,7 +344,7 @@ export function reasonOfCode(code: string): string | undefined {
 
 /**
  * The code an answer carries when it has no reason, one per family, so every 4xx names a code of
- * the catalogue (`services/lib/error-codes-coverage.test.ts`). Where the platform has a code for
+ * the catalogue (`services/platform/service-kit/__tests__/error-codes-coverage.test.ts`). Where the platform has a code for
  * the situation it is used; the other three are Oversight's own (`oversight_*`).
  */
 export const FAMILY_DEFAULT_CODES: Readonly<Record<ApiErrorCode, string | null>> = {

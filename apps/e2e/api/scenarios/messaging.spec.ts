@@ -115,7 +115,7 @@ async function refused(
 }
 
 /*
- * Messaging scenarios (services/comms/messaging). Rules (AGENTS.md + packages/academorix/domain messaging):
+ * Messaging scenarios (services/academorix/messaging). Rules (AGENTS.md + packages/academorix/domain messaging):
  *   - families message staff only; staff + a minor always copies a guardian;
  *   - staff can never delete a message; a guardian/athlete hides it from their own view only;
  *   - a broadcast is answered privately (reply-privately); posting into it is refused;

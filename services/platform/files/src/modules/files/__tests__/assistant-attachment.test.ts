@@ -1,0 +1,125 @@
+import { createHash } from "node:crypto";
+
+import { ASSISTANT_ATTACHMENT_TTL_MS } from "@academorix/domain";
+import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
+import { beforeAll, describe, expect, it } from "vitest";
+import { files } from "~encore/clients";
+
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
+import {
+  opsWorld,
+  type OpsWorld,
+} from "../../../../../../academorix/scheduling/src/__tests__/test-world";
+import { careFiles } from "../services/bucket.service";
+import { purgeExpiredExports } from "../actions/exports.action";
+import { getOrm } from "../../../database/orm";
+import { onFileUploaded } from "../actions/scan.action";
+
+/*
+ * The `assistant_attachment` slot (ACA-1513): the server's own hash, the verdict per file (as the
+ * caller), the two-minute links for the engine only when every file passes, and the removal a day
+ * after upload through the export purge queue.
+ */
+
+let w: OpsWorld;
+const PDF = Buffer.from("%PDF-1.7\n% attachment slot test\n%%EOF\n");
+
+beforeAll(async () => {
+  w = await opsWorld("fileattach");
+});
+
+const keyOf = (fileId: string) =>
+  `${fromPublicId("tenant", w.tenantId)}/${fromPublicId("file", fileId)}`;
+
+async function upload(by: AuthData, o: { scan?: boolean; claimedSha?: string } = {}) {
+  const up = await files.requestUpload(
+    {
+      idempotencyKey: idem(),
+      purpose: "assistant_attachment",
+      name: "plan.pdf",
+      mime: "application/pdf",
+      sizeBytes: PDF.length,
+      ...(o.claimedSha ? { sha256: o.claimedSha } : {}),
+    },
+    { authData: by },
+  );
+  await careFiles.upload(keyOf(up.file.id), PDF, { contentType: "application/pdf" });
+  const done = await files.completeUpload(
+    { idempotencyKey: idem(), fileId: up.file.id },
+    { authData: by },
+  );
+  if (o.scan !== false)
+    await onFileUploaded({
+      version: 1,
+      dedupeKey: up.file.id,
+      tenantId: w.tenantId,
+      fileId: up.file.id,
+      purpose: "assistant_attachment",
+      ownerId: null,
+      mime: "application/pdf",
+      sizeBytes: PDF.length,
+      occurredAt: new Date().toISOString(),
+    });
+  return { id: up.file.id, completed: done };
+}
+
+describe("assistant attachments in the files service", () => {
+  it("keeps the server's own hash of the stored bytes, never the client's claim", async () => {
+    const f = await upload(w.coach, { claimedSha: "0".repeat(64) });
+    expect(f.completed.sha256).toBe(createHash("sha256").update(PDF).digest("hex"));
+  });
+
+  it("answers a verdict per file as the caller, and signs links only when all pass", async () => {
+    const mine = await upload(w.coach);
+    const scanning = await upload(w.coach, { scan: false });
+    const theirs = await upload(w.headCoach);
+    const check = await files.assistantAttachmentCheck(
+      { fileIds: [mine.id, scanning.id, theirs.id] },
+      { authData: w.coach },
+    );
+    expect(check.files).toEqual([
+      { id: mine.id, refusal: null, mime: "application/pdf", sizeBytes: PDF.length },
+      { id: scanning.id, refusal: "assistant_attachment_not_ready", mime: null, sizeBytes: null },
+      { id: theirs.id, refusal: "assistant_attachment_not_found", mime: null, sizeBytes: null },
+    ]);
+    const links = await files.assistantAttachmentUrls(
+      { fileIds: [mine.id] },
+      { authData: w.coach },
+    );
+    expect(links.files).toHaveLength(1);
+    expect(links.files[0]!.mime).toBe("application/pdf");
+    expect(links.files[0]!.url).toMatch(/^https?:\/\//);
+    await expect(
+      files.assistantAttachmentUrls({ fileIds: [mine.id, scanning.id] }, { authData: w.coach }),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+
+  it("is removed a day after upload (object, row and queue entry)", async () => {
+    const f = await upload(w.coach);
+    const [queued] = await withGlobal(await getOrm(), (em) =>
+      em.execute<{ expires_at: Date }[]>(
+        "SELECT expires_at FROM export_expiry WHERE object_key = ?",
+        [keyOf(f.id)],
+      ),
+    );
+    const due = new Date(queued!.expires_at).getTime() - Date.now();
+    expect(due).toBeGreaterThan(ASSISTANT_ATTACHMENT_TTL_MS - 60_000);
+    expect(due).toBeLessThanOrEqual(ASSISTANT_ATTACHMENT_TTL_MS);
+    // Due now (only this entry is moved: other files' entries keep their own time).
+    await withGlobal(await getOrm(), (em) =>
+      em.execute(
+        "UPDATE export_expiry SET expires_at = now() - interval '1 minute' WHERE object_key = ?",
+        [keyOf(f.id)],
+      ),
+    );
+    await purgeExpiredExports();
+    expect(await careFiles.exists(keyOf(f.id))).toBe(false);
+    const [row] = await withTenant(await getOrm(), w.coach, (em) =>
+      em.execute<{ n: string }[]>("SELECT count(*)::text AS n FROM files WHERE id = ?::uuid", [
+        fromPublicId("file", f.id),
+      ]),
+    );
+    expect(row?.n).toBe("0");
+  });
+});

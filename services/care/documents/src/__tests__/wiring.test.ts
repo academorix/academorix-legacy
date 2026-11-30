@@ -1,8 +1,8 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
-import { DocRow } from "../../entities";
-import { getOrm } from "../../orm";
+import { DocRow } from "../database/entities/entities";
+import { getOrm } from "../database/orm";
 import { onDocumentChanged } from "../modules/documents/listeners/records.listener";
 
 describe("documents ← people.document-changed", () => {

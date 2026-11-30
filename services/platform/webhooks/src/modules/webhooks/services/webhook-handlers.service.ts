@@ -5,30 +5,30 @@
 // Governing contract: docs/plans/member-standard-2026-11.md
 import { decodeCursor, encodeCursor, fromPublicId, newPublicId, pageLimit } from "@academorix/db";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded } from "../../../../../../lib/errors";
-import type { ActionContext, ActionResult, Caller, Em } from "../../../../../../lib/kit/action";
-import { fanOut, queue } from "../../../../dispatch";
+import type { AuthData } from "#lib/auth-data";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { coded } from "#lib/errors";
+import type { ActionContext, ActionResult, Caller, Em } from "#lib/kit/action";
+import { fanOut, queue } from "../listeners/dispatch.listener";
 import {
   endpointUrlProblem,
   normalizeEvents,
   WEBHOOK_EVENTS,
   type DeliveryStatus,
-} from "../../../../domain";
+} from "../functions/domain.function";
 import {
   WebhookDeliveryRow,
   WebhookEndpointRow,
   type WebhookDeliveryEntity,
   type WebhookEndpointEntity,
-} from "../../../../entities";
+} from "../../../database/entities/entities";
 import type {
   CatalogResponse,
   ListDeliveriesRequest,
   UpdateEndpointRequest,
   WebhookDeliveryWire,
   WebhookEndpointWire,
-} from "../../../../wire";
+} from "./wire.service";
 
 /*
  * Settings → Integrations → Webhooks (BL 20.29, ADR 0022). Tenant from AuthData only; viewing

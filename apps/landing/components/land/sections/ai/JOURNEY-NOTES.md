@@ -84,10 +84,10 @@ panel on Paper), leaning at the logo's angle, with realistic photos of our ficti
 
 Full inventory produced from the code on 2026-11-14 (paths relative to the repository root).
 
-**Engine** (`services/platform/ai`, `services/insights/assistant`, ADR 0007)
+**Engine** (`services/platform/ai`, `services/academorix/assistant`, ADR 0007)
 
 - Reads through the owning services, as the caller, with a field allow-list
-  (`services/insights/assistant/context.ts:13-30`); athlete facts sent: first name, age, team, age
+  (`services/academorix/assistant/src/modules/assistant/functions/context.function.ts:13-30`); athlete facts sent: first name, age, team, age
   group, sport, squad role, shirt number, sport attributes, attendance (`context.ts:93-135`).
 - Three layers that only narrow: academy ceiling → the person's grants → the person's own choice; no
   "act without asking" (`packages/academorix/domain/src/ai-permissions.ts:5-16`); presets `read_only`,
@@ -100,21 +100,21 @@ Full inventory produced from the code on 2026-11-14 (paths relative to the repos
   (`ai-consent.ts:14-31`); athletes under 18 do not use AI (`minors-rule.ts:6-9`); staff whose only
   roles are medical or DSL get no AI (`role-rule.ts:10-17`).
 - Redaction on every part sent: emails → `[email]`, IBANs → `[iban]`, 9+ digit runs → `[number]`
-  (`services/platform/ai/redact.ts:9-36`); first names are sent by design.
+  (`services/platform/ai/src/modules/ai/functions/redact.function.ts:9-36`); first names are sent by design.
 - One gate: platform switch `ai.engine`, academy switch `ai.enabled` (after the AI notice is accepted),
   a switch per capability (`ai.capabilities.off`); 20 requests a minute per person, 600 an hour per
-  academy (`services/platform/ai/api.ts:268-269`); at most 6 steps and 60,000 tokens per question
+  academy (`services/platform/ai/src/modules/ai/actions/api.action.ts:268-269`); at most 6 steps and 60,000 tokens per question
   (flags; `agent/turn.ts:68`); 2,000 output tokens per call (`api.ts:643`).
 - Model routing: the Claude API (`claude-sonnet-5-5`) in the US (`inference-geo.ts`); short tasks such
   as conversation titles on the small model (`routing.ts`, `ai.routing.smallModel`); prompt caching on
   the stable prefix (`ai.promptCaching`); both switched on at launch (`AI-LAUNCH-SWITCH-ON.md` step 2).
 - Checks before a draft is shown: health or safeguarding words the model introduced, ratings against
   the sport's attributes and scale, the language; a failure is regenerated once, then held with no
-  text kept (`services/insights/assistant/checks.ts:1-10,98-109`).
+  text kept (`services/academorix/assistant/src/modules/capabilities/functions/checks.function.ts:1-10,98-109`).
 - Audit: an `ai_usage` row and an `ai.generated` event with ids and counts, never text (`api.ts:691`);
   the family access-log line "Academorix AI drafted from <source> for <member>" (`ai-access-log.ts`).
 - Retention: drafts 90 days (`drafts.ts:20-23`), saved conversations 90 days, usage rows 13 months then
-  without the person (`services/platform/ai/retention.ts:14-20`).
+  without the person (`services/platform/ai/src/modules/ai/actions/retention.action.ts:14-20`).
 
 **Sidekick, the assistant**: one-tap drafts (`capabilities.ts:112-211`: coach brief, player summary,
 session notes, assessment wording, athlete progress and drills for 18+, family week, billing explainer,
@@ -143,7 +143,7 @@ its EU GPU addendum). Highlights: everyone except kept, consented
 players blurred, a clip that would show anyone else is refused, no audio, a coach approves each reel.
 Wearables (Footbar, football): a fixed rule (`suggestAttributeDeltas`) turns measured data into
 suggested player-card changes; approving only pre-fills the coach's assessment
-(`services/coaching/development/README.md:107-127`).
+(`services/academorix/development/README.md:107-127`).
 
 **Controls**: Sidekick credits a month from the price book (`AI_TOKEN_CREDITS_PER_MONTH`: Starter
 500, Pro 1,000, Business 2,000, Enterprise 6,000; trial 300) and Video Analytics hours (2 / 4 / 8 / 24);

@@ -3,10 +3,10 @@ import { fromPublicId, newPublicId } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { config, files, ocr, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
-import { careFiles } from "../../../files/bucket";
-import { onFileUploaded } from "../../../files/scan";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
+import { careFiles } from "../../../files/src/modules/files/services/bucket.service";
+import { onFileUploaded } from "../../../files/src/modules/files/actions/scan.action";
 import { ocrJobQueued } from "../modules/ocr/events/ocr-events.event";
 import { runExtraction } from "../modules/ocr/listeners/extract-job.listener";
 

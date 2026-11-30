@@ -14,8 +14,9 @@ owner:
 paths:
   own: [infra/platform]
   extra:
-    - services/**/bucket.ts
-    - services/platform/files/scan.ts
+    - services/**/buckets.ts
+    - services/**/bucket.service.ts
+    - services/platform/files/src/modules/files/actions/scan.action.ts
     - pnpm-lock.yaml
     - .github/workflows/infra-platform.yml
     - .oxfmtrc.jsonc
@@ -478,8 +479,9 @@ legacy:
     script: infra/platform/scripts/deploy-stacks.sh
   triggers:
     - infra/platform/**
-    - services/**/bucket.ts
-    - services/platform/files/scan.ts
+    - services/**/buckets.ts
+    - services/**/bucket.service.ts
+    - services/platform/files/src/modules/files/actions/scan.action.ts
     - pnpm-lock.yaml
     - .github/workflows/infra-platform.yml
 
@@ -489,5 +491,5 @@ notes:
   - The manual secrets are filled by the owner in Infisical and copied to AWS Secrets Manager by a human (sync-secrets.sh), then checked for presence only (docs/runbooks/infra-platform.md). Generated secrets are made by CloudFormation and never output.
   - The image pins (tag and digest) are copied from src/constructs/images.ts, which stays the source until it reads this file. The helper images (postgres 17.12 for the one-time database init, busybox 1.37.0 for the status config writer) are in images.ts only; a component here carries one image.
   - "ci.stages has no build stage: the package has no build script (the CDK build is cdk synth, in legacy.build)."
-  - infra-platform.yml's push paths do not include pnpm-lock.yaml (a lockfile change alone does not start it) and its pull_request paths add services/**/bucket.ts. The workflow pins its actions to commit SHAs.
+  - infra-platform.yml's push paths do not include pnpm-lock.yaml (a lockfile change alone does not start it) and its pull_request paths add services/**/buckets.ts and services/**/bucket.service.ts. The workflow pins its actions to commit SHAs.
   - The one-time owner step bootstrap.sh never runs in CI.

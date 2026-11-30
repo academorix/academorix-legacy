@@ -2,7 +2,7 @@ import { errorCodeOf } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications, support } from "~encore/clients";
 
-import { idem, testSlug } from "../../../../lib/testing";
+import { idem, testSlug } from "#lib/testing";
 import {
   operatorWithCapabilities,
   supportWorld,

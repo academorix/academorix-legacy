@@ -6,12 +6,12 @@
 import { withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
-import { coded, guard, withCode } from "../../../../../../lib/errors";
+import { coded, guard, withCode } from "#lib/errors";
 import { checkKey, checkTarget, versionWire } from "../services/forms-handlers.service";
 import { checkAnswers } from "../functions/forms-domain.function";
-import { FormAssignmentRow, FormDefinitionRow } from "../../../../entities";
-import { getOrm } from "../../../../orm";
-import type { CheckSubmissionRequest, FormVersionWire } from "../../../../wire";
+import { FormAssignmentRow, FormDefinitionRow } from "../../../database/entities/entities";
+import { getOrm } from "../../../database/orm";
+import type { CheckSubmissionRequest, FormVersionWire } from "../services/wire.service";
 
 /*
  * The two internal endpoints of the forms service, for the target's owner (people for

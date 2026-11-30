@@ -1,5 +1,5 @@
 /**
- * Onboarding (spec 045) — services/platform/onboarding: journey runs (personal + academy), drafts, the
+ * Onboarding (spec 045) — services/academorix/onboarding: journey runs (personal + academy), drafts, the
  * summary the gates read, and "start with sample data". Every method is served over http.
  */
 import type { AcademorixClient } from "../client";

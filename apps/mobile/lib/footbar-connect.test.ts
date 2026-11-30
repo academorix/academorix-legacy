@@ -52,7 +52,12 @@ describe("Footbar connect outcome (what the sheet's toast says)", () => {
 
   it("matches the error the wearables callback sends", () => {
     const connect = readFileSync(
-      fileURLToPath(new URL("../../../services/coaching/wearables/connect.ts", import.meta.url)),
+      fileURLToPath(
+        new URL(
+          "../../../services/academorix/wearables/src/modules/wearables/actions/connect.action.ts",
+          import.meta.url,
+        ),
+      ),
       "utf8",
     );
     expect(connect).toContain(

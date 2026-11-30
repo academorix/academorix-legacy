@@ -1,8 +1,8 @@
 import { Service } from "encore.dev/service";
 
-import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
-import { noStore } from "./no-store";
-import { principalGuard } from "../../lib/principal-guard";
+import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
+import { noStore } from "./src/modules/settings/services/no-store.service";
+import { principalGuard } from "#lib/principal-guard";
 
 /**
  * settings — the settings framework's store (spec 049): Setting Values per scope (platform,

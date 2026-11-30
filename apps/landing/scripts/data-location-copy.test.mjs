@@ -535,8 +535,8 @@ const SERVED_SOURCES = [
   "packages/academorix/web-ui",
   "packages/venue/venue",
   "packages/figentra/i18n/locales",
-  "services/insights/assistant/generated",
-  "services/lib/seed",
+  "services/academorix/assistant/generated",
+  "services/platform/service-kit/seed",
 ];
 
 /** The files the scan reads. */
@@ -705,7 +705,7 @@ for (const locale of ["ar", "ru"])
 
 test("the academy websites' privacy notice names the same place", () => {
   for (const file of [
-    "services/lib/seed/site-content-elite.ts",
+    "services/platform/service-kit/seed/site-content-elite.ts",
     "apps/sites/scripts/dev-api.mjs",
   ]) {
     const src = readFileSync(join(ROOT, file), "utf8");
@@ -1246,7 +1246,7 @@ test("the pitch deck, help articles, help corpora and store listing pair the UAE
   const texts = [
     ...Object.values(PITCH).flat(),
     ...sourceFiles(join(ROOT, "apps/docs/content"), /\.mdx$/).map((f) => relative(ROOT, f)),
-    ...sourceFiles(join(ROOT, "services/insights/assistant/generated")).map((f) =>
+    ...sourceFiles(join(ROOT, "services/academorix/assistant/generated")).map((f) =>
       relative(ROOT, f),
     ),
     ...STORE_TEXT.flatMap((p) => sourceFiles(join(ROOT, p), /\.(json|md)$/)).map((f) =>

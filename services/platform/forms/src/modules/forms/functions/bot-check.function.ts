@@ -49,7 +49,7 @@ export const FIRST_PARTY_CHECK = {
   maxCounterDigits: 12,
 } as const;
 
-/** Rate limits taken before any check (`services/lib/rate-limit.ts` rules). */
+/** Rate limits taken before any check (`services/platform/service-kit/rate-limit.ts` rules). */
 export const SITE_FORM_LIMITS = {
   /** Per visitor network (the sites Worker forwards the visitor's IP). */
   ip: { bucket: "site-form-ip", max: 5, windowMs: 10 * 60 * 1000 },

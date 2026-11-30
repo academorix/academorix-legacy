@@ -2,10 +2,10 @@ import { withGlobal } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { forms, identity, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
-import type { FormDocumentWire } from "../../wire";
-import { getOrm } from "../../orm";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
+import type { FormDocumentWire } from "../modules/forms/services/wire.service";
+import { getOrm } from "../database/orm";
 
 /*
  * Tenant isolation (service checklist) and the version rules: academy B gets not_found / zero

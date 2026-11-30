@@ -2,7 +2,7 @@
  * Family referral programme (row 15.25, owner decision 2026-10-11 #10): a family shares its
  * code, a new family registers with it, and once the new family qualifies (its first paid
  * invoice, or registration when the academy chooses) both families earn the reward — one month
- * free by default. Pure rules only; `services/comms/marketing/referrals.ts` stores and applies them.
+ * free by default. Pure rules only; `services/academorix/marketing/src/modules/referrals/listeners/referrals.listener.ts` stores and applies them.
  */
 
 /** No 0 / O / 1 / I / L: a code is read aloud and typed from a screenshot. */

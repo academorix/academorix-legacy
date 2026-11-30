@@ -1,7 +1,7 @@
 /*
  * Web push for the console PWA (row 11.17), imported into the Workbox service worker
  * (vite.config.ts `workbox.importScripts`). The payload is { title, body, data } from
- * services/platform/notifications/channels.ts; `data.consoleLink` is a console path.
+ * services/platform/notifications/src/modules/notifications/services/channels.service.ts; `data.consoleLink` is a console path.
  */
 self.addEventListener("push", (event) => {
   let msg = {};

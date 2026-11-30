@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { PLATFORM_TOURS_SEED } from "../../../services/insights/assistant/generated/platform-tours-seed";
+import { PLATFORM_TOURS_SEED } from "../../../services/academorix/assistant/src/modules/assistant/generated/platform-tours-seed";
 import { illustrationFor } from "./story-art";
 import { FIRST_TAB_STORIES, MOBILE_STORIES, STORY_ROUTES, mobileStoriesWith } from "./stories";
 

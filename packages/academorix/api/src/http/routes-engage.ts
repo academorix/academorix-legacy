@@ -47,7 +47,7 @@ const viewQuery = (q?: { branchScopeId?: string | null; teamId?: string | null }
 });
 
 export const ENGAGE_ROUTES: HttpRoutes = {
-  // --- messaging (services/comms/messaging) -------------------------------------------------------
+  // --- messaging (services/academorix/messaging) -------------------------------------------------------
   messageInbox: {
     service: "messaging",
     endpoint: "GET /messages",
@@ -238,7 +238,7 @@ export const ENGAGE_ROUTES: HttpRoutes = {
     impl: (c) => (q) => wire(c.enc.messaging.searchMessages({ ...q })),
   },
 
-  // --- dashboard analytics (services/insights/reports; developmentStats via development) ----------------
+  // --- dashboard analytics (services/academorix/reports; developmentStats via development) ----------------
   analyticsOverview: {
     service: "reports",
     endpoint: "GET /reports/analytics/overview",
@@ -295,7 +295,7 @@ export const ENGAGE_ROUTES: HttpRoutes = {
     impl: (c) => () => wire(c.enc.frontdesk.frontDeskToday()),
   },
 
-  // --- reports (services/insights/reports) -----------------------------------------------------------
+  // --- reports (services/academorix/reports) -----------------------------------------------------------
   reportCatalog: {
     service: "reports",
     endpoint: "GET /reports/catalog",
@@ -438,7 +438,7 @@ export const ENGAGE_ROUTES: HttpRoutes = {
       ),
   },
 
-  // --- front desk (services/academy/front-desk) -----------------------------------------------------
+  // --- front desk (services/desk/front-desk) -----------------------------------------------------
   receptionBoard: {
     service: "frontdesk",
     endpoint: "GET /front-desk/board",

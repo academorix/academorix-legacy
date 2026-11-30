@@ -521,7 +521,7 @@ export class FixtureRuntime {
       return;
     if (stepUpFresh(this, session)) return;
     throw new ApiError(
-      // The platform's own step-up refusal (`step_up_required`, `services/lib/step-up.ts`) is a 403.
+      // The platform's own step-up refusal (`step_up_required`, `services/platform/service-kit/step-up.ts`) is a 403.
       "permission_denied",
       "Sign in again to continue.",
       [{ field: "purpose", message: purpose }],

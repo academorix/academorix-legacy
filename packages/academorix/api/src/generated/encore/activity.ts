@@ -16,109 +16,6 @@ import { makeRecord, BaseClient } from "./base";
  * records: a record is its type + public id; the owning screen decides who opens it.
  */
 export namespace activity {
-    export interface ActivityPageWire {
-        displayId: string
-        /**
-         * Pinned top-level comments (first page only), whatever their age.
-         */
-        pinned: CommentWire[]
-
-        /**
-         * Top-level comments, newest first, each followed by nothing — replies are in `replies`.
-         */
-        comments: CommentWire[]
-
-        /**
-         * Replies to the comments on this page (and to the pinned ones), oldest first.
-         */
-        replies: CommentWire[]
-
-        nextCursor: string | null
-        canModerate: boolean
-    }
-
-    /**
-     * Where a board comment is pinned (X.76): a point in board metres, optionally an element.
-     */
-    export interface AnchorJson {
-        elementId: string | null
-        x: number
-        y: number
-    }
-
-    export interface AttachmentJson {
-        id: string
-        name: string
-        mime: string
-        sizeBytes: number
-    }
-
-    export interface CommentWire {
-        id: string
-        entityType: string
-        entityId: string
-        parentId: string | null
-        author: {
-            userId: string
-            name: string
-        }
-        /**
-         * '' once deleted. Mentions are written `@[Name](usr_…)`.
-         */
-        body: string
-
-        mentions: MentionablePerson[]
-        attachments: AttachmentJson[]
-        /**
-         * Board comments: where the pin sits (board metres, optionally an element).
-         */
-        anchor: AnchorJson | null
-
-        reactions: {
-            emoji: string
-            count: number
-            mine: boolean
-        }[]
-        pinnedAt: string | null
-        pinnedBy: string | null
-        resolvedAt: string | null
-        resolvedBy: string | null
-        editedAt: string | null
-        deleted: boolean
-        createdAt: string
-        canEdit: boolean
-        canDelete: boolean
-    }
-
-    export interface MentionablePerson {
-        userId: string
-        name: string
-    }
-
-    export interface RecordQrWire {
-        id: string
-        /**
-         * What the QR code encodes. Opaque: no record id, no personal data.
-         */
-        token: string
-
-        type: string
-        publicId: string
-        displayId: string
-        createdAt: string
-        createdByName: string
-    }
-
-    export interface RecordRefWire {
-        type: string
-        publicId: string
-        displayId: string
-    }
-
-    /**
-     * Spelled out: Encore's parser can't read an indexed-access type in a request shape.
-     */
-    export type Surface = "mobile" | "console" | "web"
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -359,5 +256,109 @@ export namespace activity {
             const resp = await this.baseClient.callTypedAPI("PUT", `/activity/comments/${encodeURIComponent(id)}/reactions`, JSON.stringify(body), {headers})
             return await resp.json() as CommentWire
         }
+    }
+
+    export interface ActivityPageWire {
+        displayId: string
+        /**
+         * Pinned top-level comments (first page only), whatever their age.
+         */
+        pinned: CommentWire[]
+
+        /**
+         * Top-level comments, newest first, each followed by nothing — replies are in `replies`.
+         */
+        comments: CommentWire[]
+
+        /**
+         * Replies to the comments on this page (and to the pinned ones), oldest first.
+         */
+        replies: CommentWire[]
+
+        nextCursor: string | null
+        canModerate: boolean
+    }
+
+    export interface CommentWire {
+        id: string
+        entityType: string
+        entityId: string
+        parentId: string | null
+        author: {
+            userId: string
+            name: string
+        }
+        /**
+         * '' once deleted. Mentions are written `@[Name](usr_…)`.
+         */
+        body: string
+
+        mentions: MentionablePerson[]
+        attachments: AttachmentJson[]
+        /**
+         * Board comments: where the pin sits (board metres, optionally an element).
+         */
+        anchor: AnchorJson | null
+
+        reactions: {
+            emoji: string
+            count: number
+            mine: boolean
+        }[]
+        pinnedAt: string | null
+        pinnedBy: string | null
+        resolvedAt: string | null
+        resolvedBy: string | null
+        editedAt: string | null
+        deleted: boolean
+        createdAt: string
+        canEdit: boolean
+        canDelete: boolean
+    }
+
+    export interface RecordQrWire {
+        id: string
+        /**
+         * What the QR code encodes. Opaque: no record id, no personal data.
+         */
+        token: string
+
+        type: string
+        publicId: string
+        displayId: string
+        createdAt: string
+        createdByName: string
+    }
+
+    export interface RecordRefWire {
+        type: string
+        publicId: string
+        displayId: string
+    }
+
+    /**
+     * Spelled out: Encore's parser can't read an indexed-access type in a request shape.
+     */
+    export type Surface = "mobile" | "console" | "web"
+
+    /**
+     * Where a board comment is pinned (X.76): a point in board metres, optionally an element.
+     */
+    export interface AnchorJson {
+        elementId: string | null
+        x: number
+        y: number
+    }
+
+    export interface AttachmentJson {
+        id: string
+        name: string
+        mime: string
+        sizeBytes: number
+    }
+
+    export interface MentionablePerson {
+        userId: string
+        name: string
     }
 }

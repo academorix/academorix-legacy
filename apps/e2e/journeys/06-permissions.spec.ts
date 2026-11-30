@@ -103,7 +103,7 @@ test.describe("parent sees only their own child", () => {
     await page.getByLabel("Work email").fill(app.parent.email);
     await page.getByRole("button", { name: "Continue" }).click();
     // The lookup never discloses an account or its academies (no enumeration,
-    // services/platform/identity/api.ts `lookup`): every address goes on to the password.
+    // services/id/identity/src/modules/identity/actions/api.action.ts `lookup`): every address goes on to the password.
     const passwordField = page.getByLabel("Password", { exact: true });
     await expect(passwordField).toBeVisible();
     await expect(page.getByRole("list", { name: "Your academies" })).toHaveCount(0);

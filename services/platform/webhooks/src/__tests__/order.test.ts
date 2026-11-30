@@ -3,13 +3,13 @@ import { ERROR_CODE_FIELD } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { tenancy, webhooks } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
-import { auditRecorded } from "../../../audit/events";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
+import { auditRecorded } from "../../../audit/src/infra/topics";
 import { deliveryRequested } from "../modules/webhooks/events/delivery-requested.event";
-import { endpointUrlProblem, normalizeEvents } from "../../domain";
-import { WebhookDeliveryRow } from "../../entities";
-import { getOrm } from "../../orm";
+import { endpointUrlProblem, normalizeEvents } from "../modules/webhooks/functions/domain.function";
+import { WebhookDeliveryRow } from "../database/entities/entities";
+import { getOrm } from "../database/orm";
 
 /*
  * The order of the steps of this service's endpoints, pinned through what a caller, the delivery

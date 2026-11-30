@@ -12,7 +12,7 @@ import { GuideFrame } from "./guide-frame";
 
 /**
  * `/search` (and `/ar/search`, `/ru/search`): the page the in-app help panel opens
- * (`<helpCentreUrl>/<lang>/search`, services/platform/support/help.ts). The same static index as
+ * (`<helpCentreUrl>/<lang>/search`, services/platform/support/src/modules/support/actions/help.action.ts). The same static index as
  * the dialog; `?q=` fills the box.
  */
 /** The words the search page needs: plain strings only, so a Server Component can pass them (no functions). */

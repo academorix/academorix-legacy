@@ -9,7 +9,7 @@ import { SITE_LOCALES, type SiteLocale } from "./site";
  * own origin only when that origin is on the key's list (one exact origin, never a wildcard
  * source); anything else stays unframable and the visitor gets the link to the academy's site.
  *
- * Pure: the marketing service (services/comms/marketing/site-widget-keys.ts), the console's widget
+ * Pure: the marketing service (services/academorix/marketing/src/modules/site/actions/site-widget-keys.action.ts), the console's widget
  * screens and the tests share these rules. apps/sites/lib/embed.ts keeps its own import-free copy
  * of `widgetKeyPattern` and `widgetOriginMatches` (the Worker entry loads that file alone).
  */

@@ -13,7 +13,7 @@ import {
   REVIEW_REASONS,
   REVIEWABLE,
   reviewOutcome,
-} from "../../domain";
+} from "../modules/verification/functions/domain.function";
 
 // The ops console offers reason codes from the client copy; a drift would surface as invalid_argument.
 describe("client copy of the review rules (17.5 / 17.6)", () => {

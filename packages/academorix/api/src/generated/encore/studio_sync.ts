@@ -17,6 +17,24 @@ import type { src } from "./src";
  * studio's internal endpoints. Online-only document collaboration — not an offline sync engine.
  */
 export namespace studio_sync {
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.studioSync = this.studioSync.bind(this)
+        }
+
+        /**
+         * One Live Board connection: Yjs sync + awareness for `boardId`. Admission and the edit right
+         * come from studio as the signed-in Member; another tenant's board is `not_found` (5.3).
+         */
+        public async studioSync(boardId: string): Promise<StreamInOut<DocInFrame, DocOutFrame>> {
+            return await this.baseClient.createStreamInOut(`/studio/sync/${encodeURIComponent(boardId)}`)
+        }
+    }
+
     /**
      * Inbound frame (flat; narrowed by `parseDocClientMessage`).
      */
@@ -64,22 +82,5 @@ export namespace studio_sync {
          * aware: the sender's step and viewport (Follow).
          */
         view?: src.ViewWire | null
-    }
-
-    export class ServiceClient {
-        private baseClient: BaseClient
-
-        constructor(baseClient: BaseClient) {
-            this.baseClient = baseClient
-            this.studioSync = this.studioSync.bind(this)
-        }
-
-        /**
-         * One Live Board connection: Yjs sync + awareness for `boardId`. Admission and the edit right
-         * come from studio as the signed-in Member; another tenant's board is `not_found` (5.3).
-         */
-        public async studioSync(boardId: string): Promise<StreamInOut<DocInFrame, DocOutFrame>> {
-            return await this.baseClient.createStreamInOut(`/studio/sync/${encodeURIComponent(boardId)}`)
-        }
     }
 }

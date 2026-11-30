@@ -866,7 +866,7 @@ export type StaffNotificationKind = keyof NotificationPayloads["staff"] & string
  *
  * This is the English text stored on the inbox row (the producer's default). What a recipient
  * reads is in their language: notifications renders push and email from `STAFF_TEMPLATE_COPY`
- * (services/platform/notifications/templates.ts, en / ar / ru), and the apps show the row from
+ * (services/platform/notifications/src/modules/notifications/functions/templates.function.ts, en / ar / ru), and the apps show the row from
  * the `notifications.staff.<kind>.title|body` catalogue keys.
  */
 export const STAFF_PUSH_COPY: Record<StaffNotificationKind, { title: string; body: string }> = {

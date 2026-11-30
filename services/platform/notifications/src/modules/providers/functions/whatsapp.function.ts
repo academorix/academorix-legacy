@@ -1,0 +1,282 @@
+import { createHmac } from "node:crypto";
+
+import { safeEqual } from "@academorix/backend-kit/token-crypto";
+import { assertFakesAllowed, fakeProviders } from "#lib/provider-mode";
+import { previewWhatsApp } from "./preview.function";
+import { header, ProviderError, providerFetch, type WebhookRequest } from "../services/sms.service";
+
+/*
+ * The WhatsApp port: Meta's WhatsApp Cloud API (Graph API). Two message kinds —
+ *   template  an approved template (required outside the 24-hour customer-service window)
+ *   text      a free-form "session" message (only inside the window, after the person wrote)
+ * Delivery statuses and inbound messages arrive on one signed webhook (X-Hub-Signature-256,
+ * HMAC-SHA256 of the raw body under the app secret). Never logs a number, a body or a
+ * credential; errors are a ProviderError code plus Meta's numeric code (`whatsapp:131026`).
+ * Network goes through `providerFetch` (tests replace it; `encore test` never reaches Meta).
+ */
+
+export const GRAPH_VERSION = "v21.0";
+
+export interface WhatsAppCredentials {
+  accessToken: string;
+  appSecret: string;
+  phoneNumberId: string;
+}
+
+export type WhatsAppMessage =
+  | { kind: "template"; name: string; language: string; params: string[] }
+  | { kind: "text"; body: string };
+
+export interface WhatsAppSendInput {
+  /** E.164 number. */
+  to: string;
+  message: WhatsAppMessage;
+  /** Echoed back on status webhooks (`biz_opaque_callback_data`): routes a status to its academy. */
+  callbackData: string | null;
+}
+
+export type WhatsAppStatus = "sent" | "delivered" | "read" | "failed";
+
+export type WhatsAppEvent =
+  | {
+      kind: "status";
+      providerMessageId: string;
+      status: WhatsAppStatus;
+      callbackData: string | null;
+      error: string | null;
+    }
+  | { kind: "inbound"; from: string; text: string; providerMessageId?: string };
+
+/** Meta error codes that mean the 24-hour window is closed (send a template instead). */
+export const WINDOW_CLOSED = "whatsapp:131047";
+
+const AUTH_CODES = new Set([0, 10, 190, 200]);
+const RATE_CODES = new Set([4, 80007, 130429, 131048, 131056]);
+const RECIPIENT_CODES = new Set([131026, 131021, 131030]);
+
+/**
+ * Template parameters can't hold new lines, tabs or more than four spaces in a row, and are
+ * capped near 1024 characters: fold the text into one line.
+ */
+export const templateText = (s: string) =>
+  s
+    .replace(/\s*[\r\n\t]+\s*/g, " · ")
+    .replace(/ {2,}/g, " ")
+    .trim()
+    .slice(0, 1000);
+
+function bodyFor(input: WhatsAppSendInput) {
+  const m = input.message;
+  return {
+    messaging_product: "whatsapp",
+    recipient_type: "individual",
+    to: input.to.replace(/^\+/, ""),
+    ...(input.callbackData ? { biz_opaque_callback_data: input.callbackData.slice(0, 512) } : {}),
+    ...(m.kind === "text"
+      ? { type: "text", text: { body: m.body.slice(0, 4096), preview_url: false } }
+      : {
+          type: "template",
+          template: {
+            name: m.name,
+            language: { code: m.language },
+            components: [
+              {
+                type: "body",
+                parameters: m.params.map((text) => ({ type: "text", text: templateText(text) })),
+              },
+            ],
+          },
+        }),
+  };
+}
+
+export const whatsappCloud = {
+  id: "whatsapp_cloud" as const,
+
+  /** @throws ProviderError */
+  async send(
+    input: WhatsAppSendInput,
+    creds: WhatsAppCredentials,
+  ): Promise<{ providerMessageId: string }> {
+    let r: Response;
+    try {
+      r = await providerFetch(
+        `https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(creds.phoneNumberId)}/messages`,
+        {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${creds.accessToken}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify(bodyFor(input)),
+        },
+      );
+    } catch {
+      throw new ProviderError("UNKNOWN", "whatsapp:network");
+    }
+    const json = (await r.json().catch(() => ({}))) as {
+      messages?: { id?: string }[];
+      error?: { code?: number };
+      simulated?: boolean;
+    };
+    const id = json.messages?.[0]?.id ?? (json.simulated ? `wamid.simulated.${Date.now()}` : null);
+    if (r.ok && id) return { providerMessageId: id };
+    const code = json.error?.code ?? r.status;
+    const providerCode = `whatsapp:${code}`;
+    if (r.status === 401 || AUTH_CODES.has(code)) throw new ProviderError("AUTH", providerCode);
+    if (RATE_CODES.has(code)) throw new ProviderError("RATE_LIMIT", providerCode);
+    if (RECIPIENT_CODES.has(code)) throw new ProviderError("RECIPIENT_INVALID", providerCode);
+    throw new ProviderError("UNKNOWN", providerCode);
+  },
+
+  /** `X-Hub-Signature-256: sha256=<hex HMAC of the raw body under the app secret>`. */
+  verifyWebhook(req: Pick<WebhookRequest, "headers" | "rawBody">, appSecret: string): boolean {
+    const sig = header(req.headers, "x-hub-signature-256");
+    if (!sig || !appSecret) return false;
+    return safeEqual(sig, `sha256=${whatsappSignature(appSecret, req.rawBody)}`);
+  },
+
+  parseWebhook(rawBody: string): WhatsAppEvent[] {
+    let body: {
+      entry?: {
+        changes?: {
+          value?: {
+            statuses?: {
+              id?: string;
+              status?: string;
+              biz_opaque_callback_data?: string;
+              errors?: { code?: number }[];
+            }[];
+            messages?: {
+              from?: string;
+              id?: string;
+              type?: string;
+              text?: { body?: string };
+              button?: { text?: string };
+            }[];
+          };
+        }[];
+      }[];
+    };
+    try {
+      body = JSON.parse(rawBody);
+    } catch {
+      return [];
+    }
+    const out: WhatsAppEvent[] = [];
+    for (const e of body.entry ?? [])
+      for (const c of e.changes ?? []) {
+        for (const s of c.value?.statuses ?? []) {
+          if (!s.id || !["sent", "delivered", "read", "failed"].includes(s.status ?? "")) continue;
+          out.push({
+            kind: "status",
+            providerMessageId: s.id,
+            status: s.status as WhatsAppStatus,
+            callbackData: s.biz_opaque_callback_data ?? null,
+            error: s.errors?.[0]?.code != null ? `whatsapp:${s.errors[0].code}` : null,
+          });
+        }
+        for (const m of c.value?.messages ?? []) {
+          const text = m.text?.body ?? m.button?.text;
+          if (!m.from || text == null) continue;
+          out.push({
+            kind: "inbound",
+            from: `+${m.from.replace(/^\+/, "")}`,
+            text,
+            providerMessageId: m.id,
+          });
+        }
+      }
+    return out;
+  },
+};
+
+export interface RemoteTemplate {
+  name: string;
+  language: string;
+  /** Meta's review state: APPROVED | PENDING | REJECTED | PAUSED | DISABLED | … */
+  status: string;
+  category: string;
+  rejectedReason: string | null;
+}
+
+interface TemplatePage {
+  data?: {
+    name?: string;
+    language?: string;
+    status?: string;
+    category?: string;
+    rejected_reason?: string;
+  }[];
+}
+
+/** Meta's `message_templates` page → our rows (exported for tests). */
+export function parseTemplates(json: TemplatePage): RemoteTemplate[] {
+  const out: RemoteTemplate[] = [];
+  for (const t of json.data ?? [])
+    if (t.name && t.language && t.status)
+      out.push({
+        name: t.name,
+        language: t.language.slice(0, 2),
+        status: t.status,
+        category: t.category ?? "UTILITY",
+        rejectedReason:
+          t.rejected_reason && t.rejected_reason !== "NONE" ? t.rejected_reason : null,
+      });
+  return out;
+}
+
+/** Every template of a WhatsApp Business Account, with Meta's approval status. @throws ProviderError */
+export async function listTemplates(
+  businessAccountId: string,
+  creds: Pick<WhatsAppCredentials, "accessToken">,
+): Promise<RemoteTemplate[]> {
+  const out: RemoteTemplate[] = [];
+  let url: string | null =
+    `https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(businessAccountId)}/message_templates?limit=100&fields=name,language,status,category,rejected_reason`;
+  // shortcut: capped at 10 pages (1000 templates); a business account has far fewer.
+  for (let page = 0; url && page < 10; page++) {
+    let r: Response;
+    try {
+      r = await providerFetch(url, { headers: { authorization: `Bearer ${creds.accessToken}` } });
+    } catch {
+      throw new ProviderError("UNKNOWN", "whatsapp:network");
+    }
+    const json = (await r.json().catch(() => ({}))) as TemplatePage & {
+      paging?: { next?: string };
+      error?: { code?: number };
+    };
+    if (!r.ok)
+      throw new ProviderError(
+        r.status === 401 ? "AUTH" : "UNKNOWN",
+        `whatsapp:${json.error?.code ?? r.status}`,
+      );
+    out.push(...parseTemplates(json));
+    url = json.paging?.next ?? null;
+  }
+  return out;
+}
+
+export type WhatsAppProvider = typeof whatsappCloud;
+
+let override: Pick<WhatsAppProvider, "send"> | null = null;
+
+/**
+ * The test seam (provider-fakes brief): swap `send` for a fake. Refuses outside `encore test`
+ * and previews.
+ */
+export function overrideWhatsAppSend(impl: Pick<WhatsAppProvider, "send"> | null) {
+  if (impl) assertFakesAllowed("overrideWhatsAppSend");
+  override = impl;
+}
+
+/**
+ * Sends go through here so `fakeWhatsApp()` can record them (a preview records every send in
+ * its inbox, providers/preview.ts); webhooks stay on `whatsappCloud`.
+ */
+export const whatsappSender = (): Pick<WhatsAppProvider, "send"> =>
+  override ?? (fakeProviders() ? previewWhatsApp : whatsappCloud);
+
+/** Hex HMAC-SHA256 of the raw body (exported for tests). */
+export const whatsappSignature = (appSecret: string, rawBody: string) =>
+  createHmac("sha256", appSecret).update(rawBody).digest("hex");

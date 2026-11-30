@@ -10,9 +10,9 @@ import { expectThat, list, rec, str, want, type Ctx } from "./_foundation";
 /*
  * ACA-2105: the path the owner takes to make a new academy (the acceptance-round test academy is
  * made this way on staging): an operator issues an academy invite
- * (`POST /support/operator/academy-invites`, services/platform/support/academy-invites.ts), then
+ * (`POST /support/operator/academy-invites`, services/platform/support/src/modules/support/actions/academy-invites.action.ts), then
  * the founder signs in with an emailed link and founds the academy with the code
- * (`POST /signup/academy`, services/platform/tenancy/signup.ts).
+ * (`POST /signup/academy`, services/platform/tenancy/src/modules/tenancy/actions/signup.action.ts).
  *
  *   1  operator   a throwaway account made through the real sign-up, put on the roster
  *                 (`POST /dev/support/roster`, local only), TOTP enrolled, then signed in with

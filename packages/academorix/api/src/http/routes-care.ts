@@ -3,13 +3,13 @@ import type { HttpRoutes } from "./routes";
 /*
  * The care lane's slice of the method map: the medical card, profile and clinical writes
  * (services/care/medical, its own database), safeguarding cases and staff credentials (services/care/safety),
- * one resolution case (services/money/commerce) and an athlete's attendance report (services/insights/reports).
+ * one resolution case (services/pay/commerce) and an athlete's attendance report (services/academorix/reports).
  * Spread into `HTTP_ROUTES` (routes.ts) — kept in its own file so parallel lanes don't edit the
  * same table. The wire cast is made honest by `routes-care.fit.ts` (typecheck) and the contract
  * scenarios (`contract-scenarios-care.ts`).
  *
- * The rules live server-side and are tested there (services/care/medical/medical.test.ts,
- * services/care/safety/safety.test.ts): every medical read is audited as `record.viewed` and reaches
+ * The rules live server-side and are tested there (services/care/medical/src/__tests__/medical.test.ts,
+ * services/care/safety/src/__tests__/safety.test.ts): every medical read is audited as `record.viewed` and reaches
  * the family's access log; a coach sees the card + emergency plan only inside the on-duty window
  * (pass the session's `eventId`); owner / admin never read safeguarding cases or clinical notes;
  * the raiser of a concern gets a receipt only. Clients keep medical reads out of the cache
@@ -217,14 +217,14 @@ export const CARE_ROUTES: HttpRoutes = {
       ),
   },
 
-  // --- one resolution case (services/money/commerce: payer without internal notes, or cases.manage) ---
+  // --- one resolution case (services/pay/commerce: payer without internal notes, or cases.manage) ---
   resolutionCase: {
     service: "commerce",
     endpoint: "GET /commerce/cases/:id",
     impl: (c) => (id) => wire(c.enc.commerce.resolutionCase(id)),
   },
 
-  // --- an athlete's attendance report (services/insights/reports, under the caller's grants) -------------
+  // --- an athlete's attendance report (services/academorix/reports, under the caller's grants) -------------
   athleteAttendance: {
     service: "reports",
     endpoint: "GET /reports/athletes/:athleteId/attendance",

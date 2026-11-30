@@ -1,5 +1,5 @@
 /*
- * The demo world's people (services/lib/seed/demo-accounts.ts). Emails only — the password is
+ * The demo world's people (services/platform/service-kit/seed/demo-accounts.ts). Emails only — the password is
  * never in the repo: it is ACADEMORIX_DEMO_PASSWORD from the shell (see env.ts). A test that
  * needs a person who is not seeded says so in docs/runbooks/TESTING.md ("Seed gaps") instead of
  * inventing one.

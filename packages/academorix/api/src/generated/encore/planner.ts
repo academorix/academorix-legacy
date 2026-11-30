@@ -16,6 +16,72 @@ import { makeRecord, BaseClient } from "./base";
  * stores and guards the plans and answers, on the server only, who may plan (`canPlan`).
  */
 export namespace planner {
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.archivePlan = this.archivePlan.bind(this)
+            this.canPlanNow = this.canPlanNow.bind(this)
+            this.createPlan = this.createPlan.bind(this)
+            this.plan = this.plan.bind(this)
+            this.plans = this.plans.bind(this)
+            this.updatePlan = this.updatePlan.bind(this)
+        }
+
+        public async archivePlan(id: string, params: ArchivePlanRequest): Promise<PlanWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/planner/plans/${encodeURIComponent(id)}/archive`, JSON.stringify(params))
+            return await resp.json() as PlanWire
+        }
+
+        /**
+         * What the caller may do with plans, from the server only (`canPlan` in access.ts). A caller with no right answers false and
+         * false (a probe tells nothing about any plan); every other endpoint answers `not_found` to them.
+         */
+        public async canPlanNow(): Promise<CanPlanWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/planner/can-plan`)
+            return await resp.json() as CanPlanWire
+        }
+
+        public async createPlan(params: CreatePlanRequest): Promise<PlanWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/planner/plans`, JSON.stringify(params))
+            return await resp.json() as PlanWire
+        }
+
+        public async plan(id: string): Promise<PlanWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/planner/plans/${encodeURIComponent(id)}`)
+            return await resp.json() as PlanWire
+        }
+
+        public async plans(params: {
+    includeArchived?: boolean
+}): Promise<{
+    plans: PlanSummaryWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                includeArchived: params.includeArchived === undefined ? undefined : String(params.includeArchived),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/planner/plans`, undefined, {query})
+            return await resp.json() as {
+    plans: PlanSummaryWire[]
+}
+        }
+
+        public async updatePlan(id: string, params: UpdatePlanRequest): Promise<PlanWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/planner/plans/${encodeURIComponent(id)}`, JSON.stringify(params))
+            return await resp.json() as PlanWire
+        }
+    }
+
     export interface ArchivePlanRequest {
         idempotencyKey: string
         /**
@@ -201,70 +267,5 @@ export namespace planner {
          * When given, replaces every option (a plan has at most A, B and C).
          */
         options?: any
-    }
-
-    export class ServiceClient {
-        private baseClient: BaseClient
-
-        constructor(baseClient: BaseClient) {
-            this.baseClient = baseClient
-            this.archivePlan = this.archivePlan.bind(this)
-            this.canPlanNow = this.canPlanNow.bind(this)
-            this.createPlan = this.createPlan.bind(this)
-            this.plan = this.plan.bind(this)
-            this.plans = this.plans.bind(this)
-            this.updatePlan = this.updatePlan.bind(this)
-        }
-
-        public async archivePlan(id: string, params: ArchivePlanRequest): Promise<PlanWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/planner/plans/${encodeURIComponent(id)}/archive`, JSON.stringify(params))
-            return await resp.json() as PlanWire
-        }
-
-        /**
-         * What the caller may do with plans, from the server only (`canPlan` in access.ts). A caller with no right answers false and
-         * false (a probe tells nothing about any plan); every other endpoint answers `not_found` to them.
-         */
-        public async canPlanNow(): Promise<CanPlanWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/planner/can-plan`)
-            return await resp.json() as CanPlanWire
-        }
-
-        public async createPlan(params: CreatePlanRequest): Promise<PlanWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/planner/plans`, JSON.stringify(params))
-            return await resp.json() as PlanWire
-        }
-
-        public async plan(id: string): Promise<PlanWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/planner/plans/${encodeURIComponent(id)}`)
-            return await resp.json() as PlanWire
-        }
-
-        public async plans(params: {
-    includeArchived?: boolean
-}): Promise<{
-    plans: PlanSummaryWire[]
-}> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                includeArchived: params.includeArchived === undefined ? undefined : String(params.includeArchived),
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/planner/plans`, undefined, {query})
-            return await resp.json() as {
-    plans: PlanSummaryWire[]
-}
-        }
-
-        public async updatePlan(id: string, params: UpdatePlanRequest): Promise<PlanWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/planner/plans/${encodeURIComponent(id)}`, JSON.stringify(params))
-            return await resp.json() as PlanWire
-        }
     }
 }

@@ -116,7 +116,7 @@ async function refused(
 }
 
 /*
- * Marketing scenarios (services/comms/marketing). Rules (AGENTS.md, packages/academorix/domain/marketing):
+ * Marketing scenarios (services/academorix/marketing). Rules (AGENTS.md, packages/academorix/domain/marketing):
  *   - marketing.view / manage / approve belong to owner and admin ("*"); settings.tenant.edit too.
  *     frontDesk may read and record consent through registrations.review; nobody else;
  *   - promotional messages reach guardians and adult athletes who opted in, never a minor;

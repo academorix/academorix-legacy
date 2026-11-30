@@ -29,7 +29,7 @@ export interface UnlockFactors {
   passkeyUsable: boolean;
   /**
    * The emailed code may unlock: only an account with neither a passkey nor an app, and never an
-   * operator (the server refuses it to them; services/platform/identity/step-up.ts).
+   * operator (the server refuses it to them; services/id/identity/src/modules/step_up/actions/step-up.action.ts).
    */
   emailCode: boolean;
 }

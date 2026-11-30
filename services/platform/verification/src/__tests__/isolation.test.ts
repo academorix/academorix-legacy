@@ -2,10 +2,10 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, settings, tenancy, verification } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
-import { VerificationCaseRow } from "../../entities";
-import { getOrm } from "../../orm";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
+import { VerificationCaseRow } from "../database/entities/entities";
+import { getOrm } from "../database/orm";
 
 /** ACA-704: staff checks are each academy's choice, off by default; these academies turn them on. */
 async function staffChecksOn(tenantID: string, rootPath: string): Promise<void> {

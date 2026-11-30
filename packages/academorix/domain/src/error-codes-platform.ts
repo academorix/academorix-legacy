@@ -1,12 +1,12 @@
 /*
- * Stable error codes: platform services (services/platform/**) and the shared guards in services/lib
+ * Stable error codes: platform services (services/platform/**) and the shared guards in services/platform/service-kit
  * (backlog K1). Spread into ERROR_CODES (error-codes.ts). Codes are never renamed once a client
  * reads them. Each starts with its service. A code that ends in a bare kind (for example
  * `tenancy_invalid_argument`) covers a refusal whose wording comes from a domain rule at run time.
  * First generated from the refusal's English wording; the message itself is unchanged.
  */
 export const PLATFORM_ERROR_CODES = [
-  // shared guards (services/lib)
+  // shared guards (services/platform/service-kit)
   "operator_not_in_session",
   "support_session_financial_refused",
   "staff_not_cleared",
@@ -20,7 +20,7 @@ export const PLATFORM_ERROR_CODES = [
   "principal_not_allowed",
   "authority_principal_required",
   "realm_second_factor_required",
-  // shared error factories (services/lib plan-limits, read-only, rate-limit)
+  // shared error factories (services/platform/service-kit plan-limits, read-only, rate-limit)
   "plan_limit_reached",
   "plan_storage_limit_reached",
   "plan_feature_not_included",

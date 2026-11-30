@@ -2,7 +2,7 @@ import { ACADEMY_PLANS } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import { growthSeries, monthlyRevenueMinor, revenueSummary } from "../ops-metrics.function";
-import type { OperatorSubscriptionWire } from "../../../../../wire";
+import type { OperatorSubscriptionWire } from "../../../support/functions/wire.function";
 
 const now = new Date("2026-10-17T00:00:00Z");
 

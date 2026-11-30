@@ -6,29 +6,41 @@ over Postgres, with MikroORM v6 on each service's own `SQLDatabase` connection.
 ```text
 services/
   encore.app            the one app; global CORS lives here (a service never sets CORS)
-  lib/                  shared wiring: AuthData, authz, idempotency, errors, audit message, cache cluster, contracts
-  platform/             identity, iam, tenancy, audit, config, settings, files, notifications, presence,
-                        live, activity, support, ai, person-registry, onboarding, ocr, verification,
-                        wallet, webhooks, website, forms
-  academy/              structure, people, scheduling, attendance, facilities, competition, calendar-sync, front-desk,
-                        planner, workforce
-  coaching/             development, studio, studio-sync, wearables, video-analysis, mediaday
-  care/                 safety, medical, documents
-  money/                commerce, finance
-  comms/                messaging, marketing, community, site-sync
-  insights/             reports, assistant
+  <product>/<service>/  every Encore service sits at services/<product>/<service>; the product folders are the
+                        products of .generated/product-map.json:
+    academorix/         assistant, attendance, calendar-sync, development, marketing, messaging, onboarding,
+                        people, reports, scheduling, structure, wearables
+    care/               documents, medical, safety
+    community/          community
+    competitions/       competition
+    desk/               front-desk
+    id/                 identity, person-registry
+    pay/                commerce, finance, wallet
+    planner/            planner
+    platform/           activity, ai, audit, config, files, forms, iam, live, notifications, ocr, presence,
+                        settings, support, tenancy, verification, webhooks, and service-kit (the shared
+                        wiring, no Encore service: AuthData, authz, idempotency, errors, audit message,
+                        cache cluster, contracts; imported as `#lib/...`)
+    showcase/           mediaday
+    sites/              site-sync, website
+    studio/             studio, studio-sync
+    venue/              facilities
+    vision/             video-analysis
+    workforce/          workforce
   scripts/              test.mjs (turbo ↔ encore test), seed-dev.mjs, gen-client.mjs, settings-gen.ts
 packages/figentra/db             @academorix/db — MikroORM helpers shared by every service
 ```
 
-The domain folders are only a filing scheme: Encore identifies a service by
-`new Service("<name>")`, so service, database, topic and endpoint names are the folder's leaf name
-and do not change when a service moves between folders.
+The product folders place a service by the product it belongs to (`docs/standards/repo-layout.md` section 3). Encore
+identifies a service by `new Service("<name>")`, so service, database, topic and endpoint names are the folder's
+leaf name and do not change when a service moves between product folders.
 
-Each service owns: `encore.service.ts`, `db.ts` (one `SQLDatabase`), `entities.ts`
-(`defineEntity`, no decorators), `orm.ts`, `migrations/` (plain SQL, applied by Encore),
-`events.ts` when it publishes a topic, `cache.ts` (keyspaces), `README.md`, `AGENTS.md`
-(with a PII table), `isolation.test.ts` and `migrations.test.ts`.
+Each service owns `encore.service.ts` (the one Encore entry file), `README.md`, `AGENTS.md` (with its PII table),
+`CHANGELOG.md`, `assets/` where it has seed data or catalogues, and `src/` with `infra/` (one file per Encore
+resource kind), `database/` (the one `SQLDatabase` beside its `migrations/`, `orm.ts`, `entities/`),
+`modules/<module>/` (`actions/<name>.action.ts`, `functions/<name>.function.ts`, `listeners/`, `events/`,
+`services/`, each with its `__tests__/`) and `__tests__/` for the tests of the service as a whole (isolation,
+migrations, wiring).
 
 ## Run it
 
@@ -81,15 +93,15 @@ Sign in with a demo account's email and the password you seeded (`reem@elite.aca
 Local CORS (`encore.app`) and Better Auth's trusted origins include the console dev server
 (`:3200`).
 
-`seed:dev` loads the demo world (`lib/seed/demo-world.ts`: Elite Sports Academy and Ace Tennis
+`seed:dev` loads the demo world (`platform/service-kit/seed/demo-world.ts`: Elite Sports Academy and Ace Tennis
 Club — scope trees, the demo users, memberships, grants, and on the first run for Elite: teams,
 staff, athletes, memberships, sessions) through the services. Where seed data may load is one rule,
-`lib/seed/policy.ts` against Encore's environment: the demo world locally and in the Encore
+`platform/service-kit/seed/policy.ts` against Encore's environment: the demo world locally and in the Encore
 development environment only; staging holds at most one labelled test academy, created on
 explicit request (private `tenancy.seedTestAcademy`); production never seeds. The world is loaded once, when Elite is created: a
 database seeded by an older seed has the academy but no athletes (use a fresh Encore namespace,
 as the smoke test does). Without a demo password, local tools get a session from
-`POST /dev/sign-in` (`identity/dev-sign-in.ts`: Encore's local cloud in a development / test
+`POST /dev/sign-in` (`id/identity/src/modules/identity/actions/dev-sign-in.action.ts`: Encore's local cloud in a development / test
 environment only — `not_found` anywhere else); the apps' password field needs the password.
 
 ## Conventions (non-negotiable)
@@ -110,17 +122,17 @@ true)` from AuthData. `withScope` adds the scope predicate over `grantedPaths` (
 Tenant and scope come only from AuthData. The one client header read, `X-Scope-Path`, is kept
 only inside a granted path.
 
-**Query guard.** An endpoint file (`**/api*.ts`) never queries through the global `orm.em`;
+**Query guard.** An endpoint file (`**/api*.action.ts`) never queries through the global `orm.em`;
 `packages/academorix/cli/src/scripts/check/guard-queries.script.mjs` (run by the services lint, `pnpm academorix check queries`) fails on it.
 A table that is global by design (`known_tenants`, a cron index) is marked
 `// guard-queries: global <reason>` on the line or up to two lines above.
 
 **Logs.** Log through `requestLog(log, "<service>", auth)` from
 `@academorix/backend-kit/request-log`: it stamps `service`, `tenantID` and `activeScopePath`
-from AuthData (never request input). Example: `care/documents/api.ts`.
+from AuthData (never request input). Example: `care/documents/src/modules/documents/actions/api.action.ts`.
 
 **Coach scoping.** A console / staff read covers the paths where the caller holds its permission
-unconditionally plus the team nodes of their `coach` / `head_coach` grants (`lib/coach-scope.ts`,
+unconditionally plus the team nodes of their `coach` / `head_coach` grants (`platform/service-kit/coach-scope.ts`,
 `staffReadScope`) — never every granted path, so a coach who is also a parent (a tenant-wide
 guardian grant) sees only their teams. Coach grants live on the team node; nothing grants a coach
 tenant-wide.
@@ -134,12 +146,12 @@ and follow `scope-changed` (`moved`) events.
 id. A wrong prefix is rejected before SQL runs; internal UUIDs never leave the API.
 
 **Endpoints.** `auth: true` by default (public ones say why). One `api()` per operation with
-typed request / response wire types (`lib/contracts`, `*/wire.ts`), checked against the client
-contract by `lib/contracts.test.ts`. Cross-tenant misses are `not_found`. Lists are cursor-
+typed request / response wire types (`platform/service-kit/contracts`, `*/wire.ts`), checked against the client
+contract by `platform/service-kit/__tests__/contracts.test.ts`. Cross-tenant misses are `not_found`. Lists are cursor-
 paginated (limit ≤ 100). Writes take an `Idempotency-Key` header, deduped for 24h per tenant
 in the cache (best effort; money keeps its own durable table).
 
-**Money** is a double-entry ledger in integer minor units (`services/money/commerce/ledger.ts`): no
+**Money** is a double-entry ledger in integer minor units (`services/pay/commerce/src/modules/commerce/services/ledger.service.ts`): no
 entity stores a balance or an amount paid; both are sums over the ledger.
 
 **Services ↔ packages.** Rules live in packages (`@academorix/domain`, `iam`, `audit`,
@@ -147,10 +159,10 @@ entity stores a balance or an amount paid; both are sums over the ledger.
 `~encore/clients` or publish typed, versioned events. The one allowed cross-service import is
 a `Topic` from another service's `events.ts`.
 
-**Events.** `audit-recorded` v1 (audit), `scope-changed` + structure `team-changed` / `season-changed` / `age-rule-changed` / `window-changed` / `staff-changed` v1 (tenancy — a team IS a scope node, `tenancy/structure.ts`), `grant-changed` v1 (iam), `invoice-issued-for-registration` v1 (commerce), `session-changed` / `trial-session-changed` / `roster-changed` v1 (scheduling), `athlete-updated` / `lead-changed` v1 (people), `athlete-registered` / `enrollment-changed` / `guardian-linked` / `offer-changed` / `lead-message-requested` v1 (people), `card-updated` / `award-issued` v1 (development), `fixture-changed` v1 (competition), `report-digest-requested` v1 (reports), `safety-alert` / `consent-changed` v1 (safety), `medical-status-changed` / `medical-accessed` v1 (medical), `file-uploaded` v1 (files), `flag-override-changed` v1 (config), `studio-record-changed` v1 (studio → presence), `record-changed` v1 (tenancy / people / scheduling → live; ids only), `presence-fanout` / `studio-sync-fanout` / `site-sync-fanout` (internal fan-out hops, `lib/realtime/relay.ts`). Each service publishes
+**Events.** `audit-recorded` v1 (audit), `scope-changed` + structure `team-changed` / `season-changed` / `age-rule-changed` / `window-changed` / `staff-changed` v1 (tenancy — a team IS a scope node, `platform/tenancy/src/modules/tenancy/actions/structure.action.ts`), `grant-changed` v1 (iam), `invoice-issued-for-registration` v1 (commerce), `session-changed` / `trial-session-changed` / `roster-changed` v1 (scheduling), `athlete-updated` / `lead-changed` v1 (people), `athlete-registered` / `enrollment-changed` / `guardian-linked` / `offer-changed` / `lead-message-requested` v1 (people), `card-updated` / `award-issued` v1 (development), `fixture-changed` v1 (competition), `report-digest-requested` v1 (reports), `safety-alert` / `consent-changed` v1 (safety), `medical-status-changed` / `medical-accessed` v1 (medical), `file-uploaded` v1 (files), `flag-override-changed` v1 (config), `studio-record-changed` v1 (studio → presence), `record-changed` v1 (tenancy / people / scheduling → live; ids only), `presence-fanout` / `studio-sync-fanout` / `site-sync-fanout` (internal fan-out hops, `platform/service-kit/realtime/relay.ts`). Each service publishes
 audit events from its own `audit-publish.ts`. Who subscribes to what: the events table in `docs/standards/backend-events.md`. Handlers are exported and
-called directly in `*/wiring.test.ts`; they are idempotent upserts (`lib/retry.ts` retries a
-concurrent-insert conflict once) and snapshot topics carry a `revision` so a late redelivery
+called directly in `*/wiring.test.ts`; they are idempotent upserts (a
+concurrent-insert conflict is retried once) and snapshot topics carry a `revision` so a late redelivery
 never wins. The interim `sync*` internal endpoints stay for the dev seed and tests.
 
 **Workspace packages are bundled.** `services/tsconfig.json` (and the tsconfigs of `db`, `iam`,
@@ -176,11 +188,11 @@ Also read by the code and not yet listed in that runbook:
 | `EsriApiKey` | facilities | optional | Esri API key: satellite imagery on the venue maps (owner item E2), read through `readAppSecret`, sent only to signed-in `facilities.view` members on an Academorix origin; unset = `available: false`, the map keeps its own base style |
 
 **Tests never call real providers; local secrets are ignored under `encore test`.** Every secret is
-read through `readAppSecret()` (`lib/secrets.ts`), which returns undefined when
+read through `readAppSecret()` (`platform/service-kit/secrets.ts`), which returns undefined when
 `appMeta().environment.type === "test"` — so Stripe, Resend, Twilio, WhatsApp, Footbar, calendar
 OAuth, the AI providers and every keyring take their fake / dev-key path even when a value is set
 for Local. `encore run` still reads them (local dev may use Stripe test keys). A test that needs the
-real-provider code path injects it explicitly. `lib/secrets.test.ts` fails when a file calls a
+real-provider code path injects it explicitly. `platform/service-kit/__tests__/secrets.test.ts` fails when a file calls a
 declared `secret()` directly.
 
 ## Tests
@@ -193,16 +205,18 @@ declared `secret()` directly.
 - `migrations.test.ts` — RLS enabled + forced with a tenant policy on every tenant-owned table,
   the global-by-design tables are exactly the known list, and entities match migrations.
 
-`iam/scope-predicate.explain.test.ts` pins the scope predicate's plan: BitmapOr over GiST index
+`platform/iam/src/__tests__/scope-predicate.explain.test.ts` pins the scope predicate's plan: BitmapOr over GiST index
 scans (Postgres 18.3). Recorded observation: `scope_path <@ ANY($1::ltree[])` also reached the
 GiST index there; `$1::ltree[] @> scope_path` seq-scans.
 
 ## Adding a product service (template for the module agents)
 
-1. `services/<name>/`: `encore.service.ts`, `db.ts` (`new SQLDatabase("<name>", { migrations: "./migrations" })`),
-   `entities.ts`, `orm.ts` (`serviceOrm({ connectionString: () => db.connectionString, entities })`),
-   `cache.ts` (an idempotency keyspace on `lib/cache-cluster`), `audit-publish.ts`, `README.md`,
-   `AGENTS.md` (PII table), `isolation.test.ts`, `migrations.test.ts`.
+1. `services/<product>/<name>/`: `encore.service.ts`, `src/database/database.ts` (`new SQLDatabase("<name>", { migrations: "./migrations" })`,
+   re-exported by `src/infra/database.ts`), `src/database/entities/entities.ts`, `src/database/orm.ts`
+   (`serviceOrm({ connectionString: () => db.connectionString, entities })`), `src/infra/cache.ts` (an idempotency keyspace on
+   `platform/service-kit/cache-cluster`), `src/modules/<module>/` with its actions and `__tests__/`, `README.md`, `AGENTS.md`
+   (PII table), `CHANGELOG.md`, and in `src/__tests__/` the `isolation.test.ts` and `migrations.test.ts`. The product is the
+   product of `.generated/product-map.json`; `pnpm academorix gen service` writes the layout.
 2. Entities: `id: publicIdPk("<kind>")`, `...scopedColumns()` (or `tenantColumns()`),
    `filters: scopedFilters()` (or `tenantFilters()`). Add the id prefix to `@academorix/domain`'s
    `ID_PREFIX` first.
@@ -211,8 +225,8 @@ ltreeColumns: ["scope_path"] })` output (RLS ENABLE + FORCE, policy, GiST).
 4. Handlers: `const a = tenantCaller()` → `requirePermission(a, "<perm>", path)` →
    `withScope(orm, a, em => …)` (reads) / `idempotent(store, { tenant: a.tenantID, actor:
    idempotencyActor(a), op, key }, …)` (writes) → `recordAudit(a, a.tenantID, …)`. Wire types
-   field-for-field with the `@academorix/api` contract, and a line in `lib/contracts.test.ts`.
-   Idempotency (`lib/idempotency.ts`, issue register C-37): authorise BEFORE `idempotent()` in new
+   field-for-field with the `@academorix/api` contract, and a line in `platform/service-kit/__tests__/contracts.test.ts`.
+   Idempotency (`platform/service-kit/idempotency.ts`, issue register C-37): authorise BEFORE `idempotent()` in new
    code and wherever the stored body is sensitive (a replay answers from the store without running
    the callback, so a check inside it is skipped; with per-caller keys the replay is only the
    caller's own earlier answer, so the older callbacks that still authorise inside are a
@@ -221,7 +235,7 @@ ltreeColumns: ["scope_path"] })` output (RLS ENABLE + FORCE, policy, GiST).
    not-found is only the row's own existence says `idem-sweep: checked`); the key is per caller (`actor` is required, so two members reusing one key never share an
    answer); never store a signed or expiring link in the result — return a stable outcome and sign
    the link after the helper returns, and only while the file is still `pending`
-   (`tenancy/staff-photos.ts`, `files` `requestUpload`, video-analysis `signedUploadStart`); the
+   (`platform/tenancy/src/modules/staff/actions/staff-photos.action.ts`, `files` `requestUpload`, video-analysis `signedUploadStart`); the
    durable money tables (`commerce` / `finance` `writeOp`) mix the caller into the request hash
    too, and a system or job caller needs a STABLE identity (fixed user id / label) or its own
    retry is refused.

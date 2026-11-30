@@ -29,7 +29,7 @@ import { useWidgetT } from "./strings";
  * "Confirm it's you" (canvas EditorStepUp, and EmbedKeys' third dialog): the dialog the console
  * opens before an action that changes what every visitor sees (Take offline, Back to the classic
  * site) or where the booking form can appear (revoke a key). The server refused with
- * `step_up_required` (services/lib/step-up.ts: a second factor proved in the last 10 minutes), or
+ * `step_up_required` (services/platform/service-kit/step-up.ts: a second factor proved in the last 10 minutes), or
  * the console already knows it will, and proving one here resolves: a passkey is a sign-in with
  * it, a code goes to `POST /identity/me/step-up`. Nothing is decided here: the server checks
  * again. Who and how is recorded in the audit log by the server.
@@ -43,7 +43,7 @@ import { useWidgetT } from "./strings";
 export const needsStepUp = (e: unknown): boolean => stableErrorCode(e) === "step_up_required";
 
 /**
- * The step-up code limit the server enforces (services/platform/identity/step-up.ts
+ * The step-up code limit the server enforces (services/id/identity/src/modules/step_up/actions/step-up.action.ts
  * STEP_UP_LIMIT: 5 codes per person in 15 minutes); the board's "3 tries" is a sample. The count
  * is per person and the page only mirrors it: the server's `resource_exhausted` locks it too.
  */

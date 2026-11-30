@@ -1,0 +1,590 @@
+import { storageRefusalBytes } from "@academorix/domain";
+import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, type Header, type Query } from "encore.dev/api";
+import { warn } from "encore.dev/log";
+import { community, development, settings, tenancy } from "~encore/clients";
+
+import type { AuthData } from "#lib/auth-data";
+import { can, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { readOnlyError } from "#lib/read-only";
+import {
+  assertRoomFor,
+  fileObjectKeys,
+  fileWire,
+  storedBytes,
+  type StoredFileWire,
+} from "./api.action";
+import { recordAudit, recordSystemAudit } from "../functions/audit-publish.function";
+import { careFiles, errorClass, variantKey, variantMime } from "../services/bucket.service";
+import { idempotencyStore } from "../../../infra/cache";
+import { isDerivable } from "../../images/listeners/derive.listener";
+import { FileRow, type FileEntity } from "../../../database/entities/entities";
+import { fileDerive } from "../../../infra/topics";
+import { cleanupRows, recordCleanup } from "./object-cleanup.action";
+import { getOrm } from "../../../database/orm";
+import { sha256Of } from "../functions/reuse.function";
+import {
+  DEFAULT_MEDIA_TAKEDOWN_DAYS,
+  MEDIA_TAKEDOWN_DAYS_RANGE,
+} from "../functions/settings-definitions.function";
+
+/*
+ * The academy's media library (ACA-893, lead ruling).
+ *
+ * What it holds: only files the academy already keeps under three consented purposes —
+ * `community_media` (a community post's photo), `goal_photo` (a goal check-in's photo) and
+ * `staff_official_photo` (a staff member's approved photo) — once their owner service attached
+ * them, scanned clean and with their EXIF-free 256 px copy made. Every item is read through its
+ * owner service's own consent check on each list (`communityMediaShown`, `goalPhotosShown`,
+ * `staffPhotosShown`): an item whose post is held, whose child's photo consent is gone or whose
+ * staff photo is no longer the approved one is left out. Only derived copies are ever signed
+ * (5 minutes, private bucket), never an original and never a public URL: the public
+ * `brand-assets` bucket is not used (owner decision 2026-10-11 #2).
+ *
+ * Take-down: staff with `media.manage` (owner and admin) take an item down with a reason. It is
+ * hidden at once (`hidden_at`) on every surface — files signs it for nobody, through any route —
+ * an audit entry records the actor, the reason and the item id (never a file name), and its
+ * objects are recorded in `object_cleanup` to be deleted after the files retention window
+ * (`files.media.takedownDays`, default 30 days). A family's consent withdrawal reaches the same
+ * path through the owner service (`takeDownOwnedMedia`). A copy made from an item
+ * (`copyLibraryMedia`) is taken down with it.
+ *
+ * Use: the console's MediaPicker copies an item's derived 1024 px WebP into a new file of the
+ * slot's purpose for the caller, for the slots that may take library media (`MEDIA_USE_TARGETS`);
+ * the copy remembers its source, so a take-down of the source reaches it.
+ */
+
+/** The consented purposes the library lists, and nothing else. */
+export const MEDIA_LIBRARY_PURPOSES = [
+  "community_media",
+  "goal_photo",
+  "staff_official_photo",
+] as const;
+export type MediaPurpose = (typeof MEDIA_LIBRARY_PURPOSES)[number];
+const isMediaPurpose = (p: string): p is MediaPurpose =>
+  (MEDIA_LIBRARY_PURPOSES as readonly string[]).includes(p);
+
+/**
+ * The upload slots a library item may be copied into: a community post (whose own tag and photo
+ * consent checks still run when it is posted) and an Activity comment (staff only). Never a
+ * safety record, a document, a staff photo or the academy logo (the public bucket).
+ */
+export const MEDIA_USE_TARGETS: readonly string[] = ["community_media", "activity_attachment"];
+
+const THUMB = "256";
+const PREVIEW = "1024";
+const DOWNLOAD_TTL_S = 5 * 60;
+const DAY_MS = 86_400_000;
+const MAX_LIMIT = 60;
+const DEFAULT_LIMIT = 30;
+const MAX_REASON = 500;
+/** How deep a take-down follows copies of copies. */
+const MAX_COPY_DEPTH = 5;
+
+/** One library item, as staff see it: no file name, no uploader, no owner record. */
+export interface MediaItemWire {
+  id: string;
+  purpose: string;
+  mime: string;
+  uploadedAt: string;
+  /** The EXIF-free 256 px copy, signed for 5 minutes. */
+  thumbnailUrl: string;
+  /** The EXIF-free 1024 px copy (the 256 px one until it is made), signed for 5 minutes. */
+  previewUrl: string;
+  expiresAt: string;
+}
+
+export interface MediaTakedownWire {
+  id: string;
+  hiddenAt: string;
+  /** When the objects are deleted (the files retention window after the take-down). */
+  deleteAfter: string;
+  /** Copies made from this item that went with it. */
+  copies: number;
+}
+
+// --- owner consent checks ---------------------------------------------------------------------------
+
+export interface MediaOwnerItem {
+  fileId: string;
+  ownerId: string;
+}
+
+/**
+ * Test seam, never set in production: answers the owner services' consent check, so a files test
+ * does not need a community post, a goal check-in or a staff record behind each file.
+ */
+export const _mediaOwners: {
+  check?: (
+    tenantId: string,
+    purpose: MediaPurpose,
+    items: readonly MediaOwnerItem[],
+  ) => Promise<readonly string[]>;
+} = {};
+
+/**
+ * The file ids its owner service says may be shown now. A failed check shows nothing of that
+ * purpose (fail closed); the other purposes still list.
+ */
+async function shownByOwner(
+  tenantId: string,
+  purpose: MediaPurpose,
+  items: readonly MediaOwnerItem[],
+): Promise<ReadonlySet<string>> {
+  if (items.length === 0) return new Set();
+  try {
+    if (_mediaOwners.check) return new Set(await _mediaOwners.check(tenantId, purpose, items));
+    const req = { tenantId, items: [...items] };
+    const r =
+      purpose === "community_media"
+        ? await community.communityMediaShown(req)
+        : purpose === "goal_photo"
+          ? await development.goalPhotosShown(req)
+          : await tenancy.staffPhotosShown(req);
+    return new Set(r.fileIds);
+  } catch (e) {
+    warn("files: a media library consent check failed; its items are left out", {
+      purpose,
+      error: errorClass(e),
+    });
+    return new Set();
+  }
+}
+
+// --- helpers ------------------------------------------------------------------------------------------
+
+function requireManage(a: AuthData): void {
+  if (!can(a, "media.manage", null))
+    throw coded.permissionDenied(
+      "files_media_manage_required",
+      "Only the academy's owners and admins manage its media library",
+    );
+}
+
+function libraryPurpose(purpose: string): MediaPurpose {
+  if (!isMediaPurpose(purpose))
+    throw coded.invalidArgument(
+      "files_media_purpose_not_in_library",
+      "The media library holds community, goal and staff photos only",
+    );
+  return purpose;
+}
+
+/** The platform's `files.media.takedownDays` (Ops only, 1 to 90); the default when unreadable. */
+export async function takedownDays(): Promise<number> {
+  try {
+    const { values } = await settings.platformValues({ keys: ["files.media.takedownDays"] });
+    const v = values["files.media.takedownDays"];
+    return typeof v === "number" &&
+      Number.isInteger(v) &&
+      v >= MEDIA_TAKEDOWN_DAYS_RANGE.min &&
+      v <= MEDIA_TAKEDOWN_DAYS_RANGE.max
+      ? v
+      : DEFAULT_MEDIA_TAKEDOWN_DAYS;
+  } catch {
+    return DEFAULT_MEDIA_TAKEDOWN_DAYS;
+  }
+}
+
+interface Cursor {
+  at: Date;
+  id: string;
+}
+
+const encodeCursor = (f: Pick<FileEntity, "createdAt" | "id">): string =>
+  Buffer.from(`${f.createdAt.toISOString()}~${f.id}`).toString("base64url");
+
+function decodeCursor(raw: string | undefined): Cursor | null {
+  if (!raw) return null;
+  const [iso, id] = Buffer.from(raw, "base64url").toString("utf8").split("~");
+  const at = iso ? new Date(iso) : null;
+  if (!at || Number.isNaN(at.getTime()) || !id || !tryFromPublicId("file", id))
+    throw coded.invalidArgument("files_invalid_argument", "That page link has expired. Reload.");
+  return { at, id };
+}
+
+/**
+ * Hide these rows and every copy made from them, inside the caller's transaction, and record
+ * their objects for deletion after `days`. Returns every row it hid (sources first).
+ */
+export async function hideMedia(
+  em: EntityManager,
+  tenantId: string,
+  rows: readonly FileEntity[],
+  days: number,
+  now = new Date(),
+): Promise<{ hidden: FileEntity[]; sourceOf: Map<string, string> }> {
+  const hidden: FileEntity[] = [];
+  const sourceOf = new Map<string, string>();
+  const seen = new Set<string>();
+  let wave: readonly FileEntity[] = rows.filter((f) => !f.hiddenAt);
+  for (let depth = 0; wave.length > 0 && depth <= MAX_COPY_DEPTH; depth++) {
+    for (const f of wave) {
+      if (seen.has(f.id)) continue;
+      seen.add(f.id);
+      f.hiddenAt = now;
+      hidden.push(f);
+    }
+    const ids = wave.map((f) => f.id);
+    const copies = await em.find(FileRow, {
+      mediaSourceId: { $in: ids as never[] },
+      hiddenAt: null,
+    });
+    for (const c of copies) sourceOf.set(c.id, c.mediaSourceId as string);
+    wave = copies.filter((c) => !seen.has(c.id));
+  }
+  await recordCleanup(em, cleanupRows(tenantId, "media_takedown", hidden.flatMap(fileObjectKeys)), {
+    notBefore: new Date(now.getTime() + days * DAY_MS),
+  });
+  return { hidden, sourceOf };
+}
+
+const takedownChanges = (f: FileEntity, deleteAfter: Date, sourceOf: Map<string, string>) => [
+  {
+    field: "hiddenAt",
+    after: (f.hiddenAt ?? new Date()).toISOString(),
+    class: "internal" as const,
+  },
+  { field: "deleteAfter", after: deleteAfter.toISOString(), class: "internal" as const },
+  ...(sourceOf.has(f.id)
+    ? [{ field: "takenDownWith", after: sourceOf.get(f.id)!, class: "internal" as const }]
+    : []),
+];
+
+// --- the library ------------------------------------------------------------------------------------
+
+/**
+ * `GET /files/media` — the academy's media library, newest first, for `media.manage`. A purpose
+ * outside the three is refused. A page may hold fewer than `limit` items (an owner check left some
+ * out); follow `nextCursor` until it is null.
+ */
+export const mediaLibrary = api(
+  { expose: true, auth: true, method: "GET", path: "/files/media" },
+  async (req: {
+    purpose?: Query<"purpose">;
+    cursor?: Query<"cursor">;
+    limit?: Query<number, "limit">;
+  }): Promise<{ items: MediaItemWire[]; nextCursor: string | null }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requireManage(a);
+      const purposes: readonly MediaPurpose[] = req.purpose
+        ? [libraryPurpose(req.purpose)]
+        : MEDIA_LIBRARY_PURPOSES;
+      const limit = Math.min(MAX_LIMIT, Math.max(1, Math.trunc(req.limit ?? DEFAULT_LIMIT)));
+      const cursor = decodeCursor(req.cursor);
+      const rows = await withTenant(await getOrm(), a, (em) =>
+        em.find(
+          FileRow,
+          {
+            purpose: { $in: [...purposes] },
+            ownerId: { $ne: null },
+            status: "clean",
+            hiddenAt: null,
+            ...(cursor
+              ? {
+                  $or: [
+                    { createdAt: { $lt: cursor.at } },
+                    { createdAt: cursor.at, id: { $lt: cursor.id as never } },
+                  ],
+                }
+              : {}),
+          },
+          { orderBy: { createdAt: "desc", id: "desc" }, limit: limit + 1 },
+        ),
+      );
+      const page = rows.slice(0, limit);
+      const nextCursor = rows.length > limit ? encodeCursor(page[page.length - 1]!) : null;
+      const ready = page.filter((f) => f.variants.includes(THUMB));
+      const shown = new Set<string>();
+      for (const purpose of purposes) {
+        const items = ready
+          .filter((f) => f.purpose === purpose)
+          .map((f) => ({ fileId: f.id as string, ownerId: f.ownerId as string }));
+        for (const id of await shownByOwner(a.tenantID, purpose, items)) shown.add(id);
+      }
+      const expiresAt = new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString();
+      const items: MediaItemWire[] = [];
+      for (const f of ready) {
+        if (!shown.has(f.id)) continue;
+        const thumb = await careFiles.signedDownloadUrl(variantKey(f.objectKey, THUMB), {
+          ttl: DOWNLOAD_TTL_S,
+        });
+        const preview = f.variants.includes(PREVIEW)
+          ? await careFiles.signedDownloadUrl(variantKey(f.objectKey, PREVIEW), {
+              ttl: DOWNLOAD_TTL_S,
+            })
+          : thumb;
+        items.push({
+          id: f.id,
+          purpose: f.purpose,
+          mime: variantMime(THUMB),
+          uploadedAt: (f.uploadedAt ?? f.createdAt).toISOString(),
+          thumbnailUrl: thumb.url,
+          previewUrl: preview.url,
+          expiresAt,
+        });
+      }
+      return { items, nextCursor };
+    }),
+);
+
+/**
+ * `POST /files/media/:fileId/takedown` — staff with `media.manage` take an item down: hidden at
+ * once everywhere, audited (actor, reason, item id), deleted after the retention window. A second
+ * take-down of the same item answers as the first did.
+ */
+export const takeDownMedia = api(
+  { expose: true, auth: true, method: "POST", path: "/files/media/:fileId/takedown" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    fileId: string;
+    reason: string;
+  }): Promise<MediaTakedownWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requireManage(a);
+      fromPublicId("file", req.fileId);
+      const reason = (req.reason ?? "").trim();
+      if (!reason || reason.length > MAX_REASON)
+        throw coded.invalidArgument(
+          "files_media_takedown_reason_required",
+          `Say why the item is taken down (up to ${MAX_REASON} characters)`,
+        );
+      const days = await takedownDays();
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "takeDownMedia",
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const now = new Date();
+          const deleteAfter = new Date(now.getTime() + days * DAY_MS);
+          const out = await withTenant(await getOrm(), a, async (em) => {
+            const f = await em.findOne(FileRow, { id: req.fileId as never });
+            if (!f || !isMediaPurpose(f.purpose) || f.ownerId === null)
+              throw coded.notFound("files_file_not_found", "file not found");
+            if (f.hiddenAt)
+              return {
+                already: true,
+                wire: {
+                  id: f.id as string,
+                  hiddenAt: f.hiddenAt.toISOString(),
+                  deleteAfter: new Date(f.hiddenAt.getTime() + days * DAY_MS).toISOString(),
+                  copies: 0,
+                },
+                hidden: [] as FileEntity[],
+                sourceOf: new Map<string, string>(),
+              };
+            const r = await hideMedia(em, a.tenantID, [f], days, now);
+            return {
+              already: false,
+              wire: {
+                id: f.id as string,
+                hiddenAt: now.toISOString(),
+                deleteAfter: deleteAfter.toISOString(),
+                copies: r.hidden.length - 1,
+              },
+              ...r,
+            };
+          });
+          if (!out.already)
+            for (const f of out.hidden)
+              await recordAudit(a, a.tenantID, {
+                action: "file.taken_down",
+                scopePath: a.grantedPaths[0] ?? "",
+                // The purpose word only: a file name may carry a child's name.
+                target: { type: "file", id: f.id as string, label: f.purpose },
+                changes: takedownChanges(f, deleteAfter, out.sourceOf),
+                reason,
+                idempotencyKey: `${req.idempotencyKey}:${f.id}`,
+              });
+          return out.wire;
+        },
+      );
+    }),
+);
+
+/**
+ * `POST /files/media/:fileId/copy` — copy a library item into a new file of `purpose` for the
+ * caller (the MediaPicker of an upload slot that may take library media). The copy is the item's
+ * EXIF-free 1024 px WebP (else the 256 px one), already clean, owned by nobody until the slot's
+ * service attaches it, and remembers its source so a take-down reaches it.
+ */
+export const copyLibraryMedia = api(
+  { expose: true, auth: true, method: "POST", path: "/files/media/:fileId/copy" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    fileId: string;
+    purpose: string;
+  }): Promise<{ file: StoredFileWire }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (a.tenantReadOnly === true) throw readOnlyError();
+      requireManage(a);
+      fromPublicId("file", req.fileId);
+      if (!MEDIA_USE_TARGETS.includes(req.purpose))
+        throw coded.invalidArgument(
+          "files_media_cannot_be_used_here",
+          "Library media can't be used here. Upload a file instead.",
+        );
+      const file = await idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "copyLibraryMedia",
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const orm = await getOrm();
+          const src = await withTenant(orm, a, (em) =>
+            em.findOne(FileRow, { id: req.fileId as never }),
+          );
+          if (
+            !src ||
+            !isMediaPurpose(src.purpose) ||
+            src.ownerId === null ||
+            src.hiddenAt ||
+            src.status !== "clean"
+          )
+            throw coded.notFound("files_file_not_found", "file not found");
+          const variant = src.variants.includes(PREVIEW)
+            ? PREVIEW
+            : src.variants.includes(THUMB)
+              ? THUMB
+              : null;
+          if (!variant)
+            throw coded.failedPrecondition(
+              "files_this_file_is_not_ready",
+              "This file is not ready",
+            );
+          // The owner's consent check, again, for this one item.
+          const shown = await shownByOwner(a.tenantID, src.purpose, [
+            { fileId: src.id as string, ownerId: src.ownerId as string },
+          ]);
+          if (!shown.has(src.id)) throw coded.notFound("files_file_not_found", "file not found");
+          const bytes = Buffer.from(await careFiles.download(variantKey(src.objectKey, variant)));
+          const mime = variantMime(variant);
+          const allowance = storageRefusalBytes((await tenancy.planLimits()).plan);
+          const id = newPublicId("file");
+          const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", id)}`;
+          await careFiles.upload(key, bytes, { contentType: mime });
+          const now = new Date();
+          const row = await withTenant(orm, a, async (em) => {
+            // Taken down meanwhile: no copy.
+            const still = await em.findOne(FileRow, { id: src.id, hiddenAt: null });
+            if (!still) throw coded.notFound("files_file_not_found", "file not found");
+            if (allowance !== null)
+              assertRoomFor(req.purpose, allowance, await storedBytes(em), bytes.length);
+            return em.create(FileRow, {
+              id: id as never,
+              tenantId: a.tenantID as never,
+              purpose: req.purpose,
+              ownerId: null,
+              name: "library-photo.webp",
+              mime,
+              sizeBytes: bytes.length,
+              sha256: sha256Of(bytes),
+              durationSeconds: null,
+              objectKey: key,
+              status: "clean",
+              uploadedBy: a.userID as never,
+              requestKey: req.idempotencyKey,
+              readers: [],
+              variants: [],
+              createdAt: now,
+              uploadedAt: now,
+              // The source's verdict: the copy is its own derived image, never re-scanned.
+              scannedAt: src.scannedAt ?? now,
+              hiddenAt: null,
+              mediaSourceId: src.id as never,
+            });
+          }).catch(async (e: unknown) => {
+            await careFiles.remove(key).catch(() => undefined);
+            throw e;
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "file.uploaded",
+            scopePath: a.grantedPaths[0] ?? "",
+            target: { type: "file", id: row.id as string, label: row.purpose },
+            changes: [
+              { field: "mime", after: row.mime, class: "internal" },
+              { field: "sizeBytes", after: row.sizeBytes, class: "internal" },
+              { field: "mediaSource", after: src.id as string, class: "internal" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          if (isDerivable(row))
+            await fileDerive.publish({
+              version: 1,
+              dedupeKey: `file-derive:${row.id}`,
+              tenantId: a.tenantID,
+              fileId: row.id as string,
+            });
+          return fileWire(row);
+        },
+      );
+      return { file };
+    }),
+);
+
+// --- internal (owner services) ------------------------------------------------------------------
+
+/**
+ * A family's consent withdrawal (community: a child's photo consent gone, its tagged posts held;
+ * development: a minor's photo consent withdrawn): the owner service takes down every library item
+ * it owns on those records, through the same path as a staff take-down. Audited as the system
+ * ("Consent withdrawal"), reason `consent_withdrawn`. Idempotent: an item already hidden is left as
+ * it is.
+ */
+export const takeDownOwnedMedia = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/files/media/take-down-owned",
+    tags: ["writes-as-caller"],
+  },
+  async (req: {
+    ownerIds: string[];
+    purpose: string;
+    /** Why: only a consent withdrawal reaches this path. */
+    reason: string;
+  }): Promise<{ hidden: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const purpose = libraryPurpose(req.purpose);
+      if (req.reason !== "consent_withdrawn")
+        throw coded.invalidArgument("files_invalid_argument", "unknown take-down reason");
+      const ownerIds = [...new Set(req.ownerIds)].slice(0, 1000);
+      if (ownerIds.length === 0) return { hidden: 0 };
+      const days = await takedownDays();
+      const now = new Date();
+      const deleteAfter = new Date(now.getTime() + days * DAY_MS);
+      const r = await withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.find(FileRow, {
+          purpose,
+          ownerId: { $in: ownerIds },
+          hiddenAt: null,
+        });
+        return hideMedia(em, a.tenantID, rows, days, now);
+      });
+      for (const f of r.hidden)
+        await recordSystemAudit(a.tenantID, "Consent withdrawal", {
+          action: "file.taken_down",
+          scopePath: "",
+          target: { type: "file", id: f.id as string, label: f.purpose },
+          changes: takedownChanges(f, deleteAfter, r.sourceOf),
+          reason: "consent_withdrawn",
+          dedupeKey: `file.taken_down:${f.id}`,
+        });
+      return { hidden: r.hidden.length };
+    }),
+);

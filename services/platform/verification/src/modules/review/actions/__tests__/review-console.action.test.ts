@@ -2,14 +2,14 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity, settings, support, tenancy, verification } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import {
   VerificationAttemptRow,
   VerificationCaseRow,
   VerificationReviewRow,
-} from "../../../../../entities";
-import { getOrm } from "../../../../../orm";
+} from "../../../../database/entities/entities";
+import { getOrm } from "../../../../database/orm";
 
 /*
  * Manual review console (backlog 17.5): least-privilege reviewer gate (Operator Flag + second
@@ -71,7 +71,7 @@ async function operatorWith(capabilities: string[] | null, factor = true): Promi
     ...authAs({ tenantID: null, userID: u.userId, name: "Rana Reviewer" }),
     operator: true,
     secondFactor: factor ? "totp" : null,
-    // Proved just now: a decision needs a fresh second factor (lib/operator-authority.ts).
+    // Proved just now: a decision needs a fresh second factor (platform/service-kit/operator-authority.ts).
     secondFactorAt: factor ? new Date().toISOString() : null,
   };
 }

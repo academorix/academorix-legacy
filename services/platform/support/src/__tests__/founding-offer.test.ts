@@ -3,15 +3,19 @@ import { errorCodeOf, FOUNDING_OFFER_DEFAULTS } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { support, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
-import { auditRecorded } from "../../../audit/events";
-import { OperatorTenantLogRow } from "../../entities";
-import { getOrm } from "../../orm";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
+import { auditRecorded } from "../../../audit/src/infra/topics";
+import { OperatorTenantLogRow } from "../database/entities/entities";
+import { getOrm } from "../database/orm";
 import { supportWorld, type SupportWorld } from "../contracts/testing/test-world";
 
-import { db as tenancyDb } from "../../../tenancy/db";
-import { overrideOfferClock, recordGrant, withOfferLock } from "../../../tenancy/founding-grants";
-import { overrideFoundingTerms } from "../../../tenancy/founding-terms";
+import { db as tenancyDb } from "../../../tenancy/src/infra/database";
+import {
+  overrideOfferClock,
+  recordGrant,
+  withOfferLock,
+} from "../../../tenancy/src/modules/founding/services/founding-grants.service";
+import { overrideFoundingTerms } from "../../../tenancy/src/modules/founding/services/founding-terms.service";
 
 /*
  * The offer clock is fixed here, and the terms pinned to the settings' defaults (12 months free on

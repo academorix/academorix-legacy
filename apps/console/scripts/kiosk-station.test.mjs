@@ -210,7 +210,9 @@ test("M2: the station reads counts and ids, never the reception board with its n
     /useReceptionBoard|useDeskCheckIn|useDeskBranch|useActiveScope|\.arrivals|pickupList|photoUrl/,
   );
   // The wire type for a station session has no name, photo, medical flag or pickup person.
-  const wire = source("../../services/academy/front-desk/wire.ts");
+  const wire = source(
+    "../../services/desk/front-desk/src/modules/front_desk/functions/wire.function.ts",
+  );
   const stationSession =
     /export interface StationSessionWire \{([\s\S]*?)\n\}/.exec(wire)?.[1] ?? "";
   assert.match(stationSession, /athletes: \{ athleteId: string; state: string \}\[\]/);
@@ -314,8 +316,10 @@ test("N4: a scan checks in, a name search only records arrived, the staff PIN ch
   assert.match(station, /: void run\(m, "name"\)/);
   // The staff path asks for the PIN first; the name path never does.
   assert.match(station, /m\.state === "arrived"\s*\? requirePin\(\(\) => void run\(m, "staff"\)\)/);
-  // The single switch point is the server's (services/academy/front-desk/station.ts).
-  const stationSource = source("../../services/academy/front-desk/station.ts");
+  // The single switch point is the server's (services/desk/front-desk/src/modules/reception/actions/station.action.ts).
+  const stationSource = source(
+    "../../services/desk/front-desk/src/modules/reception/actions/station.action.ts",
+  );
   assert.match(
     stationSource,
     /STATION_CHECK_IN_STAGE[^=]*= \{\s*code: "checked_in",\s*staff: "checked_in",\s*name: "arrived",\s*\}/,
@@ -323,7 +327,9 @@ test("N4: a scan checks in, a name search only records arrived, the staff PIN ch
 });
 
 test("N5 + N9: the station check-in is limited to today's board sessions, marked 'station', and the lookup is rate-limited POST", () => {
-  const stationSource = source("../../services/academy/front-desk/station.ts");
+  const stationSource = source(
+    "../../services/desk/front-desk/src/modules/reception/actions/station.action.ts",
+  );
   assert.match(
     stationSource,
     /boardSessions\(a, undefined, undefined, true\)[\s\S]*mine\.some\(\(s\) => s\.event\.id === req\.eventId\)/,
@@ -479,14 +485,17 @@ test("P5: reception marks a station arrival; the wire carries the source", () =>
   const reception = source("src/components/dashboard/front-desk/reception-view.tsx");
   assert.match(reception, /a\.state === "arrived" && a\.source === "station"/);
   assert.match(reception, /console\.rest\.reception\.arrivedAtStation/);
-  assert.match(source("../../services/academy/front-desk/wire.ts"), /source\?: string;/);
+  assert.match(
+    source("../../services/desk/front-desk/src/modules/front_desk/functions/wire.function.ts"),
+    /source\?: string;/,
+  );
   assert.match(
     source("../../packages/academorix/api/src/front-desk.ts"),
     /source\?: "desk" \| "station"/,
   );
   // The hold: the station asks safety to record the arrival without telling the guardian.
   assert.match(
-    source("../../services/academy/front-desk/reception.ts"),
+    source("../../services/desk/front-desk/src/modules/front_desk/actions/reception.action.ts"),
     /holdNotice: req\.source === "station" && req\.stage === "arrived"/,
   );
 });
@@ -494,7 +503,9 @@ test("P5: reception marks a station arrival; the wire carries the source", () =>
 // --- P7 ------------------------------------------------------------------------------------------
 
 test("P7: the lookup counts both windows and refuses while the counter is down", () => {
-  const stationSource = source("../../services/academy/front-desk/station.ts");
+  const stationSource = source(
+    "../../services/desk/front-desk/src/modules/reception/actions/station.action.ts",
+  );
   assert.match(
     stationSource,
     /stationLookupRules = \[STATION_LOOKUP_RULE, STATION_LOOKUP_HOURLY_RULE\]/,

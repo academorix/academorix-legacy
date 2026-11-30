@@ -22506,7 +22506,7 @@
         },
         {
           "from": "app/events/[id].tsx",
-          "to": "src/app/events/[id].event.tsx"
+          "to": "src/app/events/[id].tsx"
         },
         {
           "from": "app/extras/[id].tsx",

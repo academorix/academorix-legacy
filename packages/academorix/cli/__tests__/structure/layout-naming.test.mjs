@@ -260,3 +260,17 @@ test("the nearest kind folder decides, and only folders inside the unit count", 
     ],
   );
 });
+
+test("the route tree of an app keeps its names: a route folder named like a kind is a URL segment", () => {
+  assert.deepEqual(
+    kind([
+      "apps/academorix/mobile/package.json",
+      "apps/academorix/mobile/src/app/events/[id].tsx",
+      "apps/academorix/mobile/src/app/events/index.tsx",
+      "apps/academorix/mobile/src/components/events/card.tsx",
+    ]),
+    [
+      "apps/academorix/mobile/src/components/events/card.tsx: a file in events/ is named <name>.event.tsx",
+    ],
+  );
+});

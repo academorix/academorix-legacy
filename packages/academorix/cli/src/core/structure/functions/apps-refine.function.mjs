@@ -143,7 +143,13 @@ export function kebabPath(unit, rel, notes = []) {
   return out.slice(unitDepth).join("/");
 }
 
-/** The kind suffix a unit-relative code file must carry, or null (index files, `.d.ts`, tests, generated files, anything under a `__tests__`-style folder). */
+/**
+ * An app's route tree (Expo Router, the Next.js app router: `app/` or `src/app/`): its folders are URL segments, so a route
+ * folder named like a kind (`events/[id].tsx` is the /events/[id] screen) is no kind folder, and its files keep their names.
+ */
+export const ROUTE_TREE = /^(?:src\/)?app\//;
+
+/** The kind suffix a unit-relative code file must carry, or null (index files, `.d.ts`, tests, generated files, anything under a `__tests__`-style folder, an app's route tree). */
 export function kindOfPath(rel) {
   if (
     !CODE.test(rel) ||
@@ -156,6 +162,7 @@ export function kindOfPath(rel) {
   if (/^index\.[cm]?[jt]sx?$/.test(base)) return null;
   const dirs = rel.split("/").slice(0, -1);
   if (dirs.some((d) => SUPPORT_DIR.test(d))) return null;
+  if (ROUTE_TREE.test(rel)) return null;
   for (let i = dirs.length - 1; i >= 0; i--)
     if (Object.hasOwn(KIND_FOLDERS, dirs[i])) return KIND_FOLDERS[dirs[i]];
   return null;

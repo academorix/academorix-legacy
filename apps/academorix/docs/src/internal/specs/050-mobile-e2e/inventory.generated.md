@@ -22,9 +22,9 @@
 | `/athlete/me` | Athlete, Family, MarketingOverview, MessageInbox, MyDocuments, MyStaffPhoto, MyTeams, MyWebsiteProfile, OnboardingSummary, SampleData, TenantContext | — | — |
 | `/athlete/progress` | AssistantAvailability, Athlete, AthleteGoals, AthletePerformance, Awards, CardPortrait, FileUpload, Fixtures, FootbarStatus, PlayerCardExtras, StaffPhoto | — | CreateCardAvatar, DisconnectFootbar, SetCardPhoto |
 | `/athlete/schedule` | Events | — | — |
-| `/athlete` | Announcements, Athlete, CommunityHome, CommunityStories, Events, LiveSessions, LogoUrl, MyRoles, NotificationCounts, NotificationPreferences, OnboardingSummary, StaffPhoto | — | — |
+| `/athlete` | Announcements, Athlete, CommunityHome, CommunityStories, Events, LiveSessions, LoadedMemberConfig, LogoUrl, MyRoles, NotificationCounts, NotificationPreferences, OnboardingSummary, StaffPhoto | — | SaveMyAppearance |
 | `/attendance/[eventId]` | Attendance, EffectiveSettings, Event, StaffPhoto, Team | attendance | SaveAttendance |
-| `/avatar` | Athlete, StaffPhoto | — | SaveAthleteAvatar, SaveMyAvatar |
+| `/avatar` | Athlete, AvatarSeason, EffectiveSettings, LoadedMemberConfig, StaffPhoto | — | SaveAthleteAvatar, SaveMyAvatar |
 | `/calendar-subscribe` | CalendarFeeds | schedule | CreateCalendarFeed, RevokeCalendarFeed |
 | `/cases/[id]` | FileDownloadUrl, FileUpload, ResolutionCase, StaffPhoto | financeOps | ReplyToCase |
 | `/cases/new` | Family, MyOrders | financeOps | OpenCase |
@@ -36,7 +36,7 @@
 | `/coach/roster` | MyTeams, StaffPhoto, Team, TeamGoals, TeamLoad | — | — |
 | `/coach/schedule` | Events, MyTeams | — | — |
 | `/coach/website-profile` | MyStaffPhoto, MyWebsiteProfile | — | SaveMyWebsiteProfile |
-| `/coach` | AssistantAvailability, CoachToday, CommunityHome, CommunityStories, DeskBranch, Event, EventLoad, Fixtures, Flag, Gradings, LiveSessions, LogoUrl, MyEntitlements, NotificationCounts, NotificationPreferences, OnboardingSummary, OwnerSnapshot, PrivateSessions, ReceptionBoard, SessionBookingQuote, SessionBookings, SessionWaitlist, StaffPhoto, TrialBoard | — | BookSession, CancelEvent, CancelSessionBooking, ChaseRsvps, JoinSessionWaitlist, LeaveSessionWaitlist, RecordTrialAttendance |
+| `/coach` | AssistantAvailability, CoachToday, CommunityHome, CommunityStories, DeskBranch, Event, EventLoad, Fixtures, Flag, Gradings, LiveSessions, LoadedMemberConfig, LogoUrl, MyEntitlements, NotificationCounts, NotificationPreferences, OnboardingSummary, OwnerSnapshot, PrivateSessions, ReceptionBoard, SessionBookingQuote, SessionBookings, SessionWaitlist, StaffPhoto, TrialBoard | — | BookSession, CancelEvent, CancelSessionBooking, ChaseRsvps, JoinSessionWaitlist, LeaveSessionWaitlist, RecordTrialAttendance, SaveMyAppearance |
 | `/coming-soon` | — | — | — |
 | `/community/[id]` | CommunityComments, CommunityFollows, CommunityHome, CommunityPost | community | AddComment, DeleteComment, DeletePost, SetBlock, SetFollow |
 | `/community/blocked` | CommunityBlocks | community | SetBlock |
@@ -80,20 +80,20 @@
 | `/facilities` | BookableFacilities, FacilityAvailability, MyFacilityBookings | facilities | BookFacility, CancelMyFacilityBooking |
 | `/family-consent` | FamilyConsentStatus | — | GiveFamilyConsent, WithdrawFamilyConsent |
 | `/family/family` | Family, FamilyEnrollment, MarketingOverview, MessageInbox, MyDocuments, MyStaffPhoto, MyTeams, MyWebsiteProfile, OnboardingSummary, SampleData, StaffPhoto, TenantContext | — | — |
-| `/family/payments` | Family, Invoices, MyCases, MyOrders, StaffPhoto, Wallet | — | — |
+| `/family/payments` | Family, Invoices, LoadedMemberConfig, MyCases, MyOrders, StaffPhoto, Wallet | — | — |
 | `/family/progress` | Athlete, AthleteGoals, AthletePerformance, Awards, CardPortrait, Family, FileUpload, Fixtures, FootbarStatus, PlayerCardExtras, StaffPhoto | — | CreateCardAvatar, DisconnectFootbar, SetCardPhoto |
 | `/family/schedule` | Events, Family | — | — |
-| `/family` | Announcements, AssistantAvailability, CommunityHome, CommunityStories, Family, FamilyEnrollment, FamilySafety, LiveSessions, LogoUrl, MedicalCardPrompts, MyDocuments, NotificationCounts, NotificationPreferences, OnboardingSummary, StaffPhoto | — | PostponeMedicalCardPrompt |
-| `/find-academy` | BootstrapConfig | — | — |
+| `/family` | Announcements, AssistantAvailability, CommunityHome, CommunityStories, Family, FamilyEnrollment, FamilySafety, LiveSessions, LoadedMemberConfig, LogoUrl, MedicalCardPrompts, MyDocuments, NotificationCounts, NotificationPreferences, OnboardingSummary, StaffPhoto | — | PostponeMedicalCardPrompt, SaveMyAppearance |
+| `/find-academy` | BootstrapConfig, LoadedMemberConfig | — | SaveMyAppearance |
 | `/footbar/connect/[athleteId]` | FamilyConsentStatus, FootbarStatus | wearables | ConfirmFootbarConnect, ConnectFootbar |
 | `/footbar/session/[id]` | WearableSession | wearables | — |
 | `/footbar/sessions/[athleteId]` | WearableSessions | wearables | — |
 | `/forgot-password` | — | — | RequestPasswordReset |
 | `/forms/[key]` | PublishedForm | — | — |
-| `/front-desk/credentials` | AccessCredentials | frontDesk | ReportAccessCredentialLost, RevokeAccessCredential |
+| `/front-desk/credentials` | AccessCredentials, DeskBranch, EffectiveSettings, KioskAutoSignOutMinutes | frontDesk | ReportAccessCredentialLost, RevokeAccessCredential, SaveSetting |
 | `/front-desk/gate` | CheckInGates, DeskBranch, EffectiveSettings | frontDesk | GateCheckIn |
-| `/front-desk/visitors` | StaffPhoto, VisitorLog | frontDesk | CheckInVisitor, CheckOutVisitor |
-| `/front-desk` | DeskBranch, ReceptionBoard, StaffPhoto | frontDesk | DeskCheckIn |
+| `/front-desk/visitors` | DeskBranch, EffectiveSettings, KioskAutoSignOutMinutes, StaffPhoto, VisitorLog | frontDesk | CheckInVisitor, CheckOutVisitor, SaveSetting |
+| `/front-desk` | DeskBranch, EffectiveSettings, KioskAutoSignOutMinutes, ReceptionBoard, StaffPhoto | frontDesk | DeskCheckIn, SaveSetting |
 | `/goals/[id]` | Goal | goals | ConfirmMilestone, DecideGoal |
 | `/goals/action` | FileUpload, Goal | goals | CheckInGoal, CheerGoal, DecideGoal, DropGoal, ExtendGoal |
 | `/goals/new` | GoalOptions | goals | CreateGoal |
@@ -126,13 +126,13 @@
 | `/notifications/push` | NotificationPreferences | announcements | RegisterPushDevice |
 | `/notifications` | AiHints, AssistantAvailability, NotificationPreferences, Notifications | announcements | ActOnNotification, AiHintPress, MarkNotifications |
 | `/official-photo` | FileUpload, MyStaffPhoto | — | RemoveMyStaffPhoto, SubmitMyStaffPhoto |
-| `/onboarding` | Athlete, CoachToday, Family, FootbarStatus, Journey, MySecurity, MyStaffPhoto, MyTeams, NotificationPreferences, OnboardingSummary, PrivateSessions, StaffPhoto | — | DisconnectFootbar, RegisterPushDevice, SaveAthleteAvatar, SaveMyProfile, SavePrivateAvailability, UpdateNotificationPreferences |
-| `/orders/[id]` | Order, Wallet | payments | — |
+| `/onboarding` | Athlete, CoachToday, Family, FootbarStatus, Journey, LoadedMemberConfig, MySecurity, MyStaffPhoto, MyTeams, NotificationPreferences, OnboardingSummary, PrivateSessions, StaffPhoto | — | DisconnectFootbar, RegisterPushDevice, SaveAthleteAvatar, SaveMyAppearance, SaveMyProfile, SavePrivateAvailability, UpdateNotificationPreferences |
+| `/orders/[id]` | LoadedMemberConfig, Order, Wallet | payments | — |
 | `/orders` | MyOrders | payments | — |
 | `/packs` | Family, PackCatalogue | — | BuyPack |
 | `/pay-split` | Flag, LoadedMemberConfig, PaymentQuote | — | CreateMyInvoicePayLink, PayWithSplit |
 | `/pay/[invoiceId]` | — | invoices | — |
-| `/payment-methods/new` | — | invoices | CreateCardSetup |
+| `/payment-methods/new` | LoadedMemberConfig | invoices | CreateCardSetup |
 | `/payment-methods` | SavedPaymentMethods | invoices | RemovePaymentMethod, SetAutopay, SetDefaultPaymentMethod |
 | `/phone-sign-in` | — | — | — |
 | `/player-card/award-special` | Athlete | — | AwardSpecialCard |
@@ -168,14 +168,14 @@
 | `/security/required` | MySecurity | — | — |
 | `/security/two-factor` | MySecurity | — | — |
 | `/security` | MySecurity | — | — |
-| `/settings` | AssistantAvailability, ConsentCenter, DataExportStatus, DeviceTours, EffectiveSettings, FamilyConsentStatus, LogoUrl, MyQuoteAsks, MyReferral, MySecurity, OnboardingSummary, SampleData | — | RequestDataExport, SaveSetting, SetToursAutoplay |
+| `/settings` | AssistantAvailability, ConsentCenter, DataExportStatus, DeskBranch, DeviceTours, EffectiveSettings, FamilyConsentStatus, Flag, KioskAutoSignOutMinutes, LoadedMemberConfig, LogoUrl, MyQuoteAsks, MyReferral, MySecurity, OnboardingSummary, PlatformGuides, SampleData | — | MarkStorySeen, RequestDataExport, ResetTours, SaveMyAppearance, SaveSetting, SetToursAutoplay |
 | `/share-academy` | — | — | — |
 | `/shop/basket` | — | — | — |
 | `/shop/checkout` | — | — | — |
 | `/shop/collection/[id]` | — | — | — |
 | `/shop/product/[id]` | — | — | — |
 | `/shop` | — | — | — |
-| `/sign-in` | BootstrapConfig, DemoAccounts, LogoUrl, SignupAvailability | — | — |
+| `/sign-in` | BootstrapConfig, DemoAccounts, LoadedMemberConfig, LogoUrl, SignupAvailability | — | SaveMyAppearance |
 | `/staff/approval/[id]` | Approvals | frontDesk | DecideApprovals |
 | `/staff/athlete/[id]` | AdminAthlete, StaffPhoto | — | — |
 | `/staff/athletes` | AdminAthleteInfinite, StaffPhoto | — | — |
@@ -185,18 +185,18 @@
 | `/staff/inbox` | Approvals, Expenses, MyEmergencyAlerts, Notifications | — | AcknowledgeEmergency, ActOnNotification, MarkNotifications |
 | `/staff/incident/[id]` | — | incidents | — |
 | `/staff/incidents` | — | — | — |
-| `/staff/me` | Expenses, Family, MarketingOverview, MessageInbox, MyDocuments, MyStaffPhoto, MyTeams, MyWebsiteProfile, OnboardingSummary, SampleData, TenantContext | — | — |
+| `/staff/me` | DeskBranch, EffectiveSettings, Expenses, Family, KioskAutoSignOutMinutes, MarketingOverview, MessageInbox, MyDocuments, MyStaffPhoto, MyTeams, MyWebsiteProfile, OnboardingSummary, SampleData, TenantContext | — | SaveSetting |
 | `/staff/needs-action` | Approvals, Expenses | — | — |
-| `/staff/payment` | AdminInvoices, AdminOrders, AdminPayers, AdminProducts, DeskSavedCards, Flag, Order, StaffPhoto, TillState | — | ChargeDeskCardOnFile, CreateInvoicePaymentLink, CreateOrder, OpenTill, RecordDeskPayment, TakeTillPayment |
-| `/staff/pickup` | EffectiveSettings, ReceptionBoard | — | DeskVerifyPickup |
-| `/staff/register` | Flag | — | QuickAddAthlete |
+| `/staff/payment` | AdminInvoices, AdminOrders, AdminPayers, AdminProducts, DeskBranch, DeskSavedCards, EffectiveSettings, Flag, KioskAutoSignOutMinutes, Order, StaffPhoto, TillState | — | ChargeDeskCardOnFile, CreateInvoicePaymentLink, CreateOrder, OpenTill, RecordDeskPayment, SaveSetting, TakeTillPayment |
+| `/staff/pickup` | DeskBranch, EffectiveSettings, KioskAutoSignOutMinutes, ReceptionBoard | — | DeskVerifyPickup, SaveSetting |
+| `/staff/register` | DeskBranch, EffectiveSettings, Flag, KioskAutoSignOutMinutes | — | QuickAddAthlete, SaveSetting |
 | `/staff/registration/[id]` | AdminRegistration, StaffPhoto | enrollment | — |
-| `/staff/walk-in` | Flag, StaffPhoto, WalkInLookup | — | — |
+| `/staff/walk-in` | DeskBranch, EffectiveSettings, Flag, KioskAutoSignOutMinutes, StaffPhoto, WalkInLookup | — | SaveSetting |
 | `/staff/website-profile` | MyStaffPhoto, MyWebsiteProfile | — | SaveMyWebsiteProfile |
-| `/staff` | AdminIncidents, Approvals, DeskBranch, Expenses, FrontDeskToday, LogoUrl, NotificationCounts, NotificationPreferences, OwnerSnapshot, ReceptionBoard | — | — |
-| `/staff` | Flag, StaffPhoto | — | — |
+| `/staff` | AdminIncidents, Approvals, DeskBranch, Expenses, FrontDeskToday, LoadedMemberConfig, LogoUrl, NotificationCounts, NotificationPreferences, OwnerSnapshot, ReceptionBoard | — | SaveMyAppearance |
+| `/staff` | DeskBranch, EffectiveSettings, Flag, KioskAutoSignOutMinutes, StaffPhoto | — | SaveSetting |
 | `/stories/drafts` | Flag, StoryDrafts | — | ApproveStoryDraft, DiscardStoryDraft, EditStoryDraft |
-| `/story/[id]` | NotificationPreferences | — | RegisterPushDevice |
+| `/story/[id]` | DeviceTours, Flag, NotificationPreferences, PlatformGuides | — | MarkStorySeen, RegisterPushDevice, ResetTours |
 | `/studio/board/[id]` | AgentPresence, Flag, LiveBoardsEnabled, LiveDoc, PresenceRoom, StudioBoard, StudioSquad | studio | DraftStudioSession, ProposeStudioBoardChanges, SaveStudioBoard |
 | `/studio/event-map/[eventId]` | StudioSquad, StudioTeams, TeamEventMap | studio | TagMapEvent, VoidMapEvent |
 | `/studio/lineup/[id]` | PresenceRoom, StaffPhoto, StudioLineup, StudioSquad | studio | — |
@@ -210,12 +210,12 @@
 | `/teams/[id]` | StaffPhoto, Team, TeamGoals, TeamLoad | teams | — |
 | `/tests/[teamId]` | AttributeSuggestions, PbSuggestions, StaffPhoto, Team, TestBattery, TestSession, TestSessions | performance | DecidePbSuggestion, DecideSuggestion |
 | `/tests` | MyTeams | performance | — |
-| `/tours` | AssistantAvailability, SavedGuides | — | — |
+| `/tours` | AssistantAvailability, DeviceTours, Flag, PlatformGuides, SavedGuides | — | MarkStorySeen, ResetTours |
 | `/verify-email` | — | — | ResendVerification |
 | `/wallet-pass/[athleteId]` | Athlete, WalletPasses | financeOps | IssueWalletPass, RevokeWalletPass |
 | `/wallet` | AssistantAvailability, Event, Family, MyEntitlements, MyExtras, StaffPhoto, Wallet, WalletPasses | financeOps | — |
 | `/website-profile` | MyStaffPhoto, MyWebsiteProfile | — | SaveMyWebsiteProfile |
 | `/website-quote/[askId]` | MyQuoteAsk | — | AnswerQuoteAsk, WithdrawQuoteAsk |
 | `/website-quotes` | MyQuoteAsks | — | AnswerQuoteAsk, WithdrawQuoteAsk |
-| `/welcome` | BootstrapConfig, SignupAvailability | — | — |
-| `/whats-new` | — | — | — |
+| `/welcome` | BootstrapConfig, LoadedMemberConfig, SignupAvailability | — | SaveMyAppearance |
+| `/whats-new` | DeviceTours, Flag, PlatformGuides | — | MarkStorySeen, ResetTours |

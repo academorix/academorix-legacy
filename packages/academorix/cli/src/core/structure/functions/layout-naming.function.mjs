@@ -13,6 +13,7 @@ import {
   LAYERS,
   NAMING_EXEMPT,
   ROUTE_SEGMENT,
+  ROUTE_TREE,
   SNAKE,
 } from "../../../config/structure/layout-rules.config.mjs";
 
@@ -112,6 +113,8 @@ export function kindSuffixFindings({ files, units, skipUnits = [] }) {
     const rel = unit ? f.slice(unit.length + 1) : f;
     const dirs = rel.split("/").slice(0, -1);
     if (dirs.some((d) => SUPPORT_DIR.test(d))) continue;
+    // an app's route tree: its folders are URL segments (Expo Router, Next.js), never kind folders
+    if (unit?.startsWith("apps/") && ROUTE_TREE.test(rel)) continue;
     let kind = null;
     for (let i = dirs.length - 1; i >= 0 && !kind; i--)
       if (Object.hasOwn(KIND_FOLDERS, dirs[i]))

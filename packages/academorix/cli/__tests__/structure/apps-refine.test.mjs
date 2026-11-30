@@ -51,6 +51,10 @@ test("a code file below a kind folder carries its kind; the rest is left", () =>
   assert.equal(kindOfPath("src/functions/index.ts"), null);
   assert.equal(kindOfPath("src/functions/x.d.ts"), null);
   assert.equal(kindOfPath("src/functions/__tests__/x.test.ts"), null);
+  // an app's route tree: its folders are URL segments (Expo Router /events/[id]), never kind folders
+  assert.equal(kindOfPath("src/app/events/[id].tsx"), null);
+  assert.equal(kindOfPath("app/functions/index-page.tsx"), null);
+  assert.equal(kindOfPath("src/components/events/card.tsx"), "event");
   assert.equal(kindOfPath("src/functions/x.test.ts"), null);
   assert.equal(kindOfPath("src/constants/x.generated.ts"), null);
   assert.equal(kindOfPath("src/constants/data.json"), null);

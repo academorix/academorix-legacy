@@ -15,7 +15,7 @@ import {
 /** Schedule and event screens (family, athlete, coach): audit flow A. */
 const FILES = [
   "src/components/family/schedule-view.tsx",
-  "src/app/events/[id].event.tsx",
+  "src/app/events/[id].tsx",
   "src/components/event/event-detail.tsx",
   "src/components/event/session-booking-panel.tsx",
   "src/components/event/coach-panel.tsx",
@@ -27,7 +27,7 @@ const FILES = [
 ];
 const LOADS = [
   "src/components/family/schedule-view.tsx",
-  "src/app/events/[id].event.tsx",
+  "src/app/events/[id].tsx",
   "src/components/event/event-detail.tsx",
   "src/app/coach/(today)/schedule.tsx",
 ];

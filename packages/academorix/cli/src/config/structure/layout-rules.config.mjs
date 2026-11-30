@@ -251,6 +251,9 @@ export const FROZEN_TEXTS = [
 export const FOREIGN_UNIT_MARKERS = ["pyproject.toml", "requirements.txt"];
 
 /** Kind folders: a code file below one carries the kind suffix (`<name>.<kind>.<ext>`). `index.*`, `*.d.ts`, tests and generated files are skipped. */
+/** An app's route tree (Expo Router, the Next.js app router: `app/` or `src/app/` of a unit under apps/): its folders are URL segments, never kind folders (apps-refine keeps the same rule). */
+export const ROUTE_TREE = /^(?:src\/)?app\//;
+
 export const KIND_FOLDERS = {
   actions: "action",
   queries: "query",

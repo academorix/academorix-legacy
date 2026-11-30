@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1iw3u4j";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1vj5kam";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -252,6 +252,7 @@ export type SettingKey =
   | "modules.safeguarding"
   | "modules.schedule"
   | "modules.seasons"
+  | "modules.showcase"
   | "modules.sports"
   | "modules.staff"
   | "modules.structure"
@@ -377,6 +378,8 @@ export type SettingKey =
   | "security.staff.requireVerifiedIdentity"
   | "security.turnstile.enforce"
   | "security.turnstile.nativeMagicLinksPerHour"
+  | "showcase.render.concurrency"
+  | "showcase.render.monthlyAllowance"
   | "signup.inviteOnly"
   | "sites.forms.botCheck"
   | "skills.clips.retentionDays"
@@ -681,6 +684,7 @@ export interface SettingValues {
   "modules.safeguarding": boolean;
   "modules.schedule": boolean;
   "modules.seasons": boolean;
+  "modules.showcase": boolean;
   "modules.sports": boolean;
   "modules.staff": boolean;
   "modules.structure": boolean;
@@ -806,6 +810,8 @@ export interface SettingValues {
   "security.staff.requireVerifiedIdentity": boolean;
   "security.turnstile.enforce": boolean;
   "security.turnstile.nativeMagicLinksPerHour": number;
+  "showcase.render.concurrency": number;
+  "showcase.render.monthlyAllowance": number;
   "signup.inviteOnly": boolean;
   "sites.forms.botCheck": "first-party" | "turnstile";
   "skills.clips.retentionDays": number;
@@ -6293,6 +6299,24 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "catalogue",
     "operatorOnly": true
   }),
+  "modules.showcase": /* @__PURE__ */ formMeta("modules.showcase", {
+    "module": "config",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "description": null,
+    "keywords": [
+      "module",
+      "flag",
+      "showcase"
+    ],
+    "page": "modules",
+    "group": "catalogue",
+    "operatorOnly": true
+  }),
   "modules.sports": /* @__PURE__ */ formMeta("modules.sports", {
     "module": "config",
     "type": "boolean",
@@ -9158,6 +9182,47 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "max": 1000000,
     "operatorOnly": true
   }),
+  "showcase.render.concurrency": /* @__PURE__ */ formMeta("showcase.render.concurrency", {
+    "module": "showcase",
+    "type": "integer",
+    "default": 2,
+    "scopes": [
+      "platform"
+    ],
+    "keywords": [
+      "showcase",
+      "render",
+      "queue",
+      "at a time"
+    ],
+    "page": "platform",
+    "group": "showcase",
+    "order": 2,
+    "min": 1,
+    "max": 8,
+    "operatorOnly": true
+  }),
+  "showcase.render.monthlyAllowance": /* @__PURE__ */ formMeta("showcase.render.monthlyAllowance", {
+    "module": "showcase",
+    "type": "integer",
+    "default": 60,
+    "scopes": [
+      "platform"
+    ],
+    "keywords": [
+      "showcase",
+      "render",
+      "allowance",
+      "month",
+      "limit"
+    ],
+    "page": "platform",
+    "group": "showcase",
+    "order": 1,
+    "min": 0,
+    "max": 10000,
+    "operatorOnly": true
+  }),
   "signup.inviteOnly": /* @__PURE__ */ formMeta("signup.inviteOnly", {
     "module": "identity",
     "type": "boolean",
@@ -11024,6 +11089,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.modules.safeguarding",
   "setting.modules.schedule",
   "setting.modules.seasons",
+  "setting.modules.showcase",
   "setting.modules.sports",
   "setting.modules.staff",
   "setting.modules.structure",
@@ -11459,6 +11525,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.turnstile.enforce.description",
   "setting.security.turnstile.nativeMagicLinksPerHour",
   "setting.security.turnstile.nativeMagicLinksPerHour.description",
+  "setting.showcase.render.concurrency",
+  "setting.showcase.render.concurrency.description",
+  "setting.showcase.render.monthlyAllowance",
+  "setting.showcase.render.monthlyAllowance.description",
   "setting.signup.inviteOnly",
   "setting.signup.inviteOnly.description",
   "setting.sites.forms.botCheck",

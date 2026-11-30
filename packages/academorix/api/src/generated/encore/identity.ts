@@ -1661,8 +1661,8 @@ export namespace identity {
         /**
          * "Leave this academy". The member leaves the academy their session is in (never one named in the
          * request), after a second factor proved in the last few minutes. The academy's only owner can't
-         * leave it: they make someone else an owner first. The same effects as a removal, the caller's own
-         * sessions included.
+         * leave it: they make someone else an owner first (judged under the academy's lock, so two owners
+         * leaving at once can't both go). The same effects as a removal, the caller's own sessions included.
          */
         public async leaveAcademy(params: LeaveAcademyRequest): Promise<AcademyAccessEnded> {
             // Convert our params into the objects we need for the request
@@ -1988,7 +1988,8 @@ export namespace identity {
          * "Remove from academy". An owner or admin (`iam.grants.manage` on the academy root) with a second
          * factor proved in the last few minutes ends another person's access to the session's academy.
          * Only an owner removes an owner; the caller removes themself only by leaving. A person who is not
-         * (and never was) a member of this academy answers not_found, whatever academy they belong to.
+         * (and never was) a member of this academy answers not_found, whatever academy they belong to. The
+         * id is compared in its one spelling, and the owner rules are judged under the academy's lock.
          */
         public async removeFromAcademy(userId: string, params: RemoveFromAcademyRequest): Promise<AcademyAccessEnded> {
             // Convert our params into the objects we need for the request

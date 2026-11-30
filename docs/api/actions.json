@@ -40750,12 +40750,12 @@
    },
    "input": {
     "type": "AddMembershipRequest",
-    "fields": 5,
-    "hash": "3fe0cb9f76d8"
+    "fields": 6,
+    "hash": "c15109a43706"
    },
    "output": {
-    "type": null,
-    "hash": "b35dd19ea3f1"
+    "type": "AddMembershipResponse",
+    "hash": "943fee18d9ef"
    },
    "source": "services/platform/identity/api.ts"
   },

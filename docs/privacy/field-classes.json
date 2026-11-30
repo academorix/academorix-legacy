@@ -12,7 +12,7 @@
   "services": 43,
   "servicesWithClasses": 7,
   "entities": 374,
-  "fields": 4377,
+  "fields": 4378,
   "classed": 589,
   "missing": 0,
   "unknown": 0,
@@ -1127,7 +1127,7 @@
   "platform/identity": {
    "file": null,
    "entities": 2,
-   "fields": 15
+   "fields": 16
   },
   "platform/notifications": {
    "file": null,

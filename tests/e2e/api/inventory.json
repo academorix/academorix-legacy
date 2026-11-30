@@ -141459,7 +141459,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/identity/api.ts:41"
+   "source": "services/platform/identity/api.ts:42"
   },
   {
    "service": "identity",
@@ -143598,7 +143598,7 @@
     ],
     "name": "AcademyAccessEnded"
    },
-   "source": "services/platform/identity/academy-removal.ts:318"
+   "source": "services/platform/identity/academy-removal.ts:368"
   },
   {
    "service": "identity",
@@ -143685,7 +143685,7 @@
     ],
     "name": "AcademyAccessEnded"
    },
-   "source": "services/platform/identity/academy-removal.ts:270"
+   "source": "services/platform/identity/academy-removal.ts:316"
   },
   {
    "service": "identity",
@@ -146062,7 +146062,7 @@
     ],
     "name": "LookupResult"
    },
-   "source": "services/platform/identity/api.ts:118"
+   "source": "services/platform/identity/api.ts:119"
   },
   {
    "service": "identity",
@@ -148836,7 +148836,7 @@
     ],
     "name": "TenancySnapshotWire"
    },
-   "source": "services/platform/identity/api.ts:154"
+   "source": "services/platform/identity/api.ts:155"
   },
   {
    "service": "identity",
@@ -148936,7 +148936,7 @@
      "ended"
     ]
    },
-   "source": "services/platform/identity/academy-removal.ts:359"
+   "source": "services/platform/identity/academy-removal.ts:414"
   },
   {
    "service": "identity",
@@ -150508,7 +150508,7 @@
    "response": {
     "type": "void"
    },
-   "source": "services/platform/identity/api.ts:308"
+   "source": "services/platform/identity/api.ts:339"
   },
   {
    "service": "identity",
@@ -150572,6 +150572,15 @@
      "schema": {
       "type": "boolean"
      }
+    },
+    {
+     "name": "organization",
+     "wireName": "organization",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "boolean"
+     }
     }
    ],
    "response": {
@@ -150582,14 +150591,19 @@
      },
      "active": {
       "type": "boolean"
+     },
+     "heldByAcademy": {
+      "type": "boolean"
      }
     },
     "required": [
      "id",
-     "active"
-    ]
+     "active",
+     "heldByAcademy"
+    ],
+    "name": "AddMembershipResponse"
    },
-   "source": "services/platform/identity/api.ts:252"
+   "source": "services/platform/identity/api.ts:274"
   },
   {
    "service": "identity",
@@ -150679,7 +150693,7 @@
      "memberships"
     ]
    },
-   "source": "services/platform/identity/api.ts:215"
+   "source": "services/platform/identity/api.ts:216"
   },
   {
    "service": "identity",
@@ -152238,7 +152252,7 @@
      "personId"
     ]
    },
-   "source": "services/platform/identity/api.ts:348"
+   "source": "services/platform/identity/api.ts:379"
   },
   {
    "service": "identity",

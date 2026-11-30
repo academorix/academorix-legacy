@@ -277,7 +277,7 @@ test("a claim comes only from the academy's own setting: plain phrases never say
     vatLine({ note: "included", rateBps: 500 }, W.en.live, "en"),
     "Prices include VAT at 5%.",
   );
-  assert.equal(vatLine({ note: "none" }, W.en.live, "en"), "No VAT is charged.");
+  assert.equal(vatLine({ note: "none" }, W.en.live, "en"), "This academy does not charge VAT.");
   assert.equal(vatLine(null, W.en.live, "en"), "");
 });
 

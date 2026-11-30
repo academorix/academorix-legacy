@@ -15480,7 +15480,7 @@
   "console.website.policies.useNew": "Utiliser la nouvelle formulation",
   "console.website.policies.vat.help": "Affiché sous chaque prix sur le site web.",
   "console.website.policies.vat.included": "Les prix incluent {rate} % de TVA",
-  "console.website.policies.vat.none": "Pas de TVA facturée",
+  "console.website.policies.vat.none": "Cette académie ne facture pas la TVA",
   "console.website.policies.vat.title": "TVA",
   "console.website.policies.version": "Version {version}",
   "console.website.policies.versionLive": "Version {version} · en ligne actuellement",

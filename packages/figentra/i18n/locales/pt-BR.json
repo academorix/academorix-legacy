@@ -10389,7 +10389,7 @@
   "console.website.policies.useNew": "Usar o novo texto",
   "console.website.policies.vat.help": "Aparece abaixo de cada preço no site.",
   "console.website.policies.vat.included": "Preços com {rate}% de IVA incluído",
-  "console.website.policies.vat.none": "Sem cobrança de IVA",
+  "console.website.policies.vat.none": "Esta academia não cobra IVA",
   "console.website.policies.vat.title": "IVA",
   "console.website.policies.version": "Versão {version}",
   "console.website.policies.versionLive": "Versão {version} · no ar agora",

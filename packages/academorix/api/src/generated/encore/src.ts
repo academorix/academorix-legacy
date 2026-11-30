@@ -4171,21 +4171,21 @@ export namespace src {
     export type SiteTypePairing = "sport" | "clean" | "plain" | "modern"
 
     /**
-     * "Prices include 5% VAT" or "No VAT charged": the rate is Finance's, never typed here.
+     * "Prices include 5% VAT" or "This academy does not charge VAT"; Finance owns the rate.
      */
     export type SiteVatNote = {
         /**
-         * "Prices include 5% VAT" or "No VAT charged": the rate is Finance's, never typed here.
+         * "Prices include 5% VAT" or "This academy does not charge VAT"; Finance owns the rate.
          */
         note: "included"
 
         /**
-         * "Prices include 5% VAT" or "No VAT charged": the rate is Finance's, never typed here.
+         * "Prices include 5% VAT" or "This academy does not charge VAT"; Finance owns the rate.
          */
         rateBps: number
     } | {
         /**
-         * "Prices include 5% VAT" or "No VAT charged": the rate is Finance's, never typed here.
+         * "Prices include 5% VAT" or "This academy does not charge VAT"; Finance owns the rate.
          */
         note: "none"
     }

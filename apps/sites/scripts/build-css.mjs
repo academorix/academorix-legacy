@@ -178,9 +178,9 @@ const CODE = [
   join(root, "components"),
   join(root, "lib"),
   join(root, "public"),
-  join(root, "..", "..", "packages", "academorix", "brand", "illustrations.ts"),
-  join(root, "..", "..", "packages", "academorix", "brand", "avatars.ts"),
-  join(root, "..", "..", "packages", "academorix", "brand", "pictograms.ts"),
+  join(root, "..", "..", "packages", "academorix", "brand", "src", "core", "illustrations.ts"),
+  join(root, "..", "..", "packages", "academorix", "brand", "src", "core", "avatars.ts"),
+  join(root, "..", "..", "packages", "academorix", "brand", "src", "core", "pictograms.ts"),
 ];
 
 /**

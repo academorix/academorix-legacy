@@ -33,6 +33,7 @@ const script = join(
   "core",
   "runway",
   "src",
+  "functions",
   "shadow.function.mjs",
 );
 

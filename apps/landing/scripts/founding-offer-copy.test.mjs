@@ -100,7 +100,7 @@ test("the Arabic and Russian dictionary assets do not sell the old founding offe
 
 test("the shared locale catalogues do not sell the old founding offer (operator keys aside)", (t) => {
   const files = ["en", "ar", "ru"]
-    .map((l) => join(ROOT, "packages", "figentra", "i18n", "locales", `${l}.json`))
+    .map((l) => join(ROOT, "packages", "figentra", "i18n", "assets", "lang", `${l}.json`))
     .filter((f) => existsSync(f));
   if (!files.length) return t.skip("no locale catalogues");
   // A catalogue is flat ("ops.invites.offer.labelPaid"); a nested one is walked key by key.
@@ -137,7 +137,7 @@ test("T18: no language dictionary asset keeps an entry for the old founding offe
 });
 
 test("T18: every locale catalogue's founding offer drops the old price and closing date", () => {
-  const dir = join(ROOT, "packages", "figentra", "i18n", "locales");
+  const dir = join(ROOT, "packages", "figentra", "i18n", "assets", "lang");
   const files = readdirSync(dir).filter((f) => f.endsWith(".json") && !f.startsWith("oversight"));
   assert.ok(files.length >= 15, `only ${files.length} catalogues read`);
   const bad = [];

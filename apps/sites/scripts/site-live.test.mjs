@@ -536,13 +536,23 @@ test("the generated branch page is built from the items that run at the branch",
 });
 
 test("feature pictograms: the site's list is the brand set without the mark, drawn as st-pict", () => {
-  const brand = read("..", "..", "packages", "academorix", "brand", "pictograms.ts");
+  const brand = read("..", "..", "packages", "academorix", "brand", "src", "core", "pictograms.ts");
   const block = brand.slice(brand.indexOf("export const PICTOGRAMS = {"));
   const body = block.slice(0, block.search(/\n}/));
   // Top-level keys only (two spaces in, then the name and an opening bracket).
   const names = [...body.matchAll(/^ {2}"?([a-z][a-z-]*)"?: \[/gm)].map((m) => m[1]);
   assert.ok(names.includes("symbol") && names.length > 20, String(names.length));
-  const site = read("..", "..", "packages", "academorix", "domain", "src", "site", "site.ts");
+  const site = read(
+    "..",
+    "..",
+    "packages",
+    "academorix",
+    "domain",
+    "src",
+    "core",
+    "site",
+    "site.ts",
+  );
   const list = /export const SITE_PICTOGRAMS = \[([\s\S]*?)\] as const/.exec(site)[1];
   const allowed = [...list.matchAll(/"([a-z-]+)"/g)].map((m) => m[1]);
   assert.deepEqual(

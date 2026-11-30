@@ -34,6 +34,7 @@ const cli = join(
   "core",
   "runway",
   "src",
+  "functions",
   "explain.function.mjs",
 );
 

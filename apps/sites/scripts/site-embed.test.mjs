@@ -759,6 +759,7 @@ test("the loader is built from its source: latest 1.x, pinned versions with thei
       "academorix",
       "domain",
       "src",
+      "core",
       "site",
       "site-widget-keys.ts",
     ),

@@ -551,7 +551,18 @@ test("siteMoney's currency digits are the domain's: the same exponent table, int
   // lib/intl.ts takes type-only imports (the tests load it directly), so its copy of the exponent
   // table is pinned to `currencyExponent` in @academorix/domain here: they can not drift apart.
   const domain = readFileSync(
-    join(SITES, "..", "..", "packages", "academorix", "domain", "src", "billing", "billing.ts"),
+    join(
+      SITES,
+      "..",
+      "..",
+      "packages",
+      "academorix",
+      "domain",
+      "src",
+      "core",
+      "billing",
+      "billing.ts",
+    ),
     "utf8",
   );
   const body = /export function currencyExponent\(currency: string\): number \{([\s\S]*?)\n\}/.exec(

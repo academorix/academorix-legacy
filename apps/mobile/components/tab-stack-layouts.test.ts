@@ -19,7 +19,8 @@ const LOCALE = join(
   "packages",
   "figentra",
   "i18n",
-  "locales",
+  "assets",
+  "lang",
   "en.json",
 );
 const EN = JSON.parse(readFileSync(LOCALE, "utf8")) as Record<string, string>;

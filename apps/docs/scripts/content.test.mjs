@@ -274,7 +274,7 @@ test("the guide visual list names real guides and drawings, and the lists and se
   for (const path of listed)
     assert.ok(paths.has(path), `lib/guides.ts names ${path}, not an article`);
   const art = readFileSync(
-    join(root, "packages", "academorix", "brand", "illustrations.ts"),
+    join(root, "packages", "academorix", "brand", "src", "core", "illustrations.ts"),
     "utf8",
   );
   for (const [, name] of guides.matchAll(/picture: "([a-z-]+)"/g))

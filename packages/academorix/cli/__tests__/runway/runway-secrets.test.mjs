@@ -36,6 +36,7 @@ const script = join(
   "core",
   "runway",
   "src",
+  "functions",
   "secrets.function.mjs",
 );
 

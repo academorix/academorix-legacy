@@ -30,6 +30,7 @@ const script = join(
   "core",
   "runway",
   "src",
+  "functions",
   "matrix.function.mjs",
 );
 

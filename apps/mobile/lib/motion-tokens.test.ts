@@ -16,7 +16,18 @@ import {
 /* The brand motion values on native are the brand package's, pinned to tokens.css. */
 
 const css = readFileSync(
-  join(__dirname, "..", "..", "..", "packages", "academorix", "brand", "tokens.css"),
+  join(
+    __dirname,
+    "..",
+    "..",
+    "..",
+    "packages",
+    "academorix",
+    "brand",
+    "assets",
+    "css",
+    "tokens.css",
+  ),
   "utf8",
 );
 const token = (name: string): string => {

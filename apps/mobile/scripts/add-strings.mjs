@@ -19,7 +19,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 // ADD_STRINGS_LOCALES points the script at another folder (the script's own test uses a copy).
 const LOCALES =
   process.env.ADD_STRINGS_LOCALES ??
-  join(here, "..", "..", "..", "packages", "figentra", "i18n", "locales");
+  join(here, "..", "..", "..", "packages", "figentra", "i18n", "assets", "lang");
 const LANGS = ["en", "ar", "ru"];
 const LOCK = join(tmpdir(), "academorix-add-strings.lock");
 

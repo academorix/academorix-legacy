@@ -106,6 +106,7 @@ test("only Verified academy and Verified coach ever appear: no other mark, no do
     "academorix",
     "domain",
     "src",
+    "core",
     "site",
     "site-marks.ts",
   );
@@ -231,7 +232,17 @@ test("a coach's mark is the server's wherever a coach shows: the card, the trial
   // The word for screen readers is the catalogue's, after the name, only for a marked coach.
   for (const src of [card, trial, news]) assert.match(src, /ctx\.words\.content\.verifiedCoach/);
   // The news author's flag is the API's (`PublicNewsAuthor.verified`), never worked out here.
-  const shape = read("..", "..", "packages", "academorix", "domain", "src", "site", "site-news.ts");
+  const shape = read(
+    "..",
+    "..",
+    "packages",
+    "academorix",
+    "domain",
+    "src",
+    "core",
+    "site",
+    "site-news.ts",
+  );
   assert.match(shape, /verified\?: true;/);
 });
 

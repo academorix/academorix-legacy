@@ -1,3 +1,10 @@
+/**
+ * @file endpoints.ts
+ * @description Purpose: iam's grant endpoints: list, read, give, change and revoke access on scope nodes, the permission check, and the resolve path behind the authHandler.
+ * Boundary: grants and decisions only; restricted roles (dsl) are never given by someone who doesn't hold them (whatever conditions the grant carries; a change never drops a condition to widen a grant to one, ACA-2885 B1, nor gives a restricted grant more time or brings an ended one back, ACA-2885 B2), never back up the chain of who handed the role to whom (ACA-2881, ACA-2885), and never to someone who asked or cancelled a safeguarding-lead request in the last 90 days unless another academy-wide owner confirmed it (ACA-2885, dsl-confirmations.ts). Owner rank (the owner role, an owner-only permission, a custom role holding one) is given only by an owner over that node in their own session, never an admin, and a refusal is audited (ACA-2894, owner-rank.ts, flag `iam.ownerRank`); a restricted grant's end is never moved later, its refusal in plain catalogue words (`iam_grant_more_time_refused`).
+ * Runtime: Encore service (iam); listed in service.declaration.ts handWritten (api.ts is generated).
+ * Governing contract: services/platform/iam/AGENTS.md; @academorix/iam catalog.
+ */
 import { parseIsoDateTime, roleAllowedFor } from "@academorix/domain";
 import { check as iamCheck, type AcademorixPermission } from "@academorix/iam";
 import {
@@ -35,19 +42,29 @@ import {
   grantWire,
   authorityOnlyIn,
   resolveGrants,
-  restrictedIn,
+  restrictedConferred,
+  restrictedExtension,
+  restrictedWidening,
   validateGrant,
   type GrantWire,
   type Resolved,
 } from "./grants";
-import { academyNominations } from "./dsl-nominations";
+import {
+  guardDslGrant,
+  refuseForConfirmation,
+  spendConfirmation,
+  type GuardResult,
+} from "./dsl-confirmations";
 import { isRoundTrip } from "./dsl-nominations-rules";
+import { dslFacts, lockAcademy } from "./dsl-store";
 import { publishGrant } from "./events";
 import { customRoleIdOf, isCustomRole } from "./custom-roles-core";
 import { loadCustomRole, refuseAbove } from "./custom-roles";
 import { assertStaffLoginRoom } from "./founder";
 import { assertGuestMayHoldAcademyGrant } from "./org-guest-grants";
 import { getOrm } from "./orm";
+import { givesOwnerRank, ownerRankRefusal } from "./owner-rank";
+import { ownerRankOn } from "./owner-rank-flag";
 import { rebaseParams, rebaseSql } from "../../lib/ltree";
 
 interface ListGrantsRequest {
@@ -188,32 +205,88 @@ export const createGrant = api(
         );
       const problems = validateGrant(draft);
       if (problems.length) throw coded.invalidArgument("iam_invalid_argument", problems[0]!);
+      // ACA-2894: only an owner gives owner rank (the owner role, an owner-only permission, or a
+      // custom role holding one), at any node, in their own session; an admin never can. Behind
+      // `iam.ownerRank` (read only for such a grant, or a dsl grant's self-made owner rule below).
+      const ownerRank = givesOwnerRank({
+        role: draft.role,
+        permission: draft.permission,
+        customPermissions,
+      });
+      const conferred = restrictedConferred(draft);
+      const givesDsl = conferred.includes("safeguarding.cases.read");
+      const rankRules = ownerRank || givesDsl ? await ownerRankOn() : false;
+      const rankRefusal =
+        ownerRank && rankRules
+          ? ownerRankRefusal({
+              role: draft.role,
+              permission: draft.permission,
+              customPermissions,
+              scopePath: scope.path,
+              callerGrants: a.grants,
+              supportSession: !!a.actingFor,
+              now,
+            })
+          : null;
+      if (rankRefusal) {
+        // Every refusal is audited: who, for whom, what, the rule and the outcome (ids only).
+        await recordAudit(a, a.tenantID, {
+          action: "grant.refused",
+          scopePath: scope.path,
+          target: { type: "grant", id: draft.id, label: draft.role ?? draft.permission ?? null },
+          changes: [
+            { field: "subjectUserId", after: req.subjectUserId, class: "internal" },
+            {
+              field: draft.role ? "role" : "permission",
+              after: draft.role ?? draft.permission,
+              class: "public",
+            },
+            { field: "scopePath", after: scope.path, class: "public" },
+            { field: "rule", after: rankRefusal, class: "public" },
+            { field: "outcome", after: "refused", class: "public" },
+          ],
+          reason: null,
+          idempotencyKey: req.idempotencyKey,
+        });
+        throw coded.permissionDenied(
+          "iam_owner_change_needs_owner",
+          "Only an owner can make someone an owner or give an owner's access.",
+        );
+      }
       // No escalation (rank-bounded): a restricted permission can only be given by someone who
-      // holds it there.
-      for (const p of restrictedIn(draft))
+      // holds it there, whatever conditions the grant carries (a condition can be removed later;
+      // ACA-2885 B1).
+      for (const p of conferred)
         if (!can(a, p as AcademorixPermission, scope.path))
           throw coded.permissionDenied("iam_you_cannot_give", `you can't give ${p}`);
-      // ACA-2881: the safeguarding lead role never travels back up the chain of who asked whom
-      // (dsl-nominations-rules.ts), whether named through a request or given here by a lead.
-      if (
-        restrictedIn(draft).includes("safeguarding.cases.read") &&
-        isRoundTrip({
-          giver: a.userID,
-          subject: req.subjectUserId,
-          nominations: await academyNominations(a),
-          now,
-        })
-      )
-        throw coded.failedPrecondition(
-          "iam_dsl_round_trip",
-          "This person asked you, or someone who asked you, to be the safeguarding lead. Ask someone else.",
-        );
       // Only an active member of this academy can hold a grant; notFound, so no existence leak.
       const { member } = await identity.memberCheck({
         userId: req.subjectUserId,
         tenantId: a.tenantID,
       });
       if (!member) throw coded.notFound("iam_user_not_found", "user not found");
+      // ACA-2881 / ACA-2885: the safeguarding lead role never travels back up the chain of who
+      // handed it to whom (offers and direct dsl grants alike, dsl-nominations-rules.ts), whether
+      // named through a request or given here by a lead; and someone who asked or cancelled a
+      // request in the last 90 days gets it only once another academy-wide owner confirmed it.
+      // Decided by the role or permission itself, never narrowed away by a condition (B1).
+      const root = givesDsl ? await tenancy.rootScope() : null;
+      if (root) {
+        const facts = await dslFacts(a, req.subjectUserId, root.path, now);
+        if (
+          isRoundTrip({
+            giver: a.userID,
+            subject: req.subjectUserId,
+            nominations: facts.nominations,
+            dslGrants: facts.dslGrants,
+            now,
+          })
+        )
+          throw coded.failedPrecondition(
+            "iam_dsl_round_trip",
+            "This person asked you, or someone who asked you, to be the safeguarding lead. Ask someone else.",
+          );
+      }
       // CTO ruling c: in an academy of an organization that requires single sign-on, its guests
       // never hold owner, admin, a custom role ranking at admin or a management permission.
       await assertGuestMayHoldAcademyGrant(
@@ -230,7 +303,42 @@ export const createGrant = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above; the 90-day rule is the grant's own business rule.
           const orm = await getOrm();
+          // ACA-2885: inside the helper, so a replay of a grant already given returns it as it was.
+          // A refusal commits the confirmation request (its own transaction), then refuses.
+          let dslCheck: GuardResult = { kind: "clear" };
+          if (root) {
+            const tenantUuid = fromPublicId("tenant", a.tenantID);
+            dslCheck = await withTenant(orm, a, async (em) => {
+              await lockAcademy(em, tenantUuid);
+              return guardDslGrant(em, {
+                tenantUuid,
+                subject: req.subjectUserId,
+                grantor: a.userID,
+                requestedBy: a.userID,
+                nominator: null,
+                via: "grant",
+                nominationId: null,
+                rootPath: root.path,
+                now,
+                selfMadeRule: rankRules,
+              });
+            });
+            if (dslCheck.kind === "refused")
+              return refuseForConfirmation(
+                a,
+                dslCheck,
+                {
+                  subject: req.subjectUserId,
+                  grantor: a.userID,
+                  via: "grant",
+                  rootPath: root.path,
+                },
+                req.idempotencyKey,
+              );
+          }
+          const confirmed = dslCheck.kind === "confirmed" ? dslCheck.confirmationId : null;
           const g = await withTenant(orm, a, async (em) => {
             // The academy's plan caps who can sign in to the console (Free: 1 staff login).
             await assertStaffLoginRoom(em, draft.role, req.subjectUserId);
@@ -253,6 +361,8 @@ export const createGrant = api(
               revokedBy: null,
             });
             await em.flush();
+            // ACA-2885: a confirmed dsl grant spends its confirmation here, once, with the grant.
+            if (confirmed) await spendConfirmation(em, confirmed, draft.id);
             await bumpVersion(
               em,
               fromPublicId("tenant", a.tenantID),
@@ -292,7 +402,10 @@ interface UpdateGrantRequest {
   conditions?: string[];
 }
 
-/** Change a grant's expiry, note or conditions. `iam.grants.manage` on its node. */
+/**
+ * Change a grant's expiry, note or conditions. `iam.grants.manage` on its node. A restricted grant
+ * is never widened by dropping a condition (B1) nor given more time (B2): revoke it and give a new one.
+ */
 export const updateGrant = api(
   { expose: true, auth: true, method: "PATCH", path: "/iam/grants/:id" },
   async (req: UpdateGrantRequest): Promise<GrantWire> =>
@@ -324,8 +437,29 @@ export const updateGrant = api(
               gInner2.expiresAt = req.expiresAt ? new Date(req.expiresAt) : null;
             if (req.note !== undefined) gInner2.note = req.note;
             if (req.conditions !== undefined) gInner2.conditions = req.conditions;
-            const problems = validateGrant(grantWire(gInner2));
+            const afterInner = grantWire(gInner2);
+            const problems = validateGrant(afterInner);
             if (problems.length) throw coded.invalidArgument("iam_invalid_argument", problems[0]!);
+            // ACA-2885 B1: dropping a condition never widens a grant to a restricted role (dsl,
+            // owner, admin, medical): that would skip who may give it and the round-trip and
+            // 90-day rules. Revoke it and give a new grant instead; nothing is written.
+            const widened = restrictedWidening(beforeInner, afterInner);
+            if (widened.length)
+              throw coded.permissionDenied(
+                "iam_you_cannot_give",
+                `Removing this condition would give ${widened[0]}. Revoke the grant and give a new one instead.`,
+              );
+            // ACA-2885 B2: a restricted grant never gets more time here (a later or open end, or an
+            // ended grant brought back): that would give the role again without who may give it
+            // and the round-trip and 90-day rules. Ending it sooner stays allowed; nothing is written.
+            // ACA-2894: plain words from the catalogue, never a raw permission key; revoke-and-regrant
+            // stays the way to a new end date (no extension path).
+            const extended = restrictedExtension(beforeInner, afterInner);
+            if (extended.length)
+              throw coded.permissionDenied(
+                "iam_grant_more_time_refused",
+                "Revoke this access and grant it again with the new end date.",
+              );
             gInner2.updatedAt = new Date();
             await em.flush();
             await bumpVersion(

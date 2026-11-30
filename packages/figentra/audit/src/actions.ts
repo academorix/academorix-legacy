@@ -1,9 +1,15 @@
 /**
- * The typed audit action catalog. `defineAuditActions()` is the factory; the
+ * @file actions.ts
+ * @description The typed audit action catalog. `defineAuditActions()` is the factory; the
  * Academorix catalog below is its one definition. An action names what happened
  * (`invoice.refunded`), the kind of record it touches and how long its events
  * are kept — so a writer cannot invent an action string the viewer, the
  * retention sweep or the redaction rules don't know about.
+ *
+ * Purpose: every audit action and target type the services may record.
+ * Boundary: catalog data and its factory only; never writes an event.
+ * Runtime: any (services and the console's audit viewer).
+ * Governing contract: AGENTS.md PII table (audit log row).
  */
 import type { RetentionClass } from "./retention";
 
@@ -49,6 +55,8 @@ export type AuditTargetType =
   | "grant"
   // naming the safeguarding lead (ACA-2881): an offer that waits for the person asked
   | "dsl_nomination"
+  // the 90-day owner confirmation for the safeguarding lead role (ACA-2885)
+  | "dsl_grant_confirmation"
   | "custom_role"
   | "sport"
   | "custom_attribute"
@@ -272,6 +280,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   staff_invite: "Staff invite",
   grant: "Access grant",
   dsl_nomination: "Safeguarding lead request",
+  dsl_grant_confirmation: "Safeguarding lead confirmation",
   sport: "Sport",
   custom_attribute: "Custom field",
   settings: "Settings",
@@ -1113,6 +1122,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "grant.given": a("Access given", "access", "grant", "create", "security"),
   "grant.changed": a("Access changed", "access", "grant", "update", "security"),
   "grant.revoked": a("Access revoked", "access", "grant", "transition", "security"),
+  // ACA-2894: a grant of owner rank refused (not an owner over the node); ids, the rule, the outcome
+  "grant.refused": a("Access refused", "access", "grant", "transition", "security"),
   // naming the safeguarding lead (ACA-2881): who asked whom (ids), and the outcome; never a case
   "dsl_nomination.created": a(
     "Safeguarding lead asked",
@@ -1139,6 +1150,31 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "Safeguarding lead request cancelled",
     "access",
     "dsl_nomination",
+    "transition",
+    "security",
+  ),
+  // the 90-day rule (ACA-2885): a dsl grant refused until another owner confirms; ids, the rule
+  // and the outcome only (actor, grantee, giver), never a case
+  "dsl_grant.confirmation_required": a(
+    "Safeguarding lead grant needs an owner's confirmation",
+    "access",
+    "dsl_grant_confirmation",
+    "create",
+    "security",
+  ),
+  "dsl_grant.confirmed": a(
+    "Safeguarding lead grant confirmed",
+    "access",
+    "dsl_grant_confirmation",
+    "transition",
+    "security",
+  ),
+  // ACA-2894: a confirmer refused (not an owner, in the grant, or an owner made lately by someone
+  // in it); ids, the rule and the outcome only
+  "dsl_grant.confirm_refused": a(
+    "Safeguarding lead confirmation refused",
+    "access",
+    "dsl_grant_confirmation",
     "transition",
     "security",
   ),

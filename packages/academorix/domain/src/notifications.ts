@@ -746,13 +746,31 @@ export interface NotificationPayloads {
     no_safeguarding_lead: { cases: number; day: string };
     /**
      * Naming the safeguarding lead (ACA-2881): an owner or admin asked a staff member to be the
-     * academy's safeguarding lead, and the offer was then accepted, declined or cancelled. To every
-     * owner and admin, and the offer (and its cancellation) to the person asked. Ids and a status
-     * word only: never a case, a child or anything a safeguarding lead reads.
+     * academy's safeguarding lead, and the offer was then accepted, declined or cancelled. To the
+     * academy-wide owners and admins (never a branch admin, ACA-2885), and the offer (and its
+     * cancellation) to the person asked. ACA-2885 adds: `expired` (the hourly sweep closed it; to
+     * the person who asked), `confirm_needed` (a `dsl` grant waits for another owner's confirmation,
+     * the 90-day rule; to the owners who may confirm) and `confirmed` (to the person who was
+     * refused, who tries again). ACA-2886 adds the deputy (`position`) and `replaced` (to the
+     * person whose lead or deputy position someone else accepted). Ids and a status word only:
+     * never a case, a child or anything a safeguarding lead reads.
      */
     safeguarding_lead_nomination: {
-      change: "offered" | "accepted" | "declined" | "cancelled";
-      nominationId: string;
+      change:
+        | "offered"
+        | "accepted"
+        | "declined"
+        | "cancelled"
+        | "expired"
+        | "confirm_needed"
+        | "confirmed"
+        | "replaced";
+      /** The request (`dsn_…`); absent on a confirmation notice. */
+      nominationId?: string;
+      /** The seat the request is for (ACA-2886): lead or deputy; absent before ACA-2886. */
+      position?: "lead" | "deputy";
+      /** The 90-day confirmation (`dgc_…`); on `confirm_needed` and `confirmed` only. */
+      confirmationId?: string;
       /** True on the notice to the person asked: it opens their accept / decline page. */
       forNominee: boolean;
     };

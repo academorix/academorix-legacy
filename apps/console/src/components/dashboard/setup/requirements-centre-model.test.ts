@@ -6,6 +6,8 @@
  * version the client made up); and a deep link (`#terms`, `#safeguarding_lead`) names its row.
  * The safeguarding lead row (ACA-2881) opens its drawer only on the server's `canNominate`: to ask
  * someone while the item is open, or to see the open request; it never links to Users and roles.
+ * ACA-2886: lead and deputy requests wait side by side; a finished row names its holders and offers
+ * Change, never as the accent action.
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -270,10 +272,12 @@ describe("who may accept is the server's answer", () => {
 });
 
 describe("naming the safeguarding lead (ACA-2881)", () => {
-  const can: LeadFacts = { canNominate: true, open: null };
+  const none = { lead: null, deputy: null };
+  const can: LeadFacts = { canNominate: true, open: [], current: none };
   const waiting: LeadFacts = {
     canNominate: true,
-    open: { nomineeName: "Reem Haddad", expiresAt: "2026-12-07T10:00:00.000Z" },
+    open: [{ nomineeName: "Reem Haddad", expiresAt: "2026-12-07T10:00:00.000Z", position: "lead" }],
+    current: none,
   };
   const lead = (p: GoLiveRequirements, l: LeadFacts | null) => {
     const r = centreRows(p, l).find((x) => x.key === "safeguarding_lead");
@@ -285,13 +289,17 @@ describe("naming the safeguarding lead (ACA-2881)", () => {
     for (const s of ["todo", "changes_requested", "rejected"] as const) {
       const p = page();
       const r = lead({ ...p, items: [item("safeguarding_lead", s)] }, can);
-      assert.deepEqual(r.action, { kind: "name", pending: false }, s);
-      assert.equal(r.leadRequest, null);
+      assert.deepEqual(r.action, { kind: "name", pending: false, change: false }, s);
+      assert.deepEqual(r.leadRequests, []);
     }
   });
 
   it("nobody who may not ask (or before the answer loads) gets an action, never a link elsewhere", () => {
-    for (const l of [null, { canNominate: false, open: null }, { ...waiting, canNominate: false }])
+    for (const l of [
+      null,
+      { canNominate: false, open: [], current: none },
+      { ...waiting, canNominate: false },
+    ])
       assert.equal(lead(page(), l).action, null);
     for (const r of centreRows(page(), can))
       if (r.action?.kind === "link") assert.notEqual(r.action.to, "/settings/users");
@@ -299,25 +307,20 @@ describe("naming the safeguarding lead (ACA-2881)", () => {
 
   it("an open request shows who was asked and opens the drawer to see or cancel it", () => {
     const r = lead(page(), waiting);
-    assert.deepEqual(r.action, { kind: "name", pending: true });
-    assert.deepEqual(r.leadRequest, waiting.open);
+    assert.deepEqual(r.action, { kind: "name", pending: true, change: false });
+    assert.deepEqual(r.leadRequests, waiting.open);
     assert.equal(r.state, "todo");
-    // Even once a lead exists (asking a second one), the open request stays reachable.
+    // Even once a lead exists (a Change waiting), the open request stays reachable.
     const p = page();
     const done = lead({ ...p, items: [item("safeguarding_lead", "done")] }, waiting);
-    assert.deepEqual(done.action, { kind: "name", pending: true });
+    assert.deepEqual(done.action, { kind: "name", pending: true, change: false });
   });
 
-  it("once a lead is named and nothing waits, the row is done with no action", () => {
-    const p = page();
-    const r = lead({ ...p, items: [item("safeguarding_lead", "done")] }, can);
-    assert.equal(r.state, "done");
-    assert.equal(r.action, null);
-  });
-
-  it("only the safeguarding lead row carries a request", () => {
-    for (const r of centreRows(page(), waiting))
-      assert.equal(r.leadRequest !== null, r.key === "safeguarding_lead");
+  it("only the safeguarding lead row carries requests and holders", () => {
+    for (const r of centreRows(page(), waiting)) {
+      assert.equal(r.leadRequests.length > 0, r.key === "safeguarding_lead");
+      assert.equal(r.leadHolders !== null, r.key === "safeguarding_lead");
+    }
   });
 
   it("Name someone can be the page's accent action; a request waiting for an answer never is", () => {
@@ -334,9 +337,80 @@ describe("naming the safeguarding lead (ACA-2881)", () => {
     );
   });
 
+  it("a lead and a deputy request wait side by side, each on its own line", () => {
+    const both: LeadFacts = {
+      ...waiting,
+      open: [
+        ...waiting.open,
+        { nomineeName: "Omar Saleh", expiresAt: "2026-12-07T10:00:00.000Z", position: "deputy" },
+      ],
+    };
+    const r = lead(page(), both);
+    assert.deepEqual(
+      r.leadRequests.map((x) => x.position),
+      ["lead", "deputy"],
+    );
+    assert.deepEqual(r.action, { kind: "name", pending: true, change: false });
+  });
+
   it("the drawer's address carries the item id only", () => {
     assert.equal(leadDrawerHref(), "/settings/requirements?item=safeguarding-lead");
     assert.equal(LEAD_ITEM, "safeguarding-lead");
+  });
+});
+
+describe("Change on a finished safeguarding lead row (ACA-2886)", () => {
+  const held: LeadFacts = {
+    canNominate: true,
+    open: [],
+    current: { lead: "Sara Khalil", deputy: "Yousef Amin" },
+  };
+  const rowOfLead = (l: LeadFacts | null, state: GoLiveRequirementItem["status"] = "done") => {
+    const p = page();
+    const r = centreRows({ ...p, items: [item("safeguarding_lead", state)] }, l).find(
+      (x) => x.key === "safeguarding_lead",
+    );
+    if (!r) throw new Error("no safeguarding lead row");
+    return r;
+  };
+
+  it("a done row offers Change to an owner or admin who may ask", () => {
+    const r = rowOfLead(held);
+    assert.equal(r.state, "done");
+    assert.deepEqual(r.action, { kind: "name", pending: false, change: true });
+  });
+
+  it("the row carries who holds the lead and the deputy", () => {
+    assert.deepEqual(rowOfLead(held).leadHolders, held.current);
+  });
+
+  it("Change is never offered to someone who may not ask", () => {
+    assert.equal(rowOfLead({ ...held, canNominate: false }).action, null);
+    assert.equal(rowOfLead(null).action, null);
+  });
+
+  it("while a replacement waits, the row shows the request, not Change (the lead stays)", () => {
+    const r = rowOfLead({
+      ...held,
+      open: [
+        { nomineeName: "Mona Saeed", expiresAt: "2026-12-07T10:00:00.000Z", position: "lead" },
+      ],
+    });
+    assert.deepEqual(r.action, { kind: "name", pending: true, change: false });
+    assert.deepEqual(r.leadHolders, held.current);
+  });
+
+  it("Change is never the page's accent action", () => {
+    const p = page({ canAccept: false });
+    const rows = centreRows(
+      { ...p, items: [item("safeguarding_lead", "done"), item("sms_sender_name", "todo", false)] },
+      held,
+    );
+    assert.equal(primaryKey(rows), "sms_sender_name");
+    assert.equal(
+      primaryKey(centreRows({ ...p, items: [item("safeguarding_lead", "done")] }, held)),
+      null,
+    );
   });
 });
 

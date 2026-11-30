@@ -11,6 +11,9 @@
  * `?item=safeguarding-lead`): an owner or admin asks another staff member, who accepts; while a
  * request waits the row says who was asked and until when. Who may ask is the server's
  * `canNominate` (`GET /iam/safeguarding-lead`), passed through and never worked out here.
+ * ACA-2886: a lead and a deputy request may wait side by side (one line each); a finished row
+ * names the lead and deputy and offers "Change" (the same drawer: a new request that replaces the
+ * holder only once accepted), never as the page's accent action.
  */
 import type {
   AcceptAgreementInput,
@@ -45,16 +48,29 @@ export type RowAction =
   | { kind: "accept"; renewal: boolean }
   | { kind: "link"; to: string }
   | { kind: "documents" }
-  /** Open the safeguarding lead drawer: to ask someone, or (`pending`) to see the open request. */
-  | { kind: "name"; pending: boolean };
+  /**
+   * Open the safeguarding lead drawer: to ask someone, (`pending`) to see the open requests, or
+   * (`change`, ACA-2886) to replace the lead or deputy of a finished row.
+   */
+  | { kind: "name"; pending: boolean; change: boolean };
+
+/** One open request to be the lead or the deputy: who was asked and until when. */
+export interface LeadRequest {
+  nomineeName: string;
+  expiresAt: string;
+  position: "lead" | "deputy";
+}
 
 /**
  * The safeguarding lead facts the centre needs from `GET /iam/safeguarding-lead` (ACA-2881):
- * whether this person may ask (the server's answer), and the academy's open request, if any.
+ * whether this person may ask (the server's answer), the academy's open requests (lead first,
+ * then deputy; ACA-2886), and who holds each position now (null when nobody accepted through the
+ * drawer, e.g. a lead given in Users and roles).
  */
 export interface LeadFacts {
   canNominate: boolean;
-  open: { nomineeName: string; expiresAt: string } | null;
+  open: readonly LeadRequest[];
+  current: { lead: string | null; deputy: string | null };
 }
 
 export interface CentreRow {
@@ -68,8 +84,10 @@ export interface CentreRow {
   item: GoLiveRequirementItem | null;
   /** The row's one action, or null when there is nothing for this person to do here. */
   action: RowAction | null;
-  /** The safeguarding lead row only: the open request (who was asked, until when), else null. */
-  leadRequest: LeadFacts["open"];
+  /** The safeguarding lead row only: the open requests (who was asked, until when), else empty. */
+  leadRequests: readonly LeadRequest[];
+  /** The safeguarding lead row only: who holds the lead and deputy positions, else null. */
+  leadHolders: LeadFacts["current"] | null;
 }
 
 /** Where a derived item is finished in the console (the same places the go-live steps link to). */
@@ -156,9 +174,9 @@ export function filterOf(s: RowState): Exclude<CentreFilter, "all"> {
 /**
  * The one action of a row. An acceptance is offered only while the version in force is to do and
  * the server said this person may accept (`canAccept`); it is one agreement per action. The
- * safeguarding lead is named only when the server said this person may ask (`canNominate`): an
- * open request is offered to see (and cancel) whatever the row's state, a new one only while the
- * item is open.
+ * safeguarding lead is named only when the server said this person may ask (`canNominate`): open
+ * requests are offered to see (and cancel) whatever the row's state, a new one while the item is
+ * open, and "Change" once it is done (ACA-2886).
  */
 export function actionOf(
   key: RequirementKey,
@@ -168,8 +186,9 @@ export function actionOf(
 ): RowAction | null {
   if (key === "safeguarding_lead") {
     if (!lead?.canNominate) return null;
-    if (lead.open) return { kind: "name", pending: true };
-    return needsAcademy(state) ? { kind: "name", pending: false } : null;
+    if (lead.open.length > 0) return { kind: "name", pending: true, change: false };
+    if (needsAcademy(state)) return { kind: "name", pending: false, change: false };
+    return state === "done" ? { kind: "name", pending: false, change: true } : null;
   }
   if (!needsAcademy(state)) return null;
   if (AGREEMENT_KEYS.includes(key))
@@ -200,7 +219,8 @@ export function centreRows(page: GoLiveRequirements, lead: LeadFacts | null = nu
       agreement,
       item: agreement ? null : item,
       action: actionOf(item.key, state, page.canAccept, lead),
-      leadRequest: item.key === "safeguarding_lead" ? (lead?.open ?? null) : null,
+      leadRequests: item.key === "safeguarding_lead" ? (lead?.open ?? []) : [],
+      leadHolders: item.key === "safeguarding_lead" ? (lead?.current ?? null) : null,
     };
   });
 }
@@ -214,9 +234,11 @@ export const visibleRows = (rows: readonly CentreRow[], f: CentreFilter): Centre
  * row with an action that is required to go live, else the first row with an action.
  */
 export function primaryKey(rows: readonly CentreRow[]): RequirementKey | null {
-  // A request that waits for someone else's answer is not this person's next step.
+  // A request that waits for someone else's answer is not this person's next step, and changing
+  // a finished row (ACA-2886) never is either.
   const acting = rows.filter(
-    (r) => r.action !== null && !(r.action.kind === "name" && r.action.pending),
+    (r) =>
+      r.action !== null && !(r.action.kind === "name" && (r.action.pending || r.action.change)),
   );
   return (acting.find((r) => r.gates) ?? acting[0])?.key ?? null;
 }

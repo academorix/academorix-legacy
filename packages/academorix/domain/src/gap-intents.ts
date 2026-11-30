@@ -1,6 +1,6 @@
 /**
  * @file gap-intents.ts
- * @description Purpose: Pure notification intent builders for the events the gaps audit found telling nobody, plus later additions (ACA-2881 safeguarding lead requests).
+ * @description Purpose: Pure notification intent builders for the events the gaps audit found telling nobody, plus later additions (ACA-2881 safeguarding lead requests; ACA-2885 their expiry and the 90-day owner confirmation).
  * Boundary: builds intents only (copy, recipients passed in, dedupe keys); never sends, never reads data.
  * Runtime: any (services and tests).
  * Governing contract: notification gaps audit 2026-11-11; AGENTS.md PII table (no child or case data in notices).
@@ -736,16 +736,25 @@ export function requirementRequestedIntents(input: {
 /** What happened to an offer to be the safeguarding lead (ACA-2881). */
 export type SafeguardingLeadChange = "offered" | "accepted" | "declined" | "cancelled";
 
+/** The seat an offer is for (ACA-2886): the safeguarding lead, or the deputy who covers. */
+export type SafeguardingLeadPosition = "lead" | "deputy";
+
+/** The role's words for a position: "safeguarding lead" or "deputy safeguarding lead". */
+const roleWords = (p: SafeguardingLeadPosition | undefined): string =>
+  p === "deputy" ? "deputy safeguarding lead" : "safeguarding lead";
+
 /**
- * Naming the safeguarding lead (ACA-2881): one in-app notice per owner and admin for every change
- * of an offer, and the offer itself (and its cancellation) to the person asked, which opens their
- * own accept / decline page. Fixed wording: staff names may appear, never a case, a child, a
- * concern or anything a safeguarding lead reads. Deduped per offer, change and recipient, so a
- * redelivered call notifies once.
+ * Naming the safeguarding lead (ACA-2881) or the deputy (ACA-2886): one in-app notice per owner and
+ * admin for every change of an offer, and the offer itself (and its cancellation) to the person
+ * asked, which opens their own accept / decline page. Fixed wording: staff names may appear, never
+ * a case, a child, a concern or anything a safeguarding lead reads. Deduped per offer, change and
+ * recipient, so a redelivered call notifies once.
  */
 export function safeguardingLeadNominationIntents(input: {
   nominationId: string;
   change: SafeguardingLeadChange;
+  /** lead (the default) or deputy. */
+  position?: SafeguardingLeadPosition;
   /** The person asked to be the lead. */
   nomineeUserId: string;
   nomineeName: string;
@@ -754,17 +763,20 @@ export function safeguardingLeadNominationIntents(input: {
   at: Iso;
 }): NotificationIntent[] {
   const who = input.nomineeName.trim() || "A staff member";
+  const role = roleWords(input.position);
+  const Role = role.charAt(0).toUpperCase() + role.slice(1);
+  const position = input.position ?? "lead";
   const adminTitle: Record<SafeguardingLeadChange, string> = {
-    offered: "Safeguarding lead asked",
-    accepted: "Safeguarding lead named",
-    declined: "Safeguarding lead declined",
-    cancelled: "Safeguarding lead request cancelled",
+    offered: `${Role} asked`,
+    accepted: `${Role} named`,
+    declined: `${Role} declined`,
+    cancelled: `${Role} request cancelled`,
   };
   const adminBody: Record<SafeguardingLeadChange, string> = {
-    offered: `${who} was asked to be the safeguarding lead. It waits for them to accept.`,
-    accepted: `${who} accepted and is now a safeguarding lead.`,
-    declined: `${who} declined to be the safeguarding lead. You can ask someone else.`,
-    cancelled: `The request for ${who} to be the safeguarding lead was cancelled.`,
+    offered: `${who} was asked to be the ${role}. It waits for them to accept.`,
+    accepted: `${who} accepted and is now ${position === "deputy" ? "the deputy safeguarding lead" : "a safeguarding lead"}.`,
+    declined: `${who} declined to be the ${role}. You can ask someone else.`,
+    cancelled: `The request for ${who} to be the ${role} was cancelled.`,
   };
   const out = unique(input.adminUserIds)
     .filter((id) => id !== input.nomineeUserId)
@@ -775,7 +787,12 @@ export function safeguardingLeadNominationIntents(input: {
         createdAt: input.at,
         title: adminTitle[input.change],
         body: clip(adminBody[input.change]),
-        data: { change: input.change, nominationId: input.nominationId, forNominee: false },
+        data: {
+          change: input.change,
+          nominationId: input.nominationId,
+          position,
+          forNominee: false,
+        },
       }),
     );
   if (input.change === "offered" || input.change === "cancelled")
@@ -786,17 +803,126 @@ export function safeguardingLeadNominationIntents(input: {
         createdAt: input.at,
         title:
           input.change === "offered"
-            ? "You were asked to be the safeguarding lead"
-            : "The safeguarding lead request was cancelled",
+            ? `You were asked to be the ${role}`
+            : `The ${role} request was cancelled`,
         body: clip(
           input.change === "offered"
             ? "Open it to read what the role means, then accept or decline."
-            : "You were not made the safeguarding lead. Nothing changed for you.",
+            : `You were not made the ${role}. Nothing changed for you.`,
         ),
-        data: { change: input.change, nominationId: input.nominationId, forNominee: true },
+        data: {
+          change: input.change,
+          nominationId: input.nominationId,
+          position,
+          forNominee: true,
+        },
       }),
     );
   return out;
+}
+
+/**
+ * "Change" on a finished row (ACA-2886): the person who held the lead (or deputy) position is told
+ * once that someone else accepted it and their safeguarding access ended. The new holder's name and
+ * a status word only, never a case or a child; deduped per request.
+ */
+export function safeguardingLeadReplacedIntents(input: {
+  nominationId: string;
+  position: SafeguardingLeadPosition;
+  /** Who held the position until now. */
+  replacedUserId: string;
+  newHolderName: string;
+  at: Iso;
+}): NotificationIntent[] {
+  const who = input.newHolderName.trim() || "Another staff member";
+  const role = roleWords(input.position);
+  return [
+    notificationIntent("account", "safeguarding_lead_nomination", {
+      recipientUserId: input.replacedUserId,
+      dedupeKey: `dsl-nomination:replaced:${input.nominationId}:${input.replacedUserId}`,
+      createdAt: input.at,
+      title: `You are no longer the ${role}`,
+      body: clip(`${who} accepted the role. Your safeguarding access from it has ended.`),
+      data: {
+        change: "replaced",
+        nominationId: input.nominationId,
+        position: input.position,
+        forNominee: false,
+      },
+    }),
+  ];
+}
+
+/**
+ * A request to be the safeguarding lead ran out after 7 days with no answer (ACA-2885, the hourly
+ * sweep): the person who asked is told once, so they can ask again. The name of the person asked
+ * and a status word only; deduped per request.
+ */
+export function safeguardingLeadExpiredIntents(input: {
+  nominationId: string;
+  /** The person who asked. */
+  nominatorUserId: string;
+  nomineeName: string;
+  at: Iso;
+}): NotificationIntent[] {
+  const who = input.nomineeName.trim() || "the staff member";
+  return [
+    notificationIntent("account", "safeguarding_lead_nomination", {
+      recipientUserId: input.nominatorUserId,
+      dedupeKey: `dsl-nomination:expired:${input.nominationId}:${input.nominatorUserId}`,
+      createdAt: input.at,
+      title: "Safeguarding lead request ran out",
+      body: clip(`No answer from ${who} in 7 days. You can ask again.`),
+      data: { change: "expired", nominationId: input.nominationId, forNominee: false },
+    }),
+  ];
+}
+
+/**
+ * The 90-day rule for the safeguarding lead role (ACA-2885): a `dsl` grant to someone who asked or
+ * cancelled a request lately waits for another academy-wide owner (`confirm_needed`, to the owners
+ * who may confirm it), then the person who was refused hears it was confirmed (`confirmed`) and
+ * tries again. The grantee's name and a status word only; deduped per confirmation and recipient.
+ * ACA-2885 s2: in a one-owner academy Academorix Ops confirms instead (`by: "ops"`): the person
+ * refused and the owner hear that Academorix Ops confirmed it (never the operator's reason).
+ */
+export function safeguardingLeadConfirmIntents(input: {
+  confirmationId: string;
+  change: "confirm_needed" | "confirmed";
+  /** Who would receive the role. */
+  subjectName: string;
+  /** Resolved server-side, inside the tenant (owners who may confirm, or the person refused). */
+  recipientUserIds: readonly string[];
+  /** True when the recipient answers on their own request page (an acceptance). */
+  forNominee: boolean;
+  /** Who confirmed (`confirmed` only): an owner (the default) or Academorix Ops (ACA-2885 s2). */
+  by?: "owner" | "ops";
+  at: Iso;
+}): NotificationIntent[] {
+  const who = input.subjectName.trim() || "A staff member";
+  const confirmer = input.by === "ops" ? "Academorix Ops" : "An owner";
+  const title =
+    input.change === "confirm_needed"
+      ? "Confirm a safeguarding lead"
+      : "Safeguarding lead confirmed";
+  const body =
+    input.change === "confirm_needed"
+      ? `Another owner must confirm before ${who} gets the safeguarding lead role.`
+      : `${confirmer} confirmed the safeguarding lead role for ${who}. Try again now.`;
+  return unique(input.recipientUserIds).map((recipientUserId) =>
+    notificationIntent("account", "safeguarding_lead_nomination", {
+      recipientUserId,
+      dedupeKey: `dsl-confirmation:${input.change}:${input.confirmationId}:${recipientUserId}`,
+      createdAt: input.at,
+      title,
+      body: clip(body),
+      data: {
+        change: input.change,
+        confirmationId: input.confirmationId,
+        forNominee: input.forNominee,
+      },
+    }),
+  );
 }
 
 /** A transfer to another team was requested or decided: the team name only. */

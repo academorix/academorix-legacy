@@ -396,7 +396,7 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     category: "account",
     name: "Safeguarding lead",
     description:
-      "Owners and admins: a staff member was asked to be safeguarding lead, and their answer; the person asked: the request",
+      "Academy-wide owners and admins: a staff member was asked to be safeguarding lead, and their answer; the person asked: the request; the person who asked: it ran out; owners: a lead grant waits for their confirmation",
     channels: ["in_app"],
     emailTemplate: null,
   },

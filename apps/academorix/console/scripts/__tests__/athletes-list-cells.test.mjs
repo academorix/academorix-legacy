@@ -26,7 +26,7 @@ import { createServer, defaultServerConditions } from "vite";
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SRC = join(ROOT, "src");
 const LOCALES = fileURLToPath(
-  new URL("../../../../packages/figentra/i18n/assets/lang/", import.meta.url),
+  new URL("../../../../../packages/figentra/i18n/assets/lang/", import.meta.url),
 );
 
 let server;

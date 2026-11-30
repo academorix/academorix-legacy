@@ -68,7 +68,7 @@ test("every language has the same editor keys", () => {
   const parts = ["en", "ar", "ru"].map((l) =>
     Object.keys(
       catalogPart(
-        JSON.parse(read(`../../../../packages/figentra/i18n/assets/lang/${l}.json`)),
+        JSON.parse(read(`../../../../../packages/figentra/i18n/assets/lang/${l}.json`)),
         "website",
       ),
     ).sort(),

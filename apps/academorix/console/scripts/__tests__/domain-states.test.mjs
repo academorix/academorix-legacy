@@ -121,7 +121,7 @@ test("every new why key exists in en, ar and ru", () => {
   const loc = (l) =>
     JSON.parse(
       readFileSync(
-        new URL(`../../../../packages/figentra/i18n/assets/lang/${l}.json`, import.meta.url),
+        new URL(`../../../../../packages/figentra/i18n/assets/lang/${l}.json`, import.meta.url),
         "utf8",
       ),
     );

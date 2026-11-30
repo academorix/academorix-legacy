@@ -11,7 +11,7 @@ import { describe, it } from "node:test";
  */
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const catalog = (lang) =>
-  JSON.parse(read(`../../../../packages/figentra/i18n/assets/lang/${lang}.json`));
+  JSON.parse(read(`../../../../../packages/figentra/i18n/assets/lang/${lang}.json`));
 const LANGS = [
   "en",
   "ar",

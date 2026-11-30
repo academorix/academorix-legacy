@@ -53,7 +53,7 @@ export function catalogPart(
   return Object.fromEntries(Object.entries(catalog).filter(([k]) => inPart(k, part)));
 }
 
-const CATALOG = new RegExp(`[\\\\/]i18n[\\\\/]locales[\\\\/](${LANGUAGE_ALT})\\.json$`);
+const CATALOG = new RegExp(`[\\\\/]i18n[\\\\/]assets[\\\\/]lang[\\\\/](${LANGUAGE_ALT})\\.json$`);
 const PART = new RegExp(`^virtual:catalog-part\\/([a-z]+)\\/(${LANGUAGE_ALT})$`);
 
 /**

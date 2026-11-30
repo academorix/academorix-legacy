@@ -12,7 +12,7 @@ const source = readFileSync(here("../archive-button.tsx"), "utf8");
 const locale = (lang: string) =>
   JSON.parse(
     readFileSync(
-      here(`../../../../../../../packages/figentra/i18n/assets/lang/${lang}.json`),
+      here(`../../../../../../../../packages/figentra/i18n/assets/lang/${lang}.json`),
       "utf8",
     ),
   ) as Record<string, string>;

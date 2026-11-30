@@ -24,7 +24,7 @@ const run = async (code) => (await import(asModule(code))).default;
 const locale = (lang) =>
   JSON.parse(
     readFileSync(
-      new URL(`../../../../packages/figentra/i18n/assets/lang/${lang}.json`, import.meta.url),
+      new URL(`../../../../../packages/figentra/i18n/assets/lang/${lang}.json`, import.meta.url),
     ),
   );
 

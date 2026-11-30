@@ -192,7 +192,7 @@ test("the console's own words for the chooser exist in its three languages", () 
   for (const l of ["en", "ar", "ru"]) {
     const cat = JSON.parse(
       readFileSync(
-        new URL(`../../../../packages/figentra/i18n/assets/lang/${l}.json`, import.meta.url),
+        new URL(`../../../../../packages/figentra/i18n/assets/lang/${l}.json`, import.meta.url),
         "utf8",
       ),
     );

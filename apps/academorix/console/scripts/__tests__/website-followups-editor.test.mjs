@@ -14,7 +14,7 @@ import { test } from "node:test";
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const src = (p) => read(`../../src/components/website/${p}`);
 const locale = (lang) =>
-  JSON.parse(read(`../../../../packages/figentra/i18n/assets/lang/${lang}.json`));
+  JSON.parse(read(`../../../../../packages/figentra/i18n/assets/lang/${lang}.json`));
 
 const hasKeys = (keys) => {
   for (const lang of ["en", "ar", "ru"]) {

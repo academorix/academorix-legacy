@@ -14,7 +14,8 @@ import {
 import { runningJobOf } from "../../src/components/platform/errors.ts";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
-const locale = (l) => JSON.parse(read(`../../../../packages/figentra/i18n/assets/lang/${l}.json`));
+const locale = (l) =>
+  JSON.parse(read(`../../../../../packages/figentra/i18n/assets/lang/${l}.json`));
 const [en, ar, ru] = ["en", "ar", "ru"].map(locale);
 
 const job = (over = {}) => ({

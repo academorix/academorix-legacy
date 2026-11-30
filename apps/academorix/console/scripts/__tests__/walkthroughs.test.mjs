@@ -21,7 +21,7 @@ import { CONSOLE_STORY_DEFS as DEFS } from "../../src/components/walkthroughs/st
 const locale = (l) =>
   JSON.parse(
     readFileSync(
-      new URL(`../../../../packages/figentra/i18n/assets/lang/${l}.json`, import.meta.url),
+      new URL(`../../../../../packages/figentra/i18n/assets/lang/${l}.json`, import.meta.url),
     ),
   );
 const catalogs = { en: locale("en"), ar: locale("ar"), ru: locale("ru") };

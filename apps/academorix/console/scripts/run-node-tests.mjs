@@ -17,7 +17,7 @@ const flags = [
   "--experimental-transform-types",
   "--no-warnings",
   "--import",
-  "../../tools/scripts/ts-resolve.mjs",
+  "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs",
   "--import",
   "./scripts/register-vite-env.mjs",
 ];

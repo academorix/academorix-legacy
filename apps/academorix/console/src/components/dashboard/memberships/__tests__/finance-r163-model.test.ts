@@ -173,7 +173,7 @@ describe("policySentences", () => {
       const c = JSON.parse(
         readFileSync(
           new URL(
-            `../../../../../../../packages/figentra/i18n/assets/lang/${lang}.json`,
+            `../../../../../../../../packages/figentra/i18n/assets/lang/${lang}.json`,
             import.meta.url,
           ),
           "utf8",

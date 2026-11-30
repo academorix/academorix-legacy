@@ -57,13 +57,19 @@ import { sideEffectFree } from "./src/build/side-effect-free.plugin.ts";
  * The shared catalogues (en and the fourteen translations) without the mobile and operator strings console code can't
  * reach (`build/catalog-prune.mjs`): ~20% of every catalogue, and every member loads en.
  */
-const CATALOG_FILE = new RegExp(`[\\\\/]i18n[\\\\/]locales[\\\\/](${LANGUAGE_ALT})\\.json$`);
-const TRANSLATION_FILE = new RegExp(`[\\\\/]i18n[\\\\/]locales[\\\\/](${TRANSLATED_ALT})\\.json$`);
+const CATALOG_FILE = new RegExp(
+  `[\\\\/]i18n[\\\\/]assets[\\\\/]lang[\\\\/](${LANGUAGE_ALT})\\.json$`,
+);
+const TRANSLATION_FILE = new RegExp(
+  `[\\\\/]i18n[\\\\/]assets[\\\\/]lang[\\\\/](${TRANSLATED_ALT})\\.json$`,
+);
 const TRANSLATION_BASENAME = new RegExp(`(?:^|[\\\\/])(?:${TRANSLATED_ALT})\\.json$`);
 const TRANSLATION_SUFFIX = new RegExp(`(${TRANSLATED_ALT})\\.json$`);
 const DEFERRED_ID = new RegExp(`^\\0virtual:console-i18n\\/(help|story)-(${LANGUAGE_ALT})$`);
 const localeFile = (lang: string) =>
-  fileURLToPath(new URL(`../../packages/figentra/i18n/assets/lang/${lang}.json`, import.meta.url));
+  fileURLToPath(
+    new URL(`../../../packages/figentra/i18n/assets/lang/${lang}.json`, import.meta.url),
+  );
 const readLocale = (lang: string) =>
   JSON.parse(readFileSync(localeFile(lang), "utf8")) as Record<string, string>;
 
@@ -175,7 +181,7 @@ function indexedCatalogs(devTools: boolean): Plugin {
     // After catalogParts: what the English module finally holds, shipped as a trie module (a JS
     // module from here on: the JSON plugin leaves it alone) and the key order it yields.
     transform(code, id) {
-      if (!/[\\/]i18n[\\/]locales[\\/]en\.json$/.test(id)) return null;
+      if (!/[\\/]i18n[\\/]assets[\\/]lang[\\/]en\.json$/.test(id)) return null;
       const catalog: Record<string, string> = JSON.parse(code);
       built = trieOrder(catalog);
       return { code: trieModule(catalog), map: null, moduleType: "js" };
@@ -353,7 +359,7 @@ function sharedTailwindVariants(): string | undefined {
 function vendorChunk(id: string): string | undefined {
   // The English catalogue (≈1 MB, the fallback for every key) loads on demand like every language
   // (lib/i18n.tsx), and every translation's chunk imports it (indexedCatalogs): one shared chunk.
-  if (/[\\/]i18n[\\/]locales[\\/]en\.json$/.test(id)) return "catalog-en";
+  if (/[\\/]i18n[\\/]assets[\\/]lang[\\/]en\.json$/.test(id)) return "catalog-en";
   if (!id.includes("node_modules")) return undefined;
   // Match on the package path after the LAST node_modules/ — pnpm's store directory
   // names carry peer deps (`@heroui+react@3_react-aria@…`) and would match anything.
@@ -445,7 +451,7 @@ export default defineConfig(({ mode }) => {
       // to that subset of Pro's compiled sheet. Fails the build when the list is out of date.
       heroUiProCss({
         consoleDir: fileURLToPath(new URL(".", import.meta.url)),
-        repoRoot: fileURLToPath(new URL("../..", import.meta.url)),
+        repoRoot: fileURLToPath(new URL("../../..", import.meta.url)),
         listFile: fileURLToPath(new URL("./src/build/heroui-pro-css.json", import.meta.url)),
         outFile: fileURLToPath(
           new URL("./node_modules/.cache/heroui-pro-css/heroui-pro.css", import.meta.url),

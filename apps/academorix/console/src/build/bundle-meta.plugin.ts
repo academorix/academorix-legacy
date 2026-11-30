@@ -40,7 +40,7 @@ export const LANGUAGE_ASSETS: readonly { module: RegExp; lang: string; kind: str
 ];
 
 const LOCALE_JSON = new RegExp(
-  `[\\\\/]i18n[\\\\/]locales[\\\\/](${LANGUAGE_ALT})\\.json(?:\\?.*)?$`,
+  `[\\\\/]i18n[\\\\/]assets[\\\\/]lang[\\\\/](${LANGUAGE_ALT})\\.json(?:\\?.*)?$`,
 );
 const INDEXED = new RegExp(`^\\0virtual:console-catalog\\/(${LANGUAGE_ALT})$`);
 const DEFERRED = new RegExp(`^\\0virtual:console-i18n\\/(help|story)-(${LANGUAGE_ALT})$`);

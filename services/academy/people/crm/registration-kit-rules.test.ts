@@ -1,8 +1,9 @@
 /**
  * Kit handed out at registration (ACA-1912): which registrations may be handed kit, which
  * decisions put it back, the key a put-back runs under, and how the put-back outbox retries,
- * backs off and dead-letters a reversal commerce could not take. Plain unit test, no Encore
- * runtime.
+ * backs off and dead-letters a reversal commerce could not take. Follow-ups (30 Nov): what people
+ * knows about a registration's kit and when a decision may skip its row, and the hand-out's guard.
+ * Plain unit test, no Encore runtime.
  */
 import type { RegistrationDecision } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
@@ -10,6 +11,11 @@ import { describe, expect, it } from "vitest";
 import {
   cancelsWithKit,
   decisionReversesKit,
+  decisionStagesKitPutBack,
+  guardNeedsReversal,
+  KIT_GUARD_HOLD_MS,
+  KIT_STATES,
+  kitStateOf,
   isRegistrationStatus,
   KIT_REVERSAL_BASE_BACKOFF_MS,
   KIT_REVERSAL_MAX_ATTEMPTS,
@@ -64,6 +70,10 @@ describe("reverseKitKey", () => {
     const k = reverseKitKey("rgn_1", "decision", "key-12345678");
     expect(k).toBe(reverseKitKey("rgn_1", "decision", "key-12345678"));
     expect(k).not.toBe(reverseKitKey("rgn_1", "hand_out_raced", "key-12345678"));
+    expect(k).not.toBe(reverseKitKey("rgn_1", "hand_out_guard", "key-12345678"));
+    expect(reverseKitKey("rgn_1", "hand_out_guard", "key-12345678")).not.toBe(
+      reverseKitKey("rgn_1", "hand_out_raced", "key-12345678"),
+    );
     expect(k).not.toBe(reverseKitKey("rgn_2", "decision", "key-12345678"));
     expect(k).not.toBe(reverseKitKey("rgn_1", "decision", "key-87654321"));
   });
@@ -73,8 +83,12 @@ describe("reverseKitKey", () => {
       expect(reverseKitKey("rgn_1", phase, "x".repeat(128))).toMatch(/^[A-Za-z0-9_.:-]{8,160}$/);
   });
 
-  it("knows exactly the two phases the outbox table accepts", () => {
-    expect([...KIT_REVERSAL_PHASES].sort()).toEqual(["decision", "hand_out_raced"]);
+  it("knows exactly the three phases the outbox table accepts (migration 26)", () => {
+    expect([...KIT_REVERSAL_PHASES].sort()).toEqual([
+      "decision",
+      "hand_out_guard",
+      "hand_out_raced",
+    ]);
   });
 });
 
@@ -142,5 +156,38 @@ describe("put-back outbox outcome", () => {
       "permission_denied",
       "unauthenticated",
     ]);
+  });
+});
+
+describe("what people knows about a registration's kit (follow-up, 30 Nov)", () => {
+  it("reads only the states the column accepts; anything else is unknown", () => {
+    expect([...KIT_STATES].sort()).toEqual(["attempted", "issued", "none"]);
+    for (const k of KIT_STATES) expect(kitStateOf(k)).toBe(k);
+    for (const v of [null, undefined, "", "NONE", "toString", 0, {}])
+      expect(kitStateOf(v)).toBe(null);
+  });
+
+  it("a decision skips its put-back row only when no kit is known", () => {
+    expect(decisionStagesKitPutBack("none")).toBe(false);
+    expect(decisionStagesKitPutBack("issued")).toBe(true);
+    expect(decisionStagesKitPutBack("attempted")).toBe(true);
+    // Unknown (a registration from before migration 26): still staged.
+    expect(decisionStagesKitPutBack(null)).toBe(true);
+    expect(decisionStagesKitPutBack(kitStateOf("garbage"))).toBe(true);
+  });
+});
+
+describe("the hand-out's guard row", () => {
+  it("is held back well beyond any request's lifetime", () => {
+    expect(KIT_GUARD_HOLD_MS).toBe(15 * 60_000);
+    expect(KIT_GUARD_HOLD_MS).toBeGreaterThan(5 * 60_000);
+  });
+
+  it("puts kit back only when the request is closed (or gone) by the time it runs", () => {
+    for (const s of ["declined", "withdrawn"]) expect(guardNeedsReversal(s)).toBe(true);
+    expect(guardNeedsReversal(null)).toBe(true);
+    expect(guardNeedsReversal("not-a-status")).toBe(true);
+    for (const s of ["submitted", "in_review", "waitlisted", "accepted"])
+      expect(guardNeedsReversal(s)).toBe(false);
   });
 });

@@ -4,7 +4,8 @@
  * withdraws. Declining or withdrawing a request that was handed kit puts that kit back on the
  * shelf through the inventory ledger (ACA-1912, `registration-kit.ts`): the decision commits a row
  * in people's put-back outbox (`registration-kit-outbox.ts`) and never calls commerce, so it is
- * never refused because commerce is down.
+ * never refused because commerce is down. It skips that row only when people knows no kit was
+ * ever handed out for the request (`kit_state` none, ACA-1912 follow-up, 30 Nov).
  */
 import {
   checkJoinWaitlist,
@@ -79,8 +80,8 @@ import {
   sweepOffers,
 } from "./shared";
 import { gate } from "../gate";
-import { stageKitReversal } from "./registration-kit-outbox";
-import { cancelsWithKit } from "./registration-kit-rules";
+import { decisionKitState, stageKitReversal } from "./registration-kit-outbox";
+import { cancelsWithKit, decisionStagesKitPutBack } from "./registration-kit-rules";
 
 /*
  * Registration requests: the family app (signed in), the academy's public link (no sign-in),
@@ -790,8 +791,14 @@ export const decideRegistration = api(
             // shelf (compensating movements in the inventory ledger, never a delete). It commits
             // with this decision as a row in the put-back outbox, never as a call to commerce:
             // the relay runs it after the commit (so it also takes kit handed out while this
-            // decision ran), retries while commerce is down and alerts on a dead letter.
-            if (cancelsWithKit(reg.status, decision, req.reason ?? null))
+            // decision ran), retries while commerce is down and alerts on a dead letter. No row
+            // when people KNOWS no hand-out was ever started (`kit_state` none, read under the row
+            // lock so a hand-out arming now waits and then finds the request closed); unknown or
+            // attempted kit still stages one.
+            if (
+              cancelsWithKit(reg.status, decision, req.reason ?? null) &&
+              decisionStagesKitPutBack(await decisionKitState(em, reg.id))
+            )
               await stageKitReversal(em, a, reg.id, req.idempotencyKey, "decision");
             const now = new Date();
             if (decision === "accept" && team && guardian) {

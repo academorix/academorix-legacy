@@ -19,6 +19,14 @@
  *   the decision never waits on commerce. A hand-out that finds its request closed once its kit
  *   was taken stages its own put-back in the same outbox and says so; commerce's lock per
  *   registration keeps the hand-out and any reversal from interleaving.
+ * - The early path (CTO ruling, 30 Nov): before commerce is asked, one transaction marks the
+ *   registration's kit as attempted (only while the request is still open) and arms a guard row in
+ *   the outbox (`armKitHandOut`); once commerce answered, or failed, `settleKitHandOut` stages the
+ *   hand-out's own put-back if the request closed meanwhile and removes the guard. A hand-out that
+ *   dies between commerce's commit and that settle leaves the guard, which the relay runs after
+ *   its hold: no kit is left out on a closed request without a row.
+ * - Commerce refuses the hand-out with `money_module_off` where the Shop (`payments`) is off; the
+ *   put-back is never gated, so kit always goes back on the shelf.
  *
  * No personal data leaves people: commerce gets ids, sizes and counts only.
  */
@@ -35,7 +43,7 @@ import type { RegistrationEntity } from "../entities";
 import { gate } from "../gate";
 import { getOrm } from "../orm";
 import type { RegistrationKitItemWire, RegistrationKitLineWire } from "../wire";
-import { stageKitReversal } from "./registration-kit-outbox";
+import { armKitHandOut, settleKitHandOut } from "./registration-kit-outbox";
 import { kitHandOutAllowed } from "./registration-kit-rules";
 import { registrationOr404 } from "./registrations";
 
@@ -89,31 +97,45 @@ export const handOutRegistrationKit = api(
           if (!kitHandOutAllowed(reg.status))
             throw closed("This request is closed, so no kit can be handed out for it");
           const athleteId: string | null = reg.result?.athleteId ?? reg.athleteId ?? null;
-          const { kit } = await commerce.issueRegistrationKit({
-            idempotencyKey: req.idempotencyKey,
-            registrationId: reg.id,
-            athleteId,
-            scopeId: req.scopeId,
-            items: req.items.map((i) => ({
-              productId: i.productId,
-              variant: i.variant ?? null,
-              quantity: i.quantity,
-            })),
-            note: req.note ?? null,
-          });
+          // The early path: mark the kit attempted and arm the guard BEFORE commerce takes stock,
+          // only while the request is still open (a decision committed first closes it here).
+          const orm = await getOrm();
+          const armed = await withTenant(orm, a, (em) =>
+            armKitHandOut(em, a, reg.id, req.idempotencyKey),
+          );
+          if (!armed) throw closed("This request is closed, so no kit can be handed out for it");
+          let kit: RegistrationKitLineWire[] = [];
           // A decline or withdrawal may have committed while the kit was being handed out: then
-          // this hand-out stages its own put-back in the outbox (the decision's reversal may have
-          // run before this kit existed). The relay puts it back; a retried hand-out stages
-          // nothing twice (same key).
-          const now = await reviewable(a, req.id);
-          if (!kitHandOutAllowed(now.status)) {
-            await withTenant(await getOrm(), a, (em) =>
-              stageKitReversal(em, a, reg.id, req.idempotencyKey, "hand_out_raced"),
+          // the settle stages this hand-out's own put-back in the outbox (the decision's reversal
+          // may have run before this kit existed). The relay puts it back; a retried hand-out
+          // stages nothing twice (same key). If the settle fails, the guard stays for the relay.
+          const settle = () =>
+            withTenant(orm, a, (em) =>
+              settleKitHandOut(em, a, reg.id, req.idempotencyKey, kit.length),
             );
+          try {
+            ({ kit } = await commerce.issueRegistrationKit({
+              idempotencyKey: req.idempotencyKey,
+              registrationId: reg.id,
+              athleteId,
+              scopeId: req.scopeId,
+              items: req.items.map((i) => ({
+                productId: i.productId,
+                variant: i.variant ?? null,
+                quantity: i.quantity,
+              })),
+              note: req.note ?? null,
+            }));
+          } catch (e) {
+            // Commerce refused or failed (it may still have committed): settle all the same.
+            await settle();
+            throw e;
+          }
+          const open = await settle();
+          if (!open)
             throw closed(
               "This request was closed while the kit was being handed out, so the kit goes back on the shelf",
             );
-          }
           return { kit };
         },
       );

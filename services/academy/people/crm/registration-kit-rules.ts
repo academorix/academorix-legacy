@@ -5,6 +5,11 @@
  * reversal runs under, and how the put-back outbox (`registration-kit-outbox.ts`) retries a
  * reversal commerce could not take: backoff, the attempts before a dead letter, and which
  * refusals no retry can change.
+ *
+ * Follow-ups (CTO rulings, 30 Nov): what people knows about a registration's kit (`KitState`) and
+ * when that lets a decision skip its outbox row (`decisionStagesKitPutBack`); the hand-out's guard
+ * row, armed before commerce is asked and relayed only if the hand-out never settles it
+ * (`KIT_GUARD_HOLD_MS`, `guardNeedsReversal`).
  */
 import { createHash } from "node:crypto";
 
@@ -55,13 +60,64 @@ export function cancelsWithKit(
 
 /**
  * Why a reversal was put in the outbox: the decline or withdrawal itself (staged in the decision's
- * transaction), or a hand-out that found its registration closed underneath it once its kit was
- * taken (the decision's reversal may have run before that kit existed).
+ * transaction), a hand-out that found its registration closed underneath it once its kit was
+ * taken (the decision's reversal may have run before that kit existed), or the hand-out's guard:
+ * armed before commerce is asked, removed when the hand-out settles, so a hand-out that fails
+ * between commerce's commit and its own settle still leaves a row (migration 26).
  */
-export type KitReversalPhase = "decision" | "hand_out_raced";
+export type KitReversalPhase = "decision" | "hand_out_raced" | "hand_out_guard";
 
-/** The phases the outbox table accepts (its CHECK constraint lists the same two). */
-export const KIT_REVERSAL_PHASES: readonly KitReversalPhase[] = ["decision", "hand_out_raced"];
+/** The phases the outbox table accepts (its CHECK constraint lists the same three). */
+export const KIT_REVERSAL_PHASES: readonly KitReversalPhase[] = [
+  "decision",
+  "hand_out_raced",
+  "hand_out_guard",
+];
+
+/**
+ * What people knows about a registration's kit (`registrations.kit_state`, migration 26):
+ * - `none`: no hand-out was ever started for it (every registration created since migration 26
+ *   starts here), so no kit can be out;
+ * - `attempted`: a hand-out was started; commerce may or may not have taken stock;
+ * - `issued`: commerce answered a hand-out with kit on it;
+ * - `null`: unknown (a registration from before migration 26, when kit could already be handed out
+ *   without people recording it).
+ * Only commerce's internal hand-out takes stock for a registration, and only people's hand-out
+ * calls it, so `none` is knowledge, not a guess.
+ */
+export type KitState = "none" | "attempted" | "issued";
+
+/** The values the column's CHECK constraint accepts (null aside). */
+export const KIT_STATES: readonly KitState[] = ["none", "attempted", "issued"];
+
+/** A stored `kit_state` as people reads it: a known state, or null for anything else (unknown). */
+export const kitStateOf = (stored: unknown): KitState | null =>
+  KIT_STATES.find((k) => k === stored) ?? null;
+
+/**
+ * Whether a decision that cancels a registration must stage its put-back row: always, unless
+ * people KNOWS no kit was handed out (`none`). Unknown (`null`), a started hand-out and issued kit
+ * all stage the row: a needless row costs one relay call that finds nothing, a missing one leaves
+ * kit out for good.
+ */
+export const decisionStagesKitPutBack = (state: KitState | null): boolean => state !== "none";
+
+/**
+ * How long a hand-out's guard row waits before the relay may run it. The hand-out removes it (or
+ * stages its own put-back) as soon as commerce answers, so the relay only meets a guard whose
+ * hand-out died on the way. Well above any request's lifetime, so a guard is never run while its
+ * hand-out may still take stock.
+ */
+export const KIT_GUARD_HOLD_MS = 15 * 60_000;
+
+/**
+ * Whether the relay, meeting a guard row, must put the registration's kit back: only when the
+ * registration is closed now (declined, withdrawn, or gone). A guard of a registration still open
+ * is finished without calling commerce: its kit was handed out legitimately, and a later decline
+ * stages its own row (it sees `kit_state` past `none`).
+ */
+export const guardNeedsReversal = (status: string | null): boolean =>
+  status === null || !kitHandOutAllowed(status);
 
 /**
  * The Idempotency-Key a reversal runs under in commerce: derived from the registration, the phase

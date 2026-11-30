@@ -352,6 +352,7 @@ export const assignVisitorEscort = api(
 
 async function knownTenants(): Promise<string[]> {
   const orm = await getOrm();
+  // guard-queries: global desk_tenants lists every academy with visitor rows (ids only) for the retention cron.
   const rows = await orm.em
     .fork()
     .getConnection()

@@ -251,6 +251,7 @@ export async function runWorkflowAt(
   now: Date,
 ): Promise<{ academies: number; sent: number; skipped: number; failed: number }> {
   const orm = await getOrm();
+  // guard-queries: global known_tenants lists every academy (ids only); each academy is then read inside withTenant.
   const tenants = await orm.em
     .fork()
     .getConnection()

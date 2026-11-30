@@ -12,6 +12,7 @@ import { getOrm } from "../../../database/orm";
  */
 export async function reconcilePendingMemberships(): Promise<{ republished: number }> {
   const orm = await getOrm();
+  // guard-queries: global the reconcile sweep spans academies under the app.reconcile policy flag set in this transaction.
   const rows = await orm.em.fork({ clear: true }).transactional(async (em) => {
     await em.execute("select set_config('app.reconcile', 'on', true)");
     return em.execute<{ user_id: string; tenant_id: string }[]>(

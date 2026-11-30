@@ -72,12 +72,16 @@ export const foldOldUsage = api(
   async (req: { at?: string }): Promise<{ tenants: number; folded: number }> => {
     const now = req.at ? new Date(req.at) : new Date();
     const orm = await getOrm();
-    const ids = (
-      await orm.em
-        .fork()
-        .getConnection()
-        .execute<{ tenant_id: string }[]>("SELECT tenant_id::text AS tenant_id FROM known_tenants")
-    ).map((r) => toPublicId("tenant", r.tenant_id));
+    const ids =
+      // guard-queries: global known_tenants lists every academy (ids only); each academy is then read inside withTenant.
+      (
+        await orm.em
+          .fork()
+          .getConnection()
+          .execute<{ tenant_id: string }[]>(
+            "SELECT tenant_id::text AS tenant_id FROM known_tenants",
+          )
+      ).map((r) => toPublicId("tenant", r.tenant_id));
     const out = { tenants: 0, folded: 0 };
     for (let i = 0; i < ids.length; i += 50) {
       const batch = ids.slice(i, i + 50);

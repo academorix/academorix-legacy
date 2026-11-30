@@ -283,12 +283,16 @@ export const expireVideoReservationsAll = api(
   { expose: false, method: "POST", path: "/internal/ai/video/expire-reservations" },
   async (): Promise<{ tenants: number; released: number }> => {
     const orm = await getOrm();
-    const ids = (
-      await orm.em
-        .fork()
-        .getConnection()
-        .execute<{ tenant_id: string }[]>("SELECT tenant_id::text AS tenant_id FROM known_tenants")
-    ).map((r) => toPublicId("tenant", r.tenant_id));
+    const ids =
+      // guard-queries: global known_tenants lists every academy (ids only); each academy is then read inside withTenant.
+      (
+        await orm.em
+          .fork()
+          .getConnection()
+          .execute<{ tenant_id: string }[]>(
+            "SELECT tenant_id::text AS tenant_id FROM known_tenants",
+          )
+      ).map((r) => toPublicId("tenant", r.tenant_id));
     const out = { tenants: 0, released: 0 };
     for (const tenantID of ids) {
       try {

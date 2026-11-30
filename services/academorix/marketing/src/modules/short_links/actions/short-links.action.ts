@@ -311,6 +311,7 @@ export type ResolveResult =
 export async function resolveShortCode(code: string, now = new Date()): Promise<ResolveResult> {
   if (!isSignedShortCode(code)) return { status: "not_found" };
   const orm = await getOrm();
+  // guard-queries: global short_link_codes is the global code index (ids only); the scan itself runs inside withTenant.
   const [idx] = await orm.em
     .fork()
     .getConnection()

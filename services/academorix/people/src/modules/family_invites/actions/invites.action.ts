@@ -504,6 +504,7 @@ async function routeOf(inviteId: string, userId: string): Promise<string> {
     throw coded.notFound("people_invite_not_found", "invite not found");
   }
   const orm = await getOrm();
+  // guard-queries: global family_invite_inbox is global by design (ids only): which academy holds an invite for which user.
   const r = await orm.em.fork().findOne(FamilyInviteInboxRow, { inviteId: inviteId as never });
   if (!r || r.userId !== userId)
     throw coded.notFound("people_invite_not_found", "invite not found");
@@ -517,6 +518,7 @@ export const myFamilyInvites = api(
     guard(async () => {
       const a = caller();
       const orm = await getOrm();
+      // guard-queries: global family_invite_inbox is global by design (ids only): which academy holds an invite for which user.
       const routes = await orm.em
         .fork()
         .find(FamilyInviteInboxRow, { userId: a.userID as never }, { limit: 50 });

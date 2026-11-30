@@ -48,7 +48,8 @@ on:
     branches: [main, "integrate/**"]
     paths:
       - infra/platform/**
-      - services/**/bucket.ts
+      - services/**/buckets.ts
+      - services/**/bucket.service.ts
       - services/platform/files/src/modules/files/actions/scan.action.ts
       - .github/workflows/infra-platform.yml
   # Paused until ACA-96 (see the header); restore when the AWS bootstrap has run:

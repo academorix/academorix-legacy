@@ -88,7 +88,7 @@ environments:
     region: me-central-1
     data: special
 
-# Encore provisions all four from the code (services/**/db.ts, bucket.ts, cache, topics); a unit never declares them, this is for the record.
+# Encore provisions all four from the code (services/**/src/database/database.ts, src/infra/buckets.ts, cache.ts, topics.ts); a unit never declares them, this is for the record.
 needs:
   - { kind: postgres, provided-by: encore }
   - { kind: redis, provided-by: encore }

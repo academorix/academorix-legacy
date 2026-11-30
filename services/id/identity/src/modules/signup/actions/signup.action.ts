@@ -611,6 +611,7 @@ export const accountStatus = api(
       if (!personId) {
         const [given, ...rest] = u.name.trim().split(/\s+/);
         const orm = await getOrm();
+        // guard-queries: global persons is the global person registry (no tenant column).
         const p = await orm.em.fork().transactional(async (em) => {
           const row = em.create(PersonRow, {
             id: newPublicId("person"),

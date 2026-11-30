@@ -90,6 +90,7 @@ async function meteringRates(): Promise<VideoRunsRatesWire> {
 /** Every academy video-analysis has rows for (`known_tenants`). */
 export async function knownTenants(): Promise<string[]> {
   const orm = await getOrm();
+  // guard-queries: global known_tenants lists every academy (ids only); each academy is then read inside withTenant.
   const rows = await orm.em
     .fork()
     .getConnection()

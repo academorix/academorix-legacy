@@ -86,6 +86,7 @@ export const videoWorkerCallback = api.raw(
 async function tenantsWithOpenBatchJobs(): Promise<string[]> {
   const orm = await getOrm();
   // known_tenants is global by design (ids only); each tenant is then read inside withTenant.
+  // guard-queries: global known_tenants lists every academy (ids only); each academy is then read inside withTenant.
   const rows = await orm.em
     .fork()
     .getConnection()

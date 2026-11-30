@@ -1209,6 +1209,7 @@ const REMINDER_DAYS = [30, 14, 7, 0];
 
 export async function knownTenants(): Promise<string[]> {
   const orm = await getOrm();
+  // guard-queries: global known_tenants lists every academy (ids only); each academy is then read inside withTenant.
   const rows = await orm.em
     .fork()
     .getConnection()

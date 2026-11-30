@@ -227,6 +227,7 @@ export const deliverPending = api(
   { expose: false, method: "POST", path: "/internal/finance/deliver" },
   async (): Promise<{ published: number; posted: number }> => {
     const orm = await getOrm();
+    // guard-queries: global known_tenants lists every academy (ids only); each academy is then read inside withTenant.
     const tenants = await orm.em
       .fork()
       .getConnection()

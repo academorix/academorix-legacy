@@ -30,6 +30,7 @@ export const purgeOldThreads = api(
       now.getTime() - (await retentionWindowDays("retention.ai.workingCopyDays")) * 86_400_000,
     );
     const orm = await getOrm();
+    // guard-queries: global known_tenants lists every academy (ids only); each academy is then read inside withTenant.
     const rows = await orm.em
       .fork()
       .getConnection()

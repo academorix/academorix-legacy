@@ -501,6 +501,7 @@ function addToBreakdown(
 /** The platform's own calls for no academy (Ops assist, public help; counts only). */
 async function platformUsageSince(oldest: Date): Promise<(UsageSum & { bucket: string })[]> {
   const orm = await getOrm();
+  // guard-queries: global the usage rows of the platform's own calls have no academy (counts only).
   return orm.em
     .fork()
     .getConnection()
@@ -569,6 +570,7 @@ export const aiOperatorSpend = api(
       const months = monthsBack(n);
       const oldest = new Date(`${months.at(-1)}-01T00:00:00.000Z`);
       const orm = await getOrm();
+      // guard-queries: global known_tenants lists every academy (ids only); each academy is then read inside withTenant.
       const tenants = await orm.em
         .fork()
         .getConnection()

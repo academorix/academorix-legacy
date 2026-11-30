@@ -168,6 +168,7 @@ export async function sessionFeedback(a: AuthData, days: number): Promise<Operat
 export async function operatorFeedbackCounts(days: number): Promise<OperatorFeedbackWire> {
   const since = new Date(Date.now() - days * 86_400_000);
   const orm = await getOrm();
+  // guard-queries: global known_tenants lists every academy (ids only); each academy is then read inside withTenant.
   const tenants = await orm.em
     .fork()
     .getConnection()

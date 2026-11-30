@@ -59,6 +59,7 @@ export const purgeOldMatchReports = api(
     const now = req.at ? new Date(req.at) : new Date();
     const draftCutoff = new Date(now.getTime() - MATCH_REPORT_DRAFT_DAYS * DAY);
     const orm = await getOrm();
+    // guard-queries: global known_tenants lists every academy (ids only); each academy is then read inside withTenant.
     const rows = await orm.em
       .fork()
       .getConnection()

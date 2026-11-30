@@ -34,6 +34,10 @@ describe("identity migrations", () => {
         // ACA-2707 wave 0: "Reset second step" requests (two operators), code-enforced
         // (operator-factor-reset-requests.ts).
         "operator_factor_reset_requests",
+        // ACA-2768: a member's self-serve recovery (its emailed codes and the waiting request): one
+        // person's own account, code-enforced (member-recovery.ts).
+        "member_recovery_codes",
+        "member_recovery_requests",
         // Sign-in by realm (docs/plans/signin-by-realm-2026-11-16.md): an authority is not a
         // tenant; single sign-on belongs to an organization or authority; security events are
         // the person's and the realm's. Code-enforced (authority-members.ts, sso.ts,

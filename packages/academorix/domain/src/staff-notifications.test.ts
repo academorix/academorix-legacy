@@ -27,6 +27,7 @@ describe("staff notifications", () => {
       "expense_paid",
       "expense_submitted",
       "incident_reported_staff",
+      "member_recovery_requested",
       "message_reported",
       "registration_submitted",
       "staff_photo_approved",

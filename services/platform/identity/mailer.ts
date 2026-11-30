@@ -46,7 +46,22 @@ export type AuthEmailKind =
   | "factor_added"
   | "factor_removed"
   | "backup_codes_regenerated"
-  | "step_up_code";
+  | "step_up_code"
+  | "member_recovery_code"
+  | "member_recovery";
+
+/**
+ * The account-recovery mails of a member who lost every second factor (ACA-2768, member-recovery.ts):
+ * the request (with "This wasn't me"), its completion (sign in and set up; "This wasn't me" still
+ * closes the window), a cancellation by that link, a stop by a sign-in with a factor, and the one
+ * explanation an address that can't use this path gets.
+ */
+export type MemberRecoveryMailStage =
+  | "requested"
+  | "completed"
+  | "cancelled"
+  | "stopped"
+  | "unavailable";
 
 /** What each kind needs. `url` is always a credential or leads to one — never logged. */
 export type AuthEmail =
@@ -133,6 +148,27 @@ export type AuthEmail =
       at: Date;
       firstName?: string | null;
       /** Dedupes provider retries (the account and the moment). */
+      dedupe: string;
+    }
+  | {
+      /** The code that proves the mailbox for a recovery request (ACA-2768): a credential. */
+      kind: "member_recovery_code";
+      to: string;
+      code: string;
+      expiresInMinutes: number;
+      /** Dedupes provider retries of this one send (the code row's id). */
+      dedupe: string;
+    }
+  | {
+      kind: "member_recovery";
+      to: string;
+      stage: MemberRecoveryMailStage;
+      /** requested: nothing changes before this; completed: set up before this. */
+      at: Date | null;
+      /** "This wasn't me" (requested, completed): a credential, never logged. */
+      url?: string;
+      firstName?: string | null;
+      /** Dedupes provider retries (the request id and the stage). */
       dedupe: string;
     };
 
@@ -441,6 +477,21 @@ export function renderAuthEmail(
         resetUrl: authPage("/forgot-password"),
         locale,
       });
+    case "member_recovery_code":
+      return renderEmail("one-time-code", {
+        code: input.code,
+        expiresInMinutes: input.expiresInMinutes,
+        locale,
+      });
+    case "member_recovery":
+      return renderEmail("account-recovery", {
+        stage: input.stage,
+        firstName: input.firstName,
+        when: input.at ? formatAt(input.at, locale) : null,
+        notMeUrl: input.url ?? null,
+        signInUrl: authPage("/sign-in"),
+        locale,
+      });
     case "factor_added":
     case "factor_removed":
       return renderEmail("factor-changed", {
@@ -461,7 +512,7 @@ export const RESET_PASSWORD_TTL_SECONDS = 60 * 60;
 /** Send one account email. Never throws for a delivery problem (callers must not leak it). */
 export async function sendAuthEmail(input: AuthEmail & { locale?: string | null }): Promise<void> {
   const email = normalizeEmail(input.to);
-  const url = "url" in input ? input.url : null;
+  const url = "url" in input ? (input.url ?? null) : null;
   if (isLocal()) {
     const sent = devSent.get(email) ?? [];
     devSent.set(email, [...sent.slice(-49), input.kind]);

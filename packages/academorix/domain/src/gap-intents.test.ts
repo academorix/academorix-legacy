@@ -419,6 +419,7 @@ const ADDED_KINDS = [
   "staff.staff_photo_waiting",
   "staff.staff_photo_approved",
   "staff.staff_photo_rejected",
+  "staff.member_recovery_requested",
   "account.trial_ended",
   "account.subscription_payment_failed",
   "account.operator_action",

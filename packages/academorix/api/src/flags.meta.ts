@@ -352,6 +352,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "owner or admin resets a staff member's second step: on in development and staging, off in production until the console drawer has its board (ACA-2786 item 2) and the staging run; then a kept kill switch",
     removal: "services/platform/identity/README.md (Staff second-step reset)",
   },
+  "identity.memberRecovery": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "member self-serve recovery: on in development and staging, off in production until the waiting and cancel pages have their boards (ACA-2786 item 2) and the staging run; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Member self-serve recovery)",
+  },
   "collaboration.liveBoards": {
     owner: "coaching",
     permanent: true,

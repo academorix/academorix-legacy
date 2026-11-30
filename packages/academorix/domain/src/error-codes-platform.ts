@@ -280,6 +280,12 @@ export const PLATFORM_ERROR_CODES = [
   "identity_staff_reset_sole_owner",
   "identity_staff_reset_account_wide",
   "identity_staff_reset_nothing_to_reset",
+  // ACA-2768: a member's self-serve recovery (identity/member-recovery.ts)
+  "identity_member_recovery_unavailable",
+  "identity_member_recovery_code_invalid",
+  "identity_member_recovery_not_found",
+  "identity_member_recovery_not_available",
+  "identity_member_recovery_retry",
   "identity_operator_recovery_not_available",
   "identity_operator_recovery_not_found",
   "identity_operator_recovery_not_pending",

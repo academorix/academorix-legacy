@@ -37,10 +37,15 @@ export interface OperatorFactorResetResult {
 
 const countOf = (row: { n: number } | null): number => row?.n ?? 0;
 
-/** Clear every second factor of the account (an internal user id) inside the caller's transaction. */
+/**
+ * Clear every second factor of the account (an internal user id) inside the caller's transaction.
+ * `keepSessionId` (member recovery shortened by a verified identity, ACA-2768, member-recovery.ts):
+ * the one session that sign-in just made stays; every other session ends as always.
+ */
 export async function resetOperatorFactorIn(
   tx: Transaction,
   userUuid: string,
+  opts: { keepSessionId?: string | null } = {},
 ): Promise<OperatorFactorResetResult> {
   const user = await tx.queryRow<{ totp: boolean | null }>`
     SELECT "twoFactorEnabled" AS totp FROM "user" WHERE id = ${userUuid} FOR UPDATE`;
@@ -56,8 +61,10 @@ export async function resetOperatorFactorIn(
   await tx.exec`DELETE FROM factor_lockouts WHERE user_id = ${userUuid}`;
   await tx.exec`UPDATE "user" SET "twoFactorEnabled" = false, "updatedAt" = now()
                  WHERE id = ${userUuid}`;
+  const keep = opts.keepSessionId ?? null;
   const ended = await tx.queryRow<{ n: number }>`
-    WITH d AS (DELETE FROM "session" WHERE "userId" = ${userUuid} RETURNING 1)
+    WITH d AS (DELETE FROM "session" WHERE "userId" = ${userUuid}
+                 AND (${keep}::text IS NULL OR id <> ${keep}::text) RETURNING 1)
     SELECT count(*)::int AS n FROM d`;
   return {
     totpRemoved: user?.totp === true || countOf(totp) > 0,

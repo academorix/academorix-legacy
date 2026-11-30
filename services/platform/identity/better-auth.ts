@@ -40,6 +40,7 @@ import {
   markLinkBrowser,
 } from "./one-time-link-browser";
 import { pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
+import { memberRecoveryAfterSignIn } from "./member-recovery";
 import { mintAppleClientSecret } from "./apple-client-secret";
 import {
   appleSignInKey,
@@ -457,6 +458,9 @@ function create(
                   error: e instanceof Error ? e.name : "error",
                 }),
               );
+            // ACA-2768: with a member recovery waiting, a sign-in that proved a factor stops it and
+            // a matching fresh UAE PASS sign-in completes it (member-recovery.ts; never throws).
+            await memberRecoveryAfterSignIn(session, ctx?.path);
             // Sign-in by realm, step f: how the session was made (sign-in-method.ts).
             await recordSecurityEvent({
               action: "sign_in.succeeded",

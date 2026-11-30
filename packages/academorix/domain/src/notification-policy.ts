@@ -68,6 +68,8 @@ export const KIND_CHANNELS: Readonly<Partial<Record<NotificationKindKey, Channel
   "staff.staff_photo_waiting": IP,
   "staff.staff_photo_approved": IP,
   "staff.staff_photo_rejected": IP,
+  // ACA-2768: an academy's owners hear that a member asked to recover their sign-in (in-app, push).
+  "staff.member_recovery_requested": IP,
   "account.trial_ended": IE,
   "account.subscription_payment_failed": IE,
   "account.operator_action": IE,
@@ -263,6 +265,7 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "staff.staff_photo_waiting": NONE, // capped to in-app + push
   "staff.staff_photo_approved": NONE,
   "staff.staff_photo_rejected": NONE,
+  "staff.member_recovery_requested": NONE, // capped to in-app + push
   "staff.incident_reported_staff": SAFETY, // incident to the welfare lead
   "safeguarding.pickup_notice": SAFETY, // pickup release
   "safeguarding.pickup_blocked": SAFETY,

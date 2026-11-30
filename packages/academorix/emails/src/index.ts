@@ -109,6 +109,11 @@ import FactorChangedEmail, {
   subject as factorChangedSubject,
   type FactorChangedEmailProps,
 } from "./emails/factor-changed";
+import AccountRecoveryEmail, {
+  subject as accountRecoverySubject,
+  type AccountRecoveryEmailProps,
+  type AccountRecoveryStage,
+} from "./emails/account-recovery";
 import NewSignInEmail, {
   subject as newSignInSubject,
   type NewSignInEmailProps,
@@ -193,6 +198,8 @@ export type {
   AcademyInviteEmailProps,
   AcademyWelcomeEmailProps,
   AccountExistsEmailProps,
+  AccountRecoveryEmailProps,
+  AccountRecoveryStage,
   AnnouncementEmailProps,
   DigestEmailProps,
   DocumentRequestEmailProps,
@@ -233,6 +240,7 @@ export {
   AcademyInviteEmail,
   AcademyWelcomeEmail,
   AccountExistsEmail,
+  AccountRecoveryEmail,
   AnnouncementEmail,
   DigestEmail,
   DocumentRequestEmail,
@@ -300,6 +308,7 @@ export interface EmailTemplates {
   "new-sign-in": NewSignInEmailProps;
   "sign-in-attempts": SignInAttemptsEmailProps;
   "factor-changed": FactorChangedEmailProps;
+  "account-recovery": AccountRecoveryEmailProps;
   "password-breached": PasswordBreachedEmailProps;
   "password-changed": PasswordChangedEmailProps;
   "domain-status": DomainStatusEmailProps;
@@ -347,6 +356,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "new-sign-in": NewSignInEmail,
   "sign-in-attempts": SignInAttemptsEmail,
   "factor-changed": FactorChangedEmail,
+  "account-recovery": AccountRecoveryEmail,
   "password-breached": PasswordBreachedEmail,
   "password-changed": PasswordChangedEmail,
   "domain-status": DomainStatusEmail,
@@ -389,6 +399,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "new-sign-in": newSignInSubject,
   "sign-in-attempts": signInAttemptsSubject,
   "factor-changed": factorChangedSubject,
+  "account-recovery": accountRecoverySubject,
   "password-breached": passwordBreachedSubject,
   "password-changed": passwordChangedSubject,
   "domain-status": domainStatusSubject,

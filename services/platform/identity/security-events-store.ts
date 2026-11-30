@@ -64,6 +64,18 @@ export const SECURITY_ACTIONS = [
   // or was refused (the refusal's word only). Ids and counts; never a reason, factor or code.
   "member_factor_reset.done",
   "member_factor_reset.refused",
+  // ACA-2768: a member's self-serve recovery (member-recovery.ts): a code sent, the request opened,
+  // the wait shortened by a verified identity, cancelled by "This wasn't me", stopped by a sign-in
+  // with a factor, completed (factors cleared), its set-up window closed, refused (the refusal's
+  // word). Ids, counts and words; never an address, a code or a token.
+  "member_recovery.code_sent",
+  "member_recovery.requested",
+  "member_recovery.shortened",
+  "member_recovery.cancelled",
+  "member_recovery.stopped",
+  "member_recovery.completed",
+  "member_recovery.closed",
+  "member_recovery.refused",
   "sso.connection.saved",
   "sso.connection.tested",
   "sso.domain.added",

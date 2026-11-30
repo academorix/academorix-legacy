@@ -12,6 +12,7 @@ import { getAuth } from "./better-auth";
 import { unusedBackupCodes } from "./backup-codes";
 import { idempotencyStore } from "./cache";
 import { db } from "./db";
+import { laterOf, recoveryEnrolUntilOf } from "./member-recovery-store";
 import { getOrm } from "./orm";
 import {
   graceStart,
@@ -105,9 +106,10 @@ export const mySecurity = api(
         a.tenantID && policy ? await graceStart(a.userID, a.tenantID, applies) : null;
       // An academy's reset of this member (ACA-2767): its set-up window, read only while they have
       // no factor (an enrolled member has nothing to set up).
+      // A completed self-serve recovery (ACA-2768) opens the same kind of window, account-wide.
       const resetEnrolUntil =
         a.tenantID && factors.passkeys === 0 && !factors.totp
-          ? await resetEnrolUntilOf(a.userID, a.tenantID)
+          ? laterOf(await resetEnrolUntilOf(a.userID, a.tenantID), await recoveryEnrolUntilOf(uid))
           : null;
       return {
         ...securityStatusFrom({

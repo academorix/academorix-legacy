@@ -813,6 +813,26 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * A member who lost every second factor recovers by themself after a wait (ACA-2768,
+   * `services/platform/identity/member-recovery.ts`): "Can't use any of these?" on the second step
+   * emails a code that works in the asking browser, the request waits 72 hours (longer where an
+   * academy says so), every address and device is told with a "This wasn't me" link, then the factors
+   * are cleared and set-up is due for 24 hours. A kill switch read per request by the identity
+   * service: off, or a store that cannot be read, and the start and code routes answer not_found as if
+   * they did not exist and no request completes or is shortened (cancelling and stopping still work).
+   * On in development and staging; OFF in production until the waiting and cancel pages have their
+   * boards (ACA-2786 item 2) and the staging run, when a Platform Operator turns it on. Global only:
+   * no academy or user can switch it.
+   */
+  "identity.memberRecovery": {
+    label: "Members recover a lost second step after a wait",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in
    * every environment from launch (owner decision 2026-11-14); a Platform Operator can turn it off
    * for one academy. With it off, boards open single-editor.

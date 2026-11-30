@@ -3,6 +3,7 @@ import { CronJob } from "encore.dev/cron";
 import { breachRecheck } from "./breach-check";
 import { purgeExpiredExportsNow } from "./data-export";
 import { eraseDeletedAccounts } from "./account-erase-job";
+import { runMemberRecovery } from "./member-recovery";
 import { pendingReconcile } from "./pending-reconcile";
 import { purgeSignInResidue } from "./sign-in-residue";
 import { checkVerifyCodeLength } from "./verify-code-length";
@@ -51,4 +52,14 @@ export const _verifyCodeLengthHourly = new CronJob("identity-verify-code-length"
   title: "Check the SMS Verify code length is six",
   schedule: "11 * * * *",
   endpoint: checkVerifyCodeLength,
+});
+
+/**
+ * ACA-2768: member recovery requests whose wait is over are completed (factors cleared, a 24-hour
+ * set-up window), set-up windows that passed are closed, and spent codes are deleted.
+ */
+export const _memberRecoveryEveryTenMinutes = new CronJob("identity-member-recovery", {
+  title: "Complete member recovery requests whose wait is over",
+  schedule: "*/10 * * * *",
+  endpoint: runMemberRecovery,
 });

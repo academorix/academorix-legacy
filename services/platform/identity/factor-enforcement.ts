@@ -5,6 +5,7 @@ import { warn } from "encore.dev/log";
 import { settings } from "~encore/clients";
 
 import { db } from "./db";
+import { laterOf, recoveryEnrolUntilOf } from "./member-recovery-store";
 import { graceStart, resetEnrolUntilOf, securityStatusFrom } from "./security-status";
 
 /*
@@ -23,7 +24,10 @@ import { graceStart, resetEnrolUntilOf, securityStatusFrom } from "./security-st
  *     staff-factor-reset.ts): while its 7-day set-up window is open and they have no factor,
  *     enrolment is due at once, with or without a policy and whatever its grace period says: the
  *     grants are removed as above, so every app (console, mobile) lands on set-up. Once they enrol,
- *     or the window has closed, the policy above applies again.
+ *     or the window has closed, the policy above applies again;
+ *   - the member recovered their own account (ACA-2768, member-recovery.ts): the 24-hour set-up
+ *     window that follows the clearing works the same way, in every academy they belong to (the
+ *     later of the two windows counts).
  *
  * Not applied to API keys or Impersonation Sessions (the operator path is unchanged). A "not
  * due" answer is cached in-process for 30 s; a "due" one never is, so enrolling unblocks the
@@ -96,7 +100,10 @@ export async function factorEnrolmentDue(
   let due = false;
   // ACA-2764: met means a second factor AND unused backup codes; ACA-2767: a reset applies without a policy.
   if (!((factors.totp || factors.passkeys > 0) && codes > 0)) {
-    const resetEnrolUntil = await resetEnrolUntilOf(userID, tenantID);
+    const resetEnrolUntil = laterOf(
+      await resetEnrolUntilOf(userID, tenantID),
+      await recoveryEnrolUntilOf(uid),
+    );
     // The grace period starts the first time identity sees the policy apply (as on me/security).
     const graceStartedAt = applies ? await graceStart(userID, tenantID, true) : null;
     due = securityStatusFrom({

@@ -601,6 +601,12 @@ export interface NotificationPayloads {
     staff_photo_waiting: { staffId: string };
     staff_photo_approved: { staffId: string };
     staff_photo_rejected: { staffId: string };
+    /**
+     * ACA-2768: a member of the academy asked to recover their sign-in because they lost every
+     * second factor; their second step is removed after the waiting period unless they stop it. To
+     * the academy's owners. The member's id only: never a name, an address, a time or a reason.
+     */
+    member_recovery_requested: { memberId: string };
   };
   safeguarding: {
     pickup_notice: {
@@ -926,6 +932,10 @@ export const STAFF_PUSH_COPY: Record<StaffNotificationKind, { title: string; bod
   staff_photo_rejected: {
     title: "Staff photo not approved",
     body: "Your official staff photo was not approved. Open your profile to see why and add another.",
+  },
+  member_recovery_requested: {
+    title: "Account recovery requested",
+    body: "A member of your academy asked to recover their sign-in. Their second step is removed after the waiting period.",
   },
 };
 
@@ -1721,6 +1731,11 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   }),
   "staff.staff_photo_approved": () => ({ mobile: "/official-photo", console: "/settings/profile" }),
   "staff.staff_photo_rejected": () => ({ mobile: "/official-photo", console: "/settings/profile" }),
+  // ACA-2768: an owner reads the notice and, if it looks wrong, finds the member under Users.
+  "staff.member_recovery_requested": () => ({
+    mobile: "/notifications",
+    console: "/settings/users",
+  }),
   // The guardian answers the ask in the app (yes with a name choice, or no).
   "documents.quote_permission_asked": (d) => ({
     mobile: `/website-quote/${s(d.askId)}`,
@@ -1909,6 +1924,7 @@ export const NEEDS_YOU: {
     staff_photo_waiting: true, // Approve or reject
     staff_photo_approved: false,
     staff_photo_rejected: true, // Add another photo
+    member_recovery_requested: false, // informational: the member stops it themself
   },
   safeguarding: {
     pickup_notice: true, // Acknowledge

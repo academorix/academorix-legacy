@@ -662,3 +662,80 @@ No redirect and no form post: the console calls the typed endpoint with the sess
 sessions are deleted in the reset's transaction, so their next request on any device answers unauthenticated and
 they sign in again (password, sign-in link or code) and land on Sign-in and security. No Playwright run is needed
 for the reset itself; the set-up after it is the existing enrolment flow.
+
+## Member self-serve recovery (ACA-2768)
+
+A member who has lost every second factor (passkey, authenticator app and backup codes) gets back in by
+themself, after a wait. Operators never use this path (they recover in Ops, ACA-2707), nor do Oversight officials
+(their authority's admin or single sign-on). Behind the platform flag `identity.memberRecovery` (on in development
+and staging, off in production until the waiting and cancel pages have their boards, ACA-2786 item 2, and the
+staging run; a kept kill switch afterwards). Code: `member-recovery.ts`, rules and threat model in
+`member-recovery-rule.ts`, migration 51.
+
+- **Entry.** "Can't use any of these?" on the console's second step, and "I lost my phone or passkey" on "Can't
+  sign in?" (board AuthRecovery), open two steps built from the sign-in's own parts (`recovery-steps.tsx`): the
+  address, then the emailed code. The hooks are `useStartMemberRecovery`, `useVerifyMemberRecovery`,
+  `useMemberRecoveryStatus` and `useCancelMemberRecovery` (`@academorix/api/react`). The mobile request, the
+  waiting page and the cancel page are design-first (ACA-2786); their screens are not built yet.
+- **Routes** (all public, `sensitive`, declared in `write-permissions.json` "public" with their reasons):
+  - `POST /identity/recovery/start` `{ email, challenge, locale? }`: the SAME answer (`code_sent`) for every
+    address, at the same time (`raceToFloor`), under the same limits (10 an hour per network, 3 an hour per
+    address). Only an account that may recover gets a code; an operator, an official or an account without a second
+    step gets one "this way isn't for this account" mail instead (at most one an hour), and an unknown address
+    gets nothing. The code row keeps only a keyed hash of the code and the SHA-256 of the asking browser's
+    verifier.
+  - `POST /identity/recovery/verify` `{ email, code, verifier }`: the code works only with that browser's verifier
+    (another browser's try isn't counted against it), five tries, ten minutes, three live codes per account. It
+    opens the waiting request (or answers the one already waiting) and hands this browser a status token.
+    Nothing is removed: the mailbox alone never restores a second step at once.
+  - `POST /identity/recovery/status` `{ token }`: the request by that status token.
+  - `POST /identity/recovery/cancel` `{ token }`: "This wasn't me", from any device and without a session. A
+    waiting request is cancelled; a completed one's set-up window is closed; either way EVERY session of the
+    account ends, each time the link is used.
+- **The wait.** 72 hours by default and never less: `security.recovery.waitHours` (platform and academy,
+  `stricterOnly: max`, 72 to 720). A member in several academies waits the longest of them. A fresh UAE PASS sign-in
+  (SOP2/3) matching the identity the account had linked BEFORE the request shortens it to zero and completes it at
+  once, keeping that one session (`memberRecoveryAfterSignIn`, called from Better Auth's session hook). An identity
+  linked during the wait shortens nothing. Nafath shortens it the same way once its broker (ACA-2781) records a
+  verified identity.
+- **During the wait.** The account's address gets the request mail with "This wasn't me"; the member's devices and,
+  where an academy runs SMS, their verified number get `account.access_changed` in every academy they belong to;
+  every such academy's owners get `staff.member_recovery_requested` (the member's id only). A sign-in that proves
+  a factor stops the request (the member found their phone) and says so by mail.
+- **After the wait.** The job `identity-member-recovery` (every ten minutes) re-checks the account (an operator or
+  official now is refused, recorded) and, in one transaction, clears the factors, the lockout and every session
+  (`resetOperatorFactorIn`) and opens a 24-hour set-up window. `GET /identity/me/security` answers `resetSetupUntil`
+  and `enrolmentDue`, and the auth handler withholds academy access until a new factor is set up, exactly as after an
+  academy's reset (`factorEnrolmentDue`; the later window counts). The completion mail carries a sign-in button and a
+  "This wasn't me" link that closes the window and ends every session. A window that passes unused is closed by the
+  job. Off (or an unreadable flag): nothing completes or is shortened; cancelling and stopping keep working.
+- **Recorded.** `member_recovery.code_sent`, `.requested`, `.shortened`, `.cancelled`, `.stopped`, `.completed`,
+  `.closed` and `.refused` (ids, counts and words; never an address, code or token), and one email per step.
+
+### Threat model
+
+In model: whoever holds or phishes the mailbox, or nobody at all, removing a second step at once or before the wait;
+the wait shortened by an academy, a setting out of range, an identity linked after the request or an SOP1 one; the
+real member not told, or unable to stop it from another device; the code used from another browser or guessed;
+operators and officials using this path; account enumeration from the start step (answer, timing, limits); a status
+or cancel token guessed or replayed; the feature on with no switch. Out of model: a hostile database administrator;
+a member's device compromised together with the mailbox and the phone that receives the notices; an access JWT minted
+before the clearing (it lives to its own short expiry; ACA-2783).
+
+### What the routes parse (auth-read rule, 24 Nov)
+
+| Route | Methods | Parsed by | Content types | Counted or refused |
+| --- | --- | --- | --- | --- |
+| `POST /identity/recovery/start` | POST only | Encore's typed decoder, before the handler | JSON; any other body is refused by Encore or decoded into the same fields, and the handler validates every field | Not a Better Auth route: counted by the handler's own limits (network and address) whatever decoded the body; one answer for every address |
+| `POST /identity/recovery/verify` | POST only | Encore's typed decoder | JSON (as above) | Counted per network; five tries per code row; refusals all one word at the same time |
+| `POST /identity/recovery/status` | POST only | Encore's typed decoder | JSON (as above) | Counted per network; reads only |
+| `POST /identity/recovery/cancel` | POST only | Encore's typed decoder | JSON (as above) | Counted per network; idempotent; a POST, so a mail scanner fetching the emailed link ends nothing |
+
+### Following the flow to where the user lands
+
+No redirect and no form post: the console calls the typed endpoints from the sign-in page and lands back on its first
+step with one neutral line saying when the second step can be removed. The emailed "This wasn't me" link opens
+`/recover/cancel#t=…` on the sign-in host (the token in the fragment, never sent to a server by the browser); that
+page posts the token and is design-first (ACA-2786), as is the waiting page. After completion the member signs in as
+usual (password, sign-in link or code) and lands on set-up. One Playwright run on staging (outside the box) covers the
+console steps and, once its page exists, the cancel link.

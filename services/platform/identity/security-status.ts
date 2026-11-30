@@ -62,7 +62,8 @@ export interface MySecurityWire {
    * staff-factor-reset.ts) and they have not set up a new one yet: until this time (ISO) set-up is
    * due now (`enrolmentDue`, `requirement: "required"`), with or without an academy policy, so every
    * app sends them to set-up first and the server withholds academy access until they enrol. Null
-   * when there is no open reset window.
+   * when there is no open reset window. A completed self-serve recovery (ACA-2768,
+   * member-recovery.ts) opens the same window for 24 hours, account-wide; the later one is shown.
    */
   resetSetupUntil: string | null;
 }

@@ -184,6 +184,32 @@ export default defineSettings("identity", {
     ui: { min: 0, max: 90, unit: "setting.unit.days" },
     surfaces: ["console"],
   },
+  // ACA-2768: how long a member's self-serve recovery waits before their second step is removed
+  // (member-recovery.ts). 72 hours is the platform default AND the floor; an academy may only
+  // lengthen it (stricterOnly max), and a member in several academies waits the longest of them
+  // (member-recovery-rule.ts `memberRecoveryWaitHours`, whose bounds these numbers equal).
+  "security.recovery.waitHours": {
+    type: "integer",
+    default: 72,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 72 && Number(v) <= 720
+        ? null
+        : "Choose a whole number of hours from 72 to 720",
+    sensitivity: "public",
+    stricterOnly: { kind: "max" },
+    i18n: {
+      label: "setting.security.recovery.waitHours",
+      description: "setting.security.recovery.waitHours.description",
+    },
+    keywords: ["recovery", "lost phone", "passkey", "second step", "wait", "security"],
+    page: "security",
+    group: "factor",
+    order: 3,
+    ui: { control: "number", min: 72, max: 720, unit: "setting.unit.hours" },
+    surfaces: ["console"],
+  },
   "security.session.maxAgeHours": {
     type: "integer",
     default: PLATFORM_MAX_SESSION_HOURS,

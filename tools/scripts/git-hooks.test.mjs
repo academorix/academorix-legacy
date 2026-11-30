@@ -45,6 +45,7 @@ import {
   inspectHook,
   install,
   isHubWorktree,
+  readEnv,
   staleToMove,
 } from "./git-hooks.mjs";
 
@@ -465,6 +466,13 @@ test("guard-hub in a hub worktree guards every lefthook hook, keeps the mode, an
     { code: 0, guarded: [] },
     "a second run changes nothing",
   );
+});
+
+test("the check knows a hub worktree from a clone, so the unguarded-hook warning reaches pnpm hooks:check", () => {
+  const { clone, linked, worktree } = fixtures("check-hub");
+  assert.equal(readEnv(worktree)?.sharedHub, true);
+  assert.equal(readEnv(clone)?.sharedHub, false);
+  assert.equal(readEnv(linked)?.sharedHub, false);
 });
 
 test("guard-hub refuses in a normal clone and changes nothing there", () => {

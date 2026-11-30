@@ -314,8 +314,8 @@ function onPath(command) {
   return false;
 }
 
-/** The facts of the checkout at `cwd`, or null when it is not a git checkout. */
-function readEnv(cwd = root) {
+/** The facts of the checkout at `cwd` (what `findProblems` reads), or null when it is not a git checkout. */
+export function readEnv(cwd = root) {
   if (git(["rev-parse", "--is-inside-work-tree"], cwd) !== "true") return null;
   const hooksDir = resolve(cwd, git(["rev-parse", "--git-path", "hooks"], cwd) ?? ".git/hooks");
   const files = new Map();

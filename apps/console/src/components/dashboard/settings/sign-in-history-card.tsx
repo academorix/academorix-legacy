@@ -142,7 +142,7 @@ function SignInsCard({
   const when = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium", timeStyle: "short" });
   // The person's own rows also carry the outcome (ACA-2771): a refused password try is marked.
   type Event = SignInEvent &
-    Partial<Pick<AcademySignIn, "userId" | "name">> &
+    Partial<Pick<AcademySignIn, "userId" | "name">> & // i18n-ignore: a type intersection, not UI text
     Partial<Pick<MySignInEvent, "outcome">>;
   const events: Event[] = (q.data?.pages ?? []).flatMap((p): Event[] => [...p.items]);
   const [open, setOpen] = useState(false);

@@ -73,6 +73,15 @@ export function StreamCamera({
     }
   };
 
+  const firstKey = async () => {
+    if (!camera) return;
+    try {
+      setKey(await showKey.mutateAsync({ cameraId: camera.id, replace: false }));
+    } catch (e) {
+      notify.apiError(e);
+    }
+  };
+
   const newKey = async () => {
     if (!camera) return;
     try {
@@ -179,6 +188,35 @@ export function StreamCamera({
                 </div>
               )}
             </>
+          ) : camera && camera.keyShownAt ? (
+            // The key was shown once but its answer never reached this dialog: only a new key can be seen now.
+            <Notice kind="warning" layout="card">
+              <span className="flex flex-col gap-3">
+                <span>{t("console.venueCameras.stream.newKeyWarn")}</span>
+                <span className="flex gap-2">
+                  <Button
+                    isDisabled={showKey.isPending}
+                    size="sm"
+                    variant="danger"
+                    onPress={() => void newKey()}
+                  >
+                    {t("console.venueCameras.stream.newKeyConfirm")}
+                  </Button>
+                </span>
+              </span>
+            </Notice>
+          ) : camera ? (
+            // The camera was made but its key was not answered (a refused request): ask for its first view again.
+            <div>
+              <Button
+                isDisabled={showKey.isPending}
+                variant="secondary"
+                onPress={() => void firstKey()}
+              >
+                <Copy aria-hidden className="size-4" />
+                {t("console.venueCameras.add.stream.action")}
+              </Button>
+            </div>
           ) : (
             <Notice kind="info" layout="card">
               {t("console.venueCameras.stream.nameFirst")}

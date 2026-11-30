@@ -735,6 +735,12 @@ export const STAFF_TEMPLATE_COPY: FullCopy<
       title: "اقتراح للبطاقة",
       body: "هناك اقتراح على بطاقة لاعب بانتظار المراجعة.",
     },
+    showcase_render_ready: { title: "اكتمل إنتاج عملك", body: "افتح المعرض لمشاهدته." },
+    showcase_render_failed: { title: "تعذّر إنتاج أحد الأعمال", body: "افتح المعرض وحاول مرة أخرى." },
+    showcase_taken_down: {
+      title: "أُزيل عمل من المعرض",
+      body: "أُزيل عمل من المعرض لأن إحدى الموافقات تغيّرت.",
+    },
     message_reported: {
       title: "تم الإبلاغ عن رسالة",
       body: "هناك رسالة مُبلَّغ عنها بانتظار المراجعة.",
@@ -795,6 +801,18 @@ export const STAFF_TEMPLATE_COPY: FullCopy<
     card_suggestion_proposed: {
       title: "Предложение по карточке",
       body: "Для карточки игрока есть предложение на проверку.",
+    },
+    showcase_render_ready: {
+      title: "Рендер готов",
+      body: "Откройте Витрину, чтобы посмотреть его.",
+    },
+    showcase_render_failed: {
+      title: "Рендер не удался",
+      body: "Откройте Витрину и повторите попытку.",
+    },
+    showcase_taken_down: {
+      title: "Работа снята с Витрины",
+      body: "Работа снята с Витрины, потому что изменилось согласие.",
     },
     message_reported: {
       title: "Жалоба на сообщение",

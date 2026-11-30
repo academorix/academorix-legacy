@@ -30,6 +30,12 @@ export const STAFF_COPY_MORE: Record<MoreLocale, StaffWords> = {
       title: "कार्ड सुझाव",
       body: "एक खिलाड़ी कार्ड पर समीक्षा के लिए सुझाव है।",
     },
+    showcase_render_ready: { title: "आपका रेंडर तैयार है", body: "देखने के लिए शोकेस खोलें।" },
+    showcase_render_failed: { title: "एक रेंडर विफल हुआ", body: "फिर से कोशिश करने के लिए शोकेस खोलें।" },
+    showcase_taken_down: {
+      title: "शोकेस की एक रचना हटाई गई",
+      body: "शोकेस की एक रचना हटाई गई, क्योंकि एक सहमति बदल गई।",
+    },
     message_reported: {
       title: "संदेश की रिपोर्ट",
       body: "एक संदेश की समीक्षा के लिए रिपोर्ट की गई है।",
@@ -76,6 +82,15 @@ export const STAFF_COPY_MORE: Record<MoreLocale, StaffWords> = {
       title: "کارڈ کی تجویز",
       body: "ایک کھلاڑی کارڈ پر جائزے کے لیے تجویز ہے۔",
     },
+    showcase_render_ready: { title: "آپ کا رینڈر تیار ہے", body: "دیکھنے کے لیے شوکیس کھولیں۔" },
+    showcase_render_failed: {
+      title: "ایک رینڈر ناکام ہوا",
+      body: "دوبارہ کوشش کے لیے شوکیس کھولیں۔",
+    },
+    showcase_taken_down: {
+      title: "شوکیس کی ایک تخلیق ہٹا دی گئی",
+      body: "شوکیس کی ایک تخلیق ہٹا دی گئی کیونکہ ایک رضامندی بدل گئی۔",
+    },
     message_reported: { title: "پیغام کی رپورٹ", body: "ایک پیغام جائزے کے لیے رپورٹ کیا گیا ہے۔" },
     website_profile_asked: {
       title: "ویب سائٹ پروفائل",
@@ -121,6 +136,12 @@ export const STAFF_COPY_MORE: Record<MoreLocale, StaffWords> = {
     card_suggestion_proposed: {
       title: "কার্ডের পরামর্শ",
       body: "একটি প্লেয়ার কার্ডে পর্যালোচনার জন্য পরামর্শ আছে।",
+    },
+    showcase_render_ready: { title: "আপনার রেন্ডার প্রস্তুত", body: "দেখতে শোকেস খুলুন।" },
+    showcase_render_failed: { title: "একটি রেন্ডার ব্যর্থ হয়েছে", body: "আবার চেষ্টা করতে শোকেস খুলুন।" },
+    showcase_taken_down: {
+      title: "শোকেসের একটি কাজ সরানো হয়েছে",
+      body: "একটি সম্মতি বদলেছে বলে শোকেসের একটি কাজ সরানো হয়েছে।",
     },
     message_reported: {
       title: "বার্তা রিপোর্ট করা হয়েছে",
@@ -185,6 +206,12 @@ export const STAFF_COPY_MORE: Record<MoreLocale, StaffWords> = {
     card_suggestion_proposed: {
       title: "കാർഡ് നിർദ്ദേശം",
       body: "ഒരു പ്ലെയർ കാർഡിൽ പരിശോധിക്കാൻ ഒരു നിർദ്ദേശമുണ്ട്.",
+    },
+    showcase_render_ready: { title: "നിങ്ങളുടെ റെൻഡർ തയ്യാർ", body: "കാണാൻ ഷോകേസ് തുറക്കുക." },
+    showcase_render_failed: { title: "ഒരു റെൻഡർ പരാജയപ്പെട്ടു", body: "വീണ്ടും ശ്രമിക്കാൻ ഷോകേസ് തുറക്കുക." },
+    showcase_taken_down: {
+      title: "ഷോകേസിലെ ഒരു സൃഷ്ടി നീക്കം ചെയ്തു",
+      body: "ഒരു സമ്മതം മാറിയതിനാൽ ഷോകേസിലെ ഒരു സൃഷ്ടി നീക്കം ചെയ്തു.",
     },
     message_reported: {
       title: "സന്ദേശം റിപ്പോർട്ട് ചെയ്തു",
@@ -253,6 +280,18 @@ export const STAFF_COPY_MORE: Record<MoreLocale, StaffWords> = {
       title: "Mungkahi para sa card",
       body: "May mungkahi sa isang player card na susuriin.",
     },
+    showcase_render_ready: {
+      title: "Handa na ang iyong render",
+      body: "Buksan ang Showcase para makita ito.",
+    },
+    showcase_render_failed: {
+      title: "Nabigo ang isang render",
+      body: "Buksan ang Showcase para subukan ulit.",
+    },
+    showcase_taken_down: {
+      title: "Inalis ang isang piyesa sa Showcase",
+      body: "Inalis ang isang piyesa sa Showcase dahil may nagbagong pahintulot.",
+    },
     message_reported: {
       title: "May iniulat na mensahe",
       body: "May mensaheng iniulat para suriin.",
@@ -308,6 +347,18 @@ export const STAFF_COPY_MORE: Record<MoreLocale, StaffWords> = {
       title: "پیشنهاد برای کارت",
       body: "برای کارت یک بازیکن پیشنهادی برای بررسی هست.",
     },
+    showcase_render_ready: {
+      title: "رندر شما آماده است",
+      body: "برای دیدن آن، ویترین را باز کنید.",
+    },
+    showcase_render_failed: {
+      title: "یک رندر انجام نشد",
+      body: "برای تلاش دوباره، ویترین را باز کنید.",
+    },
+    showcase_taken_down: {
+      title: "اثری از ویترین برداشته شد",
+      body: "اثری از ویترین برداشته شد، چون یک رضایت تغییر کرد.",
+    },
     message_reported: { title: "پیام گزارش شد", body: "پیامی برای بررسی گزارش شده است." },
     website_profile_asked: {
       title: "نمایه در وب‌سایت",
@@ -348,6 +399,12 @@ export const STAFF_COPY_MORE: Record<MoreLocale, StaffWords> = {
     expense_decided: { title: "费用已有决定", body: "打开应用查看决定。" },
     expense_paid: { title: "费用已支付", body: "您的费用报销已支付。" },
     card_suggestion_proposed: { title: "球员卡建议", body: "有一张球员卡的建议待审核。" },
+    showcase_render_ready: { title: "您的渲染已完成", body: "打开 Showcase 查看。" },
+    showcase_render_failed: { title: "有一项渲染失败", body: "打开 Showcase 重试。" },
+    showcase_taken_down: {
+      title: "一件 Showcase 作品已下架",
+      body: "因一项同意发生变更，一件 Showcase 作品已下架。",
+    },
     message_reported: { title: "消息被举报", body: "有一条消息被举报，待审核。" },
     website_profile_asked: { title: "网站简介", body: "学院询问能否在其网站上展示您的简介。" },
     website_quote_answered: {
@@ -393,6 +450,12 @@ export const STAFF_COPY_MORE: Record<MoreLocale, StaffWords> = {
     card_suggestion_proposed: {
       title: "Suggestion de carte",
       body: "Une carte joueur a une suggestion à examiner.",
+    },
+    showcase_render_ready: { title: "Votre rendu est prêt", body: "Ouvrez Showcase pour le voir." },
+    showcase_render_failed: { title: "Un rendu a échoué", body: "Ouvrez Showcase pour réessayer." },
+    showcase_taken_down: {
+      title: "Une création Showcase a été retirée",
+      body: "Une création Showcase a été retirée car un consentement a changé.",
     },
     message_reported: { title: "Message signalé", body: "Un message a été signalé pour examen." },
     website_profile_asked: {
@@ -448,6 +511,18 @@ export const STAFF_COPY_MORE: Record<MoreLocale, StaffWords> = {
     card_suggestion_proposed: {
       title: "Sugerencia para la ficha",
       body: "Una ficha de jugador tiene una sugerencia por revisar.",
+    },
+    showcase_render_ready: {
+      title: "Su renderizado está listo",
+      body: "Abra Showcase para verlo.",
+    },
+    showcase_render_failed: {
+      title: "Un renderizado falló",
+      body: "Abra Showcase para intentarlo de nuevo.",
+    },
+    showcase_taken_down: {
+      title: "Se retiró una pieza de Showcase",
+      body: "Se retiró una pieza de Showcase porque cambió un consentimiento.",
     },
     message_reported: {
       title: "Mensaje denunciado",
@@ -506,6 +581,18 @@ export const STAFF_COPY_MORE: Record<MoreLocale, StaffWords> = {
     card_suggestion_proposed: {
       title: "Sugestão para o card",
       body: "Um card de jogador tem uma sugestão para revisar.",
+    },
+    showcase_render_ready: {
+      title: "Sua renderização está pronta",
+      body: "Abra o Showcase para ver.",
+    },
+    showcase_render_failed: {
+      title: "Uma renderização falhou",
+      body: "Abra o Showcase para tentar de novo.",
+    },
+    showcase_taken_down: {
+      title: "Uma peça do Showcase foi retirada",
+      body: "Uma peça do Showcase foi retirada porque um consentimento mudou.",
     },
     message_reported: {
       title: "Mensagem denunciada",
@@ -571,6 +658,18 @@ export const STAFF_COPY_MORE: Record<MoreLocale, StaffWords> = {
       title: "Vorschlag zur Spielerkarte",
       body: "Für eine Spielerkarte liegt ein Vorschlag zur Prüfung vor.",
     },
+    showcase_render_ready: {
+      title: "Ihr Rendering ist fertig",
+      body: "Öffnen Sie Showcase, um es anzusehen.",
+    },
+    showcase_render_failed: {
+      title: "Ein Rendering ist fehlgeschlagen",
+      body: "Öffnen Sie Showcase, um es erneut zu versuchen.",
+    },
+    showcase_taken_down: {
+      title: "Ein Showcase-Beitrag wurde entfernt",
+      body: "Ein Showcase-Beitrag wurde entfernt, weil sich eine Einwilligung geändert hat.",
+    },
     message_reported: {
       title: "Nachricht gemeldet",
       body: "Eine Nachricht wurde zur Prüfung gemeldet.",
@@ -628,6 +727,15 @@ export const STAFF_COPY_MORE: Record<MoreLocale, StaffWords> = {
     card_suggestion_proposed: {
       title: "Kart önerisi",
       body: "Bir oyuncu kartı için incelenecek bir öneri var.",
+    },
+    showcase_render_ready: { title: "Render'iniz hazır", body: "Görmek için Showcase'i açın." },
+    showcase_render_failed: {
+      title: "Bir render başarısız oldu",
+      body: "Yeniden denemek için Showcase'i açın.",
+    },
+    showcase_taken_down: {
+      title: "Bir Showcase çalışması kaldırıldı",
+      body: "Bir onay değiştiği için bir Showcase çalışması kaldırıldı.",
     },
     message_reported: { title: "Mesaj bildirildi", body: "Bir mesaj inceleme için bildirildi." },
     website_profile_asked: {

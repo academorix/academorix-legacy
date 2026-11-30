@@ -8,7 +8,7 @@ import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academor
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
- * The season in review reel (L-C1, ACA-1452; `video.seasonReel`; migration 13_season_reels), all
+ * The season in review reel (L-C1, ACA-1452; `video.seasonReel`; migration 16_season_reels), all
  * tenant-owned (RLS ENABLE + FORCE). A reel is a record, never a video file: the numbers of a
  * child's season and the ids of the approved highlight reels it links to (each played through the
  * highlight reel's own five-minute link, its consent re-checked then). The decisions table is the

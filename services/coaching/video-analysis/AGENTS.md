@@ -203,7 +203,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   `video-highlights-retention` cron deletes approved reels at the season's end. Only
   `LocalFakeClipRunner` runs; `BatchClipRunner` refuses until the DPIA is signed. Notifications
   name no child.
-- **The season in review reel** (L-C1, ACA-1452; `season-reel*.ts`, migration `13_season_reels`;
+- **The season in review reel** (L-C1, ACA-1452; `season-reel*.ts`, migration `16_season_reels`;
   flag `video.seasonReel`, off everywhere; board mobile-canvas `MobileFamilySeasonReel`). Families
   only: the child's guardian, or an adult athlete for themself (`safety.relations` as the caller);
   staff, other families, a child for themself and other academies get not_found. Made only after a

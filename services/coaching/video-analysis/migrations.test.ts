@@ -24,7 +24,7 @@ const TENANT_TABLES = [
   "skill_attempts",
   // the Doha face-blur pass before any GPU job (12_video_blurs.up.sql)
   "video_blurs",
-  // the season in review reel (13_season_reels.up.sql; L-C1, ACA-1452)
+  // the season in review reel (16_season_reels.up.sql; L-C1, ACA-1452)
   "video_season_reels",
   "video_season_reel_consents",
 ];

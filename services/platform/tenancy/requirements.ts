@@ -24,7 +24,7 @@ import { files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { consoleRoleOf } from "../../lib/audit";
-import { requirePermission, tenantCaller } from "../../lib/authz";
+import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { authAs } from "../../lib/synthetic-auth";
@@ -49,6 +49,7 @@ import {
   checkAcceptance,
   requirementRowsOf,
   signerNameProblem,
+  type RequirementsViewer,
   type RequirementsWire,
 } from "./requirements-view";
 
@@ -75,6 +76,15 @@ import {
  */
 
 const rootOf = (a: { grantedPaths: string[] }) => a.grantedPaths[0]?.split(".")[0] ?? null;
+
+/**
+ * What the caller may do on the page (ACA-2585): accept only as an owner or admin of the academy
+ * (`settings.tenant.edit` at its root) in their own session. The same checks `acceptAgreement` runs;
+ * the console shows Accept only on this answer and never works it out itself.
+ */
+export function requirementsViewerOf(a: AuthData): RequirementsViewer {
+  return { canAccept: !a.actingFor && can(a, "settings.tenant.edit", rootOf(a)) };
+}
 
 /** A support session (an operator acting as the member) never signs or uploads for them. */
 function refuseSupportSession(a: AuthData): void {
@@ -108,7 +118,7 @@ export const getRequirements = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.view", null);
-      return buildRequirements(await loadRequirementsInput(a));
+      return buildRequirements(await loadRequirementsInput(a), requirementsViewerOf(a));
     }),
 );
 
@@ -240,7 +250,7 @@ export const acceptAgreement = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
-          return buildRequirements(await loadRequirementsInput(a));
+          return buildRequirements(await loadRequirementsInput(a), requirementsViewerOf(a));
         },
       );
     }),
@@ -456,7 +466,7 @@ export const submitRequirement = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
-          return buildRequirements(await loadRequirementsInput(a));
+          return buildRequirements(await loadRequirementsInput(a), requirementsViewerOf(a));
         },
       );
     }),

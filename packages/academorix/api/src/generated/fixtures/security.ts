@@ -83,6 +83,8 @@ export const mySecurityFixture: Res<identity.ServiceClient, "mySecurity"> = {
   accepted: ["totp"],
   hasPassword: false,
   resetSetupUntil: null,
+  emailCode: false,
+  emailCodeUnlock: false,
 };
 
 /** `GET /identity/me/security/history` (identity.mySignInHistory) */

@@ -53,7 +53,8 @@ export type AuthEmailKind =
   | "member_recovery"
   | "account_change"
   | "email_change_code"
-  | "email_change_taken";
+  | "email_change_taken"
+  | "email_unlock";
 
 /**
  * The account-recovery mails of a member who lost every second factor (ACA-2768, member-recovery.ts):
@@ -185,6 +186,20 @@ export type AuthEmail =
       firstName?: string | null;
       /** Dedupes provider retries: the change's id. */
       dedupe: string;
+    }
+  | {
+      /**
+       * The console was unlocked, or a step-up passed, with the emailed code while the account has
+       * a passkey or an authenticator app (ACA-2901 f4, email-unlock.ts; the lock screen's escape
+       * for a passkey-only member, CTO ruling 30 Nov). `url` is the signed, single-use "This wasn't
+       * me" link, present only while `identity.emailStepUpForEnrolled` is on: never logged.
+       */
+      kind: "email_unlock";
+      to: string;
+      surface: "idle_lock" | "step_up";
+      at: Date;
+      url?: string | null;
+      firstName?: string | null;
     }
   | {
       kind: "factor_added" | "factor_removed";
@@ -611,6 +626,15 @@ export function renderAuthEmail(
         at: formatChangeAt(input.at, locale),
         signInUrl: authPage("/sign-in"),
         resetUrl: authPage("/forgot-password"),
+        locale,
+      });
+    case "email_unlock":
+      return renderEmail("email-unlocked", {
+        firstName: input.firstName,
+        surface: input.surface,
+        at: formatAt(input.at, locale),
+        wasntMeUrl: input.url ?? null,
+        reviewUrl: consolePage("/me/security"),
         locale,
       });
     case "factor_added":

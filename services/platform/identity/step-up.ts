@@ -3,7 +3,7 @@ import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 
 import { fromPublicId } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { support } from "~encore/clients";
+import { config, support } from "~encore/clients";
 
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
@@ -30,6 +30,14 @@ import { lockReasonOf } from "./session-lock-rule";
 import { authSecret, isLocal } from "./secrets";
 import { recordSecurityEvent } from "./security-events-store";
 import { rotateCallerSession, type RotatedCredential } from "./session-rotation";
+import { noteEmailUnlock } from "./email-unlock";
+import { emailUnlockNoticeDue, emailUnlockSurfaceOf, wasntMeLinkDue } from "./email-unlock-rule";
+import {
+  EMAIL_STEP_UP_FOR_ENROLLED_FLAG,
+  emailStepUpAllowed,
+  emailStepUpFlagOn,
+  emailUnlockEscape,
+} from "./step-up-email-rule";
 
 /*
  * Step-up (docs/policies/tenant-erasure.md, row 7.10): a signed-in member proves a second factor
@@ -56,9 +64,12 @@ import { rotateCallerSession, type RotatedCredential } from "./session-rotation"
  * code is kept (cache), never the code; it is never logged. The address is the member's own, read
  * from the session's user row (the request carries none), and the answer is the same whether or not
  * the mail was delivered (a delivery problem is logged by the mailer, never thrown). A member without
- * two-step verification, and no passkey, can confirm this way: a member who HAS an authenticator app or a
+ * two-step verification, and no passkey, can confirm this way. A member who HAS an authenticator app or a
  * passkey is refused the emailed code at both ends (send and confirm), because a stolen session plus the
- * mailbox must never beat the enrolled factor (security review, 16 Nov). It always stamps
+ * mailbox must never beat the enrolled factor (security review, 16 Nov) — unless the platform flag
+ * `identity.emailStepUpForEnrolled` is on (ACA-2901, CTO 30 Nov: the lock screen and every "Confirm
+ * it's you" always offer the emailed code, so an idle lock never leaves a member with nothing but a
+ * passkey prompt; OFF in production until the CTO decides; the rule is step-up-email-rule.ts). It always stamps
  * `secondFactor = email_code` (never keeping an older label: a passkey or authenticator label from
  * the sign-in must not lend its strength to a mailbox-only proof, check 17 Nov), which no operator
  * surface and no realm accepts: an operator never confirms with an emailed code, and a realm that
@@ -66,7 +77,19 @@ import { rotateCallerSession, type RotatedCredential } from "./session-rotation"
  * emailed code is also refused (send and confirm, `step_up_authenticator_required`) while a realm's
  * second factor is due (`AuthData.realmFactorDue`) and to an authority principal (an Oversight
  * official): their requirement is met only by an authenticator app, a backup code, a passkey or the
- * provider's own MFA.
+ * provider's own MFA. With the flag on, every emailed-code confirmation by a member who has a
+ * passkey or an app also writes its own audit line (hashed IP / UA) and tells the member by email
+ * and in the inbox, with a signed, single-use "This wasn't me" link that ends every session
+ * (email-unlock.ts, wasnt-me.ts; ACA-2901 f4).
+ *
+ * The lock screen's escape (CTO ruling 30 Nov, ACA-2901 vs ACA-2765): a member whose only factor
+ * is a passkey may UNLOCK their own locked session (`AuthData.sessionLocked`) with the emailed code
+ * whatever the flag (step-up-email-rule.ts `emailUnlockEscape`), so an idle lock never leaves them
+ * with nothing but a passkey prompt. Never an operator, never while a realm's factor is due or for
+ * an authority; a step-up for a sensitive action (an unlocked session) stays under the flag. It is
+ * rate-limited like every emailed code (send limit, 5 guesses, `STEP_UP_LIMIT`), audited
+ * (`step_up.confirmed` and `step_up.email_code_used`) and always told to the member (the f4
+ * notice; "This wasn't me" in it only while the flag is on).
  *
  * ACA-2769:
  *   - Audited with the way it was proved, ids only: in the active academy's log, and for an
@@ -245,8 +268,8 @@ export const stepUp = api(
               "the session has ended; sign in again",
             );
           // The code emailed to the member's own address: never for an operator, never a factor
-          // that opens an operator surface, and never for a member who has an authenticator app or
-          // a passkey (the emailed code is not allowed to replace the enrolled factor).
+          // that opens an operator surface, and for a member who has an authenticator app or a
+          // passkey only while `identity.emailStepUpForEnrolled` is on (step-up-email-rule.ts).
           const enrolled = row.totp === true || row.passkeys > 0;
           // A backup code proves an enrolled factor (an app or a passkey), never stands alone
           // (ACA-2707: identity's own hashed codes, backup-codes.ts).
@@ -261,10 +284,30 @@ export const stepUp = api(
               "step_up_authenticator_required",
               STEP_UP_AUTHENTICATOR_REQUIRED,
             );
-          const pending =
-            TOTP.test(code) && !a.operator && !enrolled && !emailBarred
-              ? await stepUpCodes.get({ user: a.userID })
-              : null;
+          // The lock screen's escape (CTO ruling 30 Nov): a passkey-only member unlocking their own
+          // locked session, whatever the flag.
+          const lockEscape = emailUnlockEscape({
+            passkeyOnly: row.passkeys > 0 && row.totp !== true,
+            unlocking: a.sessionLocked === true,
+          });
+          // The flag, read only when it can change the answer (an enrolled member's six digits).
+          const forEnrolled =
+            TOTP.test(code) &&
+            enrolled &&
+            !a.operator &&
+            !emailBarred &&
+            (await emailStepUpGate.read());
+          const emailAllowed =
+            TOTP.test(code) &&
+            emailStepUpAllowed({
+              operator: Boolean(a.operator),
+              barred: emailBarred,
+              enrolled,
+              forEnrolled,
+              passkeyOnly: row.passkeys > 0 && row.totp !== true,
+              unlocking: a.sessionLocked === true,
+            });
+          const pending = emailAllowed ? await stepUpCodes.get({ user: a.userID }) : null;
           if (pending) {
             // The code dies its own TTL (the setting when it was sent) after it was sent, whatever the guesses: a wrong
             // guess rewrites the entry, and the cache's own expiry would start again with it.
@@ -288,6 +331,18 @@ export const stepUp = api(
                 });
                 if (a.sessionLocked)
                   await recordLockEvent(a, "session.unlocked", "email_code", Date.parse(at));
+                // ACA-2901 f4: a member with a passkey or an app who used the mailbox instead is
+                // told (email + inbox) and it is audited: with identity.emailStepUpForEnrolled on,
+                // and always for the lock screen's escape (CTO ruling 30 Nov). "This wasn't me"
+                // only while the flag is on. Best effort, never fails the unlock.
+                if (
+                  emailUnlockNoticeDue({ factor: "email_code", enrolled, forEnrolled, lockEscape })
+                )
+                  await noteEmailUnlock(a, {
+                    at,
+                    surface: emailUnlockSurfaceOf(a.sessionLocked),
+                    wasntMe: wasntMeLinkDue({ forEnrolled }),
+                  });
                 return { confirmedAt: at };
               }
               const attempts = pending.attempts + 1;
@@ -358,6 +413,29 @@ export const stepUp = api(
 );
 
 /**
+ * The flag `identity.emailStepUpForEnrolled`, read per call (no cache: a CTO's switch applies at
+ * once). Anything but a reading from the store is off: the emailed code for an enrolled member
+ * never opens because the flag store could not answer.
+ */
+export async function readEmailStepUpForEnrolled(): Promise<boolean> {
+  try {
+    return emailStepUpFlagOn(
+      await config.platformCapabilityFlag({ key: EMAIL_STEP_UP_FOR_ENROLLED_FLAG }),
+    );
+  } catch (e) {
+    warn("step-up: the emailed-code flag is unreadable; it reads off", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return false;
+  }
+}
+
+/** Where the flag is read; a test switches it in its own process by replacing `read`. */
+export const emailStepUpGate: { read: () => Promise<boolean> } = {
+  read: readEmailStepUpForEnrolled,
+};
+
+/**
  * Whether the emailed code may not be sent or accepted for this caller: a realm's second factor is
  * due on this request, or the principal is an Oversight official (authority). Pure.
  */
@@ -402,7 +480,8 @@ export interface SendStepUpCodeResponse {
 
 /**
  * `POST /identity/me/step-up/code` — email a 6-digit code to the member's own address, for
- * `stepUp({ code })` to accept for 10 minutes. See the header above for the rules. An operator is
+ * `stepUp({ code })` to accept for 10 minutes. See the header above for the rules (a member with a
+ * factor only while `identity.emailStepUpForEnrolled` is on). An operator is
  * refused (permission_denied: an operator confirms with the authenticator or a passkey), and so is
  * a caller whose realm's second factor is due or who is an authority principal
  * (`step_up_authenticator_required`).
@@ -465,7 +544,23 @@ export const sendStepUpCode = api(
               "identity_session_has_ended_sign_in_again",
               "the session has ended; sign in again",
             );
-          if (user.totp === true || user.passkeys > 0)
+          const enrolled = user.totp === true || user.passkeys > 0;
+          const passkeyOnly = user.passkeys > 0 && user.totp !== true;
+          const unlocking = a.sessionLocked === true;
+          if (
+            !emailStepUpAllowed({
+              operator: false,
+              barred: false,
+              enrolled,
+              // The flag is not read for the lock screen's escape (CTO ruling 30 Nov).
+              forEnrolled:
+                enrolled &&
+                !emailUnlockEscape({ passkeyOnly, unlocking }) &&
+                (await emailStepUpGate.read()),
+              passkeyOnly,
+              unlocking,
+            })
+          )
             throw coded.permissionDenied(
               "identity_step_up_code_not_for_enrolled",
               STEP_UP_CODE_ENROLLED,

@@ -1,9 +1,10 @@
-import { newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, marketing, tenancy } from "~encore/clients";
 
 import { buildTestWorld, type TestWorld } from "../../academy/people/testing";
+import { getOrm as tenancyOrm } from "../../platform/tenancy/orm";
 import { gateTestOperator, idem, outcomeOf } from "../../lib/testing";
 import { setMetaAdsFetchForTests } from "./meta-ads-config";
 import { handleMetaCallback, loadMetaConnection } from "./meta-ads-core";
@@ -55,17 +56,30 @@ async function rowOf(w: TestWorld) {
   }));
 }
 
+/**
+ * The Ads connector is off sale (Coming, CTO 28 Nov): tenancy refuses any new start of it
+ * (`tenancy_add_on_not_launched`, add-on-sale-rule.ts), while an academy that already held it keeps
+ * it (app-gate.ts `heldWhileComing`). This academy is such a holder: an operator's grant stretch
+ * from before it went off sale, written as tenancy's table holds it (as tenancy's add-ons.test.ts
+ * seeds a holder).
+ */
+async function holdAdsConnector(tenantId: string): Promise<void> {
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  await withTenant(await tenancyOrm(), { tenantID: tenantId }, (em) =>
+    em.execute(
+      `INSERT INTO tenant_add_ons (tenant_id, add_on, source, active_since, created_by)
+       VALUES (?::uuid, 'ads_connector', 'operator', ?, ?)`,
+      [fromPublicId("tenant", tenantId), since, newPublicId("user")],
+    ),
+  );
+}
+
 beforeAll(async () => {
   fake = createFakeMetaGraph();
   setMetaAdsFetchForTests(fake.fetch);
   A = await buildTestWorld("mta");
   B = await buildTestWorld("mtb");
-  await tenancy.startAddOn({
-    tenantId: A.tenantId,
-    addOn: "ads_connector",
-    source: "operator",
-    by: newPublicId("user"),
-  });
+  await holdAdsConnector(A.tenantId);
 });
 
 afterAll(() => setMetaAdsFetchForTests(null));

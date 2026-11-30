@@ -11,7 +11,7 @@ const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 const SIGN_IN = read("../screens/sign-in.tsx");
 const CONFIRM = read("../components/confirm-factor.tsx");
 const SETUP = read("../components/two-step-setup.tsx");
-// "Confirm it's you" draws the shared second step (ACA-2707), which runs the lock screen's unlock flow.
+// "Confirm it's you" draws the shared second step (ACA-2901, ACA-2707), which runs the unlock flow.
 const PANEL = read("../../../../packages/academorix/web-ui/src/lock/second-factor-panel.tsx");
 const catalog = (lang: string): Record<string, string> =>
   JSON.parse(read(`../../../../packages/figentra/i18n/locales/${lang}.json`));
@@ -50,8 +50,8 @@ test("every passkey site reads a cancel through a shared helper, never a list of
       /import \{[^}]*\bpasskeyFailure\b[^}]*\} from "@academorix\/identity";/,
       name,
     );
-  // "Confirm it's you" is the shared second step (ACA-2707), which reads the cancel itself through
-  // the one shared map (ACA-2765), and runs the shared lock screen's unlock flow.
+  // "Confirm it's you" draws the shared second step (SecondFactorPanel, ACA-2901 with the ACA-2707
+  // fallbacks), whose unlock flow reads the cancel itself through the one shared map (ACA-2765).
   assert.match(
     CONFIRM,
     /import \{[^}]*\bSecondFactorPanel\b[^}]*\buseUnlockActions\b[^}]*\} from "@academorix\/web-ui\/lock";/,
@@ -90,8 +90,12 @@ test("confirm it's you: a cancel is a neutral line, a real failure one plain sen
     PANEL,
     /errorMessage: s\.notice\?\.kind === "bad_code" \? t\("lock\.badCode"\) : null/,
   );
-  assert.match(PANEL, /s\.notice\?\.kind === "bad_code" \? "invalid"/);
-  // Ops draws no notice of its own around it.
+  assert.match(PANEL, /s\.notice\?\.kind === "bad_code" \? "invalid" : "idle"/);
+  // "Use another way" is always drawn while there is another way, and it names the ways.
+  assert.match(PANEL, /\{ways\.length > 1 \? \(/);
+  assert.match(PANEL, /t\("lock\.useAnotherWay"\)/);
+  assert.doesNotMatch(CONFIRM, /useEffect\(\(\) => \{[^}]*\.unlock\(\)/);
+  // Ops draws no notice of its own around it (ACA-2707).
   assert.doesNotMatch(CONFIRM, /passkey_not_used|text-danger|role="alert"/);
 });
 

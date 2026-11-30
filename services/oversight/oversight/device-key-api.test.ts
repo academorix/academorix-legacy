@@ -64,9 +64,17 @@ async function age(
   await asAuthority(
     authorityId,
     `UPDATE inspector_device_keys
-        SET issued_at = ?, rotate_at = ?, retired_at = CASE WHEN slot = 'previous' THEN ? ELSE NULL END
+        SET issued_at = ?, rotate_at = ?, retired_at = ?
       WHERE official_id = ? AND slot = ?`,
-    [issued, new Date(now - rotateDaysAgo * DAY), issued, officialId, slot],
+    // Only a previous key has retired. Chosen here, not in a SQL CASE: Postgres types a bare
+    // parameter inside CASE as text, which a timestamptz column refuses.
+    [
+      issued,
+      new Date(now - rotateDaysAgo * DAY),
+      slot === "previous" ? issued : null,
+      officialId,
+      slot,
+    ],
   );
 }
 

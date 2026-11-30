@@ -81,6 +81,40 @@ export async function restoreChip(key: string, status: "live" | "beta_invite" | 
   );
 }
 
+/**
+ * Keep seeded status chips exactly as they are now (status, notes, who and why) and give back the function that puts them
+ * back. For a chip a migration set with its own reason (the Ads chips of migration 13): `restoreChip` would clear that
+ * reason, and migrations.test.ts reads it.
+ */
+export async function keepChips(keys: readonly string[]): Promise<() => Promise<void>> {
+  type Kept = {
+    key: string;
+    status: string;
+    notes: string;
+    changed_by: string | null;
+    reason: string | null;
+  };
+  const orm = await getOrm();
+  const kept = await withGlobal(orm, (em) =>
+    em.getConnection().execute<Kept[]>(
+      `SELECT key, status, notes::text AS notes, changed_by::text AS changed_by, reason
+           FROM website_status_chips WHERE key = ANY(?::text[])`,
+      [`{${keys.map((k) => `"${k}"`).join(",")}}`],
+    ),
+  );
+  return async () => {
+    for (const k of kept)
+      await withGlobal(orm, (em) =>
+        em
+          .getConnection()
+          .execute(
+            `UPDATE website_status_chips SET status = ?, notes = ?::jsonb, changed_by = ?::uuid, reason = ? WHERE key = ?`,
+            [k.status, k.notes, k.changed_by, k.reason, k.key],
+          ),
+      );
+  };
+}
+
 /** Put the seeded Resend provider row back (the migration 10 location, the migration 5 wording, unedited). */
 export async function restoreResendProvider() {
   await withGlobal(await getOrm(), (em) =>

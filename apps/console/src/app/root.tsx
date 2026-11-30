@@ -71,6 +71,7 @@ import { clearAcademyBrand, storedBrandTenant } from "@/lib/theme";
 import { ThemeSync } from "@/lib/theme-sync";
 import {
   CONSOLE_IDLE_LOCK_MINUTES,
+  learnLockSession,
   LockGate,
   useClearSensitiveOnLock,
   useIdleLock,
@@ -233,11 +234,19 @@ function useSessionLock(ready: boolean, idle: boolean): boolean {
     sessionLock.bindServer((reason) => lockOnServer({ reason }));
     return () => sessionLock.bindServer(null);
   }, [lockOnServer]);
-  const state = useSessionLockState(ready);
-  const serverLocked = state.data?.locked === true;
+  // A signed-in tab names its session to the lock store, if it does not know it yet (ACA-2901).
   useEffect(() => {
-    if (serverLocked) sessionLock.markLocked();
-  }, [serverLocked]);
+    if (ready) void learnLockSession(sessionLock, () => identity.session());
+  }, [ready]);
+  // The page follows the server both ways (ACA-2901): locked locks every tab of this session; not
+  // locked opens this tab, unless it has only just locked and the server may not know yet.
+  const state = useSessionLockState(ready);
+  const serverLocked = state.data?.locked;
+  const answeredAt = state.dataUpdatedAt;
+  useEffect(() => {
+    // Every answer counts (`answeredAt`), not only a change: a tab opens on the next "not locked".
+    if (serverLocked !== undefined && answeredAt > 0) sessionLock.followServer(serverLocked);
+  }, [serverLocked, answeredAt]);
   useIdleLock(sessionLock, state.data?.idleLockMinutes ?? CONSOLE_IDLE_LOCK_MINUTES, ready && idle);
   useLockShortcut(sessionLock, ready && idle && !locked);
   return locked;

@@ -294,6 +294,14 @@ function Shell() {
     }
   }, [signedIn, session.isPending]);
 
+  // The session lock follows this session (ACA-2901): another session starts unlocked, and none
+  // (signed out) resets it. A failed read changes nothing (the error screen shows instead).
+  const sessionId = session.data?.sessionId ?? null;
+  const sessionKnown = !session.isPending && !session.isError;
+  useEffect(() => {
+    if (sessionKnown) sessionLock.setSession(sessionId);
+  }, [sessionKnown, sessionId]);
+
   /**
    * Every sign-out (the menu, the gate, the lock screen) and the operator maximum age
    * (`expired`: the sign-in says "expired") end here (`lib/session.ts` `endSession`): the server
@@ -304,7 +312,11 @@ function Shell() {
     const out = await endSession({
       signOut: () => identity.signOut(),
       cache: qc,
-      toSignIn: () => void navigate(SIGN_IN_PATH, { replace: true }),
+      toSignIn: () => {
+        // The session lock ends with the session (ACA-2901): whoever signs in next starts unlocked.
+        sessionLock.reset();
+        void navigate(SIGN_IN_PATH, { replace: true });
+      },
     });
     if (out === "ended") return;
     signedOutByUser.current = false;
@@ -380,11 +392,16 @@ function OperatorGate({
   }, [unauthenticated, qc]);
 
   // The server says locked (idle past the operator policy, or a lock from elsewhere): every tab
-  // shows the lock screen. ⌘L / Ctrl+L locks while Ops is open.
-  const serverLocked = access === "locked";
+  // of this session shows the lock screen. The server says ready: this tab opens again, unless it
+  // has only just locked and the server may not know yet (ACA-2901). ⌘L / Ctrl+L locks while Ops
+  // is open.
+  const answeredAt = support.dataUpdatedAt;
   useEffect(() => {
-    if (serverLocked) sessionLock.markLocked();
-  }, [serverLocked]);
+    // Every answer counts (`answeredAt`), not only a change: a tab opens on the next "ready".
+    if (answeredAt === 0) return;
+    if (access === "locked") sessionLock.followServer(true);
+    else if (access === "ready") sessionLock.followServer(false);
+  }, [access, answeredAt]);
   useLockShortcut(sessionLock, access === "ready" && !locked);
 
   if (support.isPending || unauthenticated) return <BootSplash label={t("ops.state.loading")} />;

@@ -59,10 +59,10 @@ describe("lock gate (routes unmounted while locked)", () => {
     expect(r.routes).not.toHaveBeenCalled();
   });
 
-  it("a lock in another tab unmounts this tab's routes too", () => {
+  it("a lock in another tab of the same session unmounts this tab's routes too", () => {
     const [a, b] = fakeChannelPair();
-    const here = createSessionLock({ channel: a });
-    const there = createSessionLock({ channel: b });
+    const here = createSessionLock({ channel: a, sessionId: "ses_one" });
+    const there = createSessionLock({ channel: b, sessionId: "ses_one" });
     there.lock("idle");
     const r = render(here);
     expect(r.routes).not.toHaveBeenCalled();

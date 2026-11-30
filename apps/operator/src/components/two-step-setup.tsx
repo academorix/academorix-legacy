@@ -274,7 +274,7 @@ export function TwoStepSetup({
   if (step === "reconfirm" && more)
     return (
       <ConfirmFactor
-        backup={more.codes > 0}
+        backupCodes={more.codes > 0}
         body={t("ops.more.reconfirmBody")}
         passkey={more.passkeys > 0}
         totp={more.totp}
@@ -536,10 +536,9 @@ export function TwoStepSetup({
       </form>
     );
 
-  // passkey: added; one assertion with it upgrades this session (from its button, never by itself).
+  // passkey: added; one assertion with it upgrades this session (from a press, never by itself).
   return (
     <ConfirmFactor
-      backup={false}
       body={t("ops.enrol.passkeyAddedBody")}
       passkey
       title={t("ops.enrol.donePasskeyTitle")}

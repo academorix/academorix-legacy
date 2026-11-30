@@ -33,6 +33,7 @@ import {
   trialEndedIntent,
 } from "./gap-intents";
 import {
+  deepLinkFor,
   defaultPreference,
   isMandatory,
   NOTIFICATION_CHANNELS,
@@ -435,6 +436,8 @@ const ADDED_KINDS = [
   "account.organization_break_glass",
   "account.organization_domain_lapsed",
   "account.requirement_requested",
+  // ACA-2901 f4: the email-unlock notice, in-app here (identity mails it with its link).
+  "account.email_unlock",
 ];
 
 /** Every safeguarding kind: all were mandatory on in-app + push + email before the audit. */
@@ -764,5 +767,30 @@ describe("the no-safeguarding-lead notice (owner review 2026-11-15, B1)", () => 
     expect(sent(i, allMuted())).toEqual(["email", "in_app"]);
     expect(textRule(i, "sms")).toBe("never");
     expect(textRule(i, "whatsapp")).toBe("never");
+  });
+});
+
+describe("account.email_unlock (ACA-2901 f4)", () => {
+  const TOKEN = `wm1.${"a".repeat(96)}.${"b".repeat(43)}`;
+  const notice = (link: string) => ({
+    category: "account" as const,
+    kind: "email_unlock",
+    data: { at: AT, surface: "idle_lock", link },
+  });
+
+  it("reaches the inbox only (identity mails it), whatever the member muted, never by text", () => {
+    const i = bare("account.email_unlock");
+    expect(isMandatory(i)).toBe(true);
+    expect(sent(i)).toEqual(["in_app"]);
+    expect(sent(i, allMuted())).toEqual(["in_app"]);
+    expect(textRule(i, "sms")).toBe("never");
+    expect(textRule(i, "whatsapp")).toBe("never");
+  });
+
+  it("opens its own This wasn't me page, and nothing else", () => {
+    const link = `/security/wasnt-me?token=${TOKEN}`;
+    expect(deepLinkFor(notice(link))?.console).toBe(link);
+    for (const other of ["https://evil.example/x", "//evil.example", "/settings?token=x", ""])
+      expect(deepLinkFor(notice(other))?.console, other).toBe("/me/security");
   });
 });

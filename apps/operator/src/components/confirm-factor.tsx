@@ -1,4 +1,4 @@
-import { passkeysUsableHere, SecondFactorPanel, useUnlockActions } from "@academorix/web-ui/lock";
+import { SecondFactorPanel, passkeysUsableHere, useUnlockActions } from "@academorix/web-ui/lock";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
@@ -6,23 +6,31 @@ import { CodeField } from "@/components/code-field";
 import { useT } from "@/lib/i18n";
 
 /*
- * "Confirm it's you": the account already has a passkey and / or an authenticator app (and maybe
- * unused backup codes), so the operator proves one in place. Every proof is a step-up on THIS
- * session (CTO 27 Nov 2026): a code goes to `POST /identity/me/step-up`, a passkey to
- * `POST /identity/me/step-up/passkey/*`. No new session is made and none is revoked, so other tabs
- * and requests in flight carry on. On success the queries are refetched.
+ * "Confirm it's you": the account already has a passkey and / or an authenticator app, so the
+ * operator proves one in place. Every proof is a step-up on THIS session (CTO 27 Nov 2026): a code
+ * goes to `POST /identity/me/step-up`, a passkey to `POST /identity/me/step-up/passkey/*` (one
+ * WebAuthn assertion checked against this account's stored key). No new session is made and none
+ * is revoked, so other tabs and requests in flight carry on. On success the queries are refetched.
  *
- * The second step is the shared one (`SecondFactorPanel`, `@academorix/web-ui/lock`, ACA-2707):
- * passkey first when this browser can run one, "Use another way" with every OTHER way the account
- * has (the server's answer, read after the email link), plain words for a failed passkey, and the
- * failure's error name reported to the sign-in trail. Nothing starts by itself (ui.md "Lock
- * screen": press to start). `onCantUse` adds "Can't use any of these?" (the sign-in gate: operator
- * recovery). Nothing typed is stored or logged.
+ * The second step is the shared one (`SecondFactorPanel` from `@academorix/web-ui/lock`, the lock
+ * screen's, ACA-2901): nothing starts by itself (a passkey opens only from a press); "Use another
+ * way" names every way the account has: Passkey, Authenticator app, Backup code. Code by email is
+ * listed only when the server's factor answer says it may confirm (`emailCode` on
+ * `GET /identity/me/security`), which it never does for an operator (ACA-2901 f3; the server
+ * refuses the emailed code to operators, security review 16 Nov), so Ops falls back to the
+ * authenticator or a backup code. With neither, the choice says to ask another operator instead
+ * of showing an empty list. A passkey prompt the operator closed or let time out returns to that
+ * choice with one neutral line (muted, `role="status"`, ui.md 5g.8, ACA-2521), never a dead end. A
+ * passkey that fails for another reason says why in plain words and its error name goes to the
+ * sign-in trail (ACA-2707). Backup codes are offered beside either factor (ACA-2707). `onCantUse`
+ * adds "Can't use any of these?" under the choice (the sign-in gate: operator recovery, ACA-2707).
+ * Nothing typed is stored or logged.
  */
 export function ConfirmFactor({
   passkey,
   totp,
-  backup,
+  backupCodes = false,
+  emailCode = false,
   title,
   body,
   onConfirmed,
@@ -30,14 +38,19 @@ export function ConfirmFactor({
 }: {
   passkey: boolean;
   totp: boolean;
-  /** The account has unused backup codes. */
-  backup: boolean;
+  /** The account has unused backup codes (the server's answer: `gatePlan`'s `backup`). */
+  backupCodes?: boolean;
+  /**
+   * The server's answer (`emailCode` on `GET /identity/me/security`): the emailed code may confirm
+   * for this caller. Never true for an operator; absent reads as no.
+   */
+  emailCode?: boolean;
   /** The heading and line above the factors (default: the gate's "Confirm it's you"). */
   title?: string;
   body?: string;
   /** Called once the server accepted the factor (the step-up dialog answers its request here). */
   onConfirmed?: () => void;
-  /** "Can't use any of these?" (the sign-in gate only: operator recovery). */
+  /** "Can't use any of these?" (the sign-in gate only: operator recovery, ACA-2707). */
   onCantUse?: () => void;
 }) {
   const t = useT();
@@ -56,7 +69,7 @@ export function ConfirmFactor({
         <p className="text-sm text-muted">{body ?? t("ops.confirm.body")}</p>
       </div>
       <SecondFactorPanel
-        key={`${passkey}:${totp}:${backup}`}
+        key={`${passkey}:${totp}:${backupCodes}:${emailCode}`}
         actions={actions}
         codeField={(p) => (
           <CodeField
@@ -69,7 +82,15 @@ export function ConfirmFactor({
             onComplete={p.onComplete}
           />
         )}
-        factors={{ passkey, totp, backup, passkeyUsable: passkeysUsableHere(), emailCode: false }}
+        factors={{
+          passkey,
+          totp,
+          // With a passkey too (ACA-2707); waysOf offers them only beside a factor they back.
+          backupCodes,
+          passkeyUsable: passkeysUsableHere(),
+          emailCode,
+        }}
+        noOtherWay={t("lock.noOtherWayOperator")}
         submitLabel={t("ops.confirm.submit")}
         onCantUse={onCantUse}
         onDone={() => {

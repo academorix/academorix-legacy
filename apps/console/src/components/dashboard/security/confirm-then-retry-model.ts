@@ -7,9 +7,10 @@
  * proved the code emailed to its own address in those minutes (ACA-2769 D1): the same refusal.
  *
  *   second_factor_required (identity client)   → "Confirm it's you" (passkey on this session,
- *   step_up_required (API)                       authenticator code, backup code or, for a member
- *                                                with neither factor, the emailed code), then the
- *                                                same action once more
+ *   step_up_required (API)                       authenticator code, backup code, or the emailed
+ *                                                code when the server's step-up answer allows it;
+ *                                                a passkey-only account confirms there too,
+ *                                                ACA-2901), then the same action once more
  *   step_up_authenticator_required (API)       → a line: turn on an authenticator or a passkey first
  *   unauthenticated (SESSION_NOT_FRESH)        → a line: sign in again first
  *

@@ -40,6 +40,18 @@ export interface MySecurity {
    * otherwise.
    */
   resetSetupUntil: string | null;
+  /**
+   * The emailed code may confirm a step-up for this caller now (ACA-2901 f3): never for an
+   * operator. A "Confirm it's you" lists "Code by email" only when this is true (CTO ruling 30
+   * Nov). Absent (an older server) reads as no.
+   */
+  emailCode?: boolean;
+  /**
+   * The emailed code may unlock this caller's locked session (the lock screen): also, whatever the
+   * flag, for a member whose only factor is a passkey; never for an operator (CTO ruling 30 Nov).
+   * The lock screen lists "Code by email" only when this is true. Absent reads as no.
+   */
+  emailCodeUnlock?: boolean;
 }
 
 /** What `resetStaffSecondStep` answers (ACA-2767). */

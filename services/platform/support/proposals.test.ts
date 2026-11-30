@@ -114,9 +114,9 @@ describe("ops proposals (ACA-1015)", () => {
   });
 
   it("refuses bad terms, personal data and an unknown academy", async () => {
-    expect(await outcome(create(seller, { plan: "platinum" }))).toBe(
-      "invalid_argument/support_proposal_invalid",
-    );
+    // `plan` is the OpsProposalPlanWire union, so Encore's request validation refuses an unknown plan before the
+    // handler runs: invalid_argument with no stable code. The rule's own refusal of it is in proposal-rule.test.ts.
+    expect(await outcome(create(seller, { plan: "platinum" }))).toBe("invalid_argument/-");
     expect(await outcome(create(seller, { validUntil: inDays(-1) }))).toBe(
       "invalid_argument/support_proposal_invalid",
     );

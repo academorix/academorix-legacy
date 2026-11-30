@@ -934,6 +934,28 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * The emailed step-up code for a member who HAS a passkey or an authenticator app (ACA-2901, CTO
+   * 30 Nov: the owner was locked out of staging by an idle lock that offered nothing but a
+   * passkey). On: `POST /identity/me/step-up/code` sends, and `POST /identity/me/step-up` accepts,
+   * the code mailed to the member's own address even when they have a factor, so the lock screen
+   * and every "Confirm it's you" always have a way out. The proof is still stamped `email_code`,
+   * which no strong-factor action, realm or operator surface accepts; an operator and an
+   * authority principal stay refused whatever it says. Off (production until the CTO decides):
+   * the 16 Nov rule, an enrolled member confirms with the enrolled factor or a backup code. The
+   * lock screen's escape is NOT behind this flag (CTO ruling 30 Nov): a member whose only factor is
+   * a passkey may always unlock their own locked session with the emailed code (audited,
+   * rate-limited, always told; "This wasn't me" in the notice only while this flag is on). Global
+   * only.
+   */
+  "identity.emailStepUpForEnrolled": {
+    label: "Code by email for members with a passkey or app",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in
    * every environment from launch (owner decision 2026-11-14); a Platform Operator can turn it off
    * for one academy. With it off, boards open single-editor.

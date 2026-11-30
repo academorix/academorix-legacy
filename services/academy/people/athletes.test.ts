@@ -1091,6 +1091,17 @@ describe("athlete's own login (self)", () => {
 
   it("consents show what stands, never who decided or when; status reasons stay off the timeline", async () => {
     const { r, self } = await withLogin(17);
+    // ACA-2584 (CTO ruling, FIG-88): staff no longer record consents at creation, so nothing has
+    // been decided yet. The guardian decides one (at 17 the guardian still decides) so there is a
+    // decider for staff to see and for the athlete's own view to hide.
+    const g = r.guardians[0];
+    if (!g) throw new Error("expected a guardian");
+    const asGuardian = S.guardianAuth(g.userId);
+    await untilSafetyKnowsGuardian(r.athlete.id, asGuardian);
+    await people.setConsents(
+      { idempotencyKey: idem(), athleteId: r.athlete.id, consents: { photo: true } },
+      { authData: asGuardian },
+    );
     const p = await people.athleteProfile({ id: r.athlete.id }, { authData: self });
     for (const c of Object.values(p.consents))
       expect([c.by, c.at, c.byName]).toEqual([null, null, null]);

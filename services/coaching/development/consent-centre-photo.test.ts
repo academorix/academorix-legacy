@@ -1,6 +1,6 @@
 import { fakeAvatarProvider } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { development, files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -9,6 +9,7 @@ import { careFiles } from "../../platform/files/bucket";
 import { onFileUploaded } from "../../platform/files/scan";
 import { _setAvatarProvider } from "./api-avatars";
 import { CardAvatarRow, DevAthleteRow } from "./entities";
+import { setFamilyConsentForTests } from "./family-consent";
 import { getOrm } from "./orm";
 import { onConsentCentreChanged } from "./subscriptions";
 import { code, devWorld, type DevWorld } from "./test-world";
@@ -22,7 +23,14 @@ import { code, devWorld, type DevWorld } from "./test-world";
 let W: DevWorld;
 beforeAll(async () => {
   W = await devWorld("ccphoto");
+  // A stylised avatar also needs the child's first-use family consent (owner decision of 27 Nov
+  // 2026; development family-consent.ts). Safety does not know this world's athletes, so the world
+  // says which families gave it: every family here has, as a family that uses the app (as
+  // avatars.test.ts does). What these tests hold is the Consent Centre Photos answer.
+  const families = new Set([W.u10, W.u12, W.swim].flatMap((t) => t.athletes));
+  setFamilyConsentForTests((_tenantId, ids) => ids.filter((id) => families.has(id)));
 });
+afterAll(() => setFamilyConsentForTests(null));
 afterEach(() => _setAvatarProvider(null));
 
 const base = Date.now();

@@ -92,6 +92,8 @@ describe("identity migrations", () => {
         "user",
         "user_preferences",
         "verification",
+        // ACA-2901 f4: "This wasn't me" links (hash of the id, the member, expiry, used). Code-enforced.
+        "wasnt_me_links",
       ].sort(),
     );
   });

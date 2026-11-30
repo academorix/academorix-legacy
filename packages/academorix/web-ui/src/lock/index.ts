@@ -13,11 +13,18 @@ export {
 } from "./idle";
 export { LockGate } from "./lock-gate";
 export { LockScreen, type LockCodeFieldProps, type LockScreenPerson } from "./lock-screen";
+export {
+  SecondFactorPanel,
+  UnlockNoticeLine,
+  WAY_NAME_KEY,
+  type SecondFactorPanelProps,
+} from "./second-factor-panel";
 export { OtherWays } from "./other-ways";
-export { SecondFactorPanel, type SecondFactorPanelProps } from "./second-factor-panel";
 export {
   createSessionLock,
+  learnLockSession,
   LOCK_CHANNEL_NAME,
+  LOCK_SETTLE_MS,
   openLockChannel,
   type LockChannel,
   type LockReason,
@@ -26,6 +33,8 @@ export {
 export {
   canUseCode,
   createUnlockFlow,
+  hasFallback,
+  isPasskeyNotUsed,
   otherWays,
   unlockNoticeOf,
   waysOf,
@@ -33,5 +42,6 @@ export {
   type UnlockFactors,
   type UnlockMode,
 } from "./unlock-flow";
+export { unlockFactorsOf, type FactorAction, type SecurityFactsLike } from "./factors";
 export { useUnlockActions, type UnlockActionsOptions } from "./use-unlock-actions";
 export { getPasskeyAssertion, passkeysUsableHere } from "./webauthn";

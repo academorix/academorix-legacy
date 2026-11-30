@@ -761,6 +761,15 @@ export interface NotificationPayloads {
      * name, the case or its text (they still cannot read the case).
      */
     no_safeguarding_lead: { cases: number; day: string };
+    /**
+     * ACA-2901 f4 (identity `email-unlock.ts`, behind `identity.emailStepUpForEnrolled`): the
+     * member's console was unlocked, or a "Confirm it's you" passed, with the code mailed to
+     * their own address while the account has a passkey or an authenticator app. To the member
+     * only, in-app (the email goes from identity with the same link). `link` is the console's
+     * "This wasn't me" page with its signed, single-use token; nothing about a child, an academy
+     * or a device.
+     */
+    email_unlock: { at: Iso; surface: "idle_lock" | "step_up"; link: string };
   };
   marketing: {
     /** One campaign send (spec 048): `sendId` ties delivery results back to marketing. */
@@ -1728,6 +1737,14 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: "/notifications",
     console: "/settings/requirements",
   }),
+  // ACA-2901 f4: the notice opens its own "This wasn't me" page; anything else, Sign-in & security.
+  "account.email_unlock": (d) => ({
+    mobile: "/settings",
+    console:
+      typeof d.link === "string" && /^\/security\/wasnt-me\?token=[\w.%-]+$/.test(d.link)
+        ? d.link
+        : "/me/security",
+  }),
   // Marketing (048): the preference link every promotional push / in-app message carries (6.2).
   "marketing.promotion": () => ({
     mobile: "/notifications/preferences",
@@ -2006,6 +2023,7 @@ export const NEEDS_YOU: {
     ai_video_low: false,
     ai_video_used_up: false,
     no_safeguarding_lead: true,
+    email_unlock: true, // This wasn't me, if it wasn't
   },
   marketing: { promotion: false },
 };

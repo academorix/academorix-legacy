@@ -14,6 +14,7 @@ import { LOCATION_FROM_SOURCE } from "./provider-locations";
 import {
   REASON,
   isoFromNow,
+  keepChips,
   outcome,
   restoreResendProvider,
   websiteWorld,
@@ -723,25 +724,32 @@ describe("website control", () => {
 
     it("the Ads connector's chips say Coming and cannot be set higher while it is off sale (CTO 28 Nov)", async () => {
       const NOT_BUILT = "failed_precondition/website_status_not_built";
+      const ADS_KEYS = ["/product/marketing#ads", "/pricing/add-ons/ads-connector"];
       const { statuses } = await website.websiteStatuses({ authData: W.reader });
-      for (const key of ["/product/marketing#ads", "/pricing/add-ons/ads-connector"]) {
-        expect(
-          statuses.find((c) => c.key === key),
-          key,
-        ).toMatchObject({
-          status: "coming",
-          codeCeiling: "coming",
-        });
-        const set = (status: "live" | "beta_invite" | "coming") =>
-          outcome(
-            website.setWebsiteStatus(
-              { idempotencyKey: idem(), key, status, reason: REASON },
-              { authData: W.a },
-            ),
-          );
-        expect(await set("live"), key).toBe(NOT_BUILT);
-        expect(await set("beta_invite"), key).toBe(NOT_BUILT);
-        expect(await set("coming"), key).toBe("ok");
+      // Setting Coming writes this file's reason on the chips: put migration 13's rows back for migrations.test.ts.
+      const putBack = await keepChips(ADS_KEYS);
+      try {
+        for (const key of ADS_KEYS) {
+          expect(
+            statuses.find((c) => c.key === key),
+            key,
+          ).toMatchObject({
+            status: "coming",
+            codeCeiling: "coming",
+          });
+          const set = (status: "live" | "beta_invite" | "coming") =>
+            outcome(
+              website.setWebsiteStatus(
+                { idempotencyKey: idem(), key, status, reason: REASON },
+                { authData: W.a },
+              ),
+            );
+          expect(await set("live"), key).toBe(NOT_BUILT);
+          expect(await set("beta_invite"), key).toBe(NOT_BUILT);
+          expect(await set("coming"), key).toBe("ok");
+        }
+      } finally {
+        await putBack();
       }
     });
   });

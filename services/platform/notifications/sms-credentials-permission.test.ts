@@ -143,6 +143,19 @@ describe("SMS provider credentials need notifications.providers.manage (ACA-2676
   });
 
   it("an admin writes them: stored sealed, never echoed, audited by field name only", async () => {
+    // As the SMS page does it (and sms.test.ts): the academy's provider and own account first; the
+    // view reports the credentials of the academy's own provider.
+    const cfg = await notifications.smsProviderConfig({ authData: W.admin });
+    await notifications.updateSmsProviderConfig(
+      {
+        idempotencyKey: idem(),
+        version: cfg.version,
+        provider: "twilio",
+        accountModel: "byo",
+        sender: `MG${"a".repeat(32)}`,
+      },
+      { authData: W.admin },
+    );
     const audit = vi.spyOn(auditRecorded, "publish");
     const view = await notifications.setSmsProviderCredentials(
       { idempotencyKey: idem(), provider: "twilio", values: VALUES },

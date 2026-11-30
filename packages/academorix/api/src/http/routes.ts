@@ -285,6 +285,13 @@ export const HTTP_ROUTES: HttpRoutes = {
     impl: (c) => (input) =>
       wire(c.enc.identity.sendStepUpCode({ idempotencyKey: input.idempotencyKey })),
   },
+  // ACA-2901 f4: the email-unlock notice's "This wasn't me" link.
+  endEverySessionFromNotice: {
+    service: "identity",
+    endpoint: "POST /identity/me/wasnt-me",
+    impl: (c) => (input) =>
+      wire(c.enc.identity.wasntMe({ idempotencyKey: input.idempotencyKey, token: input.token })),
+  },
   lockOperatorSession: {
     service: "identity",
     endpoint: "POST /identity/me/operator-session/lock",

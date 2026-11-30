@@ -66,10 +66,30 @@ export interface MySecurityWire {
    * member-recovery.ts) opens the same window for 24 hours, account-wide; the later one is shown.
    */
   resetSetupUntil: string | null;
+  /**
+   * The code mailed to the caller's own address may confirm a step-up now (ACA-2901 f3; the rule
+   * of the step-up endpoints, step-up-email-rule.ts `emailCodeOffered`): never for an operator,
+   * never while a realm's factor is due or for an authority; for a member with a passkey or an
+   * authenticator app only while `identity.emailStepUpForEnrolled` is on. A "Confirm it's you" lists
+   * "Code by email" only when this is true (CTO ruling 30 Nov). Display only; the endpoints check
+   * again.
+   */
+  emailCode: boolean;
+  /**
+   * The emailed code may UNLOCK the caller's locked session (the lock screen; CTO ruling 30 Nov,
+   * step-up-email-rule.ts `emailUnlockEscape`): what `emailCode` says, and also, whatever the flag,
+   * for a member whose only factor is a passkey. Never for an operator, a due realm factor or an
+   * authority. The lock screen lists "Code by email" only when this is true. Display only; the
+   * endpoints check again.
+   */
+  emailCodeUnlock: boolean;
 }
 
-/** The factor part of the status; the endpoint adds `hasPassword`. */
-export type FactorStatusWire = Omit<MySecurityWire, "hasPassword">;
+/** The factor part of the status; the endpoint adds `hasPassword`, `emailCode`, `emailCodeUnlock`. */
+export type FactorStatusWire = Omit<
+  MySecurityWire,
+  "hasPassword" | "emailCode" | "emailCodeUnlock"
+>;
 
 export interface PolicyValues {
   requireFor: readonly string[];

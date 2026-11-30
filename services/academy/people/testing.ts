@@ -4,10 +4,12 @@ import { documents, files, marketing, people, safety, tenancy } from "~encore/cl
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { GuardianLinkRow, LeadRow } from "./entities";
+import { AthleteRow, GuardianLinkRow, LeadRow } from "./entities";
 import type { TeamSyncWire } from "./internal";
 import { careFiles } from "../../platform/files/bucket";
 import { onFileUploaded } from "../../platform/files/scan";
+import { onAthleteRegistered } from "../../care/safety/internal";
+import { activeGuardiansOf } from "./core";
 import { getOrm as peopleOrm } from "./orm";
 
 /*
@@ -333,14 +335,54 @@ export async function pendingPaperScan(
 }
 
 /**
- * Wait until safety's read model knows `auth` as a guardian of `athleteId` (it follows people's
- * `guardian-linked` events): the Consent Centre refuses a guardian it doesn't know yet (ACA-2584,
- * `recordOwnConsents`), so a test that answers as the guardian right after linking waits first.
+ * Hand safety's read model the athlete and its active guardians exactly as people's
+ * `athlete-registered` event carries them (`activeGuardiansOf`, the same list `publishRegistered`
+ * sends), through safety's own subscription handler (add-only, a redelivery is a no-op). Under
+ * `encore test` the topic's delivery to safety is not prompt (the 22d box runs saw it arrive in
+ * bursts minutes apart), so a test hands the event over itself, as care's own world does with
+ * `safety.syncAthlete`. Safety still decides from its own read model: an unclaimed guardian is not
+ * active, is not handed over, and stays unknown to the Consent Centre.
+ */
+async function handSafetyTheAthlete(tenantId: string, athleteId: string): Promise<void> {
+  const athlete = await withTenant(await peopleOrm(), { tenantID: tenantId }, (em) =>
+    em.findOne(AthleteRow, { id: athleteId }, { filters: { scope: false } }),
+  );
+  if (!athlete) return;
+  await onAthleteRegistered({
+    version: 1,
+    dedupeKey: `test.safety-hand-over:${athleteId}:${Date.now()}`,
+    tenantId,
+    scopeId: athlete.scopeId,
+    scopePath: athlete.scopePath,
+    athleteId,
+    athlete: {
+      firstName: athlete.firstName,
+      lastName: athlete.lastName,
+      dateOfBirth: athlete.dateOfBirth,
+    },
+    guardians: await activeGuardiansOf(tenantId, athleteId),
+    enrollment: null,
+    membership: null,
+    source: "create",
+    sourceId: null,
+    actorUserId: null,
+    occurredAt: new Date().toISOString(),
+  });
+}
+
+/**
+ * Make safety's read model know `auth` as a guardian of `athleteId`, then check that the Consent
+ * Centre answers them: it refuses a guardian it doesn't know (ACA-2584, `recordOwnConsents`), so a
+ * test that answers as the guardian right after linking calls this first. The athlete is handed
+ * over again on each try, so a guardian whose link turns active meanwhile is picked up.
  */
 export async function untilSafetyKnowsGuardian(athleteId: string, auth: AuthData): Promise<void> {
+  const tenantId = auth.tenantID;
+  if (!tenantId) throw new Error("a guardian answers inside an academy: auth has no tenant");
   const deadline = Date.now() + 30_000;
   for (;;) {
     try {
+      await handSafetyTheAthlete(tenantId, athleteId);
       await safety.consentCenter({ athleteId }, { authData: auth });
       return;
     } catch (e) {

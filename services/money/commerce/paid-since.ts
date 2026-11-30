@@ -16,6 +16,9 @@ import { getOrm } from "./orm";
 const MAX_ATHLETES = 500;
 const PAYMENT_KINDS = ["card_payment", "wallet_payment", "desk_payment"];
 
+/** A Postgres array literal for `ANY(?::uuid[])` and `ANY(?::text[])`: the driver would expand a JS array into a list. */
+const pgArray = (items: readonly string[]): string => `{${items.join(",")}}`;
+
 export const athletesPaidSince = api(
   { expose: false, auth: true, method: "POST", path: "/internal/commerce/athletes-paid-since" },
   async (req: { athleteIds: string[]; since: string }): Promise<{ athleteIds: string[] }> =>
@@ -55,7 +58,7 @@ export const athletesPaidSince = api(
               AND t.invoice_id = ANY(?::uuid[])
               AND t.kind = ANY(?::text[])
               AND t.at >= ?`,
-          [[...athleteOf.keys()], PAYMENT_KINDS, since],
+          [pgArray([...athleteOf.keys()]), pgArray(PAYMENT_KINDS), since],
         );
         const paid = new Set<string>();
         for (const r of rows) {

@@ -74,7 +74,7 @@ export const DevAthleteRow = defineEntity({
      */
     photoConsent: p.boolean(),
     /** people's answer: every linked guardian said yes (athlete-updated `photoConsent`). */
-    guardianPhotoConsent: p.boolean(),
+    guardianPhotoConsent: p.boolean().default(false),
     /** The Consent Centre's latest Photos answer (safety.consent-changed); null = none seen. */
     ccPhoto: p.boolean().nullable(),
     /** When that answer was given (the decision row's own time); orders redeliveries. */

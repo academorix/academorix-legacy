@@ -71,6 +71,7 @@ const PLATFORM: EmailTemplateName[] = [
   "account-change",
   "email-change-code",
   "email-change-taken",
+  "email-unlocked",
   "password-breached",
   "password-changed",
   "domain-status",

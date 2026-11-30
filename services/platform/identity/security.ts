@@ -29,6 +29,8 @@ import {
   type MySecurityWire,
   type PolicyValues,
 } from "./security-status";
+import { emailCodeBarred, emailStepUpGate } from "./step-up";
+import { emailCodeOffered, type EmailStepUpFacts } from "./step-up-email-rule";
 
 /*
  * The member's own sign-in factors (spec 044 Requirements 6 + 7; L.37).
@@ -131,9 +133,33 @@ export const mySecurity = api(
           resetEnrolUntil,
         }),
         hasPassword: row?.password === true,
+        // The same rule as the step-up endpoints, per action (CTO ruling 30 Nov); never for an
+        // operator (ACA-2901 f3). A "Confirm it's you" reads `emailCode`, the lock screen
+        // `emailCodeUnlock` (a passkey-only member's escape, whatever the flag).
+        ...(await emailCodeAnswers({
+          operator: Boolean(a.operator),
+          barred: emailCodeBarred(a),
+          enrolled: factors.totp || factors.passkeys > 0,
+          passkeyOnly: factors.passkeys > 0 && !factors.totp,
+        })),
       };
     }),
 );
+
+/**
+ * The two emailed-code answers of `GET /identity/me/security` (CTO ruling 30 Nov): a step-up's and
+ * the lock screen's. The flag is read at most once.
+ */
+async function emailCodeAnswers(
+  f: Omit<EmailStepUpFacts, "forEnrolled" | "unlocking">,
+): Promise<{ emailCode: boolean; emailCodeUnlock: boolean }> {
+  let flag: Promise<boolean> | null = null;
+  const readFlag = () => (flag ??= emailStepUpGate.read());
+  return {
+    emailCode: await emailCodeOffered({ ...f, unlocking: false }, readFlag),
+    emailCodeUnlock: await emailCodeOffered({ ...f, unlocking: true }, readFlag),
+  };
+}
 
 /**
  * Internal: whether the caller's account has a second factor enrolled — a passkey or two-step

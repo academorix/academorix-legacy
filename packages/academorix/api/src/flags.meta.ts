@@ -401,6 +401,11 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "members' sessions end when idle (24 h web / desktop, 14 days phone): on in development and staging, off in production until its staging run; then a kept kill switch",
     removal: "services/platform/identity/README.md (Session tokens hardened)",
   },
+  "identity.emailStepUpForEnrolled": {
+    owner: "platform",
+    expires: "2027-01-31",
+    removal: "ACA-2901",
+  },
   "collaboration.liveBoards": {
     owner: "coaching",
     permanent: true,

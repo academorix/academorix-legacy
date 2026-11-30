@@ -37,7 +37,7 @@ export const ShiftRow = defineEntity({
     /** The template slot a generated shift came from (migration 2), or null. */
     templateSlotId: publicIdRef("workforceTemplateSlot").nullable(),
     /** Which of the slot's `requiredStaff` seats this shift is (1-based), or null. */
-    templateSeat: p.integer().nullable(),
+    templateSeat: p.integer().columnType("smallint").nullable(),
   },
 });
 
@@ -56,7 +56,7 @@ export const TemplateRow = defineEntity({
     createdBy: publicIdRef("user"),
     createdAt: ts(),
     updatedAt: ts(),
-    version: p.integer(),
+    version: p.integer().default(1),
   },
 });
 
@@ -70,14 +70,14 @@ export const TemplateSlotRow = defineEntity({
     ...tenantColumns(),
     templateId: publicIdRef("workforceTemplate"),
     /** 0 = Sunday … 6 = Saturday, in the academy's zone. */
-    weekday: p.integer(),
-    startMinute: p.integer(),
-    endMinute: p.integer(),
+    weekday: p.integer().columnType("smallint"),
+    startMinute: p.integer().columnType("smallint"),
+    endMinute: p.integer().columnType("smallint"),
     role: p.text(),
-    requiredStaff: p.integer(),
+    requiredStaff: p.integer().columnType("smallint").default(1),
     requiredCredential: p.text().nullable(),
-    offSite: p.boolean(),
-    remoteAllowed: p.boolean(),
+    offSite: p.boolean().default(false),
+    remoteAllowed: p.boolean().default(false),
     createdAt: ts(),
   },
 });
@@ -247,7 +247,7 @@ export const TaskRow = defineEntity({
     /** YYYY-MM-DD, the academy's local date. */
     dueOn: p.date(),
     /** open | done | cancelled */
-    state: p.text(),
+    state: p.text().default("open"),
     doneBy: publicIdRef("user").nullable(),
     doneAt: ts().nullable(),
     /** The task template it came from (migration 5), or null. */
@@ -283,7 +283,7 @@ export const TaskTemplateRow = defineEntity({
     createdBy: publicIdRef("user"),
     createdAt: ts(),
     updatedAt: ts(),
-    version: p.integer(),
+    version: p.integer().default(1),
   },
 });
 
@@ -305,7 +305,7 @@ export const DeviceRow = defineEntity({
     publicKey: p.text(),
     fingerprint: p.text(),
     /** requested | active | rejected | revoked | replaced */
-    status: p.text(),
+    status: p.text().default("requested"),
     requestedAt: ts(),
     decidedBy: publicIdRef("user").nullable(),
     decidedAt: ts().nullable(),

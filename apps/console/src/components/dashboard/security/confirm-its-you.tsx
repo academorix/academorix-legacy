@@ -17,8 +17,9 @@ import { confirmFactorsOf } from "./confirm-its-you-model";
  * action. It says WHY it is asked, then shows the shared second step (`SecondFactorPanel`,
  * `@academorix/web-ui/lock`, the one the lock screen and Ops use): the passkey first when this
  * browser can run one, proved on THIS session; "Use another way" with every other way the account
- * has (authenticator code, backup code, and, for a member with neither a passkey nor an app, a code
- * emailed to their own address); and "Can't use any of these?", which says how to get back in.
+ * has (authenticator code, backup code, and a code emailed to their own address only when the
+ * server's step-up answer says it may confirm: CTO ruling 30 Nov, ACA-2901 vs ACA-2765); and "Can't
+ * use any of these?", which says how to get back in.
  * Every proof is the server's step-up (`POST /identity/me/step-up`, `/step-up/code`,
  * `/step-up/passkey/*`), which also replaces this session's token. The server decides what needs a
  * fresh factor and whether the proof is good; this only asks. Nothing typed is stored or logged.
@@ -94,7 +95,7 @@ function ConfirmSteps({
           <p className="type-small m-0">{t("console.security.confirm.recoveryBody")}</p>
         ) : factors ? (
           <SecondFactorPanel
-            key={`${factors.passkey}:${factors.totp}:${factors.backup}:${factors.emailCode}`}
+            key={`${factors.passkey}:${factors.totp}:${factors.backupCodes}:${factors.emailCode}`}
             actions={actions}
             codeField={(p) => (
               <CodeField

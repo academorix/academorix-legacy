@@ -1165,6 +1165,23 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "security",
   ),
+  // ACA-2901 f4 (identity email-unlock.ts, wasnt-me.ts): a member with a passkey or an app used the
+  // emailed code (the factor, the surface, hashed IP / UA), and "This wasn't me" ended every
+  // session (the count). Ids and counts only.
+  "step_up.email_code_used": a(
+    "Confirmed with an email code",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "session.ended_everywhere": a(
+    "Every session ended (This wasn't me)",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
   "custom_role.created": a("Custom role created", "access", "custom_role", "create", "security"),
   "custom_role.changed": a("Custom role changed", "access", "custom_role", "update", "security"),
   "custom_role.deleted": a("Custom role deleted", "access", "custom_role", "delete", "security"),

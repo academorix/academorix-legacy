@@ -32,6 +32,9 @@ describe("workforce tenant isolation", () => {
     const a = await countsIn(orm, A.tenantId);
     const b = await countsIn(orm, B.tenantId);
     const expected = {
+      // The presence tables (migration 6, ACA-1975): RLS ENABLE + FORCE, none seeded here.
+      workforce_presence_proofs: 0,
+      workforce_presence_challenges: 0,
       workforce_devices: 0,
       workforce_tasks: 4,
       workforce_task_templates: 1,

@@ -274,9 +274,29 @@ export function json<T>(v: unknown): T {
   return (typeof v === "string" ? JSON.parse(v) : v) as T;
 }
 
+/**
+ * The attribute map a connection reads claims with: each saved name, or the protocol's default for a
+ * name the row does not hold. A connection saved through `saveConnection` holds all three; a row that
+ * kept the column's default (`'{}'`) would otherwise answer an attribute map without `email`, `name`
+ * and `groups`, which no caller of the wire can decode and no claim can be read with (22d r6).
+ */
+function attributeMapOf(protocol: "saml" | "oidc", stored: unknown): AttributeMap {
+  const defaults = DEFAULT_ATTRIBUTES[protocol];
+  const named = (k: keyof AttributeMap): string => {
+    const v: unknown =
+      stored !== null && typeof stored === "object" ? Reflect.get(stored, k) : undefined;
+    return typeof v === "string" ? v : defaults[k];
+  };
+  return { email: named("email"), name: named("name"), groups: named("groups") };
+}
+
 export function fixConn(r: ConnectionRow | null): ConnectionRow | null {
   return r
-    ? { ...r, attribute_map: json(r.attribute_map), last_test_steps: json(r.last_test_steps) }
+    ? {
+        ...r,
+        attribute_map: attributeMapOf(r.protocol, json<unknown>(r.attribute_map)),
+        last_test_steps: json(r.last_test_steps),
+      }
     : null;
 }
 

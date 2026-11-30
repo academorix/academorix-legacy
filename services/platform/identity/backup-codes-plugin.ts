@@ -89,12 +89,35 @@ interface SessionFacts {
   impersonationId: string | null;
 }
 
+const factsOf = (sessionId: string) =>
+  db.queryRow<SessionFacts>`
+    SELECT id, "userId", "createdAt", "secondFactor", "secondFactorAt", "impersonationId"
+    FROM session WHERE id = ${sessionId} AND "expiresAt" > now()`;
+
+/**
+ * For an AFTER-hook only: the session the route ran on. By then Better Auth has swapped a Bearer
+ * token in for the cookie, so the library's own lookup sees it.
+ */
 async function sessionFacts(ctx: GenericEndpointContext): Promise<SessionFacts | null> {
   const s = ctx.context.session ?? (await getSessionFromCtx(ctx).catch(() => null));
   if (!s?.session.id) return null;
-  return db.queryRow<SessionFacts>`
-    SELECT id, "userId", "createdAt", "secondFactor", "secondFactorAt", "impersonationId"
-    FROM session WHERE id = ${s.session.id} AND "expiresAt" > now()`;
+  return factsOf(s.session.id);
+}
+
+/**
+ * For a BEFORE-hook: every live session the request names, the signed cookie AND a Bearer token
+ * (`sessionRows`, strict: a lookup that fails refuses). A before-hook runs before Better Auth swaps
+ * the Bearer token in, so the library's own lookup answers "no session" for the app's requests and a
+ * guard reading only that would let them through (22d r6: `enable` and `generate-register-options`
+ * answered 200 to a Bearer session that proved no factor).
+ */
+async function requestSessions(ctx: GenericEndpointContext): Promise<SessionFacts[]> {
+  const out: SessionFacts[] = [];
+  for (const r of await sessionRows(ctx)) {
+    const f = await factsOf(r.id);
+    if (f) out.push(f);
+  }
+  return out;
 }
 
 /**
@@ -286,16 +309,23 @@ export function backupCodesPlugin() {
         {
           matcher: (ctx) => ctx.path === "/two-factor/generate-backup-codes",
           handler: createAuthMiddleware(async (ctx) => {
-            const s = await sessionFacts(ctx);
+            // Every session the request names (cookie and Bearer) is judged; they must all be the
+            // same account's, and each must have proved a factor in the fresh window.
+            const sessions = await requestSessions(ctx);
+            const [s] = sessions;
             if (!s)
               throw new APIError("UNAUTHORIZED", { code: "UNAUTHORIZED", message: "sign in" });
+            if (sessions.some((x) => x.userId !== s.userId)) throw secondFactorRequired();
             const f = await enrolledFactors(s.userId);
             if (f.passkeys === 0 && !f.totp)
               throw new APIError("BAD_REQUEST", {
                 code: "NO_SECOND_FACTOR",
                 message: "turn on a passkey or an authenticator app first",
               });
-            if (!regenerateAllowed({ ...s, now: Date.now() })) throw secondFactorRequired();
+            // 22d r6: every session the request names (cookie and Bearer) must have proved a factor.
+            const now = Date.now();
+            if (!sessions.every((x) => regenerateAllowed({ ...x, now })))
+              throw secondFactorRequired();
             // ACA-2764: the new set replaces every earlier code (used, unused or pending) in one
             // transaction. Its security event stays; the email comes from the account-change table.
             const codes = await issueBackupCodes(s.userId);
@@ -321,7 +351,7 @@ export function backupCodesPlugin() {
           matcher: (ctx) => ctx.path === "/two-factor/verify-backup-code",
           handler: createAuthMiddleware(async (ctx) => {
             // Signed in: the step-up (POST /identity/me/step-up) proves a backup code on a session.
-            if (await sessionFacts(ctx))
+            if ((await requestSessions(ctx)).length > 0)
               throw new APIError("BAD_REQUEST", {
                 code: "USE_STEP_UP",
                 message: "confirm it's you with the backup code instead",

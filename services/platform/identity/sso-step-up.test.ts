@@ -26,7 +26,7 @@ import { finishSsoStepUp } from "./sso-step-up";
  * authHandler:
  *
  *   - a fresh stamp (the answer names the person who asked) opens named records;
- *   - a stale or absent stamp is refused (`sso_step_up_required`);
+ *   - a stale or absent stamp is refused (`sso_reauth_required`);
  *   - another user's answer never stamps the asker's session, and one person's stamp never counts
  *     for another person's session;
  *   - a session of another realm, or one that ended, is never stamped.

@@ -217,7 +217,7 @@ export function StepUpHost() {
   useEffect(() => {
     const check = (error: unknown) => {
       const kind = authRefusalOf(error);
-      if (kind === "sso_step_up_required") setSso(ssoProviderOf(error) ?? "");
+      if (kind === "sso_reauth_required") setSso(ssoProviderOf(error) ?? "");
       if (kind === "step_up_required" || kind === "second_factor_required") set(stepUpWhyOf(error));
     };
     const offQueries = qc.getQueryCache().subscribe((event) => {

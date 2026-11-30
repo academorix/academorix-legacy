@@ -8,6 +8,8 @@
  * (step-up-window.test.ts); lib/step-up.ts applies it.
  */
 
+import type { ErrorCode } from "@academorix/domain";
+
 /** The window when the realm says nothing (board F: "and again after 10 minutes"). */
 export const DEFAULT_STEP_UP_MINUTES = 10;
 
@@ -38,3 +40,12 @@ export function stillConfirmed(
     Number.isFinite(at) && at <= now + STEP_UP_FUTURE_SKEW_MS && now - at <= stepUpWindowMs(minutes)
   );
 }
+
+/**
+ * The stable code of the refusal before a record that names a person (board AuthRealmStates F,
+ * `permission_denied`): the Oversight contract's own reason word, so the server and the screens
+ * name it alike (ACA-2630, CTO option A, 30 Nov 2026). lib/step-up.ts `requireFreshSsoStepUp`
+ * throws it; sso-reauth-code.test.ts fails when it and the contract's reason drift apart. Here,
+ * not in step-up.ts, so a test reads it without the Encore runtime.
+ */
+export const SSO_STEP_UP_REFUSAL_CODE = "sso_reauth_required" satisfies ErrorCode;

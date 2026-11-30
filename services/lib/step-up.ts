@@ -1,6 +1,10 @@
 import type { AuthData } from "./auth-data";
 import { coded } from "./errors";
-import { DEFAULT_STEP_UP_MINUTES, stillConfirmed } from "./step-up-window";
+import {
+  DEFAULT_STEP_UP_MINUTES,
+  SSO_STEP_UP_REFUSAL_CODE,
+  stillConfirmed,
+} from "./step-up-window";
 
 /*
  * Fresh second factor (docs/policies/tenant-erasure.md): a destructive owner action needs a
@@ -176,11 +180,14 @@ export function hasFreshSsoStepUp(
   return stillConfirmed(a.ssoStepUpAt, a.stepUpMinutes, now);
 }
 
-/** `permission_denied` (`sso_step_up_required`) unless the session confirmed through single sign-on just now. */
+/**
+ * `permission_denied` (`sso_reauth_required`, `SSO_STEP_UP_REFUSAL_CODE`: the Oversight contract's
+ * reason word) unless the session confirmed through single sign-on just now.
+ */
 export function requireFreshSsoStepUp(
   a: Pick<AuthData, "actingFor"> & Pick<Partial<AuthData>, "ssoStepUpAt" | "stepUpMinutes">,
   now = Date.now(),
 ): void {
   if (!hasFreshSsoStepUp(a, now))
-    throw coded.permissionDenied("sso_step_up_required", SSO_STEP_UP_REQUIRED);
+    throw coded.permissionDenied(SSO_STEP_UP_REFUSAL_CODE, SSO_STEP_UP_REQUIRED);
 }

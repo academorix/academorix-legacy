@@ -291,9 +291,6 @@ catalogs:
     '@heroui/styles':
       specifier: 3.2.8
       version: 3.2.8
-    '@intercom/intercom-react-native':
-      specifier: 10.10.0
-      version: 10.10.0
     '@internationalized/date':
       specifier: 3.12.4
       version: 3.12.4
@@ -1330,9 +1327,6 @@ importers:
       '@gorhom/bottom-sheet':
         specifier: 'catalog:'
         version: 5.2.14(2e43513ac5c5f8db0819c9cd23f2bc31)
-      '@intercom/intercom-react-native':
-        specifier: 'catalog:'
-        version: 10.10.0(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
       '@internationalized/date':
         specifier: 'catalog:'
         version: 3.12.4
@@ -5870,13 +5864,6 @@ packages:
     peerDependenciesMeta:
       '@types/node':
         optional: true
-
-  '@intercom/intercom-react-native@10.10.0':
-    resolution: {integrity: sha512-av77lm4q9t1LxExzANajNEhgxWDMpSRO1O6Bj95K6DQGYBlXeLvnWK+/d/ZVbHHWtTQ6U6OlMCLvc+zcavcdvA==}
-    engines: {node: '>=18'}
-    peerDependencies:
-      react: '*'
-      react-native: '*'
 
   '@internationalized/date@3.12.4':
     resolution: {integrity: sha512-M1dEn4c1U1HsSlaVR8upZtSqvXrTkHDfv18H01uCSJyjVLDxnBR38v/fMxecmlwXKR4i9HeZcmgQAPE6A+aGJQ==}
@@ -21825,11 +21812,6 @@ snapshots:
   '@inquirer/type@4.3.0(@types/node@26.6.6)':
     optionalDependencies:
       '@types/node': 26.6.6
-
-  '@intercom/intercom-react-native@10.10.0(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)':
-    dependencies:
-      react: 19.3.1
-      react-native: 0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2)
 
   '@internationalized/date@3.12.4':
     dependencies:

@@ -68,7 +68,6 @@ catalog:
   # 3.2.8's corner selectors in the same change; its test reads the installed stylesheet.
   "@heroui/react": 3.2.8
   "@heroui/styles": 3.2.8
-  "@intercom/intercom-react-native": 10.10.0
   "@internationalized/date": 3.12.4
   "@internationalized/number": 3.6.9
   # The Oversight mobile app map (OM-M4, ACA-1344): native MapLibre, the same open styles as the web map.

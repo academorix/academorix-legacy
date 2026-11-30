@@ -1,6 +1,6 @@
 import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ai,
   assistant,
@@ -23,6 +23,7 @@ import { fakeEngine, overrideEngine } from "../../../platform/ai/engine";
 import { careFiles } from "../../../platform/files/bucket";
 import { AiDraftRow, StoryDraftRow } from "../entities";
 import { getOrm } from "../orm";
+import { residencyReads, resetResidencyCache } from "../policy/residency-api";
 import { wireCommunityStories } from "./community";
 import { onStoryAward, onStoryMatchEvent } from "./subscribers";
 
@@ -110,6 +111,17 @@ async function uploaded(by: AuthData, purpose = "story_media"): Promise<string> 
   return up.file.id;
 }
 /** Log entries by kind, from competition. */
+/** ACA-2747: the academy's data region reads as unknown (unreadable) for the length of `run`. */
+async function withUnknownRegion<T>(run: () => Promise<T>): Promise<T> {
+  resetResidencyCache();
+  const spy = vi.spyOn(residencyReads, "region").mockResolvedValue("unknown");
+  try {
+    return await run();
+  } finally {
+    spy.mockRestore();
+    resetResidencyCache();
+  }
+}
 const logIds = async () => {
   const f = await competition.matchFacts({ tenantId: w.tenantId, fixtureId });
   return f.events;
@@ -414,6 +426,28 @@ describe("AI captions (ai.stories.captions)", () => {
     prompts.length = 0;
     await potm();
     expect(prompts.join(" ")).toContain("P0");
+  });
+});
+
+describe("AI captions and the academy's data region (ACA-2747)", () => {
+  beforeAll(() => flag("ai.stories.captions", true));
+
+  it("a region that can't be read: the template caption, no model call", async () => {
+    reply = () => "What a day for U10 Boys!";
+    prompts.length = 0;
+    const d = await withUnknownRegion(() =>
+      assistant.createStoryDraft(
+        {
+          idempotencyKey: idem(),
+          trigger: "player_of_match",
+          teamId: w.u10.id,
+          athleteIds: w.u10.athletes.slice(0, 1),
+        },
+        { authData: w.coach },
+      ),
+    );
+    expect(d).toMatchObject({ captionSource: "template", aiGenerated: false });
+    expect(prompts).toHaveLength(0);
   });
 });
 

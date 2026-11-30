@@ -169,6 +169,19 @@ export interface OperatorTenant {
    * null when the care service could not say. Drives the "No safeguarding lead" attention item.
    */
   noSafeguardingLead: boolean | null;
+  /**
+   * ACA-2633 (board OpsAcademies "Monthly"): what the academy pays a month for its plan, integer
+   * minor units (a yearly plan spread over 12, as the MRR tile counts it; show with `formatMoney`);
+   * `amountMinor` 0 while it is not billed. Null when billing could not be read; absent on older
+   * answers and on the academy page's own tenant.
+   */
+  monthly?: { amountMinor: number; currency: string } | null;
+  /** When anyone in the academy was last active (a time only, never who); null when unknown. */
+  lastActiveAt?: Iso | null;
+  /** The organization's owner as a name only (founding owner first); null when none is known. */
+  owner?: { userId: string; name: string } | null;
+  /** The founding offer key the academy holds (L13), or null without one. */
+  foundingOffer?: string | null;
 }
 
 /** An academy owner on the ops console: a name and a masked address only. */
@@ -223,10 +236,72 @@ export interface OperatorTenantDetail {
   /** The academy's business type and the modules added to it (ACA-2583); null when tenancy could not say. */
   typeModules: OperatorTypeModules | null;
   /**
+   * ACA-2634 (board OpsAcademy tiles): AI credits and text messages used this month. Absent on older
+   * answers; each tile is null when its service could not say.
+   */
+  usageCounters?: OperatorUsageCounters;
+  /**
+   * ACA-2634 (board OpsAcademy Subscription card and Recent payments): the price the academy pays,
+   * its held price and card, and its own subscription invoices. Null when billing could not say;
+   * absent on older answers.
+   */
+  billing?: OperatorBillingCard | null;
+  /**
    * Stacking governance for this academy (ACA-2492): its add-ons against every higher plan that
    * includes them, and the Ops exception in force. Null when the server could not read it.
    */
   stacking: OperatorStacking | null;
+}
+
+/**
+ * The academy page's usage tiles (ACA-2634). Counts only, never a member or a message.
+ * `aiCredits`: credits this month in the unit that applies (`allowance` null = unlimited).
+ * `texts`: SMS sent on Academorix's own account this month that count toward the plan's allowance
+ * (`limit` null = unlimited); `ownAccount` = the academy sends on its own provider account (its own
+ * bill, never limited). Both reset at `resetsAt` (00:00 UTC on the 1st).
+ */
+export interface OperatorUsageCounters {
+  aiCredits: {
+    tokenPriced: boolean;
+    used: number;
+    allowance: number | null;
+    remaining: number | null;
+    resetsAt: Iso;
+  } | null;
+  texts: { used: number; limit: number | null; ownAccount: boolean; resetsAt: Iso } | null;
+}
+
+/**
+ * The academy's Academorix subscription on the ops console (ACA-2634). Money in integer minor
+ * units (show with `formatMoney`). `price.heldListMinor` is the list price in force when the
+ * academy keeps an older, different price (held until `heldUntil`, a `YYYY-MM-DD` day, when set).
+ * A card is its brand word, last four and expiry only.
+ */
+export interface OperatorBillingCard {
+  configured: boolean;
+  price: {
+    amountMinor: number;
+    currency: string;
+    interval: "month" | "year";
+    heldListMinor: number | null;
+    heldUntil: string | null;
+  } | null;
+  card: { brand: string; last4: string; expMonth: number; expYear: number } | null;
+  /** Newest first, drafts left out; null when Stripe could not be read. */
+  invoices: readonly OperatorInvoice[] | null;
+}
+
+/** One of the academy's own Academorix subscription invoices (Stripe's number, status, amounts). */
+export interface OperatorInvoice {
+  id: string;
+  number: string | null;
+  /** paid · open · uncollectible · void */
+  status: string;
+  amountDue: { amountMinor: number; currency: string };
+  amountPaid: { amountMinor: number; currency: string };
+  createdAt: Iso;
+  /** Stripe's hosted invoice page (https); null when there is none. */
+  hostedUrl: string | null;
 }
 
 /**
@@ -1295,6 +1370,84 @@ export interface OperatorAcademyInvite {
   status: AcademyInviteStatus;
 }
 
+/*
+ * Ops sales leads (ACA-2636, board `OpsLeads`): a school or club the sales team talks to before an
+ * academy exists. Roster `support` only. The contact is personal data of someone who is not a
+ * member: shown to operators only, never logged, cached past the screen or sent to analytics.
+ */
+export const SALES_LEAD_STAGES = [
+  "new",
+  "contacted",
+  "demo_booked",
+  "invited",
+  "signed_up",
+] as const;
+export type SalesLeadStage = (typeof SALES_LEAD_STAGES)[number];
+/** The stages an operator sets by hand; Invited comes from the invitation, Signed up from its use. */
+export const MANUAL_SALES_LEAD_STAGES = [
+  "new",
+  "contacted",
+  "demo_booked",
+] as const satisfies readonly SalesLeadStage[];
+export type ManualSalesLeadStage = (typeof MANUAL_SALES_LEAD_STAGES)[number];
+export const SALES_LEAD_SOURCES = [
+  "website_demo",
+  "referral",
+  "event",
+  "outbound",
+  "other",
+] as const;
+export type SalesLeadSource = (typeof SALES_LEAD_SOURCES)[number];
+
+export interface OperatorSalesLead {
+  /** sld_… */
+  id: string;
+  academyName: string;
+  contactName: string | null;
+  contactRole: string | null;
+  email: string | null;
+  phone: string | null;
+  /** ISO 3166-1 alpha-2. */
+  country: string | null;
+  athletes: number | null;
+  branches: number | null;
+  source: SalesLeadSource;
+  stage: SalesLeadStage;
+  demoAt: Iso | null;
+  /** The plan talked about (`@academorix/domain` plan id). */
+  plan: string | null;
+  /** The academy invite sent from this lead (null before Send invitation). */
+  invitation: {
+    id: string;
+    /** null when the invite is older than the invite list keeps. */
+    status: AcademyInviteStatus | null;
+    sentAt: Iso | null;
+    expiresAt: Iso | null;
+    offer: string | null;
+  } | null;
+  /** The operator who added it (`usr_…`). */
+  createdBy: string;
+  createdAt: Iso;
+  updatedAt: Iso;
+  /** When the stage last changed (the board's age). */
+  stageAt: Iso;
+}
+
+/** The fields an operator adds or edits; an edit sends only what changed (null clears). */
+export interface SalesLeadInput {
+  academyName?: string;
+  contactName?: string | null;
+  contactRole?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  country?: string | null;
+  athletes?: number | null;
+  branches?: number | null;
+  source?: SalesLeadSource;
+  demoAt?: Iso | null;
+  plan?: string | null;
+}
+
 /** Which record a Change history line comes from. */
 export const OPERATOR_CHANGE_SOURCES = ["flags", "settings", "platform", "trail"] as const;
 export type OperatorChangeSource = (typeof OPERATOR_CHANGE_SOURCES)[number];
@@ -1854,6 +2007,41 @@ export interface SupportApi {
    * false when the invite held no place.
    */
   releaseFoundingOfferPlace(input: { id: string; reason: string }): Promise<{ released: boolean }>;
+  /**
+   * `GET /support/operator/sales-leads` (ACA-2636): roster `support`, the sales leads newest change
+   * first; a lead untouched for two years is deleted on this read. Signed up is the invitation's
+   * own status (redeemed).
+   */
+  operatorSalesLeads(): Promise<readonly OperatorSalesLead[]>;
+  /** `POST /support/operator/sales-leads`: add a lead (an academy name is required). */
+  createSalesLead(input: SalesLeadInput & { academyName: string }): Promise<{
+    lead: OperatorSalesLead;
+  }>;
+  /**
+   * `PATCH /support/operator/sales-leads/:id`: edit fields and / or move to a manual stage. A lead
+   * with an open or used invitation cannot be moved (`support_sales_lead_invitation_open`).
+   */
+  updateSalesLead(
+    input: SalesLeadInput & { id: string; stage?: ManualSalesLeadStage },
+  ): Promise<{ lead: OperatorSalesLead }>;
+  /** `DELETE /support/operator/sales-leads/:id`: the prospect's data goes; any invite stays. */
+  deleteSalesLead(id: string): Promise<{ deleted: boolean }>;
+  /**
+   * `POST /support/operator/sales-leads/:id/invitation`: issue an academy invite to the lead's
+   * email (fresh second factor, same refusals, trail and founder email as `issueAcademyInvite`).
+   * The code is in this answer only: show it once, never store or log it.
+   */
+  inviteSalesLead(input: {
+    id: string;
+    ttlDays?: number;
+    language?: "en" | "ar" | "ru";
+    offer?: string | null;
+  }): Promise<{
+    lead: OperatorSalesLead;
+    invite: OperatorAcademyInvite;
+    code: string;
+    emailSent: boolean;
+  }>;
   /** Technical ops: background jobs, dead letters and crons (every operator). */
   operatorJobs(): Promise<OperatorJobs>;
   /** Roster `support`; a reason (10–500) is required and lands in the operator trail. */

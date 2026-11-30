@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 
-import { useWelcomePending } from "@/lib/desktop-welcome";
+import { useWelcomeState } from "@/lib/desktop-welcome";
 
 // Only an install that has not seen the welcome ever loads it (and never a browser). The web
 // build has no welcome at all: `__DESKTOP__` is false outside the desktop app's build.
@@ -12,10 +12,13 @@ const BOOT_AFTER_MS = 2500;
 /**
  * The first-run welcome sits over the app until it is finished or skipped. The app boots
  * underneath it (inert, out of the accessibility tree), so when the welcome ends the sign-in
- * screen is already there: no loader in between. Without a welcome it is a pass-through.
+ * screen is already there: no loader in between. Without a welcome it is a pass-through. While
+ * the Electron shell is still saying whether it is due (one IPC round trip), only the welcome's
+ * ground shows, so neither the app nor the welcome flashes in first.
  */
 export function DesktopWelcomeGate({ children }: { children: ReactNode }) {
-  const pending = useWelcomePending();
+  const state = useWelcomeState();
+  const pending = state !== "none";
   const [booted, setBooted] = useState(!pending);
   // No welcome (any more): boot now, a guarded set while rendering. With one, boot after a beat.
   if (!booted && !pending) setBooted(true);
@@ -42,7 +45,10 @@ export function DesktopWelcomeGate({ children }: { children: ReactNode }) {
           {children}
         </div>
       ) : null}
-      {pending && DesktopWelcome ? (
+      {state === "checking" ? (
+        <div className="desktop-welcome fixed inset-0 bg-background" />
+      ) : null}
+      {state === "due" && DesktopWelcome ? (
         <Suspense fallback={<div className="desktop-welcome fixed inset-0 bg-background" />}>
           <DesktopWelcome />
         </Suspense>

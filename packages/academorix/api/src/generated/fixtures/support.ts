@@ -437,6 +437,10 @@ export const operatorTenantFixture: Res<support.ServiceClient, "operatorTenant">
       staffLogins: null,
     },
     noSafeguardingLead: null,
+    monthly: null,
+    lastActiveAt: null,
+    owner: null,
+    foundingOffer: null,
   },
   subscription: null,
   payments: null,
@@ -492,6 +496,11 @@ export const operatorTenantFixture: Res<support.ServiceClient, "operatorTenant">
   offer: null,
   dpa: null,
   typeModules: null,
+  usageCounters: {
+    aiCredits: null,
+    texts: null,
+  },
+  billing: null,
   stacking: null,
 };
 
@@ -522,6 +531,10 @@ export const operatorTenantsFixture: Res<support.ServiceClient, "operatorTenants
         staffLogins: null,
       },
       noSafeguardingLead: null,
+      monthly: null,
+      lastActiveAt: null,
+      owner: null,
+      foundingOffer: null,
     },
   ],
 };

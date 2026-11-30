@@ -1,5 +1,7 @@
 import {
   avatarRoleFor,
+  staffPhotoNoticeAcknowledged,
+  staffPhotoRequiresAcknowledgement,
   staffPhotoShownFor,
   type AvatarRole,
   type StaffPhotoStatus,
@@ -235,6 +237,29 @@ export function ownPhotoView(m: {
     blockNotice: m.mode === "block" && !m.approved,
     /** Poll while the waiting photo is being checked. */
     checking: m.pending?.state === "checking",
+  };
+}
+
+/**
+ * The staff notice line on "My photo" (ACA-683, SP-4): whether the academy asks for it
+ * (`staff.photo.requireAcknowledgement`, on unless set off), whether this member acknowledged the
+ * current wording (`staff.photo.noticeAcknowledged`), and so whether others see their photo yet.
+ * The line itself is always shown; the button only once the member's settings have loaded.
+ */
+export function photoNoticeView(input: {
+  requireValue: unknown;
+  acknowledgedValue: unknown;
+  loaded: boolean;
+}) {
+  const asked = staffPhotoRequiresAcknowledgement(input.requireValue);
+  const acknowledged = staffPhotoNoticeAcknowledged(input.acknowledgedValue);
+  return {
+    asked,
+    acknowledged,
+    /** Offer "I understand": loaded, and the current wording not yet acknowledged. */
+    offerAcknowledge: input.loaded && !acknowledged,
+    /** Others see the initials / character instead of the photo until acknowledged. */
+    photoHeld: asked && !acknowledged,
   };
 }
 

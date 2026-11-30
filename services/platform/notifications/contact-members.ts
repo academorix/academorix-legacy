@@ -1,4 +1,4 @@
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 /*
@@ -40,6 +40,25 @@ export async function recipientErased(em: EntityManager, userId: string): Promis
     [fromPublicId("user", userId)],
   );
   return (rows[0]?.n ?? 0) > 0;
+}
+
+/**
+ * `recipientErased` for several members (`usr_…`) in one read (ACA-2249, the grouped push send):
+ * the ones whose account was erased in this academy.
+ */
+export async function erasedRecipients(
+  em: EntityManager,
+  userIds: readonly string[],
+): Promise<Set<string>> {
+  const users = [...new Set(userIds)];
+  if (!users.length) return new Set();
+  const rows = await em.execute<{ user_id: string }[]>(
+    `SELECT DISTINCT user_id::text AS user_id FROM erased_members
+      WHERE user_id = ANY(?::uuid[])
+        AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+    [`{${users.map((u) => fromPublicId("user", u)).join(",")}}`],
+  );
+  return new Set(rows.map((r) => toPublicId("user", r.user_id)));
 }
 
 /** The error a delivery to an erased member is skipped with. */

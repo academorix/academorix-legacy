@@ -7,3 +7,7 @@ encore.gen.cue
 
 # Local secret overrides (`encore` reads them; values never committed)
 .secrets.local.cue
+
+# ACA-2934 subscriber guard: the run's offender list (scripts/test-subscriptions.global.ts)
+/.test-subscriptions-report.json
+/.test-subscriptions-report.ndjson

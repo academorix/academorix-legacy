@@ -3,16 +3,23 @@
 // under that prefix on the way down; on the way up ONLY those are forwarded (prefix removed), so an
 // academy cookie scoped to academorix.com never reaches the API through `ops.`. The session token
 // header is dropped: the page never holds a token.
-import { accessRefusal, checkAccess, type AccessEnv } from "./access.ts";
+import { accessRefusal, checkAccess, type AccessDecision, type AccessEnv } from "./access.ts";
+import { breakGlassFor, type BreakGlassEnv } from "./break-glass.ts";
+import { type ApiCall, handleMaintenance, type MaintenanceKv } from "./maintenance.ts";
 import { withOpsClaim } from "./ops-claim.ts";
 import { withoutShadowedExpiries } from "./set-cookie.ts";
 
-interface Env extends AccessEnv {
+interface Env extends AccessEnv, BreakGlassEnv {
   /** The secret the Worker signs the Ops claim with (the API holds the same one); a Worker secret, never in the repo. */
   OPS_CLAIM_SECRET?: string;
   ASSETS: { fetch(req: Request): Promise<Response> };
   /** The Encore API origin, e.g. https://api.academorix.com (wrangler.jsonc `vars`). */
   API_ORIGIN: string;
+  /**
+   * ACA-2928: the maintenance switch, the edge Worker's KV namespace (wrangler.jsonc). Absent in an
+   * environment without it: `/ops-maintenance` then reads "not configured" and refuses a switch.
+   */
+  MAINTENANCE?: MaintenanceKv;
 }
 
 export const COOKIE_PREFIX = "__Host-ops.";
@@ -92,6 +99,29 @@ export function noReferrer(res: Response): Response {
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
+/**
+ * ACA-2928: an API call made for `/ops-maintenance`, with this request's Ops cookies and a fresh Ops
+ * claim, through the same proxy as `/api/*` (so a refreshed session cookie comes back renamed).
+ */
+export function maintenanceApi(
+  req: Request,
+  access: Extract<AccessDecision, { ok: true }>,
+  env: Pick<Env, "API_ORIGIN" | "OPS_CLAIM_SECRET">,
+  f: Upstream = fetch,
+): ApiCall {
+  return async (path, init) => {
+    const headers = new Headers(req.headers);
+    headers.delete("content-length");
+    new Headers(init.headers).forEach((v, k) => headers.set(k, v));
+    const inner = new Request(new URL(`/api${path}`, req.url), {
+      method: init.method,
+      headers,
+      body: init.body,
+    });
+    return proxy(await withOpsClaim(inner, access, env.OPS_CLAIM_SECRET), env.API_ORIGIN, f);
+  };
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     // ACA-2141: the Cloudflare Access token is checked before anything else, on every request.
@@ -104,6 +134,18 @@ export default {
       if ((env.ACCESS_MODE ?? "enforce").toLowerCase() !== "off" && !env.OPS_CLAIM_SECRET?.trim())
         return accessRefusal({ ok: false, status: 503, reason: "ops claim not configured" });
       return proxy(await withOpsClaim(req, access, env.OPS_CLAIM_SECRET), env.API_ORIGIN);
+    }
+    if (pathname === "/ops-maintenance") {
+      // ACA-2928: the maintenance switch (worker/maintenance.ts). The same claim rule as `/api/*`.
+      if ((env.ACCESS_MODE ?? "enforce").toLowerCase() !== "off" && !env.OPS_CLAIM_SECRET?.trim())
+        return accessRefusal({ ok: false, status: 503, reason: "ops claim not configured" });
+      // ACA-2928 w2: with the API away, only ON, and only for the configured Access operators group.
+      return handleMaintenance(
+        req,
+        env.MAINTENANCE,
+        breakGlassFor(req, access, env),
+        maintenanceApi(req, access, env),
+      );
     }
     return noReferrer(await env.ASSETS.fetch(req));
   },

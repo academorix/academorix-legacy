@@ -30,3 +30,14 @@ export const phoneAppUrl = (platform: "ios" | "android"): string =>
  * desktop release) and says "Coming soon" while no installer is public.
  */
 export const desktopDownloadUrl = (): string => landingUrl("/download");
+
+/**
+ * Whether a production desktop installer is public (ACA-2627). `desktop-release.yml` publishes the
+ * installers and `/release.json` on the download host; a build made after that sets
+ * `VITE_DESKTOP_RELEASE_PUBLISHED=true`. Until then the console offers no desktop download (it
+ * would only reach a page that says "Coming soon").
+ */
+export function desktopInstallerPublished(): boolean {
+  const flag: unknown = import.meta.env.VITE_DESKTOP_RELEASE_PUBLISHED;
+  return flag === "true";
+}

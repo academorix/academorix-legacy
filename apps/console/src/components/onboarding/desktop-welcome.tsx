@@ -1,4 +1,4 @@
-import { useConsent } from "@academorix/analytics/react";
+import { useConsent, useTrack } from "@academorix/analytics/react";
 import { formatMoney, money } from "@academorix/domain";
 import {
   ArrowDownToLine,
@@ -41,7 +41,7 @@ import {
   type ShellPrefs,
 } from "@/lib/desktop";
 import { invokeShell } from "@/lib/desktop-env";
-import { finishWelcome } from "@/lib/desktop-welcome";
+import { finishWelcome, onWelcomeEnd } from "@/lib/desktop-welcome";
 import { useDesktopT, type DesktopKey, type DesktopT } from "@/lib/desktop-i18n";
 import {
   NOTIFY_START,
@@ -51,7 +51,12 @@ import {
   type NotifyModel,
 } from "@/lib/desktop-welcome-model";
 import { useI18n } from "@/lib/i18n";
-import { openingSchedule, startOpening, type OpeningClock } from "@/lib/opening-audio";
+import {
+  DESKTOP_OPENING_PACE,
+  openingSchedule,
+  startOpening,
+  type OpeningClock,
+} from "@/lib/opening-audio";
 
 import { OPENING_SPORTS, Opening } from "./opening";
 
@@ -59,8 +64,8 @@ import { OPENING_SPORTS, Opening } from "./opening";
  * The desktop app's first-run welcome (docs/standards/ui.md, "First-run welcome"), shown once
  * per install, before sign-in, only in the desktop app, over the app's own default window.
  *
- * A short silent brand opening (the sport pictograms cut quickly, then gather into the
- * Academorix mark) leads into five pages with one composition: the idea on the start side (a
+ * A short brand opening, under three seconds and with its sound (the sport pictograms cut
+ * quickly, then gather into the Academorix mark; ACA-2835) leads into five pages with one composition: the idea on the start side (a
  * chip, a display heading, one or two sentences) and a bento of cards on the end side that
  * show the real thing with small samples. Back is a round icon button at the top start from
  * page two, Skip is quiet text at the top end, the progress dashes sit at the bottom centre
@@ -125,12 +130,12 @@ const SPORTS = OPENING_SPORTS;
 
 // --- the opening (the shared picture, `opening.tsx`) ---------------------------------------------
 
-const OPENING = openingSchedule(SPORTS.length);
+const OPENING = openingSchedule(SPORTS.length, DESKTOP_OPENING_PACE);
 
 /**
- * The desktop's clock for the opening, about four seconds: "Play sounds" and the recording's
- * address first, then the clock (the audio clock when there is sound): the picture does not move
- * until sound can, or it is clear there will be none.
+ * The desktop's clock for the opening, under three seconds (its own pace, `DESKTOP_OPENING_PACE`):
+ * "Play sounds" and the recording's address first, then the clock (the audio clock when there is
+ * sound): the picture does not move until sound can, or it is clear there will be none.
  */
 /** The shell's A/V offset override (staging / debug builds), or undefined. */
 function avOffsetOverride(): number | undefined {
@@ -149,6 +154,46 @@ async function startDesktopOpening(): Promise<OpeningClock> {
     // Once per opening, into the app's log: what the webview reported and what was used.
     report: (timing) => void invokeShell("desktop_log_opening", { ...timing }),
   });
+}
+
+/**
+ * The shared opening (`opening.tsx`) in the desktop window: Skip (quiet text at the top end, in
+ * the title-bar row) is the first focus, and screen readers hear "Welcome to Academorix" (a
+ * polite status, filled a beat after the opening mounts so it is announced) (ACA-2835).
+ */
+function DesktopOpening({
+  onDone,
+  hint,
+  skipLabel,
+  announce,
+}: {
+  onDone: () => void;
+  hint: string;
+  skipLabel: string;
+  announce: string;
+}) {
+  const [announced, setAnnounced] = useState(false);
+  // A live region announces only a change: it mounts empty and is filled a beat later.
+  useEffect(() => {
+    const id = window.setTimeout(() => setAnnounced(true), 150);
+    return () => window.clearTimeout(id);
+  }, []);
+  return (
+    <div className="relative h-full">
+      <p className="sr-only" role="status">
+        {announced ? announce : ""}
+      </p>
+      <Opening hint={hint} schedule={OPENING} start={startDesktopOpening} onDone={() => onDone()} />
+      <div
+        className="titlebar-pad-lights absolute inset-x-0 top-0 flex h-16 items-center justify-end px-6"
+        data-tauri-drag-region
+      >
+        <Button autoFocus className="text-muted" size="sm" variant="ghost" onPress={() => onDone()}>
+          {skipLabel}
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 // --- motion pieces -------------------------------------------------------------------------------
@@ -641,6 +686,31 @@ export default function DesktopWelcome() {
   const heading = useRef<HTMLHeadingElement>(null);
   const view = notifyView(notify);
 
+  // The catalogued events (ACA-2835): finished (`welcome_seen`) or skipped / a link won
+  // (`welcome_skipped`), with how long it was shown, in the props the web and the phone send.
+  // Enums and numbers only; sent only once the person has allowed measurement.
+  const track = useTrack();
+  const [startedAt] = useState(() => Date.now());
+  const reducedAtEnd = useRef(reduced);
+  useEffect(() => {
+    reducedAtEnd.current = reduced;
+  }, [reduced]);
+  useEffect(
+    () =>
+      onWelcomeEnd((how) => {
+        const ms = Math.max(0, Math.round(Date.now() - startedAt));
+        if (how === "finished")
+          track("welcome_seen", { surface: "desktop", reduced_motion: reducedAtEnd.current, ms });
+        else
+          track("welcome_skipped", {
+            surface: "desktop",
+            method: how === "link" ? "link" : "skip",
+            ms,
+          });
+      }),
+    [track, startedAt],
+  );
+
   // Each page starts at its heading, so a screen reader announces the new idea.
   useEffect(() => {
     if (!opening) heading.current?.focus();
@@ -677,10 +747,14 @@ export default function DesktopWelcome() {
     setWay(to > index ? 1 : -1);
     setIndex(to);
   };
-  const next = () => (last ? finishWelcome() : go(index + 1));
+  const next = () => (last ? finishWelcome("finished") : go(index + 1));
   const allowNotifications = async () => {
     setAsking(true);
-    const answer = await allowDesktopNotifications();
+    // Electron shows this at once, so the OS asks now; it names no one (PII table).
+    const answer = await allowDesktopNotifications({
+      title: dt("console.desktop.welcome.notifications.on"),
+      body: dt("console.desktop.welcome.notifications.body"),
+    });
     setAsking(false);
     // The page shows the answer (already on simply confirms); the person presses Continue.
     setNotify((m) => onAnswer(m, answer));
@@ -1014,10 +1088,10 @@ export default function DesktopWelcome() {
       className="desktop-welcome fixed inset-0 isolate flex min-h-0 flex-col overflow-hidden bg-background text-foreground"
     >
       {opening ? (
-        <Opening
+        <DesktopOpening
+          announce={dt("console.desktop.welcome.announce")}
           hint={dt("console.desktop.welcome.introSkip")}
-          schedule={OPENING}
-          start={startDesktopOpening}
+          skipLabel={dt("console.desktop.welcome.skip")}
           onDone={() => setOpening(false)}
         />
       ) : (
@@ -1045,7 +1119,12 @@ export default function DesktopWelcome() {
               ) : null}
             </div>
             {last ? null : (
-              <Button className="text-muted" size="sm" variant="ghost" onPress={finishWelcome}>
+              <Button
+                className="text-muted"
+                size="sm"
+                variant="ghost"
+                onPress={() => finishWelcome("skipped")}
+              >
                 {dt("console.desktop.welcome.skip")}
               </Button>
             )}

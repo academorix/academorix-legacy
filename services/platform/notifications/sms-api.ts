@@ -156,6 +156,30 @@ export const managedSendUsage = api(
     guard(async () => ({ items: await usageOf(tenantCaller()) })),
 );
 
+/**
+ * Internal (ACA-2634, board OpsAcademy "Text messages used"): this month's managed sends against the
+ * plan's limits, and whether the academy sends SMS on its own provider account (BYO: its own bill,
+ * never limited). For the Support Service, which checks the Operator Flag and the second factor
+ * first and calls as the academy (synthetic auth, tenant from the server). Counts only.
+ */
+export const opsMessagingUsage = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/notifications/ops-messaging-usage",
+  },
+  async (): Promise<{ items: ManagedUsage[]; smsAccountModel: AccountModel }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const limit = await managedLimit(a.tenantID);
+      return inTenant(a, async (em) => ({
+        items: await managedUsage(em, limit),
+        smsAccountModel: (await loadSmsConfig(em))?.accountModel ?? "managed",
+      }));
+    }),
+);
+
 interface SmsProviderInputWire extends Idem {
   version: number;
   provider: string;

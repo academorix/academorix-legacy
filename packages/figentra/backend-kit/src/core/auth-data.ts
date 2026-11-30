@@ -165,6 +165,21 @@ export interface AuthData<Authority = never> {
    * the session's impersonation record, never from client input.
    */
   actingFor?: ActingFor | null;
+  /**
+   * Present only on the write AuthData `identity.memberAuthData` issues for one approved write from
+   * a linked chat (ACA-2718, purpose `ai.channel.approved_write`): the chat channel and the link it
+   * came through, so services and the audit can tell it from the member's own session. Issued only
+   * for a one-use grant the assistant made for that press. Never set by the authHandler.
+   */
+  aiChannelWrite?: AiChannelWrite | null;
+}
+
+/** The mark on an approved chat write's AuthData (ACA-2718). */
+export interface AiChannelWrite {
+  /** whatsapp | telegram | email | apple */
+  channel: string;
+  /** The chat link (`acl_…`) the write came through. */
+  linkId: string;
 }
 
 /** A roster member's session against the operator session policy (identity/operator-session.ts). */

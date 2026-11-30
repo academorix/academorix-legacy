@@ -50,6 +50,7 @@ import { finishLines } from "./register-finish-model";
 import { FromTo } from "../from-to";
 import { CheckingLine } from "../ui";
 import { Notice } from "@/components/platform";
+import type { AthleteNamePrefill } from "@/components/platform/command-center/form-handoff";
 
 /*
  * M2 "Register athlete" — step drawer (RouteDrawer lg at /athletes/new, step in ?step=):
@@ -1077,12 +1078,14 @@ const PLAN_OPTION = {
 
 /**
  * Build the flow. `serverErrors` holds the last `invalid_argument` details from the
- * commit (with the draft they applied to) so Continue lands on the named field.
+ * commit (with the draft they applied to) so Continue lands on the named field. `prefill` is a
+ * name typed in ⌘K ("New athlete: “Sara Ali”", K1): the form starts from it, afresh.
  */
 export function buildRegisterFlow(
   serverErrors: MutableRefObject<{ sig: string; errors: readonly FieldError[] }>,
   t: T,
   priceText: (price: Money) => string,
+  prefill: AthleteNamePrefill | null = null,
 ) {
   const withServer = (step: AthleteDraftStep, v: RegisterValues) => {
     const sig = JSON.stringify(toDraft(v));
@@ -1107,10 +1110,12 @@ export function buildRegisterFlow(
     // The head reads "<name> · draft saved 10:14"; beside the fields, what the last press does.
     draftName: (v) => `${v.firstName} ${v.lastName}`,
     aside: (v, d) => <WhenYouFinish data={d} priceText={priceText} values={v} />,
+    // A name typed in ⌘K starts the form afresh: no older local draft is restored over it.
+    ...(prefill ? { draft: false } : {}),
     initialValues: () => ({
       idempotencyKey: crypto.randomUUID(),
-      firstName: "",
-      lastName: "",
+      firstName: prefill?.firstName ?? "",
+      lastName: prefill?.lastName ?? "",
       dateOfBirth: null,
       gender: null,
       medicalNotes: "",

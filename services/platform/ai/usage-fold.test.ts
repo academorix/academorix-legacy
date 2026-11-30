@@ -32,6 +32,7 @@ describe("AI usage retention (DPIA C7)", () => {
       capability: "coach.brief",
       provider: "bedrock",
       outcome: "ok",
+      channel: "in_app",
       calls: 2,
       inputTokens: 200,
       outputTokens: 80,
@@ -68,6 +69,35 @@ describe("the fold keeps credits and cost (ADR 0038)", () => {
     expect(totals).toContainEqual(
       expect.objectContaining({ outcome: "error", credits: 0, costMicros: 9_000 }),
     );
+    expect(JSON.stringify(totals)).not.toContain("usr_");
+  });
+});
+
+describe("the fold keeps the channel (ACA-2751)", () => {
+  it("totals each channel apart; a row from before migration 14 counts as the app's", () => {
+    const row = (channel: string | undefined, credits: number) => ({
+      capability: "assistant.chat",
+      provider: "anthropic",
+      outcome: "ok",
+      inputTokens: 10,
+      outputTokens: 5,
+      credits,
+      costMicros: credits * 10_000,
+      createdAt: new Date("2025-04-02T10:00:00Z"),
+      ...(channel === undefined ? {} : { channel }),
+      userId: "usr_secret",
+    });
+    const totals = foldUsage([
+      row(undefined, 1),
+      row("in_app", 2),
+      row("whatsapp", 3),
+      row("whatsapp", 4),
+      row("brief", 1),
+    ]);
+    expect(totals).toHaveLength(3);
+    expect(totals).toContainEqual(expect.objectContaining({ channel: "in_app", credits: 3 }));
+    expect(totals).toContainEqual(expect.objectContaining({ channel: "whatsapp", credits: 7 }));
+    expect(totals).toContainEqual(expect.objectContaining({ channel: "brief", credits: 1 }));
     expect(JSON.stringify(totals)).not.toContain("usr_");
   });
 });

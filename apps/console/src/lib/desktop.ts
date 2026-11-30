@@ -3,36 +3,50 @@ import {
   isTypingTarget,
   markShortcutFired,
   MENU_SHORTCUTS,
-} from "@/components/platform/command-center/shortcuts";
+} from "../components/platform/command-center/shortcuts";
 import {
   desktopPlatform,
   invokeShell,
   isDesktop,
   isKioskPath,
+  isTauriShell,
   KIOSK_PATH,
   KIOSK_ROUTE,
   tauriGlobal,
-} from "@/lib/desktop-env";
+} from "./desktop-env";
+import {
+  electronAllowNotifications,
+  electronNotificationState,
+  electronOpensAtLogin,
+  electronSetOpensAtLogin,
+  electronSetShellPrefs,
+  electronShellPrefs,
+  listenElectronMenu,
+  listenElectronShell,
+} from "./electron-commands";
+import { isElectronShell } from "./electron-shell";
 import {
   OPEN_HELP_EVENT,
   OPEN_PALETTE_EVENT,
   OPEN_PREFERENCES_EVENT,
   OPEN_SHORTCUTS_EVENT,
-} from "@/components/platform/events";
+} from "../components/platform/events";
 
 import { markStationEntry } from "./kiosk-lock";
 
 /**
- * Desktop (Tauri) bridge. `withGlobalTauri` exposes the API on `window.__TAURI__`, so the web
- * build needs no @tauri-apps import and everything here is a no-op in a browser. The page holds
- * no plugin permission: it listens to the shell's events and calls the shell's own commands
+ * Desktop bridge, for both shells (ACA-1201). Tauri: `withGlobalTauri` exposes the API on
+ * `window.__TAURI__`, so the web build needs no @tauri-apps import; the page holds no plugin
+ * permission: it listens to the shell's events and calls the shell's own commands
  * (`src-tauri/src/{native,shell,kiosk,startup}.rs`), each granted by name in
- * `src-tauri/capabilities/`.
+ * `src-tauri/capabilities/`. Electron: the same calls go through its generated bridge
+ * (`lib/electron-commands.ts`, apps/desktop "The desktop layer"); the station's and schedule's
+ * own windows, updates and cold-start links stay Tauri's. Everything here is a no-op in a browser.
  */
 const tauri = tauriGlobal;
 const invoke = invokeShell;
 
-export { desktopPlatform, isDesktop, isKioskPath, KIOSK_PATH, KIOSK_ROUTE };
+export { desktopPlatform, isDesktop, isKioskPath, isTauriShell, KIOSK_PATH, KIOSK_ROUTE };
 
 /** Prefix of a "switch to this academy" menu id; the rest is the academy's id (a hint only). */
 export const ACADEMY_MENU_PREFIX = "academy:";
@@ -79,6 +93,7 @@ export function runMenuAction(id: string, ctx: MenuContext): void {
  * function (a no-op in a browser).
  */
 export function listenMenu(ctx: () => MenuContext): () => void {
+  if (__DESKTOP__ && isElectronShell()) return listenElectronMenu((id) => runMenuAction(id, ctx()));
   const t = tauri();
   if (!t) return () => {};
   const un = t.event.listen("desktop:menu", (e) => runMenuAction(e.payload, ctx()));
@@ -160,22 +175,32 @@ export type NotificationPermission = "granted" | "denied" | "unavailable";
 /**
  * Ask the OS to allow notifications (macOS shows its prompt the first time). Call it from a
  * button only, never on launch. `denied` and `unavailable` mean no prompt will come: say so and
- * offer `openDesktopNotificationSettings`.
+ * offer `openDesktopNotificationSettings`. The Electron app has no permission call: it records the
+ * press and shows `first` at once, so the OS asks then (Tauri asks without showing anything).
  */
-export const allowDesktopNotifications = async (): Promise<NotificationPermission> =>
-  (await invoke<NotificationPermission>("desktop_allow_notifications")) ?? "unavailable";
+export const allowDesktopNotifications = async (first: {
+  title: string;
+  body: string;
+}): Promise<NotificationPermission> => {
+  if (__DESKTOP__ && isElectronShell()) return electronAllowNotifications(first);
+  return (await invoke<NotificationPermission>("desktop_allow_notifications")) ?? "unavailable";
+};
 
 /** What the OS has on record for notifications right now; never asks. */
 export type OsNotificationState = "granted" | "denied" | "prompt" | "unavailable";
-export const desktopNotificationState = async (): Promise<OsNotificationState> =>
-  (await invoke<OsNotificationState>("desktop_notification_state")) ?? "unavailable";
+export const desktopNotificationState = async (): Promise<OsNotificationState> => {
+  if (__DESKTOP__ && isElectronShell()) return electronNotificationState();
+  return (await invoke<OsNotificationState>("desktop_notification_state")) ?? "unavailable";
+};
 
 /** Open the OS's notification settings. */
 export const openDesktopNotificationSettings = () => invoke("desktop_open_notification_settings");
 
 /** Whether the app opens when the person logs in to this computer. */
-export const desktopOpensAtLogin = async (): Promise<boolean> =>
-  (await invoke<boolean>("desktop_open_at_login")) === true;
+export const desktopOpensAtLogin = async (): Promise<boolean> => {
+  if (__DESKTOP__ && isElectronShell()) return electronOpensAtLogin();
+  return (await invoke<boolean>("desktop_open_at_login")) === true;
+};
 
 /**
  * Turn "Open at login" on or off; resolves the state afterwards and whether the OS refused the
@@ -183,12 +208,20 @@ export const desktopOpensAtLogin = async (): Promise<boolean> =>
  */
 export const setDesktopOpensAtLogin = async (
   enabled: boolean,
-): Promise<{ enabled: boolean; failed: boolean }> =>
-  (await invoke<{ enabled: boolean; failed: boolean }>("desktop_set_open_at_login", {
-    enabled,
-  })) ?? { enabled: false, failed: enabled };
+): Promise<{ enabled: boolean; failed: boolean }> => {
+  const answer =
+    __DESKTOP__ && isElectronShell()
+      ? await electronSetOpensAtLogin(enabled)
+      : await invoke<{ enabled: boolean; failed: boolean }>("desktop_set_open_at_login", {
+          enabled,
+        });
+  return answer ?? { enabled: false, failed: enabled };
+};
 
-/** How the app behaves on this computer (kept by the shell, `src-tauri/src/prefs.rs`). */
+/**
+ * How the app behaves on this computer, kept by the shell in its data folder: `src-tauri/src/prefs.rs`,
+ * or apps/desktop `functions/shell-state.function.ts` (the same file, fields and defaults).
+ */
 export interface ShellPrefs {
   /** Keep the icon in the menu bar / system tray. */
   tray: boolean;
@@ -198,12 +231,25 @@ export interface ShellPrefs {
   sounds?: boolean;
 }
 
-export const desktopShellPrefs = async (): Promise<ShellPrefs> =>
-  (await invoke<ShellPrefs>("desktop_shell_prefs")) ?? { tray: true, badge: true, sounds: true };
+const DEFAULT_PREFS: ShellPrefs = { tray: true, badge: true, sounds: true };
+
+/** What the shell holds; the defaults (all on, the opening's sound included) when it can't say. */
+export const desktopShellPrefs = async (): Promise<ShellPrefs> => {
+  const held =
+    __DESKTOP__ && isElectronShell()
+      ? await electronShellPrefs()
+      : await invoke<ShellPrefs>("desktop_shell_prefs");
+  return held ?? DEFAULT_PREFS;
+};
 
 /** Saved and applied at once; resolves what the shell now holds. */
-export const setDesktopShellPrefs = async (prefs: ShellPrefs): Promise<ShellPrefs> =>
-  (await invoke<ShellPrefs>("desktop_set_shell_prefs", { ...prefs })) ?? prefs;
+export const setDesktopShellPrefs = async (prefs: ShellPrefs): Promise<ShellPrefs> => {
+  const held =
+    __DESKTOP__ && isElectronShell()
+      ? await electronSetShellPrefs(prefs)
+      : await invoke<ShellPrefs>("desktop_set_shell_prefs", { ...prefs });
+  return held ?? prefs;
+};
 
 /** What the shell held for the page while it was loading (a cold-start deep link, a staged update). */
 export interface DesktopReady {
@@ -220,6 +266,8 @@ export function listenShell(handlers: {
   onNavigate: (path: string) => void;
   onUpdate: (version: string) => void;
 }): () => void {
+  // Electron: the same links through its bridge; the update notice stays the Tauri shell's.
+  if (__DESKTOP__ && isElectronShell()) return listenElectronShell(handlers.onNavigate);
   const t = tauri();
   if (!t) return () => {};
   const offs = [
@@ -278,9 +326,17 @@ export async function openKiosk(navigate: NavigateTo, owner: string | null): Pro
   navigate(KIOSK_PATH, { replace: true });
 }
 
-/** Opens the schedule beside the front desk: its own window on the desktop, a named tab in a browser. */
-export async function openScheduleWindow(): Promise<void> {
+/**
+ * Opens the schedule beside the front desk: its own window in the Tauri app, a named tab in a
+ * browser. The Electron app has no second window (main denies every window.open), so there the
+ * schedule opens in this window through `navigate`.
+ */
+export async function openScheduleWindow(navigate: NavigateTo): Promise<void> {
   if (await invokeDesktop("open_schedule_window")) return;
+  if (__DESKTOP__ && isElectronShell()) {
+    navigate(SCHEDULE_WINDOW_PATH);
+    return;
+  }
   window.open(SCHEDULE_WINDOW_PATH, SCHEDULE_TAB);
 }
 
@@ -299,9 +355,12 @@ export async function exitKiosk(navigate: NavigateTo, to = "/front-desk"): Promi
   navigate(to, { replace: true });
 }
 
-/** Browser fullscreen (the desktop window is already fullscreen). False when there is nothing to toggle. */
+/**
+ * Browser fullscreen (the Tauri station window is already fullscreen; Electron opens the station as
+ * the page, as a browser does). False when there is nothing to toggle.
+ */
 export const canToggleFullscreen = (): boolean =>
-  !isDesktop() && document.fullscreenEnabled === true;
+  !isTauriShell() && document.fullscreenEnabled === true;
 
 export async function toggleFullscreen(): Promise<void> {
   if (document.fullscreenElement) await document.exitFullscreen();

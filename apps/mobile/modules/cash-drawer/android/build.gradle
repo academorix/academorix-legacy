@@ -1,0 +1,52 @@
+// Academorix file contract:
+// Purpose: the Android build of the `DeskCashDrawer` Expo module: it compiles the module and only the drawer port
+//          families the config plugin links (`academorix.cashDrawer.vendors` in gradle.properties), and declares only
+//          their SDKs, fetched from the vendor at build time.
+// Boundary: build configuration only. No vendor binary or source lives in this repository: Sunmi comes from Maven
+//           Central at the pinned version below (provenance in the commit that pinned it), PAX from the coordinate and
+//           repository the plugin options give (the PAX portal, under PAX's terms: an owner step). A linked family
+//           without an artefact fails the build loudly. No family linked compiles the module alone, and every call
+//           rejects.
+// Runtime: android
+// Governing contract: ACA-2792 wave h4 (pinned native deps with provenance); ADR 0052 (copied from Stackra
+//                     native-cash-drawer `android/build.gradle`, see NOTICE).
+apply plugin: 'com.android.library'
+apply plugin: 'kotlin-android'
+apply plugin: 'expo-module-gradle-plugin'
+
+group = 'app.academorix.cashdrawer'
+version = '1.0.0'
+
+/** The families the app links, from the config plugin. */
+def vendors = (findProperty('academorix.cashDrawer.vendors') ?: '')
+  .toString().split(',').collect { it.trim() }.findAll { !it.isEmpty() }
+
+/** Each family's SDK: the plugin's coordinate, else the pinned Maven Central default. Not certified on a device. */
+def defaultArtifacts = [
+  sunmi: 'com.sunmi:printerlibrary:1.0.23',
+]
+def artifactOf = { String vendor ->
+  def coordinate = findProperty("academorix.cashDrawer.${vendor}Artifact") ?: defaultArtifacts[vendor]
+  if (coordinate == null) {
+    throw new GradleException("DeskCashDrawer: set android.${vendor}.coordinate in the plugin options to link ${vendor}")
+  }
+  return coordinate.toString()
+}
+
+android {
+  namespace "app.academorix.cashdrawer"
+  // expo-module-gradle-plugin reads these; without them Gradle fails configuring the project.
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+  sourceSets {
+    main {
+      vendors.each { vendor -> java.srcDirs += "src/${vendor}/java" }
+    }
+  }
+}
+
+dependencies {
+  vendors.each { vendor -> implementation artifactOf(vendor) }
+}

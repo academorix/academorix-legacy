@@ -35,10 +35,12 @@ import { endSession, SESSION_KEY } from "./lib/session";
 import { onOperatorSessionRefused } from "./lib/step-up";
 import { AccessScreen } from "./screens/access";
 import { OpsLockScreen } from "./screens/lock";
+import { AiClientsScreen } from "./screens/ai-clients";
 import { AiFeedbackScreen } from "./screens/ai-feedback";
 import { AiSpendScreen } from "./screens/ai-spend";
 import { VideoRunsScreen } from "./screens/video-runs";
 import { AnnouncementsScreen } from "./screens/announcements";
+import { MaintenanceScreen } from "./screens/maintenance";
 import { AssistantScreen } from "./screens/assistant";
 import { CalculatorScreen } from "./screens/calculator";
 import { DashboardScreen } from "./screens/dashboard";
@@ -112,6 +114,7 @@ const SCREENS: Record<string, ReactNode> = {
   tours: <ToursScreen />,
   health: <HealthScreen />,
   incidents: <IncidentsScreen />,
+  maintenance: <MaintenanceScreen />,
   jobs: <JobsScreen />,
   tickets: <TicketsScreen />,
   support: <SupportScreen />,
@@ -125,6 +128,7 @@ const SCREENS: Record<string, ReactNode> = {
   aiAssistant: <AssistantScreen />,
   aiSpend: <AiSpendScreen />,
   aiFeedback: <AiFeedbackScreen />,
+  aiClients: <AiClientsScreen />,
   videoRuns: <VideoRunsScreen />,
 };
 
@@ -417,7 +421,11 @@ function OperatorGate({
   return (
     <LockGate lockScreen={<OpsLockScreen onSignOut={onSignOut} />} store={sessionLock}>
       <ReasonRuleProvider>
-        <AppShell caps={support.data.capabilities} onSignOut={onSignOut}>
+        <AppShell
+          caps={support.data.capabilities}
+          operatorName={support.data.self?.name ?? null}
+          onSignOut={onSignOut}
+        >
           {policy ? (
             <IdleLock
               expiresAt={policy.expiresAt}

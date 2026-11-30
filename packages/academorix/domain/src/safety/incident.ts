@@ -16,6 +16,73 @@ export const INCIDENT_KIND_LABELS: Record<IncidentKind, string> = {
   other: "Other",
 };
 
+/** Every incident kind, in catalogue order. */
+export const INCIDENT_KINDS = Object.keys(INCIDENT_KIND_LABELS) as readonly IncidentKind[];
+
+/**
+ * The safeguarding minimum of incident kinds (ACA-2708, carried from ACA-1938): an injury starts
+ * the parent's sign-off and, for a suspected concussion, the return-to-play plan; an illness is the
+ * other thing a coach must always be able to record about a child; "other" is the catch-all, so a
+ * report never lacks a kind. No setting, at any scope, can switch them off.
+ */
+export const SAFEGUARDING_INCIDENT_KINDS: readonly IncidentKind[] = ["injury", "illness", "other"];
+
+/** The kinds an academy (or Ops, for every academy) may switch off: all but the minimum. */
+export const HIDEABLE_INCIDENT_KINDS: readonly IncidentKind[] = INCIDENT_KINDS.filter(
+  (k) => !SAFEGUARDING_INCIDENT_KINDS.includes(k),
+);
+
+/**
+ * The switched-off kinds out of a stored `incidents.hiddenKinds` value: known, hideable kinds only,
+ * no repeats, never one of the safeguarding minimum.
+ *
+ * @param raw - The stored value (anything; a non-list hides nothing).
+ * @returns The kinds a new report may not use, in catalogue order.
+ */
+export function hiddenIncidentKindsFrom(raw: unknown): IncidentKind[] {
+  if (!Array.isArray(raw)) return [];
+  return HIDEABLE_INCIDENT_KINDS.filter((k) => raw.includes(k));
+}
+
+/**
+ * The incident kinds a report form offers: every kind less the academy's switched-off ones. The
+ * safeguarding minimum is always offered, so the answer is never empty.
+ *
+ * @param hiddenRaw - The academy's stored `incidents.hiddenKinds` (anything).
+ * @returns The kinds to offer, in catalogue order.
+ */
+export function offeredIncidentKinds(hiddenRaw: unknown = []): IncidentKind[] {
+  const gone = new Set<IncidentKind>(hiddenIncidentKindsFrom(hiddenRaw));
+  return INCIDENT_KINDS.filter((k) => !gone.has(k));
+}
+
+/**
+ * Whether a new report of `kind` is refused because the academy switched the kind off. An unknown
+ * kind is not "off" here (the report's own check refuses it).
+ *
+ * @param kind - The kind asked for.
+ * @param hiddenRaw - The academy's stored `incidents.hiddenKinds`.
+ */
+export const isIncidentKindOff = (kind: string, hiddenRaw: unknown): boolean =>
+  (hiddenIncidentKindsFrom(hiddenRaw) as readonly string[]).includes(kind);
+
+/**
+ * The settings registry's check on `incidents.hiddenKinds`: a list of distinct kinds an academy may
+ * switch off. Naming one of the safeguarding minimum is refused, at every scope.
+ *
+ * @param v - The value being written.
+ * @returns Why it is refused, or null when it is valid.
+ */
+export function incidentKindsHiddenProblem(v: unknown): string | null {
+  if (!Array.isArray(v) || v.some((x) => typeof x !== "string"))
+    return "Choose from the kinds listed";
+  if (v.some((x) => (SAFEGUARDING_INCIDENT_KINDS as readonly string[]).includes(x as string)))
+    return "Injury, illness and other can never be switched off";
+  if (v.some((x) => !(HIDEABLE_INCIDENT_KINDS as readonly string[]).includes(x as string)))
+    return "Choose from the kinds listed";
+  return new Set(v).size === v.length ? null : "Each kind only once";
+}
+
 export type IncidentStatus = "awaiting_sign_off" | "signed_off" | "disputed";
 
 export interface IncidentReport {

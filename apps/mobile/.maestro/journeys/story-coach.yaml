@@ -11,7 +11,7 @@ tags: [journey, coach, stories]
     file: ../subflows/sign-in-persona.yaml
     env:
       NAME: Lina Park
-      EMAIL: '${typeof EMAIL_LINA !== "undefined" ? EMAIL_LINA : ""}'
+      EMAIL: '${typeof EMAIL_LINA !== "undefined" ? EMAIL_LINA : typeof MAESTRO_EMAIL_LINA !== "undefined" ? MAESTRO_EMAIL_LINA : ""}'
       DEMO_PASSWORD: ${DEMO_PASSWORD}
 - extendedWaitUntil:
     visible: "Today"

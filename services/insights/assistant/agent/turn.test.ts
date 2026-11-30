@@ -3,12 +3,14 @@ import { z } from "zod";
 
 import {
   assertConfirmed,
+  confirmationApproved,
   confirmationMatches,
   confirmedWrite,
   type ConfirmBinding,
   type StoredConfirmation,
 } from "../confirm-rule";
 import { RecordHandle } from "@academorix/domain";
+import { chatTurnSources, toolsForSources } from "../security/turn-sources";
 import type { Handles } from "./handles";
 import {
   advance,
@@ -271,6 +273,28 @@ describe("read tools and the step loop", () => {
     // The write tool is not even offered to the model.
     expect(m.calls[0]!.tools!.map((t) => t.name)).not.toContain("book_session");
   });
+
+  it("ACA-2738: an email-channel turn gets no write tool, and a forced write is refused", async () => {
+    // The tool list chat-agent.ts builds for an email turn (`toolsForSources` over the turn's
+    // sources): a plain, DMARC-passing email from the linked address marks nothing itself.
+    const runs: unknown[] = [];
+    const all: AgentTool[] = [readSchedule, bookingTool(runs)];
+    const offered = toolsForSources(all, chatTurnSources({ channel: "email" }));
+    expect(offered.map((t) => t.name)).toEqual(["my_schedule"]);
+    // The model calls the write anyway (a prompt in the email body, a forced tool call).
+    const m = scripted([
+      { calls: [{ name: "book_session", input: { session: "r1", athlete: "r2" } }] },
+      { text: "Bookings are made in the Academorix app." },
+    ]);
+    const { d, store, frames } = deps(m.model, offered);
+    const o = answered(await advance(d, start("Book Maya into U10 training")));
+    expect(runs).toEqual([]);
+    expect(store.size).toBe(0); // no confirmation issued
+    expect(frames.some((f) => f.t === "approval")).toBe(false); // no approval card
+    expect(m.calls[0]!.tools!.map((t) => t.name)).not.toContain("book_session");
+    expect(JSON.stringify(m.calls[1]!.prompt)).toContain(WRITES_OFF_OR_UNKNOWN);
+    expect(o.state.pending ?? null).toBeNull();
+  });
 });
 
 describe("ask_user", () => {
@@ -437,6 +461,45 @@ describe("write tools need the person's approval", () => {
     answered(await approve(d, s, "tok1", true));
     expect(runs).toEqual([]);
     expect(JSON.stringify(m.calls[1]!.prompt)).toContain(APPROVAL_EXPIRED);
+  });
+
+  it("a chat app's question binds its confirmation to that app and runs only after its press (ACA-2724)", async () => {
+    const runs: unknown[] = [];
+    const m = scripted([book, { text: "Booked." }]);
+    const { d, store } = deps(m.model, [bookingTool(runs)], {
+      confirmChannel: "whatsapp",
+      consumeConfirmation: async (token, b) => {
+        const found = store.get(token);
+        if (!confirmationMatches(found, b, Date.now()) || !confirmationApproved(found)) return null;
+        store.delete(token);
+        return confirmedWrite(token, b);
+      },
+    });
+    const s = paused(await advance(d, start("Book Maya into U10 training")));
+    expect(store.get("tok1")).toMatchObject({ channel: "whatsapp", toolCallId: "c1_0" });
+    expect(s.pending).toMatchObject({ kind: "approval", channel: "whatsapp" });
+    // The approval controls recorded the person's button press (approvals/redeem.ts).
+    const found = store.get("tok1");
+    if (found) store.set("tok1", { ...found, pressedBy: "channel_button" });
+    answered(await approve(d, s, "tok1", true));
+    expect(runs).toEqual([{ sessionId: "evt_r1", athleteId: "ath_r2" }]);
+  });
+
+  it("a chat app's confirmation without a recorded press runs nothing (typed text never approves)", async () => {
+    const runs: unknown[] = [];
+    const m = scripted([book, { text: "Not yet." }]);
+    const { d, store } = deps(m.model, [bookingTool(runs)], {
+      confirmChannel: "telegram",
+      consumeConfirmation: async (token, b) => {
+        const found = store.get(token);
+        if (!confirmationMatches(found, b, Date.now()) || !confirmationApproved(found)) return null;
+        return confirmedWrite(token, b);
+      },
+    });
+    const s = paused(await advance(d, start()));
+    answered(await approve(d, s, "tok1", true));
+    expect(runs).toEqual([]);
+    expect(JSON.stringify(m.calls[1]?.prompt)).toContain(APPROVAL_EXPIRED);
   });
 
   it("deny: the model is told the person declined; nothing runs", async () => {
@@ -690,5 +753,96 @@ describe("sentText (what the output checks count as sent)", () => {
     expect(sent).toContain("my_schedule");
     expect(sent).not.toContain("medical");
     expect(sent).not.toContain("injury");
+  });
+});
+
+describe("AI data residency on every tool call (ACA-2747)", () => {
+  const AWAY = "Academorix AI is stopped for this academy: its data region can't be read";
+  const book = { calls: [{ name: "book_session", input: { session: "r1", athlete: "r2" } }] };
+
+  it("a refused region: the read tool never runs; the model is told why", async () => {
+    let ran = 0;
+    const counted: ReadTool = {
+      ...readSchedule,
+      run: async (i, ctx) => {
+        ran++;
+        return readSchedule.run(i, ctx);
+      },
+    };
+    let asked = 0;
+    const m = scripted([{ calls: [{ name: "my_schedule", input: {} }] }, { text: "I can't." }]);
+    const { d } = deps(m.model, [counted], {
+      residency: async () => {
+        asked++;
+        return AWAY;
+      },
+    });
+    answered(await advance(d, start()));
+    expect(ran).toBe(0);
+    expect(asked).toBe(1);
+    expect(JSON.stringify(m.calls[1]?.prompt ?? null)).toContain(AWAY);
+  });
+
+  it("an allowed region: the tool runs as before, once per call", async () => {
+    let asked = 0;
+    const m = scripted([
+      { calls: [{ name: "my_schedule", input: {} }] },
+      { calls: [{ name: "my_schedule", input: {} }] },
+      { text: "Done." },
+    ]);
+    const { d } = deps(m.model, [readSchedule], {
+      residency: async () => {
+        asked++;
+        return null;
+      },
+    });
+    const o = answered(await advance(d, start()));
+    expect(o.state.tools).toEqual(["my_schedule", "my_schedule"]);
+    expect(asked).toBe(2);
+  });
+
+  it("a refused region: no write preview and no approval card", async () => {
+    const runs: unknown[] = [];
+    const m = scripted([book, { text: "I can't book that here." }]);
+    const { d, frames, store } = deps(m.model, [bookingTool(runs)], {
+      residency: async () => AWAY,
+    });
+    answered(await advance(d, start("Book Maya into U10 training")));
+    expect(frames.some((f) => f.t === "approval")).toBe(false);
+    expect(store.size).toBe(0);
+    expect(runs).toEqual([]);
+  });
+
+  it("the region is asked again before an approved write: a refusal drops the token, nothing runs", async () => {
+    const runs: unknown[] = [];
+    let refuse = false;
+    const m = scripted([book, { text: "Not booked." }]);
+    const { d, store } = deps(m.model, [bookingTool(runs)], {
+      residency: async () => (refuse ? AWAY : null),
+    });
+    const s = paused(await advance(d, start("Book Maya into U10 training")));
+    expect(store.size).toBe(1);
+    refuse = true; // the region changed while the card waited
+    answered(await approve(d, s, "tok1", true));
+    expect(runs).toEqual([]);
+    expect(store.size).toBe(0);
+    expect(JSON.stringify(m.calls[1]?.prompt ?? null)).toContain(AWAY);
+  });
+
+  it("a decline never asks the region (nothing would run)", async () => {
+    const runs: unknown[] = [];
+    let asked = 0;
+    const m = scripted([book, { text: "OK." }]);
+    const { d } = deps(m.model, [bookingTool(runs)], {
+      residency: async () => {
+        asked++;
+        return null;
+      },
+    });
+    const s = paused(await advance(d, start()));
+    const before = asked;
+    answered(await approve(d, s, "tok1", false));
+    expect(asked).toBe(before);
+    expect(JSON.stringify(m.calls[1]?.prompt ?? null)).toContain(DECLINED);
   });
 });

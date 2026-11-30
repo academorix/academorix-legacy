@@ -7,6 +7,7 @@ import { agentFlag, agentSession } from "./chat-agent";
 import { CHAT_HELD, dispatchChat, type ChatInFrame, type ChatOutFrame } from "./chat-dispatch";
 import { checkDraft } from "./checks";
 import { assertNotMinorAthlete } from "./minors";
+import { assertAiResidency } from "./policy/residency-api";
 import { assertCapabilityPermitted } from "./permissions";
 import { guard, coded } from "../../lib/errors";
 import {
@@ -17,6 +18,9 @@ import {
   type AssistantLocale,
 } from "./capabilities";
 import type { BuiltContext } from "./context";
+import { inAppAdapter } from "./channels/adapter";
+import { inAppInbound, recordingEmit } from "./channels/brain";
+import { logTurn } from "./channels/turn-log";
 
 /*
  * `/assistant/chat` — the console Assistant's streaming chat (api.streamInOut: a WebSocket after
@@ -165,7 +169,10 @@ const streamGenerate: ChatGenerate = async ({ system, prompt, contextRecords }) 
 };
 
 const LIVE: ChatDeps = {
-  notMinor: () => assertNotMinorAthlete(),
+  notMinor: async () => {
+    await assertNotMinorAthlete();
+    await assertAiResidency(tenantCaller(), "chat"); // ACA-2747: the academy's data region
+  },
   permitted: () => assertCapabilityPermitted(tenantCaller(), "assistant.chat"),
   context: (kind, recordId) => guard(() => chatContext(kind, recordId)),
   generate: streamGenerate,
@@ -209,17 +216,26 @@ export async function answerAsk(f: ChatInFrame, deps: ChatDeps = LIVE): Promise<
 export const assistantChat = api.streamInOut<ChatInFrame, ChatOutFrame>(
   { expose: true, auth: true, path: "/assistant/chat", sensitive: true },
   async (stream) => {
-    const send = async (f: ChatOutFrame) => {
+    const write = async (f: ChatOutFrame) => {
       try {
         await stream.send(f);
       } catch {
         // the client went away
       }
     };
+    // ACA-2717: the in-app adapter renders each reply part (as it is) and every turn is recorded
+    // with its channel; each frame in goes through the adapter and the brain's checks first.
+    const send = recordingEmit(
+      "in_app",
+      async (part) => {
+        for (const f of inAppAdapter.render(part, null)) await write(f);
+      },
+      logTurn,
+    );
     try {
       const a = tenantCaller() as ReturnType<typeof tenantCaller> & { userID: string };
       const agent = agentSession(a, send);
-      await dispatchChat(stream, send, {
+      await dispatchChat(inAppInbound(inAppAdapter, stream, send), send, {
         // Read per frame: an operator can turn the agent off mid-session.
         agentOn: () => agentFlag(a).catch(() => false),
         v1: (f) => answerAsk(f),

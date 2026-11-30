@@ -13,6 +13,9 @@ import { assertFakesAllowed, fakeProviders, PREVIEW_SIGNING } from "../../lib/pr
 import { readAppSecret } from "../../lib/secrets";
 import { assertResponseLivemode, checkStripeKey, stripeKeyKind } from "../../lib/stripe-mode";
 import { coded } from "../../lib/errors";
+import { cardOf, type ProviderCard } from "./ops-billing-card-rule";
+
+export type { ProviderCard } from "./ops-billing-card-rule";
 
 /*
  * Academorix's own subscription billing on the PLATFORM Stripe account (Stripe Billing over the
@@ -151,6 +154,8 @@ export interface BillingProvider {
     subscriptionRef?: string | null;
   }): Promise<ChargeEvidence>;
   listInvoices(customerRef: string, limit: number): Promise<ProviderInvoice[]>;
+  /** ACA-2634: the Customer's default card (brand, last four, expiry); null when none is set. */
+  defaultCard(customerRef: string): Promise<ProviderCard | null>;
   /** Stripe's hosted customer portal: card update, invoices, cancellation. */
   portal(p: { customerRef: string; returnUrl: string }): Promise<string>;
   /**
@@ -327,6 +332,9 @@ export const fakeBillingProvider: BillingProvider = {
   async listInvoices() {
     return [];
   },
+  async defaultCard() {
+    return null;
+  },
   async portal(p) {
     return p.returnUrl;
   },
@@ -391,7 +399,15 @@ interface StripeCustomer {
   metadata?: Record<string, string>;
   address?: { country?: string | null } | null;
   invoice_settings?: {
-    default_payment_method?: { card?: { country?: string | null } } | null;
+    default_payment_method?: {
+      card?: {
+        country?: string | null;
+        brand?: string | null;
+        last4?: string | null;
+        exp_month?: number | null;
+        exp_year?: number | null;
+      };
+    } | null;
   } | null;
   tax_ids?: { data?: { country?: string | null }[] };
 }
@@ -729,6 +745,21 @@ function stripeBilling(key: string): BillingProvider {
         hostedUrl: i.hosted_invoice_url ?? null,
         pdfUrl: i.invoice_pdf ?? null,
       }));
+    },
+    async defaultCard(customerRef) {
+      const c = await req<StripeCustomer>(
+        "GET",
+        `customers/${encodeURIComponent(customerRef)}?expand[]=invoice_settings.default_payment_method`,
+      );
+      const card = c.invoice_settings?.default_payment_method?.card;
+      return card
+        ? cardOf({
+            brand: card.brand,
+            last4: card.last4,
+            expMonth: card.exp_month,
+            expYear: card.exp_year,
+          })
+        : null;
     },
     async portal(p) {
       const s = await req<{ url: string }>("POST", "billing_portal/sessions", {

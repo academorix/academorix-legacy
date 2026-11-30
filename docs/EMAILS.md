@@ -258,7 +258,7 @@ from a request.
 
 | Templates | Academy known at send time? | Brand |
 | --- | --- | --- |
-| `staff-invite`, `family-invite`, `announcement`, `payment-due`, `payment-failed`, `payment-receipt`, `session-change`, `document-request`, `pickup-notice`, `incident-report`, `digest`, `report-digest`, `lead-message`, `marketing-campaign` | always: the sending academy is the tenant of the request or the event | the academy's |
+| `staff-invite`, `family-invite`, `announcement`, `payment-due`, `payment-failed`, `payment-receipt`, `session-change`, `document-request`, `pickup-notice`, `incident-report`, `digest`, `report-digest`, `lead-message`, `marketing-campaign`, `assistant-answer` | always: the sending academy is the tenant of the request or the event | the academy's |
 | `magic-link`, `verify-email`, `reset-password` | sometimes: when the link names an invite (`invite=`, or the sign-in page's `next=/invite/accept?token=…` for an invitee signing in to accept), a workspace (`workspace=`, `<slug>.academorix.com`, a verified custom domain) the address belongs to, or the address has exactly one active membership | the academy's when known, else Academorix's |
 | `one-time-code`, `account-exists`, `new-sign-in`, `sign-in-attempts`, `factor-changed`, `password-breached`, `password-changed`, `data-export-ready` | never: they are about the person's Academorix account, which can span academies | Academorix's |
 | `academy-invite`, `trial-reminder`, `lead-received`, `lead-acknowledged` | not applicable: Academorix writing to a founder, an owner, its own team or a website visitor | Academorix's |
@@ -302,6 +302,7 @@ Account mail is academy-framed only for an academy entitled to email branding (`
 | `staff-task` | academy | `emailFor()` ← `staff.clearance_due` (spec 054 B5; the template also knows approval, expense, registration and incident, which `staff-notice` sends) | kind-only staff task — **no child name, amount or detail** |
 | `digest` | academy | `notifications/core.ts` `sendDigests()` | daily digest |
 | `report-digest` | academy | `notifications/wiring.ts` | scheduled report |
+| `assistant-answer` | academy | `insights/assistant/channels/fallback.ts` (rendered there; the email channel sends it, ACA-2738) | an Assistant answer by email (ACA-2731): the answer's lines from the channel kit (`@academorix/domain` `ai-channel-forms.ts`; a child by first name only, no guide or message draft), the next steps as links that re-check the person, the conversation's link; an answer whose words carry a contact detail or a special-category term is held and the email says to open Academorix. The subject and preheader are the template's own words, **never a name or any of the answer** |
 | `lead-message` | academy | `notifications/lead-messages.ts` ← `people.lead-message-requested` | CRM "Message leads" (email channel) |
 | `marketing-campaign` | academy | `emailFor()` ← `marketing.promotion` (spec 048, `services/comms/marketing` dispatcher) | a campaign email to a guardian / adult athlete who opted in — unsubscribe link + `List-Unsubscribe` / one-click POST; from-name "<academy> via Academorix" |
 

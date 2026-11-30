@@ -4,7 +4,7 @@
 //   production  release.yml, job mobile-build: expo-doctor, `eas build` (the unit's legacy.build.command), `eas submit`
 //   preview     previews.yml, job mobile: the JS-only `eas update` on the branch pr-<N> (needs --pr)
 //   staging     no GitHub workflow: the manual EAS workflow apps/mobile/.eas/workflows/staging.yml (run with `eas workflow:run`,
-//               as docs/MOBILE-RELEASE.md says)
+//               the EAS way; the release runbook docs/runbooks/mobile-release.md lists it as the manual OTA staging row)
 // Each command is asserted to be written in the workflow (or, for staging, the runbook) it cites.
 //
 //   explain({ unit, doc, env, root, rootDoc, options: { pr } }) -> { driver, commands, notes, equivalentTo }
@@ -23,7 +23,7 @@ import {
 
 const RELEASE = ".github/workflows/release.yml";
 const PREVIEWS = ".github/workflows/previews.yml";
-const RUNBOOK = "docs/MOBILE-RELEASE.md";
+const RUNBOOK = "docs/runbooks/mobile-release.md";
 const EAS_STAGING = "apps/mobile/.eas/workflows/staging.yml";
 
 /** The public values previews.yml sets for the update, as [name, the workflow's text for the value]. */
@@ -161,8 +161,8 @@ export function plan({ unit, doc, env, root, options = {} }) {
       literal("cd apps/mobile && eas workflow:run .eas/workflows/staging.yml", [
         proof(
           RUNBOOK,
-          "eas workflow:run .eas/workflows/staging.yml",
-          "the runbook's command for the staging workflow",
+          "| OTA staging | `staging.yml` update jobs | exists (manual trigger) |",
+          "the runbook's row for the manual staging workflow",
         ),
         proof(EAS_STAGING, "workflow_dispatch", "the EAS workflow is manual only"),
       ]),

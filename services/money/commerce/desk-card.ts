@@ -41,10 +41,11 @@ export interface DeskCardOnFileResultWire {
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
 /** Statuses of a card intent that may still take the money: a second charge waits for them. */
-const IN_FLIGHT = ["creating", "processing", "requires_action", "requires_confirmation"];
-const IN_FLIGHT_WINDOW_MS = 15 * 60_000;
+export const IN_FLIGHT = ["creating", "processing", "requires_action", "requires_confirmation"];
+export const IN_FLIGHT_WINDOW_MS = 15 * 60_000;
 
-async function deskOrderOf(em: EntityManager, a: Caller, id: string) {
+/** The order and its payable invoice for a desk payment (`payments.record_desk` on its scope). */
+export async function deskOrderOf(em: EntityManager, a: Caller, id: string) {
   const o = await em.findOne(OrderRow, { id: id as never });
   // Another academy's order, or one outside the caller's grants: not found, never a hint.
   if (!o || !a.grantedPaths.some((p) => o.scopePath === p || o.scopePath.startsWith(`${p}.`)))

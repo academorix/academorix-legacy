@@ -2,10 +2,11 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { ID_PREFIX } from "@academorix/domain";
+import { capabilitySwitchedOff, ID_PREFIX } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import {
+  ACADEMY_DATA_CAPABILITIES,
   ATHLETE_ID_KINDS,
   ATHLETE_RECORD_ID,
   PLATFORM_ATHLETE_DATA_REFUSED,
@@ -43,9 +44,49 @@ describe("platformRefusal", () => {
     expect(PLATFORM_CAPABILITIES.operator).toContain("operator.ticket-triage");
   });
 
+  it("meters the Help Centre Assistant as its own public capability, off with the help chat's switch", () => {
+    expect(PLATFORM_CAPABILITIES.public).toEqual(["public.help", "public.help.docs"]);
+    expect(platformRefusal({ ...ok, capability: "public.help.docs" })).toBeNull();
+    expect(platformRefusal({ ...ok, bucket: "operator", capability: "public.help.docs" })).toMatch(
+      /capability/,
+    );
+    // An operator's `ai.capabilities.off` entry for the help chat switches the Assistant off too.
+    expect(capabilitySwitchedOff(["public.help"], "public.help.docs")).toBe(true);
+    expect(capabilitySwitchedOff(["public.help.docs"], "public.help")).toBe(false);
+  });
+
   it("refuses an empty or oversized prompt", () => {
     expect(platformRefusal({ ...ok, prompt: " " })).toMatch(/prompt/);
     expect(platformRefusal({ ...ok, prompt: "x".repeat(8_001) })).toMatch(/prompt/);
+  });
+
+  // ACA-2747 D3: a call carrying one academy's data names it, so the engine can check its region.
+  it("makes a call about one academy's data name that academy", () => {
+    const triage = { ...ok, bucket: "operator", capability: "operator.ticket-triage" };
+    const health = { ...ok, bucket: "operator", capability: "operator.academy-health" };
+    expect(platformRefusal(triage)).toMatch(/names the academy/);
+    expect(platformRefusal(health)).toMatch(/names the academy/);
+    expect(platformRefusal({ ...triage, tenantId: null })).toMatch(/names the academy/);
+    expect(platformRefusal({ ...triage, tenantId: "ten_a1" })).toBeNull();
+    expect(platformRefusal({ ...health, tenantId: "ten_a1" })).toBeNull();
+    expect([...ACADEMY_DATA_CAPABILITIES].sort()).toEqual([
+      "operator.academy-health",
+      "operator.ticket-triage",
+    ]);
+  });
+
+  it("lets the operator's assistant name an academy or none", () => {
+    const assistant = { ...ok, bucket: "operator", capability: "operator.assistant" };
+    expect(platformRefusal(assistant)).toBeNull();
+    expect(platformRefusal({ ...assistant, tenantId: "ten_a1" })).toBeNull();
+  });
+
+  it("refuses a malformed academy id and an academy on the public chat", () => {
+    const triage = { ...ok, bucket: "operator", capability: "operator.ticket-triage" };
+    expect(platformRefusal({ ...triage, tenantId: "" })).toMatch(/academy id/);
+    expect(platformRefusal({ ...triage, tenantId: 7 })).toMatch(/academy id/);
+    expect(platformRefusal({ ...triage, tenantId: "t".repeat(65) })).toMatch(/academy id/);
+    expect(platformRefusal({ ...ok, tenantId: "ten_a1" })).toMatch(/no academy/);
   });
 });
 
@@ -136,11 +177,13 @@ describe("a platform call never carries athlete data (ACA-2892 fix round)", () =
         calls.push(`${file.slice(SERVICES.length + 1)} ${cap}`);
       }
     }
-    // Each call names its capability as a literal on the list, or the public help chat's
-    // constant, whose value is read from its source.
+    // Each call names its capability as a literal on the list, or the public help chat's or the
+    // Help Centre Assistant's constant, whose value is read from its source.
     const rule = readFileSync(join(SERVICES, "insights/assistant/public-help-rule.ts"), "utf8");
+    const docsRule = readFileSync(join(SERVICES, "insights/assistant/docs-help-rule.ts"), "utf8");
     const constants: Record<string, string> = {
       PUBLIC_HELP_CAPABILITY: /PUBLIC_HELP_CAPABILITY = "([^"]+)"/.exec(rule)?.[1] ?? "",
+      DOCS_HELP_CAPABILITY: /DOCS_HELP_CAPABILITY = "([^"]+)"/.exec(docsRule)?.[1] ?? "",
     };
     const undeclared = calls.filter((c) => {
       const cap = c.split(" ")[1]!;

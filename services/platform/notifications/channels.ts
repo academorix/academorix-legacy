@@ -11,6 +11,13 @@ import { fromWithName, type EmailInput, type SendOutcome } from "./providers/ema
 import { resendEmail } from "./providers/resend";
 import { sesEmail } from "./providers/ses";
 import { pushRecipient } from "./providers/preview";
+import {
+  expoOutcome,
+  expoRequestOutcomes,
+  packExpoRequests,
+  type ExpoTicket,
+  type PushOutcome,
+} from "./push-batch";
 import { outboxTenant, recordOutbox } from "./test-outbox";
 import { isWebPushToken, parseWebPushToken, sendWebPush } from "./web-push";
 import { isDemoWorldAddress } from "../../lib/seed/demo-accounts";
@@ -249,8 +256,6 @@ export function brandPush(
   if (platform === "ios") return { title, subtitle: name };
   return { title: `${name} · ${title}` };
 }
-type PushOutcome = SendOutcome & { deadTokens: string[] };
-
 /** A push with no working device for the recipient (a skipped row's `last_error`, ACA-2251). */
 export const NO_PUSH_DEVICE = "no registered device";
 
@@ -333,45 +338,101 @@ async function sendBrowserPush(input: PushInput): Promise<PushOutcome> {
   return { status: "failed", error: lastError, deadTokens: dead };
 }
 
-async function sendExpoPush(input: PushInput): Promise<PushOutcome> {
+/** Expo's message for one device of one push input. */
+const expoMessage = (input: PushInput, to: string) => ({
+  to,
+  ...brandPush(input.title, input.academyLabel, input.platforms?.[to]),
+  body: input.body,
+  data: input.idempotencyKey ? { ...input.data, deliveryId: input.idempotencyKey } : input.data,
+  sound: "default",
+});
+
+/**
+ * One Expo request carrying every message of these inputs, in order; the tickets answer them one
+ * by one (null: no ticket array, the request was refused or failed as a whole). Throws on a
+ * network failure.
+ */
+async function postExpo(
+  inputs: readonly PushInput[],
+): Promise<{ httpStatus: number; tickets: ExpoTicket[] | null }> {
   const token = readAppSecret(expoAccessToken);
+  const r = await fetch("https://exp.host/--/api/v2/push/send", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      accept: "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(
+      inputs.flatMap((input) => input.tokens.map((to) => expoMessage(input, to))),
+    ),
+  });
+  const json = (await r.json().catch(() => ({}))) as { data?: ExpoTicket[] };
+  return { httpStatus: r.status, tickets: Array.isArray(json.data) ? json.data : null };
+}
+
+async function sendExpoPush(input: PushInput): Promise<PushOutcome> {
   try {
-    const r = await fetch("https://exp.host/--/api/v2/push/send", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        accept: "application/json",
-        ...(token ? { authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify(
-        input.tokens.map((to) => ({
-          to,
-          ...brandPush(input.title, input.academyLabel, input.platforms?.[to]),
-          body: input.body,
-          data: input.idempotencyKey
-            ? { ...input.data, deliveryId: input.idempotencyKey }
-            : input.data,
-          sound: "default",
-        })),
-      ),
-    });
-    const json = (await r.json().catch(() => ({}))) as {
-      data?: { status: string; id?: string; details?: { error?: string } }[];
-    };
-    const tickets = json.data ?? [];
-    const dead = input.tokens.filter(
-      (_, i) => tickets[i]?.details?.error === "DeviceNotRegistered",
-    );
-    const ok = tickets.find((t) => t.status === "ok" && t.id);
-    if (ok) return { status: "sent", providerRef: ok.id!, deadTokens: dead };
-    if (dead.length === input.tokens.length)
-      return { status: "bounced", error: "expo:DeviceNotRegistered", deadTokens: dead };
-    return {
-      status: "failed",
-      error: `expo:${tickets[0]?.details?.error ?? `http_${r.status}`}`,
-      deadTokens: dead,
-    };
+    const answer = await postExpo([input]);
+    return expoOutcome(input.tokens, answer.tickets ?? [], answer.httpStatus);
   } catch {
     return { status: "failed", error: "expo:network", deadTokens: [] };
   }
+}
+
+/**
+ * Several recipients' Expo messages in requests of at most 100 (ACA-2249, w2), each recipient's
+ * outcome mapped from its own tickets (`expoOutcome`, the same mapping as one request each). A
+ * request Expo refused as a whole before sending anything (tokens of two Expo projects, say) is
+ * sent again one recipient a request; a network failure fails that request's recipients, as it
+ * failed one push before.
+ */
+async function sendExpoBatch(inputs: readonly PushInput[]): Promise<PushOutcome[]> {
+  const out: PushOutcome[] = Array.from({ length: inputs.length });
+  const requests = packExpoRequests(inputs.map((i) => i.tokens.length));
+  await Promise.all(
+    requests.map(async (indices) => {
+      const part = indices.map((i) => inputs[i]!);
+      let outs: PushOutcome[] | null;
+      try {
+        outs = expoRequestOutcomes(part, await postExpo(part));
+      } catch {
+        outs = part.map(() => ({ status: "failed", error: "expo:network", deadTokens: [] }));
+      }
+      outs ??= await Promise.all(part.map(sendExpoPush));
+      indices.forEach((i, k) => (out[i] = outs[k]!));
+    }),
+  );
+  return out;
+}
+
+/**
+ * `sendPush` for several recipients at once (ACA-2249, w2: the grouped push send, core.ts
+ * `sendPushGroup`): their Expo messages go in requests of up to 100, their browser subscriptions as
+ * `sendPush` sends them; one outcome per input, in order, each the outcome `sendPush` gives that
+ * input alone (sent only when its own message was accepted). Previews and `encore test` answer
+ * each input exactly as `sendPush` does.
+ */
+export async function sendPushBatch(inputs: readonly PushInput[]): Promise<PushOutcome[]> {
+  if (fakeProviders() || isTest()) {
+    const outs: PushOutcome[] = [];
+    for (const input of inputs) outs.push(await sendPush(input));
+    return outs;
+  }
+  const expo = inputs.map((i) => ({ ...i, tokens: i.tokens.filter((t) => !isWebPushToken(t)) }));
+  const web = inputs.map((i) => ({ ...i, tokens: i.tokens.filter(isWebPushToken) }));
+  const withExpo = expo.flatMap((i, k) => (i.tokens.length ? [k] : []));
+  const withWeb = web.flatMap((i, k) => (i.tokens.length ? [k] : []));
+  const [expoOuts, webOuts] = await Promise.all([
+    sendExpoBatch(withExpo.map((k) => expo[k]!)),
+    Promise.all(withWeb.map((k) => sendBrowserPush(web[k]!))),
+  ]);
+  const parts = inputs.map((): PushOutcome[] => []);
+  withExpo.forEach((k, j) => parts[k]!.push(expoOuts[j]!));
+  withWeb.forEach((k, j) => parts[k]!.push(webOuts[j]!));
+  return inputs.map((input, k) =>
+    input.tokens.length === 0
+      ? { status: "skipped", error: NO_PUSH_DEVICE, deadTokens: [] }
+      : mergePushOutcomes(parts[k]!),
+  );
 }

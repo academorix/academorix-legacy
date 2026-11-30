@@ -239,7 +239,8 @@ export const buildAnnouncementSendFlow = (
     description: t("console.ops.notifications.announce.description"),
     submitLabel: t("console.ops.notifications.announce.title"),
     review: true,
-    // An AI draft starts the composer afresh: no older local draft is restored over it.
+    // A hand-off (an AI draft, or words typed in ⌘K) starts the composer afresh: no older local
+    // draft is restored over it.
     ...(prefill ? { draft: false } : {}),
     initialValues: () => ({
       personas: prefill?.personas ?? ["guardian"],
@@ -356,7 +357,9 @@ export const buildAnnouncementSendFlow = (
         render: (p) => (
           <>
             {/* The AI draft label stays until the person changes the text (ui.md, AI point 6). */}
-            {prefill && p.values.title === prefill.title && p.values.body === prefill.body ? (
+            {prefill?.fromAssistant &&
+            p.values.title === prefill.title &&
+            p.values.body === prefill.body ? (
               <AiDraftLabel className="mb-3" />
             ) : null}
             <TranslationsStep {...p} />
@@ -395,7 +398,7 @@ export const buildAnnouncementSendFlow = (
 
 export function SendAnnouncementRoute() {
   const t = useT();
-  // The assistant's draft, read once when the composer opens (then forgotten).
+  // The assistant's draft or ⌘K's typed title, read once when the composer opens (then forgotten).
   const [prefill] = useState(() => peekAnnouncementHandOff());
   useEffect(() => clearAnnouncementHandOff(), []);
   const flow = useMemo(() => buildAnnouncementSendFlow(t, prefill), [t, prefill]);

@@ -1716,6 +1716,19 @@ h1,
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+/* a product tab's own page (components/product-home.tsx): its parts, and a card's count and badge */
+.help-product-part {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-block: 32px;
+}
+.help-tile-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
 
 /* the guide frame's drawing and play button, and the theme a capture belongs to */
 .help-frame-drawing {

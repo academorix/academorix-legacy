@@ -33,6 +33,16 @@ export interface ChromeCopy {
     /** `{date}`: the page's `updated` day, in the reader's language. */
     updated: string;
   };
+  /** A product tab's own page (HelpProductLanding board, ACA-2681). */
+  productHome: {
+    /** The facts strip's accessible name. */
+    facts: string;
+    /** The strip cell with the tab's article count. */
+    inTab: string;
+    sections: string;
+    /** The heading over the next tabs. */
+    elsewhere: string;
+  };
   appliesTo: {
     label: string;
     whoFor: string;
@@ -135,6 +145,12 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       oversight: "The command centre, inspections and cases.",
     },
     badges: { internal: "Internal", updated: "Updated {date}" },
+    productHome: {
+      facts: "About this product",
+      inTab: "In this tab",
+      sections: "Sections",
+      elsewhere: "Not in this tab?",
+    },
     appliesTo: {
       label: "What this page applies to",
       whoFor: "Who it's for",
@@ -238,6 +254,12 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       oversight: "مركز القيادة، والتفتيش، والحالات.",
     },
     badges: { internal: "داخلي", updated: "حُدّثت في {date}" },
+    productHome: {
+      facts: "عن هذا المنتج",
+      inTab: "في هذا التبويب",
+      sections: "الأقسام",
+      elsewhere: "ليس في هذا التبويب؟",
+    },
     appliesTo: {
       label: "على ماذا تنطبق هذه الصفحة",
       whoFor: "لمن هذه الصفحة",
@@ -346,6 +368,12 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       oversight: "Командный центр, проверки и дела.",
     },
     badges: { internal: "Внутреннее", updated: "Обновлено {date}" },
+    productHome: {
+      facts: "О продукте",
+      inTab: "В этой вкладке",
+      sections: "Разделы",
+      elsewhere: "Нет в этой вкладке?",
+    },
     appliesTo: {
       label: "К чему относится эта страница",
       whoFor: "Для кого",

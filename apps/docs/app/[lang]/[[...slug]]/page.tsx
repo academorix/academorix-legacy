@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { DevelopersHome } from "@/components/developer-parts";
 import { HelpHome } from "@/components/help-home";
+import { ProductHome } from "@/components/product-home";
 import { getMDXComponents } from "@/components/mdx";
 import { PageRail } from "@/components/page-rail";
 import { Callout } from "@/components/parts";
@@ -98,6 +99,14 @@ export default async function HelpPage({ params }: Props) {
       return (
         <DocsPage data-product="developers" tableOfContent={{ enabled: false }}>
           <DevelopersHome lang={lang} />
+        </DocsPage>
+      );
+    // A product's own page (its tab): the HelpProductLanding board (ACA-2681). A section's own page
+    // stays the card-per-article list below.
+    if (!path.includes("/"))
+      return (
+        <DocsPage data-product={path} tableOfContent={{ enabled: false }}>
+          <ProductHome lang={lang} product={path} />
         </DocsPage>
       );
     return (

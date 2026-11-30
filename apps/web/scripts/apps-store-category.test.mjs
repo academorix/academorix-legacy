@@ -529,16 +529,20 @@ describe("the page's Russian and Arabic words where the store says a shared word
     }
   });
 
-  it("Russian: no «Хлебные крошки» or «Оплатили» is left in the dictionary", () => {
+  it("Russian: no «Хлебные крошки» is left, and «Оплатили» only as the platform fees board's column", () => {
     for (const dict of [ruDict.RU, served("ru")]) {
+      const { platformBento, ...otherScoped } = dict.scoped ?? {};
       const words = [
         ...Object.values(dict.strings),
-        ...Object.values(dict.scoped ?? {}).flatMap((w) => Object.values(w)),
+        ...Object.values(otherScoped).flatMap((w) => Object.values(w)),
       ];
+      // "Paid" alone is «Оплачено» in the shared words; only the board's own words (and its label,
+      // which names the column) say «Оплатили».
       assert.deepEqual(
-        words.filter((w) => /Хлебные крошки|Оплатили/.test(w)),
+        words.filter((w) => /Хлебные крошки/.test(w) || w === "Оплатили"),
         [],
       );
+      assert.deepEqual(platformBento, { Paid: "Оплатили" });
     }
   });
 

@@ -399,6 +399,13 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
     "page-product",
     "page-resources",
   ],
+  // ACA-2604 r6 (CTO ruling, 30 Nov): one Russian word, English unchanged. The platform page's fees
+  // board names its column of families who paid «Оплатили» again (beside «К оплате» and «Напомнили»),
+  // through the money bento's own words; the invoice status stays «Оплачено» everywhere else. Only
+  // page-product's Russian twin changed; import this file with `--replace` (no schema change). It
+  // supersedes change-ru-words-r5.ndjson for page-product. Diff the live document first: `--replace`
+  // discards Studio edits made since the last import.
+  "change-ru-words-r6.ndjson": ["page-product"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

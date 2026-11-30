@@ -5,12 +5,16 @@
  * `_type`, and everything nested in it, the section's word is read first; everywhere else the shared
  * word stays. A key `<_type>.<field>` holds one field's words, read first inside that field (the
  * store's category page says "Free" as the pair of "Paid"). The merge, the conflict check, the asset
- * file and the asset reader all carry it.
+ * file and the asset reader all carry it. On the real Russian site (ACA-2604 r6) the platform page's
+ * fees board says its "Paid" column «Оплатили» while the invoice status stays «Оплачено».
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import "../../../tools/scripts/ts-resolve.mjs";
 
@@ -18,6 +22,10 @@ const C = "../lib/marketing/content";
 const { conflicts, mergeParts, translate } = await import(`${C}/translate.ts`);
 const { toDictionary } = await import(`${C}/dictionaries.ts`);
 const { renderAsset } = await import("./gen-dictionary-assets.mjs");
+const ruDict = await import(`${C}/ru/index.ts`);
+const { DOCS: PLATFORM_DOCS } = await import(`${C}/docs/land/platform.ts`);
+
+const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 const SHARED = { STRINGS: { Paid: "Оплатили", Free: "Бесплатно", Price: "Цена" }, MARKS: {} };
 const STORE = {
@@ -221,5 +229,49 @@ describe("the asset file", () => {
   it("ignores a scoped field that is not an object", () => {
     const back = toDictionary({ strings: { Paid: "Оплатили" }, marks: {}, scoped: "nope" });
     assert.equal("scoped" in back, false);
+  });
+});
+
+describe("the Russian site's two words for Paid (ACA-2604 r6)", () => {
+  /** The Russian dictionary the site serves: the asset file, read the way the loader reads it. */
+  const served = () =>
+    toDictionary(JSON.parse(readFileSync(join(WEB, "public/i18n/ru.json"), "utf8")));
+  /** The platform page drafted in Russian with `dict`. */
+  const platformIn = (dict) => {
+    const { value } = translate(PLATFORM_DOCS[0], dict);
+    const hero = value.sections.find((s) => s._type === "platformIntroHero");
+    const bento = value.sections.find((s) => s._type === "platformBento");
+    const board = bento.tiles.find((t) => t.visual?.kind === "board").visual.board;
+    return { hero, board };
+  };
+
+  it("the fees board's column of families who paid reads «Оплатили», beside its siblings", () => {
+    for (const dict of [ruDict.RU, served()]) {
+      const { board } = platformIn(dict);
+      assert.deepEqual(
+        board.columns.map((c) => c.title),
+        ["К оплате", "Напомнили", "Оплатили"],
+      );
+      assert.match(board.label, /переходит в «Оплатили»/);
+    }
+  });
+
+  it("the invoice status reads «Оплачено», on the platform page and everywhere else", () => {
+    for (const dict of [ruDict.RU, served()]) {
+      const { hero } = platformIn(dict);
+      assert.equal(hero.record.rows.find((r) => r._key === "fees").end.text, "Оплачено");
+      assert.equal(dict.strings.Paid, "Оплачено");
+      assert.equal(
+        translate({ _type: "invoiceTable", status: "Paid" }, dict).value.status,
+        "Оплачено",
+      );
+    }
+  });
+
+  it("the column's word is the board's own, with no conflict across the parts", () => {
+    assert.deepEqual(
+      ruDict.conflictingEntries().filter((e) => e.startsWith("platformBento")),
+      [],
+    );
   });
 });

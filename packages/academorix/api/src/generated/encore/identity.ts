@@ -542,7 +542,7 @@ export namespace identity {
     }
 
     /**
-     * Why a membership ended; also the `memberships.end_cause` column (migration 44).
+     * Why a membership ended; also the `memberships.end_cause` column (migration 47).
      */
     export type EndCause = "removed" | "left" | "deprovisioned"
 
@@ -962,6 +962,25 @@ export namespace identity {
          * member-recovery.ts) opens the same window for 24 hours, account-wide; the later one is shown.
          */
         resetSetupUntil: string | null
+
+        /**
+         * The code mailed to the caller's own address may confirm a step-up now (ACA-2901 f3; the rule
+         * of the step-up endpoints, step-up-email-rule.ts `emailCodeOffered`): never for an operator,
+         * never while a realm's factor is due or for an authority; for a member with a passkey or an
+         * authenticator app only while `identity.emailStepUpForEnrolled` is on. A "Confirm it's you" lists
+         * "Code by email" only when this is true (CTO ruling 30 Nov). Display only; the endpoints check
+         * again.
+         */
+        emailCode: boolean
+
+        /**
+         * The emailed code may UNLOCK the caller's locked session (the lock screen; CTO ruling 30 Nov,
+         * step-up-email-rule.ts `emailUnlockEscape`): what `emailCode` says, and also, whatever the flag,
+         * for a member whose only factor is a passkey. Never for an operator, a due realm factor or an
+         * authority. The lock screen lists "Code by email" only when this is true. Display only; the
+         * endpoints check again.
+         */
+        emailCodeUnlock: boolean
     }
 
     /**
@@ -1792,6 +1811,24 @@ export namespace identity {
         verifier: string
     }
 
+    export interface WasntMeRequest {
+        idempotencyKey: string
+        /**
+         * The token from the notice's link. A credential: never logged.
+         */
+        token: string
+    }
+
+    /**
+     * The answer of `POST /identity/me/wasnt-me`.
+     */
+    export interface WasntMeResponse {
+        /**
+         * How many sessions ended (this one included).
+         */
+        sessionsEnded: number
+    }
+
     /**
      * What the confirm did:
      * requested             the account is marked for deletion (or already was): sessions ended;
@@ -1938,6 +1975,7 @@ export namespace identity {
             this.trustThisDevice = this.trustThisDevice.bind(this)
             this.undoEmailChange = this.undoEmailChange.bind(this)
             this.verifyMemberRecovery = this.verifyMemberRecovery.bind(this)
+            this.wasntMe = this.wasntMe.bind(this)
             this.withdrawStaffEmailProposal = this.withdrawStaffEmailProposal.bind(this)
         }
 
@@ -3392,7 +3430,8 @@ export namespace identity {
 
         /**
          * `POST /identity/me/step-up/code` — email a 6-digit code to the member's own address, for
-         * `stepUp({ code })` to accept for 10 minutes. See the header above for the rules. An operator is
+         * `stepUp({ code })` to accept for 10 minutes. See the header above for the rules (a member with a
+         * factor only while `identity.emailStepUpForEnrolled` is on). An operator is
          * refused (permission_denied: an operator confirms with the authenticator or a passkey), and so is
          * a caller whose realm's second factor is due or who is an authority principal
          * (`step_up_authenticator_required`).
@@ -3645,6 +3684,25 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/recovery/verify`, JSON.stringify(params))
             return await resp.json() as MemberRecoveryWire
+        }
+
+        /**
+         * `POST /identity/me/wasnt-me`: end every session of the caller from a notice's link (see the header).
+         */
+        public async wasntMe(params: WasntMeRequest): Promise<WasntMeResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                token: params.token,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/wasnt-me`, JSON.stringify(body), {headers})
+            return await resp.json() as WasntMeResponse
         }
 
         /**

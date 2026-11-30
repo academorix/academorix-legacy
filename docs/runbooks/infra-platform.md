@@ -1,10 +1,11 @@
 # Platform infrastructure (infra/platform) — owner runbook
 
-Everything Academorix runs on AWS outside Encore: the support inbox (Chatwoot), the CRM (Twenty), error
-tracking (GlitchTip), the security baseline, upload malware scanning, budgets, the Bedrock user, the
+Everything Academorix runs on AWS outside Encore: the CRM (Twenty), error tracking (GlitchTip), the security baseline, upload malware scanning, budgets, the Bedrock user, the
 status page (Gatus), the Docker Hub pull-through cache and the CI build cache. Code: `infra/platform`
 (AWS CDK). Pipeline: `.github/workflows/infra-platform.yml`. Decision record and costs:
-`docs/adr/0044-platform-infrastructure-self-hosted-ops.md`.
+`docs/adr/0044-platform-infrastructure-self-hosted-ops.md`. Support is not here: the self-hosted support desk
+was withdrawn before anything was made (owner, 29 Nov 2026; ACA-2838) and support runs on Zoho Desk at
+`support.figentra.com` (ADR 0044 addendum).
 
 **Paused until ACA-96 (ACA-2133).** The KS account has no GitHub OIDC provider or CI roles yet and AWS blocks
 instance launches in me-central-1 for it, so `infra-platform.yml` runs only by hand (`workflow_dispatch`) and
@@ -28,11 +29,11 @@ page only, no personal data), **us-east-1** (budgets only, no data). Cost profil
 | 2 | Bootstrap (the only manual infra step) | your Mac | 10 min |
 | 3 | OIDC subject, approvals and the first deploy | your Mac + GitHub | 10 min + approval |
 | 4 | Fill the owner secrets (Infisical → AWS) | Infisical + your Mac | 20 min |
-| 5 | Cloudflare tunnels, Access, rate limit; then the access-ready flag | Cloudflare + AWS console | 30 min |
+| 5 | Cloudflare tunnels and Access; then the access-ready flag | Cloudflare + AWS console | 30 min |
 | 6 | Encore upload buckets (automatic; how to pin) | nothing, unless the run says so | — |
 | 7 | Scan user access key → Encore | AWS IAM + Infisical | 10 min per environment |
 | 8 | Bedrock long-term API key | AWS IAM + Bedrock console + Infisical | 10 min |
-| 9 | First login: Chatwoot, Twenty, GlitchTip (admin, MFA, SSO) | browser + your Mac | 30 min |
+| 9 | First login: Twenty, GlitchTip (admin, MFA, SSO) | browser + your Mac | 30 min |
 | 10 | CI cache values for Infisical / GitHub | AWS console + Infisical | 10 min |
 | 11 | Every day after: approvals, drift issues, upgrades, rotation, profile | GitHub | — |
 
@@ -174,7 +175,7 @@ deploy while one for the same commit is waiting.
 **Optional repository variables** (**Settings** → **Secrets and variables** → **Actions** → **Variables**):
 `OPS_APPS_STAGING=true` runs a staging copy of the ops apps (~US$200 a month); `INFRA_PROFILE=enterprise`
 switches production to Multi-AZ and the other redundancy (~US$480 a month). Leave both unset at launch.
-`INFRA_OPS_PRODUCTION=true` (or the `ops` input of *Run workflow*) adds the production ops apps (Chatwoot, Twenty,
+`INFRA_OPS_PRODUCTION=true` (or the `ops` input of *Run workflow*) adds the production ops apps (Twenty,
 GlitchTip: `AcademorixOpsData-production` and `AcademorixOpsApps-production`, about US$127 a month idle) to the
 production deploy and to the nightly check; `INFRA_BEDROCK=true` (or the `bedrock` input) adds `AcademorixBedrockAccess`.
 Both are left out by default, and a one-off input is not sticky: set the variable to keep the stack.
@@ -241,7 +242,7 @@ creation role). Then: **Systems Manager** → **Parameter Store** → **Create p
 apps and the CI cache to the cache. If the pull fails, leave the flag unset (nothing changes for the apps) and
 send the error.
 
-## 5. Cloudflare tunnels, Access, rate limit; then the access-ready flag
+## 5. Cloudflare tunnels and Access; then the access-ready flag
 
 **Tunnels.** Cloudflare dashboard → **Zero Trust** → **Networks** → **Tunnels** → **Create a tunnel** →
 **Cloudflared** → name → **Save tunnel**. On the install screen copy only the token (the long string after
@@ -250,29 +251,20 @@ Cloudflare creates the proxied DNS records itself.
 
 | Tunnel | Public hostname | Service |
 | --- | --- | --- |
-| `academorix-ops-production` | `support.academorix.com` | `HTTP` `chatwoot.ops-production.internal:3000` |
-| | `crm.academorix.com` | `HTTP` `twenty.ops-production.internal:3000` |
+| `academorix-ops-production` | `crm.academorix.com` | `HTTP` `twenty.ops-production.internal:3000` |
 | | `errors.academorix.com` | `HTTP` `glitchtip.ops-production.internal:8000` |
 | `academorix-status` | `status.academorix.com` | `HTTP` `localhost:8080` |
 | `academorix-ci-cache` | `turbo-cache.academorix.com` (read-only) | `HTTP` `localhost:3001` |
 | | `turbo-cache-write.academorix.com` (read-write) | `HTTP` `localhost:3000` |
-| `academorix-ops-staging` (only with `OPS_APPS_STAGING`) | `support-staging.` / `crm-staging.` / `errors-staging.academorix.com` | `HTTP` `chatwoot|twenty|glitchtip.ops-staging.internal:3000|3000|8000` |
+| `academorix-ops-staging` (only with `OPS_APPS_STAGING`) | `crm-staging.` / `errors-staging.academorix.com` | `HTTP` `twenty|glitchtip.ops-staging.internal:3000|8000` |
 
 **Access (required before the apps start).** Zero Trust → **Access** → **Applications** → **Add** →
 **Self-hosted**, policy *Allow* → *Emails* (the team) or your identity provider:
 
 - `crm.academorix.com`: the whole host, permanently (Twenty is internal).
-- `support.academorix.com`: the whole host until §9 is done (the first visitor creates the admin), then narrow
-  it to `/app/*` and `/super_admin/*` so the widget and email channel keep working.
 - `errors.academorix.com`: everything **except** the SDK ingest paths (`/api/*/envelope/`, `/api/*/store/`,
   `/api/*/security/`), which apps call without a browser.
 - `turbo-cache*.academorix.com`: no Access (the turbo client can't send Access headers); the tokens protect them.
-
-**Rate limit.** Cloudflare dashboard → `academorix.com` → **Security** → **WAF** → **Rate limiting rules** →
-**Create rule**: name `chatwoot-sign-in`, when *URI Path* equals `/auth/sign_in` and *Hostname* equals
-`support.academorix.com` and *Request Method* equals `POST`, *Same characteristics* IP, **10 requests per
-1 minute**, action **Block** for 10 minutes → Deploy. Chatwoot's own limits (5 tries per IP per 5 minutes, 10 per
-email per 15 minutes) apply behind it. Add the same rule for `/super_admin/sign_in`.
 
 **Then tell the pipeline Access is on** (the ops apps never start before this):
 
@@ -331,15 +323,6 @@ What may go to GLM-5 (eu-north-1, outside the UAE) is set by the owner's AI proc
 
 Find a task id: AWS console → me-central-1 → **ECS** → cluster `academorix-ops-production` → the service →
 **Tasks**. ECS Exec needs your admin credentials and the Session Manager plugin.
-
-**Chatwoot** (`https://support.academorix.com`, behind Access):
-1. The first visit shows the installation screen: create the super admin with your email and a long unique
-   password from your password manager.
-2. Profile (bottom left) → **Profile settings** → **Security**: turn on two-factor authentication if your
-   version offers it; Cloudflare Access is the second factor otherwise.
-3. Settings → **Inboxes** → **Add inbox** → **Email** → *Other providers* → your support mailbox's IMAP and
-   SMTP details. Outgoing app mail already goes through Resend.
-4. Sign-up is off: invite agents from **Settings** → **Agents**. Then narrow Access on `support.` (§5).
 
 **Twenty** (`https://crm.academorix.com`, behind Access permanently):
 1. The first sign-up creates the workspace and its admin; use your email and a password-manager password.

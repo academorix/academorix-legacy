@@ -4,7 +4,8 @@ The owner's complete, first-time setup of Academorix's AWS infrastructure in the
 **393764321955**, UAE region **me-central-1**, and the first deploy of production there:
 
 - the CDK stacks in `infra/platform`: CI roles, security, upload scan, budgets, status page, registry, CI cache,
-  and the ops tools (Chatwoot, Twenty, GlitchTip);
+  and the ops tools (Twenty, GlitchTip; support runs on Zoho Desk, not here: the self-hosted support desk was
+  withdrawn on 29 Nov 2026, ACA-2838);
 - the Encore environment **`prod-aws`**: production runs only in AWS, and it never pauses.
 
 **What stays as it is.** Dev and staging stay on Encore Cloud: the existing `staging` environment, with
@@ -65,13 +66,15 @@ checkout, on an up-to-date, clean `main` (step 1).
 
 ## Cost summary
 
-Monthly, US$, on-demand list prices read on 17 Nov 2026 with the AWS Price List API (details below).
+Monthly, US$, on-demand list prices read on 17 Nov 2026 with the AWS Price List API (details below). The
+self-hosted support desk's tasks and secrets left the ops table on 30 Nov (withdrawn, ACA-2838); every figure
+below is the same prices without them.
 
 | | Month (US$) |
 | --- | --- |
-| **(i)** `prod-aws` right-sized + all the infrastructure, ops tools running | **about 590** (261.57 + 328.49) |
-| **(ii)** `prod-aws` right-sized + all the infrastructure, ops tools paused (step 15) | **about 390** (261.57 + 128.52) |
-| (iii) the same at Encore's default sizes, for comparison: tools running / tools paused | about 1,382 / about 1,182 (1,053.69 + 328.49 / 128.52) |
+| **(i)** `prod-aws` right-sized + all the infrastructure, ops tools running | **about 533** (261.57 + 271.45) |
+| **(ii)** `prod-aws` right-sized + all the infrastructure, ops tools paused (step 15) | **about 389** (261.57 + 127.72) |
+| (iii) the same at Encore's default sizes, for comparison: tools running / tools paused | about 1,325 / about 1,181 (1,053.69 + 271.45 / 127.72) |
 
 **Recommendation: right-size `prod-aws`** (step 11). Encore's defaults (a Multi-AZ `db.m5.large` and four
 large cache nodes) cost about US$790 a month more for a pilot that needs neither.
@@ -116,8 +119,8 @@ the status page and CI cache running, staging ops tools off (`OPS_APPS_STAGING` 
 
 | Resource | Unit price (US$) | Hours / quantity | Running (US$) | Paused (US$) |
 | --- | --- | --- | --- | --- |
-| Fargate ARM vCPU: chatwoot-web 1, chatwoot-worker 0.5, twenty-server 1, twenty-worker 0.5, glitchtip-web 0.5, cloudflared 0.25 = 3.75 vCPU | 0.04208 per vCPU-hour | 2,737.5 vCPU-h | 115.19 | 0 |
-| Fargate ARM memory: 2 + 1 + 2 + 1 + 1 + 0.5 = 7.5 GB | 0.00464 per GB-hour | 5,475 GB-h | 25.40 | 0 |
+| Fargate ARM vCPU: twenty-server 1, twenty-worker 0.5, glitchtip-web 0.5, cloudflared 0.25 = 2.25 vCPU | 0.04208 per vCPU-hour | 1,642.5 vCPU-h | 69.12 | 0 |
+| Fargate ARM memory: 2 + 1 + 1 + 0.5 = 4.5 GB | 0.00464 per GB-hour | 3,285 GB-h | 15.24 | 0 |
 | RDS PostgreSQL `db.t4g.medium`, Single-AZ | 0.076 per hour | 730 h | 55.48 | 0 (stopped) |
 | RDS gp3 storage, 50 GB | 0.14 per GB-month | 50 GB | 7.00 | 7.00 |
 | RDS and AWS Backup storage above the free allowance (paused: incl. the pause snapshot) | 0.1045 per GB-month | 20 GB (A) | 2.09 | 2.09 |
@@ -126,16 +129,16 @@ the status page and CI cache running, staging ops tools off (`OPS_APPS_STAGING` 
 | NAT data processed | 0.0528 per GB | 20 GB (A) | 1.06 | 0 |
 | Public IPv4 (the NAT gateway's address) | 0.005 per hour | 730 h | 3.65 | 3.65 |
 | KMS keys (`academorix-ops-production`, `academorix-ops-apps-production`) | 1.00 per key | 2 | 2.00 | 2.00 |
-| Secrets Manager entries (`academorix/ops/production/*`) | 0.40 per secret | 11 | 4.40 | 4.40 |
+| Secrets Manager entries (`academorix/ops/production/*`) | 0.40 per secret | 9 | 3.60 | 3.60 |
 | CloudWatch Logs ingest (apps, VPC flow logs, RDS logs; paused: flow logs only) | 0.63 per GB | 5 GB / 0.5 GB (A) | 3.15 | 0.32 |
 | CloudWatch Logs storage | 0.033 per GB-month | 10 GB (A) | 0.33 | 0.33 |
 | CloudWatch alarms (DbCpuHigh, DbStorageLow, DbMemoryLow, CacheMemoryHigh) | 0.10 per alarm | 4 | 0.40 | 0.40 |
 | S3 attachment buckets and access logs | 0.025 per GB-month | 5 GB (A) | 0.13 | 0.13 |
 | Route 53 private hosted zone (the Cloud Map namespace `ops-production.internal`) | 0.50 per zone | 1 | 0.50 | 0.50 |
-| **Subtotal** | | | **270.89** | **70.92** |
+| **Subtotal** | | | **213.85** | **70.12** |
 
-Before steps 9 and 10 the services run zero tasks with the database running: about 130.29 a month. That
-figure still carries the NAT data and log-ingest rows, which vanish at zero tasks; strictly it is about 126.4
+Before steps 9 and 10 the services run zero tasks with the database running: about 129.49 a month. That
+figure still carries the NAT data and log-ingest rows, which vanish at zero tasks; strictly it is about 125.6
 (the paused column above already drops the NAT data row and most of the log ingest).
 
 **Security baseline** (`AcademorixSecurity`)
@@ -208,14 +211,14 @@ after 62 budget-days); IAM is free. **0.00**.
 
 | (a) Infrastructure | Tools running (US$) | Tools paused (US$) |
 | --- | --- | --- |
-| Ops tools, production | 270.89 | 70.92 |
+| Ops tools, production | 213.85 | 70.12 |
 | Security | 20.08 | 20.08 |
 | Upload scan | 1.03 | 1.03 |
 | Registry | 0.80 | 0.80 |
 | CI cache | 22.31 | 22.31 |
 | Status page | 13.38 | 13.38 |
 | Budgets, Bedrock user, CI roles | 0.00 | 0.00 |
-| **Total** | **328.49** | **128.52** |
+| **Total** | **271.45** | **127.72** |
 
 Not in the totals: any AWS Free Tier allowance or credits on the account (none is assumed; the CI cache's
 data-out row is the one most likely to be covered); GuardDuty extra protection plans if AWS switches them on for a new
@@ -271,12 +274,13 @@ month") would cover the CloudFront row at this size; the row is counted anyway.
 
 ### The earlier estimates, checked
 
-- **"About US$334 a month with the tools running": confirmed, about US$328.** The difference is in the
-  assumed usage rows (A), not the fixed prices. ADR 0044's table (about US$350) agrees within the pilot
+- **"About US$334 a month with the tools running": confirmed at the time, about US$328; about US$271 since the
+  support desk was withdrawn (30 Nov).** The difference to 334 is in the assumed usage rows (A), not the fixed
+  prices. ADR 0044's table (about US$350) agrees within the pilot
   assumptions.
 - **"About US$127 at the first deploy": not Encore's cost.** US$127 is the runbook's figure for the
   production ops stacks with **zero tasks** (`infra-platform.md` §3, "about US$127 a month idle"; read today:
-  130.29, strictly about 126.4 at zero tasks). The first `prod-aws` deploy adds about **US$262 a month** right-sized, or about **US$1,054** at
+  129.49, strictly about 125.6 at zero tasks). The first `prod-aws` deploy adds about **US$262 a month** right-sized, or about **US$1,054** at
   Encore's defaults.
 
 ## Overview and run order
@@ -290,7 +294,7 @@ month") would cover the CloudFront row at this size; the row is counted anyway.
 | 5 | Upload virus scan (production scan user) | your Mac, AWS console, Infisical | 15 min | 4 |
 | 6 | Budgets | your Mac | 5 min | 4 |
 | 7 | Status page | your Mac | 10 min | 4 (runs only after 9 and 10) |
-| 8.1, 8.2 | Ops database, then the Chatwoot, Twenty and GlitchTip apps | your Mac, GitHub | 60 min + your `/approve` | 4 |
+| 8.1, 8.2 | Ops database, then the Twenty and GlitchTip apps | your Mac, GitHub | 60 min + your `/approve` | 4 |
 | 8.3 | First logins | browser, your Mac | 30 min | **10** |
 | 9 | Secrets: Infisical → AWS | Infisical, your Mac | 20 min | 4, 8.1 |
 | 10 | Cloudflare tunnels and Access, then the access-ready flag | Cloudflare, your Mac, GitHub | 45 min + your `/approve` | 9 |
@@ -585,8 +589,8 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws budgets describe-budg
 `academorix-account 1500`, `academorix-ops-apps 600`, `academorix-security 60`, `academorix-upload-scan 40`,
 `academorix-status 40`, `academorix-ci-cache 40`, `academorix-bedrock 200`.
 Each emails the alert address at 50, 80 and 100% of actual spend and at 100% of the forecast. Summary line (i)
-(about US$590) sits well under the account budget. Encore's default sizes (iii), about US$1,382 with the tools
-running, are under the US$1,500 budget but above its 80% alert (US$1,200), with about US$118 of room: any
+(about US$533) sits well under the account budget. Encore's default sizes (iii), about US$1,325 with the tools
+running, are under the US$1,500 budget but above its 80% alert (US$1,200), with about US$175 of room: any
 extra cost raises the 100% alerts.
 
 **If it fails**
@@ -630,10 +634,10 @@ curl -sS -o /dev/null -w '%{http_code}\n' https://status.academorix.com
 - `1 0` or tasks restarting: AWS console → **eu-west-1** → **ECS** → cluster `academorix-status` → service
   `gatus` → **Logs**. Send the error.
 
-## Step 8. Ops tools: database, then Chatwoot, Twenty and GlitchTip, then first logins
+## Step 8. Ops tools: database, then Twenty and GlitchTip, then first logins
 
-The production ops tools are off by default. They cost about US$130 a month idle, about US$271 running, and
-about US$71 paused (cost table (a)). Deploy them, log in, prove them (step 14), then pause them (step 15).
+The production ops tools are off by default. They cost about US$129 a month idle, about US$214 running, and
+about US$70 paused (cost table (a)). Deploy them, log in, prove them (step 14), then pause them (step 15).
 
 ### 8.1 The ops database (`AcademorixOpsData-production`)
 
@@ -666,7 +670,7 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws rds describe-db-insta
 - Block B prints `available db.t4g.medium False True`: PostgreSQL 17, single-AZ (lean), encrypted, in isolated
   subnets.
 - The stack also creates the VPC `10.40.0.0/16` with one NAT gateway, the Valkey cache (`cache.t3.micro`, TLS
-  and AUTH token), three private attachment buckets, the `academorix/ops/production/*` secrets and the AWS
+  and AUTH token), two private attachment buckets, the `academorix/ops/production/*` secrets and the AWS
   Backup vault `academorix-ops-production` (daily for 35 days, monthly for a year).
 
 **If it fails**
@@ -683,13 +687,13 @@ Time: 5 minutes now, 5 after step 10 · Profile: `ks-admin` · Region: me-centra
 ```bash
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws ecs describe-services --region me-central-1 \
   --cluster academorix-ops-production \
-  --services chatwoot-web chatwoot-worker twenty-server twenty-worker glitchtip-web cloudflared \
+  --services twenty-server twenty-worker glitchtip-web cloudflared \
   --query 'services[].[serviceName,desiredCount,runningCount]' --output text
 ```
 
 **What you should see**
 
-- Six services (lean: GlitchTip runs web and worker in one `glitchtip-web` task). Now each shows `0 0`.
+- Four services (lean: GlitchTip runs web and worker in one `glitchtip-web` task). Now each shows `0 0`.
 - After step 10 each shows `1 1`. The apps have no load balancer and no public address; `cloudflared` is their
   only way in.
 
@@ -704,18 +708,14 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws ecs describe-services
 
 Time: 30 minutes · Profile: `ks-admin` (GlitchTip only) · Region: me-central-1
 
-Do this right after step 10, while Cloudflare Access still covers the whole of `support.academorix.com`:
-Chatwoot and Twenty give the first admin account to whoever arrives first. Use your email and a long, unique
+Do this right after step 10, while Cloudflare Access covers the whole of `crm.academorix.com`: Twenty gives
+the first admin account to whoever arrives first. Use your email and a long, unique
 password from your password manager.
 
-1. **Chatwoot**, `https://support.academorix.com`: the installation screen → create the super admin →
-   Profile (bottom left) → **Profile settings** → **Security** → turn on two-factor authentication if offered.
-   Settings → **Inboxes** → **Add inbox** as `ops-integrations-uae.md` §1 says. Sign-up is off; invite agents
-   from **Settings** → **Agents**. Then narrow Access on `support.` to `/app/*` and `/super_admin/*` (step 10).
-2. **Twenty**, `https://crm.academorix.com`: the first sign-up creates the workspace and its admin →
+1. **Twenty**, `https://crm.academorix.com`: the first sign-up creates the workspace and its admin →
    **Settings** → **Profile** → two-factor authentication if offered → invite the team from **Settings** →
    **Members**.
-3. **GlitchTip**, `https://errors.academorix.com`: registration is off, so make the admin from the task. The
+2. **GlitchTip**, `https://errors.academorix.com`: registration is off, so make the admin from the task. The
    command asks for an email and then a password at a hidden prompt: paste it from your password manager
    there. This is the one place on this page where a secret is typed into a terminal.
 
@@ -739,7 +739,7 @@ in your password manager. Create the organization and the projects as `glitchtip
   step 10 first.
 - `createsuperuser` cannot reach the database: the exec shell does not have the `DATABASE_URL` the task's start
   command builds (Gaps, G7). Send the error; don't work around it by putting a password in a command.
-- Someone else reached Chatwoot or Twenty first: Access was not on the whole host. Tell the team, then ask for
+- Someone else reached Twenty first: Access was not on the whole host. Tell the team, then ask for
   a reset (delete the account in the app's database through a reviewed change).
 
 ## Step 9. Secrets: Infisical → AWS (sync script)
@@ -820,8 +820,7 @@ Cloudflare creates the proxied DNS records itself.
 
 | Tunnel | Infisical name | Hostname | Service |
 | --- | --- | --- | --- |
-| `academorix-ops-production` | `OPS_TUNNEL_TOKEN` | `support.academorix.com` | `HTTP` `chatwoot.ops-production.internal:3000` |
-| | | `crm.academorix.com` | `HTTP` `twenty.ops-production.internal:3000` |
+| `academorix-ops-production` | `OPS_TUNNEL_TOKEN` | `crm.academorix.com` | `HTTP` `twenty.ops-production.internal:3000` |
 | | | `errors.academorix.com` | `HTTP` `glitchtip.ops-production.internal:8000` |
 | `academorix-status` | `STATUS_TUNNEL_TOKEN` | `status.academorix.com` | `HTTP` `localhost:8080` |
 | `academorix-ci-cache` | `CI_CACHE_TUNNEL_TOKEN` | `turbo-cache.academorix.com` | `HTTP` `localhost:3001` |
@@ -831,8 +830,6 @@ Cloudflare creates the proxied DNS records itself.
 **Self-hosted** → the host below → policy **Allow** → *Emails* (the team) or your identity provider → **Save**.
 
 - `crm.academorix.com`: the whole host, permanently.
-- `support.academorix.com`: the whole host until step 8.3 is done; then edit the application's paths to
-  `/app/*` and `/super_admin/*` so the chat widget and the email channel keep working.
 - `errors.academorix.com`: the whole host, then a **second** application for the SDK ingest paths: **Add an
   application** → **Self-hosted** → name `glitchtip-ingest` → domain `errors.academorix.com`, path
   `api/*/envelope/`; **Add domain** twice more for the paths `api/*/store/` and `api/*/security/` → policy
@@ -843,18 +840,6 @@ Cloudflare creates the proxied DNS records itself.
 The status page's CRM and Errors checks (`gatus.yaml`) run without a login, so they meet Access, not the app
 (step 7). This page does not add a Bypass for their health paths, because that would expose them to the
 internet; so those two checks show only that Access is up (Gaps, G27).
-
-**Rate limit.** Cloudflare → `academorix.com` → **Security** → **WAF** → **Rate limiting rules** →
-**Create rule**:
-
-- **On a paid plan** (Pro or higher): name `chatwoot-sign-in`; when *URI Path* equals `/auth/sign_in` and
-  *Hostname* equals `support.academorix.com` and *Request Method* equals `POST`; same IP; 10 requests per
-  1 minute; **Block** for 10 minutes → **Deploy**. The same rule for `/super_admin/sign_in`.
-- **On the Free plan** (one rule, 10-second period, 10-second block; Gaps, G25): one rule `chatwoot-sign-in`
-  whose expression covers both paths (*URI Path* equals `/auth/sign_in` **or** `/super_admin/sign_in`, and
-  *Hostname* equals `support.academorix.com`, and *Request Method* equals `POST`); same IP; 3 requests per
-  10 seconds; **Block** → **Deploy**. Chatwoot's own limits (5 tries per IP per 5 minutes, 10 per email per
-  15 minutes) apply behind it.
 
 **Then copy the tokens, tell the pipeline Access is on, and deploy.**
 
@@ -873,7 +858,7 @@ When the issue "Approve production: infra-platform `<sha>` …" opens, read it a
 **B. After the run is green**
 
 ```bash
-curl -sS -o /dev/null -w '%{http_code} support\n' https://support.academorix.com/
+curl -sS -o /dev/null -w '%{http_code} crm\n' https://crm.academorix.com/
 curl -sS -o /dev/null -w '%{http_code} errors ingest\n' -X POST https://errors.academorix.com/api/1/envelope/
 curl -sS -o /dev/null -w '%{http_code} status\n' https://status.academorix.com/
 ```
@@ -882,7 +867,7 @@ curl -sS -o /dev/null -w '%{http_code} status\n' https://status.academorix.com/
 
 - Block A: three `set …` lines from the sync (no values).
 - Each tunnel shows **Healthy** in Zero Trust → **Networks** → **Tunnels**; step 7 and step 8.2 show `1 1`.
-- `302 support` (Cloudflare Access sends you to its login), an answer from GlitchTip itself for the ingest
+- `302 crm` (Cloudflare Access sends you to its login), an answer from GlitchTip itself for the ingest
   path (a `4xx` such as `400` or `403`, not a `302` to the Access login), and `200 status`.
 - Then do step 8.3.
 
@@ -894,7 +879,7 @@ curl -sS -o /dev/null -w '%{http_code} status\n' https://status.academorix.com/
 - `502` on a host: the tunnel runs but the service is not up yet (health checks allow 5 minutes), or the
   route's service has a typo. Compare it with the table.
 - `302` on the ingest path: the Bypass application is missing or its paths don't match.
-- `200` on `support.` or `crm.` without a login: Access is not on that host. Fix it before anyone else visits.
+- `200` on `crm.` without a login: Access is not on that host. Fix it before anyone else visits.
 
 ## Step 11. GitHub, the Encore client and `prod-aws` sizing
 
@@ -1152,8 +1137,8 @@ Tick each line:
 - [ ] Budgets: eight budgets listed (step 6).
 - [ ] Status: `https://status.academorix.com` answers and the checks are green (the CRM and Errors checks prove
       only that Access is up, step 7).
-- [ ] Ops tools: `support.`, `crm.` and `errors.academorix.com` ask for the Cloudflare Access login; each has
-      one admin (you) with two-factor on; Access on `support.` is narrowed to `/app/*` and `/super_admin/*`.
+- [ ] Ops tools: `crm.` and `errors.academorix.com` ask for the Cloudflare Access login; each has one admin
+      (you) with two-factor on.
 - [ ] Backups: AWS Backup vault `academorix-ops-production` shows a recovery point after the first night.
 - [ ] Secrets: every owner-filled entry returns `true` from `secrets-ready.sh`. No secret was typed in a
       terminal or a file, except the password at GlitchTip's hidden `createsuperuser` prompt (step 8.3).
@@ -1222,7 +1207,7 @@ Then, by hand:
    alert email arrives.
 2. **Status page:** `https://status.academorix.com` shows the checks green (the CRM and Errors checks prove only
    that Access is up, step 7; judge those two apps by item 3).
-3. **Tools:** sign in to `support.`, `crm.` and `errors.academorix.com` through Cloudflare Access with your
+3. **Tools:** sign in to `crm.` and `errors.academorix.com` through Cloudflare Access with your
    two-factor (step 8.3).
 4. **Crash report:** with the console's DSN pointing at GlitchTip (`glitchtip-errors.md` steps 1 to 6), open
    the staging console, and in the browser's developer console run
@@ -1267,7 +1252,7 @@ delete, no file to edit.
 
 ## Step 15. Pause the ops tools until needed, and resume
 
-Only the ops tools pause: Chatwoot, Twenty, GlitchTip (with `cloudflared`) and their database. Core production
+Only the ops tools pause: Twenty, GlitchTip (with `cloudflared`) and their database. Core production
 (`prod-aws`), the security baseline, upload scan, status page and CI cache keep running. What the code allows:
 
 | Part | Pauses? | How |
@@ -1277,7 +1262,7 @@ Only the ops tools pause: Chatwoot, Twenty, GlitchTip (with `cloudflared`) and t
 | Ops cache (Valkey) | no | ElastiCache can't be stopped (Gaps, G18) |
 | Ops NAT gateway | no | `ops.<stage>.natGateways` must be 1 or 2 (`config.ts`) (Gaps, G18) |
 
-Monthly cost while paused: the "Paused" column of the ops table, **70.92**, so the summary's line (ii).
+Monthly cost while paused: the "Paused" column of the ops table, **70.12**, so the summary's line (ii).
 
 ### 15.1 Pause
 
@@ -1298,11 +1283,11 @@ When the issue "Approve production: infra-platform `<sha>` …" opens, read it a
 ```bash
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws ecs describe-services --region me-central-1 \
   --cluster academorix-ops-production \
-  --services chatwoot-web chatwoot-worker twenty-server twenty-worker glitchtip-web cloudflared \
+  --services twenty-server twenty-worker glitchtip-web cloudflared \
   --query 'services[].[serviceName,desiredCount,runningCount]' --output text
 ```
 
-**C. Only when B shows `0 0` for all six services: stop the database, then verify**
+**C. Only when B shows `0 0` for all four services: stop the database, then verify**
 
 ```bash
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws rds stop-db-instance --region me-central-1 \
@@ -1314,13 +1299,12 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws rds describe-db-insta
 **What you should see**
 
 - The approved deploy changes only `AcademorixOpsApps-production` (desired counts to 0); block B shows `0 0`
-  for all six services. Stop the database only after that.
+  for all four services. Stop the database only after that.
 - Block C: `stop-db-instance` answers with the status `stopping`; run the `describe-db-instances` line again
   every minute or two until it prints `stopped`, and **RDS** → **Snapshots** lists the pause snapshot.
 - Each week, before day 7, run the `stop-db-instance` line again without `--db-snapshot-identifier` (AWS restarts
   a stopped database after 7 days; nothing in this account alerts you when it does).
-- The status page's Support check fails and emails once. The CRM and Errors checks stay green: they only reach
-  Cloudflare Access (step 7). Expected while paused.
+- The CRM and Errors checks on the status page stay green: they only reach Cloudflare Access (step 7).
 - `prod-aws`, staging and every other stack are untouched.
 
 **If it fails**
@@ -1356,13 +1340,13 @@ When the issue "Approve production: infra-platform `<sha>` …" opens, read it a
 ```bash
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws ecs describe-services --region me-central-1 \
   --cluster academorix-ops-production \
-  --services chatwoot-web chatwoot-worker twenty-server twenty-worker glitchtip-web cloudflared \
+  --services twenty-server twenty-worker glitchtip-web cloudflared \
   --query 'services[].[serviceName,desiredCount,runningCount]' --output text
-curl -sS -o /dev/null -w '%{http_code} support\n' https://support.academorix.com/
+curl -sS -o /dev/null -w '%{http_code} crm\n' https://crm.academorix.com/
 ```
 
 **What you should see:** the wait line returns when the database is `available`; after the approved deploy,
-`1 1` for the six services and `302 support` (the Access login). Sign in to each tool once (step 14, item 3).
+`1 1` for the four services and `302 crm` (the Access login). Sign in to each tool once (step 14, item 3).
 
 **If it fails**
 
@@ -1416,9 +1400,8 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
   hosts (`api.academorix.com`, `staging.api.academorix.com`, the apps), not `prod-aws`'s own URL.
 - **G10. `docs/runbooks/ci.md` is out of date for infra.** "What is gated" says `infra-platform.yml` is on
   branch `feat/infra-platform` and gated "once adopted"; the workflow already calls `approve-production`.
-- **G11. Staging ops hosts don't match the Chatwoot pin.** With `OPS_APPS_STAGING=true` the staging Chatwoot is
-  `support-staging.academorix.com` (`config.ts`), but `ops-integrations-uae.md` says the console, app and server
-  accept only `https://support.academorix.com` or a `support` host under `academorix.online`.
+- **G11. (closed 30 Nov)** The staging support host it described went with the self-hosted support desk
+  (withdrawn, ACA-2838).
 - **G12. No production data move.** Nothing in the code or runbooks copies data from Encore Cloud `prod` to
   `prod-aws`, or moves `api.academorix.com`. Step 12 only deploys the code.
 - **G13. Secrets Manager count in `prod-aws` is unknown.** 86 declared secrets would be 86 entries (US$34 a
@@ -1459,8 +1442,8 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
 - **G24. No app talks to `prod-aws` yet.** The production console and apps call `api.academorix.com` (Encore
   Cloud `prod`) until it moves (G12), so an end-to-end EICAR upload on `prod-aws` waits for that; step 14 checks
   the GuardDuty plans' status instead.
-- **G25. Cloudflare's Free plan limits the sign-in rate limit.** One rule with a 10-second period; the 1-minute,
-  10-minute-block rules of `infra-platform.md` §5 need a paid plan.
+- **G25. (closed 30 Nov)** The sign-in rate limit it described protected the self-hosted support desk's
+  sign-in, which was withdrawn (ACA-2838).
 - **G26. A new AWS account must be verified by AWS Support before CloudFront works.** Encore creates a CloudFront
   distribution for the public `brand-assets` bucket (`services/platform/files/bucket.ts`), and a deploy into
   393764321955 failed on 17 Nov 2026 with "AccessDenied: Your account must be verified before you can add new

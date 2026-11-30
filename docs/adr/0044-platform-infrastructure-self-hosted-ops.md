@@ -276,3 +276,25 @@ Revisit if: monthly ops cost passes US$600 (consider one Graviton host with Dock
 object tags or a scanning hook (drop the scan copy); a managed UAE-resident equivalent of a tool appears; the
 apps need inbound traffic Cloudflare can't carry; or the turborepo cache server gains scoped static tokens (one
 server instead of two).
+
+## Addendum (30 Nov 2026): Chatwoot withdrawn
+
+Chatwoot withdrawn, owner 29 Nov 2026; support runs on Zoho Desk (support.figentra.com).
+
+Nothing above is rewritten; this addendum changes the decision as follows (ACA-2838, CTO ruling 30 Nov):
+
+- **Section 2** self-hosts two tools, Twenty and GlitchTip. Chatwoot was never provisioned by Terraform or CDK
+  (neither ever applied); its code, configuration, images, secret names, hosts (`support.academorix.com`,
+  `support-staging.academorix.com`, `desk.figentra.com`) and status-page check are removed from `infra/`,
+  `.github/` and the runbooks. The only Chatwoot items that ever existed in a cloud account are data-free
+  bootstrap leftovers from 27 Nov in `academorix-staging` (a service account with only a system-managed key, an
+  empty Artifact Registry repository and two IAM bindings conditioned on a Cloud SQL instance that does not
+  exist); the owner removes them with `docs/runbooks/gcp-infra.md` section 13.4.
+- **Sections 1 and 4**: `AcademorixOpsApps-<stage>` runs Twenty, GlitchTip and cloudflared; the tunnel publishes
+  `crm.` and `errors.academorix.com` only. The Valkey database Chatwoot used (0) stays unused.
+- **The cost table** loses Chatwoot's web and worker tasks and its two secrets. The current figures are in
+  `docs/runbooks/uae-environment-checklist.md` (cost table (a)) and, for the Google Cloud ops root,
+  `docs/runbooks/figentra-ops-cost.md`.
+- **Support** is Zoho Desk at `support.figentra.com` (Zoho's own hosting, a CNAME to `desk.cs.zohohost.com`):
+  an outside processor, not a self-hosted tool, so it is outside this ADR. Its sub-processor, DPIA and record of
+  processing entries are ACA-2838's own work.

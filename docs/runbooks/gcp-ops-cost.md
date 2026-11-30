@@ -1,13 +1,16 @@
-# Ops tools on Google Cloud: bill of materials and cost (ACA-2121, ACA-2119)
+# Ops tools on Google Cloud: bill of materials and cost (ACA-2121)
+
+**Superseded.** The root moved to `infra/figentra-ops` on 27 Nov (production only) and its current bill of
+materials is `docs/runbooks/figentra-ops-cost.md`; this page stays for the Doha prices other pages cite. The
+self-hosted support desk once costed here was withdrawn before anything was made (owner, 29 Nov 2026; ACA-2838):
+support runs on Zoho Desk, and its lines are gone from this page (30 Nov).
 
 Status: **costed plan, nothing applied.** This is the bill of materials for `infra/gcp-ops` (GlitchTip
-first, then Chatwoot ACA-2119 and Twenty ACA-2122) as laid out on the shared ops platform
+first, then Twenty ACA-2122) as laid out on the shared ops platform
 (`feat/infra-gcp-ops-apps-2026-11-27`, d569a2f4f7): one network, one Cloud SQL instance, one
 Memorystore Redis, and per app a database, a private bucket, its secret names and, after the owner's
 yes for that app, its Cloud Run service. The tfvars of each environment point here
-(`infra/gcp-ops/envs/<env>.tfvars`); the runbooks are `docs/runbooks/gcp-glitchtip.md` and
-`docs/runbooks/gcp-chatwoot.md`. Chatwoot's own lines (web, Sidekiq worker, retention job; ACA-2119 at
-0ec89d7be1 on the same branch) are section 6: they are what the owner's cost yes for Chatwoot covers.
+(`infra/gcp-ops/envs/<env>.tfvars`); the runbook is `docs/runbooks/gcp-glitchtip.md`.
 
 The owner already said "cost is okay, deploy" (26 Nov, CTO decision on ACA-2121). This page is what
 that yes covers, so the apply request can be checked against it. A month is 730 hours (2,628,000 s).
@@ -30,7 +33,6 @@ Prices are USD list prices before tax, with no committed-use discount.
 | Cloud Run, request-based billing (`cpu_idle = true`), Tier 1 | active: $0.000024 per vCPU-second, $0.0000025 per GiB-second, $0.40 per million requests; an idle minimum instance: $0.0000025 per vCPU-second and per GiB-second | cloud.google.com/run/pricing, as last read; the page did not render without a browser on 27 Nov | estimate |
 | Cloud Run worker pools and jobs, Tier 1 | taken at the instance-based rate ($0.000018 per vCPU-second, $0.000002 per GiB-second) | jobs are billed instance-based; worker pools are priced per running instance, taken at the same rate | estimate (worker pools) |
 | Cloud Run in me-central1, request-based, worker pools, jobs | 1.2 × Tier 1, as for instance-based billing above | the same 1.2 factor | estimate |
-| Cloud Scheduler | $0.10 per job a month, the first 3 jobs of the billing account free | cloud.google.com/scheduler/pricing | firm |
 | Secret Manager | $0.06 per active secret version per location a month; $0.03 per 10,000 accesses | cloud.google.com/secret-manager/pricing | firm |
 | Cloud Storage Standard, regional | europe-west1 $0.020, me-central1 about $0.030 per GiB-month (the rate behind row 7 of section 2) | cloud.google.com/storage/pricing | firm (europe-west1), estimate (me-central1) |
 
@@ -46,20 +48,19 @@ Shape from `infra/gcp-ops/envs/production.tfvars`: `db_tier = "db-custom-2-7680"
 | --- | --- | --- | --- |
 | 1 | Cloud Run `academorix-glitchtip`, app container | 1 vCPU / 1 GiB, one instance always on, CPU always allocated | 63.07 |
 | 2 | Same service, Cloud SQL Auth Proxy sidecar | 1 vCPU / 256 MiB (module default), always on with the app | 58.34 |
-| 3 | Cloud SQL `academorix-ops`, PostgreSQL 16 Enterprise | `db-custom-2-7680`, regional (HA), shared by three databases | 240.00 |
+| 3 | Cloud SQL `academorix-ops`, PostgreSQL 16 Enterprise | `db-custom-2-7680`, regional (HA), shared by the apps' databases | 240.00 |
 | 4 | Its SSD storage | 10 GiB (provider default, autoresize on), HA | 4.08 |
 | 5 | Its backups and point-in-time recovery logs | 14 backups + 7 days of logs, about 10 GiB used | 0.96 |
-| 6 | Memorystore `academorix-ops` (Chatwoot and Twenty only) | Standard HA, 1 GiB, RDB snapshot hourly | 56.06 |
+| 6 | Memorystore `academorix-ops` (Twenty only) | Standard HA, 1 GiB, RDB snapshot hourly | 56.06 |
 | 7 | Bucket `<project>-glitchtip-attachments` | regional Standard, about 5 GiB (90-day life) | 0.15 |
 | 8 | Secret Manager `glitchtip-secret-key`, `ops-resend-smtp-key` | 2 secrets × 1 version, one location | 0.12 |
-| 9 | Artifact Registry mirror (`images.json`: GlitchTip, Chatwoot, Twenty, Auth Proxy) | about 2.3 GB, first 0.5 GB free | 0.18 |
+| 9 | Artifact Registry mirror (`images.json`: GlitchTip, Twenty, Auth Proxy) | at most about 2.3 GB, first 0.5 GB free | 0.18 |
 | 10 | VPC, subnet, private services range and peering, Direct VPC egress | no NAT, no load balancer, no public IP | 0.00 |
 | 11 | Internet egress (staff pages, SDK replies) and Cloud Logging | well inside the free 50 GiB of logs | under 1.00 |
 | | **Total, GlitchTip serving on the shared platform** | | **about 424** |
 
-Rows 1–2 are the only per-app line for GlitchTip. Rows 3–11 are the platform; Chatwoot and Twenty add
-their own Cloud Run lines (their service modules, ACA-2119 / ACA-2122) and almost nothing else.
-Chatwoot's lines are section 6.
+Rows 1–2 are the only per-app line for GlitchTip. Rows 3–11 are the platform; Twenty adds its own Cloud
+Run lines (its service module, ACA-2122) and almost nothing else.
 
 ## 3. Staging (`academorix-staging`, Belgium europe-west1)
 
@@ -85,8 +86,7 @@ the scanner and left out.
 
 1. **Redis is created on the first apply although GlitchTip does not use it.** `infra/gcp-ops/redis.tf`
    has no `count`, so the GlitchTip-only apply pays row 6 ($56.06 production, $35.77 staging) until
-   Chatwoot or Twenty serves. Gating it on `serve.chatwoot || serve.twenty` (a `count` and a `one()`
-   in the two Redis URLs in `main.tf`) brings the GlitchTip-only months to about **$368** in
+   Twenty serves. Gating it on `serve.twenty` (a `count` and a `one()` in the Redis URL in `main.tf`) brings the GlitchTip-only months to about **$368** in
    production and **$153** in staging. This is a change on the shared-platform branch, not decided
    here.
 2. **The sidecar costs almost as much as the app.** Cloud Run bills CPU per container, and the proxy
@@ -96,7 +96,7 @@ the scanner and left out.
 
 For scale: the plan on `development` (a dedicated `db-custom-1-3840` for GlitchTip, password in state,
 no sidecar) would be about $63 (Cloud Run) + $120 (HA `db-custom-1-3840` at the me-central1 rate) ≈
-$190 in production, but it serves one app; the shared platform serves three on one instance (CTO
+$190 in production, but it serves one app; the shared platform serves every ops app on one instance (CTO
 ruling 2, 27 Nov). A one-year committed-use discount on Cloud SQL (25 % off vCPU and memory) would take
 about $60 off row 3; that is a later choice once the size is proven.
 
@@ -109,83 +109,14 @@ It replaces every "estimate" row in section 1 with the SKU price for the region:
 - Cloud Run: CPU and memory allocation time, instance-based, me-central1 and europe-west1;
 - Cloud SQL for PostgreSQL: regional (HA) vCPU and RAM in Doha, zonal vCPU and RAM in Belgium, SSD
   storage and backups in both;
-- Memorystore for Redis: Standard M1 capacity in Doha, Basic M1 capacity in Belgium;
-- for Chatwoot (section 6): Cloud Run request-based CPU and memory, active and idle minimum instance, and
-  Cloud Run worker pool CPU and memory, in both regions.
+- Memorystore for Redis: Standard M1 capacity in Doha, Basic M1 capacity in Belgium.
 
 If any total moves by more than 10 % from this page, the request says so and waits for the owner's word
 again. The DNS record for `errors.academorix.com` and the DSN values in Infisical stay owner steps
 (`docs/runbooks/gcp-glitchtip.md` section 5).
 
-## 6. Chatwoot (ACA-2119): what the owner's cost yes covers
+## 6. (withdrawn) The self-hosted support desk
 
-Sized from `infra/gcp-ops/chatwoot/main.tf` at 0ec89d7be1 (`feat/infra-gcp-ops-apps-2026-11-27`). Nothing
-here exists until `serve = { chatwoot = true }`, which waits on the owner's yes to this section, his DNS
-record for `support.academorix.com` and the HMAC token in Infisical (CTO decision, 26 Nov). Staging is
-applied through CI first; the chat stays off (`support.chat.provider = none`) in both environments.
-Chatwoot adds no database instance and no Redis: it takes its own database and IAM user on the shared
-instance (row 3) and Redis index 1 on the shared Memorystore (row 6), which until now was paid for
-nothing on a GlitchTip-only apply (section 4, item 1).
-
-**How the web service bills.** The web service keeps one instance warm (`min_instances = 1`, at most 2)
-with `cpu_idle = true`, so Cloud Run bills it request-based: full rate while a request is open, the idle
-rate otherwise. An agent's open dashboard holds an Action Cable websocket, which is an open request, so
-every hour an agent has Chatwoot open is an active hour. The table shows the ceiling (an agent connected
-all 730 hours) and a working month (300 active hours: about ten hours a day, every day). The second
-instance only starts past 80 concurrent requests, which a launch support team does not reach.
-
-### Production (`academorix-ops`, Doha me-central1)
-
-| # | Resource | Size | Ceiling (USD) | Working month (USD) |
-| --- | --- | --- | --- | --- |
-| C1 | Cloud Run `academorix-chatwoot`, app container | 1 vCPU / 2 GiB, one instance, request-based | 91.45 | 51.52 |
-| C2 | Same service, Auth Proxy sidecar | 1 vCPU / 256 MiB, billed with the app | 77.65 | 37.72 |
-| C3 | Worker pool `academorix-chatwoot-worker` (Sidekiq), app | 1 vCPU / 2 GiB, one instance always running | 69.38 | 69.38 |
-| C4 | Worker pool, Auth Proxy sidecar | 1 vCPU / 256 MiB, always running | 58.34 | 58.34 |
-| C5 | Cloud Run job `academorix-chatwoot-retention` + its sidecar | daily, about 5 minutes (30 × 300 s) | 0.44 | 0.44 |
-| C6 | Cloud Scheduler `academorix-chatwoot-retention` | one job | 0.10 | 0.10 |
-| C7 | Bucket `<project>-chatwoot-storage` (Cloud Storage FUSE) | regional Standard, about 10 GiB of attachments | 0.30 | 0.30 |
-| C8 | Secret Manager, five Chatwoot secrets | 1 version each, one location (the Resend key is shared, row 8) | 0.30 | 0.30 |
-| C9 | Its database on the shared instance | about 5 GiB more HA SSD in the first year (autoresize) | 2.04 | 2.04 |
-| C10 | Egress to agents' browsers and widget, requests, logs | small; inside the free logging allowance | under 1.00 | under 1.00 |
-| | **Chatwoot, production** | | **about 301** | **about 221** |
-
-### Staging (`academorix-staging`, Belgium europe-west1)
-
-| # | Resource | Size | Ceiling (USD) | Working month (USD) |
-| --- | --- | --- | --- | --- |
-| C1 | Web app container | 1 vCPU / 2 GiB, request-based | 76.21 | 42.93 |
-| C2 | Web Auth Proxy sidecar | 1 vCPU / 256 MiB | 64.71 | 31.43 |
-| C3 | Worker pool app | 1 vCPU / 2 GiB, always running | 57.82 | 57.82 |
-| C4 | Worker pool sidecar | 1 vCPU / 256 MiB, always running | 48.62 | 48.62 |
-| C5–C10 | Retention job, scheduler, bucket (fake data, about 1 GiB), secrets, database growth, egress | as production, smaller | about 2.00 | about 2.00 |
-| | **Chatwoot, staging** | | **about 249** | **about 183** |
-
-How the rows are worked (Tier 1 rates; production is 1.2 × each figure):
-
-- C1 ceiling: 2,628,000 s × (0.000024 + 2 × 0.0000025) = $76.21. Working month: 1,080,000 active s ×
-  0.000029 + 1,548,000 idle s × (0.0000025 + 2 × 0.0000025) = $31.32 + $11.61 = $42.93.
-- C2 ceiling: 2,628,000 s × (0.000024 + 0.25 × 0.0000025) = $64.71. Working month: 1,080,000 ×
-  0.000024625 + 1,548,000 × 0.000003125 = $26.60 + $4.84 = $31.43.
-- C3: 2,628,000 s × (0.000018 + 2 × 0.000002) = $57.82. C4: 2,628,000 s × (0.000018 + 0.25 × 0.000002)
-  = $48.62 (the same figure as GlitchTip's sidecar, row 2 of section 3).
-- C5: 9,000 s × (0.000022 + 0.0000185) = $0.36 (1 vCPU / 2 GiB app and 1 vCPU / 256 MiB proxy).
-- C6: Cloud Scheduler's three free jobs are taken as already used by other jobs on the billing account.
-
-**With the platform.** Production with GlitchTip and Chatwoot serving: about $424 + $301 = **$725** at the
-ceiling, **$645** in a working month. Staging: about $189 + $249 = **$438**, or **$372**. Section 4,
-item 1 no longer applies once Chatwoot serves: the Redis row then has a user.
-
-**Two things the owner's yes for Chatwoot should know.**
-
-1. **The two Auth Proxy sidecars cost about as much as Chatwoot's web container.** They ask for 1 vCPU
-   each (module default). At `cloud_sql_proxy.cpu = "0.25"` the worker's sidecar (C4) saves $42.57 a
-   month in production and $35.48 in staging, and the web sidecar (C2) about $27 (working month) to $57
-   (ceiling) in production, $22 to $47 in staging. The same staging check as section 4, item 2 decides it for all three apps.
-2. **The worker never scales to zero.** Sidekiq sends mail, notifications and file purges and runs
-   Chatwoot's scheduled jobs, so it runs one instance all month (CTO ruling 3: minimum instances 1).
-   Rows C3 and C4 are fixed whatever the agents do; only C1 and C2 move with agent hours.
-
-The apply request for Chatwoot carries these rows with the Billing Catalog prices for the Cloud Run
-SKUs above (section 5). If its production total moves by more than 10 % from **about $301 a month at the
-ceiling**, the request says so and waits for the owner's word again.
+This section priced a self-hosted support desk on the shared platform. It was withdrawn before anything was
+made (owner, 29 Nov 2026; ACA-2838): support runs on Zoho Desk, so it adds nothing here. The number stays so
+the references to the sections above hold.

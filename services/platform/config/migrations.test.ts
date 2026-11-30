@@ -102,7 +102,8 @@ describe("config migrations", () => {
     await expect(conn.execute(`UPDATE flag_attestations SET version = 'v2'`)).rejects.toThrow(
       /append-only/,
     );
-    await expect(conn.execute(`TRUNCATE flag_attestations`)).rejects.toThrow(/append-only/);
+    // CTO ruling 30 Nov: the role not having TRUNCATE is the stronger guarantee.
+    await expect(conn.execute(`TRUNCATE flag_attestations`)).rejects.toThrow(/permission denied/);
   });
 
   it("flag_attestations never holds an attestation without an actor, a time or a version", async () => {

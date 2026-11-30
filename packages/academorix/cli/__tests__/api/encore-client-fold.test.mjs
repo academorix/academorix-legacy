@@ -5,6 +5,7 @@ import { test } from "node:test";
 import {
   foldLayoutNamespaces,
   LAYOUT_NAMESPACES,
+  SHARED_NAMESPACES,
 } from "../../src/core/api/functions/encore-client-fold.function.mjs";
 import { splitClient } from "../../src/core/api/functions/encore-client-split.function.mjs";
 
@@ -163,6 +164,23 @@ test("a namespace that is neither a service, a layout folder nor a shared packag
     ],
   });
   assert.throws(() => foldLayoutNamespaces(full, (ns) => RUN[ns]), /mystery/);
+});
+
+test("a shared package's area folder (the products layout) stays as a namespace of its own", () => {
+  const full = client({
+    services: ["identity"],
+    namespaces: [
+      serviceNs("identity", iface("IdentityRoot")),
+      folderNs("billing", iface("Invoice")),
+      folderNs("service_kit", iface("Kit")),
+      folderNs("services", iface("AuthParams")),
+    ],
+  });
+  const { text } = foldLayoutNamespaces(full, (ns) => RUN[ns]);
+  assert.match(text, /export namespace billing \{/);
+  assert.match(text, /export namespace service_kit \{/);
+  assert.ok(SHARED_NAMESPACES.includes("billing") && SHARED_NAMESPACES.includes("service_kit"));
+  assert.ok(!SHARED_NAMESPACES.some((n) => LAYOUT_NAMESPACES.includes(n)));
 });
 
 test("a service whose namespace names no layout folder needs no run of its own", () => {

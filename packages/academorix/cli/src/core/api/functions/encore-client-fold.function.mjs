@@ -21,14 +21,29 @@ export const LAYOUT_NAMESPACES = Object.freeze([
   "services",
 ]);
 
-/** Namespaces that are not a service's and not a layout folder: packages the services import. */
+/**
+ * Namespaces that are not a service's and not a layout folder: packages the services import. After the products pass
+ * (ACA-2841) a shared package's types sit in src/core/<area>/, so the area folder names the namespace: the domain
+ * package's billing, coaching, comms, platform, site, sports and ui, the venue package's planning, the collaboration
+ * package's protocol, and the services' own service-kit (`service_kit`).
+ */
 export const SHARED_NAMESPACES = Object.freeze([
+  "billing",
+  "coaching",
+  "comms",
   "contracts",
   "core",
   "front_desk",
   "lib",
+  "planning",
+  "platform",
+  "protocol",
   "seed",
+  "service_kit",
+  "site",
+  "sports",
   "src",
+  "ui",
   "walkthroughs",
 ]);
 

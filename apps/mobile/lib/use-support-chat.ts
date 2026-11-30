@@ -1,4 +1,4 @@
-import type { ChatwootIdentity, IntercomIdentity, SupportChatProvider } from "@academorix/api";
+import type { IntercomIdentity, SupportChatProvider } from "@academorix/api";
 import {
   useEffectiveSettings,
   useIntercomIdentity,
@@ -9,14 +9,7 @@ import { usePathname } from "expo-router";
 
 import { useI18n } from "./i18n";
 import { useSession } from "./session";
-import {
-  isSensitiveMobileRoute,
-  mobileChatAllowed,
-  mobileChatwootConfig,
-  shouldLoadMobileChat,
-  shouldLoadMobileChatwoot,
-  type MobileChatwootConfig,
-} from "./support-chat";
+import { isSensitiveMobileRoute, mobileChatAllowed, shouldLoadMobileChat } from "./support-chat";
 
 /*
  * The app's support chat gate in one hook (spec 046, criterion 6.10). `load` is true only while
@@ -27,27 +20,16 @@ import {
  * setting and the consent before it signs anything, and the app keeps no copy of the switch.
  *
  * The provider is the platform's (`support.chat.provider` via `GET /support/chat/identity`,
- * default "none": no chat):
- *   chatwoot  `chatwoot` carries the server-signed identity and the inbox (EXPO_PUBLIC_CHATWOOT_*
- *             or the server's settings); "Chat with support" opens `app/help/chat.tsx`.
- *   intercom  `SupportChatRuntime` (lib/support-chat-runtime.tsx, mounted in the root layout)
- *             boots the native Intercom SDK with `identity` only while `load` is true and logs
- *             out of it as soon as `load` turns false — unchanged.
+ * default "none": no chat). For "intercom", `SupportChatRuntime` (lib/support-chat-runtime.tsx,
+ * mounted in the root layout) boots the native Intercom SDK with `identity` only while `load` is
+ * true and logs out of it as soon as `load` turns false.
  */
-
-/** Public build config (EAS environment), read statically so Metro inlines it. */
-const CHATWOOT_ENV = {
-  baseUrl: process.env.EXPO_PUBLIC_CHATWOOT_BASE_URL,
-  websiteToken: process.env.EXPO_PUBLIC_CHATWOOT_WEBSITE_TOKEN,
-};
 
 export function useMobileSupportChat(): {
   load: boolean;
   provider: SupportChatProvider;
   /** Intercom's identity (provider "intercom" only). */
   identity: IntercomIdentity | null;
-  /** Chatwoot's identity and inbox (provider "chatwoot" only, while `load`). */
-  chatwoot: { identity: ChatwootIdentity; config: MobileChatwootConfig } | null;
   /** The guardian's recorded consent; null until the settings have loaded. */
   consent: boolean | null;
   setConsent: (granted: boolean) => Promise<unknown>;
@@ -64,7 +46,7 @@ export function useMobileSupportChat(): {
   const allowed = mobileChatAllowed({ guardianConsent: consent === true, persona });
   // Never even ask for an identity while acting for someone, or on a sensitive route.
   const ask = allowed && !support && !isSensitiveMobileRoute(pathname);
-  const chat = useSupportChatIdentity(locale, { enabled: ask });
+  const chat = useSupportChatIdentity({ enabled: ask });
   const chatData = (allowed && !support ? chat.data : null) ?? null;
   const provider: SupportChatProvider = chatData?.provider ?? "none";
 
@@ -80,14 +62,6 @@ export function useMobileSupportChat(): {
     pathname,
     impersonating: support,
   };
-  const config = mobileChatwootConfig(CHATWOOT_ENV, chatData?.chatwoot);
-  const chatwootOn = shouldLoadMobileChatwoot({
-    ...gate,
-    provider,
-    enabled: chatData?.enabled === true,
-    identity: chatData?.chatwoot,
-    config,
-  });
   const intercomOn =
     data !== null &&
     shouldLoadMobileChat({
@@ -98,11 +72,9 @@ export function useMobileSupportChat(): {
     });
 
   return {
-    load: provider === "chatwoot" ? chatwootOn : intercomOn,
+    load: intercomOn,
     provider,
     identity: data,
-    chatwoot:
-      chatwootOn && chatData?.chatwoot && config ? { identity: chatData.chatwoot, config } : null,
     consent,
     setConsent: (granted) =>
       save.mutateAsync({ scope: "user", key: "support.chat.consent", value: granted }),

@@ -361,6 +361,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason: "waits for an image-to-3D provider (only the fake exists)",
     removal: "backlog row 12.25",
   },
+  "frontDesk.receptionScreen": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason: "L-C1: reception screen read, off until its board ships and an operator turns it on",
+    removal: "Linear ACA-1452",
+  },
   "frontDesk.mobilePayments": {
     owner: "billing",
     permanent: true,
@@ -372,6 +378,34 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "wave 6: off until the owner launches Hire, Sponsors and Rent (money and a hirer's contact details)",
     removal: "docs/plans/venue-income-backend-2026-11-17.md",
+  },
+  "facilities.cameraPlan": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "LV13: off until the Venue app's camera screens ship (apps/venue after ACA-2653; boards VenueCameraPlace, VenueCameraPitch)",
+    removal: "Linear ACA-1499",
+  },
+  "facilities.venueTour": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "LV9: off until the website's tour block ships (design first: no tour board yet; the open-day link waits for ACA-2673)",
+    removal: "Linear ACA-1496",
+  },
+  "facilities.spaceMoney": {
+    owner: "billing",
+    expires: "2027-03-31",
+    reason:
+      "ACA-1495: off until the owner launches use and money by space and the off-peak price suggestions (money)",
+    removal: "docs/security/threat-model-space-money-aca-1495.md",
+  },
+  "facilities.eventPackages": {
+    owner: "billing",
+    expires: "2027-03-31",
+    reason:
+      "ACA-1498: off until the owner launches events and parties packages (money, a hirer's contact details, a guest pay link)",
+    removal: "docs/security/threat-model-event-packages-aca-1498.md",
   },
   "facilities.hireDeposits": {
     owner: "billing",
@@ -772,6 +806,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
   },
+  "match.scoreboardLink": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason: "L-C1: public live scoreboard link, off until an operator turns it on per academy",
+    removal: "Linear ACA-1452",
+  },
   "match.realtimeProfiles": {
     owner: "coaching",
     permanent: true,
@@ -928,6 +968,34 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason: "waits for a real video runner (only the local fake exists)",
     removal: "docs/policies/dpia-video-analysis.md",
   },
+  "video.seasonReel": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason:
+      "L-C1: season in review reel for families, off until an operator turns it on per academy",
+    removal: "Linear ACA-1452",
+  },
+  "workforce.handover": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "F2: shift handover at clock-out, off until an operator turns it on per academy (needs the workforce module)",
+    removal: "Linear ACA-1507",
+  },
+  "safety.trainingHours": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "F2: training hours against credentials, server only; off until its screens ship (design first)",
+    removal: "Linear ACA-1507",
+  },
+  "finance.mileageClaims": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "F2: mileage claims (money), server only; off until its screens ship (design first) and the owner launches it",
+    removal: "Linear ACA-1507",
+  },
   "video.trialDay": {
     owner: "coaching",
     expires: "2027-03-31",
@@ -938,6 +1006,19 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "coaching",
     expires: "2027-03-31",
     reason: "waits for a real video runner (only the local fake exists)",
+    removal: "docs/policies/dpia-video-analysis.md",
+  },
+  "video.passMap": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason: "ACA-1430: off until its screens exist (they wait for a board) and a real video runner",
+    removal: "docs/policies/dpia-video-analysis.md",
+  },
+  "video.matchNote": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason:
+      "ACA-1430: off until its screens exist (they wait for a board); a coach's voice may name a child",
     removal: "docs/policies/dpia-video-analysis.md",
   },
   "branding.import.contextDev": {
@@ -1018,10 +1099,47 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "the platform kill switch for venue cameras and recorders (ACA-2830, ACA-2832): stops every camera at once",
   },
+  "workforce.staffStatus": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "server only (ACA-1837): off everywhere until the screens exist and a Platform Operator turns it on for an academy",
+    removal: "services/academy/workforce/README.md",
+  },
   "console.shell.v2": {
     owner: "build-lane",
     expires: "2026-12-04",
     reason:
       "the new console shell, on everywhere; the console lead removes the flag with the old shell",
+  },
+  "console.layoutOverview": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason: "the layout overview page (G5), off until an operator turns it on per academy",
+    removal: "ACA-1249",
+  },
+  "ai.assistant.qualityModes": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason: "Assistant quality modes (AI-L7), off until an operator turns them on per academy",
+    removal: "ACA-1515",
+  },
+  "comms.quickReactions": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason: "academy quick reactions (L3), off until an operator turns them on per academy",
+    removal: "ACA-1839",
+  },
+  "comms.crestReaction": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason: "academy crest as a reaction (L4), off until an operator turns it on per academy",
+    removal: "ACA-1840",
+  },
+  "tenancy.namingRules": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason: "naming rules for teams, groups and channels (L5), off until an operator turns them on",
+    removal: "ACA-1841",
   },
 };

@@ -722,7 +722,7 @@ export const deleteSiteNews = api(
 // --- the public side -------------------------------------------------------------------------
 
 /** The academy a host resolves to with a live redesigned site, and its data salt; else null. */
-async function liveAcademy(
+export async function liveAcademy(
   host: string,
   access?: string,
 ): Promise<{ tenantId: string; salt: string | null; timeZone: string } | null> {

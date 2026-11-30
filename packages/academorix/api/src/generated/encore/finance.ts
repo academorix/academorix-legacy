@@ -211,6 +211,39 @@ export namespace finance {
         routingCode: string | null
     }
 
+    export interface MileageClaimWire {
+        expenseId: string
+        fromLabel: string
+        toLabel: string
+        fromVenueId: string | null
+        toVenueId: string | null
+        /**
+         * One way, whole metres.
+         */
+        distanceM: number
+
+        returnTrip: boolean
+        ratePerKmMinor: number
+        amountMinor: number
+        createdAt: string
+    }
+
+    export interface MileagePolicyWire {
+        /**
+         * Claims are open: the flag is on, a rate above 0 and a live category are set.
+         */
+        open: boolean
+
+        ratePerKmMinor: number
+        currency: string
+        categoryId: string | null
+        categoryName: string | null
+        distanceMinM: number
+        distanceMaxM: number
+        rateMaxMinor: number
+        canManage: boolean
+    }
+
     export interface MoneyWire {
         amountMinor: number
         currency: string
@@ -367,6 +400,18 @@ export namespace finance {
     export interface PeriodWire {
         start: string
         end: string
+    }
+
+    export interface Place {
+        /**
+         * The place's name as the claimant knows it.
+         */
+        label: string
+
+        /**
+         * An academy venue (`res_…`) when one was picked.
+         */
+        venueId?: string | null
     }
 
     export interface PnlFiguresWire {
@@ -697,6 +742,37 @@ export namespace finance {
         idempotencyKey: string
     }
 
+    export interface SubmitMileageRequest {
+        idempotencyKey: string
+        /**
+         * The branch (cost centre, `scp_…`) the journey belongs to.
+         */
+        branchScopeId: string
+
+        /**
+         * One of the caller's own staff records (`stf_…`) when they hold several; default: their only one.
+         */
+        staffId?: string | null
+
+        from: Place
+        to: Place
+        /**
+         * One way, whole metres (100 to 2,000,000).
+         */
+        distanceM: number
+
+        returnTrip: boolean
+        /**
+         * The day of the journey (YYYY-MM-DD), within the last year.
+         */
+        incurredOn: string
+
+        /**
+         * Why: the match, the event (3 to 200 characters).
+         */
+        purpose: string
+    }
+
     export interface VendorViewWire {
         id: string
         name: string
@@ -733,6 +809,8 @@ export namespace finance {
             this.financeSettings = this.financeSettings.bind(this)
             this.financeSetup = this.financeSetup.bind(this)
             this.markPayRunPaid = this.markPayRunPaid.bind(this)
+            this.mileageClaim = this.mileageClaim.bind(this)
+            this.mileagePolicy = this.mileagePolicy.bind(this)
             this.payExpenses = this.payExpenses.bind(this)
             this.payProfiles = this.payProfiles.bind(this)
             this.payRun = this.payRun.bind(this)
@@ -750,8 +828,10 @@ export namespace finance {
             this.saveStaffDocument = this.saveStaffDocument.bind(this)
             this.saveStaffExperience = this.saveStaffExperience.bind(this)
             this.saveVendor = this.saveVendor.bind(this)
+            this.setMileagePolicy = this.setMileagePolicy.bind(this)
             this.staffFile = this.staffFile.bind(this)
             this.submitExpense = this.submitExpense.bind(this)
+            this.submitMileageClaim = this.submitMileageClaim.bind(this)
             this.updateFinanceSettings = this.updateFinanceSettings.bind(this)
             this.vendors = this.vendors.bind(this)
         }
@@ -1012,6 +1092,24 @@ export namespace finance {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/finance/pay-runs/${encodeURIComponent(id)}/paid`, undefined, {headers})
             return await resp.json() as PayRunViewWire
+        }
+
+        /**
+         * `GET /finance/mileage/claims/:expenseId` — the claimant, or expenses.view within its branch.
+         */
+        public async mileageClaim(expenseId: string): Promise<MileageClaimWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/finance/mileage/claims/${encodeURIComponent(expenseId)}`)
+            return await resp.json() as MileageClaimWire
+        }
+
+        /**
+         * `GET /finance/mileage`
+         */
+        public async mileagePolicy(): Promise<MileagePolicyWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/finance/mileage`)
+            return await resp.json() as MileagePolicyWire
         }
 
         /**
@@ -1453,6 +1551,37 @@ export namespace finance {
         }
 
         /**
+         * `PUT /finance/mileage` — the rate a km and the category (expenses.manage).
+         */
+        public async setMileagePolicy(params: {
+    idempotencyKey: string
+    /**
+     * Whole minor units a km, 0 (closed) to 100,000.
+     */
+    ratePerKmMinor: number
+
+    /**
+     * The expense category claims are booked to (`exc_…`), or null.
+     */
+    categoryId: string | null
+}): Promise<MileagePolicyWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                categoryId:     params.categoryId,
+                ratePerKmMinor: params.ratePerKmMinor,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/finance/mileage`, JSON.stringify(body), {headers})
+            return await resp.json() as MileagePolicyWire
+        }
+
+        /**
          * `GET /finance/staff/:staffId/file` — the staff file, filtered by what the caller may see.
          */
         public async staffFile(staffId: string): Promise<StaffFileWire> {
@@ -1487,6 +1616,38 @@ export namespace finance {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/finance/expenses`, JSON.stringify(body), {headers})
             return await resp.json() as ExpenseViewWire
+        }
+
+        /**
+         * `POST /finance/mileage/claims`
+         */
+        public async submitMileageClaim(params: SubmitMileageRequest): Promise<{
+    expense: ExpenseViewWire
+    mileage: MileageClaimWire
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                branchScopeId: params.branchScopeId,
+                distanceM:     params.distanceM,
+                from:          params.from,
+                incurredOn:    params.incurredOn,
+                purpose:       params.purpose,
+                returnTrip:    params.returnTrip,
+                staffId:       params.staffId,
+                to:            params.to,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/finance/mileage/claims`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    expense: ExpenseViewWire
+    mileage: MileageClaimWire
+}
         }
 
         /**

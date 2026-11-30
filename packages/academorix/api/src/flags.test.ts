@@ -1126,3 +1126,19 @@ describe("support.ai.redaction (ACA-2896, HIGH)", () => {
     });
   });
 });
+
+describe("pass map and spoken note flags (ACA-1430)", () => {
+  const KEYS = ["video.passMap", "video.matchNote"] as const;
+  const valueAt = (env: AppEnv, key: string) =>
+    Object.fromEntries(Object.entries(defaultFlags(env)))[key];
+
+  it("are off in every environment, in no all-on list, set per academy by an operator only", () => {
+    for (const key of KEYS) {
+      for (const env of APP_ENVS) expect([key, env, valueAt(env, key)]).toEqual([key, env, false]);
+      expect(STAGING_ONLY.has(key)).toBe(false);
+      expect(new Set<string>(AI_DAY1_ON).has(key)).toBe(false);
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "user", true)).toBe("not_overridable");
+    }
+  });
+});

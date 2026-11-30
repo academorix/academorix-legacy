@@ -16,6 +16,7 @@ import {
   deliveryState,
   extractLinks,
   inThreadFolder,
+  isCrestReaction,
   isGroupKind,
   isMuted,
   isVoiceNote,
@@ -65,10 +66,12 @@ import { allowedOn } from "../../lib/relations";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { requireMessagingCrestAdd } from "./crest-reaction";
 import { messagingUnfurl } from "./events";
 import { announceThreadEvent } from "./fanout";
 import { unarchiveForNewMessage } from "./unarchive";
 import { gatedCaller } from "./gate";
+import { subjectOnCreate } from "./naming";
 import {
   EditRow,
   HiddenRow,
@@ -1408,10 +1411,29 @@ async function teamAudience(a: Caller, teamId: string) {
 }
 
 /**
+ * The subject a new chat group or channel is stored under, the academy's naming rule applied
+ * (ACA-1841) and the result checked like any subject (a prefix can make it too long). Called only
+ * after the caller's permission is checked, so a caller who may not create learns nothing of the
+ * rules.
+ */
+async function namedSubject(
+  tenantId: string,
+  kind: "group" | "channel",
+  typed: string,
+  namePrefix: string | null | undefined,
+): Promise<string> {
+  const subject = await subjectOnCreate(tenantId, kind, typed, namePrefix);
+  const why = validateSubject(subject);
+  if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
+  return subject;
+}
+
+/**
  * Starts a conversation where every member sees every reply (2.70): a `team` conversation
  * (`teamId`: the team's guardians and adult athletes, `messages.broadcast` on the team) or a
  * `group` of chosen people (`userIds`: staff only, the guardian copy for every minor). A
- * family is never in one without staff.
+ * family is never in one without staff. `namePrefix` (ACA-1841): one of the academy's naming
+ * rules kept in front of the subject (a channel prefix for a team, a chat-group prefix for people).
  */
 export const startGroup = api(
   { expose: true, auth: true, method: "POST", path: "/messages/groups" },
@@ -1427,6 +1449,11 @@ export const startGroup = api(
     fileIds?: string[];
     /** Public user ids to mention (thread members only, max 20, validated). */
     mentions?: string[];
+    /**
+     * The naming-rule prefix staff kept (ACA-1841), in front of the subject, never twice; it must
+     * be one the academy offers. Omit to keep the subject exactly as typed.
+     */
+    namePrefix?: string | null;
   }): Promise<ThreadDetailWire> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -1446,10 +1473,13 @@ export const startGroup = api(
             "messaging_team_conversation_holds_up_to_people_send",
             `A team conversation holds up to ${MAX_TEAM_MEMBERS} people — send an announcement instead`,
           );
+        // After the permission check inside `teamAudience`: a caller who may not start the
+        // conversation learns nothing of the naming rules.
+        const subject = await namedSubject(a.tenantID, "channel", req.subject, req.namePrefix);
         return runThreadWrite(a, v, "startGroup", req.idempotencyKey, async (em) => ({
           t: createThread(em, a, {
             kind: "team",
-            subject: req.subject,
+            subject,
             members,
             athleteIds: ctx.athletes.map((x) => x.id),
             audience: { kind: "team", teamId: team.teamId, label: team.teamName },
@@ -1475,10 +1505,12 @@ export const startGroup = api(
           "messaging_api_not_allowed_now",
           p.reason ?? "This conversation isn't allowed",
         );
+      // After the staff and audience checks above, the same as the team path.
+      const subject = await namedSubject(a.tenantID, "group", req.subject, req.namePrefix);
       return runThreadWrite(a, v, "startGroup", req.idempotencyKey, async (em) => ({
         t: createThread(em, a, {
           kind: "group",
-          subject: req.subject,
+          subject,
           members: p.members,
           athleteIds: about,
           audience: null,
@@ -1499,6 +1531,11 @@ export const sendBroadcast = api(
     teamId: string;
     body: string;
     fileIds?: string[];
+    /**
+     * The academy's channel prefix staff kept (naming rules, ACA-1841), in front of the subject,
+     * never twice. Omit to keep the subject exactly as typed.
+     */
+    namePrefix?: string | null;
   }): Promise<ThreadDetailWire> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -1507,10 +1544,12 @@ export const sendBroadcast = api(
       const why = validateSubject(req.subject);
       if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
       const { ctx, team, members } = await teamAudience(a, req.teamId);
+      // After the permission check inside `teamAudience`.
+      const subject = await namedSubject(a.tenantID, "channel", req.subject, req.namePrefix);
       return runThreadWrite(a, v, "sendBroadcast", req.idempotencyKey, async (em) => ({
         t: createThread(em, a, {
           kind: "broadcast",
-          subject: req.subject,
+          subject,
           members,
           athleteIds: ctx.athletes.map((x) => x.id),
           audience: { kind: "team", teamId: team.teamId, label: team.teamName },
@@ -1948,7 +1987,11 @@ async function memberMessage(em: Em, a: Caller, messageId: string) {
   return { m, me, members };
 }
 
-/** Adds (`on: true`) or removes the caller's reaction; a repeat is a no-op. */
+/**
+ * Adds (`on: true`) or removes the caller's reaction; a repeat is a no-op. `emoji: ":crest:"` is
+ * the academy's crest (ACA-1840): added only while `comms.crestReaction` is on and the academy has
+ * a crest (`crest-reaction.ts`); taking it back always works.
+ */
 export const reactToMessage = api(
   { expose: true, auth: true, method: "PUT", path: "/messages/:messageId/reactions" },
   async (req: {
@@ -1959,8 +2002,12 @@ export const reactToMessage = api(
   }): Promise<{ reactions: ReactionSummary[] }> =>
     guard(async () => {
       const a = await gatedCaller();
-      const why = validateReaction(req.emoji);
-      if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
+      if (isCrestReaction(req.emoji)) {
+        if (req.on) await requireMessagingCrestAdd(a.tenantID);
+      } else {
+        const why = validateReaction(req.emoji);
+        if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
+      }
       const emoji = req.emoji.trim();
       let event: { threadId: string; recipients: string[] } | null = null;
       const out = await idempotent(

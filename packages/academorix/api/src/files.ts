@@ -22,6 +22,7 @@ import {
   ALLOWED_FILE_TYPES,
   MAX_ATTACHMENTS,
   MAX_FILE_BYTES,
+  MATCH_NOTE_PURPOSE,
   MAX_SVG_BYTES,
   SVG_MIME,
   validateFile,
@@ -84,6 +85,10 @@ export const UPLOAD_PURPOSES = [
   // safety + people (ACA-2584): the scan of a guardian's signed paper consent form (photo, medical,
   // emergency treatment, transport; trial video). Private; signed only through the owner service.
   "consent_paper_form",
+  // video-analysis (ACA-1430, `video.matchNote`): a coach's spoken note on a match: a voice
+  // recording (the voice-note types, 5 MB, 5 minutes, with its length); kept with a match through
+  // `setVideoMatchNote` and signed only through `playVideoMatchNote`.
+  "match_note",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 
@@ -487,7 +492,7 @@ export interface UploadOptions {
   idempotencyKey?: string;
   /**
    * A voice note's length in whole seconds (MSG-6: recorded in the console). Only a message
-   * upload may carry audio; the files service checks type, size (5 MB) and length (5 min) again.
+   * upload or a match's spoken note (`match_note`) may carry audio; the files service checks type, size (5 MB) and length (5 min) again.
    */
   durationSeconds?: number;
   /** Test seams. */
@@ -519,7 +524,7 @@ export async function uploadFileVia(
   const why = validateFile(
     { name, mime, sizeBytes: file.size, sha256, durationSeconds: opts.durationSeconds ?? null },
     {
-      voice: opts.purpose === "message",
+      voice: opts.purpose === "message" || opts.purpose === MATCH_NOTE_PURPOSE,
       allowSvg: opts.allowSvg === true && opts.purpose === "brand_logo",
     },
   );

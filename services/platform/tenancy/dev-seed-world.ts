@@ -15,7 +15,7 @@ import {
 import type { AuthData } from "../../lib/auth-data";
 import { breathe } from "../../lib/seed/breathe";
 import { authAs, grant } from "../../lib/synthetic-auth";
-import { ownConsentAnswers, type OwnConsentAnswer } from "./dev-seed-consents";
+import { ownConsentAnswers, whenSafetyKnows, type OwnConsentAnswer } from "./dev-seed-consents";
 import { getOrm } from "./orm";
 import {
   DEMO_RESOURCES,
@@ -488,17 +488,22 @@ export async function seedDemoWorld(opts: {
 
   //     Then each guardian's own consent answers, given by the guardian on their now active link
   //     (ACA-2584, CTO ruling FIG-88; dev-seed-consents.ts). Only for athletes made on this run: a
-  //     rerun finds the athlete and its answers already there and records nothing again.
+  //     rerun finds the athlete and its answers already there and records nothing again. Safety
+  //     hears of the athlete and of the claimed link by events (athlete-registered,
+  //     guardian-linked); until then it answers safety_athlete_not_found and records nothing, so
+  //     the same call waits for it, bounded (whenSafetyKnows, dev-seed-consents.ts).
   for (const ans of answers) {
     const guardian = { authData: authAs({ tenantID: tenantId, userID: ans.userId, grants: [] }) };
     try {
-      await people.setConsents(
-        {
-          idempotencyKey: key("consents", ans.athleteId, ans.userId),
-          athleteId: ans.athleteId,
-          consents: ans.consents,
-        },
-        guardian,
+      await whenSafetyKnows(() =>
+        people.setConsents(
+          {
+            idempotencyKey: key("consents", ans.athleteId, ans.userId),
+            athleteId: ans.athleteId,
+            consents: ans.consents,
+          },
+          guardian,
+        ),
       );
     } catch (e) {
       fail(`consents ${ans.athleteId}`, e);

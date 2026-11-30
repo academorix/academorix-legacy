@@ -3,7 +3,14 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { ownConsentAnswers, type SeedConsentLink } from "./dev-seed-consents";
+import {
+  CONSENT_WAIT,
+  consentWaitPauses,
+  ownConsentAnswers,
+  safetyNotYet,
+  whenSafetyKnows,
+  type SeedConsentLink,
+} from "./dev-seed-consents";
 
 /*
  * Pure (no Encore): the demo world's consents follow ACA-2584 (CTO ruling FIG-88: staff never
@@ -94,7 +101,7 @@ describe("the demo world seed (dev-seed-world.ts)", () => {
 
   it("records them as each guardian, after the family has claimed the link", () => {
     const claimed = src.indexOf("await people.acceptFamilyInvite(");
-    const recorded = src.indexOf("await people.setConsents(");
+    const recorded = src.indexOf("people.setConsents(");
     const peopleEnd = src.indexOf('if (opts.part === "people") return out;');
     expect(claimed).toBeGreaterThan(-1);
     expect(recorded).toBeGreaterThan(claimed);
@@ -103,7 +110,145 @@ describe("the demo world seed (dev-seed-world.ts)", () => {
     expect(step).toContain("authAs({ tenantID: tenantId, userID: ans.userId, grants: [] })");
     expect(step).toContain("consents: ans.consents");
     // The call is made as the guardian, never as the seeder (`as`, an academy owner).
-    expect(step).toMatch(/consents: ans\.consents,\s*\},\s*guardian,\s*\);/);
+    expect(step).toMatch(/consents: ans\.consents,\s*\},\s*guardian,\s*\)/);
     expect(step).not.toContain("guardianUserId");
+  });
+
+  it("waits for safety to know the guardian before giving up on their answers", () => {
+    const step = src.slice(
+      src.indexOf("for (const ans of answers)"),
+      src.indexOf('if (opts.part === "people") return out;'),
+    );
+    // The guardian's call is the one made again while safety catches up, inside the step's try.
+    expect(step).toMatch(/await whenSafetyKnows\(\(\) =>\s*people\.setConsents\(/);
+    expect(step.indexOf("try {")).toBeLessThan(step.indexOf("await whenSafetyKnows("));
+  });
+});
+
+/** An error as Encore hands it to the caller: transport code, message, the stable code in details. */
+const refusal = (code: string, transport = "not_found", message = "athlete not found") =>
+  Object.assign(new Error(message), {
+    code: transport,
+    details: { fields: [{ field: "code", message: code }] },
+  });
+
+describe("waiting for safety (whenSafetyKnows)", () => {
+  it("pauses 0.25 s doubling to 2 s between 10 tries: bounded, under 14 s per guardian", () => {
+    const pauses = consentWaitPauses();
+    expect(pauses).toEqual([250, 500, 1000, 2000, 2000, 2000, 2000, 2000, 2000]);
+    expect(pauses).toHaveLength(CONSENT_WAIT.tries - 1);
+    expect(pauses.reduce((a, b) => a + b, 0)).toBe(13_750);
+    expect(consentWaitPauses({ tries: 1, firstMs: 250, maxMs: 2_000 })).toEqual([]);
+  });
+
+  it("knows safety's 'not yet' by its stable code only", () => {
+    expect(safetyNotYet(refusal("safety_athlete_not_found"))).toBe(true);
+    expect(safetyNotYet(refusal("people_athlete_not_found"))).toBe(false);
+    expect(safetyNotYet(refusal("people_consent_staff_cannot_record", "permission_denied"))).toBe(
+      false,
+    );
+    expect(safetyNotYet(refusal("safety_adult_decides_consent", "failed_precondition"))).toBe(
+      false,
+    );
+    expect(safetyNotYet(new Error("athlete not found"))).toBe(false);
+    expect(safetyNotYet(null)).toBe(false);
+    expect(safetyNotYet("safety_athlete_not_found")).toBe(false);
+  });
+
+  it("makes the same call again while safety doesn't know the guardian, then answers", async () => {
+    const slept: number[] = [];
+    let calls = 0;
+    const out = await whenSafetyKnows(
+      async () => {
+        calls++;
+        if (calls < 3) throw refusal("safety_athlete_not_found");
+        return "recorded";
+      },
+      consentWaitPauses(),
+      async (ms) => {
+        slept.push(ms);
+      },
+    );
+    expect(out).toBe("recorded");
+    expect(calls).toBe(3);
+    expect(slept).toEqual([250, 500]);
+  });
+
+  it("gives up after the last try and throws safety's answer (the seed counts a failure)", async () => {
+    const slept: number[] = [];
+    let calls = 0;
+    const err = refusal("safety_athlete_not_found");
+    await expect(
+      whenSafetyKnows(
+        async () => {
+          calls++;
+          throw err;
+        },
+        consentWaitPauses(),
+        async (ms) => {
+          slept.push(ms);
+        },
+      ),
+    ).rejects.toBe(err);
+    expect(calls).toBe(CONSENT_WAIT.tries);
+    expect(slept).toEqual(consentWaitPauses());
+  });
+
+  it("never waits on any other refusal: it is thrown at once", async () => {
+    for (const err of [
+      refusal("people_consent_staff_cannot_record", "permission_denied"),
+      refusal("safety_adult_decides_consent", "failed_precondition"),
+      refusal("people_athlete_not_found"),
+      new Error("athlete not found"),
+    ]) {
+      let calls = 0;
+      const slept: number[] = [];
+      await expect(
+        whenSafetyKnows(
+          async () => {
+            calls++;
+            throw err;
+          },
+          consentWaitPauses(),
+          async (ms) => {
+            slept.push(ms);
+          },
+        ),
+      ).rejects.toBe(err);
+      expect(calls).toBe(1);
+      expect(slept).toEqual([]);
+    }
+  });
+
+  it("answers at once when safety already knows the guardian", async () => {
+    let calls = 0;
+    const slept: number[] = [];
+    await expect(
+      whenSafetyKnows(
+        async () => {
+          calls++;
+          return 1;
+        },
+        consentWaitPauses(),
+        async (ms) => {
+          slept.push(ms);
+        },
+      ),
+    ).resolves.toBe(1);
+    expect(calls).toBe(1);
+    expect(slept).toEqual([]);
+  });
+});
+
+describe("the dev seed's Encore test (dev-seed.test.ts)", () => {
+  const test = readFileSync(join(__dirname, "dev-seed.test.ts"), "utf8");
+
+  it("registers safety's subscribers before it seeds (encore test loads them only when imported)", () => {
+    const seeded = test.indexOf("await tenancy.seed(");
+    for (const mod of ["../../care/safety/internal", "../../care/safety/wiring"]) {
+      const at = test.indexOf(`await import("${mod}")`);
+      expect(at).toBeGreaterThan(-1);
+      expect(at).toBeLessThan(seeded);
+    }
   });
 });

@@ -598,6 +598,10 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // Shop collections (ACA-774, services/money/commerce/shop/collections.ts): ids and counts only
   "shop.collection_saved": a("Shop collection saved", "billing", "settings", "update"),
   "shop.collection_published": a("Shop collection published", "billing", "settings", "transition"),
+  // Shop stock per branch (ACA-774, services/money/commerce/shop/stock.ts): ids and counts, never the note
+  "shop.stock_moved": a("Shop stock moved", "billing", "settings", "update"),
+  "shop.stock_transferred": a("Shop stock transferred", "billing", "settings", "update"),
+  "shop.stock_low_at_set": a("Shop stock low level set", "billing", "settings", "update"),
   // money services (agent-be-money): the Encore commerce / notifications services
   "invoice.issued": a("Invoice issued", "billing", "invoice", "create", "financial"),
   "invoice.reminder_sent": a("Invoice reminder sent", "billing", "invoice", "update", "financial"),

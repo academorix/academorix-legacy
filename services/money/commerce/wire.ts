@@ -499,6 +499,51 @@ export interface ShopCatalogueWire {
   }[];
 }
 
+/** Why a Shop stock level changed (ACA-774). `sold` / `returned` come from orders. */
+export type ShopStockReason =
+  | "received"
+  | "adjusted"
+  | "counted"
+  | "transfer_in"
+  | "transfer_out"
+  | "sold"
+  | "returned";
+
+/** One product (and size) at one node: how many are on the shelf (staff only). */
+export interface ShopStockLevelWire {
+  productId: string;
+  productName: string;
+  /** The size; null for a product without sizes. */
+  variant: string | null;
+  scopeId: string;
+  scopeName: string | null;
+  onHand: number;
+  /** "Running low" at or below this many; null when not set. */
+  lowAt: number | null;
+  low: boolean;
+  version: number;
+  updatedAt: string;
+}
+
+/** One movement in the stock history (append-only). */
+export interface ShopStockMovementWire {
+  id: string;
+  productId: string;
+  variant: string | null;
+  scopeId: string;
+  reason: ShopStockReason;
+  /** Signed: what the movement added (positive) or took (negative). */
+  delta: number;
+  onHandAfter: number;
+  /** Both halves of a transfer carry the same id. */
+  transferId: string | null;
+  orderId: string | null;
+  note: string | null;
+  /** The staff member who recorded it; null for a system job. */
+  byUserId: string | null;
+  createdAt: string;
+}
+
 export interface MembershipWire {
   id: string;
   athleteId: string;

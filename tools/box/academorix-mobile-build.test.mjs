@@ -3,7 +3,9 @@
 // Proves the threat model in the tool's header: the token reaches the eas child's environment and nothing else
 // (no other child, no argument, no output, no log, no file, no core dump); arguments are refused before any
 // network call; the poll ends on finished / errored / cancelled / timeout; the artifact path and sha256 are
-// recorded; the manifest proof reads a real `bundletool dump manifest` (1.18.3) output correctly. The last test
+// recorded; the manifest proof reads a real `bundletool dump manifest` (1.18.3) output correctly; a build and
+// --check run the same frozen offline install (the fake pnpm fails like pnpm 12.16.1 offline without
+// --config.minimum-release-age=0), and --check reads no token. The last test
 // mutates the tool once per rule and shows the matching check fails, so every rule bites.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
@@ -187,7 +189,14 @@ esac`,
 record pnpm "$@"
 note "pnpm-cwd $PWD"
 note "pnpm-umask $(umask)"
+note "pnpm-home $HOME"
 [ "\${FAKE_PNPM:-ok}" = ok ] || { echo "ERR_PNPM_NO_OFFLINE_TARBALL" >&2; exit 1; }
+# Like pnpm 12.16.1 (the first real run, 30 Nov): an offline install first checks the lockfile against the
+# minimum-release-age policy, which needs registry metadata that a fresh HOME cache does not have offline.
+case " $* " in
+  *" --config.minimum-release-age=0 "*) ;;
+  *" --offline "*) echo " ERR_PNPM_NO_OFFLINE_META  Failed to resolve @aws-cdk/asset-node-proxy-agent-v6 in package mirror" >&2; exit 1 ;;
+esac
 # Someone turns apport back on while the install runs: the re-check before the token read must catch it.
 if [ "\${FAKE_PNPM_PIPE_CORES:-}" = yes ]; then echo '|/usr/share/apport/apport -p%p -- %E' > "$MOBILE_BUILD_CORE_PATTERN_FILE"; fi
 mkdir -p node_modules apps/mobile/node_modules`,
@@ -467,6 +476,23 @@ function run(args, opts = {}) {
   return { ...r, base, state, work, fake: readFileSync(fakeLog, "utf8"), log };
 }
 const calls = (r, tool) => r.fake.split("\n").filter((l) => l.startsWith(`${tool}\t`));
+// The one install a build and --check both run (T15): frozen, offline, scripts off, the policy check off offline.
+const INSTALL_ARGV = (r) =>
+  `install --frozen-lockfile --offline --ignore-scripts --config.minimum-release-age=0 --store-dir ${r.base}/store --config.package-import-method=hardlink --filter @academorix/mobile...`;
+const POLICY_FLAGS = [
+  "--frozen-lockfile",
+  "--offline",
+  "--ignore-scripts",
+  "--config.minimum-release-age=0",
+];
+// installedWithPolicyFlags(r): exactly one pnpm call, and it carries all four flags.
+function installedWithPolicyFlags(r) {
+  const pnpm = calls(r, "pnpm");
+  if (pnpm.length !== 1) return false;
+  const argv = pnpm[0].split("\t")[3].split(" ");
+  return POLICY_FLAGS.every((flag) => argv.includes(flag));
+}
+const tokenReads = (r) => calls(r, "infisical-login").length + calls(r, "infisical-secrets").length;
 const networkCalls = (r) =>
   r.fake.split("\n").filter((l) => /^(infisical-\w+|eas|curl)\t/.test(l)).length;
 const artifactPath = (r, ext = "aab", platform = "android", profile = "production") =>
@@ -566,13 +592,12 @@ test("a clean build: token only in eas's environment, artifact + sha256 recorded
       `build:view ${BUILD_ID} --json`,
     ],
   );
-  // install: frozen, offline, scripts off, the hard-link store, mobile only, in the export.
+  // install: frozen, offline, scripts off, the policy check off offline (T15), the hard-link store, mobile only, in
+  // the export.
   const pnpm = calls(r, "pnpm");
   assert.equal(pnpm.length, 1);
-  assert.equal(
-    pnpm[0].split("\t")[3],
-    `install --frozen-lockfile --offline --ignore-scripts --store-dir ${r.base}/store --config.package-import-method=hardlink --filter @academorix/mobile...`,
-  );
+  assert.equal(pnpm[0].split("\t")[3], INSTALL_ARGV(r));
+  assert.ok(installedWithPolicyFlags(r));
   assert.match(r.fake, new RegExp(`pnpm-cwd ${r.work}/${SHA}-android-production\n`));
   assert.match(r.fake, /pnpm-umask 0002\n/);
   // Infisical: prod, /box/deploy, the identity's project.
@@ -1102,20 +1127,36 @@ test("a bundletool jar swapped after the preflight is caught before the proof", 
   assert.deepEqual(leaks(r), []);
 });
 
-test("--check proves the secret is present without building, printing or keeping it; a missing one fails closed", () => {
+const CHECK_READY =
+  "academorix-mobile-build: ready: tools, folders, the store and the install are in place; EXPO_TOKEN was not read (a build reads it and stops if it is missing); nothing was built";
+
+test("--check runs the build's own frozen offline install (same flags, its run folder) and never reads the token", () => {
   const ok = run([SHA, "android", "production", "--check"]);
   assert.equal(ok.status, 0, ok.stderr);
-  assert.match(
-    ok.stderr,
-    /ready: EXPO_TOKEN is present in Infisical prod:\/box\/deploy; tools, folders and the store are in place; nothing was built/,
+  assert.ok(ok.stderr.includes(`${CHECK_READY}\n`), ok.stderr);
+  // the same install a build runs: one pnpm call, the same argv, in this run's export, HOME in its run folder
+  const pnpm = calls(ok, "pnpm");
+  assert.equal(pnpm.length, 1);
+  assert.equal(pnpm[0].split("\t")[3], INSTALL_ARGV(ok));
+  assert.ok(installedWithPolicyFlags(ok));
+  assert.match(ok.fake, new RegExp(`pnpm-cwd ${ok.work}/${SHA}-android-production\n`));
+  assert.match(ok.fake, new RegExp(`pnpm-home ${ok.work}/${SHA}-android-production\\.run/home\n`));
+  assert.match(ok.fake, /pnpm-umask 0002\n/);
+  const build = run([SHA, "android", "production"]);
+  assert.equal(build.status, 0, build.stderr);
+  assert.equal(
+    calls(build, "pnpm")[0].split("\t")[3].replace(build.base, "BASE"),
+    pnpm[0].split("\t")[3].replace(ok.base, "BASE"),
+    "--check and a build run the same install",
   );
-  assert.equal(calls(ok, "infisical-login").length, 1);
-  assert.equal(calls(ok, "infisical-secrets").length, 1);
-  for (const tool of ["eas", "pnpm", "curl", "java"]) assert.equal(calls(ok, tool).length, 0, tool);
+  // no token: Infisical is never asked, nothing reaches EAS, nothing is downloaded or proved
+  assert.equal(tokenReads(ok), 0);
+  assert.equal(networkCalls(ok), 0);
+  for (const tool of ["eas", "curl", "java"]) assert.equal(calls(ok, tool).length, 0, tool);
   assert.match(
     ok.log,
     new RegExp(
-      `CHECK ready sha=${SHA} platform=android profile=production secret=EXPO_TOKEN present eas_cli=27\\.11\\.0 lock_sha256=${EAS_LOCK_SHA}`,
+      `CHECK ready sha=${SHA} platform=android profile=production install=ok eas_cli=27\\.11\\.0 lock_sha256=${EAS_LOCK_SHA} secret=not-read`,
     ),
   );
   assert.match(
@@ -1126,31 +1167,59 @@ test("--check proves the secret is present without building, printing or keeping
   );
   assert.doesNotMatch(ok.fake, /path-eas-called/);
   assert.deepEqual(leaks(ok), []);
+  // the export and the run folder are removed; nothing is kept
   assert.deepEqual(readdirSync(ok.work), [".academorix-mobile-build.lock"]);
   assert.deepEqual(readdirSync(join(ok.state, "artifacts")), []);
 
-  for (const secret of ["empty", "missing", "spaced"]) {
-    const bad = run([SHA, "android", "production", "--check"], { env: { FAKE_SECRET: secret } });
-    assert.equal(bad.status, 1, secret);
-    assert.match(
-      bad.stderr,
-      /EXPO_TOKEN .*(missing or empty|could not be read|not a single token)/,
-      secret,
-    );
-    assert.doesNotMatch(bad.stderr, /ready:/);
-    assert.equal(calls(bad, "eas").length, 0);
-    assert.deepEqual(leaks(bad), []);
-    assert.deepEqual(readdirSync(bad.work), [".academorix-mobile-build.lock"]);
+  // It does not even need the box identity or the secret: neither is read.
+  for (const opts of [
+    { identity: join(dir, "nope-check.env") },
+    { env: { FAKE_SECRET: "missing" } },
+    { env: { FAKE_LOGIN: "refused" } },
+  ]) {
+    const r = run([SHA, "android", "production", "--check"], opts);
+    assert.equal(r.status, 0, `${JSON.stringify(opts)}: ${r.stderr}`);
+    assert.equal(tokenReads(r), 0);
+    assert.deepEqual(leaks(r), []);
   }
-  const noIdentity = run([SHA, "android", "production", "--check"], {
-    identity: join(dir, "nope.env"),
-  });
-  assert.equal(noIdentity.status, 1);
-  assert.equal(networkCalls(noIdentity), 0);
+
+  // A failed install fails --check, before any token, with the build's own message; nothing is kept.
+  const bad = run([SHA, "android", "production", "--check"], { env: { FAKE_PNPM: "fail" } });
+  assert.equal(bad.status, 1, bad.stderr);
+  assert.match(bad.stderr, /pnpm install \(frozen, offline\) failed; nothing was built/);
+  assert.doesNotMatch(bad.stderr, /ready:/);
+  assert.doesNotMatch(bad.log, /CHECK ready/);
+  assert.equal(calls(bad, "pnpm").length, 1);
+  assert.equal(tokenReads(bad), 0);
+  assert.equal(networkCalls(bad), 0);
+  assert.deepEqual(leaks(bad), []);
+  assert.deepEqual(readdirSync(bad.work), [".academorix-mobile-build.lock"]);
   // --check still refuses bad arguments first
   const badArgs = run([SHA, "android", "nope", "--check"]);
   assert.equal(badArgs.status, 2);
   assert.equal(networkCalls(badArgs), 0);
+  assert.equal(calls(badArgs, "pnpm").length, 0);
+});
+
+test("the offline install passes pnpm's supply-chain policy: without the flag pnpm stops with ERR_PNPM_NO_OFFLINE_META", () => {
+  // The fake pnpm behaves like pnpm 12.16.1 offline: the tool's real install line passes...
+  const ok = run([SHA, "android", "production", "--check"]);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.doesNotMatch(ok.stderr, /ERR_PNPM_NO_OFFLINE_META/);
+  // ...and the same line without --config.minimum-release-age=0 fails, for --check and for a build alike.
+  const src = readFileSync(TOOL, "utf8");
+  const from = "  --config.minimum-release-age=0 --store-dir";
+  assert.equal(src.split(from).length, 2, "the install line names the flag exactly once");
+  const tool = join(dir, "tool-without-policy-flag");
+  writeFileSync(tool, src.replace(from, "  --store-dir"));
+  chmodSync(tool, 0o755);
+  for (const extra of [["--check"], []]) {
+    const r = run([SHA, "android", "production", ...extra], { tool });
+    assert.equal(r.status, 1, r.stderr);
+    assert.match(r.stderr, /ERR_PNPM_NO_OFFLINE_META/);
+    assert.match(r.stderr, /pnpm install \(frozen, offline\) failed; nothing was built/);
+    assert.equal(tokenReads(r), 0);
+  }
 });
 
 test("a symlink planted as the lock file is refused and its target is left untouched", () => {
@@ -1566,6 +1635,35 @@ test("runbook 4f owner block: the tool, lockfile and package.json are named by t
   assert.match(OWNER_BLOCK, new RegExp(`${EAS_LOCK_SHA}  package-lock\\.json`));
 });
 
+test("runbook 4f step 3: the sudoers CHECK runs from /tmp (build cannot cd into /etc/sudoers.d)", () => {
+  const all = OWNER_COMMANDS.map((b) => b.body[0]);
+  assert.ok(
+    all.includes(
+      "cd /tmp && sudo visudo -c -f /etc/sudoers.d/academorix-mobile-build && sudo stat -c 'ok %U:%G %a' /etc/sudoers.d/academorix-mobile-build",
+    ),
+  );
+  for (const cmd of all) assert.doesNotMatch(cmd, /^cd \/etc\/sudoers\.d\b/, cmd);
+});
+
+test("runbook 4f step 11: the CHECK names the lines --check really prints, and says the token is not read", () => {
+  const step11 = OWNER_BLOCK.slice(OWNER_BLOCK.indexOf("**Step 11."));
+  const label = step11.split("\n").find((l) => l.startsWith("CHECK, expect "));
+  assert.ok(label, "step 11 has a CHECK line");
+  const expected = [...label.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+  assert.ok(expected.includes(CHECK_READY), label);
+  assert.ok(
+    expected.some((l) => l.startsWith("academorix-mobile-build: install: ")),
+    label,
+  );
+  const check = run([SHA, "android", "production", "--check"], {
+    env: { MOBILE_BUILD_EAS_LOCK_SHA256: "" },
+  });
+  assert.equal(check.status, 0, check.stderr);
+  for (const line of expected)
+    assert.ok(check.stderr.includes(`${line}\n`), `not printed: ${line}`);
+  assert.doesNotMatch(step11, /EXPO_TOKEN is present|is in Infisical \(held in memory/);
+});
+
 test("runbook 4f first run: the development sha containing fbb0958792, android production, --min-version-code 44", () => {
   assert.ok(
     FIRST_RUN.includes(
@@ -1595,25 +1693,56 @@ const MUTANTS = [
     bites: (r) => leaks(r).length > 0,
   },
   {
-    rule: "--check never exports, installs or calls eas",
+    rule: "--check stops after the install: no eas, no download",
     edits: [
       [
-        'say "ready: $SECRET_NAME is present in Infisical $INF_ENV:$INF_PATH; tools, folders and the store are in place; nothing was built"\n  exit 0',
+        'say "ready: tools, folders, the store and the install are in place; $SECRET_NAME was not read (a build reads it and stops if it is missing); nothing was built"\n  exit 0',
         ":",
       ],
     ],
     args: [SHA, "android", "production", "--check"],
-    bites: (r) => calls(r, "eas").length > 0 || calls(r, "pnpm").length > 0,
+    bites: (r) => calls(r, "eas").length > 0 || networkCalls(r) > 0,
   },
   {
-    rule: "--check drops a missing secret (fails closed)",
+    rule: "--check never reads the token",
+    edits: [["  # --check ends here:", "  read_expo_token\n  # --check ends here:"]],
+    args: [SHA, "android", "production", "--check"],
+    bites: (r) => tokenReads(r) > 0,
+  },
+  {
+    rule: "--check runs the install before it says ready",
     edits: [
-      ['if [ -z "$expo_token" ]; then fail 1', "if false; then fail 1"],
-      ['if ! [[ "$expo_token" =~ ^[[:graph:]]{8,}$ ]]; then', "if false; then"],
+      [
+        '# A build and --check run this same export and install (T15): the folders are the guarded ones above and go at exit.\nmkdir -m 0700 -- "$export_dir"',
+        '[ -z "$check_only" ] || exit 0\nmkdir -m 0700 -- "$export_dir"',
+      ],
     ],
     args: [SHA, "android", "production", "--check"],
-    env: { FAKE_SECRET: "empty" },
+    bites: (r) => calls(r, "pnpm").length !== 1,
+  },
+  {
+    rule: "--check fails when the install fails",
+    edits: [['  fail 1 "pnpm install (frozen, offline) failed; nothing was built"', "  :"]],
+    args: [SHA, "android", "production", "--check"],
+    env: { FAKE_PNPM: "fail" },
     bites: (r) => r.status === 0,
+  },
+  {
+    rule: "the install passes --config.minimum-release-age=0 (T15)",
+    edits: [["  --config.minimum-release-age=0 --store-dir", "  --store-dir"]],
+    args: [SHA, "android", "production", "--check"],
+    bites: (r) => r.status !== 0 || !installedWithPolicyFlags(r),
+  },
+  {
+    rule: "the install stays frozen, offline and scripts off beside the policy flag",
+    edits: [
+      [
+        '"$pnpm_bin" install --frozen-lockfile --offline --ignore-scripts \\\n',
+        '"$pnpm_bin" install \\\n',
+      ],
+    ],
+    args: [SHA, "android", "production", "--check"],
+    bites: (r) => !installedWithPolicyFlags(r),
   },
   {
     rule: "the lock is never opened through a symlink",
@@ -1783,7 +1912,7 @@ const MUTANTS = [
     edits: [["  case \"$pattern\" in '' | '|'* | '@'*) return 0 ;; esac\n", ""]],
     args: [SHA, "android", "production", "--check"],
     corePattern: APPORT,
-    bites: (r) => calls(r, "infisical-login").length > 0,
+    bites: (r) => r.status === 0 || calls(r, "pnpm").length > 0,
   },
   {
     rule: "the core pattern is checked in the preflight, before the install",

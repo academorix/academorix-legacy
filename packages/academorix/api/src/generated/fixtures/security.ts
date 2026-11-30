@@ -37,6 +37,7 @@ export const mySecurityFixture: Res<identity.ServiceClient, "mySecurity"> = {
   enrolmentDue: false,
   accepted: ["totp"],
   hasPassword: false,
+  emailCode: false,
 };
 
 /** `GET /identity/me/security/history` (identity.mySignInHistory) */

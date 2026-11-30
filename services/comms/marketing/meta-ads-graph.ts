@@ -18,6 +18,7 @@ import {
   metaAdsConfig,
   metaFetch,
 } from "./meta-ads-config";
+import { undoMetaMade, type MetaMade } from "./meta-ads-undo";
 
 /*
  * The Meta Graph adapter of the ad-account connector and Boost (ACA-1521). The one file that talks
@@ -311,7 +312,8 @@ const alwaysGoLive: MetaGoLive = async (switchOn) => {
  * academy's page, the ad; then switch the campaign on through `goLive`, which refuses when the
  * launch was stopped meanwhile (`MetaLaunchStopped`). `onCampaignMade` stores the campaign id at
  * once, so a launch interrupted half way can still be stopped. Any step failing, or a stopped
- * launch, deletes what was made (best effort) and rethrows, so nothing half-made spends.
+ * launch, deletes everything made, newest first (ad, creative, ad set, campaign; best effort,
+ * `undoMetaMade`), and rethrows, so nothing half-made spends or stays behind.
  */
 export async function createMetaBoost(
   token: string,
@@ -334,6 +336,7 @@ export async function createMetaBoost(
       is_adset_budget_sharing_enabled: "false",
     }),
   );
+  const made: MetaMade[] = [{ kind: "campaign", id: campaignId }];
   try {
     await onCampaignMade(campaignId);
     const adSetId = idOf(
@@ -350,6 +353,7 @@ export async function createMetaBoost(
         status: "ACTIVE",
       }),
     );
+    made.push({ kind: "adset", id: adSetId });
     const creativeId = idOf(
       await call("POST", `/${accountId}/adcreatives`, token, {
         name: spec.name,
@@ -365,6 +369,7 @@ export async function createMetaBoost(
         }),
       }),
     );
+    made.push({ kind: "adcreative", id: creativeId });
     const adId = idOf(
       await call("POST", `/${accountId}/ads`, token, {
         name: spec.name,
@@ -373,13 +378,14 @@ export async function createMetaBoost(
         status: "ACTIVE",
       }),
     );
+    made.push({ kind: "ad", id: adId });
     const live = await goLive(async () => {
       await call("POST", `/${campaignId}`, token, { status: "ACTIVE" });
     });
     if (!live) throw new MetaLaunchStopped();
     return { campaignId, adSetId, creativeId, adId };
   } catch (e) {
-    await call("DELETE", `/${campaignId}`, token).catch(() => undefined);
+    await undoMetaMade(made, (id) => call("DELETE", `/${id}`, token));
     throw e;
   }
 }

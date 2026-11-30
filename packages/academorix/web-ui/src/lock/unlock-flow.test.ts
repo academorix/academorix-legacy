@@ -1,10 +1,12 @@
 import { ApiError } from "@academorix/api";
 import { describe, expect, it, vi } from "vitest";
 
+import { unlockFactorsOf } from "./factors";
 import {
   codeReady,
   createUnlockFlow,
   firstMode,
+  hasFallback,
   isPasskeyNotUsed,
   opensOnChoice,
   otherWays,
@@ -399,5 +401,74 @@ describe("unlock flow rules", () => {
     expect(codeReady("email", "12345a")).toBe(false);
     expect(codeReady("backup", "abcd-efgh")).toBe(true);
     expect(codeReady("backup", "abc")).toBe(false);
+  });
+});
+
+describe("Ops and the emailed code: the server's answer, never the role (ACA-2901 f3)", () => {
+  // `GET /identity/me/security` for an operator: the server says the emailed code can't confirm.
+  const operator = { passkeys: 1, totp: true, backupCodesRemaining: 4, emailCode: false };
+
+  it("the Ops choice never lists Code by email while the server says no (or says nothing)", () => {
+    const ops = unlockFactorsOf(operator, true, "server");
+    expect(waysOf(ops)).toEqual(["passkey", "totp", "backup"]);
+    expect(waysOf(ops)).not.toContain("email");
+    // An older server that sends no answer reads as no.
+    const older = { passkeys: 1, totp: true, backupCodesRemaining: 4 };
+    expect(waysOf(unlockFactorsOf(older, true, "server"))).not.toContain("email");
+    // Picking it anyway does nothing, and nothing is mailed.
+    const t = setup(ops);
+    t.flow.pick("email");
+    t.flow.sendEmailCode();
+    expect(t.flow.state().mode).toBe("passkey");
+    expect(t.actions.sendEmailCode).not.toHaveBeenCalled();
+  });
+
+  it("Ops lists it only because the server said yes (the flag, not a role)", () => {
+    expect(waysOf(unlockFactorsOf({ ...operator, emailCode: true }, true, "server"))).toContain(
+      "email",
+    );
+  });
+
+  it("the console still always lists it, whatever the server's answer", () => {
+    for (const emailCode of [false, true, undefined]) {
+      const onConsole = unlockFactorsOf({ ...operator, emailCode }, true);
+      expect(waysOf(onConsole)).toEqual(["passkey", "totp", "backup", "email"]);
+      expect(waysOf({ ...onConsole, passkey: false, totp: false, backupCodes: false })).toEqual([
+        "email",
+      ]);
+    }
+  });
+
+  it("an operator with no authenticator and no backup codes has no fallback: the choice says so", () => {
+    const passkeyOnly = unlockFactorsOf(
+      { passkeys: 1, totp: false, backupCodesRemaining: null, emailCode: false },
+      true,
+      "server",
+    );
+    expect(waysOf(passkeyOnly)).toEqual(["passkey"]);
+    expect(hasFallback(passkeyOnly)).toBe(false);
+    expect(hasFallback(unlockFactorsOf(operator, true, "server"))).toBe(true);
+    // A cancelled passkey still lands on the choice (with the line), never a dead end.
+    expect(opensOnChoice(passkeyOnly)).toBe(false);
+    expect(firstMode(passkeyOnly)).toBe("passkey");
+  });
+
+  it("an operator whose passkey can't run here, with nothing else: opens on the choice, starts nothing", async () => {
+    const nothingHere = unlockFactorsOf(
+      { passkeys: 1, totp: false, backupCodesRemaining: null, emailCode: false },
+      false,
+      "server",
+    );
+    expect(waysOf(nothingHere)).toEqual([]);
+    expect(hasFallback(nothingHere)).toBe(false);
+    expect(opensOnChoice(nothingHere)).toBe(true);
+    const t = setup(nothingHere);
+    expect(t.flow.state().choosing).toBe(true);
+    t.flow.unlock();
+    t.flow.pick("passkey");
+    t.flow.sendEmailCode();
+    await tick();
+    expect(t.actions.passkey).not.toHaveBeenCalled();
+    expect(t.actions.sendEmailCode).not.toHaveBeenCalled();
   });
 });

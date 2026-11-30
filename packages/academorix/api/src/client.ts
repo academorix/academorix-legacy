@@ -375,6 +375,15 @@ export interface CoreApi {
     resendAfterSeconds: number;
   }>;
   /**
+   * "This wasn't me" (ACA-2901 f4): the signed, single-use link of an email-unlock notice ends
+   * every session of the caller, this one too. Needs a second factor proved in the last few
+   * minutes (`step_up_required` until then: confirm, then send the same request again). Refusals:
+   * `identity_wasnt_me_link_invalid` (also another member's link), `…_expired`, `…_used`.
+   */
+  endEverySessionFromNotice(input: Idempotent & { token: string }): Promise<{
+    sessionsEnded: number;
+  }>;
+  /**
    * Lock this session's operator authority now (the Ops app's idle timer, or "Lock"): every
    * operator route refuses it until a second factor is proved again. The account's member use is
    * untouched; for a non-operator it changes nothing.

@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { identity, settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { challengeCookie, nativeOriginOf } from "./security";
 import { securityStatusFrom } from "./security-status";
+import { emailStepUpGate } from "./step-up";
 
 const NOW = new Date("2026-10-11T08:00:00Z");
 const DAY = 86_400_000;
@@ -203,5 +204,30 @@ describe("GET /identity/me/security", () => {
     expect((await identity.mySecurity({ authData: as(passkeyOnly.userId) })).hasPassword).toBe(
       false,
     );
+  });
+
+  describe("emailCode: the server's answer for the emailed code (ACA-2901 f3)", () => {
+    const readFlag = emailStepUpGate.read;
+    afterEach(() => {
+      emailStepUpGate.read = readFlag;
+    });
+
+    it("never for an operator, flag on or off; a member with no factor always", async () => {
+      const u = await identity.createUser({
+        email: `${testSlug("ec")}@example.test`,
+        name: "Omar Operator",
+        password: null,
+        givenName: "Omar",
+        familyName: "Operator",
+      });
+      const member = authAs({ tenantID: null, userID: u.userId });
+      for (const on of [true, false]) {
+        emailStepUpGate.read = async () => on;
+        expect(
+          (await identity.mySecurity({ authData: { ...member, operator: true } })).emailCode,
+        ).toBe(false);
+        expect((await identity.mySecurity({ authData: member })).emailCode).toBe(true);
+      }
+    });
   });
 });

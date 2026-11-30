@@ -50,7 +50,10 @@ export interface FakeMetaGraph {
   issueCode(): string;
   /** Revoke every token (the member removed the app in Meta, or the token expired). */
   revokeTokens(): void;
-  /** The next call whose path contains `match` answers this Graph error. */
+  /**
+   * The next call whose path is `match` or ends with it answers this Graph error. A suffix, not a
+   * substring: `/ads` names the ad step only, never `/act_…/adsets`.
+   */
   failNext(match: string, error: { code: number; message: string; status?: number }): void;
   /** Set the spend and counts the insights read answers for a campaign. */
   setInsights(campaignId: string, v: FakeInsights): void;
@@ -139,7 +142,7 @@ export function createFakeMetaGraph(): FakeMetaGraph {
       url.searchParams.has("fb_exchange_token") ||
       url.searchParams.has("code");
     calls.push({ method, path, params, bearer: token !== null, secretInUrl });
-    const failAt = failures.findIndex((f) => path.includes(f.match));
+    const failAt = failures.findIndex((f) => path.endsWith(f.match));
     if (failAt >= 0) {
       const [f] = failures.splice(failAt, 1);
       if (f) return graphError(f.code, f.message, f.status);

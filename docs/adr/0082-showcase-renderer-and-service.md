@@ -1,7 +1,7 @@
-# 0073 — Showcase: one service in comms, an in-region renderer seam, still renders now, video through Remotion later
+# 0082 — Showcase: one service in comms, an in-region renderer seam, still renders now, video through Remotion later
 
 - Status: Proposed (written with the build, ACA-2483; the renderer licence and spend stay the owner's, SC-1)
-- Date: 2026-11-29
+- Date: 2026-11-29 (written as 0073, renumbered 0082 on 30 Nov: 0073 is the video-analysis ADR on CPU in Doha)
 - Deciders: the owner (SC-1, SC-6, SC-9); the build lane (placement and the seam, SC-11)
 - Spec: `docs/specs/059-showcase` (`requirements.md`, `decisions.md`, `design.md`)
 

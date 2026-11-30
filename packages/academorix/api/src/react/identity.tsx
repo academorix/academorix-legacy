@@ -14,6 +14,8 @@ import { useEndpointMutation } from "./endpoint-hooks";
  *   useConfirmSecondFactor      prove a second factor again before a destructive action
  *   useRequestSecondFactorCode  email a 6-digit code to the member's own address (the other way to
  *                               confirm: passkey, authenticator, or this code)
+ *   useEndEverySessionFromNotice  "This wasn't me" on an email-unlock notice (ACA-2901 f4): every
+ *                               session of the member ends, after a fresh second factor
  *   useMe                       the signed-in member (`GET /identity/me`): the session read the apps
  *                               write into the cache at sign-in (`queryKeys.me` is its key)
  *   useSaveMyProfile            the preferred name (null clears it); `me` is refetched
@@ -61,4 +63,23 @@ export const useRequestSecondFactorCode = () =>
     requestSecondFactorCode,
     (api, input: Parameters<typeof api.requestSecondFactorCode>[0]) =>
       api.requestSecondFactorCode(input),
+  );
+
+const endEverySessionFromNotice: EndpointSpec = {
+  resource: "me",
+  op: "action",
+  method: "POST",
+  invalidates: [],
+};
+
+/**
+ * "This wasn't me" (ACA-2901 f4): send the token of an email-unlock notice's link; every session
+ * of the member ends, this one included, so nothing is refetched (the page goes to sign-in). A
+ * `step_up_required` refusal means: confirm it's you, then send the same request again.
+ */
+export const useEndEverySessionFromNotice = () =>
+  useEndpointMutation(
+    endEverySessionFromNotice,
+    (api, input: Parameters<typeof api.endEverySessionFromNotice>[0]) =>
+      api.endEverySessionFromNotice(input),
   );

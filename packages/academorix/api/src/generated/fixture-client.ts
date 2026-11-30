@@ -579,6 +579,7 @@ export function createFixtureClient(
     endAcademyAddOn: (...args) => run("endAcademyAddOn", args),
     endBoost: (...args) => run("endBoost", args),
     endEnrollment: (...args) => run("endEnrollment", args),
+    endEverySessionFromNotice: (...args) => run("endEverySessionFromNotice", args),
     endLiveSession: (...args) => run("endLiveSession", args),
     endLiveView: (...args) => run("endLiveView", args),
     endOrganizationSessions: (...args) => run("endOrganizationSessions", args),

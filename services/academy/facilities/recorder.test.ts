@@ -12,13 +12,13 @@
 
 import { withGlobal, withTenant } from "@academorix/db";
 import { PAIRING_CODE_ALPHABET } from "@academorix/domain";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { attendance, config, facilities, files, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
-import { giveFamilyConsent } from "../../care/safety/test-world";
+import { giveFamilyConsent, syncU10IntoSafety } from "../../care/safety/test-world";
 import { storeUpload } from "../../platform/files/upload";
 import { opsWorld, soonSession, type OpsWorld } from "../scheduling/test-world";
 import { FileRow } from "../../platform/files/entities";
@@ -40,7 +40,8 @@ const setTenantFlag = (tenantId: string, key: string, value: boolean) =>
     { idempotencyKey: idem(), layer: "tenant", tenantId, key, value, reason: "test" },
     { authData: operator },
   );
-const setGlobalFlag = (key: string, value: boolean) =>
+/** A global override; null clears it (the platform default: the kill switch off). */
+const setGlobalFlag = (key: string, value: boolean | null) =>
   config.setFlagOverride(
     { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
     { authData: operator },
@@ -83,6 +84,9 @@ describe("venue recorder: switched off", () => {
   let w: OpsWorld;
   beforeAll(async () => {
     w = await opsWorld();
+    // The platform kill switch as it ships (no global override): test files share one database and
+    // run one after another, so an earlier camera file may have left it on.
+    await setGlobalFlag("venue.cameras.available", null);
   }, 120_000);
 
   it("every staff endpoint answers not_found while the switches are off (the default everywhere)", async () => {
@@ -150,6 +154,8 @@ describe("venue recorder: switched on", () => {
     );
     court2 = c2.id;
   }, 180_000);
+  // Put the platform kill switch back (no global override), so the next file starts from the default.
+  afterAll(() => setGlobalFlag("venue.cameras.available", null));
 
   const newCode = (venueId = w.resources.venue, who: AuthData = w.owner) =>
     facilities.createRecorderCode({ venueId, idempotencyKey: idem() }, { authData: who });
@@ -294,7 +300,9 @@ describe("venue recorder: switched on", () => {
         { authData: w.owner },
       );
       cameraId = added.cameras[0]?.id ?? "";
-      // Athlete 0's guardian agrees to filming (and the first-use family consent); athlete 1 has none.
+      // Safety knows U10 and its guardians (the ops world's links). Athlete 0's guardian agrees to
+      // filming (and the first-use family consent); athlete 1 has none.
+      await syncU10IntoSafety(w);
       await giveFamilyConsent(w.guardian);
       await safety.setConsent(
         {

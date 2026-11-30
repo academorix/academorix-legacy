@@ -11,13 +11,13 @@
 // Governing contract: docs/adr/0081-coach-live-view.md, docs/policies/dpia-venue-recorder-addendum-2026-11-29.md §7
 
 import { newPublicId, withGlobal, withTenant } from "@academorix/db";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { attendance, config, facilities, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
-import { giveFamilyConsent } from "../../care/safety/test-world";
+import { giveFamilyConsent, syncU10IntoSafety } from "../../care/safety/test-world";
 import { EventRow } from "../scheduling/entities";
 import { getOrm as schedulingOrm } from "../scheduling/orm";
 import { opsWorld, soonSession, type OpsWorld } from "../scheduling/test-world";
@@ -39,7 +39,8 @@ const setTenantFlag = (tenantId: string, key: string, value: boolean) =>
     { idempotencyKey: idem(), layer: "tenant", tenantId, key, value, reason: "test" },
     { authData: operator },
   );
-const setGlobalFlag = (key: string, value: boolean) =>
+/** A global override; null clears it (the platform default: the kill switch off). */
+const setGlobalFlag = (key: string, value: boolean | null) =>
   config.setFlagOverride(
     { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
     { authData: operator },
@@ -124,6 +125,8 @@ describe("coach live view: switched off", () => {
   beforeAll(async () => {
     w = await opsWorld();
   }, 120_000);
+  // Put the platform kill switch back (no global override), so the next file starts from the default.
+  afterAll(() => setGlobalFlag("venue.cameras.available", null));
 
   it("every endpoint answers not_found while the live view switch is off, even with cameras on", async () => {
     await setGlobalFlag("venue.cameras.available", true);
@@ -198,7 +201,9 @@ describe("coach live view: switched on", () => {
     });
     cam = await cameraWorld(w, KEY_A);
     otherCam = await cameraWorld(other, KEY_B);
-    // Athlete 0's guardian agrees to filming (and the first-use family consent); athlete 1 has none.
+    // Safety knows U10 and its guardians (the ops world's links). Athlete 0's guardian agrees to
+    // filming (and the first-use family consent); athlete 1 has none.
+    await syncU10IntoSafety(w);
     await giveFamilyConsent(w.guardian);
     await safety.setConsent(
       { idempotencyKey: idem(), athleteId: w.u10.athletes[0] ?? "", kind: "video", granted: true },
@@ -207,6 +212,8 @@ describe("coach live view: switched on", () => {
     await report(cam.credential, cam.cameraId);
     await report(otherCam.credential, otherCam.cameraId);
   }, 240_000);
+  // Put the platform kill switch back (no global override), so the next file starts from the default.
+  afterAll(() => setGlobalFlag("venue.cameras.available", null));
 
   it("no session in front of the camera: even its team's coach is told it does not exist", async () => {
     expect(await code(open(w.coach))).toBe("not_found");

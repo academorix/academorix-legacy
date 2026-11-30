@@ -171,6 +171,8 @@ export type AuditTargetType =
   | "venue_recorder"
   // Camera planning on a venue's plan (LV13): a planned camera, places and numbers only, nothing that records
   | "planned_camera"
+  // A session's recording, filed as its match video or set aside (ACA-2832): ids, words and counts only
+  | "camera_session_video"
   // integrations + Academorix ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
@@ -386,6 +388,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   venue_camera: "Venue camera",
   venue_recorder: "Venue recorder",
   planned_camera: "Planned camera",
+  camera_session_video: "Session recording",
   lineup: "Lineup",
   studio_formation: "Formation",
   studio_prop: "Studio prop",
@@ -1245,6 +1248,23 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "security",
   ),
+  // ACA-2901 f4 (identity email-unlock.ts, wasnt-me.ts): a member with a passkey or an app used the
+  // emailed code (the factor, the surface, hashed IP / UA), and "This wasn't me" ended every
+  // session (the count). Ids and counts only.
+  "step_up.email_code_used": a(
+    "Confirmed with an email code",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
+  "session.ended_everywhere": a(
+    "Every session ended (This wasn't me)",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
   "custom_role.created": a("Custom role created", "access", "custom_role", "create", "security"),
   "custom_role.changed": a("Custom role changed", "access", "custom_role", "update", "security"),
   "custom_role.deleted": a("Custom role deleted", "access", "custom_role", "delete", "security"),
@@ -1999,6 +2019,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "facilities",
     "venue_camera",
     "update",
+  ),
+  // A coach marks the pitch a camera sees (camera-pitch.ts): the mark count and the share word only.
+  "camera.pitch_marked": a("Camera pitch marked", "facilities", "venue_camera", "update"),
+  // A session's recording reached its final answer (session-videos.ts): ids, the state and reason
+  // words and the file count only; never a frame or a name.
+  "camera.session_video_decided": a(
+    "Session recording filed or set aside",
+    "facilities",
+    "camera_session_video",
+    "transition",
   ),
   "recorder.code_created": a(
     "Recorder pairing code made",
@@ -2827,6 +2857,29 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // (video-analysis sample-purge.ts): ids and counts only — never a value, a name or a board's content.
   "video_match.sample_purged": a(
     "Sample video results removed from progress and Coach Studio",
+    "development",
+    "video_match",
+    "delete",
+  ),
+  // A session recording filed as the match's video (session-video.ts): ids, the file count, the
+  // size and the runner word only.
+  "video_match.filed_from_session": a(
+    "Match video filed from a session recording",
+    "development",
+    "video_match",
+    "transition",
+  ),
+  // The data platform (ADR 0080): the period count, the recompute's outcome word and the tracking
+  // file's deletion reason word only; never a number about a player or a name.
+  "video_match.periods_set": a("Match video periods set", "development", "video_match", "update"),
+  "video_match.recomputed": a(
+    "Match video numbers recomputed",
+    "development",
+    "video_match",
+    "transition",
+  ),
+  "video_match.tracking_file_deleted": a(
+    "Match video tracking file deleted",
     "development",
     "video_match",
     "delete",

@@ -2,6 +2,7 @@
  * Shop stock per branch (ACA-774, re-cut for ACA-776): the rules of a movement (pure) and the
  * ledger end to end through the commerce endpoints (Encore suite, run on ci-box).
  */
+import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
@@ -247,19 +248,49 @@ describe("shop stock", () => {
     const seen = (await commerce.adminShopStock({}, { authData: dubaiDesk })).levels;
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.every((l) => l.scopeId === W.dubai.id)).toBe(true);
-    await expect(
+    // ACA-1912, CTO condition 30 Nov: a front desk has no structure.view, and its context lists
+    // only its own branch and the academy, so a sibling branch answers exactly like another
+    // academy's branch or a made-up id: not_found. A branch manager reads the whole structure
+    // (GET /tenancy/structure lists every branch), so a sibling tells them nothing new:
+    // permission_denied. Nothing is written on any refused path.
+    const riyadhLevels = async () =>
+      (await commerce.adminShopStock({ scopeId: W.riyadh.id }, { authData: W.owner })).levels.map(
+        (l) => [l.productId, l.variant, l.onHand],
+      );
+    const before = await riyadhLevels();
+    const receive = (scopeId: string, authData: typeof dubaiDesk) =>
       commerce.moveShopStock(
         {
           idempotencyKey: idem(),
           productId: shirt,
           variant: "M",
-          scopeId: W.riyadh.id,
+          scopeId,
           reason: "received",
           quantity: 1,
         },
-        { authData: dubaiDesk },
-      ),
-    ).rejects.toMatchObject({ code: "permission_denied" });
+        { authData },
+      );
+    for (const scopeId of [W.riyadh.id, other.dubai.id, newPublicId("scope")]) {
+      await expect(receive(scopeId, dubaiDesk)).rejects.toMatchObject({ code: "not_found" });
+      await expect(
+        commerce.adminShopStock({ scopeId }, { authData: dubaiDesk }),
+      ).rejects.toMatchObject({ code: "not_found" });
+    }
+    const dubaiManager = authAs({
+      tenantID: W.tenantId,
+      grants: [grant("branch_manager", W.dubai.path)],
+      name: "Mona Manager",
+    });
+    await expect(receive(W.riyadh.id, dubaiManager)).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    await expect(receive(other.dubai.id, dubaiManager)).rejects.toMatchObject({
+      code: "not_found",
+    });
+    await expect(receive(newPublicId("scope"), dubaiManager)).rejects.toMatchObject({
+      code: "not_found",
+    });
+    expect(await riyadhLevels()).toEqual(before);
 
     await expect(commerce.adminShopStock({}, { authData: W.family })).rejects.toMatchObject({
       code: "permission_denied",

@@ -749,6 +749,7 @@ export const CONTRACT_METHODS = {
   endAcademyAddOn: { part: "SupportApi", service: "support", endpoint: "POST /support/operator/tenants/:id/add-ons/:addOn/end", encore: ["support.endTenantAddOn"], idempotent: true, resource: null, sensitive: false },
   endBoost: { part: "MarketingApi", service: "marketing", endpoint: "PUT /marketing/boosts/:boostId/end", encore: ["marketing.endBoost"], idempotent: true, resource: null, sensitive: false },
   endEnrollment: { part: "CoreApi", service: "people", endpoint: "PUT /people/enrollments/:enrollmentId/end", encore: ["people.endEnrollment"], idempotent: true, resource: "athleteWrites", sensitive: false },
+  endEverySessionFromNotice: { part: "CoreApi", service: "identity", endpoint: "POST /identity/me/wasnt-me", encore: ["identity.wasntMe"], idempotent: true, resource: null, sensitive: false },
   endLiveSession: { part: "CommunityApi", service: "community", endpoint: "POST /community/live/:liveId/end", encore: ["community.endLiveSession"], idempotent: true, resource: "community", sensitive: false },
   endLiveView: { part: "CamerasApi", service: "facilities", endpoint: "POST /facilities/live-views/:viewId/end", encore: ["facilities.endLiveView"], idempotent: true, resource: "liveViews", sensitive: false },
   endOrganizationSessions: { part: "SettingsApi", service: "tenancy", endpoint: "POST /organizations/:id/sessions/end", encore: ["tenancy.endOrganizationSessions"], idempotent: true, resource: null, sensitive: false },

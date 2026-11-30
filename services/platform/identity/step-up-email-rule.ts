@@ -42,3 +42,19 @@ export function emailStepUpAllowed(f: EmailStepUpFacts): boolean {
 export function emailStepUpFlagOn(answer: { on: boolean; source: string }): boolean {
   return answer.on && answer.source === "store";
 }
+
+/**
+ * The server's answer on `GET /identity/me/security` (`emailCode`, ACA-2901 f3): whether the
+ * emailed code is a way this caller may use now, by the same rule as the step-up endpoints. The
+ * flag is read only when it can change the answer (an enrolled member who is not barred). Ops lists
+ * "Code by email" only when this is true, so never for an operator; the console always lists it
+ * and the endpoint's refusal speaks.
+ */
+export async function emailCodeOffered(
+  f: Omit<EmailStepUpFacts, "forEnrolled">,
+  readFlag: () => Promise<boolean>,
+): Promise<boolean> {
+  if (f.operator || f.barred) return false;
+  if (!f.enrolled) return true;
+  return emailStepUpAllowed({ ...f, forEnrolled: await readFlag() });
+}

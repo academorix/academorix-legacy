@@ -20,6 +20,8 @@ import { inLocale } from "./family-copy";
  * `emailTemplate` names the `@academorix/emails` template `emailFor()` (core.ts) renders; null
  * means the kind never emails (or falls back to `announcement` if a preference sends one).
  * `account.new_sign_in` is sent by identity directly (sign-in-alert.ts), not through intents.
+ * `account.email_unlock`'s email is sent by identity directly too (email-unlock.ts); its intent is
+ * in-app only.
  * `marketing.promotion` is sent by marketing campaigns (campaigns.ts → `deliverMarketing`).
  * `mandatory`, `sent30d` and `copy` (the academy's own wording, ACA-379) are filled per request.
  */
@@ -280,6 +282,17 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     description: "A new device signed in",
     channels: ["in_app", "push", "email"],
     emailTemplate: "new-sign-in",
+  },
+  {
+    // ACA-2901 f4: identity mails it with its "This wasn't me" link (email-unlock.ts); the inbox
+    // copy comes through intents, in-app only. Behind identity.emailStepUpForEnrolled.
+    key: "account.email_unlock",
+    category: "account",
+    name: "Unlocked with an email code",
+    description:
+      "The member's console was unlocked with an email code while they have a passkey or an authenticator app",
+    channels: ["in_app"],
+    emailTemplate: null,
   },
   {
     key: "account.trial_reminder",

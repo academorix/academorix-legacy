@@ -133,7 +133,7 @@ export const issueRegistrationKit = api(
       const problem = kitItemsProblem(req.items);
       if (problem) throw coded.invalidArgument("commerce_shop_kit_items_invalid", problem);
       const nodes = await nodesById();
-      const node = stockNode(a, nodes, req.scopeId);
+      const node = await stockNode(a, nodes, req.scopeId);
       const scope = { uuid: fromPublicId("scope", node.id), path: node.path };
       const note = noteOf(req.note);
       return writeOp(

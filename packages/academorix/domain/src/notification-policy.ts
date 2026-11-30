@@ -89,6 +89,8 @@ export const KIND_CHANNELS: Readonly<Partial<Record<NotificationKindKey, Channel
   "account.organization_break_glass": I,
   "account.organization_domain_lapsed": I,
   "account.requirement_requested": IE,
+  // ACA-2901 f4: the email-unlock notice is in-app only here; identity mails it with its link.
+  "account.email_unlock": I,
   // ACA-2881: naming the safeguarding lead, in-app only (ids and a status word, never a case).
   "account.safeguarding_lead_nomination": I,
 };
@@ -316,6 +318,8 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   // Video Analytics allowance alerts: numbers only, in-app and email (never push or text).
   "account.ai_video_low": NONE,
   "account.ai_video_used_up": NONE,
+  // ACA-2901 f4: never by text (the link is a credential); in-app here, email from identity.
+  "account.email_unlock": NONE,
   // "No safeguarding lead": owners and admins, in-app and email, fixed wording, never a text.
   "account.no_safeguarding_lead": NONE,
   // Naming the safeguarding lead (ACA-2881): in-app only, never a text.
@@ -397,6 +401,7 @@ export const NON_SUPPRESSIBLE_KINDS = [
   "account.organization_break_glass",
   "account.organization_domain_lapsed",
   "account.support_access",
+  "account.email_unlock",
 ] as const;
 
 /** Does the academy's quiet-hours setting govern this kind? */

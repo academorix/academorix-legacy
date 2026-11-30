@@ -11,7 +11,7 @@ import {
 } from "@academorix/domain";
 
 /*
- * The renderer seam (spec 059 requirement 5, ADR 0073). A renderer takes ids already resolved to
+ * The renderer seam (spec 059 requirement 5, ADR 0082). A renderer takes ids already resolved to
  * the derived, EXIF-free picture bytes and the words of one language, and answers the rendered
  * files. It runs inside this service on our own workers in the academy's data region: nothing is
  * sent to an outside render service (requirement 5.2), pictures and frames live only in this

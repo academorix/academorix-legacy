@@ -12,9 +12,9 @@ import { useT } from "@/lib/i18n";
  * behind it. Unlocking is a step-up on this session (a passkey from a press, never by itself; an
  * authenticator code; a backup code, with a passkey too, ACA-2707), which lifts both the operator
  * lock and the session lock on the server; every tab then unlocks and the session is re-read. "Use
- * another way" names each way the account has and also the emailed code (ACA-2901): the server
- * decides, and today it refuses it to an operator in its own words
- * (services/platform/identity/step-up.ts).
+ * another way" names the emailed code only when the server's factor answer allows it (`emailCode`),
+ * which it never does for an operator (ACA-2901 f3; services/platform/identity/step-up.ts refuses
+ * it). With no authenticator and no backup codes the choice says to ask another operator.
  */
 export function OpsLockScreen({ onSignOut }: { onSignOut: () => void }) {
   const t = useT();
@@ -23,7 +23,8 @@ export function OpsLockScreen({ onSignOut }: { onSignOut: () => void }) {
   const me = useMe();
   const security = useMySecurity();
   const actions = useUnlockActions();
-  const factors = security.data ? unlockFactorsOf(security.data) : null;
+  // Ops lists the emailed code as the server answers ("server"), never from the role.
+  const factors = security.data ? unlockFactorsOf(security.data, undefined, "server") : null;
   return (
     <LockScreen
       actions={actions}
@@ -40,6 +41,7 @@ export function OpsLockScreen({ onSignOut }: { onSignOut: () => void }) {
       )}
       factors={factors}
       factorsError={security.isError}
+      noOtherWay={t("lock.noOtherWayOperator")}
       person={{
         name: support.data?.self?.name ?? t("lock.operatorRole"),
         publicId: me.data?.user.id ?? "",

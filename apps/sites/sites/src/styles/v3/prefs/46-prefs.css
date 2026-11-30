@@ -1,0 +1,31 @@
+/* The visitor's display settings (ACA-1044, ui.md 5g.11): more contrast and forced colours. Built into
+   public/v3/generated/prefs.css and linked by every layout with `media` set to those two settings
+   (src/components/site/prefs-sheet.tsx), so a page whose visitor uses neither never waits for it and the
+   site's own sheet keeps its budget. Reduced motion is the site sheet's (40-frame-live.css). */
+
+/* More contrast: lines and muted words take the full ink of their own surface (the tokens are read
+   where they are used, so a dark band keeps its own ink), and the focus ring is 4 px. */
+@media (prefers-contrast: more) {
+  .ax,
+  .ax * {
+    --muted: var(--foreground) !important;
+    --border: var(--field-border) !important;
+    --separator: var(--field-border) !important;
+  }
+  .ax :focus-visible {
+    outline-width: 4px;
+  }
+}
+
+/* Forced colours drop backgrounds and shadows: a button keeps a system edge (its fill and the
+   ghost's inset line are gone), and the chosen part of a segmented control keeps the system
+   highlight edge beside its strong weight. */
+@media (forced-colors: active) {
+  .ax .st-btn {
+    border: 2px solid ButtonText;
+  }
+  .ax .st-seg > button[aria-checked="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

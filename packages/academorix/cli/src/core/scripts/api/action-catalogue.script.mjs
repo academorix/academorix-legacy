@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The action catalogue (platform foundations, F1) -> apps/docs/src/internal/api/actions.json
+// The action catalogue (platform foundations, F1) -> apps/academorix/docs/src/internal/api/actions.json
 //
 //   pnpm academorix api catalogue            write it (refuses when handlers are unread or coverage drops)
 //   pnpm academorix api catalogue --allow-drop   write it although a coverage count fell (a person decided)
@@ -39,7 +39,7 @@ import { createFactsReader, loadTypeScript } from "../../api/functions/handler-f
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../../..");
 
-export const CATALOGUE_PATH = "apps/docs/src/internal/api/actions.json";
+export const CATALOGUE_PATH = "apps/academorix/docs/src/internal/api/actions.json";
 export const CATALOGUE_VERSION = 1;
 export const RISK_LEVELS = ["L0", "L1", "L2", "L3", "L4"];
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);

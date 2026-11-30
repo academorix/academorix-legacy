@@ -205,7 +205,7 @@ test("the output is deterministic and carries no date or absolute path", () => {
 });
 
 test(
-  "the committed apps/docs/src/internal/api/addons.json matches the code",
+  "the committed apps/academorix/docs/src/internal/api/addons.json matches the code",
   { skip: !existsSync(join(root, MANIFESTS_PATH)) },
   () => {
     const doc = buildFromDisk(root);

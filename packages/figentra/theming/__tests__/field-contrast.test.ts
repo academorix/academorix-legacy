@@ -17,7 +17,7 @@ import { defs, randomInput, rng } from "../src/testing/fixtures";
 
 /*
  * WCAG 1.4.11 for the one field look (docs/plans/radius-and-field-unification.md 2.1, 3.5; moved
- * here from apps/console/scripts/dark-field-borders.test.mjs). In the console and Ops every field
+ * here from apps/academorix/console/scripts/dark-field-borders.test.mjs). In the console and Ops every field
  * has a 1 px edge (assets/css/roles.css); the edge must hold 3:1 against the page and against the fill, in
  * both modes, on the baseline, on every preset and on branded academies. The fill in play is the
  * card's own colour (roles.css: `--field-background: var(--surface)`; the run time never writes

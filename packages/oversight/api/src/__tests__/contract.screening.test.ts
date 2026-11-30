@@ -5,7 +5,7 @@ import { holdsAPerson, refuseAPerson } from "../core/fixture/academy-notes";
 import { isApiError } from "../index";
 
 /*
- * Free text never holds a person (apps/oversight AGENTS.md; fixture `holdsAPerson`). EVERY field an
+ * Free text never holds a person (apps/oversight/oversight AGENTS.md; fixture `holdsAPerson`). EVERY field an
  * official or an academy writes in its own words is checked by the server, not only the academy
  * note: a reference to a child, an email, a number of six digits or more (in Latin, Arabic-Indic or
  * Persian digits) or a date of birth is refused with `invalid_argument`, reason `person_in_text`,

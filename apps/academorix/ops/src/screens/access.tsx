@@ -1,0 +1,116 @@
+import { useMySecurity } from "@academorix/api/react";
+import { Button, Card, Spinner } from "@heroui/react";
+import { useState } from "react";
+
+import { AuthFrame } from "@/components/auth-frame/auth-frame";
+import { ConfirmFactor } from "@/components/confirm-factor/confirm-factor";
+import { SpotIllustration } from "@/components/spot-illustration/spot-illustration";
+import { TwoStepSetup } from "@/components/two-step-setup/two-step-setup";
+import { gatePlanFor } from "@/functions/confirm.function";
+import { useT } from "@/components/i18n/i18n";
+
+/*
+ * Signed in, but not allowed in: the server said "not on the operator roster", or the sign-in did
+ * not use a passkey or two-step verification. The first says what to do next. The second asks the
+ * server which factors the account already has: with one, the operator confirms it in place (no
+ * sign-out); only an account with none sets one up here (an operator usually belongs to no
+ * academy, so the console's security page is out of reach). The server refuses every operator
+ * route regardless. No navigation is shown here.
+ *
+ * A locked session is not shown here: it gets the shared lock screen (`screens/lock.tsx`, ui.md
+ * "Lock screen (console and Ops)").
+ *
+ * The screen takes the place of the console, so it carries a brand drawing (docs/standards/ui.md,
+ * "Full-page states always carry a brand illustration"): the padlock (`primer-biometric`) for not
+ * on the roster, the shield (`security`) for a second step. Decorative; the heading says it.
+ */
+export function AccessScreen({
+  access,
+  onSignOut,
+}: {
+  access: "not_operator" | "factor_required";
+  onSignOut: () => void;
+}) {
+  const t = useT();
+  const factor = access === "factor_required";
+  const security = useMySecurity(factor);
+  // Once a set-up starts here it stays on screen while the server's answer moves under it.
+  const [enrolling, setEnrolling] = useState(false);
+  const plan = security.data ? gatePlanFor(security.data, enrolling) : null;
+  const confirming = plan?.kind === "confirm";
+  return (
+    <AuthFrame wide>
+      <Card className="space-y-4 p-6">
+        <SpotIllustration
+          className="pointer-events-none w-full max-w-[160px] select-none"
+          name={!factor ? "primer-biometric" : "security"}
+        />
+        <div role="status">
+          <div className="space-y-2">
+            <h1 className="font-display text-2xl font-extrabold uppercase">
+              {t(
+                !factor
+                  ? "ops.gate.notOperator"
+                  : confirming
+                    ? "ops.gate.secondStepTitle"
+                    : "ops.gate.addSecondStep",
+              )}
+            </h1>
+            {confirming ? null : (
+              <p className="text-sm text-muted">
+                {t(factor ? "ops.gate.addSecondStepBody" : "ops.access.notOperatorBody")}
+              </p>
+            )}
+          </div>
+        </div>
+        {factor ? (
+          security.isError ? (
+            <div className="space-y-2" role="alert">
+              <p className="text-sm text-danger">{t("ops.confirm.loadError")}</p>
+              <Button size="sm" variant="secondary" onPress={() => void security.refetch()}>
+                {t("ops.confirm.retry")}
+              </Button>
+            </div>
+          ) : !plan ? (
+            <p className="flex items-center gap-2 text-sm text-muted" role="status">
+              <Spinner size="sm" />
+              {t("ops.confirm.loading")}
+            </p>
+          ) : plan.kind === "confirm" ? (
+            <>
+              <ConfirmFactor passkey={plan.passkey} totp={plan.totp} />
+              <div className="border-t border-separator pt-4">
+                <Button size="sm" variant="ghost" onPress={onSignOut}>
+                  {t("ops.signOut")}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* A new operator cannot skip this: the server refuses every action until a second
+                  step exists. Signing out is the only other way out of the screen. */}
+              <TwoStepSetup hasPassword={security.data?.hasPassword} onEnrolling={setEnrolling} />
+              <div className="border-t border-separator pt-4">
+                <Button size="sm" variant="ghost" onPress={onSignOut}>
+                  {t("ops.signOut")}
+                </Button>
+              </div>
+            </>
+          )
+        ) : (
+          <>
+            <ul className="list-disc space-y-1 ps-5 text-sm">
+              <li>{t("ops.access.notOperatorWrong")}</li>
+              <li>{t("ops.access.notOperatorAsk")}</li>
+            </ul>
+            <div className="pt-1">
+              <Button variant="primary" onPress={onSignOut}>
+                {t("ops.signOut")}
+              </Button>
+            </div>
+          </>
+        )}
+      </Card>
+    </AuthFrame>
+  );
+}

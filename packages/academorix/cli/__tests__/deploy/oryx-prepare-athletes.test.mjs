@@ -2,7 +2,7 @@
 // Purpose: proves the athletes preparation helper fills a missing last name from the guardian's and a missing gender from the team name, leaves undecidable rows empty and reports their line numbers, and prints counts and line numbers only.
 // Boundary: made-up rows only (letters-only names, example.test addresses) in a throwaway folder under the OS temp directory.
 // Runtime: node
-// Governing contract: apps/docs/src/internal/runbooks/oryx-import-rehearsal.md (gaps G1 and G2)
+// Governing contract: apps/academorix/docs/src/internal/runbooks/oryx-import-rehearsal.md (gaps G1 and G2)
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";

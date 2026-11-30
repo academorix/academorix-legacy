@@ -6,7 +6,7 @@ each item or write why it doesn't apply. Console PRs also include
 
 **Content (per story)**
 
-- [ ] The story is defined in the app's catalogue (`apps/console/src/walkthroughs/stories.ts` or `apps/mobile/walkthroughs/stories.ts`). No copy, role or module literal is in `packages/*`.
+- [ ] The story is defined in the app's catalogue (`apps/academorix/console/src/components/walkthroughs/stories.ts` or `apps/academorix/mobile/src/components/walkthroughs/stories.ts`). No copy, role or module literal is in `packages/*`.
 - [ ] The id is stable and dot-separated. The `surface`, `module` (or `null`) and `audience` match `docs/specs/053-walkthrough-stories/stories.md`.
 - [ ] It has 3–4 slides. Titles are ≤ 40 characters and bodies ≤ 140, in the second person, with sport words only through `terminology()` placeholders.
 - [ ] The last slide names one real first action. The CTA is a known route or a registered action with `available(viewer)`.
@@ -54,6 +54,6 @@ each item or write why it doesn't apply. Console PRs also include
 
 **Done**
 
-- [ ] `pnpm verify` is green. Unit and property tests are green. `apps/e2e/console/walkthroughs.spec.ts` and the Maestro `story-*` journeys are green where they are touched.
+- [ ] `pnpm verify` is green. Unit and property tests are green. `apps/e2e/src/__tests__/console/walkthroughs.spec.ts` and the Maestro `story-*` journeys are green where they are touched.
 - [ ] Screenshots in light, dark, `ar` and phone or 375 px are in the PR.
 - [ ] `accessibility-reviewer` PASS for player changes.

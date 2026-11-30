@@ -453,9 +453,12 @@ test("the repository: no exposed write is gated by a role name alone", () => {
 test("--check exits 1 on a checkout with a role-name-only write, 0 once it names a permission", () => {
   const dir = mkdtempSync(join(tmpdir(), "role-gate-guard-"));
   try {
-    mkdirSync(join(dir, "apps/docs/src/internal/api"), { recursive: true });
+    mkdirSync(join(dir, "apps/academorix/docs/src/internal/api"), { recursive: true });
     mkdirSync(join(dir, dirname(LEDGER_PATH)), { recursive: true });
-    writeFileSync(join(dir, "apps/docs/src/internal/api/actions.json"), JSON.stringify(doc));
+    writeFileSync(
+      join(dir, "apps/academorix/docs/src/internal/api/actions.json"),
+      JSON.stringify(doc),
+    );
     writeFileSync(join(dir, LEDGER_PATH), JSON.stringify(ledger));
     const red = spawnSync(process.execPath, [script, "--check", "--root", dir], {
       encoding: "utf8",
@@ -472,7 +475,10 @@ test("--check exits 1 on a checkout with a role-name-only write, 0 once it names
           : a,
       ),
     };
-    writeFileSync(join(dir, "apps/docs/src/internal/api/actions.json"), JSON.stringify(fixed));
+    writeFileSync(
+      join(dir, "apps/academorix/docs/src/internal/api/actions.json"),
+      JSON.stringify(fixed),
+    );
     const green = spawnSync(process.execPath, [script, "--check", "--root", dir], {
       encoding: "utf8",
     });

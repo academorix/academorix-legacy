@@ -178,7 +178,7 @@ Task 5.3 (Ledger Writer/Reader) is the first task producing something runnable: 
   - [ ] 36.7 Write script to verify criterion 23.2: scan all spec directories for untracked files _Requirements: 23.2_
 
 - [ ] 37. Resolve blocking Open Questions before release
-  - [ ] 37.1 Document and resolve OQ1: Approval Policy location and schema (record in `apps/docs/src/adr/` once decided) _Requirements: 7.4, 7.11_
+  - [ ] 37.1 Document and resolve OQ1: Approval Policy location and schema (record in `apps/academorix/docs/src/adr/` once decided) _Requirements: 7.4, 7.11_
   - [ ] 37.2 Document and resolve OQ3: Session metadata mechanism for Human vs Assistant distinction _Requirements: 7.6, 7.7, 7.8_
   - [ ] 37.3 Document and resolve OQ4: Git signing methods (GPG, SSH) and key material format in Approval Policy _Requirements: 7.3_
   - [ ] 37.4 Document and resolve OQ5: Parity Commit workflow and release tagging process _Requirements: 22.1, 22.2_

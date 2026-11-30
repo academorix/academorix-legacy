@@ -50,14 +50,14 @@ import { siteOpenTo } from "./site-visibility.action";
 import { tid } from "../../campaigns/services/tenant-sql.service";
 
 /*
- * The academy website (ADR-0021, row 15.22) — content side. `apps/sites` renders it.
+ * The academy website (ADR-0021, row 15.22) — content side. `apps/sites/sites` renders it.
  *
  *   GET /marketing/site            the draft + what is live (`site.content.edit`)
  *   PUT /marketing/site            save the draft (validated; optimistic `version`; idempotent)
  *   PUT /marketing/site/publish    make the current draft live (idempotent; audited), then
- *                                  purge the academy's hosts from the apps/sites cache (site-purge.ts)
+ *                                  purge the academy's hosts from the apps/sites/sites cache (site-purge.ts)
  *   POST /marketing/site/share-image  attach an uploaded share image, answer its public address
- *   GET /sites/resolve?host&path   PUBLIC: the live site for a host (apps/sites calls it)
+ *   GET /sites/resolve?host&path   PUBLIC: the live site for a host (apps/sites/sites calls it)
  *
  * The document is schema-driven (`SiteDocument`): menus, pages of allow-listed sections and
  * SEO — never HTML. The public read resolves the host through tenancy (slug host or verified
@@ -387,14 +387,14 @@ export interface PublicSiteWire {
   academyMark?: SiteAcademyMark;
   /**
    * The one canonical host of this site (SEO audit C1): the academy's verified website custom
-   * domain when it has one, else its slug host. `apps/sites` builds canonical, og:url, sitemap,
+   * domain when it has one, else its slug host. `apps/sites/sites` builds canonical, og:url, sitemap,
    * hreflang and JSON-LD ids from it, whichever host the visitor asked for.
    */
   primaryHost: string;
   /** When the live copy was published (ISO), for the sitemap's lastmod; null if unknown. */
   publishedAt: string | null;
   /**
-   * True when the asked host is under an apex the sites have left (ADR-0021 §4): `apps/sites`
+   * True when the asked host is under an apex the sites have left (ADR-0021 §4): `apps/sites/sites`
    * answers a permanent redirect to `primaryHost` instead of the page.
    */
   moved: boolean;
@@ -404,7 +404,7 @@ export interface PublicSiteWire {
 const normalHost = (raw: string): string =>
   raw.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
 
-/** Per visitor IP (apps/sites forwards it) — the Worker caches, so this is generous. */
+/** Per visitor IP (apps/sites/sites forwards it) — the Worker caches, so this is generous. */
 const RESOLVE_IP = { bucket: "site-resolve-ip", max: 600, windowMs: 600_000 };
 
 export { publicFavicon } from "../functions/site-favicon.function";

@@ -86,7 +86,7 @@ SES sender identity for `mail.academorix.com`.
 - Google Postmaster Tools (see `email-deliverability.md`): add `mail.academorix.com` as a second
   domain and watch its spam rate separately from the root.
 - **The Sanity trust snapshot needs the same edit.** The trust pages come from the content snapshot
-  in Sanity as well as from the code defaults (`apps/landing/lib/marketing/content/docs/land/trust.ts`).
+  in Sanity as well as from the code defaults (`apps/academorix/landing/src/constants/marketing/content/docs/land/trust.constant.ts`).
   In Sanity, on the data-residency map (the "United States, sub-processors" place), the sub-processor
   table row for Resend and the "Email and text messages" row of "What leaves the UAE", add "sent
   from Ireland" and keep the United States storage. The same strings are in the code defaults.

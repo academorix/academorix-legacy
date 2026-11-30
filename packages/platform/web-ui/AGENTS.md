@@ -1,6 +1,6 @@
 # @academorix/web-ui — agent rules
 
-The Academorix parts that the console (`apps/console`) and Ops (`apps/ops`) both draw, written
+The Academorix parts that the console (`apps/academorix/console`) and Ops (`apps/academorix/ops`) both draw, written
 once (ACA-1252). Listed in `docs/standards/ui.md` §2. Product-neutral parts every console shares go
 to `@academorix/console-kit` instead; this package may say "Academorix".
 

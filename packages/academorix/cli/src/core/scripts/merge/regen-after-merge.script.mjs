@@ -5,7 +5,7 @@
 //   pnpm academorix merge regen --check    only the checks (what CI asks): exit 1 if a generated file is stale
 //   pnpm academorix merge regen --list     print the steps this branch has
 //
-// The rule (apps/docs/src/internal/runbooks/merging-generated-files.md): nobody hand-merges a generated file. Take either side
+// The rule (apps/academorix/docs/src/internal/runbooks/merging-generated-files.md): nobody hand-merges a generated file. Take either side
 // (the `generated` merge driver keeps ours), run this, commit what it wrote.
 //
 // A step runs only when its scripts exist on this branch (package.json of the root or of its package), so the
@@ -41,14 +41,14 @@ export const STEPS = [
   { id: "api-inventory", pkg: null, gen: "api:inventory", check: ["api:inventory", "--check"] },
   { id: "api-catalogue", pkg: null, gen: "api:catalogue", check: "api:catalogue:check" },
   { id: "addon-facts", pkg: null, gen: "addons:facts", check: "addons:facts:check" },
-  // The Data residency page's list (apps/docs/src/internal/api/residency.json) from the domain's processor registry.
+  // The Data residency page's list (apps/academorix/docs/src/internal/api/residency.json) from the domain's processor registry.
   { id: "residency-list", pkg: null, gen: "residency:list", check: "residency:list:check" },
-  // The served legal modules from apps/docs/src/internal/policies/legal/v1.0.1 (ACA-2547); its check also proves every version
+  // The served legal modules from apps/academorix/docs/src/internal/policies/legal/v1.0.1 (ACA-2547); its check also proves every version
   // matches its SHA256SUMS and the archived v1.0 still renders to the modules production served.
   { id: "legal-v1", pkg: null, gen: "legal:gen", check: "legal:check" },
   { id: "events-catalogue", pkg: null, gen: "events:catalogue", check: "events:catalogue:check" },
   { id: "measures", pkg: null, gen: "measures", check: "measures:check" },
-  // The Data residency list (apps/docs/src/internal/api/residency.json) is the processor registry's projection (ACA-1871).
+  // The Data residency list (apps/academorix/docs/src/internal/api/residency.json) is the processor registry's projection (ACA-1871).
   { id: "residency-list", pkg: null, gen: "residency:list", check: "residency:list:check" },
   // The field classification reads the entities and the merged privacy table; the guide anchors read the screens.
   {

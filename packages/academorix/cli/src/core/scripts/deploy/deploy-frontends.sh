@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploy the console, the landing, the help centre (apps/academorix/docs) and/or the ops console (apps/academorix/ops) to Cloudflare. .github/workflows/frontends.yml
 # (staging, dev, prod) and previews.yml (pull requests) run it in CI; by hand, a HUMAN runs it
-# (apps/docs/src/internal/runbooks/staging.md → "Manual deploy (Actions down)"). Which URL shows what: apps/docs/src/internal/runbooks/review-loop.md.
+# (apps/academorix/docs/src/internal/runbooks/staging.md → "Manual deploy (Actions down)"). Which URL shows what: apps/academorix/docs/src/internal/runbooks/review-loop.md.
 #
 #   environment  hosts                                   API
 #   prod         academorix.com host map                 https://api.academorix.com
@@ -107,7 +107,7 @@ if ((same_origin)) || [[ $env_name == staging-aws ]]; then web_console="$console
 OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID VITE_META_PIXEL_ID VITE_GOOGLE_ADS_ID VITE_GOOGLE_ADS_SIGNUP_LABEL VITE_TURNSTILE_SITE_KEY NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GOOGLE_ADS_ID NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL NEXT_PUBLIC_SNAP_PIXEL_ID NEXT_PUBLIC_TIKTOK_PIXEL_ID NEXT_PUBLIC_LINKEDIN_PARTNER_ID NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID CRM_HANDOFF)
 # CRM_HANDOFF (landing, server): `on` hands every emailed demo / DPA lead to the API for the Twenty CRM
 # (apps/academorix/landing/src/functions/forms/persist.function.ts). Leave it unset until the API runs in the UAE (AWS cutover);
-# apps/docs/src/internal/runbooks/ops-integrations-uae.md.
+# apps/academorix/docs/src/internal/runbooks/ops-integrations-uae.md.
 # CF_ACCESS_AUD (console Worker, staging only; CTO 27 Nov): the AUD tag of the Access app in front of
 # Dev tools' routes on staging.console. The Worker verifies the Access token against it before it
 # forwards /api/dev/* and /api/auth/dev/* (apps/academorix/console/src/worker/access-jwt.ts). It is never in

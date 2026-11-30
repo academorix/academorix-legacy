@@ -1,12 +1,12 @@
 # Console branding: verify on staging
 
-Row 3.15 of `docs/history/REMAINING-TASKS.md`. An academy sets its theme (colours, radius, font, logo) and the console paints with it. This page is the by-hand check; the automated one is `apps/e2e/console/branding.spec.ts`.
+Row 3.15 of `docs/history/REMAINING-TASKS.md`. An academy sets its theme (colours, radius, font, logo) and the console paints with it. This page is the by-hand check; the automated one is `apps/e2e/src/__tests__/console/branding.spec.ts`.
 
 ## How it works
 
 - Save: `PATCH /tenancy/theme` (`services/platform/tenancy/theme.ts`, `checkedTheme`). Needs `settings.tenant.edit` and the `academyBranding` entitlement. `theme: null` resets to the Academorix baseline.
 - Refusal: an accent that cannot hold contrast is refused, never moved (`packages/figentra/theming/src/core/accent-gate.ts`). The error carries `details.findings` (code `CONTRAST_UNRESOLVABLE`, the ratio needed and reached).
-- Paint: `apps/console/src/lib/theme.tsx` (`applyTheme`) sets CSS variables and `data-academy-*` attributes on the root element. `clearAcademyBrand` resets them at sign-out.
+- Paint: `apps/academorix/console/src/components/theme/theme.tsx` (`applyTheme`) sets CSS variables and `data-academy-*` attributes on the root element. `clearAcademyBrand` resets them at sign-out.
 - Status colours (`--danger`, `--success`, `--warning`) never follow the academy.
 
 ## Steps
@@ -25,7 +25,7 @@ Branding, Reset to Academorix defaults (or `PATCH /tenancy/theme` with `{"theme"
 
 ## Automated check
 
-`apps/e2e/console/branding.spec.ts` covers a passing accent, a refused accent, and the sign-out clear; Ops is by hand only (no fixture).
+`apps/e2e/src/__tests__/console/branding.spec.ts` covers a passing accent, a refused accent, and the sign-out clear; Ops is by hand only (no fixture).
 
 ```bash
 pnpm --filter @academorix/e2e exec playwright test console/branding.spec.ts

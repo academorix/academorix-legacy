@@ -1,0 +1,47 @@
+/* The progress line inside a tab of an auto-advancing carousel or rail (src/components/land/util/tab-progress.tsx;
+   docs/standards/ui.md 5g.11). A faint track in every tab, a fill that grows over the hold time on the active
+   one, full on the ones already shown. Transform only, linear, paused with the carousel, mirrored in
+   right-to-left, never rendered under reduced motion. It is progress, not the "selected" mark: the
+   selected tab is lit by the library's own look. Tokens only. */
+@layer components {
+  .ld-tabprog {
+    position: absolute;
+    inset-inline: 12px;
+    inset-block-end: 3px;
+    display: block;
+    block-size: 3px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: color-mix(in oklab, var(--muted) 24%, transparent);
+    pointer-events: none;
+  }
+  .ld-tabprog > i {
+    display: block;
+    block-size: 100%;
+    background: var(--mark);
+    transform-origin: left center;
+    animation: ld-tabprog-fill 6000ms linear both paused;
+  }
+  [dir="rtl"] .ld-tabprog > i {
+    transform-origin: right center;
+  }
+  .ld-tabprog > i[data-run] {
+    animation-play-state: running;
+  }
+  .ld-tabprog[data-state="done"] > i {
+    animation: none;
+  }
+  @keyframes ld-tabprog-fill {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ld-tabprog {
+      display: none;
+    }
+  }
+}

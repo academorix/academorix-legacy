@@ -255,8 +255,8 @@ created 2026-10-24). The source is the `v4.19.1` tag of github.com/chatwoot/chat
 
 | Path (bypassed) | What the widget does there | Source at v4.19.1 |
 | --- | --- | --- |
-| `/packs/js/sdk.js` | the loader script a page embeds; our console loads it too (`apps/console/src/lib/chatwoot-policy.ts:29`) | `vite.lib.config.ts:8`, `:51-53` (built to `public/packs/js/sdk.js`); `app/models/channel/web_widget.rb:70` (`BASE_URL+"/packs/js/sdk.js"`) |
-| `/widget` | the widget page in the iframe (`?website_token=…`; our mobile app opens it, `apps/mobile/lib/support-chat.ts:145`) | `config/routes.rb:38` (`resource :widget, only: [:show]`); `app/javascript/sdk/IFrameHelper.js:54` |
+| `/packs/js/sdk.js` | the loader script a page embeds; our console loads it too (`apps/academorix/console/src/functions/chatwoot-policy.function.ts:29`) | `vite.lib.config.ts:8`, `:51-53` (built to `public/packs/js/sdk.js`); `app/models/channel/web_widget.rb:70` (`BASE_URL+"/packs/js/sdk.js"`) |
+| `/widget` | the widget page in the iframe (`?website_token=…`; our mobile app opens it, `apps/academorix/mobile/src/functions/support-chat.function.ts:145`) | `config/routes.rb:38` (`resource :widget, only: [:show]`); `app/javascript/sdk/IFrameHelper.js:54` |
 | `/api/v1/widget/*` | conversations, messages, contact, labels, events, campaigns, inbox members, config, direct uploads | `config/routes.rb:543-574` (`namespace :widget`); `app/javascript/widget/api/endPoints.js:8-104`, `conversation.js:38-76`, `contacts.js:7-24` |
 | `/cable` | live messages and typing (Action Cable, subscribed by the contact's pubsub token) | Rails' default Action Cable mount path, not moved (`config/initializers/cors.rb:28-29` commented out); the widget passes no host, `app/javascript/widget/helpers/actionCable.js:20` → `app/javascript/shared/helpers/BaseActionCableConnector.js:15-17` |
 | `/vite/assets/*` | the widget's compiled script, styles and fonts | `app/views/widgets/show.html.erb:37` (`vite_javascript_tag 'widget'`); `package.json:28` (`public/vite/assets/widget-*.js`); fonts bundled from `app/javascript/widget/assets/scss/woot.scss:5` |

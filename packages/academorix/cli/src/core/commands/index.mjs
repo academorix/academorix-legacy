@@ -78,7 +78,7 @@ export const commands = [
     group: "structure",
     name: "docs",
     summary:
-      "plan and apply the move of docs/ into apps/docs/src/internal (ADRs included; plans and history deleted)",
+      "plan and apply the move of docs/ into apps/academorix/docs/src/internal (ADRs included; plans and history deleted)",
     load: () => import("./structure/docs.command.mjs"),
   },
   {
@@ -99,7 +99,7 @@ export const commands = [
     group: "structure",
     name: "check",
     summary:
-      "report where tracked files drift from apps/docs/src/internal/standards/repo-layout.md",
+      "report where tracked files drift from apps/academorix/docs/src/internal/standards/repo-layout.md",
     load: () => import("./structure/check.command.mjs"),
   },
 ];

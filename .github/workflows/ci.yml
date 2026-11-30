@@ -1,5 +1,5 @@
 # ci — the gate of this repository: format, lint, typecheck, test and build of the workspaces
-# (`pnpm verify` minus the Encore suite, which backend.yml runs), including apps/mobile's spec-050
+# (`pnpm verify` minus the Encore suite, which backend.yml runs), including apps/academorix/mobile's spec-050
 # checks (route inventory, no hard-coded strings) through its `lint` script.
 #
 #   pull_request into development, staging or integrate/** → verify the AFFECTED workspaces (turbo
@@ -172,7 +172,7 @@ jobs:
         # larger runner (vars.CI_RUNNER) has the cores and memory for more.
         env:
           AFFECTED: ${{ steps.scope.outputs.affected }}
-          # `next build` of apps/landing otherwise reads the LIVE production Sanity dataset (the project id defaults to the real
+          # `next build` of apps/academorix/landing otherwise reads the LIVE production Sanity dataset (the project id defaults to the real
           # one): a slow or changed dataset would fail or change a pull request's build. verify serves the local snapshot.
           SANITY_DISABLED: "1"
         # The console's build measures its bundle against the budget: build it as the deploy does, with

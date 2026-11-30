@@ -1,7 +1,7 @@
 /*
  * The public help corpus (phase 4 public help chat, plan ai-full-scope §11), the pure part: the
  * public text of the marketing site's product, AI, pricing and safety pages
- * (apps/landing/lib/marketing/content/docs/{product,ai,pricing,safety}.ts) as one plain-text
+ * (apps/academorix/landing/src/constants/marketing/content/docs/{product,ai,pricing,safety}.ts) as one plain-text
  * reference. Public pages only — never a legal page, never anything from an academy. Lines with
  * special-category words are left out (as in the in-product help corpus).
  *

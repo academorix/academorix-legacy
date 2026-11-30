@@ -8,7 +8,7 @@ effort: high
 
 ## Must read
 
-- Architecture plan §4.4 (people), §16.3 (N2 residency), §3.3 (medical); `apps/docs/src/compliance/*`, `apps/docs/src/legal/*`
+- Architecture plan §4.4 (people), §16.3 (N2 residency), §3.3 (medical); `apps/academorix/docs/src/compliance/*`, `apps/academorix/docs/src/legal/*`
 - Skills: `security-review`, `documentation-and-adrs`
 
 ## Checklist

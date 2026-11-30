@@ -1,9 +1,0 @@
-# Maestro workspace config — the spec 050 journeys against the seeded backend (journeys/README.md).
-# Run (iPhone 17 Pro simulator ONLY; the Pro Max belongs to another session):
-#   maestro --device BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1 test -e DEMO_PASSWORD=… apps/mobile/.maestro
-# Needs the dev client installed and Metro serving (pnpm academorix mobile dev → :8082). Store screenshots
-# (store-screenshots.yaml) are a separate run and are not picked up here.
-flows:
-  - "journeys/*.yaml"
-executionOrder:
-  continueOnFailure: true

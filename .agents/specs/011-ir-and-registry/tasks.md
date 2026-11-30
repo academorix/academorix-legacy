@@ -292,7 +292,7 @@ boolean }` entries. Tasks 3.1 and 3.2 are written against the ADR's text, not ag
 - **It contains no ADR and no documentation task.** ADR-0036's trigger-table amendment
   (`requirements.md` Assumption 5), the `Provider Definition` / `Provider Descriptor`
   collision (Open Question 16), and the stale `errors` row on
-  `apps/docs/src/standards/package-archetypes.mdx` (Open Question 12) are all real and all
+  `apps/academorix/docs/src/standards/package-archetypes.mdx` (Open Question 12) are all real and all
   `docs-governance`'s, and documentation is excluded from a coding plan by rule.
 
 ### Two tasks are blocked on members no spec has built yet

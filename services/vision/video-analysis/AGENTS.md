@@ -60,7 +60,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   or cancelling a match cancels its execution. Tests use `FakeCloudRunClient` via
   `setCloudRunRuntimeForTests`.
 - **No outside provider.** `runner.ts`: `LocalFakeRunner` (the shared fixture result, the default
-  everywhere); `LocalWorkerRunner` ("rfdetr") runs `workers/video-analysis` as a subprocess of
+  everywhere); `LocalWorkerRunner` ("rfdetr") runs `workers/vision/video-analysis` as a subprocess of
   `~/.cache/academorix/video-venv` with the weights under `~/.cache/academorix/video-models/` — local
   and test environments only, refused on any cloud or without the venv / weights, nothing leaves the
   machine; `BatchRunner` (`batch-runner.ts`, ADR 0045; superseded by ADR 0073, history: video is
@@ -259,7 +259,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 - A blur's copy goes with its owner: a match or trial session deleted, and a skills attempt deleted,
   its clip purged, or its athlete's `skills_challenges` / `video` consent withdrawn (`purgeBlursOf`;
   `skills-blur-purge.test.ts`).
-- The blur parameters are versioned (`BLUR_VERSIONS`, mirrored in `workers/video-analysis/worker/face_blur.py`
+- The blur parameters are versioned (`BLUR_VERSIONS`, mirrored in `workers/vision/video-analysis/worker/face_blur.py`
   with the same SHA-256): change a parameter only by adding a version, in both places.
 - The match pipeline and the kind jobs reach the blur pass through `blur-hold.ts` (no import cycle);
   `blur.ts` registers itself when `kind-loaders.ts` loads.

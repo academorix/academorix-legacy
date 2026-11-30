@@ -16,62 +16,52 @@
    "asUnknownAs": 102
   },
   "workspaces": {
-   "apps/cms": {
+   "apps/academorix/cms": {
     "asAny": 0,
     "asNever": 0,
     "asUnknownAs": 5
    },
-   "apps/console": {
+   "apps/academorix/console": {
     "asAny": 0,
     "asNever": 75,
     "asUnknownAs": 22
    },
-   "apps/docs": {
+   "apps/academorix/docs": {
     "asAny": 0,
     "asNever": 1,
     "asUnknownAs": 1
+   },
+   "apps/academorix/landing": {
+    "asAny": 3,
+    "asNever": 5,
+    "asUnknownAs": 26
+   },
+   "apps/academorix/mobile": {
+    "asAny": 2,
+    "asNever": 27,
+    "asUnknownAs": 6
+   },
+   "apps/academorix/ops": {
+    "asAny": 0,
+    "asNever": 3,
+    "asUnknownAs": 0
    },
    "apps/e2e": {
     "asAny": 0,
     "asNever": 3,
     "asUnknownAs": 0
    },
-   "apps/edge": {
-    "asAny": 0,
-    "asNever": 0,
-    "asUnknownAs": 0
-   },
-   "apps/landing": {
-    "asAny": 3,
-    "asNever": 5,
-    "asUnknownAs": 26
-   },
-   "apps/mobile": {
-    "asAny": 2,
-    "asNever": 27,
-    "asUnknownAs": 6
-   },
-   "apps/ops": {
-    "asAny": 0,
-    "asNever": 3,
-    "asUnknownAs": 0
-   },
-   "apps/oversight": {
+   "apps/oversight/oversight": {
     "asAny": 0,
     "asNever": 4,
     "asUnknownAs": 2
    },
-   "apps/oversight-mobile": {
+   "apps/oversight/oversight-mobile": {
     "asAny": 0,
     "asNever": 0,
     "asUnknownAs": 0
    },
-   "apps/shopify-app/academorix-app": {
-    "asAny": 0,
-    "asNever": 0,
-    "asUnknownAs": 0
-   },
-   "apps/sites": {
+   "apps/sites/sites": {
     "asAny": 1,
     "asNever": 3,
     "asUnknownAs": 12
@@ -201,6 +191,11 @@
     "asNever": 4,
     "asUnknownAs": 11
    },
+   "packages/integrations/shopify/academorix-app": {
+    "asAny": 0,
+    "asNever": 0,
+    "asUnknownAs": 0
+   },
    "packages/oversight/api": {
     "asAny": 4,
     "asNever": 28,
@@ -210,6 +205,11 @@
     "asAny": 0,
     "asNever": 1,
     "asUnknownAs": 3
+   },
+   "workers/platform/edge": {
+    "asAny": 0,
+    "asNever": 0,
+    "asUnknownAs": 0
    }
   }
  },

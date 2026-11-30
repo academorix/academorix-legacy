@@ -15,4 +15,4 @@ shfmt = "3.14.1"
 "aqua:google/osv-scanner" = "2.7.0"
 "npm:cspell" = "10.5.1"
 terraform = "1.17.1" # infra/gcp-app, infra/gcp-modules (ACA-2103; docs/runbooks/gcp-infra.md)
-lychee = "0.24.2" # apps/pitch `links` (lychee --offline); aqua:lycheeverse/lychee
+lychee = "0.24.2" # apps/academorix/pitch `links` (lychee --offline); aqua:lycheeverse/lychee

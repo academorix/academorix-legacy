@@ -22,7 +22,7 @@ import { runFixups } from "./apps-apply.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const configFile = join(here, "../../../config/structure/apps-products.json");
-const MOVE_TOOL = join(here, "../../../scripts/structure/codemods/move.script.mjs");
+const MOVE_TOOL = join(here, "../../scripts/structure/codemods/move.script.mjs");
 
 /** The committed products configuration (src/config/structure/apps-products.json): the placements, the fixups after them. */
 export const readProducts = () => JSON.parse(readFileSync(configFile, "utf8"));

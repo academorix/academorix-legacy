@@ -1,0 +1,87 @@
+/*
+ * The theme bridge to @stackra/ui (ACA-2378, ADR 0071, docs/standards/ui.md "Base components").
+ *
+ * @stackra/ui's web components are HeroUI v3 underneath and read HeroUI's variables, which the
+ * Academorix theme already sets (brand tokens.css, theming theme.css and roles.css). On top of those
+ * they read a small set of Stackra tokens; this file gives each one an Academorix value, so a Stackra
+ * component draws in the academy's theme and never in Stackra's own (we never load
+ * @stackra/tokens/themes/stackra/web.css).
+ *
+ * Rules: an Academorix token where one exists (corners by role, shadows, scrim, motion, the drawer
+ * widths of ui.md 5g.5); otherwise Stackra's own value. Direction-free (no left/right), so English and
+ * Arabic need nothing more. Colours follow light and dark through the variables they point at.
+ * packages/academorix/cli/__tests__/codemod/stackra-ui/theme-bridge.test.mjs fails when a Stackra token the web components read
+ * is neither defined here nor by the theme, apart from the families listed there as not bridged.
+ */
+
+:root {
+  /* Colour: Stackra's "core" is its own brand colour; here it is the academy's accent. */
+  --core: var(--accent);
+  --scrim: var(--backdrop);
+  --sidebar-foreground: var(--surface-foreground);
+
+  /* Corners: the roles of roles.css (surface 6 px, control 4 px). */
+  --radius-container: var(--radius-surface);
+  --radius-control-inner: max(2px, calc(var(--radius-control) - 0.25rem));
+
+  /* Depth */
+  --raised-shadow: var(--surface-shadow);
+  --floating-shadow: var(--overlay-shadow);
+  --z-pinned: 2;
+  --z-raised: 10;
+  --z-sticky: 20;
+  --z-dock: 30;
+  --z-float: 40;
+  --z-overlay: 50;
+
+  /* Focus: the ring's colour is the theme's --focus. */
+  --focus-ring-style: solid;
+  --focus-ring-width: 2px;
+
+  /* Emphasis */
+  --opacity-subtle: 0.4;
+  --opacity-dimmed: 0.5;
+  --opacity-muted: 0.6;
+
+  /* Motion: the indicator and an overlay opening move at the brand's base speed. */
+  --duration-instant: 100ms;
+  --duration-moderate: 200ms;
+  --duration-indicator: var(--duration-base);
+  --duration-overlay-in: var(--duration-base);
+  --duration-overlay-out: 200ms;
+  --duration-slow: 300ms;
+  --duration-slower: 450ms;
+  --ease-indicator: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-overlay-in: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-overlay-out: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Sizes: drawers are ui.md 5g.5's narrow 560, standard 760 and wide 1040. */
+  --size-drawer-sm: 35rem;
+  --size-drawer-md: 47.5rem;
+  --size-drawer-lg: 65rem;
+  --size-dialog-md: 28rem;
+  --size-panel: 22rem;
+  --size-action-bar: calc(var(--spacing) * 11);
+  --size-icon-tile: calc(var(--spacing) * 9);
+  --size-table-header: calc(var(--spacing) * 9);
+  --size-readout: 8.75rem;
+  --page-padding: 1.5rem;
+
+  /* Type: the small steps below text-xs and the figure size. */
+  --text-3xs: 0.625rem;
+  --text-2xs: 0.6875rem;
+  --text-code: 0.8125rem;
+  --text-metric: 1.875rem;
+  --text-metric--letter-spacing: -0.02em;
+}
+
+/* Reduced motion: every Stackra duration goes to 0, as the brand's own do (brand tokens.css). */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-instant: 0ms;
+    --duration-moderate: 0ms;
+    --duration-overlay-out: 0ms;
+    --duration-slow: 0ms;
+    --duration-slower: 0ms;
+  }
+}

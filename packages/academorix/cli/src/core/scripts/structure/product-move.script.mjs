@@ -194,7 +194,7 @@ export function planMoves(map, root, { layout = "core", mapsFrom = null } = {}) 
     const mapName = `${domain}-${id.split("/").at(-1)}.json`;
     let moduleMap = "n/a";
     if (unit.kind === "service") {
-      const path = `apps/docs/src/internal/standards/member-standard-maps/${mapName}`;
+      const path = `apps/academorix/docs/src/internal/standards/member-standard-maps/${mapName}`;
       moduleMap = existsSync(resolve(root, path)) ? "in tree" : "absent";
       if (moduleMap === "absent" && mapsFrom) {
         try {

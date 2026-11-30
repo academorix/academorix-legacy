@@ -12,7 +12,7 @@ import {
 /*
  * A feature item's optional pictogram (canvas SiteSectionsText "Features, with pictograms",
  * SiteAbout): a name of the brand pictogram set, checked on save and on publish, and public only
- * as such a name. apps/sites' tests pin `SITE_PICTOGRAMS` to the brand set itself.
+ * as such a name. apps/sites/sites' tests pin `SITE_PICTOGRAMS` to the brand set itself.
  */
 
 const features = (icon: unknown): SiteFeaturesSectionV2 => ({

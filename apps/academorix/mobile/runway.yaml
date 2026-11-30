@@ -1,0 +1,112 @@
+# runway.yaml (version 2): the deploy description of the mobile app, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# Purpose: the Academorix Expo app for iOS and Android (bundle id app.academorix.mobile), built and shipped with EAS.
+# Scope: apps/academorix/mobile. frontends.yml and deploy-frontends.sh never touch it.
+# Owner: mobile-revamp (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value
+# yaml-language-server: $schema=../../../packages/academorix/cli/src/config/runway/runway.v2.schema.json
+version: 2
+unit: mobile
+kind: expo-app
+owner:
+  lane: mobile-revamp
+
+paths:
+  own: [apps/academorix/mobile]
+  extra:
+    - packages/academorix/cli/**
+    - pnpm-lock.yaml
+    - .github/workflows/release.yml
+    - .github/workflows/previews.yml
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
+    - apps/academorix/console/src/app/router.tsx
+    - packages/academorix/cli/src/core/scripts/check/check-illustrations.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-query-keys.script.mjs
+    - packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs
+    - packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs
+
+ci:
+  stages: [typecheck, lint, test, format, preview, e2e, store-build]
+
+environments:
+  preview:
+    trigger: pull request (previews.yml; eas update --branch pr-<N>, JS only, skipped when app.json, app.config.ts, eas.json, package.json, modules, plugins, ios or android changed)
+    target: EAS Update branch pr-<N>
+    account: expo
+    region: none
+    data: none
+    approval: none
+  staging:
+    trigger: manual EAS workflow apps/academorix/mobile/.eas/workflows/staging.yml (a build, or an update to channel staging); no GitHub workflow
+    target: EAS channel staging
+    account: expo
+    region: none
+    data: none
+    approval: none
+  production:
+    trigger: workflow_dispatch of release.yml on main with mobile ticked, after approve-production; also the manual EAS workflow production.yml (it requires a green Mobile E2E run on the same commit, e2e-gate) or packages/academorix/cli/src/core/scripts/mobile/mobile-release.sh
+    target: EAS channel production (store builds, TestFlight and Play internal draft)
+    account: expo
+    region: none
+    data: none
+    approval: approve-production
+
+uses: [expo, glitchtip]
+
+secrets:
+  ci: [EXPO_TOKEN, HEROUI_AUTH_TOKEN, UNIWIND_AUTH_TOKEN]
+  # EAS-side secrets and files, held in EAS and not in GitHub.
+  runtime: [SENTRY_AUTH_TOKEN, GOOGLE_SERVICES_JSON, GOOGLE_SERVICE_INFO_PLIST]
+  manual: [MAESTRO_DEMO_PASSWORD, MAESTRO_EMAIL_SARA, MAESTRO_EMAIL_LINA, MAESTRO_EMAIL_ZAIN, MAESTRO_EMAIL_HESSA]
+
+variables:
+  - CI_RUNNER
+  - TURBO_TEAM
+  - PRODUCTION_APPROVERS
+  - APPROVAL_RUNNER
+
+health:
+  today: release.yml runs expo-doctor before the build; there is no endpoint check. The Maestro journeys (mobile-e2e.yml, manual) are test only.
+
+legacy:
+  build:
+    command: cd apps/academorix/mobile && eas build --profile production --platform all --non-interactive --wait
+    note: release.yml then runs `eas submit --profile production --platform all --latest --non-interactive` (TestFlight, Play internal track as a draft). previews.yml only publishes a JS-only EAS Update per pull request and skips it when a native file changed.
+
+  checks:
+    - pnpm --filter @academorix/mobile typecheck
+    - pnpm --filter @academorix/mobile lint
+    - pnpm --filter @academorix/mobile test
+    - pnpm --filter @academorix/mobile format:check
+
+  deploy:
+    by: eas
+    workflows: [release.yml, previews.yml]
+
+  triggers:
+    - apps/academorix/mobile/**
+    - packages/academorix/api/**
+    - packages/academorix/brand/**
+    - packages/academorix/domain/**
+    - packages/venue/venue/**
+    - packages/figentra/analytics/**
+    - packages/figentra/audit/**
+    - packages/figentra/collaboration/**
+    - packages/figentra/forms/**
+    - packages/figentra/i18n/**
+    - packages/figentra/iam/**
+    - packages/figentra/identity/**
+    - packages/figentra/tenancy/**
+    - packages/figentra/theming/**
+    - pnpm-lock.yaml
+    - .github/workflows/release.yml
+    - .github/workflows/previews.yml
+
+notes:
+  - The EAS workflows (production, staging, preview, e2e under apps/academorix/mobile/.eas/workflows) are all manual and run on EAS, not GitHub Actions.
+  - release.yml's EAS production build does not run the require_e2e gate that the EAS production.yml has; release.yml's gate is approve-production only.
+  - Store credentials (App Store Connect key, Play service account) live in EAS. The iOS team X9L33G82W3 is borrowed for the first release (apps/academorix/mobile/eas.json).
+  - The MAESTRO_* values are EAS preview-environment secrets for the e2e journeys; mobile-e2e.yml reads DEMO_PASSWORD and EMAIL_* GitHub secrets instead.
+  - docs/runbooks/mobile-release.md says release.yml reads secrets through a vault step; the job reads EXPO_TOKEN from the mobile-production Environment.
+  - uses glitchtip because apps/academorix/mobile/src/app.config.ts says crash reports go to whichever Sentry-compatible server the DSN names, Figentra Errors, the self-hosted GlitchTip at errors.figentra.com once the owner swaps the DSN; the DSN itself is a variable, not a file value.
+  - "Shadow mode (17 Nov): the lint stage reads files outside the folder and the workspace closure (apps/academorix/console/src/app/router.tsx through scripts/check-console-paths.mjs, packages/academorix/cli/src/core/scripts/check/check-query-keys.script.mjs, check-illustrations.mjs, packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs as postinstall). They gate lint and build nothing, so they are not in paths.extra; a console route change does not re-lint the mobile app in the plan."

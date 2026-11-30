@@ -47,9 +47,9 @@ describe("Property 10: vendored presets are faithful and clean (9.1, 9.3, 9.4)",
       return out;
     };
     const files = [
-      ...scan(at("../../../../apps/console/src/components/appearance")),
-      ...scan(at("../../../../apps/console/src/components/dashboard/settings")),
-      ...scan(at("../../../../apps/mobile/components/appearance")),
+      ...scan(at("../../../../apps/academorix/console/src/components/appearance")),
+      ...scan(at("../../../../apps/academorix/console/src/components/dashboard/settings")),
+      ...scan(at("../../../../apps/academorix/mobile/src/components/appearance")),
       at("../../i18n/assets/lang/en.json"),
       at("../../i18n/assets/lang/ar.json"),
       at("../../i18n/assets/lang/ru.json"),

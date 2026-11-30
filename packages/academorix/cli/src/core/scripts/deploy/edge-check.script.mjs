@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Edge check (backlog 6.6): is `/config/bootstrap` served from the Cloudflare cache, and do
-// WebSocket upgrades pass through Cloudflare to the Encore gateway? Runbook: apps/docs/src/internal/runbooks/edge.md.
+// WebSocket upgrades pass through Cloudflare to the Encore gateway? Runbook: apps/academorix/docs/src/internal/runbooks/edge.md.
 //
 //   API_URL=https://staging.api.academorix.com node packages/academorix/cli/bin/academorix.mjs deploy edge-check
 //

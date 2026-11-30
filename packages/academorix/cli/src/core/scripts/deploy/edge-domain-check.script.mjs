@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// One host, one owner (ACA-2177; runbook apps/docs/src/internal/runbooks/edge.md, "One host, one owner").
+// One host, one owner (ACA-2177; runbook apps/academorix/docs/src/internal/runbooks/edge.md, "One host, one owner").
 //
 // A host the edge Worker owns (workers/platform/edge/src/functions/owned.function.ts) must not ALSO be a Custom Domain or a second
 // route of another Worker. Two attachments on one hostname are ambiguous: the edge serves the host

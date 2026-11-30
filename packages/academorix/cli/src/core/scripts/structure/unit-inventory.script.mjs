@@ -9,7 +9,7 @@
 //   node packages/academorix/cli/bin/academorix.mjs units inventory                  markdown tables to stdout
 //   node packages/academorix/cli/bin/academorix.mjs units inventory --format json    the same facts as one JSON document
 //   node packages/academorix/cli/bin/academorix.mjs units inventory --service platform/settings   one service, files listed
-//   node packages/academorix/cli/bin/academorix.mjs units inventory --doc            the tables of apps/docs/src/internal/standards/member-standard-inventory-2026-11.md
+//   node packages/academorix/cli/bin/academorix.mjs units inventory --doc            the tables of apps/academorix/docs/src/internal/standards/member-standard-inventory-2026-11.md
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -240,7 +240,7 @@ function markdown(rows) {
   return lines.join("\n");
 }
 
-/** The inventory document of apps/docs/src/internal/standards/member-standard-inventory-2026-11.md, tables only (prose is written by hand around it). */
+/** The inventory document of apps/academorix/docs/src/internal/standards/member-standard-inventory-2026-11.md, tables only (prose is written by hand around it). */
 export function document(rows) {
   const out = [];
   const byDomain = new Map();

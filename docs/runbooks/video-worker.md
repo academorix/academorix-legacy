@@ -2,7 +2,7 @@
 
 > **RETIRED 27 Nov 2026 (Vision runs on GCP).** The AWS GPU stack this runbook sets up is gone from the
 > repository: `infra/video-analysis` was removed and `.github/workflows/video-worker.yml` now only runs the
-> worker's pytest job (workflow name `video-worker-tests`). `workers/video-analysis` stays. Vision's worker
+> worker's pytest job (workflow name `video-worker-tests`). `workers/vision/video-analysis` stays. Vision's worker
 > runs on Google Cloud (`infra/gcp-vision`). The steps below are history; do not run them.
 >
 > **Pre-removal commit:** `18f4e7162d508ce687de79767ec025afab94588a` (the last tree with `infra/video-analysis`).
@@ -31,7 +31,7 @@
 > Nothing below about AWS, `me-central-1` (AWS UAE) or `eu-west-1` (Ireland) describes where video
 > is processed today.
 
-The video analysis GPU worker (`workers/video-analysis`) runs as AWS Batch jobs on NVIDIA GPU
+The video analysis GPU worker (`workers/vision/video-analysis`) runs as AWS Batch jobs on NVIDIA GPU
 instances, deployed by `infra/video-analysis` (AWS CDK) through `.github/workflows/video-worker.yml`.
 Decision record: `docs/adr/0045-video-worker-deployment.md`. Design of the pipeline: ADR 0041; the
 detector licence: ADR 0042.
@@ -357,7 +357,7 @@ nothing is applied, no job exists, and every flag stays `"fake"`.
 | Footage-minute metering (decision 14) | `video_jobs.footage_seconds` / `footage_minutes` (migration 11), `metering-rules.ts`, Ops "Video analysis runs" | Per job, the catalogue's `ceil_minute_min10`; a match and a trial day's analysis are metered (and reserve on the allowance), other kinds 0, the fake never. The two rates are platform settings with no default (`video.metering.footageMinutePrice`, `video.metering.cloudRunMicrosPerHour`): unset, Ops shows minutes and seconds and "No price set". |
 | Run / poll / cancel | Cloud Run Admin API v2 (`jobs.run` with overrides: task count 1, the attempt timeout, the job id, the academy's public id, the callback URL, the enrol token), execution read and cancel | The service's own runtime service account from the metadata server; no key. The `video-batch-poll` cron also settles lost callbacks, failures (`timeout` / `cancelled` / `worker_failed`) and deadlines for Cloud Run executions. |
 | Signed callback | `POST /video/worker/callback`, unchanged | `start` is accepted once per task attempt while Cloud Run reports the execution running (attempt = retries + 1); a pending execution answers 503 (the worker retries). |
-| CPU image | `workers/video-analysis/Dockerfile.cpu`, `requirements-cpu.txt` | No CUDA, no NVIDIA library (PyTorch CPU wheels); ffmpeg is Debian's **GPL** build (a hosted subprocess, never distributed); tini; weights from the Doha models bucket with the job's own service account (`WEIGHTS_STORE=gcs`), SHA-256 checked. |
+| CPU image | `workers/vision/video-analysis/Dockerfile.cpu`, `requirements-cpu.txt` | No CUDA, no NVIDIA library (PyTorch CPU wheels); ffmpeg is Debian's **GPL** build (a hosted subprocess, never distributed); tini; weights from the Doha models bucket with the job's own service account (`WEIGHTS_STORE=gcs`), SHA-256 checked. |
 | Detector backends | `worker/detectors/backends.py` (`ACADEMORIX_DETECTOR_BACKEND`: `torch`, `onnx`, `onnx-int8`, `openvino`; `ACADEMORIX_CPU_THREADS`) | The artifact is exported at job start from the verified checkpoint into the job's temporary directory. INT8 = ONNX Runtime dynamic quantisation on MatMul / Gemm (no calibration frames; static INT8 was refused, see below). The image defaults to `torch` until the benchmark picks. |
 
 **Parity (measured on build box 1, 27 Nov 2026; `tests/test_export_parity.py`, synthetic frames, no
@@ -394,7 +394,7 @@ branch `feat/vision-engine-phase2-2026-11-27` is on GitHub:
 cd ~/Projects/figentra/products/academorix-legacy
 git fetch origin feat/vision-engine-phase2-2026-11-27
 git worktree add ../academorix-vision-bench origin/feat/vision-engine-phase2-2026-11-27   # once
-cd ../academorix-vision-bench/workers/video-analysis
+cd ../academorix-vision-bench/workers/vision/video-analysis
 ~/.cache/academorix/video-venv/bin/python -m pip install onnx==1.23.2 onnxruntime==1.32.0 openvino==2026.4.1
 ~/.cache/academorix/video-venv/bin/python -m worker.evaluation.cpu_bench \
   --video ~/.cache/academorix/video-samples/sample-adult-football-17s.webm \
@@ -408,7 +408,7 @@ a Cloud Run job's vCPUs) and writes numbers only (`cpu-bench.json`: stage second
 estimated minutes per 60-minute match, CPU model). Send the file to the lane; the table above is
 filled from it, marked as measured on an Apple CPU (Cloud Run's CPU is x86 and can't be chosen).
 For x86 numbers instead, copy the clip and its `LICENCE.txt` into the build box worktree's
-gitignored `workers/video-analysis/.bench/samples/` and ask the lane to run the same command there.
+gitignored `workers/vision/video-analysis/.bench/samples/` and ask the lane to run the same command there.
 
 **Not built or applied yet (later steps, owner or CI):** the Artifact Registry repository and the
 Cloud Run job in me-central1 (Terraform in `infra/gcp-app`), the job's own service account and the
@@ -435,7 +435,7 @@ no job exists, every runner flag stays `"fake"` and both new switches stay off.
 | Signed URL | `batch-runner.ts` `start` / `input` (`attemptInput`), `services/platform/files/video-job-ttl.ts` | Every worker link lives 15 minutes, the CPU job's included (V4; a read that outlasts it asks `input` again). The GPU job's one GET is of the head-blurred copy in `derived/` (the Doha blur pass, below), never the original; only the Doha CPU job is given links of `raw/`. Signed keylessly by the API's service account (IAM `signBlob`) |
 | Worker | `worker/batch.py` signed-url mode, `Dockerfile.gpu` | One https Cloud Storage URL only, read into `/scratch` (RAM), TMPDIR there too, only `result.json` and a clip job's MP4s uploaded (never to `raw/`), every entry under `/scratch` deleted in a `finally` (also on SIGTERM). `/scratch` must be a mounted volume (`os.path.ismount`): a plain directory of the image's disk stops the job before `start`, so nothing is read |
 | Disclosure | `processing-place.ts` (`processedIn`), `processed-in-reads.ts`, `ProcessedInNotice` (console, mobile) | "Analysed on secure servers in the EU" (or "in the US") beside every video analysis output: match review (only with results), the phone's results, who is who and family summary, highlight reels, skills scores and boards, trial-day sessions, trialists and clips; only from the succeeded run whose result is shown; nothing for Doha, the demo engine or a run that has not succeeded. The second line says the video stays stored in Qatar (Doha) |
-| Build-context guard | `workers/video-analysis/.dockerignore`, `tests/test_build_context.py` | No footage, weights, data or `.env*` file can reach any worker image; Dockerfiles copy code only |
+| Build-context guard | `workers/vision/video-analysis/.dockerignore`, `tests/test_build_context.py` | No footage, weights, data or `.env*` file can reach any worker image; Dockerfiles copy code only |
 
 **An unused grant to remove later.** `infra/gcp-vision/storage.tf` (branch `feat/vision-gcp-infra-2026-11-27`)
 gives the GPU job's account `roles/storage.objectCreator` on the Doha video bucket's `derived/` prefix ("gpu job
@@ -556,7 +556,7 @@ signs the assessment.
   retention.
 - **Model weights:** the generic RF-DETR Small COCO checkpoint (Apache-2.0, ADR 0042 and 0073), stored
   in the Doha models bucket and downloaded by the job at start (SHA-256 checked); never baked into an
-  image (the build-context guard `workers/video-analysis/tests/test_build_context.py` fails if weights,
+  image (the build-context guard `workers/vision/video-analysis/tests/test_build_context.py` fails if weights,
   footage or an `.env` file could reach an image). Not personal data.
 - **Training and evaluation:** none on academy footage until that use has its own consent purpose and
   its own DPIA row (ADR 0073).

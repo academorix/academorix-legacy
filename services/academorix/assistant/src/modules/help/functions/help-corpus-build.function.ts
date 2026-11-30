@@ -5,7 +5,7 @@
  *
  *   1. the in-product help text of one i18n catalog (`help.page.<id>.*`: title, overview, how-to
  *      steps, FAQ; and `help.field.<form>.<field>`), which the console's Help panel renders;
- *   2. the Help Centre articles (apps/docs/content/docs/**.mdx, help.academorix.com): the MDX there
+ *   2. the Help Centre articles (apps/academorix/docs/src/content/docs/**.mdx, help.academorix.com): the MDX there
  *      is the single source of both the public site and these answers. An Arabic or Russian
  *      article joins its language's corpus only once it has its own `.ar.mdx` / `.ru.mdx` file.
  *
@@ -107,9 +107,9 @@ export function buildHelpCorpus(
   return out.join("\n\n").slice(0, HELP_CORPUS_MAX);
 }
 
-// --- Help Centre articles (apps/docs, MDX) ---------------------------------------------------------
+// --- Help Centre articles (apps/academorix/docs, MDX) ---------------------------------------------------------
 
-/** One Help Centre article as read from apps/docs/content/docs (frontmatter + MDX body). */
+/** One Help Centre article as read from apps/academorix/docs/src/content/docs (frontmatter + MDX body). */
 export interface HelpArticle {
   title: string;
   description?: string;

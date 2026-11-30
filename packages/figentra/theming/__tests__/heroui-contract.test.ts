@@ -14,7 +14,7 @@ import { EXTRA_COLOUR_NAMES, GLASS_VARIABLE_NAMES, TOKEN_NAMES } from "../src";
  *  1. set every colour source variable HeroUI declares, for light and for dark (an unset one falls
  *     back to HeroUI's own blue and white, a theme leak); and
  *  2. set no `--*` name that is neither HeroUI's nor one of our TOKEN_NAMES / OURS_EXTRAS.
- * The theming package does not depend on HeroUI: the file is found from `apps/console`.
+ * The theming package does not depend on HeroUI: the file is found from `apps/academorix/console`.
  */
 
 /**
@@ -57,7 +57,7 @@ const NOT_A_THEME_COLOUR: ReadonlySet<string> = new Set([
 ]);
 
 const consoleRequire = createRequire(
-  new URL("../../../../apps/console/package.json", import.meta.url),
+  new URL("../../../../apps/academorix/console/package.json", import.meta.url),
 );
 const variablesPath = join(
   dirname(consoleRequire.resolve("@heroui/styles/package.json")),

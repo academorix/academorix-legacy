@@ -43,7 +43,7 @@ pnpm --filter @academorix/backend seed:dev
 - **Password:** the suites read `ACADEMORIX_DEMO_PASSWORD` (Playwright) or `-e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD"`
   (Maestro). Missing, against a LOCAL API only (localhost / 127.0.0.1 / [::1]): the Playwright console and journey
   setups sign the personas in through the passwordless `POST /dev/sign-in` and the console's own "Open in console"
-  hand-off (`apps/e2e/support/dev-session.ts`), so the browser holds the normal cookie session; specs about the
+  hand-off (`apps/e2e/src/__tests__/support/dev-session.ts`), so the browser holds the normal cookie session; specs about the
   password form itself skip. Against any other API nothing is minted and the persona journeys skip.
 - **Other env:** `E2E_CONSOLE_URL` (default `http://localhost:3200`), `E2E_API_URL` (default `http://localhost:4000`).
 - Stripe: the **test** secret key is set on the backend by a human; the mobile build gets `pk_test_…` publishable
@@ -55,7 +55,7 @@ The persona list (names, emails, role grants, surface, what to test) lives in on
 
 ## Journeys
 
-### Playwright (`apps/e2e/journeys`, project `journeys`)
+### Playwright (`apps/e2e/src/__tests__/journeys`, project `journeys`)
 
 | Spec | Persona | Journey |
 | --- | --- | --- |
@@ -67,17 +67,17 @@ The persona list (names, emails, role grants, surface, what to test) lives in on
 | `06-permissions` | coach, parent, owner in two academies | coach cannot open Finance (UI + API 403); parent sees only own children and invoices, console tells her to use the app; Ace sees nothing of Elite, an Elite id from Ace is `not_found` |
 | `07-rtl-smoke` | owner | Arabic/RTL: sign-up, dashboard (sidebar right, KPI strip) and a table page, no horizontal scroll |
 
-### Maestro (`apps/mobile/.maestro/journeys`)
+### Maestro (`apps/academorix/mobile/__tests__/maestro/journeys`)
 
 `parent-pay-invoice` (Sara: Home → Payments → invoice → Stripe test card → Paid), `coach-message-parent` (Lina:
 compose → message a parent; `dev-only`), `account-delete` (Rami; `dev-only`), `athlete-profile` (Zain), `sign-out`. Details and prerequisites in that
 folder's `README.md`.
 
-**CI (spec 050).** `apps/mobile/.eas/workflows/e2e.yml` runs these journeys on a Release simulator
+**CI (spec 050).** `apps/academorix/mobile/.eas/workflows/e2e.yml` runs these journeys on a Release simulator
 build against staging, on an iPhone 17 Pro and an iPad Pro 13": every journey in `en` then `ar`.
 It is started by hand only (`workflow_dispatch`; owner, 2026-10-18: a run on every PR and push is a
 paid EAS build and used up the allowance), so run it on the release commit:
-`eas workflow:run .eas/workflows/e2e.yml` in `apps/mobile`. Its `smoke` jobs (the `smoke` tag, PR
+`eas workflow:run .eas/workflows/e2e.yml` in `apps/academorix/mobile`. Its `smoke` jobs (the `smoke` tag, PR
 only) wait for a PR trigger, so every green run today is the full suite. Sign-in values come from the
 EAS `preview` environment (`MAESTRO_DEMO_PASSWORD`, `MAESTRO_EMAIL_*`, secrets) — the flows accept
 both the plain `-e` names and the `MAESTRO_` ones. Fallback: the manual GitHub workflow `mobile-e2e`
@@ -111,7 +111,7 @@ pnpm academorix e2e console    pnpm academorix e2e landing
 
 # Maestro (iPhone 17 Pro simulator, dev client installed, Metro on :8082)
 maestro --device BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1 test \
-  -e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD" apps/mobile/.maestro/journeys
+  -e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD" apps/academorix/mobile/__tests__/maestro/journeys
 ```
 
 Writes persist in the local database. Specs use unique names, and sign-up creates a throw-away academy per run, so
@@ -132,7 +132,7 @@ are trusted by the dev backend (`services/platform/identity/better-auth.ts`, `se
 sign in. `E2E_CONSOLE_DEV=1` serves `vite dev` on :4201 instead (slow under load). Known gap pinned with
 `test.fail()`: a keyboard-focused rail item shows no tooltip.
 
-### Pull-request previews (row 14.25, `apps/e2e/preview`, project `preview`)
+### Pull-request previews (row 14.25, `apps/e2e/src/__tests__/preview`, project `preview`)
 
 A PR's Encore preview environment runs every provider as a fake (`services/lib/provider-mode.ts`): SMS, WhatsApp,
 email, push and Twilio Verify codes land in the recorded inbox (notifications `test_outbox`), Stripe, Stripe Billing,
@@ -146,7 +146,7 @@ E2E_PREVIEW_PR=123 ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/e2e e2
 ```
 
 `inbox.spec.ts` reads a phone code and a magic link from the inbox (`GET /ops/test/outbox`, operator only) and types
-them in; `webhooks.spec.ts` posts the recorded callbacks in `apps/e2e/preview/webhooks/` (Stripe
+them in; `webhooks.spec.ts` posts the recorded callbacks in `apps/e2e/src/__tests__/preview/webhooks/` (Stripe
 `payment_intent.succeeded`, WhatsApp `delivered` / `read`, Twilio `failed`, Resend `bounced`, Footbar session upload)
 with a valid signature, and a forged copy of each that must be refused. The password is the preview's
 `DemoAccountPassword` secret (Encore, development type); without it the operator account is passwordless and the
@@ -186,7 +186,7 @@ fails closed). The ACA-2189 check (`services/lib/dev-endpoints-local-only.test.t
 call one of the two guards first.
 
 On staging the console is behind Access and the API is not, so the staging console Worker forwards only `/api/dev/*`
-and `/api/auth/dev/*` to the API, with the Access token (`apps/console/worker/dev-tools-proxy.ts`, `DEV_TOOLS_PROXY` in
+and `/api/auth/dev/*` to the API, with the Access token (`apps/academorix/console/src/worker/dev-tools-proxy.ts`, `DEV_TOOLS_PROXY` in
 `wrangler.jsonc`; never production). There "Sign in now" asks for a one-time console hand-off (`handoff: true`) and
 redeems it at the API's own host (`POST /auth/console-handoff/redeem`), so the session cookie belongs to the API host.
 
@@ -201,14 +201,14 @@ Where each environment's Access settings come from (CTO, 27 Nov):
 | production | never | never |
 
 - **Team domain**: `academorix.cloudflareaccess.com`, for both the API (`cfAccess.teamDomain` in
-  `services/lib/env-config.ts`) and the console Worker (`CF_ACCESS_TEAM_DOMAIN` in `apps/console/wrangler.jsonc`).
+  `services/lib/env-config.ts`) and the console Worker (`CF_ACCESS_TEAM_DOMAIN` in `apps/academorix/console/wrangler.jsonc`).
 - **The API's AUD tags** are config in `services/lib/env-config.ts` (`cfAccess.audiences.*`; empty = fails closed).
 - **The staging console Worker's AUD** is never in `wrangler.jsonc`: it lives in Infisical `/ci` as `CF_ACCESS_AUD`,
   per environment, and `packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh` (run by `frontends.yml`) passes it to the staging deploy as
   `--var CF_ACCESS_AUD:<value>`. `--ensure-keys` creates the key as `__unset__`; missing, empty or `__unset__` means no
   AUD, and the Worker then refuses every Dev tools call. staging-aws shares staging's `/ci` but gets no `--var` (its
   hosts are not in that Access app).
-- **The Worker's own check** (`apps/console/worker/access-jwt.ts`), before anything is forwarded: RS256 only, a `kid`
+- **The Worker's own check** (`apps/academorix/console/src/worker/access-jwt.ts`), before anything is forwarded: RS256 only, a `kid`
   from the team's `/cdn-cgi/access/certs`, a valid signature, `iss` = `https://academorix.cloudflareaccess.com`,
   `aud` = the configured AUD, `exp` in the future (plus sane `nbf` / `iat`), and a person or service token. It fails
   closed: no token, a bad token, unset config or an unreachable key endpoint answers `404 not_found` and nothing reaches

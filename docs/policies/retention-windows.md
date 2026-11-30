@@ -14,7 +14,7 @@ Three things read it, so they cannot drift apart:
 2. the services: `lib/retention-window.ts` (`retentionWindowReader`), one `retention-window.ts` per service, reads the
    value through `settings.platformValues` (60 s cache). A value outside the bounds, or settings not answering, gives the
    last good value, else the default: a purge never runs on a number nobody set;
-3. the wording: the delete-account page (`apps/landing/.../docs/legal.ts`, guard `scripts/legal-retention-numbers.test.mjs`),
+3. the wording: the delete-account page (`apps/academorix/landing/.../docs/legal.ts`, guard `scripts/legal-retention-numbers.test.mjs`),
    the account deletion screen and the academy closure texts (`retention.period.days`, `{period}`).
 
 The statutory carve-outs (financial years, safeguarding years after close, audit years, AI usage months) stay academy
@@ -42,7 +42,7 @@ the new number and the privacy notice and the apps' wording have been updated fo
 description says so.
 
 A failed settings read never gives zero or "keep forever": the reader falls back to the last good value, else the code
-default (`services/lib/retention-window.ts`). The test `apps/landing/scripts/retention-published.test.mjs`
+default (`services/lib/retention-window.ts`). The test `apps/academorix/landing/scripts/__tests__/retention-published.test.mjs`
 pins every default to a sentence that states it in a published text, so a changed default fails until the text changes.
 
 ## Why the account grace can only be lengthened

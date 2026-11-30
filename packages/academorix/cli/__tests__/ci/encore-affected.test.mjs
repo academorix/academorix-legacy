@@ -193,7 +193,7 @@ test("foundations run the full suite: lockfile, the app's config, test runner, C
 test("a package the backend doesn't import, docs and notes run nothing", () => {
   for (const changed of [
     ["packages/platform/web-ui/src/index.ts", "apps/academorix/landing/page.tsx"],
-    ["apps/docs/src/internal/adr/0001.md", ".github/workflows/ci.yml"],
+    ["apps/academorix/docs/src/internal/adr/0001.md", ".github/workflows/ci.yml"],
     ["services/academy/people/README.md", "services/endpoints.json"],
     ["packages/figentra/kit/src/index.test.ts", "packages/figentra/kit/README.md"],
   ]) {
@@ -551,7 +551,7 @@ test("a pull request into main runs the full suite for anything but notes (H1)",
   // Data tests read at run time, which no import reveals: still the full suite.
   for (const path of [
     "packages/figentra/i18n/assets/lang/en.json",
-    "apps/docs/src/internal/domain-connect/academorix.com.custom-domain.json",
+    "apps/academorix/docs/src/internal/domain-connect/academorix.com.custom-domain.json",
     "apps/academorix/mobile/src/app/index.tsx",
     "packages/academorix/cli/src/core/scripts/check/guard-queries.script.mjs",
     "services/academy/people/src/modules/athletes/services/core.ts",
@@ -614,7 +614,7 @@ test("verify narrows to turbo --affected only inside the workspace trees, never 
     ".npmrc",
     "turbo.jsonc",
     "packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs",
-    "apps/docs/src/internal/domain-connect/academorix.com.custom-domain.json",
+    "apps/academorix/docs/src/internal/domain-connect/academorix.com.custom-domain.json",
   ])
     assert.equal(scope([path, "apps/academorix/landing/page.tsx"]).affected, false, path);
   assert.equal(

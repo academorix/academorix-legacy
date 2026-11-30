@@ -15,7 +15,7 @@ Generated (never hand-merged; the `generated` merge driver keeps ours):
 
 - `packages/academorix/api/src/generated/**`: the Encore client, the contract client, fixtures, hooks, query keys,
   `settings.ts`
-- `apps/e2e/api/inventory.json`, `docs/api/*.json` (actions, events, measures, add-ons)
+- `apps/e2e/src/__tests__/api/inventory.json`, `docs/api/*.json` (actions, events, measures, add-ons)
 - `docs/specs/oversight-api.openapi.json`, `packages/academorix/oversight-api/src/http/schemas.generated.json`
 - `packages/figentra/i18n/locales/oversight-coverage.json`
 - `docs/privacy/field-classes.json`, `packages/academorix/domain/src/generated/**` (the id types, the guide manifest)

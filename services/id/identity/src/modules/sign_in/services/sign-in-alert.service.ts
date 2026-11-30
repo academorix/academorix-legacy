@@ -18,11 +18,11 @@ import { authSecret } from "../../identity/services/secrets.service";
  */
 
 /** The label of a sign-in from the desktop app (Mac / Windows); the console reads it to know the
- * person uses that app (`apps/console/src/lib/app-promo.ts`). */
+ * person uses that app (`apps/academorix/console/src/functions/app-promo.function.ts`). */
 export const DESKTOP_APP_LABEL = "Academorix desktop app";
 
 const BROWSERS: [RegExp, string][] = [
-  // The desktop shell's token (`apps/console/src-tauri/src/shell.rs`): before every browser,
+  // The desktop shell's token (`apps/academorix/console/src-tauri/src/shell.rs`): before every browser,
   // because its webview is not one. Value-free: the app's name and its own version only.
   [/AcademorixDesktop\//, DESKTOP_APP_LABEL],
   [/Expo|okhttp|CFNetwork|Academorix\//i, "Academorix app"], // MOBILE_APP_LABEL

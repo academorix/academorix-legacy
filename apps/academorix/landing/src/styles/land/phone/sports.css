@@ -1,0 +1,51 @@
+/*
+ * Phone: the sport pages, ACA-2291 (a phone shows everything desktop shows, nothing cut). Every rule
+ * sits inside the phone query and is unlayered (src/styles/land/phone/index.css).
+ */
+@media (max-width: 767px) {
+  /* ── The phone crops (boards LandSport*PhoneP*): the board cut each window at a fixed 400 px, so a
+     coach's register lost its last row and its "Syncs when the phone is back online" line, the AI
+     draft lost its Keep and Discard, the suggestions their second Approve. On a phone the crop now
+     grows with its window: the screen is laid out at its board width and zoomed to the column, so the
+     box takes the window's own height and the whole window shows. The crop's ground, top and bottom
+     rules move from the board's fixed-height crop (`display: contents`) to the screen itself. ── */
+  .sp-crop [data-shot^="sports/"][data-shot$="-phone"]:has(> .axl .sp-crop > .fr-window) {
+    aspect-ratio: auto !important;
+    height: auto;
+  }
+  .sp-crop [data-shot^="sports/"][data-shot$="-phone"]:has(> .axl .sp-crop > .fr-window) > .axl {
+    display: block !important;
+    position: relative !important;
+    height: auto !important;
+    transform: none !important;
+    /* measured (kit/fit-scale.tsx writes --fit-box-w): Safari miscomputes the CSS trig form */
+    zoom: calc(var(--fit-box-w, 390) / 390);
+    padding: 24px 16px 0;
+    background: var(--ld-frame-ground, var(--background)); /* ACA-2304: the page's ground */
+    box-shadow:
+      inset 0 1px 0 var(--separator),
+      inset 0 -1px 0 var(--separator);
+  }
+  .sp-crop [data-shot^="sports/"][data-shot$="-phone"] > .axl .sp-crop:has(> .fr-window) {
+    display: contents;
+  }
+  .sp-crop [data-shot^="sports/"][data-shot$="-phone"] > .axl .sp-crop > .fr-window {
+    position: relative;
+    inset: auto;
+    width: auto !important;
+  }
+  /* a window of rows takes its rows' height; a drawn surface (court, pitch, pool) keeps the board's */
+  .sp-crop
+    [data-shot^="sports/"][data-shot$="-phone"]
+    > .axl
+    .sp-crop
+    > .fr-window
+    .sp-wv:not(:has(.sp-surface, .sp-it)) {
+    height: auto !important;
+  }
+  .sp-crop
+    [data-shot^="sports/"][data-shot$="-phone"]:has(> .axl .sp-crop > .fr-window)
+    > .axl::after {
+    display: none;
+  }
+}

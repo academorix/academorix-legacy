@@ -29,7 +29,7 @@ sends through `@stackra/http`'s transport, not a layer inside `@stackra/http`. T
 was presented and declined; the reason is recorded under Assumption 1.
 
 **Numbering:** 031 is the next number after 030 and outside the 014–029 range that
-`apps/docs/src/plans/os-package-roadmap.mdx` reserves.
+`apps/academorix/docs/src/plans/os-package-roadmap.mdx` reserves.
 
 ## Discovery
 
@@ -97,15 +97,15 @@ package half of a service, ADR-0031). A provider SDK built on this member is its
 
 **Constraints:**
 
-- `apps/docs/src/adr/0007-os-package-family.md`: `http` is a member, `connector` is not.
-- `apps/docs/src/adr/0037-define-family-and-di-boundary.md`: a new verb names its family and
+- `apps/academorix/docs/src/adr/0007-os-package-family.md`: `http` is a member, `connector` is not.
+- `apps/academorix/docs/src/adr/0037-define-family-and-di-boundary.md`: a new verb names its family and
   owner in the same change.
-- `apps/docs/src/adr/0038-keyed-bindings-replace-the-manager-base-class.md`: "drivers" is the
+- `apps/academorix/docs/src/adr/0038-keyed-bindings-replace-the-manager-base-class.md`: "drivers" is the
   word for interchangeable implementations. That frees "connector" from the reference `http`
   package's meaning of "transport".
-- `apps/docs/src/adr/0039-one-application-verb-and-its-options.md`: the `onDiagnostic`
+- `apps/academorix/docs/src/adr/0039-one-application-verb-and-its-options.md`: the `onDiagnostic`
   callback is the diagnostic channel; no logger dependency.
-- `apps/docs/src/adr/0031-service-package-pairing.md`, `0036-package-shape-follows-archetype.md`,
+- `apps/academorix/docs/src/adr/0031-service-package-pairing.md`, `0036-package-shape-follows-archetype.md`,
   `0021-tier-dependency-direction.md`, `0034-test-file-placement.md`.
 - `.agents/rules/secrets.md`: no secret value in a file, test, fixture or log; tests need zero
   secrets.
@@ -125,9 +125,9 @@ package half of a service, ADR-0031). A provider SDK built on this member is its
 | saloon-4 `Http/Faking/Fixture.php` lines 195–282                                                                     | redaction hooks exist and default to empty                                                                                         |
 | saloon-4 `Http/Faking/MockClient.php` lines 240–297, `Config.php`, `Exceptions/StrayRequestException.php`            | assertion surface; stray-request prevention is opt-in                                                                              |
 | saloon-4 `Contracts/OAuthAuthenticator.php`, `Traits/OAuth2/AuthorizationCodeGrant.php`                              | token has access, refresh and expiry; authorization URL carries `state`; `expectedState` is checked on exchange                    |
-| `apps/docs/src/adr/0007-os-package-family.md`                                                                        | `http` = "HTTP primitives"; no `connector`                                                                                         |
-| `apps/docs/src/plans/os-package-roadmap.mdx` lines 187–229                                                           | the word "connectors" for http transports; http is completed by spec 019 after 013                                                 |
-| `apps/docs/src/plans/container-architecture-consolidation.mdx` lines 94–115                                          | an SDK type for our own API "never changes independently → generate"                                                               |
+| `apps/academorix/docs/src/adr/0007-os-package-family.md`                                                                        | `http` = "HTTP primitives"; no `connector`                                                                                         |
+| `apps/academorix/docs/src/plans/os-package-roadmap.mdx` lines 187–229                                                           | the word "connectors" for http transports; http is completed by spec 019 after 013                                                 |
+| `apps/academorix/docs/src/plans/container-architecture-consolidation.mdx` lines 94–115                                          | an SDK type for our own API "never changes independently → generate"                                                               |
 | `.agents/rules/secrets.md`                                                                                           | no committed secret; no speculative secret-loading convention; tests use none                                                      |
 | `pnpm-workspace.yaml`                                                                                                | no HTTP-client, OAuth or mock library catalogued                                                                                   |
 | `mise.toml`                                                                                                          | Node 24                                                                                                                            |
@@ -467,7 +467,7 @@ exercise rather than a new place for a charge to be duplicated or a token to lea
 
 #### Acceptance Criteria
 
-1. THE Connector Package SHALL publish its declaration verbs only after an accepted ADR in `apps/docs/src/adr/` adds `connector` to ADR-0007's member list, names each verb's ADR-0037 family and owning member, and records the division of responsibility between the Connector Package and the HTTP Package.
+1. THE Connector Package SHALL publish its declaration verbs only after an accepted ADR in `apps/academorix/docs/src/adr/` adds `connector` to ADR-0007's member list, names each verb's ADR-0037 family and owning member, and records the division of responsibility between the Connector Package and the HTTP Package.
 2. THE Connector Package SHALL define scripts named `build`, `typecheck`, `lint`, `test`, `format`, `format:check` and `clean`.
 3. THE Connector Package SHALL reference each external dependency through a catalog entry declared in `pnpm-workspace.yaml`.
 4. THE Connector Package SHALL declare the library tier tag in its Turborepo member configuration.

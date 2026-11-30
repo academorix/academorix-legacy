@@ -84,7 +84,7 @@ export function buildDocsPlan({ tracked, committed = null, cfg = defaults }) {
   const total = (k) => Object.values(collections).reduce((n, c) => n + c[k], 0);
   return {
     area: "docs",
-    note: "Window B (ACA-2841): the root docs/ folders move into apps/docs/src/internal, a collection the public Help Centre build excludes, the architecture decision records included (docs/adr becomes its adr folder), so no root docs/ folder is left; docs/plans and docs/history are deleted (Linear holds the plans, git keeps the history) except the files live code, a test, an ADR or an AGENTS.md references, which are kept in the internal collection; duplicates merge. Nothing that is public today changes. A reference to a deleted document is written <removedAt>:<path>, which git show reads.",
+    note: "Window B (ACA-2841): the root docs/ folders move into apps/academorix/docs/src/internal, a collection the public Help Centre build excludes, the architecture decision records included (docs/adr becomes its adr folder), so no root docs/ folder is left; docs/plans and docs/history are deleted (Linear holds the plans, git keeps the history) except the files live code, a test, an ADR or an AGENTS.md references, which are kept in the internal collection; duplicates merge. Nothing that is public today changes. A reference to a deleted document is written <removedAt>:<path>, which git show reads.",
     removedAt: cfg.REMOVED_AT,
     internalRoot: cfg.INTERNAL_ROOT,
     publicRoot: cfg.PUBLIC_ROOT,

@@ -24,14 +24,14 @@ import {
 
 /*
  * docs/plans/radius-and-field-unification.md 8.1: a probe of the built stylesheet. The console's
- * own pipeline is used (Tailwind 4 from `apps/console`, then its minifier): HeroUI, HeroUI Pro,
- * the theme, `roles.css` and `controls.css`, in the order `apps/console/src/styles.css` imports them. The probe
+ * own pipeline is used (Tailwind 4 from `apps/academorix/console`, then its minifier): HeroUI, HeroUI Pro,
+ * the theme, `roles.css` and `controls.css`, in the order `apps/academorix/console/src/styles/styles.css` imports them. The probe
  * reads what each part's corner ends up as (the last declaration in the components layer wins),
  * so a part the map missed, or a HeroUI rule that came after ours, shows up here.
  */
 
 const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
-const consoleDir = at("../../../../apps/console/");
+const consoleDir = at("../../../../apps/academorix/console/");
 const consoleRequire = createRequire(`${consoleDir}package.json`);
 
 /** The two calls of `@tailwindcss/node` the probe makes (the package is the console's, not ours). */

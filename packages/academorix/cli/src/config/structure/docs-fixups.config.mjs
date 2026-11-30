@@ -4,11 +4,11 @@
 // Runtime: node
 // Governing contract: .generated/structure/docs.json
 
-const INTERNAL = "apps/docs/src/internal";
+const INTERNAL = "apps/academorix/docs/src/internal";
 const REMOVED_AT = "cbc6fc6270";
 
 /** Section 8 of the standard: where the internal documents live, the ADRs among them (no root docs folder). */
-const INTERNAL_ROW = `| Internal documents | \`${INTERNAL}/\`, the internal collection of \`apps/docs\` (Window B, ACA-2841), with fixed folders: \`adr/\`, \`standards/\`, \`runbooks/\`, \`specs/\`, \`security/\`, \`product/\` (design, sales), \`policies/\` (legal, privacy, DPIAs), \`release/\`, \`api/\`, \`privacy/\`, \`guides/\`, \`integrations/\`, \`oversight/\`, \`blueprints/\`, \`domain-connect/\`. No loose files. The architecture decision records live in \`${INTERNAL}/adr/\` like every other internal document: there is no root docs folder. Plans live in Linear and history in git: the plans and history folders of the old root \`docs/\` were deleted (\`${REMOVED_AT}\` still holds them). |`;
+const INTERNAL_ROW = `| Internal documents | \`${INTERNAL}/\`, the internal collection of \`apps/academorix/docs\` (Window B, ACA-2841), with fixed folders: \`adr/\`, \`standards/\`, \`runbooks/\`, \`specs/\`, \`security/\`, \`product/\` (design, sales), \`policies/\` (legal, privacy, DPIAs), \`release/\`, \`api/\`, \`privacy/\`, \`guides/\`, \`integrations/\`, \`oversight/\`, \`blueprints/\`, \`domain-connect/\`. No loose files. The architecture decision records live in \`${INTERNAL}/adr/\` like every other internal document: there is no root docs folder. Plans live in Linear and history in git: the plans and history folders of the old root \`docs/\` were deleted (\`${REMOVED_AT}\` still holds them). |`;
 
 /** The root README's row of the internal documents, up to the standards it names. */
 const README_ROW = `| \`${INTERNAL}/\` | internal documents, never built into the Help Centre: the architecture decision records (\`adr/\`), standards (`;
@@ -31,12 +31,12 @@ export const fixups = [
   },
   {
     file: ".github/workflows/frontends.yml",
-    from: "      - apps/docs/**\n      - apps/ops/**\n",
-    to: `      - apps/docs/**\n      - "!${INTERNAL}/**"\n      - apps/ops/**\n`,
+    from: "      - apps/academorix/docs/**\n      - apps/academorix/ops/**\n",
+    to: `      - apps/academorix/docs/**\n      - "!${INTERNAL}/**"\n      - apps/academorix/ops/**\n`,
     note: "an internal document is not part of the Help Centre: editing one deploys nothing",
   },
   {
-    file: "apps/landing/scripts/legal-record-private.test.mjs",
+    file: "apps/academorix/landing/scripts/__tests__/legal-record-private.test.mjs",
     from: "(CI path filters on docs/** only trigger runs)",
     to: `(CI path filters on ${INTERNAL}/** only trigger runs)`,
     note: "comment: the legal folders' new home",
@@ -71,7 +71,7 @@ export const fixups = [
     file: "README.md",
     from: "| `docs/`               | standards (",
     to: README_ROW,
-    note: "the root overview table: docs/ moved into apps/docs, the ADRs included",
+    note: "the root overview table: docs/ moved into apps/academorix/docs, the ADRs included",
   },
   {
     file: "README.md",
@@ -86,13 +86,13 @@ export const fixups = [
     note: "the root overview table: plans live in Linear, the ADRs lead the row",
   },
   {
-    file: "apps/docs/AGENTS.md",
+    file: "apps/academorix/docs/AGENTS.md",
     from: `\`src/internal/README.md\`); the architecture decision records stay at \`${INTERNAL}/adr\`.`,
     to: "`src/internal/README.md`), the architecture decision records too (`src/internal/adr/`).",
     note: "the app's guide: the ADRs are internal documents",
   },
   {
-    file: "apps/docs/README.md",
+    file: "apps/academorix/docs/README.md",
     from: `The architecture decision records are not here: they stay at \`${INTERNAL}/adr\`.`,
     to: "The architecture decision records are internal documents too, in `src/internal/adr/`.",
     note: "the app's README: the ADRs are internal documents",
@@ -111,13 +111,13 @@ export const fixups = [
   },
   {
     file: `${INTERNAL}/standards/repo-layout.md`,
-    from: "| Internal documents | `docs/` with fixed folders: `adr/`, `standards/`, `runbooks/`, `plans/`, `specs/`, `product/` (design, sales), `policies/` (legal, privacy), `history/` (reviews, audits, trains, old lists). No loose files. One `release/` folder (`releases/` merges into it). |\n| The public help site | `apps/docs`. Internal documents never go there. |",
-    to: `${INTERNAL_ROW}\n| The public help site | \`apps/docs\`: the public collection is \`apps/docs/content/docs\`. The public build excludes the internal collection; \`apps/docs/scripts/check-public-build.mjs\` fails the build if any internal document reaches it, and \`apps/docs/__tests__/public-pages.test.mjs\` fails if a page that is public today is lost. |`,
+    from: "| Internal documents | `docs/` with fixed folders: `adr/`, `standards/`, `runbooks/`, `plans/`, `specs/`, `product/` (design, sales), `policies/` (legal, privacy), `history/` (reviews, audits, trains, old lists). No loose files. One `release/` folder (`releases/` merges into it). |\n| The public help site | `apps/academorix/docs`. Internal documents never go there. |",
+    to: `${INTERNAL_ROW}\n| The public help site | \`apps/academorix/docs\`: the public collection is \`apps/academorix/docs/src/content/docs\`. The public build excludes the internal collection; \`apps/academorix/docs/scripts/check-public-build.mjs\` fails the build if any internal document reaches it, and \`apps/academorix/docs/__tests__/public-pages.test.mjs\` fails if a page that is public today is lost. |`,
     note: "section 8: the homes of documents",
   },
   {
     file: `${INTERNAL}/standards/repo-layout.md`,
-    from: `| Internal documents | \`${INTERNAL}/\`, the internal collection of \`apps/docs\` (Window B, ACA-2841), with fixed folders: \`standards/\`, \`runbooks/\`, \`specs/\`, \`security/\`, \`product/\` (design, sales), \`policies/\` (legal, privacy, DPIAs), \`release/\`, \`api/\`, \`privacy/\`, \`guides/\`, \`integrations/\`, \`oversight/\`, \`blueprints/\`, \`domain-connect/\`. No loose files. The architecture decision records are the one exception: they stay at \`${INTERNAL}/adr/\`, because code, AGENTS.md files and Linear cite them by that path. Plans live in Linear and history in git: the plans and history folders of the root \`docs/\` were deleted (\`${REMOVED_AT}\` still holds them). |`,
+    from: `| Internal documents | \`${INTERNAL}/\`, the internal collection of \`apps/academorix/docs\` (Window B, ACA-2841), with fixed folders: \`standards/\`, \`runbooks/\`, \`specs/\`, \`security/\`, \`product/\` (design, sales), \`policies/\` (legal, privacy, DPIAs), \`release/\`, \`api/\`, \`privacy/\`, \`guides/\`, \`integrations/\`, \`oversight/\`, \`blueprints/\`, \`domain-connect/\`. No loose files. The architecture decision records are the one exception: they stay at \`${INTERNAL}/adr/\`, because code, AGENTS.md files and Linear cite them by that path. Plans live in Linear and history in git: the plans and history folders of the root \`docs/\` were deleted (\`${REMOVED_AT}\` still holds them). |`,
     to: INTERNAL_ROW,
     note: "section 8 as the first apply wrote it: the ADRs join the internal collection",
   },

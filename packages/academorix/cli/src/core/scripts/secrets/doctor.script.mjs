@@ -328,7 +328,7 @@ async function main() {
     const { gaps } = await runManifestMode(argv, { wording: dry ? "sync" : "doctor" });
     if (gaps.length && !dry) {
       console.log(
-        `${gaps.length} gaps: fix them in Infisical, then node packages/academorix/cli/bin/academorix.mjs secrets sync ${first} (apps/docs/src/internal/runbooks/secrets-sync.md)`,
+        `${gaps.length} gaps: fix them in Infisical, then node packages/academorix/cli/bin/academorix.mjs secrets sync ${first} (apps/academorix/docs/src/internal/runbooks/secrets-sync.md)`,
       );
       process.exitCode = 1;
     }

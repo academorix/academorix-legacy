@@ -1,5 +1,5 @@
 {
-  "$comment": "i18n check (scripts/check.mjs). shellFiles / shellDirs are repo-relative: the files (and whole directory trees, tests excluded) that must read every user-facing string from the catalog. The whole mobile app is a shell tree; the whole console (apps/console/src) is one too (row 3.16).",
+  "$comment": "i18n check (scripts/check.mjs). shellFiles / shellDirs are repo-relative: the files (and whole directory trees, tests excluded) that must read every user-facing string from the catalog. The whole mobile app is a shell tree; the whole console (apps/academorix/console/src) is one too (row 3.16).",
   "source": "assets/lang/en.json",
   "targets": [
     "assets/lang/ar.json",
@@ -280,31 +280,35 @@
     "هذا الإصدار غير مرتبط بخادم، لذلك لن يعرض بيانات تجريبية.",
     "Authorization: Bearer amx_…"
   ],
-  "shellDirs": ["apps/mobile/app", "apps/mobile/components", "apps/mobile/lib", "apps/console/src"],
+  "shellDirs": [
+    "apps/academorix/mobile/src/app",
+    "apps/academorix/mobile/src",
+    "apps/academorix/console/src"
+  ],
   "keyDirs": [
     {
-      "dir": "apps/ops/src",
+      "dir": "apps/academorix/ops/src",
       "why": "the Ops console: t(\"ops.*\") against assets/lang/en.json. Only the keys are checked (its screens are not a shell tree: no hard-coded-string rule)."
     },
     {
-      "dir": "apps/oversight-mobile/app",
+      "dir": "apps/oversight/oversight-mobile/src/app",
       "source": "assets/lang/en/oversight.json",
-      "why": "the Oversight mobile app (OM-M4) reads the Oversight catalogue: its t() keys are checked against assets/lang/en/oversight.json; lib/catalogue-keys.test.ts there checks en, ar and ru."
+      "why": "the Oversight mobile app (OM-M4) reads the Oversight catalogue: its t() keys are checked against assets/lang/en/oversight.json; src/functions/__tests__/catalogue-keys.test.ts there checks en, ar and ru."
     },
     {
-      "dir": "apps/oversight-mobile/components",
+      "dir": "apps/oversight/oversight-mobile/src/components",
       "source": "assets/lang/en/oversight.json",
       "why": "the Oversight mobile app's shared parts, as above."
     },
     {
-      "dir": "apps/oversight/src",
+      "dir": "apps/oversight/oversight/src",
       "source": "assets/lang/en/oversight.json",
       "why": "Oversight has its own catalogue (assets/lang/<lang>/oversight.json; coverage per language by scripts/oversight-catalogs.mjs): its t() keys are checked against assets/lang/en/oversight.json, not forced into en.json."
     }
   ],
   "notCatalogueCalls": [
     {
-      "dir": "apps/landing",
+      "dir": "apps/academorix/landing",
       "why": "no call against these locales: the landing's t(...) / at(...) are local scene helpers and its copy lives in lib/marketing/content (its own content files, not assets/lang/en.json)."
     },
     {
@@ -312,18 +316,18 @@
       "why": "its local t(key, params) builds a TextRef (a text key the Oversight app resolves); the keys are the contract's own (contracts/text-keys.ts), not locale keys."
     },
     {
-      "dir": "apps/sites, apps/cms, apps/docs, apps/pitch, packages/figentra/*, packages/academorix/{api,brand,domain,emails,footbar}, packages/venue/venue",
+      "dir": "apps/sites/sites, apps/academorix/cms, apps/academorix/docs, apps/academorix/pitch, packages/figentra/*, packages/academorix/{api,brand,domain,emails,footbar}, packages/venue/venue",
       "why": "no t(\"key\") or <T k=\"key\"> literal call at the time of writing (checked by scanning with the check's own usedKeys). A new app or package that starts calling t() against these locales is added to keyDirs in the same change."
     }
   ],
-  "devOnlyFiles": ["apps/mobile/app/kit.tsx"],
+  "devOnlyFiles": ["apps/academorix/mobile/src/app/kit.tsx"],
   "shellFiles": [
-    "apps/mobile/app/coach/_layout.tsx",
-    "apps/mobile/app/family/_layout.tsx",
-    "apps/mobile/app/athlete/_layout.tsx",
-    "apps/mobile/app/settings.tsx",
-    "apps/mobile/app/forgot-password.tsx",
-    "apps/mobile/app/onboarding.tsx",
-    "apps/mobile/components/onboarding/onboarding-cards.tsx"
+    "apps/academorix/mobile/src/app/coach/_layout.tsx",
+    "apps/academorix/mobile/src/app/family/_layout.tsx",
+    "apps/academorix/mobile/src/app/athlete/_layout.tsx",
+    "apps/academorix/mobile/src/app/settings.tsx",
+    "apps/academorix/mobile/src/app/forgot-password.tsx",
+    "apps/academorix/mobile/src/app/onboarding.tsx",
+    "apps/academorix/mobile/src/components/onboarding/onboarding-cards.tsx"
   ]
 }

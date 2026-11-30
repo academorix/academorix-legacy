@@ -72,7 +72,7 @@ describe("demo-grade proofs", () => {
 
   it("are imported in the app only by the demo's own file (src/demo/device-proofs.ts) and by tests", () => {
     const allowed = new Set(["src/demo/device-proofs.ts"]);
-    const app = join(repo, "apps/oversight");
+    const app = join(repo, "apps/oversight/oversight");
     const files = sources(join(app, "src"), (f) => !/\.test\./.test(f));
     expect(files.length).toBeGreaterThan(100);
     const offenders = files

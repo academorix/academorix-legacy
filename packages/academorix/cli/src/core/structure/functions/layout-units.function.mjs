@@ -24,7 +24,7 @@ const SHARED_SERVICES_DIRS = new Set(["scripts", "__tests__"]);
  * The units in a list of tracked paths: `[{ path, kind: app|worker|package|service|services, python? }]`.
  * An app or worker sits at `apps/<name>` (not placed yet) or `apps/<product>/<name>` (placed); a package at `packages/<scope>/<name>`
  * (nested packages deeper); a service at `services/<product>/<name>` with an `encore.service.ts`. A package.json deeper inside an app
- * (apps/console/src-tauri/e2e, apps/shopify-app/academorix-app) is part of that app, not a unit of its own. A worker with no package.json
+ * (apps/academorix/console/src-tauri/e2e, packages/integrations/shopify/academorix-app) is part of that app, not a unit of its own. A worker with no package.json
  * (the Python video worker) is a unit when it has a `runway.yaml` or `pyproject.toml`; it is marked `python: true` and no TypeScript rule reads it.
  */
 export function findUnits(files) {

@@ -1,6 +1,6 @@
 /**
  * The shared fake result (generated from fixtures/result-v1.json by fixtures/mirror.mjs;
- * `result-schema.test.ts` checks the two are equal). Regenerate with `workers/video-analysis`:
+ * `result-schema.test.ts` checks the two are equal). Regenerate with `workers/vision/video-analysis`:
  * `python -I -m worker.main --job tests/job-spec-v1.json --out <this folder>/result-v1.json`, then
  * `node packages/academorix/domain/src/core/video/fixtures/mirror.mjs`. The local fake runner
  * (`services/vision/video-analysis/src/modules/match_analysis/services/runner.service.ts`) returns it.

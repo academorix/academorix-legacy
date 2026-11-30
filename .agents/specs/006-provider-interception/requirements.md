@@ -73,7 +73,7 @@ the surface, and the port-versus-capability call that ADR-0016 governs — and c
 `package-steward` owns the export subpath the surface is published at. `test-engineer`
 owns what a green suite proves about the sequencing and scope-isolation criteria below.
 `docs-governance` owns ADR-0009's follow-up list, which names this capability. The
-consolidation plan under `apps/docs/src/plans/` is the research this spec draws on and has
+consolidation plan under `apps/academorix/docs/src/plans/` is the research this spec draws on and has
 no separate owner.
 
 **Constraints:** ADR-0009 (Accepted) decides the `define*` surface, the single adapter,
@@ -104,16 +104,16 @@ for secrets, versions, task vocabulary and workspace layout all apply unchanged.
 | `packages/os/contracts/src/token/define-token.ts`                              | `defineToken` validates a non-empty description and returns a `Token` whose identity is that string.                                            |
 | `packages/os/contracts/package.json`, `turbo.jsonc`                            | `@stackra/contracts@0.0.0`, private, no runtime dependencies, `tier:lib`, root entry point only.                                                |
 | `grep -rn "awilix"` over `pnpm-workspace.yaml`, member manifests, `pnpm-lock`  | Awilix is pinned nowhere; it appears only in plan and ADR prose.                                                                                |
-| `apps/docs/src/plans/container-architecture-consolidation.mdx` Part 11         | Interception exists in neither the previous engine nor Awilix; the archived `interceptors/`/`middleware/` folders were HTTP middleware.         |
+| `apps/academorix/docs/src/plans/container-architecture-consolidation.mdx` Part 11         | Interception exists in neither the previous engine nor Awilix; the archived `interceptors/`/`middleware/` folders were HTTP middleware.         |
 | Same plan, Part 11 design notes                                                | The shape `defineInterceptor({ match, wrap })`, attached at module or application level; a wrap is a function and stays out of any IR.          |
 | Same plan, Part 11 conclusion and §A.3                                         | Interception is worth designing at Rung 1 because retrofitting it after consumers hold direct instance references is expensive; depends on 003. |
 | Same plan, Part 0 increment ladder                                             | Current position is Rung 0; Rung 1 is one projection — the runtime — with no IR and no compiler.                                                |
 | Same plan, Part 6                                                              | The target API: `defineToken`/`define*`, `IContainerResolver` behind one adapter, `createHost`/`createScope`, a lazy injector proxy.            |
 | Same plan, Appendix question 2                                                 | Request-scope isolation is framed as a tenancy-security property — a leaked request-scoped instance is a cross-request data leak.               |
-| `apps/docs/src/adr/0009-container-definition-api.md`                           | Status Accepted; D4 structure/implementation split; D5 string token identity; the follow-up list names `defineInterceptor` as new capability.   |
-| `apps/docs/src/adr/0016-ports-and-adapters.md`                                 | A port is declared by the calling layer in `application/ports/`; enforcement is one-directional and the rest is review convention.              |
-| `apps/docs/src/adr/0007-os-package-family.md`                                  | Wave 1 rows for `container` and `application`, and the note that `packages/os/application` is not a package's own `src/application/`.           |
-| `apps/docs/src/adr/0024-…`, `0021-…`, `0004-…`, `0010-…`, `0032-…`, `0034-…`   | Root and scope by member kind; tier tags and denied edges; layer shape; file naming and barrels; import specifiers; test placement.             |
+| `apps/academorix/docs/src/adr/0009-container-definition-api.md`                           | Status Accepted; D4 structure/implementation split; D5 string token identity; the follow-up list names `defineInterceptor` as new capability.   |
+| `apps/academorix/docs/src/adr/0016-ports-and-adapters.md`                                 | A port is declared by the calling layer in `application/ports/`; enforcement is one-directional and the rest is review convention.              |
+| `apps/academorix/docs/src/adr/0007-os-package-family.md`                                  | Wave 1 rows for `container` and `application`, and the note that `packages/os/application` is not a package's own `src/application/`.           |
+| `apps/academorix/docs/src/adr/0024-…`, `0021-…`, `0004-…`, `0010-…`, `0032-…`, `0034-…`   | Root and scope by member kind; tier tags and denied edges; layer shape; file naming and barrels; import specifiers; test placement.             |
 | `.agents/rules/secrets.md`                                                     | No secret value reaches a file, test, fixture, log line or message — the constraint behind the diagnostics requirement below.                   |
 | `node tools/spec/spec-status.mjs --json`                                       | The specs root is `.agents/specs`; `006-provider-interception` exists and is empty; `001` is at stage `tasks`.                                  |
 

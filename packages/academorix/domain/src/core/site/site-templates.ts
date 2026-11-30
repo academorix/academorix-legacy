@@ -9,7 +9,7 @@ import type { SiteDesign, SiteDocumentV2, SitePageV2, SitePreset, SiteSectionV2 
  * carries (page names, button words, section titles) in English, Arabic and Russian. The words,
  * the name, the description and the sports it suits are Ops-edited, versioned data; the structure is
  * one of four layouts built here. This is the port of the console's `startDocument`
- * (apps/console website/publish-templates.ts), now shared by the server, which builds the draft
+ * (apps/academorix/console website/publish-templates.ts), now shared by the server, which builds the draft
  * from the template version the academy picked.
  *
  * Nothing here states a claim about an academy's business: a button says "Book a trial", never "free"

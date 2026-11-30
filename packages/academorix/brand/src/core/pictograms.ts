@@ -431,7 +431,7 @@ export type PictogramName = keyof typeof PICTOGRAMS;
 /**
  * The brand kit's remaining pictograms (assets/pictograms/{filled,ui,ui-additions}), kept
  * apart from `PICTOGRAMS` on purpose: they use `polyline`/`polygon` and per-shape `fill`,
- * which the native renderer (apps/mobile components/brand/pictogram.tsx) does not draw yet,
+ * which the native renderer (apps/academorix/mobile components/brand/pictogram.tsx) does not draw yet,
  * and `PICTOGRAMS` feeds the CMS pictogram list. Render them with a renderer that maps every
  * `PictogramShape.tag` (the web and console ones spread the attributes onto the element).
  */

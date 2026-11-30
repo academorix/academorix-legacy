@@ -6,7 +6,7 @@ still open (citation verifier, check pass, per-athlete AI consent, drafts table,
 The rest of this document is the original plan, written 2026-09-29. As of that 2026-09-29 snapshot every AI
 surface in the product was "coming soon" (later built, see the status above and `docs/adr/0054`): the console assistant panel recorded interest through `assistantInterest`
 (`packages/academorix/api/src/assistant.ts`), the mobile ✨ cards described what they would do, and the
-landing's `/ai` page (`apps/landing/lib/marketing/content/docs/ai.ts`) described the engine in
+landing's `/ai` page (`apps/academorix/landing/src/constants/marketing/content/docs/ai.constant.ts`) described the engine in
 eight phases. This document says how to build it, what it costs, how to price it, and what
 the owner has to decide first.
 
@@ -146,7 +146,7 @@ event.
 **Where it appears:** mobile coach Today (the existing `AiCard topic="coach.brief"`), the
 console session drawer, and the console assistant panel.
 
-> ⚠ The copy in the current mobile card (`apps/mobile/app/coach/(today)/index.tsx`) promises
+> ⚠ The copy in the current mobile card (`apps/academorix/mobile/src/app/coach/(today)/index.tsx`) promises
 > "players returning from injury". That is medical and return-to-play data, which the engine
 > must never read. Change the copy before launch; the brief may say only "unavailable"
 > (see §2.3).
@@ -196,7 +196,7 @@ all.
 
 #### Out of scope for v1 (explicitly)
 
-- **Message summarise and translate** (the family ✨ in `apps/mobile/app/messages/[id].tsx`).
+- **Message summarise and translate** (the family ✨ in `apps/academorix/mobile/src/app/messages/[id].tsx`).
   Message bodies are safeguarding evidence (`services/comms/messaging`, 7-year retention for minors).
   Sending them to a model needs its own DPIA and decision. Keep this "coming soon" and out of
   the metered plan until then.
@@ -447,7 +447,7 @@ API notes, which matter because the current models changed:
 - **Help answers** (`ai.helpDocs`, tenant-overridable, on in staging; production waits for the owner's signature on the AI addendum): a how-to question (local EN / AR / RU
   guess, no model call) carries the public in-product help of the person's language
   (`services/insights/assistant/generated/help-corpus.ts`, generated from the `help.page.*` /
-  `help.field.*` catalog keys and the Help Centre's MDX articles in `apps/docs/content/docs`, the
+  `help.field.*` catalog keys and the Help Centre's MDX articles in `apps/academorix/docs/src/content/docs`, the
   single source of help.academorix.com; special-category lines left out) as the engine's `cachedContext`
   system block, labelled as reference text.
 
@@ -1113,7 +1113,7 @@ client, a graph database driver, vLLM, Ultralytics or BoxMOT (both AGPL-3.0).
 - The job runs through `runner.ts`: `LocalFakeRunner` returns the shared fixture result (the Python
   worker's fake pipeline output, `packages/academorix/domain/src/video/fixtures/result-v1.json`);
   `BatchRunner` refuses until the video DPIA is signed. Results are validated against the strict
-  `VideoResultV1` (zod in the domain, pydantic in `workers/video-analysis`).
+  `VideoResultV1` (zod in the domain, pydantic in `workers/vision/video-analysis`).
 - Identity: shirt number plus the coach's confirmation, only for athletes with the `video_analysis`
   consent (`safety.videoConsents`); a withdrawal unlinks tracks and deletes their numbers.
 - Families see numbers only after the coach approves, only at or above 0.7 confidence; approved

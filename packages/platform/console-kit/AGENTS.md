@@ -18,8 +18,8 @@ time; the console keeps a thin re-export at the old path so its folder `index.ts
 
 | Part | File | Was |
 | --- | --- | --- |
-| List order for previous / next in a record drawer | `src/core/record-order.ts` | `apps/console/src/components/dashboard/drawer/record-order.ts`, `apps/oversight/src/components/kit-console/record-order.ts` |
-| Live media query, the desktop-table breakpoint | `src/core/react/use-media-query.ts` | `apps/console/src/components/dashboard/crud/use-media-query.ts`, `apps/oversight/src/components/kit-console/use-media-query.ts` |
+| List order for previous / next in a record drawer | `src/core/record-order.ts` | `apps/academorix/console/src/components/dashboard/drawer/record-order.ts`, `apps/oversight/oversight/src/components/kit-console/record-order.ts` |
+| Live media query, the desktop-table breakpoint | `src/core/react/use-media-query.ts` | `apps/academorix/console/src/components/dashboard/crud/use-media-query.ts`, `apps/oversight/oversight/src/components/kit-console/use-media-query.ts` |
 
 ## PII
 

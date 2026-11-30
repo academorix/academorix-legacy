@@ -3823,7 +3823,10 @@ for (const adapter of ADAPTERS) {
 
         const files = readdirSync(
           fileURLToPath(
-            new URL("../../../../../../../apps/oversight/public/people/", import.meta.url),
+            new URL(
+              "../../../../../../../apps/oversight/oversight/public/people/",
+              import.meta.url,
+            ),
           ),
         );
         const nodes = answers.flatMap((a) => walk(a));

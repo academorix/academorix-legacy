@@ -16,18 +16,18 @@ read-only commands only and never stage, commit or push.
 ## Read first
 
 - `AGENTS.md`, `CLAUDE.md`, `.agents/rules/secrets.md`
-- `apps/docs/src/adr/0043-identity-auth-iam.md` — **Accepted.** The Wave 3 security
+- `apps/academorix/docs/src/adr/0043-identity-auth-iam.md` — **Accepted.** The Wave 3 security
   packages (`identity`, `auth`, `iam`, `policy`, …) are mechanisms, not policies; a role
   model, login flow or session policy is the consuming repository's decision. Enforced by review only — no lint rule exists yet.
-- `apps/docs/src/adr/0044-security-boundaries.md` — **Proposed.** No unifying
+- `apps/academorix/docs/src/adr/0044-security-boundaries.md` — **Proposed.** No unifying
   security-boundary decision; three options are open (consolidate now, wait for a first
   driver, split the topic). An open question, never a rule.
-- `apps/docs/src/adr/0049-database-ownership.md` — **Accepted.** Each service owns its
+- `apps/academorix/docs/src/adr/0049-database-ownership.md` — **Accepted.** Each service owns its
   database, schema and migrations; cross-service access only through the owner's API or
   events; row-level security and soft delete are the consumer's to add.
-- `apps/docs/src/adr/0050-observability.md` — **Proposed.** Relevant where logging meets
+- `apps/academorix/docs/src/adr/0050-observability.md` — **Proposed.** Relevant where logging meets
   PII; not a rule.
-- `apps/docs/src/adr/0006-orm-direction.md`
+- `apps/academorix/docs/src/adr/0006-orm-direction.md`
 - `.gitleaks.toml`, `.infisical.json`, `.gitlab/secrets.yml`, `packages/academorix/cli/src/core/scripts/deploy/mcp.sh`
 
 ## What exists today

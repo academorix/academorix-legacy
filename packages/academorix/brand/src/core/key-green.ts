@@ -42,26 +42,26 @@ export const KEY_GREEN_COPIES: readonly KeyGreenCopy[] = [
     why: "boot splash before the stylesheet",
   },
   {
-    path: "apps/ops/index.html",
+    path: "apps/academorix/ops/index.html",
     mode: "light",
     pattern: "--boot-mark:var(--brand-mark,{hex})}",
     why: "operator boot splash",
   },
   {
-    path: "apps/ops/index.html",
+    path: "apps/academorix/ops/index.html",
     mode: "dark",
     pattern:
       "html.dark .boot-splash{background:var(--background,#090b08);color:var(--foreground,#f9fbf5);--boot-mark:var(--brand-mark,{hex})}",
     why: "operator boot splash",
   },
   {
-    path: "apps/console/index.html",
+    path: "apps/academorix/console/index.html",
     mode: "light",
     pattern: "--boot-mark:var(--brand-mark,{hex})}",
     why: "console boot splash",
   },
   {
-    path: "apps/console/index.html",
+    path: "apps/academorix/console/index.html",
     mode: "dark",
     pattern:
       "html.dark .boot-splash{background:var(--background,#090b08);color:var(--foreground,#f9fbf5);--boot-mark:var(--brand-mark,{hex})}",
@@ -92,19 +92,19 @@ export const KEY_GREEN_COPIES: readonly KeyGreenCopy[] = [
     why: "avatar SVGs are drawn with literal fills",
   },
   {
-    path: "apps/landing/lib/marketing/og/tokens.ts",
+    path: "apps/academorix/landing/src/functions/marketing/og/tokens.function.ts",
     mode: "dark",
     pattern: 'volt: "{hex}"',
     why: "OG images render without the stylesheet",
   },
   {
-    path: "apps/mobile/app.json",
+    path: "apps/academorix/mobile/src/app.json",
     mode: "dark",
     pattern: '"backgroundColor": "{hex}"',
     why: "Android adaptive icon background",
   },
   {
-    path: "apps/mobile/app.json",
+    path: "apps/academorix/mobile/src/app.json",
     mode: "dark",
     pattern: '"color": "{hex}"',
     why: "Android notification accent",

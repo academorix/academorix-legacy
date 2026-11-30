@@ -8,11 +8,11 @@
 # REPORTS FIRST. The default run passes and prints one table line per finding (`ui-measure | <route> |
 # <viewport> | L16 ... / L17 ...`), writes the same lines to the job's step summary, and uploads one JSON
 # report per route. Run it with `enforce` ticked to make a finding fail the run (UI_MEASURE_ENFORCE=1).
-# The spec is apps/e2e/console/ui-measure.spec.ts, the measuring code apps/e2e/support/measure.ts.
+# The spec is apps/e2e/src/__tests__/console/ui-measure.spec.ts, the measuring code apps/e2e/src/__tests__/support/measure.ts.
 #
-# Why a backend: the console project signs its personas in through the real API (apps/e2e/console/
+# Why a backend: the console project signs its personas in through the real API (apps/e2e/src/__tests__/console/
 # auth.setup.ts; the console has no fixture mode), so this job does what e2e.yml's `e2e-world` and
-# `e2e-backend` do, in one job: start Encore (apps/e2e/ci/backend.sh), load the demo world (15-30
+# `e2e-backend` do, in one job: start Encore (apps/e2e/scripts/ci/backend.sh), load the demo world (15-30
 # minutes), run the spec, clean up.
 #
 # Ports: the API gets its own port and Encore namespace (the backend refuses a port something listens on).
@@ -104,8 +104,8 @@ jobs:
           echo "ACADEMORIX_DEMO_PASSWORD=$pw" >> "$GITHUB_ENV"
       - name: Start the backend and load the demo world
         run: |
-          apps/e2e/ci/backend.sh start
-          apps/e2e/ci/backend.sh seed
+          apps/e2e/scripts/ci/backend.sh start
+          apps/e2e/scripts/ci/backend.sh seed
       - name: Measure (L16 control rows, L17 page frame)
         # The config builds and serves the console itself (webServer keyed on E2E_ONLY=console) and starts
         # with the auth setup that signs the personas in. No retries: a measurement that differs between
@@ -149,4 +149,4 @@ jobs:
       - name: Stop the backend and remove its database
         # Also after a failure or a cancel: nothing of this job outlives it (the app, its Postgres container, its namespace).
         if: always()
-        run: apps/e2e/ci/backend.sh cleanup
+        run: apps/e2e/scripts/ci/backend.sh cleanup

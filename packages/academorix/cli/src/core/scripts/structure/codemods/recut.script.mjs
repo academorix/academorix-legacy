@@ -7,7 +7,7 @@
 // Boundary: dry run by default: reads the branch through git and writes nothing. `--apply` writes only in a clean checkout
 //   of that branch, never in the hub (a bare repository or a checkout under /work/git) and never commits.
 // Runtime: node
-// Governing contract: apps/docs/src/internal/standards/repo-layout.md section 9 (moves are scripts), ADR 0072
+// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md section 9 (moves are scripts), ADR 0072
 //
 //   node packages/academorix/cli/bin/academorix.mjs structure recut --branch <ref> [--map <window-b-pathmap.json>] [--apply] [--json]
 import { execFileSync } from "node:child_process";

@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the decisions of `academorix structure docs` (Window B, ACA-2841): which root docs/ folder becomes which internal collection of apps/docs/src (every folder, the ADRs included: no root docs/ folder is left), what is deleted, which files of the deleted folders are kept because live code, a test, an ADR or an AGENTS.md references them, and which files merge into another.
+// Purpose: the decisions of `academorix structure docs` (Window B, ACA-2841): which root docs/ folder becomes which internal collection of apps/academorix/docs/src (every folder, the ADRs included: no root docs/ folder is left), what is deleted, which files of the deleted folders are kept because live code, a test, an ADR or an AGENTS.md references them, and which files merge into another.
 // Boundary: data only; the planner (core/structure/docs-plan.function.mjs) turns it and the tracked tree into .generated/structure/docs.json.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands)
@@ -8,10 +8,10 @@
 export const DOCS_ROOT = "docs";
 
 /** The internal collection: read in the repository, never part of the public Help Centre build. */
-export const INTERNAL_ROOT = "apps/docs/src/internal";
+export const INTERNAL_ROOT = "apps/academorix/docs/src/internal";
 
-/** The public collection: the Help Centre articles Fumadocs builds (apps/docs/source.config.ts). */
-export const PUBLIC_ROOT = "apps/docs/content/docs";
+/** The public collection: the Help Centre articles Fumadocs builds (apps/academorix/docs/source.config.ts). */
+export const PUBLIC_ROOT = "apps/academorix/docs/src/content/docs";
 
 /**
  * The commit that still holds the deleted folders. A reference to a deleted document is written `<commit>:<path>`,
@@ -21,10 +21,10 @@ export const REMOVED_AT = "cbc6fc6270";
 
 /**
  * Every root docs/ folder that moves, as an internal collection, with what it holds. No root folder is served publicly
- * today and none becomes public: the Help Centre is `apps/docs/content/docs`, the legal pages of the landing are
+ * today and none becomes public: the Help Centre is `apps/academorix/docs/src/content/docs`, the legal pages of the landing are
  * generated into TypeScript modules from docs/policies/legal (the markdown itself is never served), and
  * docs/guides/README.md says the pilot guides are handed to academy staff and are not the Help Centre. A restructure
- * never changes what is public (apps/docs/scripts/public-pages.test.mjs pins it).
+ * never changes what is public (apps/academorix/docs/scripts/public-pages.test.mjs pins it).
  * The architecture decision records are a collection like the others (the owner's rule, 30 Nov, ACA-2841: no root
  * docs/ folder; it replaces the ruling of 29 Nov that kept them at docs/adr).
  * A folder that is in neither this table nor DELETED stops the planner, so a new folder needs a decision first.
@@ -107,47 +107,47 @@ export const RESCUES = [
   {
     from: "docs/plans/mobile-parity-screenshot-list-2026-11-17.md",
     to: `${INTERNAL_ROOT}/specs/050-mobile-e2e/mobile-parity-screenshot-list-2026-11-17.md`,
-    why: "written by apps/mobile scripts/parity-list.mjs from the route inventory of spec 050",
-    referencedBy: ["apps/mobile/scripts/parity-list.mjs"],
+    why: "written by apps/academorix/mobile scripts/parity-list.mjs from the route inventory of spec 050",
+    referencedBy: ["apps/academorix/mobile/scripts/parity-list.mjs"],
   },
   {
     from: "docs/plans/landing-analytics-audit-2026-11-17.md",
     to: `${INTERNAL_ROOT}/security/landing-analytics-audit-2026-11-17.md`,
-    why: "a privacy audit that apps/landing scripts/landing-ui-pins.test.mjs pins (row F3, its residual risk)",
-    referencedBy: ["apps/landing/scripts/landing-ui-pins.test.mjs"],
+    why: "a privacy audit that apps/academorix/landing scripts/landing-ui-pins.test.mjs pins (row F3, its residual risk)",
+    referencedBy: ["apps/academorix/landing/scripts/__tests__/landing-ui-pins.test.mjs"],
   },
   {
     from: "docs/plans/identity-verification-kyc-kyb.md",
     to: `${INTERNAL_ROOT}/integrations/identity-verification-kyc-kyb.md`,
     why: "a carve-out file of the company-name guard (the KYB plan): the repository scan must read it",
-    referencedBy: ["apps/landing/scripts/company-name-rule.mjs"],
+    referencedBy: ["apps/academorix/landing/scripts/company-name-rule.mjs"],
   },
   {
     from: "docs/plans/kyc-phase-0-decisions.md",
     to: `${INTERNAL_ROOT}/integrations/kyc-phase-0-decisions.md`,
     why: "a carve-out file of the company-name guard, and the fixture its test plants a line into",
     referencedBy: [
-      "apps/landing/scripts/company-name-rule.mjs",
-      "apps/landing/scripts/company-name.test.mjs",
+      "apps/academorix/landing/scripts/company-name-rule.mjs",
+      "apps/academorix/landing/scripts/__tests__/company-name.test.mjs",
     ],
   },
   {
     from: "docs/plans/stackra-and-brand-engine-recommendation.md",
     to: `${INTERNAL_ROOT}/product/stackra-and-brand-engine-recommendation.md`,
     why: "a living document the company-name test reads: it must name the company by its registered name",
-    referencedBy: ["apps/landing/scripts/company-name.test.mjs"],
+    referencedBy: ["apps/academorix/landing/scripts/__tests__/company-name.test.mjs"],
   },
   {
     from: "docs/history/reviews/community-word-lists/make.mjs",
     to: `${INTERNAL_ROOT}/product/community-word-lists/make.mjs`,
     why: "a carve-out file of the company-name guard (a place name in a test sentence)",
-    referencedBy: ["apps/landing/scripts/company-name-rule.mjs"],
+    referencedBy: ["apps/academorix/landing/scripts/company-name-rule.mjs"],
   },
   {
     from: "docs/history/reviews/community-word-lists/pack-ar.md",
     to: `${INTERNAL_ROOT}/product/community-word-lists/pack-ar.md`,
     why: "a carve-out file of the company-name guard (generated from make.mjs: the same test sentence)",
-    referencedBy: ["apps/landing/scripts/company-name-rule.mjs"],
+    referencedBy: ["apps/academorix/landing/scripts/company-name-rule.mjs"],
   },
 ];
 
@@ -175,12 +175,12 @@ export const MERGES = [
  */
 export const KEEP_OLD_PATHS = [
   {
-    path: "apps/landing/scripts/company-name-rule.mjs",
+    path: "apps/academorix/landing/scripts/company-name-rule.mjs",
     keep: "live",
     why: "its scopes classify paths; the entries for docs/plans and docs/history name path classes",
   },
   {
-    path: "apps/landing/scripts/company-name.test.mjs",
+    path: "apps/academorix/landing/scripts/__tests__/company-name.test.mjs",
     keep: "live",
     why: "fixtures of the company-name scopes, rewritten exactly as the rule is",
   },
@@ -255,12 +255,12 @@ export const KEEP_OLD_PATHS = [
     why: "the docs move: it names the old folders on purpose",
   },
   {
-    path: "apps/docs/__tests__/public-pages.test.mjs",
+    path: "apps/academorix/docs/__tests__/public-pages.test.mjs",
     keep: "none",
     why: "the docs move: it names the old docs paths the map is keyed by",
   },
   {
-    path: "apps/docs/__tests__/internal-collection.test.mjs",
+    path: "apps/academorix/docs/__tests__/internal-collection.test.mjs",
     keep: "none",
     why: "the docs move: it checks that the root docs folder is gone",
   },

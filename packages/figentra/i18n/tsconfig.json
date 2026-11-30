@@ -15,7 +15,9 @@
      * Types come from the mobile app's install — the same arrangement as @academorix/tenancy.
      */
     "paths": {
-      "react-native": ["../../../apps/mobile/node_modules/react-native/types_generated/index.d.ts"]
+      "react-native": [
+        "../../../apps/academorix/mobile/node_modules/react-native/types_generated/index.d.ts"
+      ]
     }
   },
   "include": ["src", "definitions", "src/native-env.d.ts"]

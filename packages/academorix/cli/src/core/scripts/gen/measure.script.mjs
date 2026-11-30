@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Report-only measures (platform foundations, F30) -> apps/docs/src/internal/api/measures.json
+// Report-only measures (platform foundations, F30) -> apps/academorix/docs/src/internal/api/measures.json
 //
 //   pnpm academorix gen measures            write it
 //   pnpm academorix gen measures --check    fail if the committed file is stale
@@ -38,7 +38,7 @@
 //    (a kind with fewer than two files reports 0). `sharedLines` counts every occurrence of a
 //    shared line in those files and `sharedShare` is that over all counted lines, rounded.
 //
-// Inputs, all committed files: services/**/*.ts, apps/ and packages/ source, apps/docs/src/internal/api/actions.json
+// Inputs, all committed files: services/**/*.ts, apps/ and packages/ source, apps/academorix/docs/src/internal/api/actions.json
 // and apps/e2e/src/__tests__/api/inventory.json. Needs no running Encore, no type checker and no secrets.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
@@ -48,7 +48,7 @@ import { finding, report } from "../../check/functions/findings.function.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../../..");
 
-export const MEASURES_PATH = "apps/docs/src/internal/api/measures.json";
+export const MEASURES_PATH = "apps/academorix/docs/src/internal/api/measures.json";
 export const MEASURES_VERSION = 1;
 export const DUPLICATE_KINDS = [
   "audit-publish.ts",
@@ -403,7 +403,7 @@ function workspaceResolver(packageDirs) {
  *                included), the `.ts` / `.tsx` files under apps/ and packages/
  *   packageDirs  repo-relative folders under apps/ and packages/ that hold a package.json
  *   inventory    the parsed apps/e2e/src/__tests__/api/inventory.json (or null)
- *   actions      the parsed apps/docs/src/internal/api/actions.json (or null): when given, only its keys count
+ *   actions      the parsed apps/academorix/docs/src/internal/api/actions.json (or null): when given, only its keys count
  */
 export function buildMeasures({ files, packageDirs = [], inventory = null, actions = null }) {
   const sorted = [...files].sort((a, b) => byCodePoint(a.path, b.path));
@@ -598,7 +598,7 @@ export function buildFromDisk(repoRoot = root) {
     files,
     packageDirs,
     inventory: readJson(join(repoRoot, "apps/e2e/src/__tests__/api/inventory.json")),
-    actions: readJson(join(repoRoot, "apps/docs/src/internal/api/actions.json")),
+    actions: readJson(join(repoRoot, "apps/academorix/docs/src/internal/api/actions.json")),
   });
 }
 

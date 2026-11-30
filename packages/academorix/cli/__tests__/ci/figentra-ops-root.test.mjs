@@ -128,7 +128,10 @@ test("no database role for an app user (no cloudsqlsuperuser); nothing serves be
   // committed as not done: the owner flips it in a pull request after the SQL step and its check
   assert.match(read("envs/production.tfvars"), /^db_ownership_done\s*=\s*false$/m);
   // the runbook writes the SQL out for every app: ownership, no superuser, extensions, and the check
-  const runbook = readFileSync(join(repo, "apps/docs/src/internal/runbooks/gcp-infra.md"), "utf8");
+  const runbook = readFileSync(
+    join(repo, "apps/academorix/docs/src/internal/runbooks/gcp-infra.md"),
+    "utf8",
+  );
   const s = runbook.slice(runbook.indexOf("### 13.6"));
   for (const app of apps) {
     const u = `"figentra-${app}@figentra-ops.iam"`;

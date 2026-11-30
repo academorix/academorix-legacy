@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Console colours come from the theme (ACA-167, apps/docs/src/internal/standards/ui.md): a hex literal in
+// Console colours come from the theme (ACA-167, apps/academorix/docs/src/internal/standards/ui.md): a hex literal in
 // apps/academorix/console/src fails `pnpm --filter @academorix/console lint` unless its file is on the
 // allow-list below, which holds only four kinds of file:
 //   - colour-picker defaults (the value a picker shows before one is chosen);

@@ -101,8 +101,8 @@ with the landing's edge proof; if the Worker's `EDGE_WORKER_SHARED_SECRET` bindi
 
 ## 8. Open items for others
 
-- Landing (`apps/landing`): done in code. `fallback-report` sends `x-academorix-edge-proof`; the Worker needs the
+- Landing (`apps/academorix/landing`): done in code. `fallback-report` sends `x-academorix-edge-proof`; the Worker needs the
   `EDGE_WORKER_SHARED_SECRET` binding (same value as `EdgeWorkerSharedSecret`). The landing does not yet send
-  `redirect-hit` (the redirect reader is not in apps/landing); when it does it must send the same header.
+  `redirect-hit` (the redirect reader is not in apps/academorix/landing); when it does it must send the same header.
 - Provider locations for Stripe and Cloudflare are not known yet: fill them in Ops > Website > **Providers**
   (they stay in the "owner gaps" report until then).

@@ -176,9 +176,9 @@ function denySub(sub: string, cwd: string, ctx: ShellContext): Decision {
   const u = unrunner(ws);
   if (/^eas(-cli(@\S+)?)?$/.test(base(u[0] ?? "")) && ["build", "submit"].includes(u[1] ?? "")) {
     const rel = ctx.repoRoot ? posix.relative(ctx.repoRoot, cwd) : undefined;
-    if (rel === "" || (rel === undefined && !cwd.endsWith("/apps/mobile")))
+    if (rel === "" || (rel === undefined && !cwd.endsWith("/apps/academorix/mobile")))
       return deny(
-        "`eas build/submit` from the repo root makes stray app.json/eas.json and builds the wrong project. EAS runs only from apps/mobile, by the owner (it costs money): `pnpm academorix mobile build` asks first.",
+        "`eas build/submit` from the repo root makes stray app.json/eas.json and builds the wrong project. EAS runs only from apps/academorix/mobile, by the owner (it costs money): `pnpm academorix mobile build` asks first.",
       );
   }
 

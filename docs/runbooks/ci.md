@@ -69,7 +69,7 @@ scripts themselves.
    scans, support ops jobs, config sentinel, consent and video-consent text, help corpus, the lib secret /
    error-code / provider-mode / env-config scans) run on any backend change;
 3. **data read at run time outside `services/`** (`READS`): a change under `packages/figentra/i18n/locales/`,
-   `docs/domain-connect/`, `apps/e2e/preview/support/`, `apps/landing/lib/marketing/` (the public help corpus),
+   `docs/domain-connect/`, `apps/e2e/src/__tests__/preview/support/`, `apps/academorix/landing/lib/marketing/` (the public help corpus),
    `apps/` or `packages/` runs the tests that read it, even with no backend change. A guard test fails when a
    test starts reading the file system beyond its folder without being listed;
 4. **imports**, at any depth: a file importing (static, re-export, side-effect or dynamic) an affected file is
@@ -143,14 +143,14 @@ the illustration check always run in full. Pushes verify everything, including e
 
 `pnpm academorix check i18n` runs `packages/figentra/i18n/scripts/check.mjs` (the same script the console's `lint`, the i18n
 package's `lint` and the train precheck run). It fails when a catalogue misses a key, an ICU argument differs, a shell
-file (all of `apps/console/src` and `apps/mobile`) has a hard-coded string, or a literal `t("key")` / `<T k="key">`
+file (all of `apps/academorix/console/src` and `apps/academorix/mobile`) has a hard-coded string, or a literal `t("key")` / `<T k="key">`
 names a key that is not in the catalogue. `packages/figentra/i18n/check.config.json` says what it covers: `shellDirs` /
 `shellFiles` (keys and hard-coded strings), `keyDirs` (keys only: the Ops console, and Oversight against its own
 catalogue `locales/en/oversight.json`) and `notCatalogueCalls` (folders that call something named `t` that is not this
 catalogue, each with its reason). A new app or package that calls `t()` against these locales is added to `keyDirs` in
 the same change.
 
-**Routine, on any piece that touches `apps/*/src`, `apps/mobile` or the locale files (`packages/figentra/i18n/locales`):**
+**Routine, on any piece that touches `apps/*/src`, `apps/academorix/mobile` or the locale files (`packages/figentra/i18n/locales`):**
 run `pnpm academorix check i18n` in an INSTALLED worktree (it needs `@formatjs/icu-messageformat-parser`; in an uninstalled one it
 stops with `ERR_MODULE_NOT_FOUND`, which is "not run", not "passed"), and read its exit status directly:
 
@@ -317,8 +317,8 @@ Each member's `lint` or `build` calls the ones it needs, so the gates above run 
 | Script | What it does and where it runs |
 | --- | --- |
 | `console-bundle-budget.mjs` (`pnpm academorix check console-budget`) | gzip budget for the console build: initial load, total tripwire, largest chunk; numbers and their history in `console-bundle-budget.json`. Chained onto the console `build` script, so the `verify` build fails when the initial load goes over. Owner decision 2026-10-18 (row 3.8): the initial budget is locked at the current size and ratchets down 5 % per console release: `pnpm academorix release version` runs `--ratchet`, so the "Version Packages" pull request carries the lower budget; `--lock` after a build tightens it to the measured size and never raises it; `--report` prints sizes only. |
-| `oversight-bundle-budget.mjs` | the same budget for `apps/oversight` (`oversight-bundle-budget.json`; same flags, `--dist <dir>` measures another build). Chained onto the Oversight `build` script. |
-| `console-no-fixtures.mjs` | scans `apps/console/dist` for fixture and demo markers; chained onto the console `build` script, so every build fails on a hit. |
+| `oversight-bundle-budget.mjs` | the same budget for `apps/oversight/oversight` (`oversight-bundle-budget.json`; same flags, `--dist <dir>` measures another build). Chained onto the Oversight `build` script. |
+| `console-no-fixtures.mjs` | scans `apps/academorix/console/dist` for fixture and demo markers; chained onto the console `build` script, so every build fails on a hit. |
 | `check-query-keys.mjs` | ratchet against hand-written query keys (`queryKey: [...]`, `getQueryData([...])` / `setQueryData([...])`) and `newIdempotencyKey()` outside `generated/` (row 14.7). Today's sites are frozen in `query-keys-baseline.json`, which may only shrink (`--write` after moving a file onto generated hooks). Part of the `lint` of api, console, mobile, operator, oversight and oversight-api. |
 | `check-rtl.mjs` | fails on physical-direction classes and styles (`ml-4`, `left-0`, `text-left`, `margin-left` …) and on pointing icons that do not mirror; the escape hatch is an `rtl-physical:` comment (`docs/standards/console-conventions.md` "RTL rules"). Part of the `lint` of the console, operator, oversight and web apps and the shared packages (mobile uses `check-rtl-icons.mjs`). |
 | `check-illustrations.mjs` (`pnpm academorix check illustrations`) | fails when a file draws its own `<svg>` instead of using the brand illustration set, unless it is listed in `illustration-allowlist.json` (`docs/standards/ui.md` §4, "Illustrations only from the brand set"). Part of the `lint` of every app except studio and pitch; `ci.yml` also runs it over the shared packages. |
@@ -329,9 +329,9 @@ Each member's `lint` or `build` calls the ones it needs, so the gates above run 
 | `production-approval.mjs` | the logic of the production gate: "Production approval" below. |
 
 **Where each check's config lives.** A file a tool also reads outside CI stays in the app: `wrangler.jsonc`,
-`open-next.config.ts` (the web apps) and `apps/e2e/playwright.config.ts`. The Landing's Lighthouse budgets are data in `apps/landing/lighthouse.config.json`, read by the
+`open-next.config.ts` (the web apps) and `apps/e2e/playwright.config.ts`. The Landing's Lighthouse budgets are data in `apps/academorix/landing/lighthouse.config.json`, read by the
 `lighthouse` step of `pnpm academorix ci local` (the workflows run no Lighthouse job). The console's initial-load budget is
-`packages/academorix/cli/src/config/check/console-bundle-budget.json`, run by `build`; the console a11y routes are in `apps/e2e/a11y/console.spec.ts`.
+`packages/academorix/cli/src/config/check/console-bundle-budget.json`, run by `build`; the console a11y routes are in `apps/e2e/src/__tests__/a11y/console.spec.ts`.
 
 ## 9. Landing a branch: `pnpm academorix gen landing`
 
@@ -357,7 +357,7 @@ commits or pushes:** read the list, then commit the files by path as `chore: reg
 | `client` | api `generated/encore-client.ts` (needs the Encore CLI; skipped where it is missing) | `gen-client.mjs --check` |
 | `contract`, `hooks` | api `generated/` (fixtures, hooks) | `gen:contract:check`, `gen:hooks:check` |
 | `settings` | api `generated/settings.ts` | `settings:gen:check` |
-| `inventory` | `apps/e2e/api/inventory.json` | `api-inventory.mjs --check` |
+| `inventory` | `apps/e2e/src/__tests__/api/inventory.json` | `api-inventory.mjs --check` |
 | `actions`, `events`, `measures`, `addons`, `privacy` | `docs/api/*.json`, `docs/privacy/field-classes.json`, `backend-events.md` | each script's `--check` |
 | `guides` | domain `generated/guide-manifest.ts` | `guide-anchors-gen.mjs --check` |
 | `i18n` | `locales/oversight-coverage.json` | `@academorix/i18n check` (catalogue keys, ICU arguments, hard-coded strings) |
@@ -429,7 +429,7 @@ and `packages/academorix/cli/__tests__/ci/production-approval.test.mjs`.
 | ~~`video-worker.yml`~~ | RETIRED 27 Nov 2026 (Vision runs on GCP): the workflow is now `video-worker-tests`, pytest only, no production path; owner clean-up in `docs/runbooks/video-worker.md` | none |
 
 Staging runs never wait. Not covered, because it does not run in GitHub Actions: the EAS workflow
-`apps/mobile/.eas/workflows/production.yml` (started from the EAS CLI or dashboard by a human), the local
+`apps/academorix/mobile/.eas/workflows/production.yml` (started from the EAS CLI or dashboard by a human), the local
 scripts (`mobile-release.sh`, `rollback-frontends.sh`) and the dashboards of Encore, Cloudflare and the stores.
 
 ### How to approve
@@ -524,8 +524,8 @@ If the deploy job's `if:` uses `always()` or `!cancelled()` (to run past a skipp
 ## Content import (the landing's Sanity dataset)
 
 The landing reads every word from Sanity (project `8h1qe8ww`, dataset `production`); the repo's content under
-`apps/landing/lib/marketing/content/` is the snapshot the seed turns into change sets
-(`pnpm --filter @academorix/cms seed` writes `apps/cms/seed/change-*.ndjson`; the files are not committed).
+`apps/academorix/landing/src/constants/marketing/content/` is the snapshot the seed turns into change sets
+(`pnpm --filter @academorix/cms seed` writes `apps/academorix/cms/seed/change-*.ndjson`; the files are not committed).
 Writing to the dataset is a deploy, so it runs only through `.github/workflows/content-import.yml` (ACA-2108):
 
 1. Actions → content-import → Run workflow, branch `main`, input `file` = the change set's file name (for example
@@ -550,4 +550,4 @@ one to a dataset), set by the owner through Infisical and the repository's sync 
 
 Import `change-legal-v1.ndjson` before `change-founding-v1.ndjson`: both replace `page-pricing` and its twins, and the
 reverse order brings back the pricing page from before the founding offer. Or regenerate the founding set with
-`pnpm --filter @academorix/cms seed` after ACA-2108 lands. The full note is in `apps/cms/README.md`.
+`pnpm --filter @academorix/cms seed` after ACA-2108 lands. The full note is in `apps/academorix/cms/README.md`.

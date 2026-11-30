@@ -3,7 +3,7 @@
 // Purpose: moves one service the encore-gen kit has reached to the unit-standard layout as ONE reversible commit, proved against the generated surface and the typed Encore client, adapting the map when Encore would rename a client type.
 // Boundary: refuses a service without service.declaration.ts, an unready map or an unclean tree; resets only its own move on a retry; never pushes, merges or edits outside services/ and the map file; the commit holds exactly the files the move changed.
 // Runtime: node
-// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md (section 8) and encore-gen's rule: --check exit 0, --surface equal, `encore gen client` byte-identical after a move
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md (section 8) and encore-gen's rule: --check exit 0, --surface equal, `encore gen client` byte-identical after a move
 //
 //   node packages/academorix/cli/bin/academorix.mjs units wave academy/structure --dry     plan only
 //   node packages/academorix/cli/bin/academorix.mjs units wave academy/structure           move, prove, commit
@@ -173,7 +173,7 @@ function main(argv) {
   }
   const mapFile = join(
     repo,
-    "apps/docs/src/internal/standards/member-standard-maps",
+    "apps/academorix/docs/src/internal/standards/member-standard-maps",
     `${service.replace("/", "-")}.json`,
   );
   const ready = checkMap({ repo, file: mapFile });

@@ -84,9 +84,9 @@ describe("fakesAllowed (override hooks, fakes, test-only endpoints)", () => {
 });
 
 describe("the e2e replay signer uses the same fixed values", () => {
-  it("apps/e2e/preview/support/signing.ts holds every PREVIEW_SIGNING value", () => {
+  it("apps/e2e/src/__tests__/preview/support/signing.ts holds every PREVIEW_SIGNING value", () => {
     const signer = readFileSync(
-      new URL("../../../../apps/e2e/preview/support/signing.ts", import.meta.url),
+      new URL("../../../../apps/e2e/src/__tests__/preview/support/signing.ts", import.meta.url),
       "utf8",
     );
     for (const [name, value] of Object.entries(PREVIEW_SIGNING))

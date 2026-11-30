@@ -1,5 +1,7 @@
 packages:
   - "apps/*"
+  - "apps/*/*"
+  - "workers/*/*"
   - "packages/*/*"
   - "services"
   - "infra/*"
@@ -290,7 +292,7 @@ overrides:
   node-forge@<1.4.1: ^1.4.1 # high, transitive
   qs@>=6.7.0 <6.16.1: ^6.16.1 # medium
 
-# Advisories with no patched release (npm "patched: <0.0.0"), reached only through apps/mobile >
+# Advisories with no patched release (npm "patched: <0.0.0"), reached only through apps/academorix/mobile >
 # expo > @expo/cli (the local dev server / CLI, never shipped in the app bundle). Ignored per GHSA
 # so every other high/critical still fails the gate; drop each line once a fixed version exists.
 auditConfig:
@@ -406,7 +408,7 @@ engineStrict: false
 # pnpm 12 runs install scripts only for packages listed here (it replaced onlyBuiltDependencies and ignoredBuiltDependencies; an unlisted
 # package with a script fails the install with ERR_PNPM_IGNORED_BUILDS). true = allowed, false = denied on purpose.
 # The three licensed UI packages are false: their installers need a token or keyring and fail the whole install on Linux, so each app runs them
-# itself (packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs, apps/mobile/scripts/uniwind-pro-install.mjs), only where they can work.
+# itself (packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs, apps/academorix/mobile/scripts/uniwind-pro-install.mjs), only where they can work.
 allowBuilds:
   esbuild: true
   lefthook: true
@@ -427,7 +429,7 @@ patchedDependencies:
 
 # @refinedev/react-router 2.0.4 (the newest release) asks for react-router ^7, the console runs the catalog's 8
 # (ACA-2381). The binding uses only Navigate, UNSAFE_NavigationContext, useNavigate, useLocation, useParams,
-# matchPath and Link, all unchanged in 8; apps/console/src/components/dashboard/refine/router-binding.test.ts
+# matchPath and Link, all unchanged in 8; apps/academorix/console/src/components/dashboard/refine/__tests__/router-binding.test.ts
 # pins that surface (imports, parse with params and the matchPath fallback, Link, go / back), so a router or
 # Refine upgrade that breaks it fails there. Drop this rule once Refine publishes a binding that accepts 8.
 peerDependencyRules:

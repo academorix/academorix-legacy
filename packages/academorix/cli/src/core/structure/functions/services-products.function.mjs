@@ -257,16 +257,16 @@ const NO_REWRITE = [
   ".agents/skills/",
   ".agents/specs/",
   "pnpm-lock.yaml",
-  "apps/e2e/api/__fixtures__/",
+  "apps/e2e/src/__tests__/api/__fixtures__/",
 ];
-/** The frozen records: legal texts and ADRs are never edited by a replay (the docs live in docs/ and, after the docs wave, in apps/docs/src/internal/). */
+/** The frozen records: legal texts and ADRs are never edited by a replay (the docs live in docs/ and, after the docs wave, in apps/academorix/docs/src/internal/). */
 const FROZEN = [
   "docs/adr/",
   "docs/policies/legal/",
-  "apps/docs/src/internal/adr/",
-  "apps/docs/src/internal/policies/legal/",
+  "apps/academorix/docs/src/internal/adr/",
+  "apps/academorix/docs/src/internal/policies/legal/",
 ];
-const DOCS = ["docs/", "apps/docs/src/internal/"];
+const DOCS = ["docs/", "apps/academorix/docs/src/internal/"];
 
 /** The tracked text files of the repository (a git listing, so nothing ignored is read). */
 function trackedText(repo) {

@@ -2,7 +2,7 @@
 // Purpose: plans and applies a reviewed module map: moves whole files, rewrites every relative import, re-export, dynamic import() and vi.mock specifier that the move changes, and adds the contract header where it is missing.
 // Boundary: whole-file moves only (splitting one file into several is a separate tool); the planner never writes, apply() writes only inside the allowed roots, and a file in a protected path is reported, never edited.
 // Runtime: node
-// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md (section 5: no behaviour change, by script, one service per commit)
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md (section 5: no behaviour change, by script, one service per commit)
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
@@ -227,7 +227,7 @@ export function headerFor(rel, { purpose, runtime = "node" } = {}) {
     `// Purpose: ${purpose ?? `${name.replace(/[-.]/g, " ")}, part of ${where}.`}`,
     `// Boundary: what ${name} declares and nothing the rest of ${where} owns.`,
     `// Runtime: ${runtime}`,
-    "// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md",
+    "// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md",
     "",
   ].join("\n");
 }
@@ -428,7 +428,7 @@ export function applyPlan(plan, { repo, git = true } = {}) {
     const hasDefault = /^\s*export\s+default\b/m.test(readFileSync(stub.to, "utf8"));
     writeFileSync(
       stub.from,
-      `// Academorix file contract:\n// Purpose: keeps the old path of ${basename(stub.to)} working for a reader that another lane owns; delete it when that reader moves.\n// Boundary: re-exports only, no code.\n// Runtime: node\n// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md\nexport * from "${spec}";\n${hasDefault ? `export { default } from "${spec}";\n` : ""}`,
+      `// Academorix file contract:\n// Purpose: keeps the old path of ${basename(stub.to)} working for a reader that another lane owns; delete it when that reader moves.\n// Boundary: re-exports only, no code.\n// Runtime: node\n// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md\nexport * from "${spec}";\n${hasDefault ? `export { default } from "${spec}";\n` : ""}`,
     );
   }
 }

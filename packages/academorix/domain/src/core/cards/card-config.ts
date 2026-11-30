@@ -1,7 +1,7 @@
 /**
  * `SportConfig.card` — how a sport's player card is laid out, which stats it shows and how
  * its tier is decided. One `PlayerCard` renders every sport from this data; there is no
- * per-sport screen code. Ported from the landing's `apps/landing/lib/marketing/sport-cards.ts`
+ * per-sport screen code. Ported from the landing's `apps/academorix/landing/src/functions/marketing/sport-cards.function.ts`
  * (which keeps only its illustrative demo values).
  *
  * This file imports types only from `./sports` (which imports these constants), so there

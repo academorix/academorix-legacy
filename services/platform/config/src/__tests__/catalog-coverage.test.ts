@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
  * 2. A catalogue flag lacks a default for development, staging or production.
  * 3. A capability flag is declared but never read (unless reserved).
  *
- * Reads (client-side): `useFlag("<key>")` in apps/console/src, apps/mobile,
+ * Reads (client-side): `useFlag("<key>")` in apps/academorix/console/src, apps/academorix/mobile,
  *   packages/academorix/api/src/core/react.
  * Reads (server-side): `flags.values["<key>"]` in services/, consumed by
  *   `enabledModules(allowed, flags.values)` in compose.ts; an owning service's

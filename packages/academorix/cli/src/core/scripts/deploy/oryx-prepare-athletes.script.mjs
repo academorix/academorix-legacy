@@ -3,7 +3,7 @@
 // Purpose: helps the owner turn his own athletes export into the athletes import template: fills a missing last name from the guardian's last name and a missing gender from "Boys" or "Girls" in the team name, and lists the rows that still need a person's answer.
 // Boundary: runs on the owner's machine on a file he names; reads that one file and creates one new output file readable by him alone (it refuses an output that is the input or already exists, or that lies inside a git work tree, and it stops without writing when a row has more cells than the header, when a quote is stray or left open, or when the header has no last_name or gender column); prints counts and line numbers only, never a name, address or any cell; invents nothing (a row it cannot decide stays empty and is reported); never runs on a deployed host and is never run by an agent on real data.
 // Runtime: node
-// Governing contract: apps/docs/src/internal/runbooks/oryx-import-rehearsal.md (gaps G1 and G2)
+// Governing contract: apps/academorix/docs/src/internal/runbooks/oryx-import-rehearsal.md (gaps G1 and G2)
 //
 //   node packages/academorix/cli/bin/academorix.mjs deploy oryx-prepare-athletes --in athletes-export.csv --out athletes-for-import.csv
 import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";

@@ -6,7 +6,7 @@
  * it. Add a call, add its route, and the adapter has it.
  *
  * Switching the product from the fixture to the server is `createHttpOversightApi` in
- * `apps/oversight/src/lib/backend.ts`; screens and hooks do not change (docs/specs/oversight-api.md
+ * `apps/oversight/oversight/src/functions/backend.function.ts`; screens and hooks do not change (docs/specs/oversight-api.md
  * 7.9). The adapter never reads a cookie or a token: the session is a host-only `HttpOnly` cookie
  * the browser sends with `credentials: "include"`.
  */

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import type { PageDoc } from "../../../../../apps/landing/lib/marketing/content/schema";
-import { DOCS as AI_DOCS } from "../../../../../apps/landing/lib/marketing/content/docs/land/ai";
-import { DOCS as DEMO_DOCS } from "../../../../../apps/landing/lib/marketing/content/docs/land/demo";
-import { DOCS as PLATFORM_DOCS } from "../../../../../apps/landing/lib/marketing/content/docs/land/platform";
-import { PRICING_PAGES } from "../../../../../apps/landing/lib/marketing/content/docs/land/pricing";
-import { DOCS as SAFETY_DOCS } from "../../../../../apps/landing/lib/marketing/content/docs/land/safety";
+import type { PageDoc } from "../../../../../apps/academorix/landing/src/constants/marketing/content/schema";
+import { DOCS as AI_DOCS } from "../../../../../apps/academorix/landing/src/constants/marketing/content/docs/land/ai.constant";
+import { DOCS as DEMO_DOCS } from "../../../../../apps/academorix/landing/src/constants/marketing/content/docs/land/demo.constant";
+import { DOCS as PLATFORM_DOCS } from "../../../../../apps/academorix/landing/src/constants/marketing/content/docs/land/platform.constant";
+import { PRICING_PAGES } from "../../../../../apps/academorix/landing/src/constants/marketing/content/docs/land/pricing.constant";
+import { DOCS as SAFETY_DOCS } from "../../../../../apps/academorix/landing/src/constants/marketing/content/docs/land/safety.constant";
 import { specialTerms } from "../modules/capabilities/functions/checks.function";
 import { PUBLIC_HELP_CORPUS } from "../modules/assistant/generated/public-help-corpus";
 import {

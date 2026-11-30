@@ -344,7 +344,7 @@ function flow(obj, keys) {
 
 export const HEADER = `# Where every secret goes. NAMES only: no value is ever written here or anywhere in the repo.
 # Infisical (eu.infisical.com, project academorix-legacy) is the only place a value is typed.
-# Owner's page: apps/docs/src/internal/runbooks/secrets-sync.md
+# Owner's page: apps/academorix/docs/src/internal/runbooks/secrets-sync.md
 #   node packages/academorix/cli/bin/academorix.mjs secrets sync <dev|staging|prod>           dry run: what would change
 #   node packages/academorix/cli/bin/academorix.mjs secrets sync <dev|staging|prod> --apply   copy Infisical -> every destination
 #   node packages/academorix/cli/bin/academorix.mjs secrets doctor <dev|staging|prod>        is every destination in step?

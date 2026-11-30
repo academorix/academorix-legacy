@@ -260,7 +260,7 @@ inbound (option 2)**:
   transfers (`privacy.en.md:166-174`), naming received email replies; the data list (around `privacy.en.md:65`)
   adding "replies you send by email to a conversation".
 - **CHANGES.md** for v1.0.1, and the sub-processor change notice if counsel says it applies.
-- **Public help page** `apps/docs/content/docs/privacy-and-data/where-data-is-stored.mdx:11-19` today says
+- **Public help page** `apps/academorix/docs/src/content/docs/privacy-and-data/where-data-is-stored.mdx:11-19` today says
   messaging providers *deliver* email; it would need to say they also *receive* replies when the academy turns
   the feature on.
 

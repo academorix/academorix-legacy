@@ -19,7 +19,7 @@ import type { PublicSiteDocument } from "./site-v2";
  *
  * Storage and checks live in platform/tenancy (`org_site_hubs`, org-site-hub.ts); the public read
  * rides on marketing's `/sites/resolve` as a v2 document with no pages and an `orgHub` part, so the
- * sites Worker draws it as a generated page (apps/sites components/site/generated/org.tsx).
+ * sites Worker draws it as a generated page (apps/sites/sites components/site/generated/org.tsx).
  *
  * Map: the static map drawn by the site stays the default (open decision D). An interactive map
  * loads only after the visitor's explicit yes, from a provider on the sub-processor list. No
@@ -207,7 +207,7 @@ export interface SiteMapProvider {
 
 /**
  * The approved interactive map provider, or null. Null today: no map provider is on the
- * sub-processor list (apps/landing legal content), so the site keeps the static map only and never
+ * sub-processor list (apps/academorix/landing legal content), so the site keeps the static map only and never
  * offers the interactive one. Setting it needs the listing, its DPA and the sites CSP first.
  */
 export const SITE_MAP_PROVIDER: SiteMapProvider | null = null;

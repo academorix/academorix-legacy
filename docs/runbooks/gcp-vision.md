@@ -103,7 +103,7 @@ secret and no secret reference.
 900 s); a read that outlasts them asks again with the signed `input` call, which re-checks the job and the
 kill switches before it mints fresh ones. The worker runs in `VIDEO_SOURCE=parts` (its default on this job):
 it has no mode that reads the bucket with its own identity (`SOURCES = ("parts", "signed-url")` in
-`workers/video-analysis/worker/batch.py`). It runs the face-blur pass in Doha and writes the blurred copy
+`workers/vision/video-analysis/worker/batch.py`). It runs the face-blur pass in Doha and writes the blurred copy
 and `result.json` under `derived/` through V4 signed PUT URLs the API mints (create only,
 `x-goog-if-generation-match: 0`; ADR 0045 section 2); it holds no create grant of its own.
 
@@ -130,7 +130,7 @@ signed read path.
   summary. `ci.sh ready-apply` checks the switch again, so an edited workflow condition alone cannot apply.
 - **Run workflow on main with `images` ticked** (ACA-2506; nothing is planned or applied): `images-staging`
   (Environment `staging`, `tf-vision-deploy`) runs the build-context guard
-  (`workers/video-analysis/.dockerignore`, `tests/test_build_context.py`), builds the CPU image
+  (`workers/vision/video-analysis/.dockerignore`, `tests/test_build_context.py`), builds the CPU image
   (`Dockerfile.cpu`) and the GPU image (`Dockerfile.gpu`), pushes each under a tag that is never reused and
   reads back the registry's digest; then `images-pr` (GITHUB_TOKEN with `contents: write` and
   `pull-requests: write`, no Google access) opens or updates the pull request from `bot/vision-images-staging`
@@ -280,7 +280,7 @@ The app keeps the fake runner and fake storage until its own flags change (`vide
 ## 6. Detector weights (owner)
 
 The generic RF-DETR Small weights (Apache-2.0, COCO; phase-1 report section 4) only: the worker's weights
-register record `rfdetr-small-coco` (`workers/video-analysis/worker/detectors/weights.py`, ADR 0073), whose
+register record `rfdetr-small-coco` (`workers/vision/video-analysis/worker/detectors/weights.py`, ADR 0073), whose
 SHA-256 is `d81979a9213a2109345158ce9232668df4c1ae52e9b8db3f2ec0a8cbad959b33`. Download the file from the
 register's source URL, check that the SHA-256 matches, record it in `docs/policies/third-party-models.md`,
 then upload with the owner's own rights:
@@ -302,7 +302,7 @@ three tfvars lines and an evaluation. The football fine-tunes stay on the owner'
 
 This root sets the config only. The engine branch already fetches the weights from GCS when
 `WEIGHTS_STORE=gcs` and compares their SHA-256 with `WEIGHTS_SHA256` before any video (`batch.py`,
-`_fetch_weights`). V2 adds, in `workers/video-analysis/worker/batch.py` `Settings.from_env` (with tests in
+`_fetch_weights`). V2 adds, in `workers/vision/video-analysis/worker/batch.py` `Settings.from_env` (with tests in
 `tests/test_batch.py`):
 
 1. Refuse to start (`SystemExit`) when `WEIGHTS_SHA256` differs from the register record's `sha256` for
@@ -436,11 +436,11 @@ The Artifact Registry repository `academorix-vision-gpu` in `europe-west4` holds
 nothing else: **code only, no footage, no model weights, no personal data**. Weights are downloaded at job
 start from the Doha models bucket (SHA-256 checked); footage only ever reaches the job as the one signed URL
 above, into RAM. The guard is on the engine branch (`feat/vision-engine-phase2-2026-11-27`):
-`workers/video-analysis/.dockerignore` keeps footage (`*.mp4`, `*.mov`, `*.mkv`, clips, samples), weights
+`workers/vision/video-analysis/.dockerignore` keeps footage (`*.mp4`, `*.mov`, `*.mkv`, clips, samples), weights
 (`*.pt`, `*.pth`, `*.onnx`, `models/`, `weights/`), data and every `.env*` file out of each worker image's
-build context, and `workers/video-analysis/tests/test_build_context.py` fails if any of them could reach
+build context, and `workers/vision/video-analysis/tests/test_build_context.py` fails if any of them could reach
 `docker build` or a Dockerfile copies more than code. The image is built from
-`workers/video-analysis/Dockerfile.gpu`.
+`workers/vision/video-analysis/Dockerfile.gpu`.
 
 Engine notes for this section: the GPU worker reads `VIDEO_SOURCE=signed-url` and `VIDEO_SCRATCH_DIR=/scratch`
 (baked into `Dockerfile.gpu` too); the signed GET URL it gets at `start` lives 15 minutes; it uploads

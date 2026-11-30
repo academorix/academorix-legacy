@@ -31,7 +31,7 @@ through an app. I write test files, fixtures and helpers. I never change source 
 
 ## Read first
 
-- `apps/docs/src/adr/0034-test-file-placement.md` covers placement. `apps/docs/src/adr/0019-testing-strategy.md`
+- `apps/academorix/docs/src/adr/0034-test-file-placement.md` covers placement. `apps/academorix/docs/src/adr/0019-testing-strategy.md`
   covers what `pnpm verify` proves. Its placement section is superseded by ADR-0034.
 - `.agents/rules/task-vocabulary.md` sets the task names every member must use.
 - The member's own `vitest.config.ts`, `package.json` and `AGENTS.md`.

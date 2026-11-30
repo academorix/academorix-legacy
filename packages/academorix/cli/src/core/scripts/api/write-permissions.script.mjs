@@ -10,7 +10,7 @@
 //   --base <git-ref>                                     with --check: also exit 1 when pending
 //                                                         holds a key the ledger at <ref> did not
 //
-// Input: apps/docs/src/internal/api/actions.json (pnpm academorix api catalogue) and the ledger
+// Input: apps/academorix/docs/src/internal/api/actions.json (pnpm academorix api catalogue) and the ledger
 // .generated/write-permissions.json:
 //   public    { "<service>.<endpoint>": "why it has no permission" }  no account or session is
 //             needed (a sign-in step, a link whose token is the credential, a dev-only seed)

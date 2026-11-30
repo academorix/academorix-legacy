@@ -356,11 +356,14 @@ test("in the repo only the academy sites' served sheet is left to its generator"
   const repo = join(here, "..", "..", "..", "..", "..");
   const site = join(repo, "apps/sites/sites/public/v3/site.css");
   assert.equal(await leftToGenerator(site, readFileSync(site, "utf8")), true);
-  const art = join(repo, "apps/oversight/oversight-mobile/src/functions/people-art.function.ts");
+  const art = join(
+    repo,
+    "apps/oversight/oversight/oversight-mobile/src/functions/people-art.function.ts",
+  );
   const artText = readFileSync(art, "utf8");
   assert.equal(await leftToGenerator(art, artText), false);
   assert.deepEqual(
-    scan("apps/oversight/oversight-mobile/src/functions/people-art.function.ts", artText),
+    scan("apps/oversight/oversight/oversight-mobile/src/functions/people-art.function.ts", artText),
     [],
   );
 });

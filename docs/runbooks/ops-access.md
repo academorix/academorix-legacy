@@ -7,8 +7,8 @@ page. It changes who can open the Ops console, so you do it yourself, in the das
 
 | Host | Environment | How the request reaches the Ops Worker |
 | --- | --- | --- |
-| `ops.academorix.com` | production | Custom Domain of `academorix-operator`, later the edge Worker (`apps/edge`, ACA-2088) |
-| `staging.ops.academorix.com` | staging | the edge Worker (`apps/edge`), binding `OPS` → `academorix-operator-staging` |
+| `ops.academorix.com` | production | Custom Domain of `academorix-operator`, later the edge Worker (`workers/platform/edge`, ACA-2088) |
+| `staging.ops.academorix.com` | staging | the edge Worker (`workers/platform/edge`), binding `OPS` → `academorix-operator-staging` |
 | `ops.academorix.online` | staging-aws (UAE) | zone route of `academorix-operator-staging-aws` on the `academorix.online` zone |
 
 `ops.academorix.online` is on another zone (`academorix.online`), not on `academorix.com`, so the edge Worker
@@ -16,13 +16,13 @@ never serves it; it is retired once the edge owns the Ops routes (ACA-2088). Unt
 Access application.
 
 **What the code already does (ACA-2140).** The Ops Worker has no `workers.dev` address and no preview URLs in
-any environment (`apps/ops/wrangler.jsonc`: `workers_dev: false`, `preview_urls: false`), so the hosts
-above are the only way in. The edge test (`apps/edge/src/edge.test.ts`, "ACA-2140") proves that only
+any environment (`apps/academorix/ops/wrangler.jsonc`: `workers_dev: false`, `preview_urls: false`), so the hosts
+above are the only way in. The edge test (`workers/platform/edge/src/__tests__/edge.test.ts`, "ACA-2140") proves that only
 `ops.academorix.com` (production) and `staging.ops.academorix.com` (staging) reach the Ops binding, and that
 look-alike hosts (`ops-x.`, `a.ops.`, a `workers.dev` host, an IP address) do not. The dev environment has no
 Ops address at all.
 
-**The token check (ACA-2141, part 3).** The Ops Worker (`apps/ops/worker/access.ts`) verifies the Access
+**The token check (ACA-2141, part 3).** The Ops Worker (`apps/academorix/ops/src/worker/access.ts`) verifies the Access
 token (`Cf-Access-Jwt-Assertion`: RS256 signature against `https://<team>/cdn-cgi/access/certs`, issuer, your
 AUD tag, expiry) on every request, before it serves a page or forwards `/api/*`, using the two values you save
 in step 4. The API keeps its own operator checks (roster, second factor) as well.
@@ -182,7 +182,7 @@ the other settings, never in the repository.
    Ops Worker fails closed: with either value missing, or the Access keys unreachable, every request answers
    `503 Ops is unavailable.`; a request without a valid Access token answers `403 Forbidden.`. Nothing is let
    through "until it is configured". Only the dev Worker (no public address) has the check off
-   (`ACCESS_MODE` in `apps/ops/wrangler.jsonc`).
+   (`ACCESS_MODE` in `apps/academorix/ops/wrangler.jsonc`).
 
    **Order of the secrets and the deploys (do not swap it).** `OpsClaimSecret` must be set on the API (Encore) AND
    `OPS_CLAIM_SECRET` on the Worker, with the same value, in an environment BEFORE the API version that checks the
@@ -227,7 +227,7 @@ Use a private (incognito) browser window for each check, and close it between ch
    for h in ops.academorix.com staging.ops.academorix.com ops.academorix.online; do
      curl -sS -o /dev/null -w "%{http_code} %{redirect_url} $h\n" "https://$h/"
    done
-   # The Ops Worker of every environment (apps/ops/wrangler.jsonc names) on workers.dev.
+   # The Ops Worker of every environment (apps/academorix/ops/wrangler.jsonc names) on workers.dev.
    for w in academorix-operator academorix-operator-staging academorix-operator-staging-aws \
      academorix-operator-dev; do
      curl -sS -o /dev/null -w "%{http_code} $w.academorix.workers.dev\n" "https://$w.academorix.workers.dev/"

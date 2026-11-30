@@ -1,7 +1,7 @@
 # Repo layout: one layout for every Figentra repo
 
 Adopted 19 Nov 2026 (owner approved the reorganising plan; ADR 0072 "One layout for every repo"). Every repo follows
-the layout Figentra OS already uses, as written in Stackra's standard (`stackra/core/apps/docs/src/docs/standards/
+the layout Figentra OS already uses, as written in Stackra's standard (`stackra/core/apps/academorix/docs/src/docs/standards/
 structure.mdx` and `members.mdx`). Academorix copies the folders and file names exactly; only the small entry files
 differ, because Academorix runs on Encore and the OS on Stackra.
 
@@ -25,7 +25,7 @@ the root compiler preset lives with the role presets, as `packages/academorix/ty
 **Root folders:** `apps/`, `services/`, `packages/`, `workers/`, `tools/`, `infra/`, `assets/`, `.agents/`,
 `.claude/`, `.github/`, and the three folders a tool reads only at the root: `.changeset/` (changesets), `patches/`
 (pnpm `patchedDependencies`) and `.generated/` (machine-written repo-level files). Nothing else. There is no root `docs/`:
-the internal documents live in the docs app (`apps/docs/src/internal/`, owner rule a, section 8).
+the internal documents live in the docs app (`apps/academorix/docs/src/internal/`, owner rule a, section 8).
 
 ## 2. Every unit: the files at its top
 
@@ -90,20 +90,25 @@ This amends the ACA-2841 acceptance text, which said the database is declared in
 (rule `service-database`: by path, and by the text of the two files) and `academorix structure services --check` accept exactly this form and
 nothing looser. A generator-managed service gets both files from `gen service` (`core/gen/layout.function.mjs` is the table of places).
 
-## 4. An app (example: `apps/console`)
+## 4. An app (example: `apps/academorix/console`)
 
 ```
 src/main.tsx  src/env.d.ts
+src/app/         route tree         Next.js and Expo Router read it from src/app
 src/boot/        *.function.ts      start-up
-src/build/       *.plugin.ts        build plugins
+src/build/       *.plugin.ts        build plugins (a local native module, a Metro shim)
 src/components/<name>/{<name>.tsx, <name>.props.ts, index.ts, __tests__/}
+src/content/     the app's own content (MDX collections, store listing, decks, state-page words)
 src/screens/<name>/ …               (or routes/, per framework)
 src/constants/   *.constant.ts
 src/functions/   *.function.ts      replaces lib/
 src/stores/      *.store.ts
 src/types/       *.type.ts
-src/styles/      app.css, languages.css …
-public/
+src/styles/      app.css, languages.css, global.css …
+src/assets/      fonts and images the code imports
+src/worker/      the Worker entry of an app that deploys as one
+public/          served as it is (Next.js reads it from the root)
+__tests__/  scripts/
 ```
 
 - **The root keeps only tool config files** (tsconfig*, vite / vitest / next / open-next / postcss / babel / metro /
@@ -112,12 +117,15 @@ public/
   it from the root), **`__tests__/`** and **`scripts/`**. Everything else is under `src/` (owner rule b): the Next.js and Expo Router
   `app/` is `src/app/`, `content/` is `src/content/`, `assets/` is `src/assets/`, a loose `.d.ts` is in `src/`, and the Cloudflare
   entry is `src/worker/`. The only other root folders are the ones a tool requires there: `src-tauri/` (Tauri), `.eas/` (EAS
-  workflows), `.generated/`, `ios/` and `android/` (Expo prebuild), and the Sanity CLI's `migrations/` in `apps/cms`.
+  workflows), `.generated/`, `ios/` and `android/` (Expo prebuild), and the Sanity CLI's `migrations/` in `apps/academorix/cms`.
 - **`src/` holds** `boot/ build/ components/ constants/ functions/ stores/ types/ styles/`, plus `screens/` or `routes/`, `hooks/`,
   `app/`, `content/`, `assets/`, `worker/`, `__tests__/` and the entry files (`main.tsx`, `app.tsx`, `index.ts`, `middleware.ts`,
   `instrumentation.ts`, `*.d.ts`).
 - **The e2e unit** (`apps/e2e`) follows the same rule: its Playwright specs are under `src/`, with `testDir` pointing there; a spec is
   a test, so it sits in a `__tests__/` folder like every other test (section 7). It is not exempt from anything.
+- **A worker is not an app.** The edge Worker lives in `workers/platform/edge`, and the video worker in
+  `workers/vision/video-analysis`; an app folder holds a UI.
+
 - **Hooks:** `use-<name>.ts` sits beside the component that uses it, and moves to `hooks/` only once two or more
   files import it.
 - **No `lib/`, `utils/` or `helpers/` folders.** A file goes in the folder for its kind.
@@ -126,10 +134,10 @@ public/
 
 | Today | Becomes | Why |
 |---|---|---|
-| `apps/ops` | `apps/ops` | it is called "Ops" everywhere: the ADR, the host name and the screens |
-| `apps/cms` | `apps/cms` | it is the Sanity content editor; "Studio" means Coach Studio about 1,800 times |
-| `apps/landing` | `apps/landing` | the OS name for the marketing site |
-| `apps/console`, `mobile`, `oversight`, `sites`, `pitch`, `docs` | unchanged | they already match |
+| `apps/academorix/ops` | `apps/academorix/ops` | it is called "Ops" everywhere: the ADR, the host name and the screens |
+| `apps/academorix/cms` | `apps/academorix/cms` | it is the Sanity content editor; "Studio" means Coach Studio about 1,800 times |
+| `apps/academorix/landing` | `apps/academorix/landing` | the OS name for the marketing site |
+| `apps/academorix/console`, `mobile`, `oversight`, `sites`, `pitch`, `docs` | unchanged | they already match |
 
 Package names follow the folder (`@academorix/ops`). Workers, hosts and cookies keep their live names until a
 planned rename, so nothing breaks in production.
@@ -172,14 +180,19 @@ naming; it is still placed under a product (section 11).
 - **Each file opens with the four-line file contract:** Purpose, Boundary, Runtime, Governing contract.
 - **Tests sit in `__tests__/` beside their subject,** named after it (`create-grant.action.test.ts`). The tier goes
   in the name: `.int.test.ts`, `.contract.test.ts`, `.e2e.test.ts`.
+- **The e2e unit keeps its specs by journey.** `apps/e2e` holds only Playwright journeys: a spec sits in
+  `src/__tests__/<journey>/` (`console/`, `api/`, `smoke/`, `journeys/` …), with the helpers in the `support/` folder of that
+  journey tree, and `playwright.config.ts` points every project's `testDir` there. The shell scripts that start the backend
+  are in `scripts/ci/`. Every other unit keeps tests in `__tests__/` beside the subject.
 - **`index.ts` is the only barrel name, and it never uses `export *`.**
 
 ## 8. Repo-level homes
 
 | What | Home |
 |---|---|
-| Internal documents | (moves to `apps/docs/src/internal/` in the docs wave, owner rule a: no root `docs/`) `docs/` with fixed folders: `adr/`, `standards/`, `runbooks/`, `plans/`, `specs/`, `product/` (design, sales), `policies/` (legal, privacy), `history/` (reviews, audits, trains, old lists). No loose files. One `release/` folder (`releases/` merges into it). |
-| The public help site | `apps/docs`. Internal documents never go there. |
+| Internal documents | (moves to `apps/academorix/docs/src/internal/` in the docs wave, owner rule a: no root `docs/`) `docs/` with fixed folders: `adr/`, `standards/`, `runbooks/`, `plans/`, `specs/`, `product/` (design, sales), `policies/` (legal, privacy), `history/` (reviews, audits, trains, old lists). No loose files. One `release/` folder (`releases/` merges into it). |
+| The public help site | `apps/academorix/docs`; its public collection is `src/content/docs` (`source.config.ts` reads it). Internal documents never go there. |
+| Integrations | `packages/integrations/<name>` (`shopify`, `wordpress`): anything shipped into someone else's platform. A shared scope like `packages/figentra`, not one of the 17 products, and never called "plugins" (the product has its own Apps store). The strict layout check accepts the scope. |
 | CI scripts | `ci/scripts` and `tools/ci` merge into `tools/ci/` (stage 1). Workflows stay in `.github/workflows`. When deploy units land, each unit gets its `runway.yaml` plus one root `runway.yaml`, and `ci/` disappears. |
 | Agent setup | `.agents/` is the one home: agents (roles), hooks, rules, skills, specs, `roster.yml`, `models.yaml`. `.claude/` holds only `settings.json` plus generated copies. `.opencode/` is deleted. |
 | The team | Role files for the build in `.agents/agents/` (with `roster.yml`). Characters, personas, bios and social material are company material and live in the Hub at `content/team/`, not in product code. The bot bridge code stays in `tools/bots/` and becomes a package only if apps start importing it. |
@@ -215,8 +228,8 @@ inventory, an unchanged generated client and green tests.
 
 ## 10. Open points (for the lead)
 
-- `tests/` (cross-app Playwright journeys) is a root folder today and is not in the section 1 list: where it goes is
-  decided before stage 1 (my recommendation: `tests/` becomes the `apps/e2e` unit). `policy.yaml` and `policy/` are
+- `tests/` (cross-app Playwright journeys) was a root folder outside the section 1 list; it is now the `apps/e2e`
+  unit (decided in the apps move, ACA-2841). `policy.yaml` and `policy/` are
   gone: their rules live in `runway.yaml`, and machine-written repo-level files live in `.generated/`.
 - Migrations (settled): Encore reads a migrations path as a folder at or below the declaring file, so the migrations live in
   `src/database/migrations/` beside `src/database/database.ts` (section 3, "The database").

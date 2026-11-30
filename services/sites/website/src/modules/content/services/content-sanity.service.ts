@@ -15,7 +15,7 @@ import { sanityOpsToken } from "../../../infra/secrets";
 
 /*
  * The content engine over Sanity's HTTP API. Not secret: the project id and dataset (also in
- * `apps/landing/lib/sanity/env.ts` and `apps/cms/env.ts`: keep the three in step). The API token is the
+ * `apps/academorix/landing/src/functions/sanity/env.function.ts` and `apps/academorix/cms/src/constants/env.constant.ts`: keep the three in step). The API token is the
  * Encore secret `SanityOpsToken` — an Editor-role token, created by the OWNER in sanity.io/manage and set
  * as a deployment secret; no value is ever written here. Read only through `readAppSecret`.
  *
@@ -26,7 +26,7 @@ import { sanityOpsToken } from "../../../infra/secrets";
 export const SANITY_PROJECT_ID = "8h1qe8ww";
 export const SANITY_DATASET = "production";
 export const SANITY_API_VERSION = "2025-09-01";
-/** Where editors open a document (the hosted Studio, `apps/cms/sanity.cli.ts`). */
+/** Where editors open a document (the hosted Studio, `apps/academorix/cms/sanity.cli.ts`). */
 export const STUDIO_URL = "https://academorix.sanity.studio";
 
 export const tokenFromSecret = (): string | undefined => readAppSecret(sanityOpsToken);

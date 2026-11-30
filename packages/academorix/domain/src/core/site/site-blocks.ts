@@ -322,7 +322,7 @@ export interface SiteBrandedApp {
   endedAt: string | null;
 }
 
-/** The Academorix family app (apps/mobile app.json, eas.json submit). */
+/** The Academorix family app (apps/academorix/mobile app.json, eas.json submit). */
 export const ACADEMORIX_APP = {
   name: "Academorix",
   appStoreId: "6818081943",

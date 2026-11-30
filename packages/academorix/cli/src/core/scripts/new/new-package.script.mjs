@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Scaffold a workspace package in the shape of apps/docs/src/internal/standards/package.md (ADR 0010).
+// Scaffold a workspace package in the shape of apps/academorix/docs/src/internal/standards/package.md (ADR 0010).
 //
 //   node packages/academorix/cli/bin/academorix.mjs new package <dir> <@academorix/name> "<one-line purpose>" [--testing] [--dry-run]
 //
@@ -106,7 +106,7 @@ export default defineConfig({
       2,
     ) + "\n",
   "README.md": `# ${name}\n\n${purpose}\n\n## Public surface\n\n\`src/index.ts\` re-exports everything callers may use.${testing ? " Test helpers: `" + name + "/testing`." : ""}\n\n## Test\n\n\`\`\`bash\npnpm --filter ${name} test\n\`\`\`\n`,
-  "AGENTS.md": `# ${name} — agent rules\n\nFollow apps/docs/src/internal/standards/package.md (ADR 0010): logic in \`src/core/\`, types and constants in\n\`src/contracts/\`, the public surface only in \`src/index.ts\`. No imports from \`services/\`, \`apps/\` or another\npackage's \`src/\`; no product literal (brand, locale list, URL) — expose a \`define*()\` factory instead.\n\n## PII\n\n| Data | Where | Notes |\n| --- | --- | --- |\n| none | — | — |\n`,
+  "AGENTS.md": `# ${name} — agent rules\n\nFollow apps/academorix/docs/src/internal/standards/package.md (ADR 0010): logic in \`src/core/\`, types and constants in\n\`src/contracts/\`, the public surface only in \`src/index.ts\`. No imports from \`services/\`, \`apps/\` or another\npackage's \`src/\`; no product literal (brand, locale list, URL) — expose a \`define*()\` factory instead.\n\n## PII\n\n| Data | Where | Notes |\n| --- | --- | --- |\n| none | — | — |\n`,
   "src/index.ts": `export * from "#contracts";\n`,
   "src/contracts/index.ts": `/** Types, interfaces and constants of ${name}: no runtime behaviour beyond constants. */\nexport {};\n`,
   "src/core/.gitkeep": "",

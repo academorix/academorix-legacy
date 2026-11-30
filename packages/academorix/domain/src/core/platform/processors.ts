@@ -483,7 +483,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "Where it processes is set out in our DPA with Encore; not yet confirmed here.",
-    evidence: "apps/landing/lib/marketing/content/docs/land/trust.ts",
+    evidence: "apps/academorix/landing/src/constants/marketing/content/docs/land/trust.constant.ts",
   }),
   E({
     key: "cloudflare",
@@ -678,7 +678,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "Only the person looking at the map.",
-    evidence: "apps/console/src/components/dashboard/map/map-style.ts",
+    evidence: "apps/academorix/console/src/components/dashboard/map/map-style.ts",
   }),
   E({
     key: "googleFonts",

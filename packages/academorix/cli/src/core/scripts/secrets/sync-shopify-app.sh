@@ -9,7 +9,7 @@
 #   node packages/academorix/cli/bin/academorix.mjs secrets sync-shopify-app prod       # the production app Worker
 #   node packages/academorix/cli/bin/academorix.mjs secrets sync-shopify-app staging    # the UAE staging app Worker (staging-aws)
 #
-# Set both names in Infisical first (owner steps: apps/docs/src/internal/runbooks/OWNER-STEPS-PLUGINS.md, Shopify one-click app).
+# Set both names in Infisical first (owner steps: apps/academorix/docs/src/internal/runbooks/OWNER-STEPS-PLUGINS.md, Shopify one-click app).
 # The Worker must exist before a secret can be put: deploy it once (`pnpm run owner:deploy-worker`
 # in the app folder, the owner's or CI's step), then run this.
 set -euo pipefail

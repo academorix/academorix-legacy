@@ -3,7 +3,7 @@ import { defineLocales } from "../define-locales";
 /*
  * Academorix's locale list — the *definitions* the core's factories take. The catalogues are in
  * `./index.ts`; this file imports none, so a client that loads one catalogue at a time (the phone,
- * `apps/mobile/lib/catalogs.ts`) reads the list without pulling in all fifteen.
+ * `apps/academorix/mobile/src/functions/catalogs.function.ts`) reads the list without pulling in all fifteen.
  * English is the source catalog; `assets/lang/ar.json` is the reviewable Arabic and the other thirteen are the languages of
  * LANGUAGES-15.md (plural forms per CLDR, see `core/plural-rules.ts`). A language that lacks a key shows the English
  * text for that key, never an empty string. `en-XA` / `ar-XB`

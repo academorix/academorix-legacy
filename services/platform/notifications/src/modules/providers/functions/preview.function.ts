@@ -11,7 +11,7 @@ import type { WhatsAppProvider, WhatsAppSendInput } from "./whatsapp.function";
  * message is stored in the recorded inbox (`test_outbox`) under the academy it belongs to.
  *
  * The inbox id (`evt_…`) is the provider message id the delivery row keeps, so a replayed status
- * callback (apps/e2e/preview) that names it finds that delivery, as a real one would.
+ * callback (apps/e2e/src/__tests__/preview) that names it finds that delivery, as a real one would.
  */
 
 /** The academy a status-callback URL names (`…/webhooks/sms/:provider/:tenantId`). */

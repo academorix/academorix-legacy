@@ -1,0 +1,1084 @@
+/* The Owner demo of the Academorix AI sidekick section on the home page (ACA-2386,
+   src/components/land/sections/home/ai-sidekick/demo-owner.tsx): a mock of the console's Money page
+   (top bar, side nav, figures, November's invoices) with the owner's sidekick panel beside it.
+   Imported by the section's shell with the other ai-sidekick-*.css files.
+
+   - Grounds: the console takes the page's theme tokens (white on the light page, the dark surface on
+     the dark page), so it stands out from the inverse band as in the prototype. Status pills carry
+     words and a dot; colour is never the only signal.
+   - Motion: the motion tokens only, transform and opacity only. While the shell holds the demo
+     (`data-held`: hover, focus, hidden tab, off screen) the loops (spinner, caret) stop on their
+     frame. Reduced motion (`data-settled` and the media query): no arrivals, no loops, the bars at
+     their length.
+   - Size: container queries on the demo, as the prototype's breakpoints (the side nav goes first,
+     then the Money page, leaving the sidekick).
+   - RTL: logical properties; the bars grow from the reading start. */
+@layer components {
+  .aiso {
+    --aiso-shadow: 0 24px 70px oklch(0 0 0 / 0.45), 0 2px 8px oklch(0 0 0 / 0.25);
+    --aiso-hit: color-mix(in oklch, var(--volt) 22%, var(--surface));
+
+    position: relative;
+    container-type: inline-size;
+    /* the stage's cell (ai-sidekick-shell.css, --aisk-h); the conversation scrolls inside it */
+    block-size: 100%;
+    min-inline-size: 0;
+    color: var(--foreground);
+  }
+
+  .aiso[lang="ar"] {
+    font-family: var(--font-arabic);
+  }
+
+  .aiso-mono {
+    font-family: var(--font-geist-mono), var(--font-tajawal), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .aiso :focus-visible,
+  .aiso-btn:focus-visible,
+  .aiso-chip:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* ── the console frame ─────────────────────────────────────────────────────────────────────── */
+  .aiso-console {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--foreground);
+    font-size: 13px;
+    line-height: 1.4;
+    box-shadow: var(--aiso-shadow);
+  }
+
+  .aiso-top {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 12px;
+    block-size: 48px;
+    min-inline-size: 0;
+    padding-inline: 14px;
+    border-block-end: 1px solid var(--separator);
+  }
+
+  .aiso-logo {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-style: italic;
+    font-weight: 900;
+    letter-spacing: 0.01em;
+    line-height: 1;
+  }
+
+  .aiso-bars {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .aiso-bars i {
+    display: block;
+    inline-size: 3px;
+    block-size: 12px;
+    background: currentColor;
+    transform: skewX(-20deg);
+  }
+
+  .aiso-sep {
+    flex: none;
+    inline-size: 1px;
+    block-size: 20px;
+    background: var(--separator);
+  }
+
+  .aiso-academy {
+    min-inline-size: 0;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .aiso-scope {
+    flex: none;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .aiso-search {
+    display: flex;
+    flex: none;
+    justify-content: space-between;
+    inline-size: 200px;
+    margin-inline-start: auto;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-secondary);
+    color: var(--field-placeholder);
+    font-size: 12px;
+  }
+
+  .aiso-av {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 28px;
+    block-size: 28px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--volt);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .aiso-body {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 172px minmax(0, 1fr) 380px;
+    min-block-size: 0;
+  }
+
+  .aiso-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 8px;
+    border-inline-end: 1px solid var(--separator);
+    background: var(--surface-secondary);
+  }
+
+  .aiso-nav span {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .aiso-nav span[data-on] {
+    background: var(--surface);
+    color: var(--foreground);
+    font-weight: 600;
+    box-shadow: 0 0 0 1px var(--border);
+  }
+
+  .aiso-nav svg {
+    flex: none;
+    inline-size: 15px;
+    block-size: 15px;
+  }
+
+  /* ── the Money page ────────────────────────────────────────────────────────────────────────── */
+  .aiso-main {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-inline-size: 0;
+    padding: 18px 20px;
+    overflow: hidden;
+  }
+
+  .aiso-h {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .aiso-h h3 {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .aiso-h span {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .aiso-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .aiso-kpi {
+    min-inline-size: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+
+  .aiso-kpi small {
+    display: block;
+    color: var(--muted);
+    font-size: 11.5px;
+  }
+
+  .aiso-kpi em {
+    color: var(--danger);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  .aiso-kpi b {
+    display: block;
+    margin-block-start: 4px;
+    overflow: hidden;
+    font-size: 14.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .aiso-tbl {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+
+  .aiso-tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.1fr 1fr 0.9fr 0.95fr;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-block-start: 1px solid var(--separator);
+  }
+
+  .aiso-tr:first-child {
+    border-block-start: 0;
+  }
+
+  .aiso-tr.is-head {
+    background: var(--surface-secondary);
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  .aiso-tr .aiso-mono {
+    font-size: 12px;
+  }
+
+  /* an overdue row lights up as the sidekick finds it (a wash, faded in) */
+  .aiso-tr::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    background: var(--aiso-hit);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-sprint) var(--ease-burst);
+  }
+
+  .aiso-tr > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .aiso-tr[data-hit]::after {
+    opacity: 1;
+  }
+
+  .aiso-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    inline-size: max-content;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .aiso-pill::before {
+    content: "";
+    flex: none;
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .aiso-pill.is-late {
+    background: var(--danger-soft);
+    color: var(--danger-soft-foreground);
+  }
+
+  .aiso-pill.is-ok {
+    background: var(--success-soft);
+    color: var(--success-soft-foreground);
+  }
+
+  /* ── the sidekick panel ────────────────────────────────────────────────────────────────────── */
+  .aiso-sk {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 0;
+    border-inline-start: 1px solid var(--separator);
+    background: var(--surface);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .aiso-sk-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border-block-end: 1px solid var(--separator);
+  }
+
+  .aiso-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 30px;
+    block-size: 30px;
+    border-radius: 9px;
+    background: var(--ink);
+    color: var(--volt);
+  }
+
+  .aiso-mark.is-xs {
+    inline-size: 22px;
+    block-size: 22px;
+    border-radius: 6px;
+  }
+
+  .aiso-sk-ti {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    line-height: 1.25;
+  }
+
+  .aiso-sk-ti b {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .aiso-sk-ti span {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 11.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .aiso-log {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    min-block-size: 0;
+    padding: 14px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    /* it grows as the answer arrives, so it never sizes the stage (ai-sidekick-shell.css) */
+    contain: size;
+  }
+
+  .aiso-greet {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    background: var(--surface-secondary);
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  .aiso-user {
+    align-self: flex-end;
+    max-inline-size: 86%;
+    padding: 8px 12px;
+    border-radius: 14px 14px 4px 14px;
+    background: var(--ink);
+    color: var(--chalk);
+    font-weight: 500;
+  }
+
+  .aiso[dir="rtl"] .aiso-user {
+    border-radius: 14px 14px 14px 4px;
+  }
+
+  .aiso-steps {
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-secondary);
+  }
+
+  .aiso-step {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding-block: 5px;
+    font-size: 12.5px;
+  }
+
+  .aiso-st-ico {
+    display: grid;
+    place-items: center;
+    inline-size: 16px;
+    block-size: 16px;
+  }
+
+  .aiso-spin {
+    inline-size: 12px;
+    block-size: 12px;
+    border: 1.5px solid var(--border);
+    border-block-start-color: var(--foreground);
+    border-radius: 50%;
+    animation: aiso-rot 700ms linear infinite;
+  }
+
+  .aiso-tick {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 16px;
+    block-size: 16px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--volt);
+    animation: aiso-pop var(--motion-snap) var(--ease-burst) both;
+  }
+
+  .aiso-tick.is-s {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+
+  .aiso-tick svg {
+    inline-size: 10px;
+    block-size: 10px;
+  }
+
+  .aiso-st-t {
+    min-inline-size: 0;
+  }
+
+  .aiso-step:not([data-done]) .aiso-st-t {
+    color: var(--muted);
+  }
+
+  .aiso-st-r {
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: end;
+  }
+
+  .aiso-say {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+
+  .aiso[lang="ar"] .aiso-say {
+    font-size: 14px;
+    line-height: 1.65;
+  }
+
+  .aiso-say[data-streaming]::after {
+    content: "";
+    display: inline-block;
+    inline-size: 7px;
+    block-size: 0.95em;
+    margin-inline-start: 3px;
+    vertical-align: -0.1em;
+    background: var(--foreground);
+    animation: aiso-blink 0.8s steps(1) infinite;
+  }
+
+  /* ── result blocks ─────────────────────────────────────────────────────────────────────────── */
+  .aiso-blk {
+    padding: 2px 12px 6px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .aiso-blk-h {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-block: 8px 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+
+  .aiso-blk-h .aiso-mono {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .aiso-stg {
+    animation: aiso-arrive var(--motion-sprint) var(--ease-burst) calc(var(--i, 0) * 45ms) both;
+  }
+
+  .aiso-li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 10px;
+    padding-block: 6px;
+    border-block-start: 1px solid var(--separator);
+    font-size: 12.5px;
+  }
+
+  .aiso-li.is-total {
+    font-weight: 700;
+  }
+
+  .aiso-dd {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .aiso-dd[data-late] {
+    color: var(--danger);
+    font-weight: 600;
+  }
+
+  .aiso-aa {
+    min-inline-size: 86px;
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .aiso-br {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr) 40px;
+    align-items: center;
+    gap: 10px;
+    padding-block: 7px;
+    border-block-start: 1px solid var(--separator);
+  }
+
+  .aiso-br-n {
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .aiso-br-n small {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .aiso-br[data-low] .aiso-br-n small {
+    color: var(--warning-text);
+    font-weight: 600;
+  }
+
+  .aiso-br-t {
+    block-size: 8px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--surface-secondary);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+
+  .aiso-br-f {
+    display: block;
+    block-size: 100%;
+    background: var(--foreground);
+    transform: scaleX(var(--p));
+    transform-origin: left center; /* rtl-physical: the reading start, flipped below */
+    animation: aiso-fill var(--motion-sweep) var(--ease-burst) calc(var(--i, 0) * 60ms + 120ms) both;
+  }
+
+  .aiso[dir="rtl"] .aiso-br-f {
+    transform-origin: right center; /* rtl-physical: the reading start in Arabic */
+  }
+
+  .aiso-br[data-low] .aiso-br-f {
+    background: var(--warning);
+  }
+
+  .aiso-br-v {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    text-align: end;
+  }
+
+  /* ── "Needs your yes" ──────────────────────────────────────────────────────────────────────── */
+  .aiso-act {
+    flex: none;
+    overflow: hidden;
+    border: 1px solid var(--foreground);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 2px 0 var(--foreground);
+  }
+
+  .aiso-act[data-decided="no"] {
+    border-color: var(--border);
+    box-shadow: none;
+  }
+
+  .aiso-act-h {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 12px 0;
+  }
+
+  .aiso-yes-chip {
+    padding: 5px 7px;
+    border: 1px solid var(--volt-700);
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .aiso[lang="ar"] .aiso-yes-chip {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+
+  .aiso-act-t {
+    padding: 8px 12px 0;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .aiso-act-m {
+    padding: 4px 12px 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .aiso-act-p {
+    margin: 9px 12px 0;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-secondary);
+    font-size: 12.5px;
+    line-height: 1.5;
+    outline: none;
+  }
+
+  .aiso-act-p[data-editing] {
+    border-color: var(--foreground);
+    background: var(--surface);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .aiso-act[data-decided] .aiso-act-p {
+    color: var(--muted);
+  }
+
+  .aiso-tok {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 10.5px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .aiso-act-b {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 12px 8px;
+  }
+
+  .aiso-btn {
+    min-block-size: 36px;
+    padding: 9px 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .aiso[lang="ar"] .aiso-btn {
+    font-weight: 700;
+  }
+
+  .aiso-btn.is-primary {
+    border-color: var(--volt-700);
+    background: var(--volt);
+    color: var(--ink);
+  }
+
+  .aiso-btn.is-secondary {
+    border-color: var(--border);
+    background: var(--surface);
+    color: var(--foreground);
+  }
+
+  .aiso-btn.is-ghost {
+    background: transparent;
+    color: var(--muted);
+  }
+
+  .aiso-btn.is-ghost:hover {
+    color: var(--foreground);
+  }
+
+  .aiso-act-f {
+    margin: 0;
+    padding: 0 12px 10px;
+    color: var(--muted);
+    font-size: 11.5px;
+  }
+
+  .aiso-act-done {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 12px;
+    font-weight: 600;
+    outline: none;
+  }
+
+  .aiso-act[data-decided="no"] .aiso-act-done {
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  /* ── chips and composer ────────────────────────────────────────────────────────────────────── */
+  .aiso-sk-foot {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px 12px;
+    border-block-start: 1px solid var(--separator);
+  }
+
+  .aiso-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .aiso-chip {
+    min-block-size: 32px;
+    padding: 7px 11px;
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    background: var(--surface);
+    color: var(--foreground);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .aiso[lang="ar"] .aiso-chip {
+    font-weight: 500;
+  }
+
+  .aiso-chip:hover {
+    border-color: var(--foreground);
+  }
+
+  .aiso-chip[aria-pressed="true"] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--volt);
+  }
+
+  .aiso-composer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 40px;
+    padding-block: 6px;
+    padding-inline: 12px 6px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-secondary);
+  }
+
+  .aiso-cmp-text,
+  .aiso-cmp-ph {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .aiso-cmp-ph {
+    color: var(--field-placeholder);
+  }
+
+  .aiso-cmp-text::after {
+    content: "";
+    display: inline-block;
+    inline-size: 2px;
+    block-size: 1.05em;
+    margin-inline-start: 1px;
+    vertical-align: -0.15em;
+    background: currentColor;
+    animation: aiso-blink 1s steps(1) infinite;
+  }
+
+  .aiso-cmp-send {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 28px;
+    block-size: 28px;
+    border-radius: 8px;
+    background: var(--separator);
+    color: var(--muted);
+    transition: transform var(--motion-quick) var(--ease-burst);
+  }
+
+  .aiso-cmp-send svg {
+    inline-size: 14px;
+    block-size: 14px;
+  }
+
+  .aiso-composer[data-typing] .aiso-cmp-send {
+    background: var(--volt);
+    color: var(--ink);
+  }
+
+  .aiso-composer[data-sent] .aiso-cmp-send {
+    transform: scale(0.86);
+  }
+
+  /* A line of the conversation arrives: up 6 px and in. */
+  .aiso-arr {
+    animation: aiso-arrive var(--motion-sprint) var(--ease-burst) both;
+  }
+
+  /* ── the toast: in, a moment, out (CSS only; no timer) ─────────────────────────────────────── */
+  .aiso-toast {
+    position: absolute;
+    z-index: 10;
+    inset-block-end: 26px;
+    left: 50%; /* rtl-physical: centring only */
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-inline-size: calc(100% - 32px);
+    padding-block: 10px;
+    padding-inline: 10px 16px;
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--foreground);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow:
+      0 0 0 1px var(--border),
+      0 14px 40px oklch(0 0 0 / 0.4);
+    pointer-events: none;
+    animation: aiso-toast 2600ms var(--ease-burst) both;
+  }
+
+  .aiso-toast-i {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--volt);
+  }
+
+  .aiso-toast-i svg {
+    inline-size: 12px;
+    block-size: 12px;
+  }
+
+  /* ── held (hover, focus, hidden tab, off screen): the loops stop on their frame ─────────────── */
+  .aiso[data-held] .aiso-spin,
+  .aiso[data-held] .aiso-say[data-streaming]::after,
+  .aiso[data-held] .aiso-cmp-text::after {
+    animation-play-state: paused;
+  }
+
+  /* ── settled: reduced motion shows the finished answer, nothing moves ──────────────────────── */
+  .aiso[data-settled] :is(.aiso-arr, .aiso-stg, .aiso-tick, .aiso-br-f, .aiso-spin),
+  .aiso[data-settled] .aiso-say::after,
+  .aiso[data-settled] .aiso-cmp-text::after {
+    animation: none;
+  }
+
+  .aiso[data-settled] .aiso-tr::after {
+    transition: none;
+  }
+
+  .aiso[data-settled] .aiso-toast {
+    animation: aiso-toast-still 2600ms linear both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .aiso :is(.aiso-arr, .aiso-stg, .aiso-tick, .aiso-br-f, .aiso-spin),
+    .aiso .aiso-cmp-text::after {
+      animation: none;
+    }
+
+    .aiso .aiso-tr::after {
+      transition: none;
+    }
+
+    .aiso .aiso-toast {
+      animation: aiso-toast-still 2600ms linear both;
+    }
+  }
+
+  /* ── narrower stages (the prototype's 1080 px and 760 px pages) ────────────────────────────── */
+  @container (max-width: 980px) {
+    .aiso-body {
+      grid-template-columns: minmax(0, 1fr) 350px;
+    }
+
+    .aiso-nav {
+      display: none;
+    }
+
+    .aiso-search {
+      inline-size: 150px;
+    }
+  }
+
+  @container (max-width: 700px) {
+    .aiso-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .aiso-main,
+    .aiso-search,
+    .aiso-scope,
+    .aiso-sep {
+      display: none;
+    }
+
+    .aiso-av {
+      margin-inline-start: auto;
+    }
+
+    .aiso-sk {
+      border-inline-start: 0;
+    }
+  }
+}
+
+@keyframes aiso-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes aiso-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes aiso-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes aiso-rot {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes aiso-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes aiso-toast {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+  11%,
+  89% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+
+/* reduced motion: the toast shows and goes without moving */
+@keyframes aiso-toast-still {
+  0%,
+  96% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+}

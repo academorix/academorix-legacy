@@ -1,0 +1,46 @@
+import { Copy, CopyCheck } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
+import { useState } from "react";
+
+import { useT } from "@/components/i18n/i18n";
+
+import { copyText } from "./copy-text";
+import { notify } from "./notify";
+
+/** A labelled value to copy (an API key, a DNS record): always left-to-right, selectable. */
+export function CopyValue({ label, value }: { label: string; value: string }) {
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="min-w-0 space-y-1">
+      <p className="type-caption font-medium text-muted">{label}</p>
+      <div className="flex items-center gap-2 rounded-surface border border-separator bg-surface px-2 py-1.5">
+        <code className="min-w-0 flex-1 break-all type-caption select-all" dir="ltr">
+          {value}
+        </code>
+        <Button
+          isIconOnly
+          aria-label={
+            copied
+              ? t("console.settings.copy.copied", { label })
+              : t("console.settings.copy.copy", { label })
+          }
+          size="sm"
+          variant="ghost"
+          onPress={async () => {
+            if (await copyText(value)) {
+              setCopied(true);
+              notify.success(t("console.settings.copy.done", { label }));
+            } else notify.danger(t("console.settings.copy.failed"));
+          }}
+        >
+          {copied ? (
+            <CopyCheck aria-hidden className="size-4" />
+          ) : (
+            <Copy aria-hidden className="size-4" />
+          )}
+        </Button>
+      </div>
+    </div>
+  );
+}

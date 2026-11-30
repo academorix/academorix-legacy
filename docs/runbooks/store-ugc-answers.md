@@ -3,8 +3,8 @@
 Spec 055, PR 874. Release-gate item 1 in `docs/specs/055-academy-community/decisions.md` (CD-9).
 
 Use this file **before the first app release that ships with the `community` module on for any
-academy in production**. Until then, the current answers in `apps/mobile/store/APP-PRIVACY.md`,
-`apps/mobile/store/PLAY-CONSOLE.md` and `docs/runbooks/mobile-release.md` stand.
+academy in production**. Until then, the current answers in `apps/academorix/mobile/src/content/store/app-privacy.md`,
+`apps/academorix/mobile/src/content/store/play-console.md` and `docs/runbooks/mobile-release.md` stand.
 
 Every claim below was checked against the code on branch `feat/community` at `b539853d8`, plus
 the 13 low-severity fixes on `feat/community-lows` being cherry-picked onto it (2026-11-12). The
@@ -12,7 +12,7 @@ the 13 low-severity fixes on `feat/community-lows` being cherry-picked onto it (
 the "Limits" section says so. Do not add a claim to a store form that is not in the table.
 
 Paths: `domain/…` is `packages/academorix/domain/src/community/…`; `service/…` is
-`services/comms/community/…`; `mobile/…` is `apps/mobile/…`.
+`services/comms/community/…`; `mobile/…` is `apps/academorix/mobile/…`.
 
 ---
 
@@ -28,7 +28,7 @@ Paths: `domain/…` is `packages/academorix/domain/src/community/…`; `service/
 | F6 | A child-safety report pauses a live stream | Viewers and the broadcaster see "paused for review"; no new playback link is issued; comments and reactions stop; only the safeguarding lead resumes or removes it; the lead or the academy owner may end it (never resume it). | `service/api-moderation.ts` (`reportContent`); `service/api-live.ts` (`liveSession`, `endLiveSession`); `service/api-social.ts` (comments refused while paused) |
 | F7 | Members block other members | Blocking hides the blocked member's posts, stories and comments from the blocker in every list and live session, and stops them commenting on the blocker's posts. Members unblock from a list. | `service/api-social.ts` (`setBlock`); `domain/rules.ts` (`communityVisible`, `communityCanComment`); `mobile/components/community/post-menu.tsx`, `mobile/components/community/comments.tsx`, `mobile/app/community/blocked.tsx` |
 | F8 | Moderators and a safeguarding lead | Academy moderators (`community.moderate` on the item's audience) approve, remove with a reason, restore or escalate. The safeguarding lead rota (restricted `community.oversee`) alone clears a child-safety hold. Nobody approves their own item. Every decision is audited with ids and the reason, never the content. | `service/api-moderation.ts` (`decideModeration`); `domain/rules.ts` (`communityDecisionRefusal`, `communityModerationChoices`) |
-| F9 | A published moderation contact | The academy's `community.moderationContact` is shown on the report screen, the rules screen and the moderation screens. **The community can't be switched on for an academy without it**, and posting stops if it is cleared later. | Shown: `mobile/components/community/contact.tsx` (used by `mobile/app/community/report.tsx`, `rules.tsx`, `moderation.tsx`); console `apps/console/src/components/dashboard/community/community-view.tsx`, `moderation.tsx`. Required: `services/platform/config/internal.ts` (`communityGate`); `service/readiness.ts`; `service/api-posts.ts` (`requireReady`) |
+| F9 | A published moderation contact | The academy's `community.moderationContact` is shown on the report screen, the rules screen and the moderation screens. **The community can't be switched on for an academy without it**, and posting stops if it is cleared later. | Shown: `mobile/components/community/contact.tsx` (used by `mobile/app/community/report.tsx`, `rules.tsx`, `moderation.tsx`); console `apps/academorix/console/src/components/dashboard/community/community-view.tsx`, `moderation.tsx`. Required: `services/platform/config/internal.ts` (`communityGate`); `service/readiness.ts`; `service/api-posts.ts` (`requireReady`) |
 | F10 | A safeguarding lead is required | The community can't be switched on for an academy without at least one person on the safeguarding lead rota, and never for every academy at once. If the rota empties later, posting, comments, clips and live stop, and child-safety notices fall back to moderators (logged as an error). | `services/platform/config/internal.ts` (`communityGate`); `service/readiness.ts`; `service/notify.ts` (`safetyRecipients`) |
 | F11 | Filtering of objectionable text | Every post and comment is screened against built-in lists in **English, Arabic and Russian** (insults, sexual terms, and contact-seeking and grooming phrases) plus the academy's own blocked words (any language). A match holds the item for a moderator. Simple disguises (letter repeats, look-alike digits, accents, Arabic vowel marks and letter forms, Latin letters standing in for Cyrillic, a phrase without its apostrophe) still match. **The Arabic and Russian lists and the English contact-seeking phrases are drafts** awaiting the owner's native-speaker review (CD-23). | `domain/filter.ts` (`screenCommunityText`, `COMMUNITY_BUILT_IN_TERMS`, marked DRAFT); `domain/rules.ts` (`communityPublishState`, `communityCommentState`) |
 | F11a | Contact details held | A phone number, an email address, a link or an @handle holds every comment, and a guardian's or athlete's post, for a moderator. Staff posts are exempt (they carry the academy's own details) (CD-25). | `domain/filter.ts` (`communityContactDetails`); `service/api-posts.ts` (`createPost`, `updatePost`: `contactDetails` for non-staff); `service/api-social.ts` (comments: always) |
@@ -64,7 +64,7 @@ Paths: `domain/…` is `packages/academorix/domain/src/community/…`; `service/
 
 ### 2.1 Guideline 1.2 (user-generated content): review notes
 
-Add this block to `apple.review.notes` in `apps/mobile/store.config.json` (keep the existing
+Add this block to `apple.review.notes` in `apps/academorix/mobile/src/content/store.config.json` (keep the existing
 notes). It uses only claims F1 to F17 (F11a included) and the response time in section 4.
 
 ```text
@@ -121,7 +121,7 @@ assume it stays at the expected 4+; record what App Store Connect shows here aft
 `Rating shown: ______ (date ______)`. The app is not in the Kids category (`kidsAgeBand: null`),
 so the Kids category rules do not apply.
 
-### 2.3 App Privacy label (`apps/mobile/store/APP-PRIVACY.md`)
+### 2.3 App Privacy label (`apps/academorix/mobile/src/content/store/app-privacy.md`)
 
 | Row | Change |
 | --- | --- |
@@ -153,7 +153,7 @@ submit (it covers social apps). If it does, it needs published standards against
 abuse and exploitation, an in-app feedback route (F2), and a child-safety contact.
 `TODO(verify)` in Play Console at submission.
 
-### 3.2 Data safety (`apps/mobile/store/PLAY-CONSOLE.md` section 6)
+### 3.2 Data safety (`apps/academorix/mobile/src/content/store/play-console.md` section 6)
 
 | Google data type | Change |
 | --- | --- |

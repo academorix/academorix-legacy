@@ -66,9 +66,9 @@ describe("one semantic theme for every app (drift)", () => {
 
   it("the apps consume the generated files", () => {
     for (const f of [
-      "../../../../apps/console/src/styles.css",
-      "../../../../apps/ops/src/styles.css",
-      "../../../../apps/landing/styles/globals.css",
+      "../../../../apps/academorix/console/src/styles/styles.css",
+      "../../../../apps/academorix/ops/src/styles/styles.css",
+      "../../../../apps/academorix/landing/src/styles/globals.css",
     ])
       expect(read(f), f).toContain('@import "@academorix/theming/theme.css";');
     // The console, Ops and the landing import roles.css straight after theme.css (only comments
@@ -76,14 +76,14 @@ describe("one semantic theme for every app (drift)", () => {
     // question 3); the component language of 17 Nov (ui.md C4, C9: one field look, 4 px controls,
     // 6 px surfaces) moved it onto the one control look (d82314f104).
     for (const f of [
-      "../../../../apps/console/src/styles.css",
-      "../../../../apps/ops/src/styles.css",
-      "../../../../apps/landing/styles/globals.css",
+      "../../../../apps/academorix/console/src/styles/styles.css",
+      "../../../../apps/academorix/ops/src/styles/styles.css",
+      "../../../../apps/academorix/landing/src/styles/globals.css",
     ])
       expect(read(f), f).toMatch(
         /@import "@academorix\/theming\/theme\.css";\s*(\/\*[\s\S]*?\*\/\s*)?@import "@academorix\/theming\/roles\.css";/,
       );
-    expect(read("../../../../apps/mobile/global.css")).toContain(
+    expect(read("../../../../apps/academorix/mobile/src/styles/global.css")).toContain(
       '@import "@academorix/theming/native.css";',
     );
   });
@@ -105,8 +105,8 @@ describe("one semantic theme for every app (drift)", () => {
         expect(n, `${mode} native --${name}`).toContain(`--${name}: var(--color-${name});`);
       }
     for (const f of [
-      "../../../../apps/console/src/styles.css",
-      "../../../../apps/ops/src/styles.css",
+      "../../../../apps/academorix/console/src/styles/styles.css",
+      "../../../../apps/academorix/ops/src/styles/styles.css",
     ]) {
       const css = read(f);
       for (const name of [

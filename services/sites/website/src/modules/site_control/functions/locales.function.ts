@@ -2,7 +2,7 @@
  * The site languages (fifteen), as `packages/academorix/api/src/core/comms/website.ts` `WEBSITE_LOCALES` lists them,
  * mirrored here because Encore's parser reads wire types from this service and the service keeps no
  * runtime import of the api package for the website contract. `locales.test.ts` reads both files (and the
- * landing's `apps/landing/lib/i18n/locale.ts`) and fails on any difference in ids, order or Beta flags.
+ * landing's `apps/academorix/landing/src/functions/i18n/locale.function.ts`) and fails on any difference in ids, order or Beta flags.
  *
  * The id of a language equals its URL prefix and the content engine's `language` value (English is the
  * unprefixed default; its documents may carry no `language` and count as `en`).

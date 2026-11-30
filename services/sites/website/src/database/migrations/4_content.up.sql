@@ -5,7 +5,7 @@
 
 -- The redirects the landing edge applies. `from_path` and `to_path` are site paths (`to_path` may also be an
 -- absolute https address); `locales` = the same redirect applies under /ar and /ru. Seeded from the redirects
--- that lived in apps/landing/next.config.mjs (created_by NULL = from the site's own configuration). Seeded ids are
+-- that lived in apps/academorix/landing/next.config.mjs (created_by NULL = from the site's own configuration). Seeded ids are
 -- fixed UUIDv7-shaped values (like migration 2's promotion), never v4: rows an operator adds get their ids
 -- from the service (`newPublicId`, UUIDv7).
 CREATE TABLE website_redirects (

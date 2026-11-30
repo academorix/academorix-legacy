@@ -1,14 +1,14 @@
 /*
  * Test helpers: read the installed HeroUI and HeroUI Pro stylesheets (never an older copy, never a
  * docs page) and flatten them into rules. The packages are the console's own dependencies, so they
- * are found from `apps/console`; the theming package does not depend on them.
+ * are found from `apps/academorix/console`; the theming package does not depend on them.
  */
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
 const consoleRequire = createRequire(
-  new URL("../../../../../apps/console/package.json", import.meta.url),
+  new URL("../../../../../apps/academorix/console/package.json", import.meta.url),
 );
 
 export interface CssRule {
@@ -47,7 +47,7 @@ function find(resolveFrom: () => string, relative: string, label: string): Found
  * Where the installed stylesheets are. HeroUI Pro is licensed and arrives through a private
  * registry's payload, so a checkout without it reports the file that is missing instead of
  * throwing; the tests that need it skip with that name. The theming package does not depend on
- * either package: they are found from `apps/console`.
+ * either package: they are found from `apps/academorix/console`.
  */
 export function installedStylesheets() {
   return {
@@ -73,7 +73,7 @@ export function tailwindNode(): { ok: true; path: string } | { ok: false; missin
   } catch {
     return {
       ok: false,
-      missing: "@tailwindcss/node (a dependency of @tailwindcss/vite in apps/console)",
+      missing: "@tailwindcss/node (a dependency of @tailwindcss/vite in apps/academorix/console)",
     };
   }
 }

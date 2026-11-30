@@ -71,7 +71,7 @@ that member (required roles get their own KYC case); anyone else stays unmatched
 and keeps the business case waiting until an owner / admin links them (`POST
 /verification/business/parties/:partyId/link`). `businessWire.missingRoles` lists required roles no member
 holds. The live Didit KYB webhook check stays with the owner.
-The reviewer screen is the ops console's **Identity review** module (`apps/ops`, `/verification`).
+The reviewer screen is the ops console's **Identity review** module (`apps/academorix/ops`, `/verification`).
 The retention period (`EVIDENCE_RETENTION_DAYS`, 30) is a default pending 17.1 / 17.2. The Didit webhook signature scheme and endpoints must be
 re-checked against Didit's current docs before the first live call (17.2).
 

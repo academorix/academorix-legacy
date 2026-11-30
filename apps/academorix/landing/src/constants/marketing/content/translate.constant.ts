@@ -1,0 +1,251 @@
+/**
+ * Applies a translation dictionary to a content value (document, navigation, site settings).
+ *
+ * Shared by every dictionary locale (`./ar`, `./ru`), the loader's local fallback and
+ * `apps/academorix/cms/scripts/seed.ts` (which writes the same translations as
+ * `seed/landing-ar-full.ndjson`), so `/ar` reads the same before and after the Arabic import.
+ *
+ * Rules:
+ * - every string is looked up by its exact English text in `strings`;
+ * - technical fields are never translated: `_`-prefixed system fields and `TECHNICAL_KEYS` always,
+ *   `IDENTIFIER_KEYS` when the
+ *   value looks like an identifier (`football`, `owner`, `end`);
+ * - `titleMark` must stay a substring of the translated `title`: it comes from `marks`, keyed by
+ *   the English title, else from `strings` when the result is a substring, else it is dropped;
+ * - a string with letters that has no entry is kept in English and reported in `missing`.
+ */
+
+import { PRICE_TOKEN } from "../prices/tokens.constant";
+import { ROLLOUT_TOKEN } from "../regions/rollout.constant";
+
+export interface Dictionary {
+  /** English text → translation. Map a brand name or code to itself to mark it as final. */
+  strings: Readonly<Record<string, string>>;
+  /** English section/hero title → the translated `titleMark` (a substring of the translated title). */
+  marks: Readonly<Record<string, string>>;
+}
+
+export interface TranslateResult<T> {
+  value: T;
+  /** English strings that had no translation (paths, for reports). */
+  missing: { path: string; text: string }[];
+}
+
+/** One file of a locale's dictionary (`ar/site.constant.ts`, `ru/legal.constant.ts`, …). */
+export interface DictionaryPart {
+  STRINGS: Readonly<Record<string, string>>;
+  MARKS: Readonly<Record<string, string>>;
+}
+
+/** A locale's merged dictionary. A later part never silently overrides an earlier one (`conflicts`). */
+export function mergeParts(parts: readonly DictionaryPart[]): Dictionary {
+  return {
+    strings: Object.assign({}, ...parts.map((p) => p.STRINGS)) as Record<string, string>,
+    marks: Object.assign({}, ...parts.map((p) => p.MARKS)) as Record<string, string>,
+  };
+}
+
+/** Same English text translated differently by two parts (the seed fails on these). */
+export function conflicts(parts: readonly DictionaryPart[]): string[] {
+  const seen = new Map<string, string>();
+  const out: string[] = [];
+  for (const p of parts) {
+    for (const [en, tr] of Object.entries(p.STRINGS)) {
+      const prev = seen.get(en);
+      if (prev !== undefined && prev !== tr) out.push(en);
+      seen.set(en, tr);
+    }
+  }
+  return out;
+}
+
+/**
+ * Whether a document in `locale` is a legal draft: a legal document whose translation into that
+ * locale is not approved as final (`translationFinal`). A draft carries the notice and `noindex`
+ * (English prevails). Shared by the loader, the seed and `draftDoc`.
+ */
+export function isLegalDraft(
+  doc: { _type: string; translationFinal?: readonly string[] },
+  locale: string,
+): boolean {
+  return doc._type === "legal" && !(doc.translationFinal ?? []).includes(locale);
+}
+
+/** A dictionary with no entries: everything stays in English. */
+export const NO_TRANSLATION: Dictionary = { strings: {}, marks: {} };
+
+/**
+ * The dictionary a document is drafted with in `locale`. A versioned legal document (one that
+ * lists the locales its translation is final in, `translationFinal`) that is not final in `locale`
+ * is shown in full English, never a mix of an older translation and the new English text: it gets
+ * `NO_TRANSLATION`, and stays a draft (notice, `noindex`, see `isLegalDraft`). Shared by
+ * `draftDoc`, the loader's on-demand languages and the seed (ACA-2108).
+ */
+export function dictionaryFor(
+  doc: { _type: string; translationFinal?: readonly string[] },
+  dict: Dictionary,
+  locale: string,
+): Dictionary {
+  return doc._type === "legal" && doc.translationFinal && !doc.translationFinal.includes(locale)
+    ? NO_TRANSLATION
+    : dict;
+}
+
+/**
+ * The translated draft of an English document in `locale`. A legal document stays marked
+ * `translationPending` (English prevails) and out of the index unless its translation into `locale`
+ * is final (`isLegalDraft`); any other document is pending only when a string had no translation
+ * (the English document changed after the dictionary was written).
+ */
+export function draftDoc<
+  D extends {
+    _type: string;
+    translationPending?: boolean;
+    translationFinal?: readonly string[];
+    seo: object;
+  },
+>(en: D, dict: Dictionary, locale: string): TranslateResult<D> {
+  const { value, missing } = translate(en, dictionaryFor(en, dict, locale));
+  const legalDraft = isLegalDraft(en, locale);
+  const doc: D = {
+    ...value,
+    translationPending: legalDraft || missing.length > 0,
+    seo: legalDraft ? { ...value.seo, noIndex: true } : value.seo,
+  };
+  return { value: doc, missing };
+}
+
+/** Never translated, whatever the value. */
+export const TECHNICAL_KEYS: ReadonlySet<string> = new Set([
+  "_id",
+  "_type",
+  "_key",
+  "_ref",
+  "_createdAt",
+  "href",
+  "url",
+  "anchor",
+  "slug",
+  "current",
+  // The registered company: a legal name, its city and country code are facts, never translated.
+  "legalName",
+  "addressLocality",
+  "addressCountry",
+  "path",
+  "language",
+  // The locales a legal translation is final in (`LegalDoc.translationFinal`): codes, not text.
+  "translationFinal",
+  "id",
+  "planIds",
+  "extraBranchAddOn",
+  // A product shot's picture and a library photo's id (`ProductShot.src`, `PhotoRef.photo`).
+  "src",
+  "photo",
+]);
+
+/** Translated only when the value is prose, not an identifier (`"owner"` stays, `"Owner"` is looked up). */
+export const IDENTIFIER_KEYS: ReadonlySet<string> = new Set([
+  "key",
+  "sport",
+  "sports",
+  "persona",
+  "phone",
+  "console",
+  "assistant",
+  "mockupSide",
+  "status",
+  "kind",
+  "layout",
+  "variant",
+  "tone",
+  "icon",
+  "pictogram",
+  "theme",
+  "tint",
+  "motif",
+  "pattern",
+  "visual",
+  "heroVariant",
+  "motion",
+  "mockup",
+  "verdict",
+  "currency",
+  "programme",
+  "card",
+  "accent",
+  "platform",
+  "role",
+  "badge",
+  "screen",
+  "illustration",
+  // The redesign's enums: a shot's frame, a part of the platform, who it is for.
+  "frame",
+  "module",
+  "who",
+]);
+
+const IDENTIFIER = /^[a-z][a-zA-Z0-9-]*$/;
+const HAS_LETTERS = /[A-Za-z]/;
+const ISO_CODE = /^[A-Z]{2}$/;
+
+export function isTechnical(key: string | undefined, value: string): boolean {
+  if (key === undefined) return false;
+  // Sanity system fields (`_id`, `_rev`, `_updatedAt`…) and array keys are never text.
+  if (key.startsWith("_") || TECHNICAL_KEYS.has(key)) return true;
+  // `email` holds an address (never translated) or, in a form's words, the field's label ("Work
+  // email", "Email") or its error note ("Enter an email address, like name@example.com."), which
+  // are prose: only an `@` with no space, or a lowercase identifier, is an address.
+  if (key === "email" && ((value.includes("@") && !/\s/.test(value)) || IDENTIFIER.test(value)))
+    return true;
+  // A flag's ISO code (`US`, `EU`, `AE`) is an option-list value, never text: `"US"` is also a map
+  // label the dictionary translates, so the code is told apart by the field, not by the value.
+  if ((key === "flag" || key === "country") && ISO_CODE.test(value)) return true;
+  return IDENTIFIER_KEYS.has(key) && IDENTIFIER.test(value);
+}
+
+/**
+ * Whether an untranslated string counts as missing (prose, not a code or identifier). A price or
+ * rollout token is no prose: a string that is only tokens ("{{price:plan.pro.month}}",
+ * "{{opens:ksa}}") needs no translation, its words come in the visitor's language when it is filled.
+ */
+function isProse(text: string): boolean {
+  const words = text.replace(PRICE_TOKEN, "").replace(ROLLOUT_TOKEN, "");
+  return HAS_LETTERS.test(words) && !IDENTIFIER.test(words);
+}
+
+export function translate<T>(value: T, dict: Dictionary): TranslateResult<T> {
+  const missing: TranslateResult<T>["missing"] = [];
+
+  const str = (text: string, key: string | undefined, path: string): string => {
+    if (isTechnical(key, text)) return text;
+    const hit = dict.strings[text];
+    if (hit !== undefined) return hit;
+    if (isProse(text)) missing.push({ path, text });
+    return text;
+  };
+
+  const walk = (v: unknown, key: string | undefined, path: string): unknown => {
+    if (typeof v === "string") return str(v, key, path);
+    if (Array.isArray(v)) return v.map((item, i) => walk(item, key, `${path}[${i}]`));
+    if (!v || typeof v !== "object") return v;
+    const src = v as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const [k, child] of Object.entries(src)) {
+      if (k === "titleMark") continue;
+      out[k] = walk(child, k, path ? `${path}.${k}` : k);
+    }
+    if (typeof src.titleMark === "string") {
+      const enTitle = typeof src.title === "string" ? src.title : "";
+      const arTitle = typeof out.title === "string" ? out.title : "";
+      const fromMarks = dict.marks[enTitle];
+      const fromStrings = dict.strings[src.titleMark];
+      const mark = [fromMarks, fromStrings].find((m) => m !== undefined && arTitle.includes(m));
+      if (mark !== undefined) out.titleMark = mark;
+      else if (arTitle === enTitle) out.titleMark = src.titleMark;
+      else missing.push({ path: `${path}.titleMark`, text: src.titleMark });
+    }
+    return out;
+  };
+
+  return { value: walk(value, undefined, "") as T, missing };
+}

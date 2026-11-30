@@ -1,0 +1,62 @@
+{
+  "expo": {
+    "name": "Academorix Oversight",
+    "slug": "academorix-oversight",
+    "owner": "academorix",
+    "scheme": "academorix-oversight",
+    "version": "0.1.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "icon": "./src/assets/icon.png",
+    "ios": {
+      "supportsTablet": true,
+      "requireFullScreen": false,
+      "bundleIdentifier": "app.academorix.oversight",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "app.academorix.oversight",
+      "edgeToEdgeEnabled": true
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-secure-store",
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Oversight reads where you are only when you start or close a visit, to confirm you are at the place.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ],
+      "expo-notifications",
+      "expo-localization",
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./src/assets/icon.png",
+          "imageWidth": 96,
+          "backgroundColor": "#f8faf3",
+          "dark": {
+            "image": "./src/assets/icon.png",
+            "backgroundColor": "#0b0d08"
+          }
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

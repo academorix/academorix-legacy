@@ -615,7 +615,7 @@ export default defineSettings("identity", {
   },
 
   // Console preferences (PREF-AUTOCLOSE, PREF-SINGLEKEY; owner decisions 2026-11-11): personal,
-  // so they follow the person to every browser (apps/console preferences-model.ts).
+  // so they follow the person to every browser (apps/academorix/console preferences-model.ts).
   "console.autoClose": {
     type: "enum",
     default: "10",
@@ -964,7 +964,7 @@ export default defineSettings("identity", {
   /**
    * The member's product-analytics choice in the app (TASKLIST S.47): kept per person so it
    * follows them to every device. The app's consent sheet and this key stay in step
-   * (`apps/mobile/lib/preferences-sync.tsx`); before sign-in only the device's choice applies.
+   * (`apps/academorix/mobile/src/components/preferences-sync/preferences-sync.tsx`); before sign-in only the device's choice applies.
    * The history of the key is the consent record (who, when, before → after).
    */
   "privacy.analytics": {

@@ -53,7 +53,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Highlight marker: one per headline, only its own word (0.08em above cap height to 0.12em below baseline, 0.12em ends), never over another line, mirrors in RTL, never on body text, buttons or links | [5g.1](#5g1-foundations) |
 | SHOULD | One title and at most two heading levels below it per page | [5g.1](#5g1-foundations) |
 | MUST | Gaps from the scale 4 to 48 and the gap table; marketing-only `space-16` to `space-20` | [Spacing scale](#spacing-scale) |
-| MUST | Landing: one control height. Fields and buttons that sit side by side share one height from `--ld-control-sm` / `-md` / `-lg` (36 / 40 / 48 px, `apps/landing/styles/land/states-forms.css`); the label sits above the row, never inside it, in English and Arabic | [§4](#4-visual-rules) |
+| MUST | Landing: one control height. Fields and buttons that sit side by side share one height from `--ld-control-sm` / `-md` / `-lg` (36 / 40 / 48 px, `apps/academorix/landing/src/styles/land/states-forms.css`); the label sits above the row, never inside it, in English and Arabic | [§4](#4-visual-rules) |
 | MUST | Corners by role: mark 2, control 4, surface 6, pill full; screens write only `rounded-control`, `rounded-surface`, `rounded-full` | [Radius roles](#radius-roles) |
 | MUST | Tags (kind) are 4 px, chips (state) are pills; they never swap | [Radius roles](#radius-roles) |
 | MUST | Depth from surface levels and one hairline; `surface-shadow` on cards, `overlay-shadow` on overlays; no other shadow | [5g.1](#5g1-foundations) |
@@ -396,19 +396,19 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
 
 | Surface | Components | Styling | Never |
 | --- | --- | --- | --- |
-| Console + desktop (`apps/console`, `apps/ops`) | Console: base components from `@stackra/ui` (see "Base components" below), the rest `@heroui/react` v3 + `@heroui-pro/react`, wrapped by `components/platform/*`; Ops: `@heroui/react` v3 + `@heroui-pro/react` | Tailwind v4, tokens from `styles.css` / brand `tokens.css` (+ `stackra-bridge.css` in the console) | another UI kit, raw `<table>`/HeroUI `Table` for lists, inline styles for colour, Stackra's own theme (`@stackra/tokens/themes/*`) |
+| Console + desktop (`apps/academorix/console`, `apps/academorix/ops`) | Console: base components from `@stackra/ui` (see "Base components" below), the rest `@heroui/react` v3 + `@heroui-pro/react`, wrapped by `components/platform/*`; Ops: `@heroui/react` v3 + `@heroui-pro/react` | Tailwind v4, tokens from `styles.css` / brand `tokens.css` (+ `stackra-bridge.css` in the console) | another UI kit, raw `<table>`/HeroUI `Table` for lists, inline styles for colour, Stackra's own theme (`@stackra/tokens/themes/*`) |
 | Shared console parts (`packages/figentra/console-kit`, `@academorix/console-kit`) | the product-neutral parts every web console uses (console, Oversight, Ops): the list order for record pagers and the media queries today, then the table, filter, header and state parts as they move one at a time (ACA-1292); an app keeps only a thin wrapper for routing or its own API | HeroUI v3 + HeroUI Pro, tokens from `@academorix/theming`; text through props or `@academorix/i18n` keys | Refine or routing, `@academorix/domain` / `@academorix/api`, product words, a second copy of a kit part in an app |
 | Academorix parts of the console and Ops (`packages/academorix/web-ui`, `@academorix/web-ui`) | the parts both apps draw, written once: the lockup today, then the auth frame, boot splash, tone chip, password and code fields and the Ops parts that do a console part's job, one per commit (ACA-1252; list in its `AGENTS.md`) | HeroUI v3 + HeroUI Pro, `@academorix/brand` tokens; the console's behaviour kept, a prop added where Ops needs one | `@stackra/ui`, a local twin left in either app |
-| Landing (`apps/landing`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
-| Academy sites (`apps/sites`, the v3 renderer, `<slug>.academorix.com`) | none: library-free, server-rendered plain markup (page weight, no extra hydration; CTO 27 Nov 2026, ACA-972 closed as superseded) | the look comes from `@academorix/theming/site`: its tokens and compound CSS (`css/site/*.css`, imported in place by `styles/v3` and inlined by `scripts/build-css.mjs`; ACA-989, ACA-991), which is how the sites meet rule 11 ("brand package and theming tokens only") | HeroUI or HeroUI Pro, Tailwind, any other UI kit or client component library, a sites-local copy of a part the theming package has |
-| Help Centre (`apps/docs`, help.academorix.com) | Fumadocs UI (layout, search, sidebar, callouts, cards) + MDX articles | every `--color-fd-*` mapped to brand `tokens.css` + theming `theme.css` in `styles/globals.css`; brand fonts from `@fontsource`; brand wordmark and illustration set | Fumadocs' own colour presets (`neutral.css` …), hex values, another icon or illustration set, analytics or cookies |
-| Mobile (`apps/mobile`) | `heroui-native` + `heroui-native-pro` | Uniwind, tokens from `global.css` / brand `native.css` | web components, hard-coded colours, custom pickers when Pro has one |
-| Screen embedded in Shopify's admin (`apps/shopify-app/academorix-app`) | Shopify's own kit (Polaris web components with App Bridge), never a hand-made set (written exception, section 5j) | Shopify's own tokens; our words come from the catalogue | HeroUI or our tokens redrawing Shopify's parts, a hand-made button or card |
+| Landing (`apps/academorix/landing`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
+| Academy sites (`apps/sites/sites`, the v3 renderer, `<slug>.academorix.com`) | none: library-free, server-rendered plain markup (page weight, no extra hydration; CTO 27 Nov 2026, ACA-972 closed as superseded) | the look comes from `@academorix/theming/site`: its tokens and compound CSS (`css/site/*.css`, imported in place by `styles/v3` and inlined by `scripts/build-css.mjs`; ACA-989, ACA-991), which is how the sites meet rule 11 ("brand package and theming tokens only") | HeroUI or HeroUI Pro, Tailwind, any other UI kit or client component library, a sites-local copy of a part the theming package has |
+| Help Centre (`apps/academorix/docs`, help.academorix.com) | Fumadocs UI (layout, search, sidebar, callouts, cards) + MDX articles | every `--color-fd-*` mapped to brand `tokens.css` + theming `theme.css` in `styles/globals.css`; brand fonts from `@fontsource`; brand wordmark and illustration set | Fumadocs' own colour presets (`neutral.css` …), hex values, another icon or illustration set, analytics or cookies |
+| Mobile (`apps/academorix/mobile`) | `heroui-native` + `heroui-native-pro` | Uniwind, tokens from `global.css` / brand `native.css` | web components, hard-coded colours, custom pickers when Pro has one |
+| Screen embedded in Shopify's admin (`packages/integrations/shopify/academorix-app`) | Shopify's own kit (Polaris web components with App Bridge), never a hand-made set (written exception, section 5j) | Shopify's own tokens; our words come from the catalogue | HeroUI or our tokens redrawing Shopify's parts, a hand-made button or card |
 | Email + PDF | `@academorix/emails`, `packages/figentra/pdf` | `@academorix/theming/email` hex palette, brand fonts; email in a light and a dark scheme (`docs/standards/EMAILS.md` "Light and dark"), one surface on phones (5g.12 "Email") | live web fonts in email, a colour without a scheme hook, text on a locked (gradient) ground, a text colour on a brand ground that is not picked by contrast, a card inside a band, a dark block in the light scheme |
 
 ### Help centre visuals
 
-- **MUST** Every picture in the Help Centre (ACA-2351) sits in the ONE guide frame (`apps/docs/components/guide-frame.tsx`):
+- **MUST** Every picture in the Help Centre (ACA-2351) sits in the ONE guide frame (`apps/academorix/docs/src/components/guide-frame/guide-frame.tsx`):
   16:9, the 6 px surface corner, the illustration panel behind it, its content fitted inside and never cropped or
   stretched (ACA-2290, ACA-2303). Three kinds: a plain picture (a section or a concept), a console frame (a browser,
   for guides done in the console) and a phone frame (for guides done in the app); a short video adds a play disc.
@@ -417,7 +417,7 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
   (the caption beside it carries the meaning, in the reader's language). A capture comes from the sample academy only,
   never a real child, family or staff member, one per language and theme.
 - **MUST** Which picture, frame and video a guide shows, and the home's Popular and New lists, live in one data file
-  (`apps/docs/lib/guides.ts`) with defaults per section; "Popular" is an editor's list (the help centre keeps no
+  (`apps/academorix/docs/src/functions/guides.function.ts`) with defaults per section; "Popular" is an editor's list (the help centre keeps no
   analytics), "New" leaves the list 60 days after its date.
 
 ### Base components: `@stackra/ui` (console; owner, 25 Nov 2026; ADR 0071)
@@ -433,7 +433,7 @@ HeroUI v3), so one component API serves Academorix and Stackra's other apps and 
 - **HeroUI Pro stays** where Stackra has no equivalent: charts, data grid, kanban, timeline, prompt input, stepper,
   KPI, sheet (until stage 2), drop zone, empty state. HeroUI (`@heroui/react`) stays for everything not yet mapped.
 - **The look is ours.** Stackra's components read HeroUI's variables, which the Academorix theme sets, and a few
-  Stackra tokens, which `apps/console/src/stackra-bridge.css` gives Academorix values (corners by role, shadows,
+  Stackra tokens, which `apps/academorix/console/src/styles/stackra-bridge.css` gives Academorix values (corners by role, shadows,
   scrim, motion, the drawer widths of 5g.5). Stackra's own theme file is never loaded. `pnpm academorix test codemod` fails
   when a Stackra token the components read has no value. Stackra-only variants (`core`, `glass`) and the glass
   materials are not used (see "Glass, on the floating tier only").
@@ -473,7 +473,7 @@ Inviting people to the apps → `AppLinks` (store buttons with QR codes + the de
 `GetAppsCard` (dashboard, dismissed per person) and `AppBanner` (a phone's browser, 30 days) from
 `components/dashboard/apps/get-apps`; links only from `lib/landing` (`phoneAppUrl`,
 `desktopDownloadUrl`), never a hand-written store or installer URL. The installer links themselves
-have one source, the landing's `APP_LINKS` (`apps/landing/lib/marketing/site.ts`).
+have one source, the landing's `APP_LINKS` (`apps/academorix/landing/src/functions/marketing/site.function.ts`).
 Several choices from a short fixed set (sports, age groups) → `MultiChoiceCards` (HeroUI Pro
 `CheckboxButtonGroup`, `components/platform/multi-choice-cards`; `card` or `chip` size), never
 hand-made `aria-pressed` buttons.
@@ -490,9 +490,9 @@ Emoji picker (community reactions): built from HeroUI components (search field +
 - **Tokens only.** `bg-surface`, `text-muted`, `bg-accent`, `border-default` … No hex, rgb or arbitrary
   Tailwind colours outside token files and charts (`check-platform` enforces it in the console).
   One written exception: colour DATA that a library control needs in a fixed notation, such as the
-  swatches a visitor tries on a sample academy (`apps/landing/components/land/sections/white-label/try-colour.tsx`,
+  swatches a visitor tries on a sample academy (`apps/academorix/landing/src/components/land/sections/white-label/try-colour.tsx`,
   `ColorSwatchPicker` reads hex while the programme tokens are oklch). Each literal is its token converted to
-  sRGB, the screen paints from the tokens, and a node test (`apps/landing/scripts/try-colour.test.mjs`) holds
+  sRGB, the screen paints from the tokens, and a node test (`apps/academorix/landing/scripts/__tests__/try-colour.test.mjs`) holds
   every literal within one step of its token. A hex that only styles is never allowed.
 - **Readable accent.** Volt (`--accent`) is a fill with `accent-foreground` on it; on a light surface it is 1.2:1, so it
   is never text, an icon, a border or a ring there. Use `text-mark` / `border-mark` / `ring-mark` (the readable accent,
@@ -584,9 +584,9 @@ Emoji picker (community reactions): built from HeroUI components (search field +
   mark and one edge, from `@academorix/brand/ai-mark` and `@academorix/brand/ai.css` (brand README,
   "Academorix AI"). Never a stock sparkle, star, robot, wand, glow or gradient wash. Each app wraps the
   mark and the edge once (console and mobile); a screen never draws them itself.
-  - **Wrappers.** Console: `AiMark` and `AiAction` in `apps/console/src/components/platform`
+  - **Wrappers.** Console: `AiMark` and `AiAction` in `apps/academorix/console/src/components/platform`
     (`ai-mark.tsx`, `ai-action.tsx`, exported from `@/components/platform`); the console imports
-    `ai.css` once in `styles.css`. Mobile: `AiMark` and `AiAction` in `apps/mobile/components/ui`
+    `ai.css` once in `styles.css`. Mobile: `AiMark` and `AiAction` in `apps/academorix/mobile/src/components/ui`
     (react-native-svg, Reanimated, `useAiColours()` for the theme's resolved colours). Same props on
     both. `AiMark`: `size` (16 by default), `working` (the streak), `alone` (names it "Academorix
     AI"; otherwise decorative). `AiAction`: `action` (the words; the label adds "with Academorix
@@ -807,7 +807,7 @@ Emoji picker (community reactions): built from HeroUI components (search field +
     preselected, and Continue is disabled until one is chosen. Camera, microphone and location are never
     asked up front: a feature asks at the moment it first needs one.
 - **Motion** from tokens; respect reduced motion (the full rules: 5g.11). The console sets the reduced-motion, fallback
-  focus-ring and tabular-figure baseline once in `apps/console/src/styles.css` (audit:
+  focus-ring and tabular-figure baseline once in `apps/academorix/console/src/styles/styles.css` (audit:
   `docs/history/audits/console-ui-polish.md`); screens never re-implement it.
 - **Cursors.** The hand means "click does something". Every control shows it: buttons and icon
   buttons, toggles, switches, checkboxes, radios, tabs, segmented controls, menu rows and options,
@@ -819,8 +819,8 @@ Emoji picker (community reactions): built from HeroUI components (search field +
   and Pro set this on their own components (`--cursor-interactive`, `--cursor-disabled`); the gap
   Tailwind v4's preflight leaves (a plain `<button>`, `<summary>`, a role-only control, a hoverable
   row) is filled once per app at zero specificity — the `Cursors` block in
-  `apps/console/src/styles.css`, mirrored in `apps/ops/src/styles.css` and
-  `apps/landing/styles/globals.css` (`apps/sites/styles/site.css` for the plain academy site). Screens
+  `apps/academorix/console/src/styles/styles.css`, mirrored in `apps/academorix/ops/src/styles/styles.css` and
+  `apps/academorix/landing/src/styles/globals.css` (`apps/sites/sites/src/styles/site.css` for the plain academy site). Screens
   never hand-write `cursor-pointer`; a drag handle writes only `cursor-grab` (the global rule closes
   the hand while it is held). `check-cursors` fails on `onClick` or `cursor-pointer` on a plain
   `<div>` / `<span>` / `<li>` without a role.
@@ -849,7 +849,7 @@ a screen never re-implements any of it.
   `titlebar-pad-lights` (a top row starts beside them: the welcome's header) or `titlebar-nav` (the top
   bar, when it reaches the corner). `data-tauri-drag-region` marks what drags the window (the top bar,
   the sidebar header, a `titlebar-strip` on sign-in and onboarding); controls inside are not part of
-  it. One switch turns it off: `OVERLAY_TITLE_BAR` in `apps/console/src-tauri/src/shell.rs`.
+  it. One switch turns it off: `OVERLAY_TITLE_BAR` in `apps/academorix/console/src-tauri/src/shell.rs`.
 
 ## 5. Behaviour every screen has
 
@@ -874,7 +874,7 @@ the reason, and Discard / Try again.
 ### The last step: one success state
 
 The completion step of every drawer and wizard (an import, a bulk change, a stepped create) is
-`SuccessState` (`apps/console/src/components/platform/success-state.tsx`), never a hand-made "Done"
+`SuccessState` (`apps/academorix/console/src/components/platform/success-state.tsx`), never a hand-made "Done"
 line. Top to bottom: an icon with a heading that says what was done ("12 athletes imported"); the
 counts as a `KpiGroup` (created · updated · skipped · failed, only the ones the action has); what
 happens next in one or two plain sentences; links to the new records where there are a few; then the
@@ -937,7 +937,7 @@ flow that replaces its page (paid, booked).
 ### Record drawers: previous and next
 
 A record drawer opened from a list (view or edit) steps through that list as it is filtered and sorted
-right now: `RecordPager` (`apps/console/src/components/dashboard/drawer/record-pager.tsx`) in the
+right now: `RecordPager` (`apps/academorix/console/src/components/dashboard/drawer/record-pager.tsx`) in the
 drawer header shows "5 of 7" with previous / next buttons (up and down chevrons, named, with their
 shortcut in the tooltip) and binds the list's own `K` / `J` while the drawer is open. A `ResourceTable`
 publishes its order under its `tableId`; a list built another way calls `usePublishListOrder`. Moving
@@ -948,7 +948,7 @@ record is not in the list's current view.
 ### Sub-pages: the back header
 
 A page with no place in the sidebar, reached from a menu, a panel or a link (Apps, for example), opens
-with `SubPageHeader` (`apps/console/src/components/platform/sub-page-header.tsx`) instead of a
+with `SubPageHeader` (`apps/academorix/console/src/components/platform/sub-page-header.tsx`) instead of a
 `PageHeader`: one slim bar with a back arrow, the page title and, at the end, optional actions. The
 arrow is a named icon button ("Back") pointing to the start side, so it flips in right-to-left layouts.
 It returns to where the person came from: history back when the previous entry is a console page,
@@ -1090,12 +1090,12 @@ Where it lives:
 - Console: `EnumCombobox` / `EntityCombobox` / `ScopeCombobox` / `TeamCombobox` from
   `components/dashboard/pickers` (all render `SelectField`); `defineForm` selects render the same picker in
   `@academorix/forms`.
-- Ops console: `Picker` from `apps/ops/src/components/picker.tsx`.
+- Ops console: `Picker` from `apps/academorix/ops/src/components/picker/picker.tsx`.
 - Not value pickers, so they stay menus: action menus (row `•••`, bulk actions, account menu, share and export
   menus).
-- A raw `<select>`, HeroUI `Select` or Pro `NativeSelect` fails lint (`apps/console/scripts/check-pickers.mjs`,
+- A raw `<select>`, HeroUI `Select` or Pro `NativeSelect` fails lint (`apps/academorix/console/scripts/check-pickers.mjs`,
   run by the console and operator `lint` scripts).
-- Mobile (`apps/mobile`): `SearchableSelect` from `components/ui/searchable-select.tsx` (HeroUI Native Pro
+- Mobile (`apps/academorix/mobile`): `SearchableSelect` from `components/ui/searchable-select.tsx` (HeroUI Native Pro
   `ComboBox`). New screens use it; existing chip rows that pick from an unbounded list (rosters, teams, orders)
   move to it as they are touched (`docs/plans/ui-component-map-2026-11-11.md` §3a). Two to four fixed options
   may stay `ChoiceChip` / `FilterChip`. Several people from a list the server searches (message recipients) use
@@ -1187,7 +1187,7 @@ by page. The words always come from the app.
   two lines is a card, not a point. The words come from the page.
 - **J `PersonAvatar`** (owner, 19 Nov: every avatar changes to the cast; lead ruling; CTO, 27 Nov: a person never
   gets an initials tile). The one picture of a person: web `@academorix/ui/web`, phone
-  `apps/mobile/components/ui/person-avatar.tsx`, email `PersonAvatar` in `@academorix/emails` (`components/parts.tsx`);
+  `apps/academorix/mobile/src/components/ui/person-avatar.tsx`, email `PersonAvatar` in `@academorix/emails` (`components/parts.tsx`);
   the rules once, in `@academorix/ui/person`. Every people list (athletes, families, guardians, staff, the People 360
   header, pickers, presence) draws it. What it shows, first that applies: a photo the person consented to and chose
   (an athlete's where the screen may show one; a staff member's approved official photo, a signed URL never built from
@@ -1195,8 +1195,8 @@ by page. The words always come from the app.
   `defaultCastId(publicId)` (FNV-1a over the PUBLIC id, `ath_…` / `usr_…`, onto `CAST_IDS`), so one person has one
   face on every screen, in every app and after every reload. Never seeded by a name. A guardian never has a photo. A
   picture that fails falls back to the default head; if that fails, the plain ground, named by the person, with no
-  letters. The cast heads ship with each app (`apps/landing/public/cast`, `apps/console/public/cast`,
-  `apps/mobile/assets/cast`, byte-equal, checked by the apps' tests) and as PNG for email (`apps/landing/public/cast/email`,
+  letters. The cast heads ship with each app (`apps/academorix/landing/public/cast`, `apps/academorix/console/public/cast`,
+  `apps/academorix/mobile/src/assets/cast`, byte-equal, checked by the apps' tests) and as PNG for email (`apps/academorix/landing/public/cast/email`,
   absolute URLs). `castImageUrl(id, size, base)` builds a web address and refuses anything that is not a lowercase id.
   Round, one edge, five sizes: xs 24, sm 32, md 40, lg 56, xl 80 (or a px size, or `auto` from the class). The name is
   the accessible name (`alt` on the image). Letters exist only for things that are not one person, from the one
@@ -1376,7 +1376,7 @@ outside the assistant never renders these.
   `Notice` ("Academorix AI didn't read these files") with the notice's own words and no retry; a
   credit stop keeps the paused state. The sent bubble lists its files (name and size, no preview);
   names live in memory only, never in a saved conversation or session storage.
-- **Mobile** (`apps/mobile/components/ai/chat`, the same catalogue on heroui-native / Native Pro; one
+- **Mobile** (`apps/academorix/mobile/src/components/ai/chat`, the same catalogue on heroui-native / Native Pro; one
   file per piece): `AnswerText` (native Text from the shared parser in `@academorix/api`
   assistant-turns); `StepProgress` on `Accordion` (spinner + "Working…", then "Worked for Ns");
   `AnswerBlocks` — `kpi` → `Card` + `DataNum` with a neutral Pro `TrendChip` (arrow + printed sign),
@@ -1436,7 +1436,7 @@ mechanically). Boards: `docs/product/design/ai-sources` (console and phone, Pape
 
 ### AI provider screens: the Ops switch and an academy's own key (ACA-1399)
 
-Ops > AI providers (`apps/ops`, `ai-provider-switch.tsx`) and Academy settings > AI (console,
+Ops > AI providers (`apps/academorix/ops`, `ai-provider-switch.tsx`) and Academy settings > AI (console,
 `ai-own-key-card.tsx`; the phone shows the result). Shapes and rules: `@academorix/domain` `ai-providers.ts`.
 Boards: `docs/product/design/ai-sources`.
 
@@ -1631,7 +1631,7 @@ The approved Studio canvases (`CoachStudioMap`, `StudioMap2`, `CoachStudioBoard`
 ## 5a. Inline help (the info icon)
 
 An info icon that explains a field or a section is rendered only by `InlineHelp` / `LabelWithHelp`
-(`apps/console/src/components/platform/inline-help.tsx`). It is a 16px muted icon button placed
+(`apps/academorix/console/src/components/platform/inline-help.tsx`). It is a 16px muted icon button placed
 immediately after the label text, on the same line (after it in RTL reading order too), named
 "About <label>". It opens a Popover card (keyboard and touch friendly, Escape closes, focus returns)
 with a lime accent bar and the heading font: a small tinted tile with the `ui-info` brand pictogram
@@ -1640,7 +1640,7 @@ beside the title (decorative), the title (the label), then the optional **what i
 the icon on a line of its own or below the field; for a label another control renders, wrap the field
 in `LabelAdornment`. Section titles use the same primitive beside the title. Text comes from the
 existing description (what it is) and hint (what it changes); do not invent facts. A bare Tooltip
-with an info icon is not allowed. Enforced by `apps/console/scripts/check-info-icons.mjs`.
+with an info icon is not allowed. Enforced by `apps/academorix/console/scripts/check-info-icons.mjs`.
 
 **Why is this locked?** A lock on a row or value that the person cannot change (an always-on
 notification, a setting the academy enforces) is `LockedReason` from the same file, never a bare lock
@@ -1652,7 +1652,7 @@ labelled glyph, because a button cannot sit inside another button; the row's own
 
 ## 5b. Logo handover
 
-`LogoHandover` (`apps/console/src/components/platform/logo-handover.tsx`, mounted once in the console
+`LogoHandover` (`apps/academorix/console/src/components/platform/logo-handover.tsx`, mounted once in the console
 shell) plays when a person first enters an academy's workspace: the Academorix mark appears centred,
 then settles into the small "by Academorix" lockup while the academy crest takes the lead with the
 academy name beneath it, then the overlay fades out (about 1.6 s, transform and opacity only). It plays
@@ -1677,13 +1677,13 @@ page leads with the academy's logo and name in the academy's colour and the smal
 lockup (as 5b, drawn in the pinned Academorix colours); "What's ready" lists done steps with a tick and
 steps "to finish" with a hollow ring, the words and a "Finish now" button that reopens the step inside
 the journey; next steps are cards with one primary. Component: `Celebration` with `burst`
-(`apps/console/src/components/onboarding/celebration.tsx`); the decision is `shouldBurst`. The mobile finish
-page (`apps/mobile/app/onboarding.tsx`, the family arrival and the personal journey) has no burst yet: owed to the
+(`apps/academorix/console/src/components/onboarding/celebration.tsx`); the decision is `shouldBurst`. The mobile finish
+page (`apps/academorix/mobile/src/app/onboarding.tsx`, the family arrival and the personal journey) has no burst yet: owed to the
 mobile lane (ACA-2333), which reuses the piece model rather than copying it.
 
 ## 5d. Full-screen editors with a live preview (the Website editor)
 
-The academy Website editor (`/website`, behind `sites.builder`; `apps/console/src/components/website/`,
+The academy Website editor (`/website`, behind `sites.builder`; `apps/academorix/console/src/components/website/`,
 plan `docs/plans/sites-builder-2026-11-12.md` §3) is the pattern for any editor whose result is a
 whole surface (a site, later an email or a form). It reuses the primitives above; these are the
 parts it adds, and the next editor of the kind reuses them rather than drawing its own.
@@ -1757,7 +1757,7 @@ parts it adds, and the next editor of the kind reuses them rather than drawing i
 
 ## 5e. Console and Ops: the revamp rules (owner decisions, 2026-11-13)
 
-For `apps/console` and `apps/ops`. Canvas: <https://claude.ai/artifact/AnrfxMbgEabEWW8Hu4YKfN>. Build
+For `apps/academorix/console` and `apps/academorix/ops`. Canvas: <https://claude.ai/artifact/AnrfxMbgEabEWW8Hu4YKfN>. Build
 order: `docs/plans/console-revamp-2026-11-13.md`; the radius and field mechanism:
 `docs/plans/radius-and-field-unification.md`. Each rule applies from the PR that builds it. Until then the
 text above stands; where a rule below replaces one above, the last table of this section says which.
@@ -1831,7 +1831,7 @@ theme verdict.
 **By default.** Card and Table need no class on the screen. `@academorix/theming/surfaces.css` (imported by the
 console and Ops after the C look, `controls.css` and `controls-rows.css`, so the ladder wins by order) gives every
 `.card` variant and every `.table-root` variant the surface, the edge and no shadow, the muted header and the
-hairline rows, and the tinted rows. The landing's frames (`apps/landing/styles/land.css`) follow item 5: no grey tray,
+hairline rows, and the tinted rows. The landing's frames (`apps/academorix/landing/src/styles/land.css`) follow item 5: no grey tray,
 the address bar on the surface, the stage a surface with one edge. HeroUI Native (the phone) draws the same ladder
 with its own tokens: `surface` on `background`, one `border`, no shadow. The phone's tokens
 (`packages/figentra/theming/css/native.css`) carry the same lightness values, measured by mobile-revamp: ground to
@@ -1939,7 +1939,7 @@ parts, footers, marketing pages, widgets or boards.
   `useFocusRing`), which sets `data-hovered`, `data-pressed`, `data-focus-visible`, `data-selected`,
   `data-disabled`; styles key off those attributes. Mobile: HeroUI Native or the app's `Pressable` wrapper
   with its pressed style and haptic. A clickable `div`, `span` or `li`, or an `onClick` on a non-control,
-  is a BLOCK. On the phone `apps/mobile/scripts/check-pressed-state.mjs` (in `lint`) fails on a new bare
+  is a BLOCK. On the phone `apps/academorix/mobile/scripts/check-pressed-state.mjs` (in `lint`) fails on a new bare
   `Pressable` with no pressed state: use `PressableScale`, an `active:` class or a style function, or say
   why with a `// pressed-ok: <why>` comment; older sites sit in `pressed-state-baseline.json`, which may
   only shrink.
@@ -2208,7 +2208,7 @@ A country or region name is preceded by its flag, from `country-flag-icons`, dec
 ### Verification marks (ACA-2323)
 
 One slanted shield with four meanings (board VerifiedMarks), on the landing drawn by `VerifyMark`
-(`apps/landing/components/land/sections/verification/mark.tsx`): **Verified academy** (the solid shield
+(`apps/academorix/landing/src/components/land/sections/verification/mark.tsx`): **Verified academy** (the solid shield
 with a crest band), **Verified coach** (solid), **Identity checked** and **Guardian verified** (the
 hollow shield), and the **certificate seal** (solid, a star and two ribbon tails). Grass green with a
 white check on light, lime with an ink check on dark, a ring in the colour of the surface under it.
@@ -2328,7 +2328,7 @@ The landing's "sticky top bar" (place 1 above) is a stack of up to three bars, a
 the announcement banner, the site header, and the page's sub-nav (the product bar on product, solution,
 sport and resource pages; the add-on navigation on add-on pages). Owner round 2, 26 Nov, ACA-2449.
 
-**One stack, one controller** (`apps/landing/components/land/shell/top-stack.tsx`, `top-stack-state.ts`).
+**One stack, one controller** (`apps/academorix/landing/src/components/land/shell/top-stack.tsx`, `top-stack-state.ts`).
 
 - **MUST** The banner and the header sit in one sticky wrapper (`.ld-stack`); the sub-nav pins directly
   under it. No bar sets its own `top` or reacts to scroll by itself; the controller writes
@@ -2351,7 +2351,7 @@ sport and resource pages; the add-on navigation on add-on pages). Owner round 2,
   whole page on every DOM change a reel, an entrance or a count-up makes, about 30 full-page restyles
   (5 s of main thread) per scroll of the home page. Name the state with an attribute instead
   (`data-view`). The one such rule HeroUI ships (the range calendar's
-  `td:has(+ [aria-disabled])`) is dropped at build by `apps/landing/scripts/postcss-lean-has.cjs`.
+  `td:has(+ [aria-disabled])`) is dropped at build by `apps/academorix/landing/scripts/postcss-lean-has.cjs`.
 - **MUST** The stack reserves its height in the flow (it is sticky, not fixed); anchors land under the
   visible bars (`scroll-margin-top` from `--ld-stack-h` plus the sub-nav), and a sub-nav press scrolls
   to just under the bars that will show when it arrives.
@@ -2364,7 +2364,7 @@ sport and resource pages; the add-on navigation on add-on pages). Owner round 2,
 - **MUST** Keyboard and focus order stay banner, header, sub-nav, page; RTL mirrors by logical
   properties only.
 
-**Glass** (`apps/landing/styles/land/glass.css`, tokens `--ld-glass-*`).
+**Glass** (`apps/academorix/landing/src/styles/land/glass.css`, tokens `--ld-glass-*`).
 
 - **MUST** One recipe per tone, picked by the section under the stack: a section declares
   `data-tone="light"`, `"dark"` or `"media"` (a photo or video behind); without it, its `.dark` /
@@ -2420,7 +2420,7 @@ is remembered per person on the device (ACA-2434). On a phone it is a sheet.
 ### Sign-in by realm (ADR 0056, 27 Nov 2026)
 
 The sign-in host (`auth.<apex>`) draws one page per realm; the HOST decides which, never what the person types
-(`apps/console/src/lib/sign-in-realm.ts`, boards `AuthRealmSignIn`, `AuthRealmStates`, `AuthRecovery`).
+(`apps/academorix/console/src/functions/sign-in-realm.function.ts`, boards `AuthRealmSignIn`, `AuthRealmStates`, `AuthRecovery`).
 
 - **Which realm.** The page's own `<slug>.<apex>` or custom domain; on the sign-in host, the `return` host of a realm
   host's hand-off (`/custom-host?…`, also inside `next`), else `?workspace=`. The public sign-in context of that host
@@ -2510,7 +2510,7 @@ What these rules replace, and when:
 
 | Text above | Replaced by | From |
 | --- | --- | --- |
-| Section 4, "Readable accent": fields carry a 1px edge set in `apps/console/src/styles.css` | the edge is set in the theme | PR R1-01 |
+| Section 4, "Readable accent": fields carry a 1px edge set in `apps/academorix/console/src/styles/styles.css` | the edge is set in the theme | PR R1-01 |
 | Section 4, "Radius": `--radius` (4px, tight) and the token scale | the four roles; the theme no longer overrides the brand's 4 px | PR R1-01 |
 | Section 4, "Account drawer": the account menu is a drawer | an account menu at the foot of the rail; preferences move into "Your settings" | PR R1-06 |
 | Section 4, "Account drawer": the header keeps the bell | the bell becomes Activity (Needs you, Jobs, Updates) | PR R1-08 |
@@ -2544,7 +2544,7 @@ section wins.
 - **Set-up guide** is a floating card opened from the rail footer (not a Home card); what a provider or the
   law requires goes to the Requirements page; help goes to the Support centre with cases.
 
-**Console shell (`apps/console`, `apps/ops`)**
+**Console shell (`apps/academorix/console`, `apps/academorix/ops`)**
 - **Rail head like Linear:** a small academy switcher with a compose (pencil) button beside it; search
   stays separate; history is not in the rail.
 - **Marketing and Analytics are their own rail sections** (campaigns, audiences, automations, templates,
@@ -2576,7 +2576,7 @@ section wins.
 - **Community feels like a real social network** (posts with photos and reactions, spaces, live moments)
   while staff can still run and moderate it.
 
-**Public website header (`apps/landing`)**
+**Public website header (`apps/academorix/landing`)**
 - Main navigation: Product · AI (branded) · Solutions (By role, By organisation, By sport) · Pricing ·
   Resources · Company. Right side, utilities only: language · Sign in · Book a demo (the primary button).
   The help chat is a floating launcher at the bottom end corner.
@@ -2607,7 +2607,7 @@ system: `05-motion.md`, `17-interaction-states.md`, `19-frames.md`, `03-type.md`
 - **Arabic** (MUST): an Arabic page is Arabic all the way through, frames and the player card included;
   the highlight marker is never cut; "from" is translated and placed first.
 
-**Website only (`apps/landing`, owner, 15 Nov 2026)**
+**Website only (`apps/academorix/landing`, owner, 15 Nov 2026)**
 - One ground, no grey bands, an inverse stage and a lime closing slab. No boxed page: no lines at the
   column edges, a fluid column, full-bleed stages.
 - **One exception for the lime glow:** Academorix's own marketing pages may glow in brand lime around
@@ -2729,7 +2729,7 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
 | 1180 and up | an editor's sticky preview sits beside its controls (section 5 "Editors with a live result") |
 | 1280 and up | the full sidebar under "Automatic" (section 4); a live preview beside a drawer (below: a Preview tab) |
 
-Mobile keys on the window width class, never the device type (`apps/mobile/lib/layout.ts`): compact below 600,
+Mobile keys on the window width class, never the device type (`apps/academorix/mobile/src/functions/layout.function.ts`): compact below 600,
 medium 600 to 899, expanded 900 and up. An iPad in Slide Over gets the phone layout.
 
 - **MUST** No sideways page scroll at any width down to 320 px. Sideways scrolling lives only inside its own row
@@ -2773,7 +2773,7 @@ medium 600 to 899, expanded 900 and up. An iPad in Slide Over gets the phone lay
   reduced motion or data saver.
 
 **Landing band patterns** (ACA-2306, the `/product` overview; components in
-`apps/landing/components/land/sections/platform/`). A page of many bands gives each band its own shape, and two
+`apps/academorix/landing/src/components/land/sections/platform/`). A page of many bands gives each band its own shape, and two
 neighbouring bands never share a layout. These four are offered to any landing page; the motion rules are 5g.11.
 
 - **Constellation hero.** A split hero: the words on the reading-start side, and on the far side one sample record
@@ -2831,10 +2831,10 @@ neighbouring bands never share a layout. These four are offered to any landing p
 - **MUST** Navigation inside the console never opens a new tab; anything that leaves carries the new-tab mark
   (5e "Action links and the new-tab mark").
 
-#### Landing navigation (`apps/landing`, owner, 26 Nov 2026)
+#### Landing navigation (`apps/academorix/landing`, owner, 26 Nov 2026)
 
 How the public site moves between pages and to sections. Built in
-`apps/landing/components/land/shell/page-nav.tsx` (with `section-scroll.ts`, `kit/page-link.tsx` and the
+`apps/academorix/landing/src/components/land/shell/page-nav.tsx` (with `section-scroll.ts`, `kit/page-link.tsx` and the
 "Page change" block of `styles/land.css`).
 
 - **MUST** A link to another page opens it at the top, at once: no smooth scroll from the old place, no
@@ -3039,7 +3039,7 @@ a later decision differ, the later one is written there.
   focused field or the primary. **SHOULD** Fields carry the right `autocomplete` and keyboard type (name, email,
   tel, one-time-code).
 - **Size.** **SHOULD** At most about 8 fields a step; a longer form is steps (5g.5 "Which overlay").
-- **Academy websites** (`apps/sites`, server-rendered, library-free: the look from `@academorix/theming/site`). **MUST** A select is the phone's own
+- **Academy websites** (`apps/sites/sites`, server-rendered, library-free: the look from `@academorix/theming/site`). **MUST** A select is the phone's own
   picker, a native `<select className="input">`, in the one field look: no platform chrome, the chevron drawn at the
   inline end in the muted colour (mirrored in Arabic), 44 px and 16 px words on a touch screen, the system arrow under
   forced colours (`styles/v3/fields`, linked by each form through `FieldsSheet`; ACA-1019).
@@ -3126,7 +3126,7 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
   4 s, warning 6 s, danger until dismissed (D11); one sentence and at most one action; for the result of what the
   person just did, never for something to read later (5e notice table). The web toast keeps the library's
   announcement (assertive, no focus move); the full recipe is "Feedback: toasts, alerts and notices" (Shared parts).
-  On the phone the same times hold through `useToast` (`apps/mobile/lib/toast.ts`):
+  On the phone the same times hold through `useToast` (`apps/academorix/mobile/src/functions/toast.function.ts`):
   it fills in each toast's duration from its variant and action (`@academorix/ui/feedback`, the same rules as the
   web `notify`: danger `'persistent'`, a
   toast with an action 8 s) unless the caller passes its own, and announces it to the screen reader.
@@ -3138,7 +3138,7 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
 - **The family.** **MUST** Six statuses, each with one icon and one word (never the tint alone): neutral (info and
   the tip), success, warning, danger, Academorix AI, loading. A soft tint and ONE fine edge all the way round, never
   a bar on one side; info is never lime. Only danger is `role="alert"`; every other status is `role="status"`. Web
-  toasts sit bottom centre, at most three at once (the shared `NotifyRegion`). Console rules: `apps/console/src/components/platform/feedback-rules.ts`
+  toasts sit bottom centre, at most three at once (the shared `NotifyRegion`). Console rules: `apps/academorix/console/src/components/platform/feedback-rules.ts`
   (the times in force, handed to the shared `notify` as its `timeout`), gated by `scripts/feedback-family.test.mjs`.
 - **Progress.** **MUST** Progress and meters are the slanted speed bar (`ProgressBar` / `Meter` styled by the
   theme), with their value as text. Work over about a second shows progress in words ("Importing 120 of 400");
@@ -3225,14 +3225,14 @@ The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
 420 ms), easings (`--ease-burst`, `drive`, `sweep`, `press`), `--press-scale` and `--exit-ratio` are defined once, in
 `@academorix/brand/tokens.css` (with its reduced-motion block; the collapse pair, `--motion-collapse` and
 `--ease-collapse`, are aliases of snap and burst there and follow them); no other stylesheet defines them again. On the landing the
-other names are aliases of them (`apps/landing/styles/land/motion.css`): the brand's `--duration-fast` → quick and
+other names are aliases of them (`apps/academorix/landing/src/styles/land/motion.css`): the brand's `--duration-fast` → quick and
 `--duration-base` → snap, Stackra UI's `--duration-overlay-in` → snap with `--ease-overlay-in` → burst, and
 `--duration-overlay-out` → quick (snap × exit-ratio) with `--ease-overlay-out` → drive. Scripts that need numbers read
 `components/land/kit/motion-tokens.ts`; `scripts/motion-tokens.test.mjs` fails when the CSS and the JS disagree or a token
 is defined twice. Piece A of ACA-2385 moves the source into the Stackra token pipeline (`@stackra/tokens`), which then
 generates both.
 
-**Academy websites** (`apps/sites`, SITE-T32, ACA-1044). The site's sheets (`styles/v3`, built into `public/v3`) load no
+**Academy websites** (`apps/sites/sites`, SITE-T32, ACA-1044). The site's sheets (`styles/v3`, built into `public/v3`) load no
 brand sheet, so they read the motion tokens by name with the token's own value as fallback (`--st-quick:
 var(--motion-quick, 140ms)`, `--st-ease: var(--ease-press, …)`, `45-states.css`) and no transition types a duration (the code field keeps the owner's own numbers). Every
 control there has rest, hover (hover devices only), pressed, focus visible, current page and disabled (busy where it
@@ -3261,7 +3261,7 @@ budget.
   they enter.
 - **MUST** Under reduced motion it shows its settled frame and never moves.
 
-**Kit** (web landing). One entry, `apps/landing/components/land/kit/motion-kit.tsx`, on one runtime (`kit/motion.tsx`,
+**Kit** (web landing). One entry, `apps/academorix/landing/src/components/land/kit/motion-kit.tsx`, on one runtime (`kit/motion.tsx`,
 `motion-client.tsx`, `enter-client.ts`, `styles/land/motion.css`, `enter.css`):
 
 | Piece | What |
@@ -3275,14 +3275,14 @@ budget.
 | `Presence` | a panel in and out with height and opacity (accordions, panels); instant under reduced motion |
 | `PRESS` | the press class: sink to `--press-scale`, spring back |
 
-- **MUST** The guard: an oxlint override in `.oxlintrc.jsonc` on `apps/landing/components/**` refuses a raw
+- **MUST** The guard: an oxlint override in `.oxlintrc.jsonc` on `apps/academorix/landing/src/components/**` refuses a raw
   `IntersectionObserver`, `setInterval` and imports of `motion`, `motion/react` and `framer-motion` outside
   `components/land/kit/**`. Its allow-list holds the components still being moved onto the kit ("migrating (ACA-2385)")
   and a few that watch the page rather than play anything (scroll spies, sticky bars, a form countdown); a file leaves the
   list as soon as it no longer needs it.
 - **Catalogue:** every pattern live, with its tokens, light and dark, English and Arabic:
   [`/internal/motion`](https://academorix.com/internal/motion) (internal: noindex, in no sitemap or menu;
-  `apps/landing/app/[locale]/internal/motion`). A new pattern is added to the kit and the catalogue first.
+  `apps/academorix/landing/src/app/[locale]/internal/motion`). A new pattern is added to the kit and the catalogue first.
 
 **Carousels** (owner, 14 Nov; hero and showcase).
 
@@ -3372,7 +3372,7 @@ budget.
   total tripwire and largest chunk in `packages/academorix/cli/src/config/check/console-bundle-budget.json`). A heavy part (maps, charts, the
   editor) loads lazily on the screen that uses it.
 - **MUST** The landing keeps its Lighthouse budgets (accessibility 95, SEO 100 blocking; performance and best
-  practices warn under 0.9, `apps/landing/lighthouse.config.json`).
+  practices warn under 0.9, `apps/academorix/landing/lighthouse.config.json`).
 - **MUST** No layout shift: images, video, embeds and carousels reserve their box (width and height or an aspect
   ratio); fonts load with a matching fallback.
 - **MUST** A press answers within a frame (pressed state); a write that should feel instant patches the cache with
@@ -3408,13 +3408,13 @@ address and the help centre had none, so both showed a blank file icon.
 - **MUST** Our own cards are 1200 x 630 PNG, with `og:image:width`, `og:image:height` and `og:image:alt`, and
   `twitter:card` is `summary_large_image`. The image answers 200 as `image/png`.
 - **MUST** One card per language where the app has languages (the help centre: `public/og/help-<lang>.png`,
-  drawn by `apps/docs/scripts/og-cards.mjs` from the app's own words), never one English card for all.
+  drawn by `apps/academorix/docs/scripts/og-cards.mjs` from the app's own words), never one English card for all.
 - **MUST** The look is the console's card: Night ground, Volt eyebrow and edge (on the start side in right-to-left),
   the speed bars, the place name in Barlow Condensed italic capitals (Arabic: Changa, upright, never capitals),
   body in Barlow / Tajawal, the wordmark below; brand tokens only.
 - **MUST** No person, child, amount or document in a card; a share link's own card (`/s/<token>`) follows the
   privacy table in AGENTS.md.
-- **MUST** The release smoke checks it (`apps/e2e/smoke/og-images.spec.ts`).
+- **MUST** The release smoke checks it (`apps/e2e/src/__tests__/smoke/og-images.spec.ts`).
 
 ### 5g.16 Links: one rule (ADR, owner 23 Nov 2026)
 
@@ -3465,7 +3465,7 @@ or leaves campaigns without numbers. Owner decision, 23 Nov 2026 ("ok"), ACA-214
 - `services/platform/notifications/short-links.test.ts`: a message link or a secure code redirects and records no scan.
 - `packages/academorix/cli/__tests__/ci/one-time-links-inventory.test.mjs`: no public GET spends a one-time link.
 
-## 5h. Oversight (`apps/oversight`)
+## 5h. Oversight (`apps/oversight/oversight`)
 
 The authorities' command centre is a sibling of the console and the ops console: the same stack,
 tokens and components. What is its own:
@@ -3483,12 +3483,12 @@ tokens and components. What is its own:
   larger size, nothing under 18px, no control that needs a pointer besides the way back.
 - **Words of a jurisdiction** (licence, inspection, case, warning, the band words, area and office
   names) come from the authority's profile, never from a screen or the catalogue
-  (`apps/oversight/AGENTS.md`).
+  (`apps/oversight/oversight/AGENTS.md`).
 
 ## 5i. Mobile: the look
 
 Owner, 15 and 16 Nov 2026; the revamp built from it was approved by the owner as one unit on 20 Nov. Applies to
-`apps/mobile` only; every other rule in this file still holds there. Plan and pieces:
+`apps/academorix/mobile` only; every other rule in this file still holds there. Plan and pieces:
 `docs/plans/mobile-revamp-map-2026-11-16.md`, `docs/plans/mobile-kit-guide-2026-11-17.md`.
 
 - **MUST** Colour. The programme colour of a session, team or child may also tint (a) the hero poster that opens a tab
@@ -3499,14 +3499,14 @@ Owner, 15 and 16 Nov 2026; the revamp built from it was approved by the owner as
 - **MUST** Pieces. Shared components only: `HeroPoster`, `ToneGlow`, `MediaStage` (with `GlassTag` and `Sticker`),
   `PhotoCard`, `StripeRow`, `StoryRing`, `LivePulse`, `CountUp`, `ProgressRing`, `SpeedBars`, `Rise`, `SuccessTick`,
   `CodeField` and `CodeDisplay`, `ProductLockup`, `ExternalMark` and `ExternalLink`, `IllustrationPanel`, `Face` and
-  `AvatarGroup`, `PressableScale` (`apps/mobile/components/ui`, `components/brand`, `lib/motion.tsx`). No screen draws
+  `AvatarGroup`, `PressableScale` (`apps/academorix/mobile/src/components/ui`, `components/brand`, `lib/motion.tsx`). No screen draws
   its own. A glass tag may sit on a picture (floating chrome on media).
 - **MUST** Motion. Entrances (`Rise`), counts, rings and bars play once. Loops only for live (the live pulse), a story's
   or clip's progress, and loading. At most one halo per screen. A counting number is a whole number that is not money:
   money never animates; amounts and prices are plain text. Reduced motion shows the settled state at once.
 - **MUST** Calm screens. Safeguarding, medical, incident, concern, document signing, account deletion and security
   screens take no poster, no tone pool, no `Rise` and no `CountUp`; their only motion is loading and the success tick.
-  Typed and shown codes there use the calm variants. `apps/mobile/components/ui/calm-screens.test.ts` fails if a listed
+  Typed and shown codes there use the calm variants. `apps/academorix/mobile/src/components/ui/__tests__/calm-screens.test.ts` fails if a listed
   calm route imports a banned piece.
 - **MUST** Always dark. Story, highlights, live video, camera and scanner screens are dark whatever the device theme.
 - **MUST** Children and pictures. A child is shown as the drawn character (`PersonAvatar`; never initials, CTO 27 Nov), never a bundled photo. Staff show
@@ -3523,7 +3523,7 @@ Native on mobile. These are the only written exceptions; anything else is added 
 
 - **The screen embedded in Shopify's admin (design lead, 18 Nov 2026).** An app that opens inside another
   product's admin must look like that admin. The embedded screen of the Shopify app
-  (`apps/shopify-app/academorix-app`) therefore follows **Shopify's own kit**: Polaris web components with
+  (`packages/integrations/shopify/academorix-app`) therefore follows **Shopify's own kit**: Polaris web components with
   App Bridge, Shopify's tokens and spacing, Shopify's patterns for the page header, the banner, the empty
   state and the save bar. It means Shopify's components, not a hand-made set and not HeroUI restyled to
   look like them. What stays ours: the words (every string comes from the catalogue and is translated), the
@@ -3531,7 +3531,7 @@ Native on mobile. These are the only written exceptions; anything else is added 
   that embedded screen only: the connect hand-off page on our own site, the Website editor's widget pages
   and everything else keep the stack above.
 - **Public academy sites: library-free** (CTO 27 Nov 2026; ACA-972 closed as superseded). The sites
-  (`apps/sites`, the v3 renderer) use no HeroUI and no Tailwind: page weight and no extra hydration. They
+  (`apps/sites/sites`, the v3 renderer) use no HeroUI and no Tailwind: page weight and no extra hydration. They
   still meet rule 11, because their look comes only from the brand package's theming:
   `@academorix/theming/site`, its tokens and compound CSS (ACA-989, ACA-991). A part the sites need is
   added there, never drawn sites-local.
@@ -3577,7 +3577,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 - AGENTS.md rule 11 points every agent here.
 - Builder agents (`.claude/agents/{console,mobile}-builder.md`) and workflow prompts list this file first.
-- Console lint: `apps/console/scripts/check-platform.mjs` (ratchet, D17), `check-info-icons.mjs`
+- Console lint: `apps/academorix/console/scripts/check-platform.mjs` (ratchet, D17), `check-info-icons.mjs`
   (no standalone info icon outside the inline help primitive), `check-pickers.mjs` (no raw select,
   console and operator) and `check-cursors.mjs` (no click handler or hand cursor on a plain element;
   console, operator and web).

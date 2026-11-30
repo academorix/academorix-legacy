@@ -43,49 +43,49 @@
       "replace": "cwd: join(__dirname, \"..\", \"..\", \"..\"),"
     },
     {
-      "file": "apps/console/scripts/website-w17-memory.test.mjs",
+      "file": "apps/academorix/console/scripts/__tests__/website-w17-memory.test.mjs",
       "find": "domain(\"site-editor-panels.ts\")",
       "replace": "domain(\"site/site-editor-panels.ts\")"
     },
     {
-      "file": "apps/landing/scripts/ld-price-exponent.test.mjs",
+      "file": "apps/academorix/landing/scripts/__tests__/ld-price-exponent.test.mjs",
       "find": "${D}/billing.ts",
       "replace": "${D}/billing/billing.ts"
     },
     {
-      "file": "apps/landing/scripts/ld-price-exponent.test.mjs",
+      "file": "apps/academorix/landing/scripts/__tests__/ld-price-exponent.test.mjs",
       "find": "${D}/price-books.ts",
       "replace": "${D}/billing/price-books.ts"
     },
     {
-      "file": "apps/landing/scripts/pricing-catalogue.test.mjs",
+      "file": "apps/academorix/landing/scripts/__tests__/pricing-catalogue.test.mjs",
       "find": "${D}/academy-plans.ts",
       "replace": "${D}/billing/academy-plans.ts",
       "all": true
     },
     {
-      "file": "apps/landing/scripts/pricing-catalogue.test.mjs",
+      "file": "apps/academorix/landing/scripts/__tests__/pricing-catalogue.test.mjs",
       "find": "${D}/price-books.ts",
       "replace": "${D}/billing/price-books.ts"
     },
     {
-      "file": "apps/landing/scripts/pricing-catalogue.test.mjs",
+      "file": "apps/academorix/landing/scripts/__tests__/pricing-catalogue.test.mjs",
       "find": "${D}/pricing-catalogue.ts",
       "replace": "${D}/billing/pricing-catalogue.ts"
     },
     {
-      "file": "apps/sites/scripts/site-languages.test.mjs",
+      "file": "apps/sites/sites/scripts/__tests__/site-languages.test.mjs",
       "find": "DOMAIN(\"site-locales.ts\")",
       "replace": "DOMAIN(\"site/site-locales.ts\")"
     },
     {
-      "file": "apps/sites/scripts/site-languages.test.mjs",
+      "file": "apps/sites/sites/scripts/__tests__/site-languages.test.mjs",
       "find": "DOMAIN(\"site.ts\")",
       "replace": "DOMAIN(\"site/site.ts\")",
       "all": true
     },
     {
-      "file": "apps/mobile/lib/desk-receipt.test.ts",
+      "file": "apps/academorix/mobile/src/functions/__tests__/desk-receipt.test.ts",
       "find": "api(\"commerce.ts\")",
       "replace": "api(\"money/commerce.ts\")"
     },
@@ -131,18 +131,18 @@
     },
     {
       "file": "packages/figentra/theming/__tests__/vendored.test.ts",
-      "find": "at(\"../../../../apps/console/src/components/appearance\")",
-      "replace": "at(\"../../../../../apps/console/src/components/appearance\")"
+      "find": "at(\"../../../../apps/academorix/console/src/components/appearance\")",
+      "replace": "at(\"../../../../../apps/academorix/console/src/components/appearance\")"
     },
     {
       "file": "packages/figentra/theming/__tests__/vendored.test.ts",
-      "find": "at(\"../../../../apps/console/src/components/dashboard/settings\")",
-      "replace": "at(\"../../../../../apps/console/src/components/dashboard/settings\")"
+      "find": "at(\"../../../../apps/academorix/console/src/components/dashboard/settings\")",
+      "replace": "at(\"../../../../../apps/academorix/console/src/components/dashboard/settings\")"
     },
     {
       "file": "packages/figentra/theming/__tests__/vendored.test.ts",
-      "find": "at(\"../../../../apps/mobile/components/appearance\")",
-      "replace": "at(\"../../../../../apps/mobile/components/appearance\")"
+      "find": "at(\"../../../../apps/academorix/mobile/src/components/appearance\")",
+      "replace": "at(\"../../../../../apps/academorix/mobile/src/components/appearance\")"
     },
     {
       "file": "packages/figentra/theming/__tests__/vendored.test.ts",
@@ -156,8 +156,8 @@
     },
     {
       "file": "packages/figentra/theming/__tests__/roles-probe.test.ts",
-      "find": "at(\"../../../../apps/console/\")",
-      "replace": "at(\"../../../../../apps/console/\")"
+      "find": "at(\"../../../../apps/academorix/console/\")",
+      "replace": "at(\"../../../../../apps/academorix/console/\")"
     },
     {
       "file": "packages/figentra/theming/__tests__/site-css.test.ts",

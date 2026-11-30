@@ -49,7 +49,7 @@ const BUNDLE_ID = "app.academorix.mobile";
 const PLAY_PACKAGE = "app.academorix.mobile";
 /** The EAS project (app.json `extra.eas.projectId`). */
 const EAS_PROJECT_ID = "87186970-dd0a-46c3-9e24-eefae491db46";
-/** Cloudflare account "Academorix" (apps/console/wrangler.jsonc `account_id`; an id, not a secret). */
+/** Cloudflare account "Academorix" (apps/academorix/console/wrangler.jsonc `account_id`; an id, not a secret). */
 const CLOUDFLARE_ACCOUNT_ID = "8c6048c0174bc3ae148c88792e7db5a9";
 
 const TIMEOUT_MS = 8000;
@@ -403,7 +403,7 @@ const WORKER_SUFFIX: Record<HostSet, string> = {
   local: "-dev",
 };
 
-/** Pure: this environment's Worker script names (apps/console + apps/landing wrangler.jsonc). */
+/** Pure: this environment's Worker script names (apps/academorix/console + apps/academorix/landing wrangler.jsonc). */
 export function webWorkers(hosts: HostSet): { name: "console" | "landing"; script: string }[] {
   const s = WORKER_SUFFIX[hosts];
   return [

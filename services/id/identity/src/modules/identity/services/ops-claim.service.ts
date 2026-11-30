@@ -7,7 +7,7 @@ import { readAppSecret } from "#lib/secrets";
 import { opsClaimSecret } from "../../../infra/secrets";
 
 /*
- * The Ops claim (ACA-2141, ADR 0056 decision 4: the ops host is a realm). The Ops Worker (apps/ops/worker) verifies
+ * The Ops claim (ACA-2141, ADR 0056 decision 4: the ops host is a realm). The Ops Worker (apps/academorix/ops/src/worker) verifies
  * the Cloudflare Access token and forwards `X-Academorix-Ops-Claim`: `v1.<base64url JSON {v,email,host,iat,exp}>.<base64url
  * HMAC-SHA256 of "v1.<payload>">`, signed with a secret only the Worker and this service hold. Operator authority
  * (AuthData.operator) is granted only to a request carrying a valid claim whose email is the session user's own: a

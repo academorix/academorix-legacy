@@ -32,7 +32,7 @@ prose.
   `packages/os/container` and no `packages/os/application`.
 - Nothing in the repository's source provides module composition, application composition
   or host construction. A grep for `defineModule`, `defineApplication` and `defineHost`
-  across `packages/`, `services/` and `apps/docs/src/adr/` returns only the two accepted
+  across `packages/`, `services/` and `apps/academorix/docs/src/adr/` returns only the two accepted
   ADRs that name them and one unrelated string inside a pnpm content-addressed cache file.
 - The vocabulary those functions must satisfy already exists and is published.
   `@stackra/contracts` declares `IApplicationContext` (a resolver plus `close(): Promise<void>`),
@@ -111,7 +111,7 @@ prose.
 
 **Constraints:**
 
-- `apps/docs/src/adr/0009-container-definition-api.md` (**Accepted**) — decision 1 fixes
+- `apps/academorix/docs/src/adr/0009-container-definition-api.md` (**Accepted**) — decision 1 fixes
   which `define*` functions live in which member; decision 3 makes the deleted v3.0.1 a
   behavioural specification rather than shipped code; decision 7 assigns
   `ApplicationFactory`, `ApplicationContext`, `ApplicationBuilder`, the module graph, the
@@ -121,28 +121,28 @@ prose.
   fixes the direction as `application → container → contracts`, never reversed. Its
   Consequences record that Awilix supplies neither circular-chain reporting nor module
   visibility, so both stay in this repository's own layer.
-- `apps/docs/src/adr/0007-os-package-family.md` (**Accepted**) — `application` is a Wave 1
+- `apps/academorix/docs/src/adr/0007-os-package-family.md` (**Accepted**) — `application` is a Wave 1
   member owning composition and runtime, and its Consequences record that
   `packages/os/application` and a package's own `src/application/` are different things
   with the same name, so every reference needs its path.
-- `apps/docs/src/adr/0025-architecture-principles.md`, principle P4 — a package's
+- `apps/academorix/docs/src/adr/0025-architecture-principles.md`, principle P4 — a package's
   application layer owns commands, queries, handlers, workflows, intents, capabilities,
   tools and application services. That is what `packages/os/application` composes; it is
   not what `packages/os/application` is.
-- `apps/docs/src/adr/0026-ai-is-not-a-fifth-layer.md` (**Accepted**) and the
+- `apps/academorix/docs/src/adr/0026-ai-is-not-a-fifth-layer.md` (**Accepted**) and the
   `UNKNOWN_SRC_LAYER` report in `tools/scripts/validate-repository.mjs` — no fifth
   top-level directory in a layered package's `src/`.
-- `apps/docs/src/adr/0036-package-shape-follows-archetype.md` (**Accepted**) — the platform
+- `apps/academorix/docs/src/adr/0036-package-shape-follows-archetype.md` (**Accepted**) — the platform
   archetype is **binding** for `@stackra/{contracts,metadata,testing}`; its shape is `core/`
   plus ecosystem entry points and never `presentation/`.
-- `apps/docs/src/adr/0004-package-internal-structure.md`, `0010-file-naming-and-export-discipline.md`,
+- `apps/academorix/docs/src/adr/0004-package-internal-structure.md`, `0010-file-naming-and-export-discipline.md`,
   `0011-documentation-and-source-comment-standard.md`, `0021-tier-dependency-direction.md`,
   `0024-monorepo-package-taxonomy.md`, `0031-service-package-pairing.md`,
   `0032-import-specifier-style.md`, `0034-test-file-placement.md` — all Accepted, all
   governing the new member's shape, naming, imports and test placement.
 - `.claude/rules/workspace-layout.md`, `.claude/rules/task-vocabulary.md`,
   `.claude/rules/versions.md`.
-- `apps/docs/src/plans/container-architecture-consolidation.mdx` — Part 0 (define /
+- `apps/academorix/docs/src/plans/container-architecture-consolidation.mdx` — Part 0 (define /
   collect / check / project, and the increment ladder placing this work at Rung 1), Part 2
   (findings A-2, A-4, A-5, A-6 on the reference implementation), Part 6 (the target API and
   layering), Part 11 (the capability matrix, and the two capabilities Awilix does not
@@ -153,7 +153,7 @@ prose.
 | Source                                                                                                 | What it established                                                                                                                                     |
 | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ls packages/os/`                                                                                      | `packages/os/` holds `contracts`, `metadata`, `testing` only; no `container`, no `application`.                                                         |
-| `grep -rn "defineModule\|defineApplication\|defineHost" packages/ services/ apps/docs/src/adr/`        | The three functions are named only in ADR-0007 and ADR-0009; no source implements them.                                                                 |
+| `grep -rn "defineModule\|defineApplication\|defineHost" packages/ services/ apps/academorix/docs/src/adr/`        | The three functions are named only in ADR-0007 and ADR-0009; no source implements them.                                                                 |
 | `packages/os/contracts/src/container/{application-context,container-resolver,module-ref}.interface.ts` | `IApplicationContext` = resolver + `close()`; `IContainerResolver` = `get` / `resolve` / `find`; `IModuleRef` = resolver + `create()`.                  |
 | `packages/os/contracts/src/di/{module-metadata,dynamic-module}.interface.ts`                           | `ModuleMetadata` carries `imports` / `providers` / `exports`, with `Promise` and `ForwardReference` import entries; `DynamicModule` adds `global`.      |
 | `packages/os/contracts/src/di/scope.enum.ts`                                                           | `Scope.DEFAULT = 0`, `TRANSIENT = 1`, `REQUEST = 2`.                                                                                                    |
@@ -166,11 +166,11 @@ prose.
 | `grep -n "stackra/application\|stackra/container" tools/scripts/validate-repository.mjs`               | No result — no dependency-direction check exists today.                                                                                                 |
 | `tools/scripts/validate-repository.mjs` lines 447–473                                                  | `LAYER_DIRS` is the four names; `isLayered` requires all four; `UNKNOWN_SRC_LAYER` fires only for a member that has all four.                           |
 | `.oxlintrc.jsonc` lines 62–81                                                                           | `packages/*/*/src/core/**` restricts the pattern group `**/application/**` with a message about layers — a subpath of `@stackra/application` matches.   |
-| `apps/docs/src/adr/0009-container-definition-api.md`                                                   | Status Accepted; decisions 1, 3 and 7; the `application → container → contracts` direction; Awilix supplies neither visibility nor circular chains.     |
-| `apps/docs/src/adr/0007-os-package-family.md`                                                          | Status Accepted; `application` is a Wave 1 member; the `packages/os/application` versus `src/application/` collision is recorded in Consequences.       |
-| `apps/docs/src/adr/0025-architecture-principles.md`, row P4                                            | The application layer owns commands, queries, handlers, workflows, intents, capabilities, tools and application services.                               |
-| `apps/docs/src/adr/0036-package-shape-follows-archetype.md`                                            | The platform archetype is binding for the three existing `@stackra/*` members; its shape is `core/` plus ecosystem entry points, never `presentation/`. |
-| `apps/docs/src/plans/container-architecture-consolidation.mdx` Parts 0, 2, 6, 11                       | The target layering, finding A-2 (container owns application), finding A-5 (runtime leaks), and the capability matrix.                                  |
+| `apps/academorix/docs/src/adr/0009-container-definition-api.md`                                                   | Status Accepted; decisions 1, 3 and 7; the `application → container → contracts` direction; Awilix supplies neither visibility nor circular chains.     |
+| `apps/academorix/docs/src/adr/0007-os-package-family.md`                                                          | Status Accepted; `application` is a Wave 1 member; the `packages/os/application` versus `src/application/` collision is recorded in Consequences.       |
+| `apps/academorix/docs/src/adr/0025-architecture-principles.md`, row P4                                            | The application layer owns commands, queries, handlers, workflows, intents, capabilities, tools and application services.                               |
+| `apps/academorix/docs/src/adr/0036-package-shape-follows-archetype.md`                                            | The platform archetype is binding for the three existing `@stackra/*` members; its shape is `core/` plus ecosystem entry points, never `presentation/`. |
+| `apps/academorix/docs/src/plans/container-architecture-consolidation.mdx` Parts 0, 2, 6, 11                       | The target layering, finding A-2 (container owns application), finding A-5 (runtime leaks), and the capability matrix.                                  |
 | `node …/scripts/spec-status.mjs --json`                                                                | Specs root is `.agents/specs`; `004-application-split` exists and is stage `empty`.                                                                     |
 | `packages/os/contracts/turbo.jsonc`, root `pnpm-workspace.yaml`                                        | Platform-primitive members carry `tier:lib` and are enrolled by the existing `packages/os/*` glob.                                                      |
 

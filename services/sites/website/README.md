@@ -75,7 +75,7 @@ most 300 path+locale rows per kind and day (the rest count under `/other`), and 
 (cron `website-content-counts-retention`). Both POSTs need the landing's edge proof (header `x-academorix-edge-proof` = the secret `EdgeWorkerSharedSecret`,
 checked constant-time like marketing's website-leads; `BEACON_NEEDS_EDGE_PROOF` in `limit-rule.ts`, on): a call
 without it answers `not_found` (`website_not_found`) and counts nothing, so only our own landing writes counters
-(apps/landing sends it on `fallback-report`; the Worker needs the `EDGE_WORKER_SHARED_SECRET` binding). They are not in `services/endpoints.json` (the hooks
+(apps/academorix/landing sends it on `fallback-report`; the Worker needs the `EDGE_WORKER_SHARED_SECRET` binding). They are not in `services/endpoints.json` (the hooks
 registry): every registry write must carry an idempotency key (`hooks-generator.mjs`), a counting beacon does
 not, and no screen calls them (the landing edge uses plain `fetch`).
 
@@ -92,10 +92,10 @@ en ar hi ur bn ml fil fa ru zh-hans fr es pt-br de tr; every one but en and ar i
   wording, header button labels): `LOCALES` in `promotion-rule.ts`. EVERY OTHER language reads the English
   words: `asLocale` answers `en` for any other id (or none) and never throws, `GET /website/public/promotions`
   picks the visitor's language words when that language has text, else English (the response says which in
-  `locale`), and the landing (`apps/landing/lib/website/promotions.ts`) sends `copyLocale(locale)` (en / ar / ru).
+  `locale`), and the landing (`apps/academorix/landing/src/functions/website/promotions.function.ts`) sends `copyLocale(locale)` (en / ar / ru).
   Page paths drop any of the fifteen language prefixes (`normalizePath`).
 - The list is mirrored in `packages/academorix/api/src/core/comms/website.ts` (`WEBSITE_LOCALES`) and the landing
-  (`apps/landing/lib/i18n/locale.ts`); `locales.test.ts` fails on any difference in ids, order or Beta flags.
+  (`apps/academorix/landing/src/functions/i18n/locale.function.ts`); `locales.test.ts` fails on any difference in ids, order or Beta flags.
 
 ## Migrations (`migrations/`, in order; a seeded row has `changed_by` null and a migration never touches an edited one)
 
@@ -290,8 +290,8 @@ reports what would be created. The real sync would create them through the billi
    screens answer "the content engine is not set up".
 8. Keep the Sanity webhook of the landing (`/api/revalidate`) on create, update and delete: a publish from Ops
    changes the dataset like a publish from the Studio, so the landing refreshes the same way.
-9. The landing edge (apps/landing) reads `GET /website/public/redirects`, counts uses with `redirect-hit` and says it
-   served a fallback with `fallback-report`. The 12 redirects of `apps/landing/next.config.mjs` that do not use
+9. The landing edge (apps/academorix/landing) reads `GET /website/public/redirects`, counts uses with `redirect-hit` and says it
+   served a fallback with `fallback-report`. The 12 redirects of `apps/academorix/landing/next.config.mjs` that do not use
    patterns are seeded (migration 4); the pattern ones (`case-studies/*`, `webinars/*`, `help/*`, host
    redirects, `/en` prefix) stay in `next.config.mjs`.
 10. The dataset must hold the redesign's documents and `productBar` before the structure link check can pass

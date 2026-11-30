@@ -35,7 +35,7 @@ export { BatchRunner, CloudRunJobRunner };
  *   (`packages/academorix/domain/src/core/video/fixtures/result-v1.json`, the Python worker's fake
  *   pipeline output), so the whole path — upload, job, identities, approval, development, credits —
  *   runs without a GPU, a provider or a frame.
- * - `LocalWorkerRunner` ("rfdetr", w2): the real worker (`workers/video-analysis`, RF-DETR +
+ * - `LocalWorkerRunner` ("rfdetr", w2): the real worker (`workers/vision/video-analysis`, RF-DETR +
  *   ByteTrack + PaddleOCR, ADR 0042) as a subprocess of a developer machine's venv
  *   (`~/.cache/academorix/video-venv`) with the fine-tuned weights under
  *   `~/.cache/academorix/video-models/` (never in the repo). Local and test environments only: on

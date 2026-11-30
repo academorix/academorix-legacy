@@ -159,7 +159,7 @@ export interface EnvConfig {
    * `<slug><sites.apex>` on one DNS label when the apex starts with "-", a join apex: staging's
    * `<slug>-sites-staging.academorix.com`, ACA-2171; `siteSlugHost` in platform/service-kit/site-hosts.ts), and a
    * website custom domain CNAMEs to `sites.domainTarget`. `apex: ""` = slug hosts off (row 3.14).
-   * `purgeOrigin` is the `apps/sites` Worker's own origin (ours, never an academy's domain):
+   * `purgeOrigin` is the `apps/sites/sites` Worker's own origin (ours, never an academy's domain):
    * marketing posts a publish purge to `<purgeOrigin>/api/revalidate`. "" = no purge call.
    * `formerApexes`: apexes slug hosts used to live under. `<slug>.<former apex>` still resolves
    * to the academy, and the site answers a permanent redirect to its primary host (ADR-0021 §4).
@@ -564,7 +564,7 @@ const CLOUDFLARE_ZONE_ID = {
  *     call there fails closed.
  *   - dev: none yet (local only), so a dev call outside a local run fails closed.
  * The staging console Worker checks the same staging AUD itself before forwarding
- * (apps/console/worker/access-jwt.ts; its `CF_ACCESS_AUD` var comes from Infisical `/ci` at deploy
+ * (apps/academorix/console/src/worker/access-jwt.ts; its `CF_ACCESS_AUD` var comes from Infisical `/ci` at deploy
  * time, packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh); the API checks again.
  */
 export const CF_ACCESS_TEAM_DOMAIN = "academorix.cloudflareaccess.com";
@@ -598,7 +598,7 @@ export function cfAccessConfig(key: CfAccessEnvKey): CfAccessConfig {
  * interim hosts of 2026-11-11 under `academorix.com` (`<slug>.sites.academorix.com`,
  * `<slug>.sites-staging.academorix.com`) are `formerApexes` too: they still find the academy and
  * answer a permanent redirect to the primary host. The labels `sites` and `sites-staging` and
- * every `-staging` label stay reserved workspace slugs, and `apps/sites` still drops Cookie /
+ * every `-staging` label stay reserved workspace slugs, and `apps/sites/sites` still drops Cookie /
  * Authorization at its edge (those hosts sit inside production's `Domain=academorix.com`).
  *
  * Moving again: set `apex` to the new one and add the old one to `formerApexes`; old hosts then
@@ -630,7 +630,7 @@ const SITES = {
     purgeOrigin: "",
     localApex: "",
   },
-  // staging-aws mirrors production on its own domain: `<slug>.sites.academorix.online` (apps/sites
+  // staging-aws mirrors production on its own domain: `<slug>.sites.academorix.online` (apps/sites/sites
   // env.staging-aws route; a second-level wildcard needs its own certificate, review-loop.md §4.1).
   stagingAws: {
     apex: `sites.${STAGING_AWS_APEX}`,
@@ -756,7 +756,7 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         untrustedHosts: STAGING_AWS_DENIED_HOSTS,
       };
     // ADR 0014 §1, owner 25 Nov: `console.` is the console; the retired `app.` only 301s to it
-    // (apps/console/worker/hosts.ts). Every sign-in screen lives on `auth.`.
+    // (apps/academorix/console/src/worker/hosts.ts). Every sign-in screen lives on `auth.`.
     case "production":
       return {
         consoleUrl: "https://console.academorix.com",

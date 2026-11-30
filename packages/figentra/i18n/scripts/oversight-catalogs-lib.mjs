@@ -1,7 +1,7 @@
 /*
  * Oversight's catalogues, one per language (`assets/lang/<code>/oversight.json`; English is the source).
  * Pure functions shared by `oversight-catalogs.mjs` (coverage manifest, `pnpm academorix verify --static`) and
- * `apps/oversight/scripts/check-strings.mjs`. A language may hold any subset of English's keys: the
+ * `apps/oversight/oversight/scripts/check-strings.mjs`. A language may hold any subset of English's keys: the
  * app shows English for a key it lacks (never a raw key), so a PARTIAL catalogue is fine; a WRONG
  * one is not:
  *
@@ -16,7 +16,7 @@
  */
 import { parse, TYPE } from "@formatjs/icu-messageformat-parser";
 
-/** The fifteen languages (LANGUAGES-15.md); the app's registry is `apps/oversight/src/lib/locales.ts`. */
+/** The fifteen languages (LANGUAGES-15.md); the app's registry is `apps/oversight/oversight/src/functions/locales.function.ts`. */
 export const LANGUAGES = [
   "en",
   "ar",

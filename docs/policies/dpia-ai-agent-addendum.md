@@ -34,7 +34,7 @@ UAE-based, and AI processing outside the UAE is a recorded exception to the owne
   code no longer checks the notice wording: naming Bedrock in this addendum, the consent texts and the
   notice, and adding it to the list, are the owner's step and stay in this paperwork.
 - The AI notice an owner accepts before turning AI on is version `2026-11-11.3` ("the Claude API in
-  the United States"). The public AI page (`apps/landing/lib/marketing/content/docs/ai.ts`) says the
+  the United States"). The public AI page (`apps/academorix/landing/src/constants/marketing/content/docs/ai.constant.ts`) says the
   same.
 - No training on customer data (Anthropic's commercial terms).
 - **Open:** Anthropic's retention period for API inputs and outputs. Zero data retention is requested.
@@ -246,7 +246,7 @@ it (every academy is in the UAE region, `tenants.data_region` = `uae`).
 questions sent to a search, scheduled briefs, and the AI acting in the app with the person's approval.
 Then bump `AI_NOTICE_VERSION`. A bump asks academies that already have AI on to accept again (D3,
 applied 2026-11-13 with `2026-11-13.1`): AI reads as off until an owner or admin accepts the new
-version, and Settings → AI says the notice changed. Update the public AI page (`apps/landing/lib/marketing/content/docs/ai.ts`) in the same change.
+version, and Settings → AI says the notice changed. Update the public AI page (`apps/academorix/landing/src/constants/marketing/content/docs/ai.constant.ts`) in the same change.
 New Arabic and Russian text is a DRAFT for the owner's native read. The local refusal lines
 `CANT_HELP.ar` and `CANT_HELP.ru` in `chat-agent.ts` are already listed as DRAFT.
 

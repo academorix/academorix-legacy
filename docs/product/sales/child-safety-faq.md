@@ -1,6 +1,6 @@
 # Child safety — questions families and academies ask
 
-Source: the Guardian safety and Trust center pages (`apps/landing/lib/marketing/content/docs/safety.ts`)
+Source: the Guardian safety and Trust center pages (`apps/academorix/landing/src/constants/marketing/content/docs/safety.ts`)
 and the PII table in `AGENTS.md`, as of 2026-10-17. Answer only from this sheet; anything not here
 goes to hello@academorix.com.
 

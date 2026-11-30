@@ -92,7 +92,7 @@ export function rewritePathStrings(repo, table, { dryRun = false } = {}) {
       rel.startsWith("packages/academorix/cli/src/core/structure/") ||
       rel.startsWith(".agents/specs/") ||
       rel === "pnpm-lock.yaml" ||
-      rel.startsWith("apps/e2e/api/__fixtures__/")
+      rel.startsWith("apps/e2e/src/__tests__/api/__fixtures__/")
     );
   };
   const changed = [];

@@ -1,0 +1,104 @@
+/* ═══ Frame edge · frame-edge.css ═══════════════════════════════════════════════════════════════════
+   One edge per product picture (owner, 26 Nov, Safari: "something wrong with edges?").
+
+   A live shot (src/components/land/kit/live-shot.tsx) draws a captured screen whose ROOT (the board's
+   window, mat, stage or card) carries the design canvas's own edge: an outside hairline ring, the
+   10 px tray ring and a drop shadow, or an inset hairline, on its own corner (6 to 24 px). A frame
+   with no reach (no `data-reach`, ./kit/live-shot-fit.ts) is exactly that root's box and clips at
+   it, so an outside edge never showed whole: only its arcs at the root's rounded corners. In a tray
+   that draws its own hairline the root's edge and corner sat inside the tray's, on another radius:
+   a notch at the corner, two lines along the sides, and on Safari's scaled clip a doubled cut edge.
+
+   The root is the first element of the shot that draws a box. scripts/land-live.mjs keeps the
+   board's ancestors only as `display:contents!important` wrappers (their style always starts so)
+   and adds at most one 0-size `<svg>` of shared defs beside the root.
+
+   This file is the ONLY path for that edge (the mockup system, owner 28 Nov, A1: one ring, no inner
+   bezel, no frame inside a frame):
+
+   1. In a tray (`.mod-tray`, `.mod-split-s.is-tray`, src/styles/land/modules.css) the frame's own ring is
+      the one edge, drawn on the frame at the tray's corner (`--tray-r`, unscaled), and the root draws no
+      edge or corner of its own under it. The tray draws nothing around any frame or device.
+   2. Anywhere else the root keeps its corner and its inset edge, and is clipped at its own rounded
+      box (`clip-path: border-box`), so the outside ring and the card's shadow that the frame cuts on
+      every side never show, not even at the corners: the card a board drew around its screen is gone.
+   3. In a story panel (`.mod-case-s`, one surface, A4) nothing in the picture column draws an edge,
+      a corner or a shadow of its own: no card inside a card. A device keeps its hardware.
+
+   Unlayered and loaded after the generated sheets (live-shots.css, live-shots-box.css, which are
+   never edited by hand). `!important` because those sheets reach the root through up to six
+   classes and set some of its corners with `!important` (`lk-flush-*`).
+   ════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1 · a tray draws the edge ───────────────────────────────────────────────────────────────────── */
+/* The edge is drawn on the frame itself, not on the tray box: a frame never grows past one shared scale
+   (src/styles/land/frame-content.css, "one frame scale") and stands centred in a wider slot, where the
+   tray's own hairline drew a box around a smaller picture (a frame inside a frame). Same hairline,
+   same corner, on top of the screen; the tray draws none while it holds such a frame. */
+:is(.mod-tray, .mod-split-s.is-tray) [data-ld-frame]:not([data-reach]) {
+  border-radius: var(--tray-r);
+}
+:is(.mod-tray, .mod-split-s.is-tray) [data-ld-frame]:not([data-reach])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 61;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--ld-tray-edge, var(--border));
+  pointer-events: none;
+}
+.mod-split-s.is-tray [data-ld-frame] {
+  --ld-tray-edge: var(--separator);
+}
+/* the tray never draws an edge around a frame or a device, with or without reach */
+:is(.mod-tray, .mod-split-s.is-tray):has(
+    [data-ld-frame],
+    .ld-browser,
+    .ld-phoneframe,
+    .ld-email
+  )::after {
+  content: none;
+}
+/* a screen the board cuts fades into the frame's ground, not the page's */
+:is(.mod-tray, .mod-split-s.is-tray) [data-ld-frame] > .axl.axl::after {
+  --ld-fade-to: var(--ld-frame-ground, var(--background));
+}
+:is(.mod-tray, .mod-split-s.is-tray)
+  [data-ld-frame]:not([data-reach])
+  > .axl
+  > :not([style^="display:contents"], svg),
+:is(.mod-tray, .mod-split-s.is-tray)
+  [data-ld-frame]:not([data-reach])
+  > .axl
+  [style^="display:contents"]
+  > :not([style^="display:contents"], svg) {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* ── 2 · elsewhere the root is clipped at its own corner ─────────────────────────────────────────── */
+[data-ld-frame]:not([data-reach]) > .axl > :not([style^="display:contents"], svg),
+[data-ld-frame]:not([data-reach])
+  > .axl
+  [style^="display:contents"]
+  > :not([style^="display:contents"], svg) {
+  clip-path: border-box;
+}
+
+/* ── 3 · a story panel is one surface ───────────────────────────────────────────────────────────── */
+.mod-case-s [data-ld-frame],
+.mod-case-s [data-ld-frame]::after,
+.mod-case-s :is(.ld-browser, .ld-stage, .ld-email) {
+  border-radius: 0;
+  box-shadow: none;
+}
+.mod-case-s [data-ld-frame] > .axl,
+.mod-case-s [data-ld-frame] > .axl > :not([style^="display:contents"], svg),
+.mod-case-s
+  [data-ld-frame]
+  > .axl
+  [style^="display:contents"]
+  > :not([style^="display:contents"], svg) {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}

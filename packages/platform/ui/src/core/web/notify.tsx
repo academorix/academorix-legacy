@@ -39,7 +39,7 @@ import {
  *               under it stays open; with no toast open the key passes through (one Esc, one layer)
  *   promise     OUR OWN: HeroUI's `toast.promise` settles an error after 4 s; ours keeps the danger toast
  *   place       bottom centre on the web (`NotifyRegion`), 460 px, at most 3 at once; the phone has its own
- *               (top, 2 at once) in apps/mobile
+ *               (top, 2 at once) in apps/academorix/mobile
  *   a11y        the library announces a toast as an alert; ONLY danger is meant to interrupt (ui.md)
  *   words       the caller's, always: nothing here writes a sentence
  */

@@ -1,0 +1,26 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+/*
+ * Blocking axe scan (WCAG 2.0/2.1 A+AA, 2.2 AA) of the console's public routes — the `a11y` and
+ * `a11y-rtl` Playwright projects that run in CI. Signed-in pages are
+ * scanned, report-only, by src/__tests__/console/a11y.spec.ts against the real backend.
+ */
+const routes = ["/sign-in", "/sign-up", "/forgot-password"];
+
+for (const route of routes) {
+  test(`axe: ${route}`, async ({ page }, testInfo) => {
+    const dir = testInfo.project.name.endsWith("-rtl") ? "rtl" : "ltr";
+    await page.goto(route);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("dir", dir);
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+      .analyze();
+    expect(
+      violations.map(
+        (v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`,
+      ),
+    ).toEqual([]);
+  });
+}

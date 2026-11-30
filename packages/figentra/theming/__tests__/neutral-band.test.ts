@@ -98,7 +98,7 @@ describe("neutral tokens stay in the warm band, never red to pink", () => {
     const files = [
       "../assets/css/theme.css",
       "../../../academorix/brand/assets/css/tokens.css",
-      "../../../../apps/landing/styles/land.css",
+      "../../../../apps/academorix/landing/src/styles/land.css",
     ];
     const bad: string[] = [];
     for (const f of files) {

@@ -8,7 +8,7 @@
   and `build:tokens` never touches them.
 - `assets/css/site/*.css` are hand-written too: parts of the academy sites' kit (`.ax`, `st-`) that the site's
   `styles/v3` imports in place (`@import "@academorix/theming/site/<sheet>.css";`) and its build-css.mjs
-  inlines. Change a rule here, then run `node apps/sites/scripts/build-css.mjs` and commit the site's sheet.
+  inlines. Change a rule here, then run `node apps/sites/sites/scripts/build-css.mjs` and commit the site's sheet.
 - The generated files must match their generators. When the brand tokens (`src/core/semantic.ts`,
   `src/core/tokens.ts`) change, run `pnpm --filter @academorix/theming build:tokens` until the drift tests
   (`test/semantic.drift.test.ts`, `test/vendored.test.ts`) go green, never by editing the tests.

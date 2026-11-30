@@ -1,5 +1,5 @@
 # Slack → api.slack.com/apps → Create New App → From an app manifest → pick the workspace → paste this.
-# One app for every product; figbot sets username + icon_url per message (apps/docs/src/internal/runbooks/bots.md).
+# One app for every product; figbot sets username + icon_url per message (apps/academorix/docs/src/internal/runbooks/bots.md).
 display_information:
   name: Figentra Bot
   description: Posts from Figentra agents (Academorix, Figentra, Retail OS, Legal OS).

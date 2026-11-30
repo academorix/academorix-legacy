@@ -5,9 +5,9 @@ Copyright 2025 NextUI Inc., licensed under the Apache License, Version 2.0
 (see assets/LICENSES/heroui-presets-APACHE-2.0.txt).
 
 Derived files:
-  assets/vendor/heroui/theme-presets.css        verbatim copy of apps/docs/src/styles/theme-presets.css
+  assets/vendor/heroui/theme-presets.css        verbatim copy of apps/academorix/docs/src/styles/theme-presets.css
   src/core/presets/generated/*.json           generated from the file above
-  assets/swatches/*.png                  copies of apps/docs/src/assets/themes/*.png
+  assets/swatches/*.png                  copies of apps/academorix/docs/src/assets/themes/*.png
 
 Modifications (Apache-2.0 section 4(b)) — these files were modified:
   - the --radius and --field-radius declarations were removed (a user preset changes colours only);

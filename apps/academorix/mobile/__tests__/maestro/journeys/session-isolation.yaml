@@ -1,0 +1,105 @@
+# J5 — Session isolation across people on one device (the multi-user sign-out bug).
+# Spec 050, Requirement 12 (criteria 12.1–12.4) and 6.1. SCAFFOLD — written, NOT yet run (task 7.7).
+#
+# Expected RED on the current code: src/components/session/session.tsx clears the query cache while the persona
+# stacks are still mounted, keeps the push device registered to the previous person and keeps
+# per-person SecureStore keys (design K1). Run it once before tasks 14.1–14.3 to capture the leak,
+# then keep it green.
+#
+# Sara (guardian of Adam + Layla Al Mansoori) → sign out WITHOUT clearing app state →
+# Zain (athlete, another family) must see none of Sara's family → sign out →
+# Sara again must see her own family (no stale "empty" state from Zain's session).
+#
+# Never relaunch with clearState between the two people: the bug only shows on a warm app.
+appId: app.academorix.mobile
+name: J5 session — no data survives a sign-out
+tags: [journey, session]
+---
+# CI (EAS) only passes MAESTRO_-prefixed variables; resolve each e-mail once.
+- evalScript: '${output.zain = typeof EMAIL_ZAIN !== "undefined" ? EMAIL_ZAIN : typeof MAESTRO_EMAIL_ZAIN !== "undefined" ? MAESTRO_EMAIL_ZAIN : ""}'
+- evalScript: '${output.sara = typeof EMAIL_SARA !== "undefined" ? EMAIL_SARA : typeof MAESTRO_EMAIL_SARA !== "undefined" ? MAESTRO_EMAIL_SARA : ""}'
+# 1. Sara
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Sara Al Mansoori
+      EMAIL: '${typeof EMAIL_SARA !== "undefined" ? EMAIL_SARA : typeof MAESTRO_EMAIL_SARA !== "undefined" ? MAESTRO_EMAIL_SARA : ""}'
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000
+- assertVisible: "Adam.*|Layla.*"
+- tapOn: "Payments" # warm the invoices cache
+- extendedWaitUntil:
+    visible: "Open invoices|Invoice .*"
+    timeout: 20000
+- takeScreenshot: j5-01-sara
+- runFlow: ../subflows/sign-out-persona.yaml
+
+# 2. Zain, same warm app. sign-in-live / sign-in-email relaunch with clearState, which would hide
+#    the bug — so sign in in place on the form that sign-out left open.
+- runFlow:
+    when:
+      true: ${output.zain === ""}
+    commands:
+      - scrollUntilVisible:
+          element: "Use Zain Rahman.*"
+          direction: DOWN
+          timeout: 30000
+      - tapOn: "Use Zain Rahman.*"
+- runFlow:
+    when:
+      true: ${output.zain !== ""}
+    commands:
+      - tapOn:
+          id: "signIn.email"
+      - eraseText
+      - inputText: ${output.zain}
+      - tapOn:
+          id: "signIn.continue"
+- runFlow: ../subflows/password-step.yaml
+- runFlow: ../subflows/skip-onboarding.yaml
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000
+# Nothing of Sara's household, invoices or persona may be visible.
+- assertNotVisible: "Adam.*"
+- assertNotVisible: "Layla.*"
+- assertNotVisible: ".*Al Mansoori.*"
+- assertNotVisible: "Payments"
+- assertNotVisible: "Open invoices"
+- tapOn: "Me"
+- assertVisible: "Zain Rahman.*"
+- assertNotVisible: "Sara.*"
+- takeScreenshot: j5-02-zain-after-sara
+- runFlow: ../subflows/sign-out-persona.yaml
+
+# 3. Sara again: her own data, fetched for her session.
+- runFlow:
+    when:
+      true: ${output.sara === ""}
+    commands:
+      - scrollUntilVisible:
+          element: "Use Sara Al Mansoori.*"
+          direction: DOWN
+          timeout: 30000
+      - tapOn: "Use Sara Al Mansoori.*"
+- runFlow:
+    when:
+      true: ${output.sara !== ""}
+    commands:
+      - tapOn:
+          id: "signIn.email"
+      - eraseText
+      - inputText: ${output.sara}
+      - tapOn:
+          id: "signIn.continue"
+- runFlow: ../subflows/password-step.yaml
+- runFlow: ../subflows/skip-onboarding.yaml
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000
+- assertVisible: "Adam.*|Layla.*"
+- assertNotVisible: ".*personal bests recorded.*" # Zain's player card text
+- takeScreenshot: j5-03-sara-again
+- runFlow: ../subflows/sign-out-persona.yaml

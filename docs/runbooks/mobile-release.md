@@ -1,14 +1,14 @@
 # Mobile release record: App Store Connect, TestFlight, Google Play
 
-The complete record of how the Academorix app (`apps/mobile`, Expo SDK 57 + EAS) reaches App Store
+The complete record of how the Academorix app (`apps/academorix/mobile`, Expo SDK 57 + EAS) reaches App Store
 Connect / TestFlight and Google Play Console, written so each manual step can be automated later.
-Compiled 2026-10-14 from `docs/history/MOBILE-RELEASE.md`, `apps/mobile/{eas.json,app.json,app.config.ts,
+Compiled 2026-10-14 from `docs/history/MOBILE-RELEASE.md`, `apps/academorix/mobile/{eas.json,app.json,app.config.ts,
 store.config.json,store/**,.eas/workflows/**}`, `.github/workflows/release.yml`, ADR 0008, REMAINING-TASKS
 section 4, `docs/history/REMAINING-TASKS.md` section 18, git history and earlier session transcripts.
 
 Conventions: `TODO(verify)` marks a fact that could not be confirmed from the repo or history. No
 secret value appears here, only names and where each one lives. Run every `eas` command from
-`apps/mobile`. This file is the runbook (the full record plus the automation plan);
+`apps/academorix/mobile`. This file is the runbook (the full record plus the automation plan);
 `docs/history/MOBILE-RELEASE.md` is now only a pointer here.
 
 ## 1. Overview and current state
@@ -21,7 +21,7 @@ Identifiers (none secret):
 | Bundle id / Android package | `app.academorix.mobile` |
 | Apple Team | `X9L33G82W3` (a **temporary third-party team**, REMAINING-TASKS 4.9: transfer to Figentra pending) |
 | App Store Connect app | Apple ID (`ascAppId`) `6818081943`, in `eas.json` `submit.production.ios` |
-| Marketing version | `1.1.0` on `feat/community` (`apps/mobile/app.json` `version`, `store.config.json` `apple.version`); see §4a |
+| Marketing version | `1.1.0` on `feat/community` (`apps/academorix/mobile/src/app.json` `version`, `store.config.json` `apple.version`); see §4a |
 | Build numbers | remote counter (`cli.appVersionSource: "remote"`, `autoIncrement` on `staging` and `production`) |
 | OTA | `expo-updates`, `runtimeVersion.policy: "appVersion"`, channels `development` / `preview` / `staging` / `production` |
 | Firebase project | `academorix` (526761810384), iOS and Android apps registered for `app.academorix.mobile` |
@@ -52,11 +52,11 @@ Known doc drift to fix while automating (do not trust these without checking):
   `appVersion` (commit `6f3373a2` pinned it so local EAS builds match). Under `appVersion`, an OTA
   update reaches every build with the same `version`, even if the native layer differs, so a native
   change needs a version bump. `staging.yml` now decides build versus update by `runtime_version` (not
-  `fingerprint`), and `apps/mobile/scripts/check-store-version.mjs` (mobile `lint`) fails when a workflow
+  `fingerprint`), and `apps/academorix/mobile/scripts/check-store-version.mjs` (mobile `lint`) fails when a workflow
   matches builds by fingerprint under `appVersion`. Verified 2026-10-25: `app.json` has `appVersion` and the lint check enforces it; change both together if the policy ever changes.
 - `docs/history/MOBILE-RELEASE.md` says `preview.yml` / `staging.yml` run on PR / push. Commit `bcf4f8e6`
   made them manual (`workflow_dispatch` only) to save EAS credits. Verified 2026-10-25:
-  `apps/mobile/.eas/workflows/preview.yml` is `workflow_dispatch` only.
+  `apps/academorix/mobile/.eas/workflows/preview.yml` is `workflow_dispatch` only.
 - The old store checklist said there is no third-party login (section 19 of `docs/history/REMAINING-TASKS.md` replaces it). Apple and Google sign-in shipped (commit
   `778359f9`, `usesAppleSignIn: true`, ADR 0009). Update the review notes in `store.config.json`
   ("email and password only") and the 4.8 line.
@@ -101,7 +101,7 @@ Known doc drift to fix while automating (do not trust these without checking):
 7. **Push (APNs).** An APNs key is assigned (REMAINING-TASKS 4.4 marks it done). The team is at Apple's
    limit of APNs keys, so the **Sign in with Apple key** and push cannot be two separate new keys:
    one key can carry both capabilities. `TODO(verify)` which key id currently serves push and that a test push reaches a
-   TestFlight build (`apps/mobile/lib/push.ts`, `expo-notifications`). `.p8` and key ids live in
+   TestFlight build (`apps/academorix/mobile/src/functions/push.function.ts`, `expo-notifications`). `.p8` and key ids live in
    EAS credentials / Infisical, never in the repo.
 8. **TestFlight internal group.** Group named exactly `Academorix Internal`, automatic distribution
    off (the workflows add builds explicitly), testers are App Store Connect users. `TODO(verify)`
@@ -110,7 +110,7 @@ Known doc drift to fix while automating (do not trust these without checking):
 9. **Export compliance.** `ios.config.usesNonExemptEncryption: false` in `app.json`. If App Store
    Connect still shows "Missing Compliance", answer "None of the algorithms mentioned above" (HTTPS only).
 10. **Universal links / passkeys.** `associatedDomains: applinks:academorix.com`,
-    `webcredentials:academorix.com`. The AASA file is served by `apps/landing/app/.well-known/
+    `webcredentials:academorix.com`. The AASA file is served by `apps/academorix/landing/src/app/.well-known/
     apple-app-site-association/route.ts` with appID `X9L33G82W3.app.academorix.mobile`, paths
     `/s/*`, `/ar/s/*`, `/auth/magic*`, `/join/*`, `/pay/inv_*`, `/documents/sign/*` (verified in the route and live, 2026-10-25). Must be HTTPS, JSON, no
     redirect. Apple caches via CDN for up to a day. Identity's `passkeyRpId` must be `academorix.com`.
@@ -143,7 +143,7 @@ Known doc drift to fix while automating (do not trust these without checking):
    Notifications) after the owner regains Firebase access (the logged-in CLI account sees no
    projects, REMAINING-TASKS 18.6-18.7).
 7. **App Links.** `intent-filter` with `autoVerify` for `academorix.com` `/s/`, `/ar/s/`,
-   `/auth/magic`. `assetlinks.json` is served by `apps/landing/app/.well-known/assetlinks.json/route.ts`
+   `/auth/magic`. `assetlinks.json` is served by `apps/academorix/landing/src/app/.well-known/assetlinks.json/route.ts`
    from env `ANDROID_CERT_SHA256` (comma-separated SHA-256: the **Play App Signing** key and the
    **EAS upload** key; both public). **Pending:** set it once Play shows the app-signing fingerprint
    (Play Console, Test and release, App integrity) and read the upload fingerprint from
@@ -170,13 +170,13 @@ Known doc drift to fix while automating (do not trust these without checking):
    adds the plugin only when the token exists. `TODO(verify)` whether these three are set.
 4. **GitHub link.** expo.dev, project, GitHub, Expo GitHub app, repo `academorix/academorix-legacy` (canonical
    since 2026-10-10), base directory
-   `apps/mobile`. `TODO(verify)` linked. Workflows run by hand regardless.
+   `apps/academorix/mobile`. `TODO(verify)` linked. Workflows run by hand regardless.
 5. **EAS Update.** `updates.url` and channels are configured. Build pins its channel at build time.
    Production OTA is manual: `eas update --channel production --environment production --message "..."`.
 
 ## 3. Store listing
 
-Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `docs/history/REMAINING-TASKS.md` section 19,
+Source of truth: `apps/academorix/mobile/src/content/store.config.json` (EAS Metadata), plus `docs/history/REMAINING-TASKS.md` section 19,
 `store/APP-PRIVACY.md`, `store/PLAY-CONSOLE.md`.
 
 - **Metadata (iOS).** `eas metadata:lint`, then `eas metadata:push` (prompts for Apple ID + 2FA;
@@ -188,13 +188,13 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `docs/hist
   `TODO(verify)`: `metadata:push` has never been recorded as run.
 - **Play listing text** reuses `apple.info` (name, short description <= 80 chars, full description);
   entered by hand in Play Console (`eas metadata` is Apple-only).
-- **Screenshots.** Not uploaded by EAS. Capture with `apps/mobile/scripts/store-screenshots.sh` (Maestro,
+- **Screenshots.** Not uploaded by EAS. Capture with `apps/academorix/mobile/scripts/store-screenshots.sh` (Maestro,
   dedicated simulator/emulator, Release build, never the shared dev simulator). Layout and sizes in
   `store/screenshots/README.md`: iPhone 6.9" 1320x2868, 6.5" 1284x2778, iPad 13" 2064x2752 (required:
   `supportsTablet: true`); Android phone 1080x1920, tablets 7"/10" 9:16. Six shots per locale (en-US, ar-SA RTL), in store order:
   family home, safe pickup code, coach register, schedule, invoices, documents / sign. No AI, Studio, Footbar,
   messaging or medical screens. No captured set is in the repo yet.
-- **Play graphics.** `node apps/mobile/store/graphics/generate.mjs` (needs `rsvg-convert` and
+- **Play graphics.** `node apps/academorix/mobile/src/content/store/graphics/generate.mjs` (needs `rsvg-convert` and
   ImageMagick) writes `icon-512.png` (opaque RGB) and `feature-graphic-{en,ar}.png` (1024x500) from brand assets.
 - **App Privacy (iOS).** Manual in App Store Connect, answers in `store/APP-PRIVACY.md`: tracking No;
   collected, linked, App Functionality: name, email, phone, health (incident reports and status),
@@ -283,7 +283,7 @@ Two routes exist. **EAS cloud** (workflows) is the designed path but EAS build c
    same commit (§4d, ACA-75), which replaces the signed device checklist as the gate. The hand pass
    of [`docs/standards/device-checklist.md`](../standards/device-checklist.md) is acceptance QA: it
    is recorded in `docs/releases/` when it was done, and does not block a release.
-   - Cloud: `eas workflow:run .eas/workflows/e2e.yml` (in `apps/mobile`); `production.yml`'s
+   - Cloud: `eas workflow:run .eas/workflows/e2e.yml` (in `apps/academorix/mobile`); `production.yml`'s
      `require_e2e` job refuses to build unless that run on the same commit is `SUCCESS`.
    - Local build (EAS credits out): nothing stops the build, so the person releasing checks it: a
      green EAS `e2e.yml` run on the commit, or a green `mobile-e2e` GitHub run with suite `full` on
@@ -329,7 +329,7 @@ from happening:
 1. **Runtime version.** `app.json` `version` and `store.config.json` `apple.version` are **1.1.0**.
    Under the `appVersion` policy every update published from this code carries runtime `1.1.0`, so
    no 1.0.0 binary (TestFlight, internal testing or store) ever receives it.
-2. **Native check.** `apps/mobile/lib/community-native.ts` checks for the `ExpoVideo` native
+2. **Native check.** `apps/academorix/mobile/src/functions/community-native.function.ts` checks for the `ExpoVideo` native
    module before `expo-video` is loaded. Without it the Home community strip is hidden and any
    community video screen shows "Update the app to watch video" instead of loading.
 
@@ -337,7 +337,7 @@ What the QA / release session does for the next store build:
 
 1. Build from the launch branch after `feat/community` is merged into it: version **1.1.0**, on the
    usual production profile. The build picks up `expo-video` and `expo-audio` from
-   `apps/mobile/package.json`. Both are also config plugins in `apps/mobile/app.json` `plugins`:
+   `apps/academorix/mobile/package.json`. Both are also config plugins in `apps/academorix/mobile/src/app.json` `plugins`:
    `expo-video` with no options (playback only, no permission prompt), and `expo-audio` with a
    microphone permission text and `recordAudioAndroid: true`. That microphone entry is for voice
    messages in a conversation (row 2.70), not the community: the community only plays sounds and
@@ -355,7 +355,7 @@ What the QA / release session does for the next store build:
    community. If a 1.0.0 fix is needed, publish it from a branch without the community (the
    commit before the merge), or ship it in 1.1.0.
 5. After 1.1.0 is live in both stores, publish updates to runtime `1.1.0` as usual.
-6. `apps/mobile/scripts/check-store-version.mjs` (mobile `lint`) fails if `app.json` and
+6. `apps/academorix/mobile/scripts/check-store-version.mjs` (mobile `lint`) fails if `app.json` and
    `store.config.json` disagree, so bump both together for any later native change.
 
 ### 4b. Android emulator launch smoke (every Android build, before submit)
@@ -423,7 +423,7 @@ up here and not at the sign-in screen. Open the profile switcher from the avatar
 ### 4c. Account deletion on staging, with a throwaway account (ACA-278, before every App Store submit)
 
 CTO decision 26 Nov: an iOS simulator run against **staging** replaces the device test of account
-deletion (guideline 5.1.1(v)). The flow is `apps/mobile/.maestro/release/account-deletion-staging.yaml`;
+deletion (guideline 5.1.1(v)). The flow is `apps/academorix/mobile/__tests__/maestro/release/account-deletion-staging.yaml`;
 it is not part of the journeys (it needs the e2e inbox) and runs as the `account-deletion` suite of
 `.github/workflows/mobile-e2e.yml`.
 
@@ -458,7 +458,7 @@ file; the run masks them.
 maestro --device <udid> test -e API_URL=https://staging.api.academorix.com \
   -e STAFF_EMAIL="$EMAIL_HESSA" -e DEMO_PASSWORD="$DEMO_PASSWORD" \
   -e E2E_INBOX_DOMAIN="$E2E_INBOX_DOMAIN" -e E2E_INBOX_API_KEY="$E2E_INBOX_API_KEY" \
-  apps/mobile/.maestro/release/account-deletion-staging.yaml
+  apps/academorix/mobile/__tests__/maestro/release/account-deletion-staging.yaml
 ```
 
 The review notes keep the sentence about the demo account (`store.config.json`,
@@ -481,10 +481,10 @@ the same commit:
 | Arabic | `locale-ar-restart.yaml`: switch to Arabic, the in-app restart, two cold starts still Arabic, screenshots diffed against the `ar` baselines (broken glyphs in large titles) | the same flow |
 | Biometric re-auth | simulated Face ID: unlock turned on, no lock after 5 s away, the lock after 35 s away, a simulated match unlocks | (Face ID is iOS) |
 
-Files: `apps/mobile/.maestro/device-qa/` (Maestro), `apps/mobile/device-qa/ios/` (XcodeGen spec and
-the UI tests, generated in CI, XcodeGen pinned in the workflow), `apps/mobile/device-qa/android/`
+Files: `apps/academorix/mobile/__tests__/maestro/device-qa/` (Maestro), `apps/academorix/mobile/scripts/device-qa/ios/` (XcodeGen spec and
+the UI tests, generated in CI, XcodeGen pinned in the workflow), `apps/academorix/mobile/scripts/device-qa/android/`
 (the ATF test, added to the prebuild only with `ACADEMORIX_DEVICE_QA=1`, never to a store build),
-`apps/mobile/scripts/device-qa-ios.sh` and `device-qa-android.sh` (the orchestration).
+`apps/academorix/mobile/scripts/device-qa-ios.sh` and `device-qa-android.sh` (the orchestration).
 
 **Run it:** Actions → `mobile-e2e` → suite `device-qa`, on the commit you release. Green on both jobs
 is the gate; note both run links in the release record. The artefacts hold every screenshot, the
@@ -492,12 +492,12 @@ findings (`audit/ios-<persona>-<size>.json`, `android/<persona>-<size>-audit.jso
 the xcresult bundles.
 
 **A finding.** Fix it in the app. When a finding is reviewed and must wait, park it in
-`apps/mobile/device-qa/allow.json` (`platform`, `check`, `element`, a Linear `issue` and a `reason`;
-`scripts/lib/device-qa-allow.mjs` refuses an entry without them) in a pull request a reviewer reads.
+`apps/academorix/mobile/scripts/device-qa/allow.json` (`platform`, `check`, `element`, a Linear `issue` and a `reason`;
+`scripts/functions/device-qa-allow.mjs` refuses an entry without them) in a pull request a reviewer reads.
 
 **Baselines.** A screenshot without a baseline fails the diff, so the first run is red by design. A
 person downloads the run's artefact, looks at every shot (English at both text sizes, Arabic for
-joined, mirrored headings), then from `apps/mobile`:
+joined, mirrored headings), then from `apps/academorix/mobile`:
 
 ```bash
 node scripts/compare-screenshots.mjs --device phone-s --locale en --theme light --text-size default \
@@ -519,10 +519,10 @@ variable `CI_MAESTRO_VERSION`. None is written in a file; the runs mask them.
 shared dev one; values from your shell):
 
 ```bash
-(cd apps/mobile/device-qa/ios && xcodegen generate --spec project.yml)
-xcodebuild build-for-testing -project apps/mobile/device-qa/ios/DeviceQA.xcodeproj -scheme DeviceQA \
+(cd apps/academorix/mobile/scripts/device-qa/ios && xcodegen generate --spec project.yml)
+xcodebuild build-for-testing -project apps/academorix/mobile/scripts/device-qa/ios/DeviceQA.xcodeproj -scheme DeviceQA \
   -destination "id=<udid>" -derivedDataPath /tmp/device-qa-dd
-apps/mobile/scripts/device-qa-ios.sh --device <udid> --out /tmp/device-qa --derived-data /tmp/device-qa-dd
+apps/academorix/mobile/scripts/device-qa-ios.sh --device <udid> --out /tmp/device-qa --derived-data /tmp/device-qa-dd
 ```
 
 ## 5. Problems we hit and fixes
@@ -547,7 +547,7 @@ apps/mobile/scripts/device-qa-ios.sh --device <udid> --out /tmp/device-qa --deri
 | Encore Cloud prod deploy failing on build-time `encore test` (not mobile) | seed coverage test timeout | opt-in `SEED_COVERAGE=1` (REMAINING-TASKS 0.1); mobile builds depend on prod API being up |
 | The app opens on "This app isn't configured" | the build had no `EXPO_PUBLIC_API_URL` | check the profile's `environment` and `eas env:list --environment <env>` |
 | A JS change never reaches TestFlight users | the version was bumped (or a build for this runtime is missing), so `staging.yml` built a new binary instead of publishing an update | install the newest TestFlight build |
-| Android 1.1.0 (36) died on open: `Stack.Toolbar on Android requires @expo/ui` (ACA-2387) | expo-router draws header `Stack.Toolbar` on Android through `@expo/ui` (an optional peer), which was not installed | `@expo/ui` in the catalog and `apps/mobile`; guard test `lib/expo-ui-peer.test.ts`; emulator launch smoke (4b) before every Android submit |
+| Android 1.1.0 (36) died on open: `Stack.Toolbar on Android requires @expo/ui` (ACA-2387) | expo-router draws header `Stack.Toolbar` on Android through `@expo/ui` (an optional peer), which was not installed | `@expo/ui` in the catalog and `apps/academorix/mobile`; guard test `lib/expo-ui-peer.test.ts`; emulator launch smoke (4b) before every Android submit |
 
 ## 6. Automation plan
 
@@ -569,7 +569,7 @@ apps/mobile/scripts/device-qa-ios.sh --device <udid> --out /tmp/device-qa --deri
 | Version bump | changeset or script that edits `app.json` + `store.config.json` together (keep in lockstep, add a CI check) | manual |
 | OTA staging | `staging.yml` update jobs | exists (manual trigger) |
 | OTA production | `eas update` in a workflow with approval | manual command |
-| AASA / assetlinks | served by `apps/landing` routes; set `ANDROID_CERT_SHA256` env once | assetlinks env pending |
+| AASA / assetlinks | served by `apps/academorix/landing` routes; set `ANDROID_CERT_SHA256` env once | assetlinks env pending |
 | Credentials (certs, profiles, keystore) | EAS-managed; interactive only on rotation | keep managed |
 
 ### 6.2 What `release.yml` automates today

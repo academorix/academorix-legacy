@@ -59,7 +59,7 @@ test("secret names match the runbook's list", () => {
   assert.equal(names.length, 14);
   assert.ok(names.includes("FIGBOT_RETAIL_OS_GH_PRIVATE_KEY"));
   const runbook = readFileSync(
-    join(here, "../../../../../apps/docs/src/internal/runbooks/bots.md"),
+    join(here, "../../../../../apps/academorix/docs/src/internal/runbooks/bots.md"),
     "utf8",
   );
   for (const n of names)

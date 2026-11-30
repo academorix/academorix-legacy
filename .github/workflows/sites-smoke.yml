@@ -13,9 +13,9 @@
 #                           around it does not navigate, that the same frame WITHOUT allow-forms is blocked
 #                           (so the check can fail), the postMessage contract (wrong origin, wrong window and
 #                           wrong shape are ignored), framing only for the key's allowed sites, language and
-#                           direction. apps/e2e/sites, project `sites`, E2E_ONLY=sites.
+#                           direction. apps/e2e/src/__tests__/sites, project `sites`, E2E_ONLY=sites.
 #   wordpress-php     SI7   php -l of every plugin file and the plugin's own stand-in-WordPress harness
-#                           (apps/wordpress-plugin/tests/harness/smoke.php, which applies the registered
+#                           (packages/integrations/wordpress/__tests__/harness/smoke.php, which applies the registered
 #                           sanitizer on update_option), on PHP 7.4 (the plugin's minimum) and 8.3.
 #   wordpress-real    SI7   a REAL WordPress (official image) with a REAL MariaDB, the plugin activated, and
 #                           WP-CLI running the plugin's own admin handlers (save connection, browser check
@@ -24,8 +24,8 @@
 #
 # What stays manual (also printed in each job's summary): see the notes at the end of each job.
 #
-# Needs the sites-revamp pieces in the tree: apps/sites/public/embed (loader 1.2.0, SI36) and
-# apps/wordpress-plugin (the plugin and its harness, SI7). A run on a branch without them fails in its
+# Needs the sites-revamp pieces in the tree: apps/sites/sites/public/embed (loader 1.2.0, SI36) and
+# packages/integrations/wordpress (the plugin and its harness, SI7). A run on a branch without them fails in its
 # first step and says so; it never passes on nothing.
 name: sites-smoke
 
@@ -59,8 +59,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for f in apps/sites/public/embed/versions.json apps/sites/public/embed/v1/loader.js \
-            apps/sites/public/embed/v1/frame.js apps/sites/security-headers.mjs; do
+          for f in apps/sites/sites/public/embed/versions.json apps/sites/sites/public/embed/v1/loader.js \
+            apps/sites/sites/public/embed/v1/frame.js apps/sites/sites/src/functions/security-headers.function.mjs; do
             [ -f "$f" ] || { echo "::error::$f is missing: this branch does not carry the sites-revamp widgets loader (SI36)"; exit 1; }
           done
       - uses: ./.github/actions/setup
@@ -74,7 +74,7 @@ jobs:
           node -e '
             const fs = require("node:fs");
             const crypto = require("node:crypto");
-            const dir = "apps/sites/public/embed/";
+            const dir = "apps/sites/sites/public/embed/";
             const v = JSON.parse(fs.readFileSync(dir + "versions.json", "utf8"));
             const file = fs.readFileSync(dir + "v" + v.latest + "/loader.js", "utf8");
             const hash = "sha384-" + crypto.createHash("sha384").update(file, "utf8").digest("base64");
@@ -160,16 +160,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for f in apps/wordpress-plugin/academorix-widgets/academorix-widgets.php \
-            apps/wordpress-plugin/academorix-widgets/includes/settings.php \
-            apps/wordpress-plugin/tests/harness/smoke.php apps/wordpress-plugin/tests/harness/stubs.php; do
+          for f in packages/integrations/wordpress/src/core/academorix-widgets/academorix-widgets.php \
+            packages/integrations/wordpress/src/core/academorix-widgets/includes/settings.php \
+            packages/integrations/wordpress/__tests__/harness/smoke.php packages/integrations/wordpress/__tests__/harness/stubs.php; do
             [ -f "$f" ] || { echo "::error::$f is missing: this branch does not carry the WordPress plugin (SI7)"; exit 1; }
           done
       - name: php -l on every plugin file
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm -v "$PWD/apps/wordpress-plugin:/w:ro" -w /w php:${{ matrix.php }}-cli sh -c '
+          docker run --rm -v "$PWD/packages/integrations/wordpress:/w:ro" -w /w php:${{ matrix.php }}-cli sh -c '
             n=0
             for f in $(find academorix-widgets tests -name "*.php" | sort); do
               php -l "$f" >/dev/null || { echo "syntax error in $f"; exit 1; }
@@ -181,7 +181,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm -v "$PWD/apps/wordpress-plugin:/w:ro" -w /w php:${{ matrix.php }}-cli \
+          docker run --rm -v "$PWD/packages/integrations/wordpress:/w:ro" -w /w php:${{ matrix.php }}-cli \
             php -d error_reporting=-1 -d display_errors=1 tests/harness/smoke.php | tee smoke.jsonl
           total="$(grep -c '^{"name"' smoke.jsonl || true)"
           failed="$(grep -c '"ok":false' smoke.jsonl || true)"
@@ -199,7 +199,7 @@ jobs:
         run: |
           {
             echo "## SI7: plugin PHP ${{ matrix.php }}"
-            echo "php -l on every plugin file, then apps/wordpress-plugin/tests/harness/smoke.php against the stand-in WordPress."
+            echo "php -l on every plugin file, then packages/integrations/wordpress/__tests__/harness/smoke.php against the stand-in WordPress."
             echo "A stray PHP warning or notice fails the job. See the job \`wordpress-real\` for the real WordPress."
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -218,8 +218,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for f in apps/wordpress-plugin/academorix-widgets/academorix-widgets.php \
-            apps/e2e/sites/wordpress/stored-connection.php apps/e2e/sites/wordpress/mu-plugin.php; do
+          for f in packages/integrations/wordpress/src/core/academorix-widgets/academorix-widgets.php \
+            apps/e2e/src/__tests__/sites/wordpress/stored-connection.php apps/e2e/src/__tests__/sites/wordpress/mu-plugin.php; do
             [ -f "$f" ] || { echo "::error::$f is missing: this branch does not carry the WordPress plugin (SI7)"; exit 1; }
           done
       - name: MariaDB and WordPress (official images, throw-away passwords)
@@ -255,9 +255,9 @@ jobs:
         run: |
           set -euo pipefail
           docker exec "$WP_NAME" mkdir -p /var/www/html/wp-content/mu-plugins
-          docker cp apps/wordpress-plugin/academorix-widgets "$WP_NAME":/var/www/html/wp-content/plugins/academorix-widgets
-          docker cp apps/e2e/sites/wordpress/mu-plugin.php "$WP_NAME":/var/www/html/wp-content/mu-plugins/amx-smoke.php
-          docker cp apps/e2e/sites/wordpress/stored-connection.php "$WP_NAME":/var/www/html/amx-stored-connection.php
+          docker cp packages/integrations/wordpress/src/core/academorix-widgets "$WP_NAME":/var/www/html/wp-content/plugins/academorix-widgets
+          docker cp apps/e2e/src/__tests__/sites/wordpress/mu-plugin.php "$WP_NAME":/var/www/html/wp-content/mu-plugins/amx-smoke.php
+          docker cp apps/e2e/src/__tests__/sites/wordpress/stored-connection.php "$WP_NAME":/var/www/html/amx-stored-connection.php
           docker exec -u 0 "$WP_NAME" chown -R www-data:www-data /var/www/html/wp-content /var/www/html/amx-stored-connection.php
           cat > wp.sh <<'EOS'
           #!/usr/bin/env bash

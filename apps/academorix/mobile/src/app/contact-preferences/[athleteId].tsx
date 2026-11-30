@@ -1,0 +1,179 @@
+import { isApiError } from "@academorix/api";
+import { useAthlete, useSetGuardianPreferences } from "@academorix/api/react";
+import {
+  validateCommunicationPrefs,
+  type CommunicationChannel,
+  type CommunicationPrefs,
+  type Id,
+} from "@academorix/domain";
+import * as Haptics from "@/src/functions/haptics.function";
+import { router, useLocalSearchParams } from "expo-router";
+import { Button, ListGroup } from "heroui-native";
+import { ViewSegment } from "@/src/components/ui/view-segment";
+import { useState } from "react";
+import { ScrollView, Text, View } from "react-native";
+
+import { useToast } from "@/src/functions/toast.function";
+import { CHANNELS } from "@/src/components/athlete-profile/labels";
+import { prefsToAdopt } from "@/src/components/family/contact-prefs-model";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { QueryPending, usePullRefresh } from "@/src/components/ui/screen";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { DataNum, Eyebrow, Title } from "@/src/components/ui/typography";
+import { SwitchRow } from "@/src/components/ui/switch-row";
+import { useSignedIn } from "@/src/components/session/session";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { validationMessage } from "@/src/functions/validation-messages.function";
+import { FormError } from "@/src/components/ui/form-field";
+
+/**
+ * How the academy reaches this guardian about this child: channels (in the order switched
+ * on = order of preference) and language. The guardian's own link only — the server
+ * re-checks. A native formSheet route.
+ */
+export default function ContactPreferences() {
+  const { t } = useI18n();
+  const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
+  const q = useAthlete(athleteId);
+  const { me } = useSignedIn();
+  const save = useSetGuardianPreferences();
+  const { toast } = useToast();
+  const mine = q.data?.guardians.find((g) => g.userId === me.user.id);
+  const [prefs, setPrefs] = useState<CommunicationPrefs | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const refresh = usePullRefresh(() => q.refetch());
+
+  // Taken once, while rendering, the moment this guardian's link arrives (guarded, so a later
+  // refetch never replaces what the person is editing): not an effect.
+  const adopt = prefsToAdopt(prefs, mine);
+  if (adopt) setPrefs(adopt);
+
+  if (!q.data || !prefs)
+    return <QueryPending query={q} rows={3} title={t("mobile.queryState.title.contactPrefs")} />;
+
+  const toggle = (c: CommunicationChannel, on: boolean) => {
+    void Haptics.selectionAsync();
+    setError(null);
+    setPrefs({
+      ...prefs,
+      channels: on
+        ? [...prefs.channels.filter((x) => x !== c), c]
+        : prefs.channels.filter((x) => x !== c),
+    });
+  };
+  const problem = validateCommunicationPrefs(prefs);
+
+  const submit = async () => {
+    if (problem) return setError(validationMessage(t, problem));
+    try {
+      await save.mutateAsync({ athleteId, communication: prefs });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      toast.show({ variant: "success", label: t("mobile.contact.saved") });
+      router.back();
+    } catch (e) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setError(isApiError(e) ? e.message : t("mobile.labels.error.generic"));
+    }
+  };
+
+  return (
+    <ScrollView {...refresh} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
+      <ToneGlow testID="contact.glow" programme={q.data.enrollments[0]?.sportKey} height={200} />
+      <View className="flex-row items-center gap-3">
+        <Face
+          kind="athlete"
+          size="lg"
+          firstName={q.data.athlete.firstName}
+          lastName={q.data.athlete.lastName}
+          photoUrl={q.data.athlete.photoUrl}
+          seed={q.data.athlete.id}
+          avatar={q.data.athlete.avatar}
+          sportKey={q.data.enrollments[0]?.sportKey}
+        />
+        <View className="flex-1 gap-1">
+          <Title>{t("mobile.contact.title")}</Title>
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.contact.about", { name: q.data.athlete.firstName })}
+          </Text>
+        </View>
+      </View>
+
+      <View className="gap-3">
+        <Eyebrow className="px-1">{t("mobile.contact.channels")}</Eyebrow>
+        <ListGroup className="rounded-md">
+          {CHANNELS.map((c) => {
+            const rank = prefs.channels.indexOf(c.key);
+            const on = rank >= 0;
+            return (
+              <SwitchRow
+                key={c.key}
+                testID={`contact.channel.${c.key}`}
+                switchTestID={`contact.channel.${c.key}.switch`}
+                title={t(c.labelKey)}
+                description={
+                  on
+                    ? rank === 0
+                      ? t("mobile.contact.firstChoice")
+                      : t("mobile.contact.choice", { rank: rank + 1 })
+                    : undefined
+                }
+                selected={on}
+                onRowPress={() => toggle(c.key, !on)}
+                onSelectedChange={(v) => toggle(c.key, v)}
+                rowAccessibilityLabel={
+                  on
+                    ? t("mobile.contact.choiceA11y", { channel: t(c.labelKey), rank: rank + 1 })
+                    : t(c.labelKey)
+                }
+                accessibilityLabel={t(c.labelKey)}
+                leading={
+                  /* The order is a number in a ring, so it never rests on colour alone. */
+                  <View
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    className={`size-8 items-center justify-center rounded-full border ${
+                      on ? "border-mark bg-accent-soft" : "border-border"
+                    }`}
+                  >
+                    {on ? <DataNum className="text-sm">{String(rank + 1)}</DataNum> : null}
+                  </View>
+                }
+              />
+            );
+          })}
+        </ListGroup>
+        <Text className="px-1 font-body text-xs text-muted">{t("mobile.contact.hint")}</Text>
+      </View>
+
+      <View className="gap-3">
+        <Eyebrow className="px-1">{t("common.language")}</Eyebrow>
+        <ViewSegment
+          accessibilityLabel={t("common.language")}
+          testID="contact.language"
+          value={prefs.language}
+          onChange={(v) => setPrefs({ ...prefs, language: v === "ar" ? "ar" : "en" })}
+          options={[
+            { value: "en", label: t("setting.option.locale.en"), testID: "contact.language.en" },
+            { value: "ar", label: t("setting.option.locale.ar"), testID: "contact.language.ar" },
+          ]}
+        />
+      </View>
+
+      {error ? <FormError>{error}</FormError> : null}
+
+      <Button
+        testID="contact.save"
+        size="lg"
+        isDisabled={save.isPending}
+        onPress={() => void submit()}
+        accessibilityLabel={t("mobile.contact.savePreferences")}
+      >
+        {save.isPending ? <ButtonSpinner /> : null}
+        <Button.Label className="font-body-semibold">
+          {save.isPending ? t("mobile.contact.saving") : t("mobile.contact.save")}
+        </Button.Label>
+      </Button>
+    </ScrollView>
+  );
+}

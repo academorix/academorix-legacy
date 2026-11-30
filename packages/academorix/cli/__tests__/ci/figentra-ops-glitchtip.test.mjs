@@ -93,7 +93,7 @@ test("public_ingestion has no default; the CTO's yes (ruling 1, 27 Nov) is writt
 
 test("the web UI goes behind Cloudflare Access with every ingest path left out (runbook section 2)", () => {
   const runbook = readFileSync(
-    join(repo, "apps/docs/src/internal/runbooks/gcp-glitchtip.md"),
+    join(repo, "apps/academorix/docs/src/internal/runbooks/gcp-glitchtip.md"),
     "utf8",
   );
   const section = runbook.slice(runbook.indexOf("## 2."), runbook.indexOf("## 3."));
@@ -141,5 +141,5 @@ test("only infra-gcp.yml runs this root: plan, drift and its own apply jobs; the
         /infra\/figentra-ops/,
         f,
       );
-  assert.ok(existsSync(join(repo, "apps/docs/src/internal/runbooks/gcp-glitchtip.md")));
+  assert.ok(existsSync(join(repo, "apps/academorix/docs/src/internal/runbooks/gcp-glitchtip.md")));
 });

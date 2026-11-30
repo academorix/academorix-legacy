@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Purpose: report where the tracked files drift from apps/docs/src/internal/standards/repo-layout.md (ADR 0052); `--strict` is the blocking gate (ACA-2841, Window B).
+// Purpose: report where the tracked files drift from apps/academorix/docs/src/internal/standards/repo-layout.md (ADR 0052); `--strict` is the blocking gate (ACA-2841, Window B).
 // Boundary: reads `git ls-files` and the text of tracked files only; never writes, moves or edits a file.
 // Runtime: Node 24, no dependencies (`pnpm academorix structure check --strict`, the ci.yml step "Repository layout (strict, blocking …)").
-// Governing contract: apps/docs/src/internal/standards/repo-layout.md sections 1 to 7 and 9.
+// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md sections 1 to 7 and 9.
 //
 //   node packages/academorix/cli/bin/academorix.mjs structure check                 a summary per rule, with counts
 //   node packages/academorix/cli/bin/academorix.mjs structure check --json          every finding: [{ rule, path, message }]
@@ -165,7 +165,7 @@ export const ROOT_FOLDERS = [
 /** Where a root folder outside the list goes, when the standard says so. */
 const ROOT_FOLDER_HINTS = {
   ci: "merges into tools/ci/ (section 8, stage 1)",
-  docs: "goes: every document, the ADRs included, lives in apps/docs/src/internal/ (sections 1 and 8)",
+  docs: "goes: every document, the ADRs included, lives in apps/academorix/docs/src/internal/ (sections 1 and 8)",
   ".opencode": "is deleted (section 8)",
   tests: "open point (section 10): recommended to become the apps/e2e unit",
 };
@@ -442,8 +442,8 @@ export function limitTo(findings, unit) {
 export function summary(findings, { examples = 3, strict = false } = {}) {
   const lines = [
     strict
-      ? "Repository layout (strict; apps/docs/src/internal/standards/repo-layout.md)"
-      : "Repository layout (report only; apps/docs/src/internal/standards/repo-layout.md)",
+      ? "Repository layout (strict; apps/academorix/docs/src/internal/standards/repo-layout.md)"
+      : "Repository layout (report only; apps/academorix/docs/src/internal/standards/repo-layout.md)",
   ];
   const width = Math.max(...RULES.map((r) => r.label.length));
   for (const r of RULES) {

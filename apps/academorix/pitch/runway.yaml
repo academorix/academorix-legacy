@@ -1,0 +1,62 @@
+# runway.yaml (version 2): the deploy description of the pitch deck, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# Purpose: pitch.academorix.com, the customer pitch deck (static HTML served from Worker static assets).
+# Scope: apps/academorix/pitch.
+# Owner: landing (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value
+# yaml-language-server: $schema=../../../packages/academorix/cli/src/config/runway/runway.v2.schema.json
+version: 2
+unit: pitch
+kind: cloudflare-worker
+runtime: static
+owner:
+  lane: landing
+
+paths:
+  own: [apps/academorix/pitch]
+  extra:
+    - pnpm-lock.yaml
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
+
+ci:
+  stages: [typecheck, lint, format, build]
+
+environments:
+  production:
+    trigger: manual, a person runs wrangler deploy; no workflow deploys it (ci.yml only builds it)
+    target: academorix-pitch
+    hosts: [pitch.academorix.com]
+    region: edge
+    data: none
+    approval: none
+
+secrets:
+  manual: [CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID]
+
+health:
+  path: /
+  expect: 200
+  today: none; nothing checks the deployed site.
+
+legacy:
+  build:
+    command: pnpm --filter @academorix/pitch build
+    note: node scripts/finalize.mjs; apps/academorix/pitch/public is committed output of the brand-kit deck engine (pnpm sync).
+
+  checks:
+    - pnpm --filter @academorix/pitch typecheck
+    - pnpm --filter @academorix/pitch lint
+    - pnpm --filter @academorix/pitch format:check
+
+  deploy:
+    by: manual
+    manual: pnpm --filter @academorix/pitch deploy
+    workflows: [ci.yml]
+
+  triggers:
+    - apps/academorix/pitch/**
+    - pnpm-lock.yaml
+
+notes:
+  - "apps/academorix/pitch/README.md used to say production deploys automatically from main. That is not true: no workflow, path filter or script deploys apps/academorix/pitch, and the wrangler.jsonc header says to run the deploy by hand."
+  - Not subject to approve-production; frontends.yml and deploy-frontends.sh have no pitch target, and packages/academorix/cli/src/core/scripts/deploy/rollback-frontends.sh does not support it.

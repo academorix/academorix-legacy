@@ -251,27 +251,27 @@ export const OWNER_MOVES = [
   },
   {
     from: "docs",
-    to: "apps/docs/src/internal",
+    to: "apps/academorix/docs/src/internal",
     note: "owner rule (a): no root docs/; the internal documents live in the docs app",
   },
   {
-    from: "apps/edge",
+    from: "workers/platform/edge",
     to: "workers/platform/edge",
     note: "the edge Worker owns the academorix.com routes; not a UI app",
   },
   {
-    from: "apps/shopify-app",
+    from: "packages/integrations/shopify",
     to: "packages/integrations/shopify",
     note: "integrations: what ships into someone else's platform",
   },
   {
-    from: "apps/wordpress-plugin",
+    from: "packages/integrations/wordpress",
     to: "packages/integrations/wordpress",
     note: "integrations: what ships into someone else's platform",
   },
   {
-    from: "apps/oversight-mobile",
-    to: "apps/oversight/oversight-mobile",
+    from: "apps/oversight/oversight-mobile",
+    to: "apps/oversight/oversight/oversight-mobile",
     note: "owner placement: oversight",
   },
   {

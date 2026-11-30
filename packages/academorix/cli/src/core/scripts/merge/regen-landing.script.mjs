@@ -98,18 +98,18 @@ export const GENERATORS = [
   },
   {
     name: "actions",
-    what: "the action catalogue (apps/docs/src/internal/api/actions.json and the permission risk table)",
+    what: "the action catalogue (apps/academorix/docs/src/internal/api/actions.json and the permission risk table)",
     regen: ["node", "packages/academorix/cli/src/core/scripts/api/action-catalogue.script.mjs"],
     check: [
       "node",
       "packages/academorix/cli/src/core/scripts/api/action-catalogue.script.mjs",
       "--check",
     ],
-    writes: ["apps/docs/src/internal/api/actions.json"],
+    writes: ["apps/academorix/docs/src/internal/api/actions.json"],
   },
   {
     name: "events",
-    what: "the event catalogue (apps/docs/src/internal/api/events.json, backend-events.md)",
+    what: "the event catalogue (apps/academorix/docs/src/internal/api/events.json, backend-events.md)",
     regen: [
       "node",
       "packages/academorix/cli/src/core/scripts/event-catalogue/event-catalogue.script.mjs",
@@ -120,38 +120,38 @@ export const GENERATORS = [
       "--check",
     ],
     writes: [
-      "apps/docs/src/internal/api/events.json",
-      "apps/docs/src/internal/standards/backend-events.md",
+      "apps/academorix/docs/src/internal/api/events.json",
+      "apps/academorix/docs/src/internal/standards/backend-events.md",
     ],
   },
   {
     name: "measures",
-    what: "the measures file (apps/docs/src/internal/api/measures.json)",
+    what: "the measures file (apps/academorix/docs/src/internal/api/measures.json)",
     regen: ["node", "packages/academorix/cli/src/core/scripts/gen/measure.script.mjs"],
     check: ["node", "packages/academorix/cli/src/core/scripts/gen/measure.script.mjs", "--check"],
-    writes: ["apps/docs/src/internal/api/measures.json"],
+    writes: ["apps/academorix/docs/src/internal/api/measures.json"],
   },
   {
     name: "addons",
-    what: "the add-on facts (apps/docs/src/internal/api/addons.json)",
+    what: "the add-on facts (apps/academorix/docs/src/internal/api/addons.json)",
     regen: ["node", "packages/academorix/cli/src/core/scripts/gen/addon-facts.script.mjs"],
     check: [
       "node",
       "packages/academorix/cli/src/core/scripts/gen/addon-facts.script.mjs",
       "--check",
     ],
-    writes: ["apps/docs/src/internal/api/addons.json"],
+    writes: ["apps/academorix/docs/src/internal/api/addons.json"],
   },
   {
     name: "privacy",
-    what: "the field classes (apps/docs/src/internal/privacy/field-classes.json)",
+    what: "the field classes (apps/academorix/docs/src/internal/privacy/field-classes.json)",
     regen: ["node", "packages/academorix/cli/src/core/scripts/gen/field-classes.script.mjs"],
     check: [
       "node",
       "packages/academorix/cli/src/core/scripts/gen/field-classes.script.mjs",
       "--check",
     ],
-    writes: ["apps/docs/src/internal/privacy/field-classes.json"],
+    writes: ["apps/academorix/docs/src/internal/privacy/field-classes.json"],
   },
   {
     name: "guides",
@@ -180,24 +180,24 @@ export const GENERATORS = [
   },
   {
     name: "oversight",
-    what: "the Oversight API spec (apps/docs/src/internal/specs/oversight-api.openapi.json)",
+    what: "the Oversight API spec (apps/academorix/docs/src/internal/specs/oversight-api.openapi.json)",
     regen: ["pnpm", "--filter", "@academorix/oversight-api", "gen:spec"],
     check: ["pnpm", "--filter", "@academorix/oversight-api", "gen:spec:check"],
     writes: [
-      "apps/docs/src/internal/specs/oversight-api.openapi.json",
-      "apps/docs/src/internal/specs/oversight-api.md",
+      "apps/academorix/docs/src/internal/specs/oversight-api.openapi.json",
+      "apps/academorix/docs/src/internal/specs/oversight-api.md",
     ],
   },
   {
     name: "mobile",
-    what: "the phone app route and tour inventory (apps/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md)",
+    what: "the phone app route and tour inventory (apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md)",
     regen: ["pnpm", "--filter", "@academorix/mobile", "inventory"],
     check: [
       "sh",
       "-c",
       "node apps/academorix/mobile/scripts/check-route-inventory.mjs --check && node apps/academorix/mobile/scripts/maestro-tours.mjs --check",
     ],
-    writes: ["apps/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md"],
+    writes: ["apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md"],
   },
   {
     name: "theming",

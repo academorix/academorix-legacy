@@ -29,7 +29,7 @@ import {
 
 const layoutFile = join(
   dirname(fileURLToPath(import.meta.url)),
-  "../../config/structure/apps-layout.json",
+  "../../../config/structure/apps-layout.json",
 );
 
 /** The layout rules per app (src/config/structure/apps-layout.json). */
@@ -40,7 +40,7 @@ const committedPlan = (repoRoot) => {
   return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
 };
 
-/** The folder of an app after the products pass (`apps/cms` to `apps/academorix/cms`; `apps/edge` to `workers/platform/edge`). */
+/** The folder of an app after the products pass (`apps/academorix/cms` to `apps/academorix/cms`; `workers/platform/edge` to `workers/platform/edge`). */
 export const placedRel = (name, products = readProducts()) =>
   placeOf(`apps/${name}`, products.placements);
 

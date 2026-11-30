@@ -75,7 +75,7 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../../../../..");
-const fixtures = join(here, "../fixtures/gen/../fixtures/gen/gen-service");
+const fixtures = join(here, "../fixtures/gen/gen-service");
 const ts = loadTypeScript(root);
 const temps = [];
 after(() => temps.forEach((d) => rmSync(d, { recursive: true, force: true })));

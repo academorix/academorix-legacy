@@ -1,6 +1,6 @@
 // Academorix file contract:
 // Purpose: applies the reviewed tools plan in three phases: `moves` (git mv of every tool file), `registry` (a thin command wrapper per tool, the registry rows and the old-name table), `rewrite` (every reference to a moved file or a removed root script, in workflows, hooks, package.json files, configs, docs and the moved files themselves).
-// Boundary: idempotent (a second run changes nothing); only git mv and plain text edits; skips docs/history, docs/plans, docs/adr (and apps/docs/src/internal/adr, the ADRs' home since the docs move), docs/oversight, .agents/specs, .agents/skills, the lockfile and the plan itself; never touches a file's behaviour beyond the path it names.
+// Boundary: idempotent (a second run changes nothing); only git mv and plain text edits; skips docs/history, docs/plans, docs/adr (and apps/academorix/docs/src/internal/adr, the ADRs' home since the docs move), docs/oversight, .agents/specs, .agents/skills, the lockfile and the plan itself; never touches a file's behaviour beyond the path it names.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json (the plan the owner approved on 29 Nov, "go tools")
 import { execFileSync } from "node:child_process";

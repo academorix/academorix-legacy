@@ -723,7 +723,7 @@
           "to": "read(`../../../../../packages/figentra/i18n/locales/${lang}.json`)"
         },
         {
-          "file": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
+          "file": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
           "from": "states: [{ name: \"StatePage\", prop: \"illustration\", def: \"src/components/state-page.tsx\" }],",
           "to": "states: [\n      { name: \"StatePage\", prop: \"illustration\", def: \"src/components/state-page/state-page.tsx\" },\n    ],"
         }
@@ -1059,17 +1059,17 @@
           "to": "emittedTypes(\n    [\"../../src/functions\", \"../../src/constants\", \"../../src/types\", \"../../app\"],\n    import.meta.url,\n  )"
         },
         {
-          "file": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
+          "file": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
           "from": "    dirs: [\"app\", \"components\", \"lib\"],\n    renderers: [\"Illustration\"],",
           "to": "    dirs: [\"app\", \"src\"],\n    renderers: [\"Illustration\"],"
         },
         {
-          "file": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
+          "file": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
           "from": "calls: [{ name: \"statePageHtml\", key: \"art\", def: \"lib/state-page.ts\" }],",
           "to": "calls: [{ name: \"statePageHtml\", key: \"art\", def: \"src/functions/state-page.ts\" }],"
         },
         {
-          "file": "packages/academorix/cli/src/commands/check/pressables.command.mjs",
+          "file": "packages/academorix/cli/src/core/commands/check/pressables.command.mjs",
           "from": "\"apps/sites/components\",",
           "to": "\"apps/sites/src/components\","
         },
@@ -1624,17 +1624,17 @@
           "to": ")scripts/__tests__/${name.replace("
         },
         {
-          "file": "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs",
+          "file": "packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs",
           "from": "join(ROOT, \"apps/landing/lib/marketing/content\")",
           "to": "join(ROOT, \"apps/landing/src/constants/marketing/content\")"
         },
         {
-          "file": "packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs",
+          "file": "packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs",
           "from": "[\"apps/landing/lib/marketing/\"]",
           "to": "[\n    \"apps/landing/src/functions/marketing/\",\n    \"apps/landing/src/constants/marketing/\",\n  ]"
         },
         {
-          "file": "packages/academorix/cli/src/commands/check/pressables.command.mjs",
+          "file": "packages/academorix/cli/src/core/commands/check/pressables.command.mjs",
           "from": "\"apps/landing/components\",",
           "to": "\"apps/landing/src/components\","
         },
@@ -1649,12 +1649,12 @@
           "to": "    \"apps/landing/src\",\n"
         },
         {
-          "file": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
+          "file": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
           "from": "    root: \"apps/landing\",\n    alias: \"\",\n    dirs: [\"app\", \"components\"],",
           "to": "    root: \"apps/landing\",\n    alias: \"\",\n    dirs: [\"app\", \"src/components\"],"
         },
         {
-          "file": "packages/academorix/cli/src/scripts/ci/box-green-split.script.mjs",
+          "file": "packages/academorix/cli/src/core/scripts/ci/box-green-split.script.mjs",
           "from": "      \"scripts/legal-v1.test.mjs\",\n    ],\n    cwd: \"apps/landing\",",
           "to": "      \"scripts/__tests__/legal-v1.test.mjs\",\n    ],\n    cwd: \"apps/landing\","
         },
@@ -1794,7 +1794,7 @@
           "file": ".generated/pressables-baseline.json",
           "env": "PRESSABLES_BASELINE",
           "argv": [
-            "packages/academorix/cli/src/scripts/check/check-pressables.script.mjs",
+            "packages/academorix/cli/src/core/scripts/check/check-pressables.script.mjs",
             "apps/landing/app",
             "apps/landing/src/components",
             "--write"
@@ -1865,12 +1865,12 @@
           "to": "packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs"
         },
         {
-          "file": "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs",
+          "file": "packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs",
           "from": "tools/scripts/legal-v1.mjs",
           "to": "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs"
         },
         {
-          "file": "packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs",
+          "file": "packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs",
           "from": "tools/scripts/legal-v22.mjs",
           "to": "packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs"
         },
@@ -2064,12 +2064,12 @@
           "to": "    \"apps/mobile/src\",\n"
         },
         {
-          "file": "packages/academorix/cli/src/scripts/gen/guide-anchors-gen.script.mjs",
+          "file": "packages/academorix/cli/src/core/scripts/gen/guide-anchors-gen.script.mjs",
           "from": "join(root, \"apps/mobile/components\")",
           "to": "join(root, \"apps/mobile/src/components\")"
         },
         {
-          "file": "packages/academorix/domain/src/sport-illustrations.ts",
+          "file": "packages/academorix/domain/src/core/sports/sport-illustrations.ts",
           "from": "`apps/mobile/lib/sport-illustrations.test.ts`",
           "to": "`apps/mobile/src/functions/__tests__/sport-illustrations.test.ts`"
         },
@@ -2079,12 +2079,12 @@
           "to": "\"shellDirs\": [\"apps/mobile/app\", \"apps/mobile/src\", \"apps/console/src\"]"
         },
         {
-          "file": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
+          "file": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
           "from": "    root: \"apps/mobile\",\n    alias: \"\",\n    dirs: [\"app\", \"components\"],",
           "to": "    root: \"apps/mobile\",\n    alias: \"\",\n    dirs: [\"app\", \"src/components\"],"
         },
         {
-          "file": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
+          "file": "packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs",
           "from": "def: \"components/ui/message-screen.tsx\"",
           "to": "def: \"src/components/ui/message-screen.tsx\""
         },
@@ -2706,12 +2706,12 @@
           "to": "readFileSync(join(dir, \"..\", file), \"utf8\")"
         },
         {
-          "file": "packages/academorix/cli/src/scripts/codemod/stackra-ui/theme-bridge.script.mjs",
+          "file": "packages/academorix/cli/src/core/scripts/codemod/stackra-ui/theme-bridge.script.mjs",
           "from": "readFileSync(path.join(srcDir, \"styles.css\"), \"utf8\")",
           "to": "readFileSync(path.join(srcDir, \"styles\", \"styles.css\"), \"utf8\")"
         },
         {
-          "file": "packages/academorix/cli/src/scripts/codemod/stackra-ui/theme-bridge.script.mjs",
+          "file": "packages/academorix/cli/src/core/scripts/codemod/stackra-ui/theme-bridge.script.mjs",
           "from": "compile(css, { base: srcDir, onDependency() {} })",
           "to": "compile(css, { base: path.join(srcDir, \"styles\"), onDependency() {} })"
         },

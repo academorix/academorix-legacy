@@ -14,16 +14,16 @@ that rule — never a preference.
 
 ## Read first
 
-- `apps/docs/src/adr/0021-tier-dependency-direction.md` — tier rules.
-- `apps/docs/src/adr/0004-package-internal-structure.md` — the four layers.
-- `apps/docs/src/adr/0036-package-shape-follows-archetype.md` — which shape applies.
-- `apps/docs/src/adr/0022-package-public-exports.md` — root and layer subpaths.
-- `apps/docs/src/adr/0016-ports-and-adapters.md` and
-  `apps/docs/src/adr/0029-presentation-delivery-surfaces.md`.
+- `apps/academorix/docs/src/adr/0021-tier-dependency-direction.md` — tier rules.
+- `apps/academorix/docs/src/adr/0004-package-internal-structure.md` — the four layers.
+- `apps/academorix/docs/src/adr/0036-package-shape-follows-archetype.md` — which shape applies.
+- `apps/academorix/docs/src/adr/0022-package-public-exports.md` — root and layer subpaths.
+- `apps/academorix/docs/src/adr/0016-ports-and-adapters.md` and
+  `apps/academorix/docs/src/adr/0029-presentation-delivery-surfaces.md`.
 - `.agents/rules/workspace-layout.md` — placement, scopes, service/package pairing.
 - `turbo.jsonc` (`boundaries.tags`) and `.oxlintrc.jsonc` (`no-restricted-imports`) —
   the mechanical enforcement. Where prose and config disagree, the config is the fact.
-- Any other ADR in `apps/docs/src/adr/` that names the package under review.
+- Any other ADR in `apps/academorix/docs/src/adr/` that names the package under review.
 
 ## Owns
 
@@ -59,7 +59,7 @@ Run read-only commands only (`git diff`, `git log`, `pnpm turbo boundaries`,
 3. **Boundary.** `@stackra/*` (`packages/os/*`) never imports `@figentra/*` — both are
    `tier:lib`, so no tag catches this; it is on you. Only `src/node/` may read the Node
    `process` global.
-4. **Already decided?** Search `apps/docs/src/adr/` before accepting a new mechanism.
+4. **Already decided?** Search `apps/academorix/docs/src/adr/` before accepting a new mechanism.
 
 ## Blocks when
 

@@ -28,7 +28,7 @@ services/<group>/<add-on>/            its own service and its own database
   encore.service.ts  api*.ts  adapters.ts  db.ts  migrations/  events.ts  jobs.ts
   erasure.ts  isolation.test.ts  README.md  AGENTS.md
 
-apps/console/…  apps/mobile/…         its screens, reached only through the entry points in the manifest
+apps/academorix/console/…  apps/academorix/mobile/…         its screens, reached only through the entry points in the manifest
 ```
 
 ## The manifest

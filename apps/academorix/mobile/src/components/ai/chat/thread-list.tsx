@@ -1,0 +1,260 @@
+import { useAssistantThreads } from "@academorix/api/react";
+import { Button, PressableFeedback, Spinner } from "heroui-native";
+import { Check, ChevronLeft, MessageSquare, Pencil, Plus, Trash2, X } from "lucide-react-native";
+import { useState } from "react";
+import { Alert, Text, View } from "react-native";
+
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { Eyebrow } from "@/src/components/ui/typography";
+import { useIsOnline } from "@/src/functions/connectivity.function";
+import { relativeFromNow } from "@/src/functions/format.function";
+import * as Haptics from "@/src/functions/haptics.function";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text.function";
+
+import { NeedsConnection, ReadFailed } from "../read-failed";
+import { FormField } from "@/src/components/ui/form-field";
+
+/*
+ * Saved conversations in the assistant sheet (`ai.threads`, docs/standards/ui.md "Assistant
+ * answers"): the person's own list with "+ New chat", and the open conversation's title with
+ * Rename (inline, 1–80 characters) and Delete (a native destructive confirm). The list is empty
+ * while the flag is off; the server owns every rule.
+ */
+
+export function ThreadList({
+  currentId,
+  onBack,
+  onNew,
+  onOpen,
+}: {
+  currentId: string | null;
+  onBack: () => void;
+  onNew: () => void;
+  onOpen: (id: string) => void;
+}) {
+  const { t } = useI18n();
+  const online = useIsOnline();
+  const threads = useAssistantThreads();
+  const list = threads.data?.threads ?? [];
+  return (
+    <View className="gap-3">
+      <View className="flex-row items-center justify-between gap-2">
+        <Button
+          size="sm"
+          variant="ghost"
+          className="min-h-11"
+          accessibilityLabel={t("mobile.ai.threads.back")}
+          onPress={onBack}
+        >
+          <Icon as={ChevronLeft} mirror size={16} />
+          <Button.Label className="font-body-semibold">{t("mobile.ai.threads.back")}</Button.Label>
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="min-h-11"
+          accessibilityLabel={t("mobile.ai.threads.new")}
+          onPress={() => {
+            void Haptics.selectionAsync();
+            onNew();
+          }}
+        >
+          <Icon as={Plus} size={16} />
+          <Button.Label className="font-body-semibold">{t("mobile.ai.threads.new")}</Button.Label>
+        </Button>
+      </View>
+      <Eyebrow>{t("mobile.ai.threads.saved")}</Eyebrow>
+      {threads.data === undefined ? (
+        threads.isError || !online ? (
+          <ReadFailed
+            testID="ai-threads-error"
+            title={t("mobile.ai.state.conversationsFailedTitle")}
+            error={threads.error}
+            online={online}
+            onRetry={() => void threads.refetch()}
+          />
+        ) : (
+          <View accessibilityLiveRegion="polite" className="flex-row items-center gap-2 py-2">
+            <Spinner size="sm" />
+            <Text className="font-body text-sm text-muted">
+              {t("mobile.ai.state.conversationsLoading")}
+            </Text>
+          </View>
+        )
+      ) : list.length === 0 ? (
+        <Empty
+          compact
+          icon={MessageSquare}
+          testID="ai-threads-empty"
+          title={t("mobile.ai.threads.empty")}
+          description={t("mobile.ai.state.conversationsEmptyBody")}
+        />
+      ) : (
+        <View className="gap-2">
+          {list.map((th) => {
+            const meta = `${t("mobile.ai.threads.messages", { count: th.messageCount })} · ${relativeFromNow(th.lastMessageAt)}`;
+            const current = th.id === currentId;
+            return (
+              <PressableFeedback
+                key={th.id}
+                accessibilityRole="button"
+                accessibilityLabel={t("mobile.ai.threads.open", { title: th.title })}
+                accessibilityHint={meta}
+                accessibilityState={{ selected: current }}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  onOpen(th.id);
+                }}
+                className={`flex-row items-center gap-3 rounded-md border bg-surface px-4 py-3 ${current ? "border-foreground" : "border-border"}`}
+              >
+                <Icon as={MessageSquare} size={18} color="muted" />
+                <View className="flex-1">
+                  <Text numberOfLines={1} className="font-body-medium text-base text-foreground">
+                    {memberText(th.title)}
+                  </Text>
+                  <Text className="font-body text-xs text-muted">{meta}</Text>
+                </View>
+                {current ? <Icon as={Check} size={16} color="foreground" /> : null}
+              </PressableFeedback>
+            );
+          })}
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** The open conversation's title with Rename (inline) and Delete (confirmed). */
+export function ThreadTitle({
+  title,
+  onRename,
+  onDelete,
+}: {
+  title: string;
+  /** Throws when the server refused (the editor stays open). */
+  onRename: (title: string) => Promise<void>;
+  onDelete: () => void;
+}) {
+  const { t } = useI18n();
+  const online = useIsOnline();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(title);
+  const [saving, setSaving] = useState(false);
+  const clean = draft.trim();
+  const valid = clean.length >= 1 && clean.length <= 80;
+
+  const save = async () => {
+    if (!valid || saving || !online) return;
+    if (clean === title) return setEditing(false);
+    setSaving(true);
+    try {
+      await onRename(clean);
+      setEditing(false);
+    } catch {
+      /* the hook showed the server's message; keep the editor open */
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmDelete = () =>
+    Alert.alert(t("mobile.ai.threads.deleteTitle", { title }), t("mobile.ai.threads.deleteBody"), [
+      { text: t("mobile.ai.threads.cancel"), style: "cancel" },
+      {
+        text: t("mobile.ai.threads.deleteConfirm"),
+        style: "destructive",
+        onPress: () => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          onDelete();
+        },
+      },
+    ]);
+
+  if (editing)
+    return (
+      <View className="gap-2">
+        <View className="flex-row items-center gap-2">
+          <FormField
+            label={t("mobile.ai.threads.renameLabel")}
+            hideLabel
+            className="flex-1"
+            invalid={!valid}
+            value={draft}
+            onChangeText={setDraft}
+            inputClassName="font-body"
+            inputProps={{
+              maxLength: 80,
+              autoFocus: true,
+              returnKeyType: "done",
+              onSubmitEditing: () => void save(),
+            }}
+          />
+          <Button
+            isIconOnly
+            size="sm"
+            className="size-11"
+            isDisabled={!valid || saving || !online}
+            accessibilityLabel={t("mobile.ai.threads.save")}
+            onPress={() => void save()}
+          >
+            <Icon as={Check} size={16} color="accent-foreground" />
+          </Button>
+          <Button
+            isIconOnly
+            size="sm"
+            variant="ghost"
+            className="size-11"
+            accessibilityLabel={t("mobile.ai.threads.cancel")}
+            onPress={() => {
+              setDraft(title);
+              setEditing(false);
+            }}
+          >
+            <Icon as={X} size={16} />
+          </Button>
+        </View>
+        {!online ? <NeedsConnection testID="ai-thread-rename-offline" /> : null}
+      </View>
+    );
+
+  return (
+    <View className="gap-1">
+      <View className="flex-row items-center gap-1">
+        <Text
+          numberOfLines={1}
+          accessibilityRole="header"
+          className="flex-1 font-body-semibold text-sm text-foreground"
+        >
+          {memberText(title)}
+        </Text>
+        <Button
+          isIconOnly
+          size="sm"
+          variant="ghost"
+          className="size-11"
+          accessibilityLabel={t("mobile.ai.threads.rename")}
+          onPress={() => {
+            setDraft(title);
+            setEditing(true);
+          }}
+        >
+          <Icon as={Pencil} size={16} color="muted" />
+        </Button>
+        <Button
+          isIconOnly
+          size="sm"
+          variant="ghost"
+          className="size-11"
+          isDisabled={!online}
+          accessibilityLabel={t("mobile.ai.threads.delete")}
+          onPress={confirmDelete}
+        >
+          <Icon as={Trash2} size={16} color="danger" />
+        </Button>
+      </View>
+      {!online ? <NeedsConnection testID="ai-thread-delete-offline" /> : null}
+    </View>
+  );
+}

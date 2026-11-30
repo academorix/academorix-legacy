@@ -288,14 +288,14 @@
     },
     {
       "file": "packages/academorix/domain/src/core/sports/sport-illustrations.ts",
-      "find": "apps/mobile/lib/sport-illustrations.test.ts",
-      "replace": "apps/mobile/lib/__tests__/sport-illustrations.test.ts",
+      "find": "apps/academorix/mobile/lib/sport-illustrations.test.ts",
+      "replace": "apps/academorix/mobile/src/functions/__tests__/sport-illustrations.test.ts",
       "all": true
     },
     {
       "file": "packages/academorix/domain/src/core/ui/__tests__/ui-actions.test.ts",
-      "find": "apps/mobile/lib/ui-tools/registry.test.ts",
-      "replace": "apps/mobile/lib/ui-tools/__tests__/registry.test.ts",
+      "find": "apps/academorix/mobile/src/functions/ui-tools/registry.test.ts",
+      "replace": "apps/academorix/mobile/src/functions/ui-tools/__tests__/registry.test.ts",
       "all": true
     },
     {
@@ -340,7 +340,7 @@
       "replace": "cli\\/src\\/core\\/scripts\\/bots\\/register"
     },
     {
-      "file": "apps/sites/scripts/site-library.test.mjs",
+      "file": "apps/sites/sites/scripts/__tests__/site-library.test.mjs",
       "find": "theming\\/css\\/site\\/button-flat",
       "replace": "theming\\/assets\\/css\\/site\\/button-flat"
     },

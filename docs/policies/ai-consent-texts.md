@@ -63,7 +63,7 @@ keep the earlier lines as the record of what was accepted before that date.
 ### A1. Academy notice (owner or admin turns AI on)
 
 Shown in the console under Settings → AI before AI can be turned on
-(`apps/console/src/components/dashboard/settings/ai-page.tsx`). Keys `console.assistant.notice.*` in
+(`apps/academorix/console/src/components/dashboard/settings/ai-page.tsx`). Keys `console.assistant.notice.*` in
 `packages/figentra/i18n/locales/{en,ar,ru}.json`. The server refuses to turn AI on unless the admin
 accepted the current version, `AI_NOTICE_VERSION = "2026-11-13.1"` (was `"2026-11-11.3"` for the
 text below; `packages/academorix/domain/src/assistant.ts`). **Any change to these texts needs a
@@ -257,7 +257,7 @@ ledger (`consents.text_version`, safety migration 6) now records which wording e
 was given against, `AI_CONSENT_TEXT_VERSION = "2026-11-13.1"`; decisions recorded before carry none.
 The same answer given again to a newer wording is recorded as a new decision. The mobile consent
 history shows the version. The Bedrock wording says "the EU (Sweden)": Bedrock runs only in
-eu-north-1 (Stockholm). The public AI page (`apps/landing/lib/marketing/content/docs/ai.ts`) changed its
+eu-north-1 (Stockholm). The public AI page (`apps/academorix/landing/src/constants/marketing/content/docs/ai.constant.ts`) changed its
 three "processed in the United States" lines in the same change (Arabic and Russian DRAFT).
 
 **A1, the "To whom" line**

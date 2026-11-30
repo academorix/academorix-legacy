@@ -1,4 +1,4 @@
-// Owner-run registration listener behind register.sh (apps/docs/src/internal/runbooks/bots.md). Never run by an agent.
+// Owner-run registration listener behind register.sh (apps/academorix/docs/src/internal/runbooks/bots.md). Never run by an agent.
 // Receives GitHub manifest-flow and Linear OAuth codes on http://localhost:8787, exchanges them and
 // stores the results in Infisical /agents. Values are never printed or left on disk.
 import { createSign, randomBytes } from "node:crypto";

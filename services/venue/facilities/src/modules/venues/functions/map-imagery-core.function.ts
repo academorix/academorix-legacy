@@ -21,14 +21,14 @@ const STYLE_BASE = "https://basemapstyles-api.arcgis.com/arcgis/rest/services/st
 /** The words the map must show on the imagery: Esri's attribution requirement, on Academorix hosts and custom domains alike. */
 export const ESRI_ATTRIBUTION = "Powered by Esri";
 
-/** The prefix under which an academy's custom host serves the API same-origin (apps/console/worker/custom-host.ts API_PREFIX). */
+/** The prefix under which an academy's custom host serves the API same-origin (apps/academorix/console/src/worker/custom-host.ts API_PREFIX). */
 export const CUSTOM_HOST_API_PREFIX = "/api";
 
 /** This service's proxy routes, below the API origin. */
 export const IMAGERY_PROXY_PATH = "/facilities/map/imagery";
 
 /**
- * The header the custom-host Worker (apps/console/worker/custom-host.ts) sets to the host the page was served on, after dropping
+ * The header the custom-host Worker (apps/academorix/console/src/worker/custom-host.ts) sets to the host the page was served on, after dropping
  * any value the visitor sent; the Worker drops Origin and Referer, so this is how the API learns the page's host.
  */
 export const CUSTOM_HOST_HEADER = "x-academorix-custom-host";

@@ -1,9 +1,0 @@
-// Vite app: role preset plus this app's own path, include and exclude (packages/academorix/typescript-config/README.md).
-{
-  "extends": "../../packages/academorix/typescript-config/vite-app.json",
-  "compilerOptions": {
-    "paths": { "@/*": ["./src/*"] }
-  },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "worker/**/*.ts", "vite.config.ts"],
-  "exclude": ["node_modules", "dist"]
-}

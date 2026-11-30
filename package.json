@@ -32,7 +32,7 @@
     "layout": {
       "allow": {
         ".actrc": "act settings for running workflows locally (docs/runbooks/staging.md, Local CI)",
-        ".easignore": "Expo EAS build upload ignore list (apps/mobile releases)",
+        ".easignore": "Expo EAS build upload ignore list (apps/academorix/mobile releases)",
         "infra": "infrastructure outside Encore: AWS CDK (infra/platform) and Google Cloud Terraform (infra/gcp-app, infra/gcp-modules, infra/gcp-bootstrap.sh)",
         "runway.yaml": "the deploy description of the whole project: accounts, regions, shared tools (tools/runway reads it)",
         "tools": "repository scripts and tooling (tools/scripts, tools/ci)"

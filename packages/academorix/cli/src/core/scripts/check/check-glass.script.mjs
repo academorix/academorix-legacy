@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Glass on the floating tier only (apps/docs/src/internal/standards/ui.md 5e "Glass, on the floating tier only").
+ * Glass on the floating tier only (apps/academorix/docs/src/internal/standards/ui.md 5e "Glass, on the floating tier only").
  *
  * One utility draws glass: `glass` (and `glass is-floating`), a Tailwind `@utility` generated into
  * `@academorix/theming/roles.css` (`css/native.css` for Uniwind) from `GLASS` in the theming package.
@@ -263,7 +263,7 @@ async function main(argv) {
     console.error(
       `check-glass: ${f.path}:${f.line} writes a backdrop filter (${f.found}). Glass is drawn only by the ` +
         "`glass` utility (`glass is-floating` for a floating part) on the floating tier; anything else is solid " +
-        '(apps/docs/src/internal/standards/ui.md 5e "Glass, on the floating tier only").',
+        '(apps/academorix/docs/src/internal/standards/ui.md 5e "Glass, on the floating tier only").',
     );
   if (findings.length) process.exit(1);
   console.log(`check-glass: ok (${files} files)`);

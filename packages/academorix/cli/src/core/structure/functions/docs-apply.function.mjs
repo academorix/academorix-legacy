@@ -164,9 +164,9 @@ export function internalIndex(plan) {
   const lines = [
     "# Internal documents",
     "",
-    "The internal collection of `apps/docs`: architecture decision records, runbooks, security, policies, DPIAs, specs and",
+    "The internal collection of `apps/academorix/docs`: architecture decision records, runbooks, security, policies, DPIAs, specs and",
     "standards. It is read in the repository and is never part of the public Help Centre: `source.config.ts` builds only",
-    `\`${plan.publicRoot.replace("apps/docs/", "")}\`, and \`scripts/check-public-build.mjs\` fails the build when any`,
+    `\`${plan.publicRoot.replace("apps/academorix/docs/", "")}\`, and \`scripts/check-public-build.mjs\` fails the build when any`,
     "document of this folder reaches the build output (`scripts/public-build.test.mjs` tests the check).",
     "",
     "Moved here from the root `docs/` folder by `academorix structure docs` (Window B, ACA-2841; the map is",

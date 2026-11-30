@@ -92,7 +92,10 @@ test("the free self-hosted edition only: no paid key anywhere, settings only fro
   for (const [f, t] of everything) assert.doesNotMatch(t, /ENTERPRISE_KEY|BILLING|STRIPE/i, f);
   assert.match(env, /IS_CONFIG_VARIABLES_IN_DB_ENABLED\s*=\s*"false"/);
   assert.match(env, /IS_MULTIWORKSPACE_ENABLED\s*=\s*"false"/);
-  assert.match(read("apps/docs/src/internal/runbooks/gcp-twenty.md"), /free self-hosted edition/i);
+  assert.match(
+    read("apps/academorix/docs/src/internal/runbooks/gcp-twenty.md"),
+    /free self-hosted edition/i,
+  );
 });
 
 // CTO, 27 Nov: no second ingress and no `gcloud run services proxy`. The setup window is reached through the
@@ -114,7 +117,7 @@ test("sign-up closed; open only in a setup window behind the admin-only Access a
     assert.match(stripComments(t), /^twenty_setup_window\s*=\s*false$/m, f);
     assert.match(stripComments(t), /^twenty_public_access\s*=\s*false$/m, f);
   }
-  const runbook = read("apps/docs/src/internal/runbooks/gcp-twenty.md");
+  const runbook = read("apps/academorix/docs/src/internal/runbooks/gcp-twenty.md");
   assert.doesNotMatch(runbook, /gcloud run services proxy figentra-twenty/);
   assert.match(runbook, /Figentra CRM \(setup\)/);
   assert.match(runbook, /named\s+admins only, session 1h, MFA required/);
@@ -132,7 +135,7 @@ test("LOGIC_FUNCTION_TYPE per the 17 Nov demo findings: LOCAL by default, never 
   for (const [f, t] of everything) assert.doesNotMatch(t, /"LAMBDA"|LAMBDA_|E_2_B|E2B_API_KEY/, f);
   assert.match(env, /CODE_INTERPRETER_TYPE\s*=\s*"DISABLED"/);
   // CTO ruling 2 (27 Nov): LOCAL accepted while only staff write functions; the risk stays recorded
-  const runbook = read("apps/docs/src/internal/runbooks/gcp-twenty.md");
+  const runbook = read("apps/academorix/docs/src/internal/runbooks/gcp-twenty.md");
   assert.match(runbook, /CTO ruling 2 \(27 Nov\)/);
   assert.match(runbook, /before any customer-written function/);
   assert.match(runbook, /no sandboxing/);
@@ -156,7 +159,7 @@ test("public only behind Cloudflare Access (CTO ruling 1), and never serving wit
   );
   for (const [f, t] of tfvars)
     assert.doesNotMatch(stripComments(t), /^twenty_(public_access\s*=\s*true|behind_)/m, f);
-  const runbook = read("apps/docs/src/internal/runbooks/gcp-twenty.md");
+  const runbook = read("apps/academorix/docs/src/internal/runbooks/gcp-twenty.md");
   assert.match(runbook, /`@figentra\.com` and `@academorix\.com`/);
 });
 

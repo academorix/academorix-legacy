@@ -45,7 +45,7 @@ plainly what that costs and under which reading it sinks most of the spec.
 **Research summary:**
 
 - **The placement was already decided, and `requirements.md` did not find it.**
-  `apps/docs/src/adr/0031-service-package-pairing.md` line 46 puts "its infrastructure
+  `apps/academorix/docs/src/adr/0031-service-package-pairing.md` line 46 puts "its infrastructure
   declarations" in the `services/<product>/<name>` column of its division-of-labour table.
   Discovery correctly ruled out `apps/<product>/api/infrastructure/` and a flat
   `packages/infrastructure/`, and correctly said "choosing the placement is `spec-design`'s
@@ -106,17 +106,17 @@ plainly what that costs and under which reading it sinks most of the spec.
 
 | Standard                                                              | Governs                                                                             | Enforced by                                               |
 | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `apps/docs/src/adr/0031-service-package-pairing.md`                   | Infrastructure declarations belong in the service tree; a service without a package | review                                                    |
-| `apps/docs/src/adr/0033-one-encore-application-per-product.md`        | `services/<product>/` is the product-application scope the declaration is scoped to | review                                                    |
-| `apps/docs/src/adr/0024-monorepo-package-taxonomy.md`                 | Which root `estate` lands in, and the scope that follows from it                    | `pnpm validate`                                           |
-| `apps/docs/src/adr/0007-os-package-family.md`                         | The authoritative `packages/os` member list a thirty-eighth member must join        | review — Open Question 2                                  |
-| `apps/docs/src/adr/0036-package-shape-follows-archetype.md`           | `estate` is a platform package: no `presentation/`, grouped by subject              | `pnpm validate` (`checkSourceLayout`), else review        |
-| `apps/docs/src/adr/0035-contract-packages.md`                         | The deferral reasoning weighed in "Assumption 1, answered" below                    | review — Open Question 1                                  |
-| `apps/docs/src/adr/0023-generated-artifacts.md`                       | The catalog's provenance marker and the drift/conflict trichotomy                   | `pnpm infra:check` · Property 29                          |
-| `apps/docs/src/adr/0010-file-naming-and-export-discipline.md`         | Kebab-case, one export per file, Kind Suffix, barrels that name what they re-export | review today; spec 001's Structure Linter when it lands   |
-| `apps/docs/src/adr/0032-import-specifier-style.md`                    | No file extension and no trailing `/index` in a relative specifier                  | `pnpm imports:check`                                      |
-| `apps/docs/src/adr/0034-test-file-placement.md`                       | `__tests__/` inside the folder tested; no root `tests/` in this member              | review — Open Question 8                                  |
-| `apps/docs/src/adr/0011-documentation-and-source-comment-standard.md` | The five-field contract block on every file of a `packages/os` member               | `pnpm validate` (`doc-standard.mjs`, scope `packages/os`) |
+| `apps/academorix/docs/src/adr/0031-service-package-pairing.md`                   | Infrastructure declarations belong in the service tree; a service without a package | review                                                    |
+| `apps/academorix/docs/src/adr/0033-one-encore-application-per-product.md`        | `services/<product>/` is the product-application scope the declaration is scoped to | review                                                    |
+| `apps/academorix/docs/src/adr/0024-monorepo-package-taxonomy.md`                 | Which root `estate` lands in, and the scope that follows from it                    | `pnpm validate`                                           |
+| `apps/academorix/docs/src/adr/0007-os-package-family.md`                         | The authoritative `packages/os` member list a thirty-eighth member must join        | review — Open Question 2                                  |
+| `apps/academorix/docs/src/adr/0036-package-shape-follows-archetype.md`           | `estate` is a platform package: no `presentation/`, grouped by subject              | `pnpm validate` (`checkSourceLayout`), else review        |
+| `apps/academorix/docs/src/adr/0035-contract-packages.md`                         | The deferral reasoning weighed in "Assumption 1, answered" below                    | review — Open Question 1                                  |
+| `apps/academorix/docs/src/adr/0023-generated-artifacts.md`                       | The catalog's provenance marker and the drift/conflict trichotomy                   | `pnpm infra:check` · Property 29                          |
+| `apps/academorix/docs/src/adr/0010-file-naming-and-export-discipline.md`         | Kebab-case, one export per file, Kind Suffix, barrels that name what they re-export | review today; spec 001's Structure Linter when it lands   |
+| `apps/academorix/docs/src/adr/0032-import-specifier-style.md`                    | No file extension and no trailing `/index` in a relative specifier                  | `pnpm imports:check`                                      |
+| `apps/academorix/docs/src/adr/0034-test-file-placement.md`                       | `__tests__/` inside the folder tested; no root `tests/` in this member              | review — Open Question 8                                  |
+| `apps/academorix/docs/src/adr/0011-documentation-and-source-comment-standard.md` | The five-field contract block on every file of a `packages/os` member               | `pnpm validate` (`doc-standard.mjs`, scope `packages/os`) |
 | `.agents/rules/workspace-layout.md`                                   | Root, scope and tier tag of the new member; where specs and docs live               | `pnpm validate`                                           |
 | `.agents/rules/versions.md`                                           | `catalog:` references, never a literal version, in the new member's manifest        | `pnpm validate`                                           |
 | `.agents/rules/task-vocabulary.md`                                    | The seven task names the new member must expose                                     | `pnpm validate`                                           |

@@ -1,7 +1,7 @@
 # content-import: one seed change set into the production Sanity dataset (ACA-2108 piece 2, ACA-2123).
 #
 # The landing reads every word from Sanity (project 8h1qe8ww, dataset production); the repo's content is the
-# snapshot the seed turns into change sets (apps/cms/scripts/seed.ts, `seed/change-*.ndjson`, not committed:
+# snapshot the seed turns into change sets (apps/academorix/cms/scripts/seed.ts, `seed/change-*.ndjson`, not committed:
 # this workflow writes them from the commit it runs on; the seed is deterministic). A write to the live site's
 # content store is a deploy, so it runs only here, on main:
 #
@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       file:
-        description: The change set the seed writes, e.g. change-legal-v1.ndjson (a file name under apps/cms/seed/)
+        description: The change set the seed writes, e.g. change-legal-v1.ndjson (a file name under apps/academorix/cms/seed/)
         type: string
         required: true
 
@@ -83,7 +83,7 @@ jobs:
         run: pnpm --filter @academorix/cms seed
       - id: summary
         name: List every document the import will replace
-        run: node packages/academorix/cli/bin/academorix.mjs ci content-import summary "apps/cms/seed/$FILE"
+        run: node packages/academorix/cli/bin/academorix.mjs ci content-import summary "apps/academorix/cms/seed/$FILE"
 
   approve-production:
     needs: [check, plan]
@@ -120,15 +120,15 @@ jobs:
       - *install
       - *seed
       - name: The approved change set, byte for byte
-        run: node packages/academorix/cli/bin/academorix.mjs ci content-import same "apps/cms/seed/$FILE" "$APPROVED_SHA256"
+        run: node packages/academorix/cli/bin/academorix.mjs ci content-import same "apps/academorix/cms/seed/$FILE" "$APPROVED_SHA256"
       - name: Plan (every document this import replaces)
-        run: node packages/academorix/cli/bin/academorix.mjs ci content-import plan "apps/cms/seed/$FILE"
+        run: node packages/academorix/cli/bin/academorix.mjs ci content-import plan "apps/academorix/cms/seed/$FILE"
       - name: Import into the production dataset
-        working-directory: apps/cms
+        working-directory: apps/academorix/cms
         env:
           SANITY_AUTH_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
         run: pnpm exec sanity dataset import "seed/$FILE" "$SANITY_DATASET" --replace
       - name: Verify the dataset holds the imported documents
         env:
           SANITY_AUTH_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
-        run: node packages/academorix/cli/bin/academorix.mjs ci content-import verify "apps/cms/seed/$FILE"
+        run: node packages/academorix/cli/bin/academorix.mjs ci content-import verify "apps/academorix/cms/seed/$FILE"

@@ -1,0 +1,642 @@
+/* The Academorix AI sidekick section on the home page, its shell (ACA-2386;
+   src/components/land/sections/home/ai-sidekick/index.tsx and sidekick-client.tsx): the dark band, its head,
+   the stage with the tabs, Replay and "Skip to the answer", the intro (the AI mark wakes, the "Pick who
+   you are" tip, four role cards), the trust strip and the calls to action. Each demo draws its own
+   frame inside a view (styles/land/ai-sidekick-<role>.css).
+   Tokens only: the band is a `.dark` section (`tone="night"`), so --background, --surface, --border,
+   --muted and --foreground are the dark set in either page theme; lime is --accent (the slab, the
+   chip) and --ai-ink (the AI mark, the icons). Motion: --motion-* and --ease-*, transform and
+   opacity only; the wake runs once per entry, the ring pulses only while the stage runs (the kit's
+   data-demo="run"); reduced motion shows the settled frame. Logical properties throughout (right to
+   left). */
+@layer components {
+  /* ── the band ─────────────────────────────────────────────────────────────────────────────── */
+  .aisk {
+    isolation: isolate;
+    overflow: clip;
+  }
+  .aisk::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(
+      55% 38% at 50% 0%,
+      color-mix(in oklab, var(--accent) 14%, transparent),
+      transparent 72%
+    );
+    pointer-events: none;
+  }
+  .aisk-deco {
+    position: absolute;
+    inset-block-start: 36px;
+    inset-inline-end: -30px;
+    z-index: -1;
+    display: flex;
+    gap: 18px;
+    opacity: 0.07;
+    pointer-events: none;
+  }
+  .aisk-deco > i {
+    display: block;
+    inline-size: 26px;
+    block-size: 200px;
+    background: var(--accent);
+    transform: skewX(-20deg);
+  }
+  .aisk-head {
+    max-inline-size: 880px;
+    margin-block-end: 40px;
+  }
+  .aisk-lede {
+    max-inline-size: 640px;
+  }
+
+  /* ── the stage ────────────────────────────────────────────────────────────────────────────── */
+  /* One height from the first frame, filled to the bottom (ACA-2386). Every view (the intro and
+     the four demos, all rendered from the first frame) sits in one grid cell, and the cell is as
+     tall as its tallest view's natural height, never below `--aisk-h`. `--aisk-h` is that tallest
+     finished demo, measured: the family's phone at its own proportions, 576 px on desktop and
+     tablet (owner 540, coach 531, Vision 190 without its conversation) and 720 px on a phone (a
+     330 px phone at iPhone proportions; Vision 558). What grows as a demo plays (each
+     conversation) is size-contained and scrolls inside, so no phase, role or language changes the
+     height. Each demo fills the cell: its main area (the board, the plan, the video, the phone)
+     takes what is left and the conversation stretches beside it, so every demo ends on the
+     stage's padding. */
+  .aisk-stage {
+    --aisk-h: 576px;
+    --aisk-raise: var(--surface-secondary);
+    --aisk-line: var(--separator);
+    position: relative;
+    isolation: isolate;
+    padding: 12px;
+    border: 1px solid var(--aisk-line);
+    border-radius: 24px;
+    background: var(--surface);
+  }
+  .aisk-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-image: radial-gradient(
+      color-mix(in oklab, var(--foreground) 6%, transparent) 1px,
+      transparent 1.4px
+    );
+    background-size: 22px 22px;
+    mask-image: radial-gradient(ellipse at 50% 45%, #000 25%, transparent 78%);
+    pointer-events: none;
+  }
+
+  /* the stage's grid: the bar's row, then the views' row (`--aisk-h`); every view in that one cell,
+     the intro over both rows (the bar is hidden and inert while it shows) */
+  .aisk-tabs-root.aisk-tabs-root {
+    position: relative;
+    display: grid;
+    grid-template-areas:
+      "bar"
+      "view";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(var(--aisk-h), auto);
+    gap: 8px 0;
+  }
+  .aisk-views {
+    display: contents;
+  }
+
+  /* the bar: tabs, then Replay and Skip; hidden while the intro shows (it is inert then) */
+  .aisk-bar {
+    grid-area: bar;
+    align-self: start;
+    position: relative;
+    z-index: 4;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 2px 2px 12px;
+    transition: opacity var(--motion-sprint) var(--ease-burst);
+  }
+  .aisk-bar[inert] {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .aisk-tabs {
+    min-inline-size: 0;
+  }
+  .aisk-tab {
+    position: relative;
+  }
+  .aisk-ctrls {
+    display: flex;
+    gap: 6px;
+  }
+  .aisk-ctl-i {
+    inline-size: 14px;
+    block-size: 14px;
+  }
+  /* rtl-physical: arrows and chevrons point along the reading direction */
+  [dir="rtl"] .aisk-flip {
+    transform: scaleX(-1);
+  }
+
+  /* the views: one cell, the one on screen fades in over the others */
+  .aisk-tabs-root > .aisk-views > .aisk-view {
+    grid-area: view;
+    margin: 0;
+  }
+  .aisk-view {
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding: 0;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px) scale(0.992);
+    transition:
+      opacity var(--motion-snap) var(--ease-burst),
+      transform var(--motion-sweep) var(--ease-burst),
+      visibility 0s linear var(--motion-sprint);
+  }
+  .aisk-view[data-on] {
+    z-index: 2;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity var(--motion-sprint) var(--ease-burst),
+      transform var(--motion-sweep) var(--ease-burst),
+      visibility 0s;
+  }
+  /* a demo fills the cell; only its fixed parts size it (its conversation is size-contained) */
+  .aisk-panel.aisk-panel {
+    padding: 0;
+  }
+  .aisk-panel > * {
+    block-size: 100%;
+  }
+  /* the intro covers the bar's row too, so its cards sit centred in the whole stage */
+  .aisk-tabs-root > .aisk-views > .aisk-intro {
+    grid-area: auto;
+    grid-row: bar / view;
+    grid-column: 1;
+  }
+  .aisk-panel:focus-visible {
+    outline: 2px solid var(--focus, var(--accent));
+    outline-offset: 2px;
+  }
+
+  /* ── the intro ────────────────────────────────────────────────────────────────────────────── */
+  .aisk-intro {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 40px;
+    padding: 12px 4px;
+  }
+  .aisk-wake {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+  }
+  .aisk-wake::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: -40px;
+    z-index: -1;
+    inline-size: 190px;
+    block-size: 190px;
+    margin-block-start: -95px;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklab, var(--accent) 14%, transparent),
+      transparent
+    );
+    pointer-events: none;
+  }
+
+  /* the AI mark: the brand's three speed bars and the ball (components/land/brand/ai-mark) */
+  .aisk-mark {
+    --aisk-mark: 108px;
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--aisk-mark);
+    block-size: var(--aisk-mark);
+    color: var(--ai-ink);
+  }
+  .aisk-mark-svg {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .aisk-ring {
+    position: absolute;
+    inset: -12%;
+    border: 1.5px solid var(--ai-ink);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* armed: in the page, not yet in view (the bars and ball wait) */
+  .aisk-mark[data-mark="armed"] :is(.ai-mark-bars > rect, circle) {
+    opacity: 0;
+  }
+  /* wake: the bars streak in towards the ball one after another, then the ball lands */
+  .aisk-mark[data-mark="wake"] .ai-mark-bars > rect {
+    animation: aisk-streak var(--motion-sweep) var(--ease-burst) both;
+  }
+  .aisk-mark[data-mark="wake"] .ai-mark-bars > rect:nth-child(2) {
+    animation-delay: 80ms;
+  }
+  .aisk-mark[data-mark="wake"] .ai-mark-bars > rect:nth-child(3) {
+    animation-delay: 160ms;
+  }
+  .aisk-mark[data-mark="wake"] circle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: aisk-pop var(--motion-sprint) var(--ease-burst) 380ms both;
+  }
+  /* the ring pulses while the intro is on screen and the stage runs; held, it stops */
+  .aisk-stage[data-demo="run"][data-view="intro"] .aisk-mark[data-mark="wake"] .aisk-ring {
+    animation: aisk-ring calc(var(--motion-sweep) * 6) var(--ease-burst) 900ms infinite;
+  }
+  @keyframes aisk-streak {
+    0% {
+      opacity: 0;
+      transform: translateX(-90%) scaleX(0.6);
+    }
+    55% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes aisk-pop {
+    from {
+      opacity: 0;
+      transform: scale(0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes aisk-ring {
+    from {
+      opacity: 0.5;
+      transform: scale(0.72);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.3);
+    }
+  }
+
+  /* the tip: a bubble pointing at the mark */
+  .aisk-tip {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 11px 16px;
+    border: 1px solid var(--aisk-line);
+    border-radius: 12px;
+    background: var(--aisk-raise);
+    color: var(--foreground);
+    opacity: 0;
+    transform: translateX(-6px);
+    transition:
+      opacity var(--motion-sprint) var(--ease-burst),
+      transform var(--motion-sprint) var(--ease-burst);
+  }
+  [dir="rtl"] .aisk-tip:not([data-in]) {
+    transform: translateX(6px);
+  }
+  .aisk-tip[data-in] {
+    opacity: 1;
+    transform: none;
+  }
+  .aisk-tip::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: -6px;
+    inline-size: 10px;
+    block-size: 10px;
+    border-block-end: 1px solid var(--aisk-line);
+    border-inline-start: 1px solid var(--aisk-line);
+    background: inherit;
+    transform: translateY(-50%) rotate(45deg);
+  }
+  [dir="rtl"] .aisk-tip::before {
+    transform: translateY(-50%) rotate(-45deg);
+  }
+  .aisk-tip-t {
+    font-weight: 600;
+    font-size: 16px;
+  }
+  .aisk-tip-s {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* the four role cards: each a button; they follow the tip in */
+  .aisk-roles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    inline-size: 100%;
+    max-inline-size: 1060px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .aisk-roles > li {
+    display: flex;
+    min-inline-size: 0;
+    opacity: 0;
+    transform: translateY(8px);
+    transition:
+      opacity var(--motion-sprint) var(--ease-burst),
+      transform var(--motion-sweep) var(--ease-burst);
+    transition-delay: calc(var(--aisk-i, 0) * 60ms + 80ms);
+  }
+  .aisk-roles[data-in] > li {
+    opacity: 1;
+    transform: none;
+  }
+  .aisk-role {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px;
+    border: 1px solid var(--aisk-line);
+    border-radius: 16px;
+    background: var(--aisk-raise);
+    color: var(--foreground);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: transform var(--motion-snap) var(--ease-burst);
+  }
+  .aisk-role::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border: 1px solid var(--accent);
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity var(--motion-snap) var(--ease-burst);
+    pointer-events: none;
+  }
+  .aisk-role:hover {
+    transform: translateY(-3px);
+  }
+  .aisk-role:hover::after,
+  .aisk-role:focus-visible::after {
+    opacity: 0.7;
+  }
+  .aisk-role:active {
+    transform: translateY(-1px) scale(var(--press-scale, 0.97));
+  }
+  .aisk-role:focus-visible {
+    outline: 2px solid var(--focus, var(--accent));
+    outline-offset: 2px;
+  }
+  .aisk-role-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-block-end: 6px;
+  }
+  .aisk-role-ico,
+  .aisk-trust-ico {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 38px;
+    block-size: 38px;
+    border-radius: 11px;
+    background: color-mix(in oklab, var(--accent) 12%, transparent);
+    color: var(--ai-ink);
+  }
+  .aisk-role-ico svg,
+  .aisk-trust-ico svg {
+    inline-size: 19px;
+    block-size: 19px;
+  }
+  .aisk-role-go {
+    inline-size: 16px;
+    block-size: 16px;
+    margin-inline-start: auto;
+    color: var(--muted);
+    transition:
+      transform var(--motion-snap) var(--ease-burst),
+      color var(--motion-snap) var(--ease-burst);
+  }
+  .aisk-role:hover .aisk-role-go {
+    color: var(--ai-ink);
+    transform: translateX(3px);
+  }
+  [dir="rtl"] .aisk-role:hover .aisk-role-go {
+    transform: scaleX(-1) translateX(3px);
+  }
+  .aisk-invite {
+    padding: 5px 7px;
+    border: 1px solid var(--ai-ink);
+    border-radius: 6px;
+    color: var(--ai-ink);
+    font: 600 10.5px / 1 var(--font-sans);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  [lang="ar"] .aisk-invite {
+    letter-spacing: 0;
+    font-size: 12px;
+  }
+  .aisk-role-name {
+    font: italic 900 30px / 0.9 var(--font-display);
+    letter-spacing: 0.005em;
+    text-transform: uppercase;
+  }
+  .aisk-role-desc {
+    font-size: 14.5px;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+  .aisk-role-q {
+    margin-block-start: auto;
+    padding-block-start: 12px;
+    border-block-start: 1px solid var(--aisk-line);
+    font: 12px / 1.4 var(--font-mono);
+    color: var(--muted);
+  }
+
+  /* ── the trust strip and the calls to action ──────────────────────────────────────────────── */
+  .aisk-trust {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .aisk-trust > li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    border: 1px solid var(--separator);
+    border-radius: 16px;
+    font-weight: 600;
+    font-size: 15.5px;
+    line-height: 1.35;
+  }
+  .aisk-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 20px 32px;
+    margin-block-start: 36px;
+  }
+
+  /* ── narrower windows ─────────────────────────────────────────────────────────────────────── */
+  @media (max-width: 1080px) {
+    .aisk-roles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      max-inline-size: 720px;
+    }
+  }
+  @media (max-width: 900px) {
+    .aisk-trust {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 767px) {
+    .aisk-head {
+      margin-block-end: 28px;
+    }
+    .aisk-stage {
+      /* a phone: the family's 330 px phone; Vision stacks its video, clips, numbers and conversation */
+      --aisk-h: 720px;
+      padding: 10px;
+      border-radius: 20px;
+    }
+    .aisk-intro {
+      gap: 28px;
+    }
+    .aisk-wake {
+      flex-direction: column;
+      gap: 16px;
+    }
+    .aisk-wake::before {
+      inset-block-start: 54px;
+      inset-inline-start: 50%;
+      margin-inline-start: -95px;
+    }
+    .aisk-mark {
+      --aisk-mark: 88px;
+    }
+    .aisk-tip {
+      align-items: center;
+      text-align: center;
+      transform: translateY(-6px);
+    }
+    [dir="rtl"] .aisk-tip:not([data-in]) {
+      transform: translateY(-6px);
+    }
+    .aisk-tip::before,
+    [dir="rtl"] .aisk-tip::before {
+      inset-block-start: -6px;
+      inset-inline-start: 50%;
+      margin-inline-start: -5px;
+      transform: rotate(135deg);
+    }
+  }
+  @media (max-width: 560px) {
+    .aisk-roles {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .aisk-role {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 12px;
+      padding: 12px 14px;
+    }
+    .aisk-role-top {
+      display: contents;
+    }
+    .aisk-role-go,
+    .aisk-role-q {
+      display: none;
+    }
+    .aisk-role-name {
+      order: 1;
+      font-size: 24px;
+    }
+    .aisk-invite {
+      order: 2;
+    }
+    .aisk-role-desc {
+      flex-basis: 100%;
+      order: 3;
+      font-size: 13.5px;
+    }
+    .aisk-tabs,
+    .aisk-ctrls {
+      inline-size: 100%;
+    }
+    .aisk-ctl {
+      flex: 1;
+    }
+    .aisk-ctl-i {
+      display: none;
+    }
+    .aisk-trust > li {
+      padding: 14px;
+      font-size: 14.5px;
+    }
+    .aisk-cta {
+      flex-direction: column-reverse;
+      gap: 18px;
+    }
+  }
+
+  /* ── reduced motion: the settled frame, no wake, no ring, no slide ────────────────────────── */
+  @media (prefers-reduced-motion: reduce) {
+    .aisk-view,
+    .aisk-view[data-on],
+    .aisk-tip,
+    .aisk-roles > li,
+    .aisk-bar,
+    .aisk-role,
+    .aisk-role::after,
+    .aisk-role-go {
+      transition: none;
+    }
+    .aisk-view,
+    .aisk-tip,
+    .aisk-roles > li {
+      transform: none;
+    }
+    .aisk-mark :is(.ai-mark-bars > rect, circle),
+    .aisk-ring {
+      animation: none;
+    }
+  }
+}

@@ -16,7 +16,7 @@ its step has landed.
 
 A later generator reads an earlier one's output, so after a change to services run them in this order:
 
-1. `pnpm academorix api inventory` (writes `apps/e2e/api/inventory.json`)
+1. `pnpm academorix api inventory` (writes `apps/e2e/src/__tests__/api/inventory.json`)
 2. `pnpm academorix api catalogue` (`docs/api/actions.json`; refuses to write while a row is unread or a permission or audit
    count falls: regenerate the inventory first, or pass `--allow-drop` for a real drop)
 3. `pnpm academorix events catalogue`, `pnpm api:services` (later), `pnpm academorix gen measures`, `pnpm academorix gen field-classes`,
@@ -39,7 +39,7 @@ A later generator reads an earlier one's output, so after a change to services r
 | `pnpm academorix gen field-classes` | `docs/privacy/field-classes.json` from each service's `field-classes.ts`; a floor of services | `pnpm academorix gen field-classes --check` |
 | `pnpm academorix gen addon-facts` | `docs/api/addons.json`: facts of each add-on's services | `pnpm academorix gen addon-facts --check` |
 | `pnpm ai:tool-table` (later) | `services/insights/assistant/agent/tools/generated-table.ts` (empty: no row declares a tool; flag `ai.tools.generated` off) | `pnpm ai:tool-table:check` |
-| `pnpm academorix gen legal` | `apps/landing/lib/marketing/content/docs/legal-v1.generated.ts` and `ar/legal-v1.generated.ts` from `docs/policies/legal/v<CURRENT>`; the check also proves every version's SHA256SUMS and that the frozen v1.0 renders byte for byte what production served (every train, `packages/academorix/cli/src/scripts/ci/full-checks.sh`) | `pnpm academorix gen legal --check` |
+| `pnpm academorix gen legal` | `apps/academorix/landing/src/constants/marketing/content/docs/legal-v1.generated.ts` and `ar/legal-v1.generated.ts` from `docs/policies/legal/v<CURRENT>`; the check also proves every version's SHA256SUMS and that the frozen v1.0 renders byte for byte what production served (every train, `packages/academorix/cli/src/scripts/ci/full-checks.sh`) | `pnpm academorix gen legal --check` |
 | `pnpm academorix gen id-types` | `packages/academorix/domain/src/generated/id-types.ts` | `pnpm academorix gen id-types --check` |
 | `pnpm gen:contract-part` (later) | the generated contract parts of `@academorix/api` and their route tables, from the catalogue plus `tools/scripts/data/contract-parts/<domain>.json` | `pnpm gen:contract-part:check` |
 | `pnpm academorix agents sync` | `.claude/agents` and `.opencode/agent` from `.agents/agents` | `pnpm academorix agents check` |

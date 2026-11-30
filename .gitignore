@@ -56,10 +56,10 @@ secrets.json
 # …except the theming baseline: source the services and apps import (spec 043; `pnpm --filter @academorix/theming build:tokens`)
 !packages/figentra/theming/src/core/baseline.generated.ts
 # …and the legal v1.0 text the landing renders (ACA-2108; `node packages/academorix/cli/bin/academorix.mjs gen legal`, checked by the web tests)
-!apps/landing/lib/marketing/content/docs/legal-v1.generated.ts
-!apps/landing/lib/marketing/content/ar/legal-v1.generated.ts
+!apps/academorix/landing/src/constants/marketing/content/docs/legal-v1.generated.ts
+!apps/academorix/landing/src/constants/marketing/content/ar/legal-v1.generated.ts
 # …and the legal v2.2 text, built but not served until the owner flips legal.version (`node packages/academorix/cli/bin/academorix.mjs gen legal-v22`)
-!apps/landing/lib/marketing/content/docs/legal-v22.generated.ts
+!apps/academorix/landing/src/constants/marketing/content/docs/legal-v22.generated.ts
 
 # Local config (may contain secrets)
 .infisical.json
@@ -85,8 +85,8 @@ licenses.json
 sbom.cdx.json
 
 # Local Expo modules keep their native sources in git (the generated app dirs above stay ignored)
-!apps/mobile/modules/*/ios/
-!apps/mobile/modules/*/android/
+!apps/academorix/mobile/modules/*/ios/
+!apps/academorix/mobile/modules/*/android/
 
 # Terraform (infra/gcp-*, ACA-2103; infra/figentra-ops): provider downloads and local plans; the lock file is committed
 infra/gcp-*/**/.terraform/

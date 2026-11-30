@@ -2161,6 +2161,9 @@ export namespace tenancy {
         state: "not_started" | "onboarding" | "restricted" | "active"
         dueCount: number
     } | {
+        kind: "business_verification"
+        caseId: string | null
+    } | {
         kind: "background_checks"
         total: number
         valid: number
@@ -2214,6 +2217,32 @@ export namespace tenancy {
         detail: RequirementDetailWire | null
     }
 
+    /**
+     * A requirement someone else asked for, from the same register (Stripe, the telecom regulator, safety, or
+     * Academorix asking for a document of its own): the second list on the page. A row the academy owes by
+     * key is an item (above), never also a request: one row, one place.
+     */
+    export interface RequirementRequestRecord {
+        id: string
+        /**
+         * The register kind (trade_licence, proof_of_address, background_check, sms_sender_letter, …).
+         */
+        kind: string
+
+        /**
+         * stripe | telecom_regulator | safety | academorix
+         */
+        requester: string
+
+        status: src.RequirementStatus
+        reason: string | null
+        referenceMasked: string | null
+        fileCount: number
+        sentAt: string | null
+        decidedAt: string | null
+        createdAt: string
+    }
+
     export interface RequirementsWire {
         kind: src.RequirementsKind
         /**
@@ -2229,6 +2258,11 @@ export namespace tenancy {
 
         gate: src.GoLiveGate
         items: RequirementItemWire[]
+        /**
+         * Documents others asked for, from the same register (ACA-2586); never an item above.
+         */
+        requests: RequirementRequestRecord[]
+
         agreements: AgreementWire[]
         coaches: CoachVerificationWire[]
         /**

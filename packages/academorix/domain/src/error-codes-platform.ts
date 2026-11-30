@@ -814,6 +814,16 @@ export const PLATFORM_ERROR_CODES = [
   "verification_unknown_requirement_decision",
   "verification_unknown_requirement_kind",
   "verification_unknown_requirement_requester",
+  // the one requirements register (ACA-2586)
+  "verification_academy_reason_must_be_3_500",
+  "verification_document_not_found",
+  "verification_invalid_cursor",
+  "verification_requirement_already_approved",
+  "verification_requirement_changed",
+  "verification_requirement_needs_documents",
+  "verification_requirement_not_in_support_session",
+  "verification_requirement_submission_invalid",
+  "verification_unknown_requirement_state",
   // added with the integrate/launch merge (files new on the launch side)
   "notifications_channel_is_one_of",
   "notifications_channel_is_required",

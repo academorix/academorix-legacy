@@ -6,6 +6,7 @@ import {
   DECISION_STATUS,
   decisionNeedsReason,
   goLiveGate,
+  isOwedRow,
   isVerified,
   LEGAL_DOCUMENTS,
   LEGAL_VERSION,
@@ -13,6 +14,8 @@ import {
   maskedLast4,
   REQUIREMENT_KEYS,
   REQUIREMENT_SOURCE,
+  REVIEW_KEYS,
+  REVIEW_REQUESTER,
   requirementRows,
   requirementsKindOf,
   requirementSpecs,
@@ -49,6 +52,7 @@ describe("what each kind owes", () => {
     ]);
     const full = keysOf("academy", { c: true, o: true });
     expect(full).toContain("payout_details");
+    expect(full).toContain("business_verification");
     expect(full).toContain("founding_agreement");
   });
 
@@ -58,9 +62,11 @@ describe("what each kind owes", () => {
     expect(noCards).not.toContain("owner_identity");
     expect(noCards).not.toContain("trade_licence");
     expect(noCards).not.toContain("payout_details");
+    expect(noCards).not.toContain("business_verification");
     const cards = keysOf("single_coach", { c: true, o: false });
     expect(cards).toContain("trade_licence");
     expect(cards).toContain("payout_details");
+    expect(cards).toContain("business_verification");
     expect(cards).not.toContain("owner_identity");
   });
 
@@ -70,6 +76,7 @@ describe("what each kind owes", () => {
       expect.arrayContaining(["terms", "signatory_authority", "safeguarding_lead"]),
     );
     expect(k).not.toContain("payout_details");
+    expect(k).not.toContain("business_verification");
     expect(k).not.toContain("trade_licence");
     expect(k).not.toContain("owner_identity");
     expect(k).not.toContain("founding_agreement");
@@ -267,5 +274,28 @@ describe("the legal documents an acceptance names", () => {
     expect(legalDocument("terms", "1.0", "en")?.sha256).toBe(
       "8892da38a29c3b6f9f618f49644c49faefd05925a406f4a808904aad0070caf2",
     );
+  });
+});
+
+describe("the one requirements register (ACA-2586)", () => {
+  it("names the requester of every row an academy owes by key", () => {
+    for (const key of REVIEW_KEYS) expect(REVIEW_REQUESTER[key]).toBeDefined();
+    expect(isOwedRow("trade_licence", "academorix")).toBe(true);
+    expect(isOwedRow("sms_sender_name", "telecom_regulator")).toBe(true);
+  });
+
+  it("a document someone else asked for is a request, not the item the academy owes", () => {
+    expect(isOwedRow("trade_licence", "stripe")).toBe(false);
+    expect(isOwedRow("sms_sender_name", "academorix")).toBe(false);
+    expect(isOwedRow("proof_of_address", "stripe")).toBe(false);
+    expect(isOwedRow("business_verification", "academorix")).toBe(false);
+  });
+
+  it("the business verification row is derived and never blocks go-live", () => {
+    expect(REQUIREMENT_SOURCE.business_verification).toBe("derived");
+    const rows = requirementRows("academy", { cardPayments: true, foundingOffer: false }, []);
+    const kyb = rows.find((r) => r.key === "business_verification");
+    expect(kyb?.gates).toBe(false);
+    expect(goLiveGate(rows).blocked).not.toContain("business_verification");
   });
 });

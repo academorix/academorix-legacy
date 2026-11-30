@@ -212646,7 +212646,7 @@
     ],
     "name": "MyQuoteAskWire"
    },
-   "source": "services/comms/marketing/site-asks.ts:809"
+   "source": "services/comms/marketing/site-asks.ts:810"
   },
   {
    "service": "marketing",
@@ -212804,7 +212804,7 @@
     ],
     "name": "MyQuoteAskWire"
    },
-   "source": "services/comms/marketing/site-asks.ts:907"
+   "source": "services/comms/marketing/site-asks.ts:908"
   },
   {
    "service": "marketing",
@@ -212953,7 +212953,7 @@
     ],
     "name": "MyQuoteAskWire"
    },
-   "source": "services/comms/marketing/site-asks.ts:774"
+   "source": "services/comms/marketing/site-asks.ts:775"
   },
   {
    "service": "marketing",
@@ -213101,7 +213101,7 @@
      "asks"
     ]
    },
-   "source": "services/comms/marketing/site-asks.ts:751"
+   "source": "services/comms/marketing/site-asks.ts:752"
   },
   {
    "service": "marketing",
@@ -213174,7 +213174,7 @@
     ],
     "name": "WebsiteProfileWire"
    },
-   "source": "services/comms/marketing/site-asks.ts:319"
+   "source": "services/comms/marketing/site-asks.ts:320"
   },
   {
    "service": "marketing",
@@ -213284,7 +213284,7 @@
     ],
     "name": "WebsiteProfileWire"
    },
-   "source": "services/comms/marketing/site-asks.ts:330"
+   "source": "services/comms/marketing/site-asks.ts:331"
   },
   {
    "service": "marketing",
@@ -241073,7 +241073,7 @@
      "asks"
     ]
    },
-   "source": "services/comms/marketing/site-asks.ts:586"
+   "source": "services/comms/marketing/site-asks.ts:587"
   },
   {
    "service": "marketing",
@@ -241251,7 +241251,7 @@
     ],
     "name": "SiteQuoteAskWire"
    },
-   "source": "services/comms/marketing/site-asks.ts:610"
+   "source": "services/comms/marketing/site-asks.ts:611"
   },
   {
    "service": "marketing",
@@ -382878,7 +382878,7 @@
      "mismatches"
     ]
    },
-   "source": "services/platform/settings/internal.ts:868"
+   "source": "services/platform/settings/internal.ts:872"
   },
   {
    "service": "settings",
@@ -383177,7 +383177,7 @@
      "unchanged"
     ]
    },
-   "source": "services/platform/settings/internal.ts:725"
+   "source": "services/platform/settings/internal.ts:729"
   },
   {
    "service": "settings",
@@ -383261,7 +383261,7 @@
      "moved"
     ]
    },
-   "source": "services/platform/settings/internal.ts:590"
+   "source": "services/platform/settings/internal.ts:594"
   },
   {
    "service": "settings",
@@ -383341,7 +383341,7 @@
      "answers"
     ]
    },
-   "source": "services/platform/settings/internal.ts:279"
+   "source": "services/platform/settings/internal.ts:283"
   },
   {
    "service": "settings",
@@ -383468,7 +383468,7 @@
     ],
     "name": "SecretStatusWire"
    },
-   "source": "services/platform/settings/internal.ts:555"
+   "source": "services/platform/settings/internal.ts:559"
   },
   {
    "service": "settings",
@@ -383526,7 +383526,7 @@
      "value"
     ]
    },
-   "source": "services/platform/settings/internal.ts:541"
+   "source": "services/platform/settings/internal.ts:545"
   },
   {
    "service": "settings",
@@ -383621,7 +383621,7 @@
      "entries"
     ]
    },
-   "source": "services/platform/settings/internal.ts:414"
+   "source": "services/platform/settings/internal.ts:418"
   },
   {
    "service": "settings",
@@ -383665,7 +383665,7 @@
      "values"
     ]
    },
-   "source": "services/platform/settings/internal.ts:383"
+   "source": "services/platform/settings/internal.ts:387"
   },
   {
    "service": "settings",
@@ -383714,7 +383714,7 @@
      "value"
     ]
    },
-   "source": "services/platform/settings/internal.ts:494"
+   "source": "services/platform/settings/internal.ts:498"
   },
   {
    "service": "settings",
@@ -383791,7 +383791,7 @@
      "entries"
     ]
    },
-   "source": "services/platform/settings/internal.ts:633"
+   "source": "services/platform/settings/internal.ts:637"
   },
   {
    "service": "settings",
@@ -383863,7 +383863,7 @@
     ],
     "name": "TenantValuesResponse"
    },
-   "source": "services/platform/settings/internal.ts:347"
+   "source": "services/platform/settings/internal.ts:351"
   },
   {
    "service": "settings",
@@ -383920,7 +383920,7 @@
      "entries"
     ]
    },
-   "source": "services/platform/settings/internal.ts:921"
+   "source": "services/platform/settings/internal.ts:925"
   },
   {
    "service": "settings",
@@ -433620,7 +433620,7 @@
      "url"
     ]
    },
-   "source": "services/platform/tenancy/site-staff-photos.ts:77"
+   "source": "services/platform/tenancy/site-staff-photos.ts:108"
   },
   {
    "service": "tenancy",
@@ -433657,6 +433657,15 @@
        "type": "string"
       }
      }
+    },
+    {
+     "name": "viewerUserId",
+     "wireName": "viewerUserId",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -433673,7 +433682,7 @@
      "staffIds"
     ]
    },
-   "source": "services/platform/tenancy/site-staff-photos.ts:58"
+   "source": "services/platform/tenancy/site-staff-photos.ts:83"
   },
   {
    "service": "tenancy",
@@ -434265,7 +434274,7 @@
      "missingStaffIds"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1329"
+   "source": "services/platform/tenancy/staff-photos.ts:1343"
   },
   {
    "service": "tenancy",
@@ -434330,7 +434339,7 @@
      "fileIds"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1805"
+   "source": "services/platform/tenancy/staff-photos.ts:1819"
   },
   {
    "service": "tenancy",
@@ -434370,7 +434379,7 @@
      "reconciled"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1792"
+   "source": "services/platform/tenancy/staff-photos.ts:1806"
   },
   {
    "service": "tenancy",
@@ -456869,7 +456878,7 @@
     ],
     "name": "StaffPhotoRowWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:963"
+   "source": "services/platform/tenancy/staff-photos.ts:965"
   },
   {
    "service": "tenancy",
@@ -456933,7 +456942,7 @@
      "photoFileId"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1106"
+   "source": "services/platform/tenancy/staff-photos.ts:1108"
   },
   {
    "service": "tenancy",
@@ -457689,7 +457698,7 @@
     ],
     "name": "MyStaffPhotoWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:863"
+   "source": "services/platform/tenancy/staff-photos.ts:865"
   },
   {
    "service": "tenancy",
@@ -457806,7 +457815,7 @@
     ],
     "name": "MyStaffPhotoWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:681"
+   "source": "services/platform/tenancy/staff-photos.ts:683"
   },
   {
    "service": "tenancy",
@@ -457943,7 +457952,7 @@
     ],
     "name": "MyStaffPhotoWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:700"
+   "source": "services/platform/tenancy/staff-photos.ts:702"
   },
   {
    "service": "tenancy",
@@ -458025,7 +458034,7 @@
      "cacheControl"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1270"
+   "source": "services/platform/tenancy/staff-photos.ts:1276"
   },
   {
    "service": "tenancy",
@@ -458222,7 +458231,7 @@
     ],
     "name": "StaffPhotoQueueWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:933"
+   "source": "services/platform/tenancy/staff-photos.ts:935"
   },
   {
    "service": "tenancy",

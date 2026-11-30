@@ -1,3 +1,7 @@
+/**
+ * config's flag store: the layered overrides (global, tenant, user), attestations, release policy
+ * and platform status, and what one read saw of the global and academy layers (`SeenGlobal`).
+ */
 import {
   attestedOverrides,
   CONFIG_PLATFORMS,
@@ -130,16 +134,22 @@ export function flagStoreUnreachableForTest(on: boolean): void {
   unreachableForTest = on;
 }
 
-/** What a read saw of the global layer as stored: `null` until (unless) it read the store. */
+/**
+ * What a read saw of the global layer as stored: `null` until (unless) it read the store. `tenant`
+ * is the academy layer it read (left out when the read named no academy), so moduleFlag can say
+ * whether the academy itself stores an OFF (ACA-2889 follow-up: messaging's automatic reply).
+ */
 export interface SeenGlobal {
   global: Readonly<Overrides> | null;
+  tenant?: Readonly<Overrides> | null;
 }
 
 /**
  * Effective flags for a caller (or for nobody: the bootstrap's global flags). When the store
  * cannot be read the answer is the catalogue default with `source: "defaults"` (Requirement 9.2).
  * `seen`, when given, gets the global layer as read (moduleFlag answers a module's kill switch
- * from it, services/lib/flag-answer.ts); it is meaningful only with `source: "store"`.
+ * from it, services/lib/flag-answer.ts) and the academy layer (moduleFlag's `academyOff`); it is
+ * meaningful only with `source: "store"`.
  */
 export async function effectiveFlags(
   who: { tenantID: string | null; userID: string } | null,
@@ -153,7 +163,10 @@ export async function effectiveFlags(
       who?.tenantID ? tenantOverrides(who.tenantID) : Promise.resolve({}),
       who ? userOverrides(who.userID) : Promise.resolve({}),
     ]);
-    if (seen) seen.global = stored;
+    if (seen) {
+      seen.global = stored;
+      seen.tenant = tenant;
+    }
     // ACA-2587: an attestation flag reads on only while a record holds it at the version in
     // force. The records are read only when one of those flags is switched on (rare).
     const global = needsAttestationRecords(stored) ? await attestedGlobal(stored) : stored;

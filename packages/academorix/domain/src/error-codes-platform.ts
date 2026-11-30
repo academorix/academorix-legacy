@@ -1,4 +1,4 @@
-/*
+/**
  * Stable error codes: platform services (services/platform/**) and the shared guards in services/lib
  * (backlog K1). Spread into ERROR_CODES (error-codes.ts). Codes are never renamed once a client
  * reads them. Each starts with its service. A code that ends in a bare kind (for example
@@ -291,6 +291,8 @@ export const PLATFORM_ERROR_CODES = [
   // notifications
   "notifications_add_title",
   "notifications_announcement_not_found",
+  // the automatic reply to a held inbound reply goes out on WhatsApp only (ACA-2889 follow-up)
+  "notifications_auto_reply_channel",
   "notifications_cannot_be_turned_off",
   "notifications_choose_provider_and_sender_first",
   "notifications_delivery_is_instant_or_digest",

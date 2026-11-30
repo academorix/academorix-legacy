@@ -628,6 +628,7 @@ export function createFixtureClient(
     grantAcademyAddOn: (...args) => run("grantAcademyAddOn", args),
     grantEntitlementException: (...args) => run("grantEntitlementException", args),
     heldInviteCount: (...args) => run("heldInviteCount", args),
+    heldRepliesNotice: (...args) => run("heldRepliesNotice", args),
     helpForRoute: (...args) => run("helpForRoute", args),
     hideMessage: (...args) => run("hideMessage", args),
     highlightQueue: (...args) => run("highlightQueue", args),

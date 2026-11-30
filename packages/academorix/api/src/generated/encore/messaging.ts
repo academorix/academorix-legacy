@@ -46,6 +46,31 @@ export namespace messaging {
      */
     export type DeliveryState = "sent" | "delivered" | "read"
 
+    /**
+     * The notice as the client gets it (ids are public ids, times ISO).
+     */
+    export interface HeldRepliesNoticeWire {
+        /**
+         * How many replies arrived while messaging was off (replayed in the last 7 days, own threads).
+         */
+        count: number
+
+        /**
+         * The conversations they went into, newest replay first (at most 20).
+         */
+        threads: {
+            threadId: string
+            subject: string
+            count: number
+            replayedAt: string
+        }[]
+
+        /**
+         * The newest replay: the notice's identity (a dismissal holds until the next one).
+         */
+        replayedAt: string | null
+    }
+
     export interface InboxWire {
         threads: ThreadSummaryWire[]
         unread: number
@@ -283,6 +308,7 @@ export namespace messaging {
             this.baseClient = baseClient
             this.archiveThread = this.archiveThread.bind(this)
             this.editMessage = this.editMessage.bind(this)
+            this.heldRepliesNotice = this.heldRepliesNotice.bind(this)
             this.hideMessage = this.hideMessage.bind(this)
             this.markDelivered = this.markDelivered.bind(this)
             this.markThreadRead = this.markThreadRead.bind(this)
@@ -351,6 +377,12 @@ export namespace messaging {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/messages/${encodeURIComponent(messageId)}`, JSON.stringify(body), {headers})
             return await resp.json() as MessageWire
+        }
+
+        public async heldRepliesNotice(): Promise<HeldRepliesNoticeWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messages/held-replies`)
+            return await resp.json() as HeldRepliesNoticeWire
         }
 
         /**

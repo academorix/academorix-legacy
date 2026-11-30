@@ -1,4 +1,4 @@
-/*
+/**
  * Stable error codes: money (commerce, finance), comms (marketing, messaging), coaching (development, studio, video analysis, wearables) and insights (assistant, reports) services (backlog K1). Spread into ERROR_CODES (error-codes.ts).
  * Codes are never renamed once a client reads them. Each starts with its service. A code that ends in
  * a bare kind (for example `people_failed_precondition`) covers a refusal whose wording comes from a
@@ -765,6 +765,8 @@ export const SERVICE_ERROR_CODES = [
   "messaging_choose_which_athlete_this_is_about",
   "messaging_choose_who_to_message",
   "messaging_conversation_not_found",
+  // the reopening notice (ACA-2889 follow-up): staff only
+  "messaging_held_replies_staff_only",
   "messaging_invalid_cursor",
   "messaging_message_not_found",
   "messaging_missing_permission_messages_broadcast",

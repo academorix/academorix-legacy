@@ -782,6 +782,7 @@ export const CONTRACT_METHODS = {
   grantAcademyAddOn: { part: "SupportApi", service: "support", endpoint: "POST /support/operator/tenants/:id/add-ons/:addOn/grant", encore: ["support.grantTenantAddOn"], idempotent: true, resource: null, sensitive: false },
   grantEntitlementException: { part: "SessionUnitsApi", service: "commerce", endpoint: "POST /commerce/admin/entitlements/exception", encore: ["commerce.grantException"], idempotent: true, resource: null, sensitive: false },
   heldInviteCount: { part: "HeldInvitesApi", service: "people", endpoint: "GET /people/invites/held-count", encore: ["people.heldInviteCount"], idempotent: false, resource: null, sensitive: false },
+  heldRepliesNotice: { part: "MessagingApi", service: "messaging", endpoint: "GET /messages/held-replies", encore: ["messaging.heldRepliesNotice"], idempotent: false, resource: null, sensitive: false },
   helpForRoute: { part: "SupportApi", service: "support", endpoint: "GET /support/help", encore: ["support.help"], idempotent: false, resource: null, sensitive: false },
   hideMessage: { part: "MessagingApi", service: "messaging", endpoint: "PUT /messages/:messageId/hide", encore: ["messaging.hideMessage"], idempotent: true, resource: null, sensitive: false },
   highlightQueue: { part: "HighlightsApi", service: "video-analysis", endpoint: "GET /video/highlights/queue", encore: ["video_analysis.highlightQueue"], idempotent: false, resource: null, sensitive: false },

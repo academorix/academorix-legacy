@@ -1,3 +1,7 @@
+/**
+ * Messaging (M10) React hooks over the API contract: the inbox, threads, writes, presence, search
+ * and the held-replies notice (ACA-2889 follow-up).
+ */
 import type { RoomId } from "@academorix/collaboration";
 import type { Id } from "@academorix/domain";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -83,6 +87,7 @@ export const messagingKeys = {
   preview: (ids: readonly string[], group = false) =>
     ["messages", "preview", group ? "group" : "direct", [...ids].sort().join(",")] as const,
   search: (q: string) => ["messages", "search", q] as const,
+  heldReplies: () => ["messages", "held-replies"] as const,
 };
 
 function useMessagingWrite<K extends keyof AcademorixClient>(method: K) {
@@ -191,6 +196,21 @@ export const useReportMessage = () => {
       return r;
     },
   };
+};
+
+/**
+ * Staff: the replies that arrived while messaging was off, replayed into their conversations once it
+ * was on again (ACA-2889 follow-up). `enabled: false` for a viewer who is not staff (the server
+ * refuses a family member).
+ */
+export const useHeldRepliesNotice = (opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  const { enabled = true } = opts;
+  return useQuery({
+    queryKey: messagingKeys.heldReplies(),
+    queryFn: () => api.heldRepliesNotice(),
+    enabled,
+  });
 };
 
 /** Full-text search across messages in threads the caller belongs to. */

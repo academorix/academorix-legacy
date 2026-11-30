@@ -80,7 +80,8 @@ export namespace support {
         reason: string
         idempotencyKey: string
         /**
-         * `ai.provider.bedrock` is on (an override of true; anything else is off).
+         * `ai.provider.bedrock` is on: its global override when it is a boolean, else the environment's
+         * default (on in staging and production, off in development).
          */
         bedrock: boolean
 

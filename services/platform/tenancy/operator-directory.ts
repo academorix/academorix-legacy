@@ -2,7 +2,8 @@ import { withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";
-import { TenantRow } from "./entities";
+import { ownerByAccount } from "./directory-owner";
+import { AccountMemberRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { liveBranchCount, planOf, planUsageCounts } from "./plans";
 
@@ -12,6 +13,10 @@ import { liveBranchCount, planOf, planUsageCounts } from "./plans";
  * staff member. The registry is global; each academy's plan and branch count are read inside
  * that academy's own tenant context (RLS), one at a time. The Support Service checks the
  * Operator Flag before calling; this endpoint is not exposed.
+ *
+ * ACA-2633 (board OpsAcademies): each entry also names the founding offer key the academy holds
+ * and the user id of its organization's owner (founding owner first; `account_members` is a
+ * global registry, read once for every row). The Support Service resolves the owner's name.
  */
 
 export interface OperatorDirectoryEntry {
@@ -38,6 +43,10 @@ export interface OperatorDirectoryEntry {
   branches: number | null;
   athletes: number | null;
   staffLogins: number | null;
+  /** The founding offer key the academy holds (L13), or null without one. */
+  foundingOffer: string | null;
+  /** The user id of the organization's owner (founding owner first), or null when none is recorded. */
+  ownerUserId: string | null;
 }
 
 /** Per-academy reads in flight at once: well under the pool, so tenant requests keep a connection. */
@@ -53,6 +62,29 @@ export const operatorDirectory = api(
       const where = req.ids ? { id: { $in: req.ids.slice(0, 100) as never[] } } : {};
       const rows = await withGlobal(orm, (em) =>
         em.find(TenantRow, where, { orderBy: { name: "asc" }, limit }),
+      );
+      // The organizations' owners in one read (a global registry, ids only).
+      const accountIds = [...new Set(rows.map((t) => t.accountId as string))];
+      const owners = ownerByAccount(
+        accountIds.length
+          ? await withGlobal(orm, (em) =>
+              em.find(AccountMemberRow, {
+                accountId: { $in: accountIds as never[] },
+                role: "owner",
+              }),
+            )
+              .then((members) =>
+                members.map((m) => ({
+                  accountId: m.accountId as string,
+                  userId: m.userId,
+                  role: m.role,
+                  addedBy: m.addedBy ?? null,
+                  createdAt: m.createdAt,
+                })),
+              )
+              // An owner that can't be read leaves the column empty, never the list.
+              .catch(() => [])
+          : [],
       );
       // One short transaction per academy, a few at a time (sequential took 12–30 s at 500 rows).
       const entry = async (t: (typeof rows)[number]): Promise<OperatorDirectoryEntry> => {
@@ -84,6 +116,8 @@ export const operatorDirectory = api(
           branches: extra.branches,
           athletes: extra.athletes,
           staffLogins: extra.staffLogins,
+          foundingOffer: extra.plan?.offer ?? null,
+          ownerUserId: owners.get(t.accountId as string) ?? null,
         };
       };
       const tenants: OperatorDirectoryEntry[] = [];

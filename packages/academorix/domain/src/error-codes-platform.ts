@@ -1125,4 +1125,12 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_starter_policy_not_a_draft",
   // a staff transfer approval refused by the D3 schedule clash check (ACA-448)
   "tenancy_staff_transfer_schedule_clash",
+  // Ops sales leads before an academy exists (support/sales-leads.ts, ACA-2636)
+  "support_sales_lead_not_found",
+  "support_sales_lead_field_invalid",
+  "support_sales_lead_stage_not_manual",
+  "support_sales_lead_invitation_open",
+  "support_sales_lead_no_email",
+  "support_sales_lead_already_invited",
+  "support_sales_lead_signed_up",
 ] as const;

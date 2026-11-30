@@ -1,5 +1,4 @@
 import type {
-  OperatorLiveReleaseEntry,
   OperatorLiveReleaseSource,
   OperatorLiveReleaseSourceStatus,
   OperatorRelease,
@@ -8,10 +7,21 @@ import {
   useOperatorLiveReleases,
   useOperatorReleases,
   useSetOperatorRelease,
+  useSupportSession,
 } from "@academorix/api/react";
-import { Button, Description, Input, Label, Skeleton, TextField } from "@heroui/react";
+import { ArrowRight, CirclePlay, Megaphone } from "@gravity-ui/icons";
+import {
+  Button,
+  Description,
+  Input,
+  Label,
+  Link as HeroLink,
+  Skeleton,
+  TextField,
+} from "@heroui/react";
 import { useState } from "react";
 
+import { useEntryWords } from "@/components/release-words";
 import { useI18n } from "@/lib/i18n";
 import {
   Facts,
@@ -142,6 +152,7 @@ export function ReleasesScreen() {
         source={sourceOf("eas")}
         onRetry={() => void live.refetch()}
       />
+      <ToldSection />
       {!q.data.canEdit ? <p className="text-xs text-muted">{t("ops.releases.readOnly")}</p> : null}
       {target ? (
         <ReleaseDialog
@@ -151,6 +162,41 @@ export function ReleasesScreen() {
         />
       ) : null}
     </div>
+  );
+}
+
+/**
+ * What academies are told about a release (board OpsReleases): the platform notice and maintenance
+ * mode live on Announcements (roster `platform_config`, as its rail item), What's new on Tours.
+ * Links only; each page keeps its own form, reason and audience.
+ */
+function ToldSection() {
+  const { t } = useI18n();
+  const caps = useSupportSession().data?.capabilities ?? [];
+  const links = [
+    ...(caps.includes("platform_config")
+      ? [{ to: "/announcements", icon: Megaphone, label: t("ops.releases.told.notice") }]
+      : []),
+    { to: "/tours", icon: CirclePlay, label: t("ops.releases.told.whatsNew") },
+  ];
+  return (
+    <Section title={t("ops.releases.told.title")}>
+      <p className="text-sm text-muted">{t("ops.releases.told.note")}</p>
+      <ul className="flex flex-wrap gap-x-6 gap-y-2">
+        {links.map((l) => (
+          <li key={l.to}>
+            <HeroLink
+              className="inline-flex items-center gap-2 text-sm font-medium no-underline"
+              href={l.to}
+            >
+              <l.icon aria-hidden className="size-4" />
+              {l.label}
+              <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
+            </HeroLink>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 
@@ -190,49 +236,6 @@ function LiveState({
   if (source.entries.length === 0)
     return <p className="text-sm text-muted">{t("ops.releases.live.empty")}</p>;
   return null;
-}
-
-const PLAY_TRACKS = new Set(["production", "beta", "alpha", "internal"]);
-const PLAY_STATUSES = new Set(["completed", "inProgress", "halted", "draft"]);
-
-/** A provider's state word, readable: WAITING_FOR_REVIEW → "Waiting for review". */
-function humanise(word: string): string {
-  const s = word
-    .replace(/_/g, " ")
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .toLowerCase();
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-function useEntryWords() {
-  const { t } = useI18n();
-  return {
-    label(e: OperatorLiveReleaseEntry): string {
-      switch (e.kind) {
-        case "store_live":
-        case "store_review":
-          return t(`ops.releases.live.kind.${e.kind}`);
-        case "play_track":
-          return e.name && PLAY_TRACKS.has(e.name)
-            ? t(`ops.releases.live.track.${e.name as "production" | "beta" | "alpha" | "internal"}`)
-            : t("ops.releases.live.track.custom", { track: e.name ?? "" });
-        case "web_worker":
-          return e.name === "landing"
-            ? t("ops.releases.live.worker.landing")
-            : t("ops.releases.live.worker.console");
-        default:
-          return e.name ?? "";
-      }
-    },
-    status(e: OperatorLiveReleaseEntry): string | null {
-      if (!e.status) return null;
-      if (e.kind === "play_track" && PLAY_STATUSES.has(e.status))
-        return t(
-          `ops.releases.live.playStatus.${e.status as "completed" | "inProgress" | "halted" | "draft"}`,
-        );
-      return humanise(e.status);
-    },
-  };
 }
 
 /** One platform's "Live now" lines under its policy. */

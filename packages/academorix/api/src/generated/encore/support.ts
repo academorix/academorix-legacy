@@ -270,10 +270,9 @@ export namespace support {
     }
 
     export interface DraftWrite {
-        subject?: string | null
         body: string
         /**
-         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -281,9 +280,10 @@ export namespace support {
     }
 
     export interface DraftWrite {
+        subject?: string | null
         body: string
         /**
-         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -426,6 +426,11 @@ export namespace support {
          */
         searchUrl: string
     }
+
+    /**
+     * The status an academy invite reports (tenancy `opsListAcademyInvites`).
+     */
+    export type InviteStatus = "open" | "redeemed" | "revoked" | "expired"
 
     export interface IssueInviteRequest {
         /**
@@ -652,6 +657,43 @@ export namespace support {
          * Charged, not yet settled.
          */
         pendingMinor: number
+    }
+
+    /**
+     * ACA-2634 (board OpsAcademy Subscription card and Recent payments): the academy's Academorix
+     * subscription as billing answered it. Money in integer minor units; a card is its brand, last four
+     * and expiry only; an invoice is its number, status, amounts, date and Stripe's hosted page.
+     */
+    export interface OperatorBillingCardWire {
+        /**
+         * Whether this environment can take subscription payments.
+         */
+        configured: boolean
+
+        price: {
+            amountMinor: number
+            currency: string
+            interval: "month" | "year"
+            /**
+             * The list price in force when the academy's own price is held below it; null otherwise.
+             */
+            heldListMinor: number | null
+
+            /**
+             * When a held price ends (YYYY-MM-DD); null when not held or no end is set.
+             */
+            heldUntil: string | null
+        } | null
+        card: {
+            brand: string
+            last4: string
+            expMonth: number
+            expYear: number
+        } | null
+        /**
+         * Newest first, drafts left out; null when Stripe could not be read.
+         */
+        invoices: OperatorInvoiceWire[] | null
     }
 
     /**
@@ -1011,6 +1053,25 @@ export namespace support {
             announced: number
             checkedAt: string | null
         } | null
+    }
+
+    /**
+     * One of the academy's own Academorix subscription invoices.
+     */
+    export interface OperatorInvoiceWire {
+        id: string
+        number: string | null
+        status: string
+        amountDue: {
+            amountMinor: number
+            currency: string
+        }
+        amountPaid: {
+            amountMinor: number
+            currency: string
+        }
+        createdAt: string
+        hostedUrl: string | null
     }
 
     export interface OperatorJobsWire {
@@ -1558,6 +1619,16 @@ export namespace support {
         typeModules: OperatorTypeModulesWire | null
 
         /**
+         * ACA-2634: AI credits and text messages used this month (each null when its service could not say).
+         */
+        usageCounters: OperatorUsageCountersWire
+
+        /**
+         * ACA-2634: the subscription's price, held price and card, and its invoices; null when billing could not say.
+         */
+        billing: OperatorBillingCardWire | null
+
+        /**
          * Stacking governance for this academy (ACA-2492): its add-ons against every higher plan that
          * includes them, and the Ops exception in force. Null when tenancy did not answer.
          */
@@ -1643,6 +1714,35 @@ export namespace support {
          * null when the care service could not say.
          */
         noSafeguardingLead: boolean | null
+
+        /**
+         * ACA-2633 (board OpsAcademies "Monthly"): what the academy pays a month for its plan, integer
+         * minor units (a yearly plan spread over 12, as the MRR tile counts it); `amountMinor` 0 while
+         * it is not billed (trial, cancelled). Null when billing could not be read.
+         */
+        monthly: {
+            amountMinor: number
+            currency: string
+        } | null
+
+        /**
+         * When anyone in the academy was last active (a time only, never who); null when unknown.
+         */
+        lastActiveAt: string | null
+
+        /**
+         * The organization's owner (founding owner first) as a name only, the person an operator
+         * contacts; null when none is recorded or identity could not say.
+         */
+        owner: {
+            userId: string
+            name: string
+        } | null
+
+        /**
+         * The founding offer key the academy holds (L13), or null without one.
+         */
+        foundingOffer: string | null
     }
 
     /**
@@ -1730,6 +1830,34 @@ export namespace support {
             label: string
             added: boolean
         }[]
+    }
+
+    /**
+     * The two usage tiles of the academy page; a tile is null when its source could not be read.
+     */
+    export interface OperatorUsageCountersWire {
+        /**
+         * AI credits this month in the unit that applies; `allowance` null = unlimited.
+         */
+        aiCredits: {
+            tokenPriced: boolean
+            used: number
+            allowance: number | null
+            remaining: number | null
+            resetsAt: string
+        } | null
+
+        /**
+         * Text messages (SMS) sent this month on Academorix's own account that count toward the plan's
+         * allowance (`limit` null = unlimited). `ownAccount`: the academy sends on its own provider
+         * account, its own bill and never limited, so `used` is 0 and `limit` null.
+         */
+        texts: {
+            used: number
+            limit: number | null
+            ownAccount: boolean
+            resetsAt: string
+        } | null
     }
 
     export interface OpsAssistSuggestionWire {
@@ -1984,6 +2112,88 @@ export namespace support {
         idempotencyKey: string
     }
 
+    /**
+     * What an operator sends to add or edit a lead (every field optional on an edit).
+     */
+    export interface SalesLeadDraft {
+        academyName?: string
+        contactName?: string | null
+        contactRole?: string | null
+        email?: string | null
+        phone?: string | null
+        /**
+         * ISO 3166-1 alpha-2.
+         */
+        country?: string | null
+
+        athletes?: number | null
+        branches?: number | null
+        source?: string
+        /**
+         * When the demo is booked (ISO time), or null.
+         */
+        demoAt?: string | null
+
+        /**
+         * The plan talked about (`@academorix/domain` plan id), or null.
+         */
+        plan?: string | null
+    }
+
+    /**
+     * A lead's stage, in the board's funnel order.
+     */
+    export type SalesLeadStage = "new" | "contacted" | "demo_booked" | "invited" | "signed_up"
+
+    /**
+     * One lead as the operator sees it.
+     */
+    export interface SalesLeadWire {
+        /**
+         * sld_…
+         */
+        id: string
+
+        academyName: string
+        contactName: string | null
+        contactRole: string | null
+        email: string | null
+        phone: string | null
+        country: string | null
+        athletes: number | null
+        branches: number | null
+        source: string
+        stage: SalesLeadStage
+        demoAt: string | null
+        plan: string | null
+        /**
+         * The academy invite sent from this lead, with its status (null before Send invitation).
+         */
+        invitation: {
+            id: string
+            /**
+             * null when the invite is older than the invite list keeps (the stage still says invited).
+             */
+            status: InviteStatus | null
+
+            sentAt: string | null
+            expiresAt: string | null
+            offer: string | null
+        } | null
+
+        /**
+         * The operator who added it (usr_…).
+         */
+        createdBy: string
+
+        createdAt: string
+        updatedAt: string
+        /**
+         * When the stage last changed (the board's age).
+         */
+        stageAt: string
+    }
+
     export interface SamplePurgeRequest {
         idempotencyKey: string
         /**
@@ -2002,6 +2212,23 @@ export namespace support {
         ownerConfirmedProduction?: boolean | null
 
         reason: string
+    }
+
+    export interface SendInvitationRequest {
+        /**
+         * Days until the invite expires (default 14, at most 90).
+         */
+        ttlDays?: number
+
+        /**
+         * The language of the founder's email: `en` (default), `ar` or `ru`.
+         */
+        language?: string
+
+        /**
+         * A founding offer key; tenancy checks it and the places left.
+         */
+        offer?: string | null
     }
 
     export interface StartRequest {
@@ -2340,6 +2567,36 @@ export namespace support {
 
     export type TriagePriority = "low" | "normal" | "high" | "urgent"
 
+    export interface UpdateSalesLeadRequest {
+        /**
+         * A manual stage: `new`, `contacted` or `demo_booked`.
+         */
+        stage?: string
+
+        academyName?: string
+        contactName?: string | null
+        contactRole?: string | null
+        email?: string | null
+        phone?: string | null
+        /**
+         * ISO 3166-1 alpha-2.
+         */
+        country?: string | null
+
+        athletes?: number | null
+        branches?: number | null
+        source?: string
+        /**
+         * When the demo is booked (ISO time), or null.
+         */
+        demoAt?: string | null
+
+        /**
+         * The plan talked about (`@academorix/domain` plan id), or null.
+         */
+        plan?: string | null
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -2356,9 +2613,11 @@ export namespace support {
             this.closeTicket = this.closeTicket.bind(this)
             this.createGrant = this.createGrant.bind(this)
             this.createOperatorProposal = this.createOperatorProposal.bind(this)
+            this.createSalesLead = this.createSalesLead.bind(this)
             this.createTicket = this.createTicket.bind(this)
             this.decideOperatorRecovery = this.decideOperatorRecovery.bind(this)
             this.declareOperatorIncident = this.declareOperatorIncident.bind(this)
+            this.deleteSalesLead = this.deleteSalesLead.bind(this)
             this.devAddOperator = this.devAddOperator.bind(this)
             this.discardOperatorNotificationCopyDraft = this.discardOperatorNotificationCopyDraft.bind(this)
             this.discardOperatorStarterDraft = this.discardOperatorStarterDraft.bind(this)
@@ -2372,6 +2631,7 @@ export namespace support {
             this.help = this.help.bind(this)
             this.holdDunning = this.holdDunning.bind(this)
             this.inviteOperator = this.inviteOperator.bind(this)
+            this.inviteSalesLead = this.inviteSalesLead.bind(this)
             this.issueAcademyInvite = this.issueAcademyInvite.bind(this)
             this.listGrants = this.listGrants.bind(this)
             this.listTickets = this.listTickets.bind(this)
@@ -2419,6 +2679,7 @@ export namespace support {
             this.operatorRetryKitPutBack = this.operatorRetryKitPutBack.bind(this)
             this.operatorRoster = this.operatorRoster.bind(this)
             this.operatorSafeguardingLeadConfirmations = this.operatorSafeguardingLeadConfirmations.bind(this)
+            this.operatorSalesLeads = this.operatorSalesLeads.bind(this)
             this.operatorStarterPolicies = this.operatorStarterPolicies.bind(this)
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
             this.operatorTenant = this.operatorTenant.bind(this)
@@ -2464,6 +2725,7 @@ export namespace support {
             this.supportSession = this.supportSession.bind(this)
             this.suspendTenant = this.suspendTenant.bind(this)
             this.testOutbox = this.testOutbox.bind(this)
+            this.updateSalesLead = this.updateSalesLead.bind(this)
             this.withdrawOperatorNotificationCopy = this.withdrawOperatorNotificationCopy.bind(this)
         }
 
@@ -2747,6 +3009,16 @@ export namespace support {
             return await resp.json() as OpsProposalWire
         }
 
+        public async createSalesLead(params: SalesLeadDraft): Promise<{
+    lead: SalesLeadWire
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/sales-leads`, JSON.stringify(params))
+            return await resp.json() as {
+    lead: SalesLeadWire
+}
+        }
+
         public async createTicket(params: CreateTicketRequest): Promise<SupportTicketWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -2832,6 +3104,16 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/incidents`, JSON.stringify(body), {headers})
             return await resp.json() as PlatformIncidentWire
+        }
+
+        public async deleteSalesLead(id: string): Promise<{
+    deleted: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/support/operator/sales-leads/${encodeURIComponent(id)}`)
+            return await resp.json() as {
+    deleted: boolean
+}
         }
 
         /**
@@ -3092,6 +3374,22 @@ export namespace support {
     userId: string
     capabilities: string[]
     enrolUntil: string | null
+}
+        }
+
+        public async inviteSalesLead(id: string, params: SendInvitationRequest): Promise<{
+    lead: SalesLeadWire
+    invite: AcademyInviteWire
+    code: string
+    emailSent: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/sales-leads/${encodeURIComponent(id)}/invitation`, JSON.stringify(params))
+            return await resp.json() as {
+    lead: SalesLeadWire
+    invite: AcademyInviteWire
+    code: string
+    emailSent: boolean
 }
         }
 
@@ -3788,6 +4086,16 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants/${encodeURIComponent(id)}/safeguarding-lead/confirmations`)
             return await resp.json() as iam.OpsDslConfirmationsWire
+        }
+
+        public async operatorSalesLeads(): Promise<{
+    leads: SalesLeadWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/sales-leads`)
+            return await resp.json() as {
+    leads: SalesLeadWire[]
+}
         }
 
         public async operatorStarterPolicies(): Promise<OperatorStarterPoliciesWire> {
@@ -4676,6 +4984,16 @@ export namespace support {
             const resp = await this.baseClient.callTypedAPI("GET", `/ops/test/outbox`, undefined, {query})
             return await resp.json() as {
     messages: TestOutboxMessageWire[]
+}
+        }
+
+        public async updateSalesLead(id: string, params: UpdateSalesLeadRequest): Promise<{
+    lead: SalesLeadWire
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/support/operator/sales-leads/${encodeURIComponent(id)}`, JSON.stringify(params))
+            return await resp.json() as {
+    lead: SalesLeadWire
 }
         }
 

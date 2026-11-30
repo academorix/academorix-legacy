@@ -20,10 +20,14 @@ import { describe, expect, it } from "vitest";
  *
  * Then, in every `.ts` file under services/oversight (tests and generated files left out), with
  * comments stripped first (a guard in a comment is no guard):
- *   - each Encore endpoint is one `api(…)` / `api.raw(…)` call, read to its closing parenthesis;
+ *   - each Encore endpoint is one `api(…)` / `api.<kind>(…)` call (`api.raw`, `api.streamIn`,
+ *     `api.streamOut`, `api.streamInOut` or any other kind that carries a `path:`, type arguments
+ *     allowed), read to its closing parenthesis;
  *   - its `path:` and `method:` are read in either quote style (or a plain template literal); a
  *     call matches a named-record route by path and verb (no verb, or `"*"`, matches every verb;
  *     another verb on the same path, a list beside a named-record create, is no named record);
+ *     paths are compared with every `:name`, `*name` and `!name` segment reduced to one
+ *     placeholder, because Encore serves the same URL whatever a parameter is called (r4c-22d f1);
  *   - EVERY named-record route must be declared by some such call, and EACH declaring call must
  *     call `requireFreshSsoStepUp(` inside its own parentheses: two endpoints in one file are judged
  *     apart, and a guard elsewhere in the file doesn't count. The guard is looked for with every
@@ -173,12 +177,44 @@ function closingParen(src: string, open: number): number {
   return src.length;
 }
 
-/** Every Encore endpoint declaration (`api(…)`, `api.raw(…)`) in comment-free source, whole. */
+/**
+ * The index of the `(` that opens a call whose callee ends at `from` (whitespace and one balanced
+ * `<…>` type-argument list skipped), or -1 when no call opens there.
+ */
+function callOpen(src: string, from: number): number {
+  let i = from;
+  const skipSpace = () => {
+    while (i < src.length && /\s/.test(src[i] ?? "")) i++;
+  };
+  skipSpace();
+  if (src[i] === "<") {
+    let depth = 0;
+    for (; i < src.length; i++) {
+      const c = src[i];
+      if (c === "<") depth++;
+      else if (c === ">" && src[i - 1] !== "=") {
+        depth--;
+        if (depth === 0) break;
+      } else if (c === ";" || c === "{" || c === ")") return -1;
+    }
+    if (depth !== 0) return -1;
+    i++;
+    skipSpace();
+  }
+  return src[i] === "(" ? i : -1;
+}
+
+/**
+ * Every Encore endpoint declaration in comment-free source, whole: `api(…)` and every
+ * `api.<kind>(…)` (`api.raw`, `api.streamIn`, `api.streamOut`, `api.streamInOut` …), with or
+ * without type arguments. A call that names no `path:` is dropped later by `declaredPath`.
+ */
 function apiCalls(clean: string): string[] {
   const calls: string[] = [];
-  for (const m of clean.matchAll(/(?<![\w$.])api(?:\.raw)?\s*\(/g)) {
-    const open = (m.index ?? 0) + m[0].length - 1;
-    calls.push(clean.slice(m.index ?? 0, closingParen(clean, open)));
+  for (const m of clean.matchAll(/(?<![\w$.])api(?:\s*\.\s*[A-Za-z_$][\w$]*)?/g)) {
+    const start = m.index ?? 0;
+    const open = callOpen(clean, start + m[0].length);
+    if (open !== -1) calls.push(clean.slice(start, closingParen(clean, open)));
   }
   return calls;
 }
@@ -198,11 +234,22 @@ function declaredVerb(call: string): string | null {
 const routeKey = (verb: string, p: string) => `${verb} ${p}`;
 
 /**
+ * A path's shape: every parameter segment (`:name`, `*name`, `!name`) reduced to one placeholder,
+ * so `/requests/:id/view` and `/requests/:requestId/view` (the same URL to Encore) are one path.
+ */
+const pathShape = (p: string) =>
+  p
+    .split("/")
+    .map((s) => (/^[:*!]/.test(s) ? ":" : s))
+    .join("/");
+
+/**
  * The named-record routes no endpoint declares (`missing`, `VERB path`) and the declarations that
  * don't call the guard inside their own `api(…)` (`unguarded`, `VERB path (file)`). A declaration
- * matches a route by path and verb; one naming no verb (or `"*"`) matches every verb of the path,
- * so it must be guarded. Another verb on the same path (a list beside a named-record create) is
- * not a named record and is left alone.
+ * matches a route by path shape (parameter names ignored) and verb; one naming no verb (or `"*"`,
+ * or a stream, which names none) matches every verb of the path, so it must be guarded. Another
+ * verb on the same path (a list beside a named-record create) is not a named record and is left
+ * alone. `declared` lists the contract's own keys of the routes some endpoint declares.
  */
 function namedRecordGaps(
   routes: readonly Route[],
@@ -217,7 +264,7 @@ function namedRecordGaps(
       if (!p) continue;
       const verb = declaredVerb(call);
       const hits = routes
-        .filter((r) => r.path === p && (verb === null || r.verb === verb))
+        .filter((r) => pathShape(r.path) === pathShape(p) && (verb === null || r.verb === verb))
         .map((r) => routeKey(r.verb, r.path));
       if (hits.length === 0) continue;
       for (const k of hits) found.add(k);
@@ -272,6 +319,10 @@ const ACA_2880_PENDING: Readonly<Record<string, Pending>> = {
  * What the pending list gets wrong: a pending route some endpoint declares (its skip must go in
  * the same change), and a pending entry that is no named-record route of the contract under the
  * method it names (a stale skip). Nothing while services/oversight is absent, but a stale entry.
+ * A pending entry must spell the contract's key exactly (that is the key its case is skipped by,
+ * and any other spelling is refused as stale). A declaration matches it by path shape: `declared`
+ * holds the contract's own keys of every route an endpoint declares under any parameter names
+ * (matched by `pathShape` in `namedRecordGaps`), so renamed parameters still count as declared.
  */
 function pendingProblems(
   pending: Readonly<Record<string, Pending>>,
@@ -517,6 +568,76 @@ describe("the tripwire's detector (the verifier's variants, auth realm r3)", () 
 
     it("a declared pending route that is unguarded still fails the guard rule", () => {
       expect(namedRecordGaps(R, one(bare(VIEW))).unguarded).toEqual([`GET ${VIEW} ${FILE}`]);
+    });
+
+    // r4c-22d fix round 1 (D1): a pending route declared with other parameter names, or as a
+    // stream, is the same URL to Encore, so it must trip both rules, never pass as "not declared".
+    it("a pending route declared with renamed parameters is declared, and unguarded fails", () => {
+      const viewRenamed = "/oversight/requests/:id/view";
+      expect(pendingProblems(P, R, one(bare(viewRenamed)))).toEqual([
+        `ACA-2880 route GET ${VIEW} is declared: remove its skip`,
+      ]);
+      expect(tripwireProblems(R, one(bare(viewRenamed) + guarded(OPEN)))).toEqual([
+        `no requireFreshSsoStepUp: GET ${viewRenamed} ${FILE}`,
+      ]);
+      // Two renamed parameters on the academy document route.
+      const doc = "/oversight/academies/:academyId/documents/:documentId/open";
+      const docRenamed = "/oversight/academies/:aid/documents/:did/open";
+      const routes: Route[] = [{ method: "openAcademyDocument", verb: "POST", path: doc }];
+      const pending = { [`POST ${doc}`]: { method: "openAcademyDocument", reason: "ACA-2880" } };
+      const source = one(bare(docRenamed, '"', "POST"));
+      expect(pendingProblems(pending, routes, source)).toEqual([
+        `ACA-2880 route POST ${doc} is declared: remove its skip`,
+      ]);
+      expect(tripwireProblems(routes, source)).toEqual([
+        `no requireFreshSsoStepUp: POST ${docRenamed} ${FILE}`,
+      ]);
+      // Guarded under renamed parameters, a route that is not pending counts as declared.
+      expect(tripwireProblems(R, one(guarded(viewRenamed) + guarded(OPEN)))).toEqual([]);
+    });
+
+    it("a pending route declared as a stream (streamOut, streamIn, streamInOut) is declared, and unguarded fails", () => {
+      /** A streaming endpoint (no method: a stream answers every verb of its path). */
+      const stream = (p: string, kind: string, typeArgs: string, guard: boolean) =>
+        `export const s${kind} = api.${kind}${typeArgs}({ expose: true, path: "${p}" }, async (stream) => {\n${guard ? "  requireFreshSsoStepUp(caller());\n" : ""}  await stream.send(view());\n});\n`;
+      for (const kind of ["streamOut", "streamIn", "streamInOut"])
+        for (const typeArgs of ["", "<Frame>", "<Handshake, Promise<Frame>>"]) {
+          expect(pendingProblems(P, R, one(stream(VIEW, kind, typeArgs, false)))).toEqual([
+            `ACA-2880 route GET ${VIEW} is declared: remove its skip`,
+          ]);
+          expect(
+            tripwireProblems(R, one(stream(VIEW, kind, typeArgs, false) + guarded(OPEN))),
+          ).toEqual([`no requireFreshSsoStepUp: * ${VIEW} ${FILE}`]);
+          expect(
+            tripwireProblems(R, one(stream(VIEW, kind, typeArgs, true) + guarded(OPEN))),
+          ).toEqual([]);
+        }
+      // The verifier's exact variant: streamOut under a renamed parameter trips both rules.
+      const renamed = stream("/oversight/requests/:requestId2/view", "streamOut", "", false);
+      expect(pendingProblems(P, R, one(renamed))).toEqual([
+        `ACA-2880 route GET ${VIEW} is declared: remove its skip`,
+      ]);
+      expect(tripwireProblems(R, one(renamed + guarded(OPEN)))).toEqual([
+        `no requireFreshSsoStepUp: * /oversight/requests/:requestId2/view ${FILE}`,
+      ]);
+    });
+
+    it("a declaration with type arguments, api<Req, Resp>(…), is a declaration", () => {
+      const typed = bare(VIEW).replace("= api(", "= api<ViewParams, Promise<View>>(");
+      expect(pendingProblems(P, R, one(typed))).toEqual([
+        `ACA-2880 route GET ${VIEW} is declared: remove its skip`,
+      ]);
+      expect(tripwireProblems(R, one(typed + guarded(OPEN)))).toEqual([
+        `no requireFreshSsoStepUp: GET ${VIEW} ${FILE}`,
+      ]);
+    });
+
+    it("reduces every :name, *name and !name segment to one placeholder, and nothing else", () => {
+      expect(pathShape("/a/:x/b/*rest")).toBe(pathShape("/a/:y/b/!fallback"));
+      expect(pathShape("/oversight/requests/:id/view")).toBe("/oversight/requests/:/view");
+      expect(pathShape("/oversight/requests/:id/view")).not.toBe(
+        pathShape("/oversight/requests/:id/openings"),
+      );
     });
 
     it("every real pending entry names ACA-2880 and says when its skip goes", () => {

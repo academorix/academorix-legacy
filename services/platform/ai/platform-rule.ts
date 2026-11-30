@@ -11,8 +11,15 @@
  * each capability states why its caller sends none (`PLATFORM_NO_ATHLETE_DATA`); any other is
  * athlete data (`platformDataClass`, fails closed), and a system or prompt text holding an athlete
  * or person record id is refused (`platformAthleteDataRefusal`) before anything is sent.
+ *
+ * ACA-2896 (HIGH, flag `support.ai.redaction`): the two capabilities whose text a person wrote
+ * about people (`PLATFORM_PEOPLE_TEXT`: a support ticket's thread, an operator's question) run on
+ * Amazon Bedrock by default. The Claude API takes one only when the caller removed people's
+ * details first (@academorix/domain `peopleRedactor`, checked here with `peopleDataLeft`) and
+ * Bedrock is off; otherwise it is refused (`platformProviderFor` → null), so a child's plain name
+ * never reaches the Claude API. Every other platform capability keeps the Claude API.
  */
-import { ID_PREFIX } from "@academorix/domain";
+import { ID_PREFIX, peopleDataLeft } from "@academorix/domain";
 
 import type { AiDataClass } from "./provider-policy";
 
@@ -103,6 +110,51 @@ export function platformAthleteDataRefusal(req: {
     if (typeof text === "string" && ATHLETE_RECORD_ID.test(text))
       return PLATFORM_ATHLETE_DATA_REFUSED;
   return null;
+}
+
+/**
+ * The platform capabilities whose text a person wrote and may name people: a support ticket's
+ * thread (`operator.ticket-triage`) and an operator's question (`operator.assistant`).
+ */
+export const PLATFORM_PEOPLE_TEXT: readonly string[] = [
+  "operator.ticket-triage",
+  "operator.assistant",
+];
+
+/** What the engine answers when support text can reach neither Bedrock nor a redacted route. */
+export const PLATFORM_PEOPLE_TEXT_REFUSED =
+  "This request can't use Academorix AI right now: support text goes to Amazon Bedrock, or to the Claude API only with people's details removed";
+
+/**
+ * Whether a platform call that says its people's details were removed holds none of a provable
+ * shape (e-mail, phone, person id) in its system or prompt text. Names have no provable shape:
+ * the caller's redactor is trusted for those (support ai-assist.ts, ops-assistant.ts).
+ */
+export function platformRedacted(req: {
+  redacted?: unknown;
+  system: unknown;
+  prompt: unknown;
+}): boolean {
+  if (req.redacted !== true) return false;
+  for (const text of [req.system, req.prompt])
+    if (typeof text === "string" && peopleDataLeft(text).length > 0) return false;
+  return true;
+}
+
+/**
+ * The provider a platform call runs on (ACA-2896), or null when it must be refused with
+ * `ai_platform_people_text_needs_bedrock`: support text runs on Amazon Bedrock while Bedrock is
+ * allowed; with Bedrock off, on the Claude API only when redacted. Every other platform capability
+ * runs on the Claude API, as before.
+ */
+export function platformProviderFor(i: {
+  capability: string;
+  bedrockAllowed: boolean;
+  redacted: boolean;
+}): "bedrock" | "anthropic" | null {
+  if (!PLATFORM_PEOPLE_TEXT.includes(i.capability)) return "anthropic";
+  if (i.bedrockAllowed) return "bedrock";
+  return i.redacted ? "anthropic" : null;
 }
 
 /** Why a platform request is refused, or null. */

@@ -853,6 +853,9 @@ export const PLATFORM_ERROR_CODES = [
   "ai_athlete_data_needs_bedrock",
   // a platform call (Claude API only) never carries athlete data (ACA-2892 fix round, platform-rule.ts)
   "ai_platform_athlete_data",
+  // support text (a ticket, an operator's question) goes to Bedrock, or to the Claude API only
+  // with people's details removed (ACA-2896, platform-rule.ts `platformProviderFor`)
+  "ai_platform_people_text_needs_bedrock",
   // the Ops provider switch (ACA-1386)
   "ai_bedrock_model_not_in_region",
   "ai_provider_switch_capability_invalid",

@@ -12,8 +12,11 @@ import {
   PLATFORM_BUCKETS,
   PLATFORM_CAPABILITIES,
   PLATFORM_NO_ATHLETE_DATA,
+  PLATFORM_PEOPLE_TEXT,
   platformAthleteDataRefusal,
   platformDataClass,
+  platformProviderFor,
+  platformRedacted,
   platformRefusal,
 } from "./platform-rule";
 
@@ -146,5 +149,52 @@ describe("a platform call never carries athlete data (ACA-2892 fix round)", () =
     });
     expect(calls.length).toBeGreaterThanOrEqual(4);
     expect(undeclared).toEqual([]);
+  });
+});
+
+describe("support text goes to Bedrock, or to the Claude API only redacted (ACA-2896, HIGH)", () => {
+  it("support text runs on Bedrock while Bedrock is allowed, redacted or not", () => {
+    for (const capability of PLATFORM_PEOPLE_TEXT)
+      for (const redacted of [true, false])
+        expect(platformProviderFor({ capability, bedrockAllowed: true, redacted })).toBe("bedrock");
+  });
+
+  it("Bedrock off: the Claude API only when redacted, else refused (never a plain name)", () => {
+    for (const capability of PLATFORM_PEOPLE_TEXT) {
+      expect(platformProviderFor({ capability, bedrockAllowed: false, redacted: true })).toBe(
+        "anthropic",
+      );
+      expect(
+        platformProviderFor({ capability, bedrockAllowed: false, redacted: false }),
+      ).toBeNull();
+    }
+  });
+
+  it("the other platform capabilities keep the Claude API", () => {
+    for (const capability of ["operator.academy-health", "public.help"])
+      for (const bedrockAllowed of [true, false])
+        expect(platformProviderFor({ capability, bedrockAllowed, redacted: false })).toBe(
+          "anthropic",
+        );
+    expect(PLATFORM_PEOPLE_TEXT).toEqual(["operator.ticket-triage", "operator.assistant"]);
+  });
+
+  it("a call that says it was redacted but still holds an e-mail, phone or person id is not", () => {
+    const claim = { redacted: true, system: "Rules", prompt: "[name 1] can't log in, [phone 1]" };
+    expect(platformRedacted(claim)).toBe(true);
+    expect(platformRedacted({ ...claim, redacted: undefined })).toBe(false);
+    expect(platformRedacted({ ...claim, redacted: "true" })).toBe(false);
+    for (const leak of ["mail a@b.co", "call +971 50 123 4567", "see usr_01jd3k9x7q"])
+      expect(platformRedacted({ ...claim, prompt: leak }), leak).toBe(false);
+    expect(platformRedacted({ ...claim, system: "Reply to ops@example.com" })).toBe(false);
+  });
+
+  it("ai.generatePlatform decides the route before any spend, rate limit or provider call", () => {
+    const text = readFileSync(join(SERVICES, "platform/ai/platform-generate.ts"), "utf8");
+    const at = text.indexOf('"ai_platform_people_text_needs_bedrock"');
+    expect(at).toBeGreaterThan(text.indexOf("platformProviderFor("));
+    expect(text.indexOf("platformRedacted(req)")).toBeGreaterThan(0);
+    for (const later of ["assertMonthlyBudget()", "await hit(", "engineFor("])
+      expect(text.indexOf(later), later).toBeGreaterThan(at);
   });
 });

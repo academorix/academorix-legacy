@@ -35,6 +35,7 @@ beforeAll(async () => {
 afterAll(async () => {
   llm.restore();
   await flag("ai.operator.assist", null);
+  await flag("support.ai.redaction", null);
 });
 
 describe("ops assistant", () => {
@@ -125,5 +126,42 @@ describe("ops assistant", () => {
     expect(
       await code(support.operatorAssistant({ question: "  " }, { authData: w.operator })),
     ).toBe("invalid_argument");
+  });
+});
+
+describe("ops assistant: people's details before a model call (ACA-2896, HIGH)", () => {
+  it("redaction on: the question reaches the model without names, e-mails, phones or ids", async () => {
+    await flag("ai.operator.assist", true);
+    await flag("support.ai.redaction", true);
+    const r = await support.operatorAssistant(
+      {
+        question:
+          "The owner Kwame Mensah (kwame@example.com, +44 20 7946 0958, usr_01jd3k9x7q) asks for a longer trial",
+        academyId: w.tenantId,
+      },
+      { authData: w.operator },
+    );
+    const sent = llm.sent().at(-1)!;
+    for (const s of ["Kwame", "Mensah", "kwame@example.com", "7946 0958", "usr_01jd3k9x7q"])
+      expect(sent.prompt, s).not.toContain(s);
+    expect(sent.prompt).toContain("[name 1]");
+    expect(r.aiGenerated).toBe(true);
+  });
+
+  it("redaction off and Bedrock off: refused with no model call", async () => {
+    await flag("ai.operator.assist", true);
+    await flag("support.ai.redaction", false);
+    try {
+      const before = llm.sent().length;
+      await expect(
+        support.operatorAssistant(
+          { question: "Extend the trial by a week", academyId: w.tenantId },
+          { authData: w.operator },
+        ),
+      ).rejects.toMatchObject({ code: "failed_precondition" });
+      expect(llm.sent().length).toBe(before);
+    } finally {
+      await flag("support.ai.redaction", null);
+    }
   });
 });

@@ -15,7 +15,8 @@
  *     hand-written until that option lands, then move and leave this list.
  *
  * A few entries (`via: "runtime"`) are hooks over the runtime helpers with a spec of their own
- * (`useEndpointQuery`, `useEndpointMutation`), listed because their group names them.
+ * (`useEndpointQuery`, `useEndpointMutation`) or over the shared idempotent write
+ * (`useIdempotentWrite`, `usePageWrite`), listed because their group names them.
  *
  * `hand-written-hooks.registry.test.ts` holds the list to the code both ways: a hand-written site
  * missing from it fails, and an entry with no matching site fails. Add an entry only with the
@@ -92,8 +93,9 @@ export interface HandWrittenHook {
   /** The group's note (G1: `TARGET_SCOPE_NOTE`). */
   note?: string;
   /**
-   * `"runtime"`: the hook calls a runtime helper (`useEndpointQuery`, `useEndpointMutation`) over a
-   * spec of its own instead of TanStack directly. Omitted: it calls TanStack itself.
+   * `"runtime"`: the hook calls a runtime helper (`useEndpointQuery`, `useEndpointMutation`,
+   * `useIdempotentWrite`, `usePageWrite`) instead of TanStack directly. Omitted: it calls TanStack
+   * itself.
    */
   via?: "runtime";
 }
@@ -230,6 +232,7 @@ export const HAND_WRITTEN_HOOKS: readonly HandWrittenHook[] = [
     "commerce.tsx",
     "useCommerceWrite",
     "every money write refreshes the reports once the projection caught up (`refreshReportsAfterMoney`)",
+    "runtime",
   ),
   site("G2", "commerce.tsx", "useOrderQuote", "a POST read: the order draft is the body"),
   site(
@@ -265,18 +268,26 @@ export const HAND_WRITTEN_HOOKS: readonly HandWrittenHook[] = [
     "useCommunityTaggable",
     "who may be tagged depends on the audience (`scopePath`)",
   ),
-  site("G1", "community.tsx", "useCreatePost", "a post names its audience (`scopePath`)"),
+  site(
+    "G1",
+    "community.tsx",
+    "useCreatePost",
+    "a post names its audience (`scopePath`)",
+    "runtime",
+  ),
   site(
     "G1",
     "community.tsx",
     "useSetFollow",
     "a follow names the audience it follows (`scopePath`)",
+    "runtime",
   ),
   site(
     "G1",
     "community.tsx",
     "useStartLiveSession",
     "a live session names its audience (`scopePath`)",
+    "runtime",
   ),
   site(
     "G3",
@@ -326,6 +337,7 @@ export const HAND_WRITTEN_HOOKS: readonly HandWrittenHook[] = [
     "documents.tsx",
     "useDocumentsWrite",
     "the write under `useAttachDocumentFile`: the file endpoint is the whole upload flow",
+    "runtime",
   ),
 
   // endpoint-hooks.ts
@@ -354,6 +366,7 @@ export const HAND_WRITTEN_HOOKS: readonly HandWrittenHook[] = [
     "enrollment.tsx",
     "useEnrollmentWrite",
     "under `useCreateLead` (`branchScopeId`) and `useSubmitPublicRegistration` (academy id in a public path)",
+    "runtime",
   ),
 
   // facilities.tsx
@@ -645,6 +658,7 @@ export const HAND_WRITTEN_HOOKS: readonly HandWrittenHook[] = [
     "page-write.ts",
     "usePageWrite",
     "the shared write of the console-page areas (fresh key, the area's roots, admin and audit)",
+    "runtime",
   ),
 
   // person-links.tsx
@@ -707,6 +721,13 @@ export const HAND_WRITTEN_HOOKS: readonly HandWrittenHook[] = [
     "useAdminPickupEvents",
     "a `scopePath` filter (the console's scope filter)",
   ),
+  site(
+    "G6",
+    "safety.tsx",
+    "useFamilyConsentWrite",
+    "giving or withdrawing the family consent refreshes every read, not the roots a write names",
+    "runtime",
+  ),
 
   // saved-clips.tsx
   site(
@@ -734,6 +755,7 @@ export const HAND_WRITTEN_HOOKS: readonly HandWrittenHook[] = [
     "scheduling.tsx",
     "useSessionWrite",
     "moving and cancelling send `scope` (this session or the series), a name the scope rule refuses",
+    "runtime",
   ),
 
   // session-lock.tsx

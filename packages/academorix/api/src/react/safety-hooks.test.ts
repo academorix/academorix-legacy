@@ -40,8 +40,9 @@ describe("generated safety hooks", () => {
   });
 
   it("every read sits under the safety root, each under its own name", () => {
+    // 24, plus the first-use family consent and its console report (owner decision of 27 Nov)
     const reads = Object.values(E).filter((s) => s.method === "GET");
-    expect(reads.length).toBe(24);
+    expect(reads.length).toBe(26);
     const prefixes = reads.map((s) => JSON.stringify(endpointKey(s, {}).slice(0, 2)));
     expect(new Set(prefixes).size).toBe(prefixes.length);
     for (const s of reads) expect(endpointKey(s, {})[0]).toBe("safety");
@@ -60,8 +61,9 @@ describe("generated safety hooks", () => {
   });
 
   it("every write refreshes safety and notifications; the roll-call sends reach the schedule too", () => {
+    // 24, plus the roll-call's "reached another way" (ACA-2251)
     const writes = Object.values(E).filter((s) => s.method !== "GET");
-    expect(writes.length).toBe(24);
+    expect(writes.length).toBe(25);
     for (const w of writes) {
       const roots = invalidationKeys(w).map((k) => k[0]);
       expect(roots).toContain("safety");

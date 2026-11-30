@@ -2,7 +2,6 @@ import type { Id } from "@academorix/domain";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
-import { withIdempotencyKey } from "../endpoint-registry";
 import {
   useCommunityCommentsFor,
   useCommunityPostFor,
@@ -19,6 +18,7 @@ import type { AcademorixClient } from "../client";
 import { useApi } from "./api-context";
 import { useRealtime } from "./collaboration";
 import { withoutGone } from "./gone";
+import { useIdempotentWrite } from "./idempotent-write";
 import { optimisticUpdate } from "./optimistic";
 
 /*
@@ -119,11 +119,8 @@ export const communityKeys = {
   liveSessionRoot: () => ["community", "live"] as const,
 };
 
-/** The roots a write refreshes besides what it declares (the notification inbox, the audit log). */
-const refreshCommunity = (qc: ReturnType<typeof useQueryClient>) =>
-  Promise.all(
-    ["community", "notifications", "audit"].map((r) => qc.invalidateQueries({ queryKey: [r] })),
-  );
+/** What a hand-written community write refreshes: the community, the notification inbox, the audit log. */
+const COMMUNITY_WRITE_ROOTS = ["community", "notifications", "audit"];
 
 export {
   useCommunityBlocks,
@@ -276,36 +273,17 @@ export const useLiveSession = (id: Id<"communityLive"> | null | undefined, enabl
 
 type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 
-/** The posts and live sessions that name an audience (`scopePath`): see the note above. */
-export const useCreatePost = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: WithoutKey<Parameters<AcademorixClient["createPost"]>[0]>) =>
-      api.createPost(withIdempotencyKey(input)),
-    onSettled: () => refreshCommunity(qc),
-  });
-};
+/**
+ * The posts, follows and live sessions that name an audience (`scopePath`): see the note above. The
+ * shared idempotent write adds the key and refreshes the community, the inbox and the audit log.
+ */
+export const useCreatePost = () =>
+  useIdempotentWrite("createPost", { roots: COMMUNITY_WRITE_ROOTS });
 
-export const useSetFollow = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: WithoutKey<Parameters<AcademorixClient["setFollow"]>[0]>) =>
-      api.setFollow(withIdempotencyKey(input)),
-    onSettled: () => refreshCommunity(qc),
-  });
-};
+export const useSetFollow = () => useIdempotentWrite("setFollow", { roots: COMMUNITY_WRITE_ROOTS });
 
-export const useStartLiveSession = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: WithoutKey<Parameters<AcademorixClient["startLiveSession"]>[0]>) =>
-      api.startLiveSession(withIdempotencyKey(input)),
-    onSettled: () => refreshCommunity(qc),
-  });
-};
+export const useStartLiveSession = () =>
+  useIdempotentWrite("startLiveSession", { roots: COMMUNITY_WRITE_ROOTS });
 
 /*
  * A reaction answers at once: the summary on the post, comment or live session is patched in every

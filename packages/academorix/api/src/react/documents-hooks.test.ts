@@ -42,7 +42,9 @@ describe("generated documents hooks", () => {
 
   it("the hand file keeps only the hooks that cannot be generated, each with a reason", () => {
     expect(src).toContain("Stays here, with its reason");
-    expect(src.match(/useMutation\(/g)?.length).toBe(1);
+    // the one write under useAttachDocumentFile is on the shared useIdempotentWrite (ACA-1813)
+    expect(src.match(/useMutation\(/g)).toBeNull();
+    expect(src.match(/useIdempotentWrite\(/g)?.length).toBe(1);
     expect(src.match(/useQuery\(/g)).toBeNull();
   });
 });

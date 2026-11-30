@@ -4,7 +4,7 @@
  "totals": {
   "topics": 133,
   "subscriptions": 295,
-  "cronJobs": 129,
+  "cronJobs": 131,
   "services": 49
  },
  "topics": [
@@ -3593,6 +3593,13 @@
    "source": "services/academy/facilities/cron.ts"
   },
   {
+   "name": "facilities-recorder-retention",
+   "service": "facilities",
+   "schedule": "40 3 * * *",
+   "every": null,
+   "source": "services/academy/facilities/cron.ts"
+  },
+  {
    "name": "files-export-purge",
    "service": "files",
    "schedule": null,
@@ -4221,6 +4228,13 @@
    "schedule": "15 3 * * *",
    "every": null,
    "source": "services/coaching/video-analysis/internal.ts"
+  },
+  {
+   "name": "video-tracking-tick",
+   "service": "video-analysis",
+   "schedule": null,
+   "every": "10m",
+   "source": "services/coaching/video-analysis/platform-internal.ts"
   },
   {
    "name": "video-trial-retention",

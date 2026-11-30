@@ -23,9 +23,9 @@ import type { DraftChecks } from "./checks";
  * (18_channel_consents.up.sql), approvals for writes outside assistants ask for
  * (23_outside_approvals.up.sql), the platform tours Ops manages (15_platform_guides.up.sql;
  * GLOBAL by design, no tenant column: access is code-enforced in guides-platform.ts), the
- * approval controls of writes previewed in chat apps (25_approval_sets.up.sql), the morning
- * brief's schedules and runs (26_morning_brief.up.sql) and the academy's AI policy with its
- * organization's ceiling (30_ai_policies.up.sql; the ceiling is GLOBAL by design, code-enforced).
+ * approval controls of writes previewed in chat apps (29_approval_sets.up.sql), the morning
+ * brief's schedules and runs (30_morning_brief.up.sql) and the academy's AI policy with its
+ * organization's ceiling (33_ai_policies.up.sql; the ceiling is GLOBAL by design, code-enforced).
  */
 
 const ts = () => p.datetime().columnType("timestamptz");
@@ -85,7 +85,7 @@ export const AiDraftRow = defineEntity({
     sample: p.boolean().default(false),
     /**
      * The surface a chat turn was answered on: in_app | mcp | whatsapp | telegram | email | apple
-     * (ACA-2717, 28_turn_channel.up.sql); null for drafts that aren't chat turns or predate it.
+     * (ACA-2717, 31_turn_channel.up.sql); null for drafts that aren't chat turns or predate it.
      */
     channel: p.text().nullable(),
     createdAt: ts(),
@@ -235,7 +235,7 @@ export const AssistantConnectorGrantRow = defineEntity({
 
 /**
  * One write the assistant previewed in a chat app, with its three approval controls
- * (25_approval_sets.up.sql, ACA-2724, approvals/store.ts): hashes only (each control's id, the
+ * (29_approval_sets.up.sql, ACA-2724, approvals/store.ts): hashes only (each control's id, the
  * confirmation token, the channel and sender); the preview only while the set is open.
  */
 export const AssistantApprovalSetRow = defineEntity({
@@ -270,7 +270,7 @@ export const AssistantApprovalSetRow = defineEntity({
 });
 
 /**
- * A member switched the morning brief on here (26_morning_brief.up.sql, ACA-2736, brief/api.ts):
+ * A member switched the morning brief on here (30_morning_brief.up.sql, ACA-2736, brief/api.ts):
  * the time they chose in their own time zone, the extra channels and the language.
  */
 export const AssistantBriefScheduleRow = defineEntity({
@@ -591,7 +591,7 @@ export interface StorySourceRefs {
 }
 
 /**
- * The academy's AI policy (30_ai_policies.up.sql, ACA-2744, policy/): channels, who may connect,
+ * The academy's AI policy (33_ai_policies.up.sql, ACA-2744, policy/): channels, who may connect,
  * generated tools by role, the approval mode, the morning brief and transcript days. No row = the
  * default policy; `version` counts saves.
  */
@@ -612,7 +612,7 @@ export const AssistantAiPolicyRow = defineEntity({
 });
 
 /**
- * An organization's AI ceiling over its academies (30_ai_policies.up.sql; GLOBAL by design, no
+ * An organization's AI ceiling over its academies (33_ai_policies.up.sql; GLOBAL by design, no
  * tenant column: access is code-enforced in policy/api.ts and policy/store.ts).
  */
 export const AssistantAiPolicyCeilingRow = defineEntity({

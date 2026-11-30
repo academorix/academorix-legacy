@@ -4,7 +4,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import type { AssistantChannel } from "../security/channel-rules";
 
 /*
- * ACA-2718 — `assistant_channel_routes` (29_channel_link_routes.up.sql): which academy a chat
+ * ACA-2718 — `assistant_channel_routes` (32_channel_link_routes.up.sql): which academy a chat
  * sender's one live link is in. Global by design (ids and a hash only), read and written by this
  * service's code only, never from a request field. The link row in that academy is the truth: a
  * route only says where to look, and channels/link.ts reads the link there under RLS and checks it.

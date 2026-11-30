@@ -56,6 +56,7 @@ const reportsDb = SQLDatabase.named("reports");
 const safetyDb = SQLDatabase.named("safety");
 const schedulingDb = SQLDatabase.named("scheduling");
 const settingsDb = SQLDatabase.named("settings");
+const showcaseDb = SQLDatabase.named("showcase");
 const structureDb = SQLDatabase.named("structure");
 const studioDb = SQLDatabase.named("studio");
 const supportDb = SQLDatabase.named("support");
@@ -243,6 +244,11 @@ export const DEPLOY_DATABASES: readonly DeployDatabase[] = [
     name: "settings",
     present: () => settingsDb.rawQueryRow<TablePresent>(SQL_TABLE_PRESENT),
     rows: () => settingsDb.rawQueryAll<MigrationRow>(SQL_VERSIONS),
+  },
+  {
+    name: "showcase",
+    present: () => showcaseDb.rawQueryRow<TablePresent>(SQL_TABLE_PRESENT),
+    rows: () => showcaseDb.rawQueryAll<MigrationRow>(SQL_VERSIONS),
   },
   {
     name: "structure",

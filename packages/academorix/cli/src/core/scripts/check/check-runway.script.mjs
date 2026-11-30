@@ -338,13 +338,35 @@ export function runCheck({ root = process.cwd(), rules, today = new Date() } = {
       for (const u of us)
         error("R3", u.file, `paths.own folder ${folder} does not exist; fix the name or remove it`);
   }
+  // A folder directly under apps/ or workers/ is deployable, unless it is a product folder (ACA-2841, CTO ruling 30 Nov: R3 for the
+  // product folders): one that holds no unit file of its own but units below it (apps/<product>/<app>); then each unit is. infra is
+  // one folder per stack, and an integration ships into someone else's platform (the Shopify app's Worker, the WordPress plugin).
+  const UNIT_FILES = new Set(["package.json", "runway.yaml", "wrangler.jsonc", "pyproject.toml"]);
+  const units = new Set();
+  for (const f of files) {
+    const seg = f.split("/");
+    if ((seg[0] === "apps" || seg[0] === "workers") && UNIT_FILES.has(seg.at(-1)))
+      units.add(seg.slice(0, -1).join("/"));
+  }
+  const products = new Set();
+  for (const u of units) {
+    const seg = u.split("/");
+    if (seg.length === 3 && !units.has(seg.slice(0, 2).join("/")))
+      products.add(seg.slice(0, 2).join("/"));
+  }
   const deployable = new Set();
   for (const f of files) {
     const seg = f.split("/");
-    if (seg.length >= 3 && ["apps", "workers", "infra"].includes(seg[0]))
-      deployable.add(`${seg[0]}/${seg[1]}`);
-    if (seg.length >= 4 && seg[0] === "apps" && seg[2] === "src-tauri")
-      deployable.add(`apps/${seg[1]}/src-tauri`);
+    if (seg[0] === "infra" && seg.length >= 3) deployable.add(`infra/${seg[1]}`);
+    if (seg[0] === "packages" && seg[1] === "integrations" && seg.length >= 4)
+      deployable.add(`packages/integrations/${seg[2]}`);
+    if ((seg[0] !== "apps" && seg[0] !== "workers") || seg.length < 3) continue;
+    const depth = products.has(`${seg[0]}/${seg[1]}`) ? 3 : 2;
+    if (seg.length <= depth) continue; // a loose file in a product folder
+    const unit = seg.slice(0, depth).join("/");
+    deployable.add(unit);
+    if (seg[0] === "apps" && seg[depth] === "src-tauri" && seg.length > depth + 1)
+      deployable.add(`${unit}/src-tauri`);
   }
   if (fileSet.has("services/encore.app")) deployable.add("services");
   for (const folder of [...deployable].sort())

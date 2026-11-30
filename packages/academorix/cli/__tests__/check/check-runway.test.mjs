@@ -202,6 +202,33 @@ test("R3: services with an encore.app and a nested src-tauri need owners; a deep
   assert.ok(!r.errors.some((f) => f.id === "R3" && /src-tauri/.test(f.message)));
 });
 
+test("R3: a product folder is not deployable, each unit in it is; an integration under packages/ is", () => {
+  const r = runCheck({
+    root: base({
+      "apps/academorix/README.md": "the product's apps\n",
+      "apps/academorix/web/package.json": "{}",
+      "apps/academorix/web/src/main.ts": "x",
+      "apps/academorix/console/package.json": "{}",
+      "apps/academorix/console/src-tauri/Cargo.toml": "x",
+      "workers/vision/video/pyproject.toml": "x",
+      "packages/integrations/shop/academorix-app/wrangler.jsonc": "{}",
+      "packages/figentra/db/package.json": "{}",
+    }),
+  });
+  const r3 = r.errors.filter((f) => f.id === "R3").map((f) => f.file);
+  assert.ok(!r3.includes("apps/academorix"), r3.join(", "));
+  assert.ok(!r3.includes("workers/vision"), r3.join(", "));
+  for (const unit of [
+    "apps/academorix/web",
+    "apps/academorix/console",
+    "apps/academorix/console/src-tauri",
+    "workers/vision/video",
+    "packages/integrations/shop",
+  ])
+    assert.ok(r3.includes(unit), `${unit} is not asked for an owner: ${r3.join(", ")}`);
+  assert.ok(!r3.some((f) => f.startsWith("packages/figentra")));
+});
+
 test("R4: unknown package and unknown script", () => {
   let r = runCheck({
     root: base({

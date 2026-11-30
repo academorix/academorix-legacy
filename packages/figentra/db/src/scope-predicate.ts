@@ -6,7 +6,7 @@
  * which Postgres answers with a BitmapOr over one GiST index scan per path. The array-on-the-left
  * form (`$1::ltree[] @> scope_path`) has no GiST operator and always seq-scans, so it is never
  * used. No granted paths means `false`: nothing is visible. The EXPLAIN test
- * (services/platform/iam/scope-predicate.explain.test.ts) pins the plan.
+ * (services/platform/iam/src/__tests__/scope-predicate.explain.test.ts) pins the plan.
  */
 
 const LABEL = /^[A-Za-z0-9_]{1,256}$/;

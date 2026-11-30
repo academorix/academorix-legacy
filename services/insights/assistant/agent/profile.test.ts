@@ -44,6 +44,7 @@ describe("profileOf", () => {
       coach: false,
       owner: false,
       finance: false,
+      frontdesk: false,
     });
     expect(coach).toEqual({
       staff: true,
@@ -52,6 +53,7 @@ describe("profileOf", () => {
       coach: true,
       owner: false,
       finance: false,
+      frontdesk: false,
     });
     expect(offered(guardian, ["staff"])).toBe(false);
     expect(offered(guardian, ["family"])).toBe(true);
@@ -66,6 +68,7 @@ describe("profileOf", () => {
       coach: true,
       owner: false,
       finance: false,
+      frontdesk: false,
     });
     expect(profileOf({ grants: [g("athlete")] } as never)).toEqual({
       staff: false,
@@ -74,6 +77,7 @@ describe("profileOf", () => {
       coach: false,
       owner: false,
       finance: false,
+      frontdesk: false,
     });
   });
 });
@@ -102,6 +106,7 @@ describe("agentInstructions", () => {
       coach: false,
       owner: false,
       finance: false,
+      frontdesk: false,
     };
     const a = agentInstructions({ locale: "ar", profile: p, writes: true });
     expect(a).toBe(agentInstructions({ locale: "ar", profile: p, writes: true }));
@@ -226,7 +231,14 @@ describe("phase 4 persona tools", () => {
       grants: roles.map(g),
       grantedPaths: ["t.academy"],
     }) as unknown as AuthData & { tenantID: string; userID: string };
-  const ALL_ON = { coach: true, family: true, athlete: true, owner: true, finance: true };
+  const ALL_ON = {
+    coach: true,
+    family: true,
+    athlete: true,
+    owner: true,
+    finance: true,
+    frontdesk: true,
+  };
   const names = (a: ReturnType<typeof caller>, personas = ALL_ON, minor = false) =>
     toolsFor(a, profileOf(a, { minorAthlete: minor }), true, { studio: true, personas }).map(
       (t) => t.name,

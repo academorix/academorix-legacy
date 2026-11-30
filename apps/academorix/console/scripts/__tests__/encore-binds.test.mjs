@@ -17,7 +17,7 @@ const GENERATED = here(
   "../../../../../packages/academorix/api/src/core/generated/encore-client.ts",
 );
 /** The split client (services/scripts/gen-client.mjs): the service clients and their binds live here. */
-const SPLIT = here("../../../../packages/academorix/api/src/core/generated/encore/");
+const SPLIT = here("../../../../../packages/academorix/api/src/core/generated/encore/");
 
 test("only the generated client is transformed", () => {
   assert.equal(isEncoreClient(GENERATED), true);
@@ -100,8 +100,9 @@ test("every way a method can leave its service client is found", () => {
 });
 
 test("console and package sources never take a method off a service client", () => {
-  const found = clientCallers([here("../../src"), here("../../../../../packages")]).flatMap(
-    ({ file, src }) => detachedClientMethods(src).map((d) => `${file}:${d}`),
-  );
+  // the build plugins sat in build/ beside src/ until owner rule b moved them under src/; their docs show the calls they rewrite
+  const found = clientCallers([here("../../src"), here("../../../../../packages")])
+    .filter(({ file }) => !file.includes("/src/build/"))
+    .flatMap(({ file, src }) => detachedClientMethods(src).map((d) => `${file}:${d}`));
   assert.deepEqual(found, []);
 });

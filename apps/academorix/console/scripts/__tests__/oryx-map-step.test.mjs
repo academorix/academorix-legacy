@@ -24,7 +24,7 @@ import {
   missingRequired,
 } from "../../src/components/platform/import-csv.ts";
 
-const root = fileURLToPath(new URL("../../../../", import.meta.url));
+const root = fileURLToPath(new URL("../../../../../", import.meta.url));
 const read = (p) => readFileSync(`${root}${p}`, "utf8");
 
 /** The domain's column lists, read from the source (plain node cannot load the TypeScript package). */

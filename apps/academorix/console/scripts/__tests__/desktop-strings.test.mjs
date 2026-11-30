@@ -33,7 +33,9 @@ test("every key the desktop code asks for is in the catalogue", () => {
   const walk = (dir) =>
     readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
       e.isDirectory()
-        ? walk(new URL(`${e.name}/`, dir))
+        ? e.name === "build" // the build plugins sat beside src/ until owner rule b moved them under it
+          ? []
+          : walk(new URL(`${e.name}/`, dir))
         : /\.tsx?$/.test(e.name)
           ? [readFileSync(new URL(e.name, dir), "utf8")]
           : [],

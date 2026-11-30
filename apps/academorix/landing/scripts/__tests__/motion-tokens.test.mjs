@@ -28,7 +28,7 @@ import {
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const brand = readFileSync(
-  resolve(WEB, "../../packages/academorix/brand/assets/css/tokens.css"),
+  resolve(WEB, "../../../packages/academorix/brand/assets/css/tokens.css"),
   "utf8",
 );
 const motionCss = readFileSync(join(WEB, "src", "styles", "land", "motion.css"), "utf8");

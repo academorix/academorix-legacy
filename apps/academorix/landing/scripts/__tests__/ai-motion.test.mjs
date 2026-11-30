@@ -18,7 +18,7 @@ const read = (p) => readFileSync(resolve(web, p), "utf8");
 const motion = read("src/components/land/sections/ai/motion.ts");
 const css = read("src/styles/land/ai.css");
 const brand = readFileSync(
-  resolve(web, "../../packages/academorix/brand/assets/css/tokens.css"),
+  resolve(web, "../../../packages/academorix/brand/assets/css/tokens.css"),
   "utf8",
 );
 

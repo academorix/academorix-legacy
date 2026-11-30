@@ -29,7 +29,7 @@ import { fileURLToPath } from "node:url";
 import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const PKG = resolve(WEB, "../../packages/figentra/analytics/src");
+const PKG = resolve(WEB, "../../../packages/figentra/analytics/src");
 
 const analytics = await import("@academorix/analytics");
 const { ACADEMORIX_EVENTS, PII_KEY_PATTERN, scrubLabel, REDACTED } = analytics;
@@ -181,7 +181,7 @@ describe("events the landing sends are in the catalogue", () => {
   });
 
   it("the package sends consent_updated and the page and screen events itself", () => {
-    const ctx = readFileSync(join(PKG, "react/context.tsx"), "utf8");
+    const ctx = readFileSync(join(PKG, "core/react/context.tsx"), "utf8");
     assert.match(ctx, /track\("consent_updated"/);
     const tracker = readFileSync(join(PKG, "core/tracker.ts"), "utf8");
     assert.match(tracker, /send\("page_view"/);
@@ -444,7 +444,7 @@ describe("analytics only after consent", () => {
   it("F31: the Meta pixel switches off the page view it fires on history.pushState, before init", async () => {
     const calls = [];
     const win = {};
-    const { metaPixelAdapter } = await import(join(PKG, "adapters/meta-pixel.ts"));
+    const { metaPixelAdapter } = await import(join(PKG, "core/adapters/meta-pixel.ts"));
     const meta = metaPixelAdapter({ pixelId: "123", win, loadScript: false });
     meta.setConsent({ necessary: true, analytics: false, replay: false, advertising: true });
     assert.equal(win.fbq.disablePushState, true);
@@ -456,9 +456,11 @@ describe("analytics only after consent", () => {
   describe("Snap, TikTok and LinkedIn pixels (land-pixels, 25 Nov)", () => {
     const yes = { necessary: true, analytics: false, replay: false, advertising: true };
     const make = async () => {
-      const { snapPixelAdapter } = await import(join(PKG, "adapters/snap-pixel.ts"));
-      const { tiktokPixelAdapter } = await import(join(PKG, "adapters/tiktok-pixel.ts"));
-      const { linkedInInsightAdapter } = await import(join(PKG, "adapters/linkedin-insight.ts"));
+      const { snapPixelAdapter } = await import(join(PKG, "core/adapters/snap-pixel.ts"));
+      const { tiktokPixelAdapter } = await import(join(PKG, "core/adapters/tiktok-pixel.ts"));
+      const { linkedInInsightAdapter } = await import(
+        join(PKG, "core/adapters/linkedin-insight.ts")
+      );
       const win = {};
       const signUp = (e) => e.name === "funnel_step" && e.props.step === "sign_up_started";
       return {
@@ -606,7 +608,7 @@ describe("analytics only after consent", () => {
         "google-ads",
         "ga4",
       ]
-        .map((n) => readFileSync(join(PKG, "adapters", `${n}.ts`), "utf8"))
+        .map((n) => readFileSync(join(PKG, "core", "adapters", `${n}.ts`), "utf8"))
         .join("\n");
       for (const text of [src, adapterSrc, ...FILES.map((f) => f.text)])
         assert.ok(

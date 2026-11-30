@@ -670,6 +670,16 @@
           "file": "apps/docs/src/functions/shots.function.ts",
           "from": "(an address from apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md)",
           "to": "(an address from the demo accounts list)"
+        },
+        {
+          "file": "apps/docs/scripts/__tests__/content.test.mjs",
+          "from": "const root = resolve(app, \"../..\");",
+          "to": "const root = resolve(app, \"../../..\");"
+        },
+        {
+          "file": "apps/docs/scripts/__tests__/content.test.mjs",
+          "from": "join(app, \"src\", \"src\", \"app\",",
+          "to": "join(app, \"src\", \"app\","
         }
       ]
     },
@@ -1933,6 +1943,111 @@
           "file": "apps/landing/scripts/__tests__/content-boundary.test.mjs",
           "from": "library(?:\\/[\\w-]+)?)(?:\\.[jt]sx?)?$/;",
           "to": "library(?:\\/[\\w-]+)?)(?:\\.constant)?(?:\\.[jt]sx?)?$/;"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "resolve(WEB, \"../../packages/figentra/analytics/src\")",
+          "to": "resolve(WEB, \"../../../packages/figentra/analytics/src\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "join(PKG, \"react/context.tsx\")",
+          "to": "join(PKG, \"core/react/context.tsx\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "join(PKG, \"adapters/",
+          "to": "join(PKG, \"core/adapters/"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "join(PKG, \"adapters\", ",
+          "to": "join(PKG, \"core\", \"adapters\", "
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/founding-offer-copy.test.mjs",
+          "from": "const ROOT = resolve(WEB, \"..\", \"..\");",
+          "to": "const ROOT = resolve(WEB, \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/frame-family.test.mjs",
+          "from": "read(\"../../packages/platform/ui/assets/css/feedback.css\")",
+          "to": "read(\"../../../packages/platform/ui/assets/css/feedback.css\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "read(WEB, \"..\", \"..\", \"services\", \"platform\", \"notifications\", \"core.ts\")",
+          "to": "read(WEB, \"..\", \"..\", \"..\", \"services\", \"platform\", \"notifications\", \"src\", \"modules\", \"notifications\", \"services\", \"core.service.ts\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "read(WEB, \"..\", \"..\", \"services\", \"academy\", \"people\", \"invites.ts\")",
+          "to": "read(WEB, \"..\", \"..\", \"..\", \"services\", \"academorix\", \"people\", \"src\", \"modules\", \"family_invites\", \"actions\", \"invites.action.ts\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "read(WEB, \"..\", \"..\", \"services\", \"lib\", \"env-config.ts\")",
+          "to": "read(WEB, \"..\", \"..\", \"..\", \"services\", \"platform\", \"service-kit\", \"env-config.ts\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/landing-ui-pins.test.mjs",
+          "from": "const ROOT = resolve(WEB, \"../..\");",
+          "to": "const ROOT = resolve(WEB, \"../../..\");"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/legal-record-private.test.mjs",
+          "from": "const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), \"..\", \"..\", \"..\", \"..\");",
+          "to": "const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), \"..\", \"..\", \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/landing/scripts/gen-og-assets.mjs",
+          "from": "const BRAND = join(WEB, \"..\", \"..\", \"packages\", \"academorix\", \"brand\", \"assets\");",
+          "to": "const BRAND = join(WEB, \"..\", \"..\", \"..\", \"packages\", \"academorix\", \"brand\", \"assets\");"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/pay-route.test.mjs",
+          "from": "read(\"src\", \"src\", \"app\",",
+          "to": "read(\"src\", \"app\","
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/ai-motion.test.mjs",
+          "from": "resolve(web, \"../../packages/academorix/brand/assets/css/tokens.css\")",
+          "to": "resolve(web, \"../../../packages/academorix/brand/assets/css/tokens.css\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/ld-price-exponent.test.mjs",
+          "from": "const D = \"../../../../../packages/academorix/domain/src\";",
+          "to": "const D = \"../../../../../packages/academorix/domain/src/core\";"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/motion-tokens.test.mjs",
+          "from": "resolve(WEB, \"../../packages/academorix/brand/assets/css/tokens.css\")",
+          "to": "resolve(WEB, \"../../../packages/academorix/brand/assets/css/tokens.css\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/legal-record-private.test.mjs",
+          "from": "const git = (...args) => execFileSync(\"git\", args, { cwd: ROOT, encoding: \"utf8\" });",
+          "to": "const git = (...args) =>\n  execFileSync(\"git\", args, { cwd: ROOT, encoding: \"utf8\", maxBuffer: 1 << 28 });"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/founding-offer-copy.test.mjs",
+          "from": "join(K, \"content\", \"docs\", \"land\", \"founding.ts\"),",
+          "to": "join(K, \"content\", \"docs\", \"land\", \"founding.constant.ts\"),"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/founding-offer-copy.test.mjs",
+          "from": "join(K, \"content\", \"docs\", \"land\", \"pricing.ts\"),",
+          "to": "join(K, \"content\", \"docs\", \"land\", \"pricing.constant.ts\"),"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/founding-offer-copy.test.mjs",
+          "from": "join(M, \"product-bar.ts\"),",
+          "to": "join(M, \"product-bar.function.ts\"),"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/founding-offer-copy.test.mjs",
+          "from": "join(K, \"content\", l, \"land\", `${f}.ts`)),",
+          "to": "join(K, \"content\", l, \"land\", `${f}.constant.ts`)),"
         }
       ]
     },
@@ -2785,6 +2900,87 @@
           "file": "apps/console/tsconfig.json",
           "from": "\"exclude\": [\"node_modules\", \"dist\"]",
           "to": "\"exclude\": [\"node_modules\", \"dist\", \"src/worker\"]"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/encore-binds.test.mjs",
+          "from": "here(\"../../../../packages/academorix/api/src/core/generated/encore/\")",
+          "to": "here(\"../../../../../packages/academorix/api/src/core/generated/encore/\")"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/encore-binds.test.mjs",
+          "from": "  const found = clientCallers([here(\"../../src\"), here(\"../../../../../packages\")]).flatMap(",
+          "to": "  // the build plugins sat in build/ beside src/ until owner rule b moved them under src/; their docs show the calls they rewrite\n  const found = clientCallers([here(\"../../src\"), here(\"../../../../../packages\")])\n    .filter(({ file }) => !file.includes(\"/src/build/\"))\n    .flatMap("
+        },
+        {
+          "file": "apps/console/scripts/__tests__/kiosk-station.test.mjs",
+          "from": "\"../../packages/",
+          "to": "\"../../../packages/"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/kiosk-station.test.mjs",
+          "from": "\"../../services/desk/",
+          "to": "\"../../../services/desk/"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/website-coedit.test.mjs",
+          "from": "new URL(`../../../../${p}`, import.meta.url)",
+          "to": "new URL(`../../../../../${p}`, import.meta.url)"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/website-publish-flow.test.mjs",
+          "from": "new URL(`../../../../packages/academorix/api/src/core/react/${p}`",
+          "to": "new URL(`../../../../../packages/academorix/api/src/core/react/${p}`"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/website-w17-hooks.test.mjs",
+          "from": "new URL(`../../../../packages/academorix/api/src/${p}`",
+          "to": "new URL(`../../../../../packages/academorix/api/src/core/${p}`"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/website-w17-memory.test.mjs",
+          "from": "new URL(`../../../../packages/academorix/domain/src/${p}`",
+          "to": "new URL(`../../../../../packages/academorix/domain/src/core/${p}`"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/oryx-map-step.test.mjs",
+          "from": "const root = fileURLToPath(new URL(\"../../../../\", import.meta.url));",
+          "to": "const root = fileURLToPath(new URL(\"../../../../../\", import.meta.url));"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/settings-module-gate.test.mjs",
+          "from": "    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"services\",",
+          "to": "    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"services\",",
+          "unless": "    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"..\",\n    \"services\","
+        },
+        {
+          "file": "apps/console/scripts/__tests__/catalog-parts.test.mjs",
+          "from": "        if (!at.pathname.endsWith(\"/components/website/\")) walk(at);",
+          "to": "        if (!at.pathname.endsWith(\"/components/website/\") && !at.pathname.endsWith(\"/src/build/\"))\n          walk(at); // the build plugins sat in build/ beside src/ until owner rule b moved them"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/dev-tools-guard.test.mjs",
+          "from": "const files = walk(SRC).map((f) => ({",
+          "to": "const files = walk(SRC)\n  .filter((f) => !f.startsWith(join(SRC, \"build\"))) // the build plugins sat beside src/ until owner rule b\n  .map((f) => ({"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/desktop-strings.test.mjs",
+          "from": "      e.isDirectory()\n        ? walk(new URL(`${e.name}/`, dir))",
+          "to": "      e.isDirectory()\n        ? e.name === \"build\" // the build plugins sat beside src/ until owner rule b moved them under it\n          ? []\n          : walk(new URL(`${e.name}/`, dir))"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/share-preview.test.mjs",
+          "from": "assert.equal(/\"main\"\\s*:\\s*\"worker\\/index.ts\"/.test(config), true);",
+          "to": "assert.equal(/\"main\"\\s*:\\s*\"src\\/worker\\/index.ts\"/.test(config), true);"
+        },
+        {
+          "file": "apps/console/scripts/heroui-pro-css.mjs",
+          "from": "export const LIST_FILE = join(consoleDir, \"src\", \"src\", \"build\", \"heroui-pro-css.json\");",
+          "to": "export const LIST_FILE = join(consoleDir, \"src\", \"build\", \"heroui-pro-css.json\");"
+        },
+        {
+          "file": "apps/console/scripts/heroui-pro-css.mjs",
+          "from": "const repoRoot = join(consoleDir, \"..\", \"..\");",
+          "to": "const repoRoot = join(consoleDir, \"..\", \"..\", \"..\");"
         }
       ]
     }

@@ -23,10 +23,12 @@ const walk = (dir) =>
         ? [join(dir, e.name)]
         : [],
   );
-const files = walk(SRC).map((f) => ({
-  rel: relative(SRC, f).split(sep).join("/"),
-  code: readFileSync(f, "utf8"),
-}));
+const files = walk(SRC)
+  .filter((f) => !f.startsWith(join(SRC, "build"))) // the build plugins sat beside src/ until owner rule b
+  .map((f) => ({
+    rel: relative(SRC, f).split(sep).join("/"),
+    code: readFileSync(f, "utf8"),
+  }));
 const outside = files.filter((f) => !f.rel.startsWith("components/dev/"));
 
 test("nothing outside components/dev imports it statically", () => {

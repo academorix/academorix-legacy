@@ -9,7 +9,10 @@ import { test } from "node:test";
 
 const read = (p) => readFileSync(new URL(`../../src/${p}`, import.meta.url), "utf8");
 const domain = (p) =>
-  readFileSync(new URL(`../../../../packages/academorix/domain/src/${p}`, import.meta.url), "utf8");
+  readFileSync(
+    new URL(`../../../../../packages/academorix/domain/src/core/${p}`, import.meta.url),
+    "utf8",
+  );
 
 const memory = read("components/website/use-editor-panel-memory.ts");
 const rail = read("components/platform/work-surface/work-rail.tsx");

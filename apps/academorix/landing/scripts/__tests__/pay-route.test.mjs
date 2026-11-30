@@ -14,7 +14,7 @@ const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (...p) => readFileSync(join(WEB, ...p), "utf8");
 
 test("/pay/[token] is a dynamic, noindex, no-referrer page whose metadata ignores the token", () => {
-  const page = read("src", "src", "app", "[locale]", "pay", "[token]", "page.tsx");
+  const page = read("src", "app", "[locale]", "pay", "[token]", "page.tsx");
   assert.match(page, /payRoute\(\)/);
   assert.match(page, /dynamicParams = true/);
   const route = read("src", "components", "pay", "pay-route.tsx");
@@ -36,7 +36,7 @@ test("the server talks only to commerce's public pay-link endpoints, uncached", 
   assert.equal(/revalidate/.test(api), false, "a paid link must stop working at once");
   // Same shape as commerce's TOKEN: 32 random bytes, base64url.
   assert.match(api, /PAY_TOKEN = \/\^\[A-Za-z0-9_-\]\{43\}\$\//);
-  const intent = read("src", "src", "app", "api", "pay", "[token]", "intent", "route.ts");
+  const intent = read("src", "app", "api", "pay", "[token]", "intent", "route.ts");
   assert.match(intent, /createPayIntent/);
   assert.match(intent, /no-store/);
 });

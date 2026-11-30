@@ -73,7 +73,20 @@ test("without the app, /documents/sign/<id> and /pay/inv_… get the same generi
 });
 
 test("pay and sign e-mails link the site host the app claims, not the console", () => {
-  const core = read(WEB, "..", "..", "services", "platform", "notifications", "core.ts");
+  const core = read(
+    WEB,
+    "..",
+    "..",
+    "..",
+    "services",
+    "platform",
+    "notifications",
+    "src",
+    "modules",
+    "notifications",
+    "services",
+    "core.service.ts",
+  );
   assert.match(core, /startsWith\("\/pay\/inv_"\) \|\| path\.startsWith\("\/documents\/sign\/"\)/);
   assert.match(core, /envConfig\(\)\.siteUrl : APP_URL/);
   assert.match(core, /notificationLink\(`\/pay\/\$\{String\(d\.invoiceId\)\}`\)/);
@@ -86,7 +99,20 @@ test("the locale layout metadata is the generic brand card, from the locale alon
 });
 
 test("one invite host: email and the app's share sheet both mint <site>/join/…", () => {
-  const invites = read(WEB, "..", "..", "services", "academy", "people", "invites.ts");
+  const invites = read(
+    WEB,
+    "..",
+    "..",
+    "..",
+    "services",
+    "academorix",
+    "people",
+    "src",
+    "modules",
+    "family_invites",
+    "actions",
+    "invites.action.ts",
+  );
   assert.match(invites, /envConfig\(\)\.siteUrl\}\/join\//);
   const share = read(WEB, "..", "mobile", "src", "app", "share-academy.tsx");
   assert.match(share, /siteUrl\(`\/join\//);
@@ -136,7 +162,16 @@ test("one invite host in every environment: the app's origin is the origin the i
   // (apps/academorix/mobile/src/functions/site-url.function.ts) must name the same site for production and staging, or a link the
   // app shares would open a different host than the one the invite email (and the universal-link
   // claim) uses.
-  const services = read(WEB, "..", "..", "services", "lib", "env-config.ts");
+  const services = read(
+    WEB,
+    "..",
+    "..",
+    "..",
+    "services",
+    "platform",
+    "service-kit",
+    "env-config.ts",
+  );
   const mobile = read(WEB, "..", "mobile", "src", "functions", "site-url.function.ts");
   for (const origin of ["https://academorix.com", "https://staging.academorix.com"]) {
     assert.ok(services.includes(`siteUrl: "${origin}"`), `services name ${origin}`);
@@ -153,6 +188,19 @@ test("one invite host in every environment: the app's origin is the origin the i
   const referral = read(WEB, "..", "mobile", "src", "functions", "referral.function.ts");
   assert.match(referral, /siteUrl\(`\/join\//);
   // The invite email builds the same path on the services' site origin.
-  const invites = read(WEB, "..", "..", "services", "academy", "people", "invites.ts");
+  const invites = read(
+    WEB,
+    "..",
+    "..",
+    "..",
+    "services",
+    "academorix",
+    "people",
+    "src",
+    "modules",
+    "family_invites",
+    "actions",
+    "invites.action.ts",
+  );
   assert.match(invites, /\$\{envConfig\(\)\.siteUrl\}\/join\/\$\{encodeURIComponent\(token\)\}/);
 });

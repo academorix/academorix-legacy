@@ -22,6 +22,7 @@ const definitions = readFileSync(
     "..",
     "..",
     "..",
+    "..",
     "services",
     "community",
     "community",

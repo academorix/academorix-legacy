@@ -38,7 +38,7 @@ test("no template placeholders in the shell", () => {
 
 test("the console Worker rewrites only fixed per-route meta, never per-link data", () => {
   const config = wrangler.replace(/\/\/.*$/gm, "");
-  assert.equal(/"main"\s*:\s*"worker\/index.ts"/.test(config), true);
+  assert.equal(/"main"\s*:\s*"src\/worker\/index.ts"/.test(config), true);
   const worker = readFileSync(new URL("../../src/worker/index.ts", import.meta.url), "utf8");
   assert.equal(/searchParams|\.search\b|\.hash\b/.test(worker), false);
 });

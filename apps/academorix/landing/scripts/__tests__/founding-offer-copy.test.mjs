@@ -21,7 +21,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const ROOT = resolve(WEB, "..", "..");
+const ROOT = resolve(WEB, "..", "..", "..");
 
 /** What the old offer said. Each pattern is matched against one string (a line or a JSON value). */
 const OLD_OFFER = [
@@ -194,11 +194,13 @@ test("ACA-2135: the founding pages and their dictionaries do not sell an invitat
   const M = join(WEB, "src", "functions", "marketing");
   const K = join(WEB, "src", "constants", "marketing");
   const files = [
-    join(K, "content", "docs", "land", "founding.ts"),
-    join(K, "content", "docs", "land", "pricing.ts"),
-    join(M, "product-bar.ts"),
+    join(K, "content", "docs", "land", "founding.constant.ts"),
+    join(K, "content", "docs", "land", "pricing.constant.ts"),
+    join(M, "product-bar.function.ts"),
     ...["ar", "ru"].flatMap((l) =>
-      ["founding", "pricing", "shell"].map((f) => join(K, "content", l, "land", `${f}.ts`)),
+      ["founding", "pricing", "shell"].map((f) =>
+        join(K, "content", l, "land", `${f}.constant.ts`),
+      ),
     ),
   ].filter((f) => existsSync(f));
   assert.ok(files.length >= 9, `only ${files.length} files read`);

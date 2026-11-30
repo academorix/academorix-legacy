@@ -33,7 +33,7 @@ import ts from "typescript";
 import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const ROOT = resolve(WEB, "../..");
+const ROOT = resolve(WEB, "../../..");
 const read = (...p) => readFileSync(resolve(WEB, ...p), "utf8");
 const css = (name) => read("src", "styles", "land", name);
 const { contrast, oklchToRgb } =

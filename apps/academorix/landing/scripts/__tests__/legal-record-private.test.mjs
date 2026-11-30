@@ -29,7 +29,7 @@ import { dirname, matchesGlob, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 const SELF = "apps/academorix/landing/scripts/__tests__/legal-record-private.test.mjs";
 
 /** Where the record was tracked until it left the repository, and the approved copy's size and sha256. */
@@ -37,7 +37,8 @@ const RECORD = "apps/academorix/docs/src/internal/policies/legal/v2.2/approval-r
 const RECORD_BYTES = 107586;
 const RECORD_SHA256 = "11fcd0a3ff0627d1cc9063291f342df03f4bd1d197dfb4f2ca91c2d31d5f8e2b";
 
-const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" });
+const git = (...args) =>
+  execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 });
 const sha256 = (path) => createHash("sha256").update(readFileSync(path)).digest("hex");
 
 /**

@@ -15,7 +15,7 @@ const read = (p) =>
   readFileSync(new URL(`../../src/components/website/${p}`, import.meta.url), "utf8");
 const api = (p) =>
   readFileSync(
-    new URL(`../../../../packages/academorix/api/src/core/react/${p}`, import.meta.url),
+    new URL(`../../../../../packages/academorix/api/src/core/react/${p}`, import.meta.url),
     "utf8",
   );
 

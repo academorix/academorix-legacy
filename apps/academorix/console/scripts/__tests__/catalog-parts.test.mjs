@@ -90,7 +90,8 @@ test("no screen outside the editor reads a key of the lazy part (it would render
       if (e.isDirectory()) {
         // The editor's own folder is wrapped in <WebsiteStrings> (the notice and the chip are
         // checked by name above).
-        if (!at.pathname.endsWith("/components/website/")) walk(at);
+        if (!at.pathname.endsWith("/components/website/") && !at.pathname.endsWith("/src/build/"))
+          walk(at); // the build plugins sat in build/ beside src/ until owner rule b moved them
       } else if (/\.(ts|tsx)$/.test(e.name) && !/\.test\./.test(e.name)) files.push(at);
     }
   };

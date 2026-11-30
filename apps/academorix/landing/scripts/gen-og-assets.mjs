@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const FONTS = join(WEB, "src", "assets", "og");
-const BRAND = join(WEB, "..", "..", "packages", "academorix", "brand", "assets");
+const BRAND = join(WEB, "..", "..", "..", "packages", "academorix", "brand", "assets");
 export const OUT = join(WEB, "src", "functions", "marketing", "og", "assets.embedded.function.ts");
 
 /** The name each font is embedded under (the names the share-card code asks for) and the file that holds it. */

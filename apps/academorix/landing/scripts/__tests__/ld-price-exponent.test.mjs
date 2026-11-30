@@ -11,7 +11,7 @@ import { test } from "node:test";
 
 import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
-const D = "../../../../../packages/academorix/domain/src";
+const D = "../../../../../packages/academorix/domain/src/core";
 const { currencyExponent } = await import(`${D}/billing/billing.ts`);
 const { PRICE_BOOK_VERSIONS, MARKET_CURRENCY, FOREIGN_CURRENCY } = await import(
   `${D}/billing/price-books.ts`

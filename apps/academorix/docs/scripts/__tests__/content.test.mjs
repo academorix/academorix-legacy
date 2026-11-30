@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { ARTICLE_IDS } from "../../src/functions/article-ids.function.mjs";
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const root = resolve(app, "../..");
+const root = resolve(app, "../../..");
 const content = join(app, "src", "content", "docs");
 
 /** Every file under `dir`, relative to it. */
@@ -199,10 +199,7 @@ test("help home has a section heading and the language button names itself with 
     3,
     "chooseLanguage in en, ar and ru",
   );
-  const page = readFileSync(
-    join(app, "src", "src", "app", "[lang]", "[[...slug]]", "page.tsx"),
-    "utf8",
-  );
+  const page = readFileSync(join(app, "src", "app", "[lang]", "[[...slug]]", "page.tsx"), "utf8");
   assert.match(page, /\{home && <h2 className="sr-only">\{copy\.browseTitle\}<\/h2>\}/);
   const select = readFileSync(
     join(app, "src", "components", "language-select", "language-select.tsx"),
@@ -217,7 +214,7 @@ test("help home has a section heading and the language button names itself with 
     prefs,
     /aria-label=\{languageButtonLabel\(current, COPY\[lang\]\.chooseLanguage\)\}/,
   );
-  const layout = readFileSync(join(app, "src", "src", "app", "[lang]", "layout.tsx"), "utf8");
+  const layout = readFileSync(join(app, "src", "app", "[lang]", "layout.tsx"), "utf8");
   assert.match(layout, /languageSelect: false/, "the spec's language list, not Fumadocs' select");
 });
 
@@ -243,7 +240,7 @@ test("theme switch is a labelled radiogroup with words in en/ar/ru and no Fumado
   ];
   assert.equal(words.length, 3, "theme words in en, ar and ru");
   assert.equal(new Set(words.map((m) => m[2])).size, 3, "each language has its own words");
-  const layout = readFileSync(join(app, "src", "src", "app", "[lang]", "layout.tsx"), "utf8");
+  const layout = readFileSync(join(app, "src", "app", "[lang]", "layout.tsx"), "utf8");
   assert.match(layout, /themeSwitch: false/, "Fumadocs' bordered row stays empty and hidden");
   assert.match(layout, /sidebar=\{\{ footer: <SidebarFoot lang=\{lang\} \/> \}\}/);
   const prefs = readFileSync(
@@ -310,10 +307,7 @@ test("the guide visual list names real guides and drawings, and the lists and se
   const sections = readdirSync(content).filter((n) => statSync(join(content, n)).isDirectory());
   for (const s of sections)
     assert.match(guides, new RegExp(`"?${s}"?: \\{ picture`), `${s} has a picture`);
-  const page = readFileSync(
-    join(app, "src", "src", "app", "[lang]", "[[...slug]]", "page.tsx"),
-    "utf8",
-  );
+  const page = readFileSync(join(app, "src", "app", "[lang]", "[[...slug]]", "page.tsx"), "utf8");
   assert.match(page, /<HomeLists copy=\{copy\} lang=\{lang\} \/>/);
   assert.match(
     readFileSync(join(app, "src", "components", "help-home", "help-home.tsx"), "utf8"),

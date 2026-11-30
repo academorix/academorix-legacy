@@ -24,7 +24,7 @@ import {
 
 const web = (p) =>
   readFileSync(new URL(`../../src/components/website/${p}`, import.meta.url), "utf8");
-const repo = (p) => readFileSync(new URL(`../../../../${p}`, import.meta.url), "utf8");
+const repo = (p) => readFileSync(new URL(`../../../../../${p}`, import.meta.url), "utf8");
 
 const live = { status: "live", synced: true, error: null, refused: null };
 const base = {

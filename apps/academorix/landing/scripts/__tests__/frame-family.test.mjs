@@ -482,7 +482,7 @@ describe("the toast and the table panel", () => {
   });
 
   it("the toast's tints are feedback.css's, per status, and it is never glass", () => {
-    const fb = read("../../packages/platform/ui/assets/css/feedback.css");
+    const fb = read("../../../packages/platform/ui/assets/css/feedback.css");
     const toast = rules(LAND);
     for (const status of ["success", "warning", "danger"]) {
       const ours = exact(toast, `.lk-toast[data-feedback="${status}"]`)[0];

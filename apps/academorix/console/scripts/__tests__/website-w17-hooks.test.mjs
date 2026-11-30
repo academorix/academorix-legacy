@@ -10,7 +10,10 @@ import { test } from "node:test";
 
 const read = (p) => readFileSync(new URL(`../../src/${p}`, import.meta.url), "utf8");
 const api = (p) =>
-  readFileSync(new URL(`../../../../packages/academorix/api/src/${p}`, import.meta.url), "utf8");
+  readFileSync(
+    new URL(`../../../../../packages/academorix/api/src/core/${p}`, import.meta.url),
+    "utf8",
+  );
 
 test("the three reads live in one api hooks file, exported from the react index", () => {
   const s = api("react/website-pictures-search.tsx");

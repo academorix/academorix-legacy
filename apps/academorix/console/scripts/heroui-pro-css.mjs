@@ -22,8 +22,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { listProblems, neededList, readList } from "../src/build/heroui-pro-css.plugin.ts";
 
 const consoleDir = fileURLToPath(new URL("..", import.meta.url));
-const repoRoot = join(consoleDir, "..", "..");
-export const LIST_FILE = join(consoleDir, "src", "src", "build", "heroui-pro-css.json");
+const repoRoot = join(consoleDir, "..", "..", "..");
+export const LIST_FILE = join(consoleDir, "src", "build", "heroui-pro-css.json");
 
 /** The list as written: the comment first, then the record. */
 export function serialise(list) {

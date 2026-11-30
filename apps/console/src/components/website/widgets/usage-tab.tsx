@@ -215,7 +215,8 @@ export function UsageTab({ query }: { query: Query }) {
 
 /**
  * Where the counts are kept (ACA-2125): the academy's home region's hosting words, read from the
- * data-region registry in the reader's language. A hosting location line (ui.md "Flags", ACA-2872
+ * data-region registry in the reader's language: "… hosted in Doha, Qatar", the place alone, never
+ * the provider or a region code (ACA-2872 r4). A hosting location line (ui.md "Flags", ACA-2872
  * r2): the map pin, decorative and not mirrored, then the place in words; never a flag or the
  * globe. Nothing is said for a region with no hosting text (or before the tenancy snapshot names
  * one).

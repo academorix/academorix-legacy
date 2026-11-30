@@ -44,8 +44,24 @@ test("a flag is the region's own country only, never where data is hosted", () =
   const flag = fn(src, "DataRegionFlag");
   assert.doesNotMatch(flag, /country\?: string/);
   assert.match(flag, /FLAGS\[region\.country\]/);
-  // The chip and the label name the region (where the academy operates): they keep the flag.
-  assert.match(fn(src, "RegionChip"), /<DataRegionFlag region=\{region\} \/>/);
+  // The label names the region (where the academy operates): it keeps the flag.
+  assert.match(fn(src, "DataRegionLabel"), /<DataRegionFlag region=\{region\} \/>/);
+});
+
+test("the combined region chip and its label hook are gone (ACA-2872 r4)", () => {
+  const src = read("./data-region.tsx");
+  assert.doesNotMatch(
+    src,
+    /DataRegionChip|RegionChip|useDataRegionChipLabel|dataRegion\.chipLabel/,
+  );
+  assert.doesNotMatch(src, /\bTooltip\b|\bChip\b|dataRegionShortName/);
+  // No other console file draws it either: it had two callers left, both split in r4.
+  for (const caller of [
+    "../dashboard/settings/organization-overview.tsx",
+    "../dashboard/workspace/workspace-switcher.tsx",
+    "../dashboard/settings/organization-page.tsx",
+  ])
+    assert.doesNotMatch(read(caller), /DataRegionChip|useDataRegionChipLabel/, caller);
 });
 
 test("the privacy row draws the hosting label under 'Data hosted in'", () => {

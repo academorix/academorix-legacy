@@ -7,10 +7,10 @@ import { useConsoleSession } from "@/lib/console-session";
 import { useI18n, useT } from "@/lib/i18n";
 import { markWorkspaceActive } from "@/lib/workspace-directory";
 import { useTenantContext } from "@academorix/api/react";
-import { ancestors } from "@academorix/domain";
+import { ancestors, dataRegion } from "@academorix/domain";
 import { useActiveScope, useScopeLevels, useTenant } from "@academorix/tenancy";
 
-import { DataRegionChip } from "@/components/platform/data-region";
+import { DataRegionHostingLabel, DataRegionLabel } from "@/components/platform/data-region";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { PhoneSheet } from "@/components/platform/shell/phone-sheet";
 
@@ -35,7 +35,8 @@ import { WorkspaceLogo } from "./workspace-picker";
  * each with its mark, its name and the person's role there, the current one ticked. Picking one
  * calls `switchTenant` from TenantProvider, i.e. `identity.switchTenant` (`useSwitchTenant`): the
  * server validates the id against memberships and moves the session; the UI never decides the
- * tenant. "Sign in to another academy" goes back through sign-in.
+ * tenant. "Sign in to another academy" goes back through sign-in. Under the role, each row names
+ * the academy's region and where its personal data is hosted, as two sub-labels (`RegionFacts`).
  */
 
 const titleCase = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
@@ -157,10 +158,8 @@ function SwitcherBody() {
                               ? role.join(" · ")
                               : t("console.workspace.roleConsole")}
                         </span>
+                        <RegionFacts id={r.membership.tenant.dataRegion} />
                       </span>
-                      {/* ADR 0046: the academy's home region, a property of the academy (inside
-                          the row's button: label only, no tooltip stop of its own). */}
-                      <DataRegionChip id={r.membership.tenant.dataRegion} tooltip={false} />
                       {current ? <Mark label={t("console.care.safety.incidents.current")} /> : null}
                     </button>
                   </li>
@@ -205,6 +204,37 @@ export function useScopeSeason() {
 export function useScopeSeasonLine(): string {
   const { scope, season } = useScopeSeason();
   return scopeLine(scope?.name, season?.name);
+}
+
+/**
+ * An academy's two region facts as the row's sub-labels (ACA-2872 r4, ADR 0046; ui.md "Flags"):
+ *   "Academy region"           the region's flag, then the country's full name (DataRegionLabel)
+ *   "Personal data hosted in"  the map pin, then the place, "Doha, Qatar" (DataRegionHostingLabel)
+ * Each is a line of visible words inside the row's button: what a screen reader hears is what the
+ * row shows, never a tooltip-only fact or a combined label. A line wraps instead of truncating, the
+ * icon staying with its words, so both facts stay legible at phone width. Nothing for an id the
+ * registry does not hold.
+ */
+function RegionFacts({ id }: { id: string | null | undefined }) {
+  const t = useT();
+  const region = id ? dataRegion(id) : undefined;
+  if (!region) return null;
+  return (
+    <span className="type-small mt-1 flex flex-col gap-0.5 text-muted" data-region-facts="">
+      <span className="flex flex-wrap items-center gap-x-1.5">
+        <span>{t("console.settings.organization.academyRegion")}</span>
+        <span className="text-foreground">
+          <DataRegionLabel region={region} />
+        </span>
+      </span>
+      <span className="flex flex-wrap items-start gap-x-1.5">
+        <span>{t("dataRegion.personalDataHostedIn")}</span>
+        <span className="text-foreground">
+          <DataRegionHostingLabel region={region} />
+        </span>
+      </span>
+    </span>
+  );
 }
 
 /** The current row's mark (ui.md "Selected / current": the tint is never the only signal). */

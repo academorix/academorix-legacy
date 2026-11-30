@@ -122,8 +122,14 @@ export interface DataRegion {
    * is `DATA_LOCATION.processing` (legal v2.2, ACA-2543); change it only with the legal text.
    */
   readonly hosting: {
-    /** ISO 3166-1 alpha-2 of the hosting country: the flag drawn beside the words. */
+    /** ISO 3166-1 alpha-2 of the hosting country (never drawn as a flag: ui.md "Flags"). */
     readonly country: string;
+    /**
+     * The place members read wherever an app says where personal data is hosted ("Doha, Qatar"):
+     * the city and the country only, never the provider or a cloud region code (CTO 30 Nov 2026,
+     * ACA-2872 r4). The provider is due to change (ACA-96), so member copy never depends on it; the
+     * provider detail lives on the operators' providers page and in the sub-processor list only.
+     */
     readonly name: { readonly en: string; readonly ar: string; readonly ru: string };
     readonly note: { readonly en: string; readonly ar: string; readonly ru: string };
     /**
@@ -131,7 +137,7 @@ export interface DataRegion {
      * this line is where its data is stored. Always names the hosting country.
      */
     readonly stored: { readonly en: string; readonly ar: string; readonly ru: string };
-    /** The same in a few words, for the region chip's label and tooltip ("data stored in Qatar"). */
+    /** The same in a few words, for the operators' region label and tooltip ("data stored in Qatar"). */
     readonly storedIn: { readonly en: string; readonly ar: string; readonly ru: string };
   } | null;
   /** The public API origin per stage (no trailing slash); null = none yet. */
@@ -167,9 +173,9 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
     hosting: {
       country: "QA",
       name: {
-        en: "Google Cloud in Doha, Qatar (me-central1)",
-        ar: "Google Cloud في الدوحة، قطر (me-central1)",
-        ru: "Google Cloud в Дохе, Катар (me-central1)",
+        en: "Doha, Qatar",
+        ar: "الدوحة، قطر",
+        ru: "Доха, Катар",
       },
       note: {
         en: DATA_LOCATION.en.processing,
@@ -366,7 +372,8 @@ export function dataRegionName(region: DataRegion, locale: string): string {
 
 /**
  * Where a region's data is hosted today, in a catalogue locale (English for any other): the words
- * and the notice line every "Data hosted in" screen shows (ACA-2125). Null for a region not open.
+ * and the notice line every "Data hosted in" screen shows (ACA-2125). `name` is the place alone
+ * ("Doha, Qatar", ACA-2872 r4). Null for a region not open.
  */
 export function dataRegionHosting(
   region: DataRegion,

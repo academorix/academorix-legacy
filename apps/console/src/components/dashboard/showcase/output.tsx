@@ -8,8 +8,9 @@ import {
   useShowcasePiece,
 } from "@academorix/api/react";
 import { useScopeLabel, useScopeLevels } from "@academorix/tenancy";
+import { useTrack } from "@academorix/analytics/react";
 import { Button } from "@heroui/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { EmptyState } from "@/components/platform";
@@ -199,13 +200,40 @@ function Render({
   );
 }
 
+/** Output ids whose take-down this session already counted (one event per output). */
+const SEEN_TAKEDOWNS = new Set<string>();
+type TakedownReason =
+  | "source_taken_down"
+  | "consent_withdrawn"
+  | "athlete_archived"
+  | "post_removed";
+const TAKEDOWN_REASONS: readonly TakedownReason[] = [
+  "source_taken_down",
+  "consent_withdrawn",
+  "athlete_archived",
+  "post_removed",
+];
+const reasonOf = (r: string | null): TakedownReason =>
+  TAKEDOWN_REASONS.find((x) => x === r) ?? "source_taken_down";
+
 export function ShowcaseOutputView() {
   const { t } = useI18n();
+  const track = useTrack();
   const navigate = useNavigate();
   const { pieceId } = useParams();
   const piece = useShowcasePiece(pieceId);
   const q = useShowcaseOutputs(pieceId);
   const publish = usePublishShowcaseRender();
+  const taken = (q.data?.renders ?? [])
+    .flatMap((r) => r.outputs)
+    .filter((x) => x.state === "taken_down");
+  useEffect(() => {
+    for (const x of taken) {
+      if (SEEN_TAKEDOWNS.has(x.id)) continue;
+      SEEN_TAKEDOWNS.add(x.id);
+      track("showcase_output_taken_down", { reason: reasonOf(x.takedownReason) });
+    }
+  }, [taken, track]);
   const { scopes } = useScopeLevels();
   const scopeLabel = useScopeLabel();
   const audiences = scopes
@@ -225,7 +253,14 @@ export function ShowcaseOutputView() {
     publish.mutate(
       { id: jobId, destination: "community", scopePath },
       {
-        onSuccess: () => notify.success(t("console.showcase.publish.done")),
+        onSuccess: (r) => {
+          track("showcase_output_published", {
+            destination: "community",
+            files: r.outputs.length,
+            people: r.outputs[0]?.athleteCount ?? 0,
+          });
+          notify.success(t("console.showcase.publish.done"));
+        },
         onError: (e) => notify.apiError(e),
       },
     );

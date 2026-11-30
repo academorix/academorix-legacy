@@ -1,5 +1,6 @@
 import type { ShowcasePieceListItem } from "@academorix/api";
 import { useCreateShowcasePiece, useShowcaseHome, useShowcasePieces } from "@academorix/api/react";
+import { useTrack } from "@academorix/analytics/react";
 import { Button, Input, Label, Modal, TextField } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
@@ -52,6 +53,7 @@ function StartPiece({ videoRenderer, onClose }: { videoRenderer: boolean; onClos
   const navigate = useNavigate();
   const w = useShowcaseWords();
   const create = useCreateShowcasePiece();
+  const track = useTrack();
   const [kind, setKind] = useState<Kind>("collage");
   const [title, setTitle] = useState("");
   const start = () =>
@@ -59,6 +61,7 @@ function StartPiece({ videoRenderer, onClose }: { videoRenderer: boolean; onClos
       { kind, title, layout: kind === "collage" ? "four_squares" : null },
       {
         onSuccess: (d) => {
+          track("showcase_piece_created", { kind });
           onClose();
           void navigate(`${SHOWCASE_PATH}/${d.piece.id}`);
         },

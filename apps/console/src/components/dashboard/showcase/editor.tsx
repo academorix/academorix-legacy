@@ -7,6 +7,7 @@ import {
   useShowcasePiece,
   useUpdateShowcasePiece,
 } from "@academorix/api/react";
+import { useTrack } from "@academorix/analytics/react";
 import { ArrowDown, ArrowUp, TrashBin } from "@gravity-ui/icons";
 import { Button, Checkbox, Chip, Input, Label, TextArea, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
@@ -166,6 +167,7 @@ export function ShowcaseEditorView() {
   const remove = useRemoveShowcaseSource();
   const render = useRenderShowcasePiece();
   const del = useDeleteShowcasePiece();
+  const track = useTrack();
   // The Maker's unsaved changes; null = exactly what the server has (derived, never copied).
   const [edits, setDraft] = useState<Draft | null>(null);
   const [lang, setLang] = useState("en");
@@ -253,7 +255,12 @@ export function ShowcaseEditorView() {
     render.mutate(
       { id: piece.id },
       {
-        onSuccess: () => {
+        onSuccess: (r) => {
+          track("showcase_render_queued", {
+            renders: r.jobs.length,
+            pictures: piece.sources.length,
+            people: piece.athleteIds.length,
+          });
           notify.success(t("console.showcase.render.queued"));
           void navigate(`${SHOWCASE_PATH}/${piece.id}/output`);
         },

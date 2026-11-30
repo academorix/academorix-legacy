@@ -11,7 +11,6 @@ import {
   CircleXmark,
   Clock,
   Lock,
-  Persons,
   Picture,
   ShieldCheck,
   TriangleExclamation,
@@ -28,14 +27,24 @@ import { ConfirmDialog, Field } from "../../crud";
 import { formatDate } from "../../format";
 import { ToneChip, type ChipTone } from "../../tone-chip";
 import { ErrorNote, Panel, RowsSkeleton } from "../../ui";
-import { comingChannels, metaCardState, metaRefusalWord, type MetaCardState } from "./ads-model";
+import {
+  comingChannels,
+  instagramHandle,
+  metaCardState,
+  metaRefusalWord,
+  type MetaCardState,
+} from "./ads-model";
+import { BoostApprovalPanel } from "./boost-approval-panel";
 
 /*
  * Ads → Channels (board BoostConnect): the Meta card in every state (not connected, connecting on
  * Meta's page, choose the ad account, connected, sign-in expired; disconnect asks first), the rules
- * fixed for every boost, and the other channels as Coming (Google Ads, TikTok). The member signs in
+ * fixed for every boost, how boosts are approved (round 2: the academy's second-approver setting,
+ * `boost-approval-panel.tsx`), and the other channels as Coming (Google Ads, TikTok). The member signs in
  * on Meta's own page in a new tab; this card waits and asks the server again until it comes back.
- * Every button follows the server's `canManage`; the server refuses the rest.
+ * Connected, it names the ad account, the Page and the Page's Instagram account (the server's
+ * name-only field, round 2). Every button follows the server's `canManage`; the server refuses the
+ * rest.
  */
 
 /** Meta's own Ads Manager, for the academy's account there (opens in a new tab). */
@@ -68,6 +77,9 @@ export function ChannelsTab({
       <MetaCard m={query.data} waiting={waiting} onWaiting={onWaiting} />
       <div className="space-y-5">
         <FixedRules />
+        {query.data.boostAvailable ? (
+          <BoostApprovalPanel m={query.data} onSaved={() => void query.refetch()} />
+        ) : null}
         <OtherChannels />
       </div>
     </div>
@@ -166,7 +178,9 @@ function MetaCard({
                 target="_blank"
               >
                 {t("marketing.ads.meta.adsManager")}
-                <ArrowUpRightFromSquare aria-hidden className="size-3.5 rtl:-scale-x-100" />
+                <Link.Icon className="size-3.5">
+                  <ArrowUpRightFromSquare aria-hidden className="size-3.5 rtl:-scale-x-100" />
+                </Link.Icon>
               </Link>
             ) : null}
             {state === "connected" || state === "expired" || state === "choose" ? (
@@ -214,6 +228,10 @@ function ConnectedFacts({ m }: { m: MetaAdsView }) {
         : "",
     },
     { label: t("marketing.ads.meta.page"), value: m.page?.name ?? "" },
+    {
+      label: t("marketing.ads.meta.instagram"),
+      value: instagramHandle(m) ?? t("marketing.ads.meta.instagramNone"),
+    },
     { label: t("marketing.ads.meta.whoPays"), value: t("marketing.ads.meta.whoPaysValue") },
     {
       label: t("marketing.ads.meta.connectedBy"),
@@ -321,10 +339,10 @@ function ChooseAccount({ m }: { m: MetaAdsView }) {
   );
 }
 
-const RULES: readonly { id: "under18" | "consent" | "approve"; icon: typeof CircleInfo }[] = [
+// Approval is no longer fixed (round 2): the academy chooses it in the Approval panel below.
+const RULES: readonly { id: "under18" | "consent"; icon: typeof CircleInfo }[] = [
   { id: "under18", icon: ShieldCheck },
   { id: "consent", icon: Picture },
-  { id: "approve", icon: Persons },
 ];
 
 function FixedRules() {

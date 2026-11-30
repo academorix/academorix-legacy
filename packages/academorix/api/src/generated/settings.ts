@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1351l9w";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1nozd8i";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -178,6 +178,7 @@ export type SettingKey =
   | "locale.timezone"
   | "locale.weekStart"
   | "marketing.approvalThreshold"
+  | "marketing.boost.requireSecondApprover"
   | "marketing.consentText"
   | "marketing.consentTextVersion"
   | "marketing.emailFromName"
@@ -601,6 +602,7 @@ export interface SettingValues {
   "locale.timezone": string;
   "locale.weekStart": "auto" | "sat" | "sun" | "mon";
   "marketing.approvalThreshold": number;
+  "marketing.boost.requireSecondApprover": boolean;
   "marketing.consentText": unknown;
   "marketing.consentTextVersion": string;
   "marketing.emailFromName": string;
@@ -4907,6 +4909,25 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "min": 1,
     "max": 100000,
     "operatorOnly": true
+  }),
+  "marketing.boost.requireSecondApprover": /* @__PURE__ */ formMeta("marketing.boost.requireSecondApprover", {
+    "module": "marketing",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "boost",
+      "approval",
+      "approver",
+      "two people",
+      "meta",
+      "ads",
+      "step-up"
+    ],
+    "page": "marketing",
+    "group": "boost"
   }),
   "marketing.consentText": /* @__PURE__ */ formMeta("marketing.consentText", {
     "module": "marketing",
@@ -10790,6 +10811,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.locale.timezone.description",
   "setting.locale.weekStart",
   "setting.locale.weekStart.description",
+  "setting.marketing.boost.requireSecondApprover",
+  "setting.marketing.boost.requireSecondApprover.description",
   "setting.marketing.website.connect.maxPendingPerShop",
   "setting.marketing.website.connect.maxPendingPerShop.description",
   "setting.marketing.website.showMe",

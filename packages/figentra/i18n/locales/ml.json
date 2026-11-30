@@ -6962,6 +6962,7 @@
   "error.code.identity_email_code_invalid": "ആ കോഡ് പ്രവർത്തിച്ചില്ല. വീണ്ടും ശ്രമിക്കുക.",
   "error.code.identity_email_code_spent": "തെറ്റായ കോഡുകൾ കൂടുതലായി. പുതിയത് ആവശ്യപ്പെടുക.",
   "error.code.identity_email_undo_gone": "ഈ ലിങ്കിന്റെ കാലാവധി കഴിഞ്ഞു, അല്ലെങ്കിൽ ഇതിനകം ഉപയോഗിച്ചു.",
+  "error.code.identity_email_address_held": "ഈ വിലാസം ഇപ്പോൾ ഉപയോഗിക്കാൻ കഴിയില്ല. കുറച്ച് ദിവസങ്ങൾക്ക് ശേഷം വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ മറ്റൊരു വിലാസം ഉപയോഗിക്കുക.",
   "error.code.identity_email_propose_self": "നിങ്ങളുടെ സ്വന്തം വിലാസം \"സൈൻ ഇനും സുരക്ഷയും\" എന്നതിൽ മാറ്റുക.",
   "error.code.identity_email_propose_owner_needs_owner": "ഒരു ഉടമയുടെ പുതിയ വിലാസം മറ്റൊരു ഉടമയ്ക്ക് മാത്രമേ നിർദ്ദേശിക്കാനാകൂ.",
   "error.code.identity_new_password_required": "പുതിയ പാസ്‌വേഡ് നൽകുക.",

@@ -34528,6 +34528,7 @@
   "error.code.identity_email_code_invalid": "آن کد کار نکرد. دوباره امتحان کنید.",
   "error.code.identity_email_code_spent": "کدهای نادرست زیادی وارد شد. کد جدیدی درخواست کنید.",
   "error.code.identity_email_undo_gone": "این پیوند منقضی شده یا قبلاً استفاده شده است.",
+  "error.code.identity_email_address_held": "این نشانی اکنون قابل استفاده نیست. چند روز دیگر دوباره امتحان کنید یا از نشانی دیگری استفاده کنید.",
   "error.code.identity_email_propose_self": "نشانی خودتان را در «ورود و امنیت» تغییر دهید.",
   "error.code.identity_email_propose_owner_needs_owner": "فقط یک مالک دیگر می‌تواند نشانی جدید یک مالک را پیشنهاد کند.",
   "error.code.identity_new_password_required": "گذرواژه جدیدی وارد کنید.",

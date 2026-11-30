@@ -35381,6 +35381,7 @@
   "error.code.identity_email_code_invalid": "Ese código no ha funcionado. Inténtalo de nuevo.",
   "error.code.identity_email_code_spent": "Demasiados códigos incorrectos. Pide uno nuevo.",
   "error.code.identity_email_undo_gone": "Este enlace ha caducado o ya se ha usado.",
+  "error.code.identity_email_address_held": "Esta dirección no se puede usar ahora. Vuelve a intentarlo en unos días o usa otra dirección.",
   "error.code.identity_email_propose_self": "Cambia tu propia dirección en Inicio de sesión y seguridad.",
   "error.code.identity_email_propose_owner_needs_owner": "Solo otro propietario puede proponer la nueva dirección de un propietario.",
   "error.code.identity_new_password_required": "Introduce una contraseña nueva.",

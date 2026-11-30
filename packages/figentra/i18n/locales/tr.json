@@ -34528,6 +34528,7 @@
   "error.code.identity_email_code_invalid": "Bu kod çalışmadı. Tekrar deneyin.",
   "error.code.identity_email_code_spent": "Çok fazla yanlış kod girildi. Yeni bir kod isteyin.",
   "error.code.identity_email_undo_gone": "Bu bağlantının süresi doldu veya zaten kullanıldı.",
+  "error.code.identity_email_address_held": "Bu adres şu anda kullanılamıyor. Birkaç gün sonra yeniden deneyin veya başka bir adres kullanın.",
   "error.code.identity_email_propose_self": "Kendi adresinizi Oturum açma ve güvenlik bölümünden değiştirin.",
   "error.code.identity_email_propose_owner_needs_owner": "Bir sahibin yeni adresini yalnızca başka bir sahip önerebilir.",
   "error.code.identity_new_password_required": "Yeni bir şifre girin.",

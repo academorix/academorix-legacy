@@ -35407,6 +35407,7 @@
   "error.code.identity_email_code_invalid": "वह कोड काम नहीं किया। फिर से कोशिश करें।",
   "error.code.identity_email_code_spent": "बहुत सारे गलत कोड। नया कोड माँगें।",
   "error.code.identity_email_undo_gone": "इस लिंक की समय-सीमा समाप्त हो गई है या इसका पहले ही उपयोग हो चुका है।",
+  "error.code.identity_email_address_held": "यह पता अभी इस्तेमाल नहीं किया जा सकता। कुछ दिनों बाद फिर से कोशिश करें या कोई दूसरा पता इस्तेमाल करें।",
   "error.code.identity_email_propose_self": "अपना पता \"साइन-इन और सुरक्षा\" में बदलें।",
   "error.code.identity_email_propose_owner_needs_owner": "किसी मालिक का नया पता केवल दूसरा मालिक ही प्रस्तावित कर सकता है।",
   "error.code.identity_new_password_required": "नया पासवर्ड दर्ज करें।",

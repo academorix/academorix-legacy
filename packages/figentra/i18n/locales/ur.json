@@ -35407,6 +35407,7 @@
   "error.code.identity_email_code_invalid": "وہ کوڈ کام نہیں کیا۔ دوبارہ کوشش کریں۔",
   "error.code.identity_email_code_spent": "بہت زیادہ غلط کوڈ۔ نیا کوڈ مانگیں۔",
   "error.code.identity_email_undo_gone": "اس لنک کی میعاد ختم ہو گئی ہے یا یہ پہلے ہی استعمال ہو چکا ہے۔",
+  "error.code.identity_email_address_held": "یہ پتہ ابھی استعمال نہیں کیا جا سکتا۔ کچھ دنوں بعد دوبارہ کوشش کریں یا کوئی اور پتہ استعمال کریں۔",
   "error.code.identity_email_propose_self": "اپنا پتہ \"سائن ان اور سیکیورٹی\" میں بدلیں۔",
   "error.code.identity_email_propose_owner_needs_owner": "کسی مالک کا نیا پتہ صرف دوسرا مالک ہی تجویز کر سکتا ہے۔",
   "error.code.identity_new_password_required": "نیا پاس ورڈ درج کریں۔",

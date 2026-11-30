@@ -34528,6 +34528,7 @@
   "error.code.identity_email_code_invalid": "Dieser Code hat nicht funktioniert. Versuchen Sie es erneut.",
   "error.code.identity_email_code_spent": "Zu viele falsche Codes. Fordern Sie einen neuen an.",
   "error.code.identity_email_undo_gone": "Dieser Link ist abgelaufen oder wurde bereits verwendet.",
+  "error.code.identity_email_address_held": "Diese Adresse kann gerade nicht verwendet werden. Versuchen Sie es in ein paar Tagen erneut oder verwenden Sie eine andere Adresse.",
   "error.code.identity_email_propose_self": "Ändern Sie Ihre eigene Adresse unter „Anmeldung und Sicherheit“.",
   "error.code.identity_email_propose_owner_needs_owner": "Nur ein anderer Inhaber kann die neue Adresse eines Inhabers vorschlagen.",
   "error.code.identity_new_password_required": "Geben Sie ein neues Passwort ein.",

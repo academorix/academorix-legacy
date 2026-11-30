@@ -6949,6 +6949,7 @@
   "error.code.identity_email_code_invalid": "验证码无效，请重试。",
   "error.code.identity_email_code_spent": "错误次数过多，请重新获取验证码。",
   "error.code.identity_email_undo_gone": "此链接已过期或已被使用。",
+  "error.code.identity_email_address_held": "此地址目前无法使用。请几天后再试，或使用其他地址。",
   "error.code.identity_email_propose_self": "请在“登录与安全”中更改你自己的地址。",
   "error.code.identity_email_propose_owner_needs_owner": "只有另一位所有者才能为所有者提议新地址。",
   "error.code.identity_new_password_required": "请输入新密码。",

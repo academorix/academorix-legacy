@@ -34,6 +34,7 @@ import { db } from "./db";
 import { MembershipRow, PersonRow } from "./entities";
 import { activeMembershipsOf, membershipOf, withUser } from "./membership-store";
 import { demoAccountAllowed } from "./demo-accounts";
+import { addressHeld } from "./email-change-store";
 import { consolePage } from "./mailer";
 import { getOrm } from "./orm";
 import { withSignupAllowed } from "./signup-gate";
@@ -429,6 +430,16 @@ interface CreateUserRequest {
   sendVerification?: boolean;
 }
 
+/**
+ * ACA-2771: the one answer for an address held for an account's undo (email-change-store.ts). It names
+ * no account and no change: the caller learns only that the address can't take a new account now.
+ */
+const ADDRESS_HELD = () =>
+  coded.failedPrecondition(
+    "identity_email_address_held",
+    "This address can't be used right now. Try again in a few days, or use another address.",
+  );
+
 /** Internal: create a user + person (the dev seed; invites). Idempotent on email. */
 export const createUser = api(
   { expose: false, method: "POST", path: "/internal/identity/users" },
@@ -440,6 +451,13 @@ export const createUser = api(
         personId: string | null;
         emailVerified: boolean;
       }>`SELECT id, "personId", "emailVerified" FROM "user" WHERE email = ${email}`;
+      // ACA-2771: an address held for another account's undo is never a new account's, on either path
+      // below (the passwordless insert skips Better Auth's create hook). Every invite (staff, academy,
+      // guardian, organization), SSO sign-in and SCIM come here, and an account made on the address
+      // would make the owner's "This wasn't me" fail. No race: until a change commits, the lookup
+      // above finds the account that had the address; the same commit writes the hold, so "no
+      // account" here means the hold is already visible.
+      if (!found && (await addressHeld(email))) throw ADDRESS_HELD();
       // An account that exists but was never verified may have been made by someone else with a
       // password of their own (wherever sign-up is open, ACA-2430). An invite proves nothing about who made it,
       // and the invitee confirms the address next (their own link, or by us), so nothing from before

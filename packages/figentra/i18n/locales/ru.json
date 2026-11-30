@@ -35549,6 +35549,7 @@
   "error.code.identity_email_code_invalid": "Код не подошёл. Попробуйте ещё раз.",
   "error.code.identity_email_code_spent": "Слишком много неверных кодов. Запросите новый.",
   "error.code.identity_email_undo_gone": "Срок действия ссылки истёк, или она уже использована.",
+  "error.code.identity_email_address_held": "Этот адрес сейчас нельзя использовать. Попробуйте через несколько дней или укажите другой адрес.",
   "error.code.identity_email_propose_self": "Свой адрес меняйте в разделе «Вход и безопасность».",
   "error.code.identity_email_propose_owner_needs_owner": "Новый адрес владельца может предложить только другой владелец.",
   "error.code.identity_new_password_required": "Введите новый пароль.",

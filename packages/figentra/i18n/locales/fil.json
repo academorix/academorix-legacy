@@ -34528,6 +34528,7 @@
   "error.code.identity_email_code_invalid": "Hindi gumana ang code. Subukan ulit.",
   "error.code.identity_email_code_spent": "Masyadong maraming maling code. Humingi ng bago.",
   "error.code.identity_email_undo_gone": "Nag-expire na o nagamit na ang link na ito.",
+  "error.code.identity_email_address_held": "Hindi magagamit ang address na ito sa ngayon. Subukan ulit pagkalipas ng ilang araw, o gumamit ng ibang address.",
   "error.code.identity_email_propose_self": "Palitan ang sarili mong address sa Pag-sign in at seguridad.",
   "error.code.identity_email_propose_owner_needs_owner": "Ibang owner lang ang makakapagmungkahi ng bagong address ng isang owner.",
   "error.code.identity_new_password_required": "Maglagay ng bagong password.",

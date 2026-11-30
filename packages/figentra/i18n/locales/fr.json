@@ -35406,6 +35406,7 @@
   "error.code.identity_email_code_invalid": "Ce code n'a pas fonctionné. Réessayez.",
   "error.code.identity_email_code_spent": "Trop de codes erronés. Demandez-en un nouveau.",
   "error.code.identity_email_undo_gone": "Ce lien a expiré ou a déjà été utilisé.",
+  "error.code.identity_email_address_held": "Cette adresse ne peut pas être utilisée pour le moment. Réessayez dans quelques jours ou utilisez une autre adresse.",
   "error.code.identity_email_propose_self": "Changez votre propre adresse dans Connexion et sécurité.",
   "error.code.identity_email_propose_owner_needs_owner": "Seul un autre propriétaire peut proposer la nouvelle adresse d'un propriétaire.",
   "error.code.identity_new_password_required": "Saisissez un nouveau mot de passe.",

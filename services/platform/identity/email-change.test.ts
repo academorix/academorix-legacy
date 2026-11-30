@@ -37,7 +37,9 @@ import { sessionRotationGate } from "./session-rotation";
  *   - an address a single sign-on owns is refused (the current one and the new one);
  *   - no enumeration on a taken address: the same answer and the same mails to the asker, no code,
  *     the other account's owner told, and no code ever confirms it; an address held for an undo is
- *     taken for everyone else (another change, a sign-up, an invite);
+ *     taken for everyone else (another change, a sign-up, an invite): a new account on it is refused on
+ *     both of createUser's paths (with a password, and passwordless as every invite makes one), a staff
+ *     invite of it is refused, and the owner's undo still puts it back after those tries;
  *   - replay: an idempotent replay answers the same and changes nothing twice; the undo token is
  *     single use; five wrong codes spend the change;
  *   - refusals: no fresh second step, a support session, an API key, the flag off (not found);
@@ -415,7 +417,64 @@ describe("no enumeration on a taken address", () => {
           familyName: "Ker",
         }),
       ),
-    ).not.toBe("ok");
+    ).toBe("identity_email_address_held");
+  });
+
+  it("a held address takes no passwordless account and no staff invite; the owner's undo still restores it", async () => {
+    // The attack: with the owner's password and second factor, move the address away, then make an
+    // account on it (an academy of one's own inviting it as staff) so "This wasn't me" can't put it back.
+    const academy = await provision("ec-held-inv");
+    const owner = await person("ec-held-c");
+    const next = address("ec-held-c-new");
+    await ask(fresh(await owner.auth()), next);
+    await confirm(await owner.auth(), codeFor(owner.userId));
+    const token = undoTokenFor(owner.userId);
+    expect(await addressHeld(owner.email)).toBe(true);
+    // The passwordless path every invite, SSO sign-in and SCIM use (no Better Auth hook on it).
+    expect(
+      await outcomeOf(
+        identity.createUser({
+          email: owner.email,
+          name: "Shell Account",
+          password: null,
+          givenName: "Shell",
+          familyName: "Account",
+          verified: false,
+          sendVerification: false,
+        }),
+      ),
+    ).toBe("identity_email_address_held");
+    // A staff invite of the held address, by an academy's owner.
+    expect(
+      await outcomeOf(
+        iam.createStaffInvite(
+          { idempotencyKey: idem(), email: owner.email, role: "coach" },
+          { authData: academy.owner },
+        ),
+      ),
+    ).toBe("identity_email_address_held");
+    // Nothing was made on the address, and nothing was mailed to it.
+    const made = await db.queryRow<{ n: number }>`
+      SELECT count(*)::int AS n FROM "user" WHERE email = ${owner.email}`;
+    expect(made?.n).toBe(0);
+    expect(sent.some((m) => m.to === owner.email && !m.html.includes("/email/undo"))).toBe(false);
+    // The owner's undo still works: the address back on the account, every session ended.
+    const undone = await identity.undoEmailChange({ idempotencyKey: idem(), token });
+    expect(undone.restored).toBe(true);
+    expect(await emailOf(owner.uuid)).toEqual({ email: owner.email, verified: true });
+    expect(await sessionsOf(owner.uuid)).toBe(0);
+    expect(await addressHeld(owner.email)).toBe(false);
+    // Once it is back, the address is the owner's account again: createUser reuses it, makes none.
+    const again = await identity.createUser({
+      email: owner.email,
+      name: "Shell Account",
+      password: null,
+      givenName: "Shell",
+      familyName: "Account",
+      verified: false,
+      sendVerification: false,
+    });
+    expect(again.userId).toBe(owner.userId);
   });
 });
 

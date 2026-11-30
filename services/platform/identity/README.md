@@ -1021,7 +1021,9 @@ not_found. The undo link is never behind it, and the history is the existing end
   asker exactly like a free one (same body, the same 700 ms floor); no code is mailed, no code ever
   confirms it (wrong-code answer), and the other account's owner gets the `email-change-taken` mail
   (nothing of the asker). A held address is also "existing" for sign-up and refused for any new account
-  (`better-auth.ts` user create hook, `signup-gate.ts`), so the undo can always put it back.
+  (`better-auth.ts` user create hook, `signup-gate.ts`, and `identity.createUser` on both its paths, the
+  one every invite, SSO sign-in and SCIM use: `identity_email_address_held`, naming nobody), so the undo
+  can always put it back.
 - **Single sign-on.** An address whose domain a configured single sign-on connection has verified is
   the identity provider's: the change is refused when the current OR the new address is in one
   (`identity_email_managed_by_sso`), for the person and for a proposal.

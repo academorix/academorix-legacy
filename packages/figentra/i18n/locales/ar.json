@@ -35893,6 +35893,7 @@
   "error.code.identity_email_code_invalid": "لم ينجح هذا الرمز. حاول مرة أخرى.",
   "error.code.identity_email_code_spent": "رموز خاطئة كثيرة جداً. اطلب رمزاً جديداً.",
   "error.code.identity_email_undo_gone": "انتهت صلاحية هذا الرابط أو سبق استخدامه.",
+  "error.code.identity_email_address_held": "لا يمكن استخدام هذا العنوان الآن. حاول مرة أخرى بعد بضعة أيام، أو استخدم عنوانًا آخر.",
   "error.code.identity_email_propose_self": "غيّر عنوانك أنت من «تسجيل الدخول والأمان».",
   "error.code.identity_email_propose_owner_needs_owner": "لا يقترح عنواناً جديداً للمالك إلا مالك آخر.",
   "error.code.identity_new_password_required": "أدخل كلمة مرور جديدة.",

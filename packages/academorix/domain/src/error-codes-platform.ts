@@ -303,6 +303,7 @@ export const PLATFORM_ERROR_CODES = [
   "identity_email_code_invalid",
   "identity_email_code_spent",
   "identity_email_undo_gone",
+  "identity_email_address_held",
   "identity_email_propose_self",
   "identity_email_propose_owner_needs_owner",
   "identity_new_password_required",

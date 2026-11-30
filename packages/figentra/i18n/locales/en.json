@@ -35893,6 +35893,7 @@
   "error.code.identity_email_code_invalid": "That code didn't work. Try again.",
   "error.code.identity_email_code_spent": "Too many wrong codes. Ask for a new one.",
   "error.code.identity_email_undo_gone": "This link has expired or was already used.",
+  "error.code.identity_email_address_held": "This address can't be used right now. Try again in a few days, or use another address.",
   "error.code.identity_email_propose_self": "Change your own address in Sign-in and security.",
   "error.code.identity_email_propose_owner_needs_owner": "Only another owner can propose an owner's new address.",
   "error.code.identity_new_password_required": "Enter a new password.",

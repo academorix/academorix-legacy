@@ -25240,6 +25240,7 @@
   "error.code.identity_email_code_invalid": "কোডটি কাজ করেনি। আবার চেষ্টা করুন।",
   "error.code.identity_email_code_spent": "অনেকবার ভুল কোড দেওয়া হয়েছে। নতুন কোড চান।",
   "error.code.identity_email_undo_gone": "এই লিংকের মেয়াদ শেষ হয়েছে বা এটি আগেই ব্যবহার করা হয়েছে।",
+  "error.code.identity_email_address_held": "এই ঠিকানাটি এখন ব্যবহার করা যাবে না। কয়েক দিন পরে আবার চেষ্টা করুন অথবা অন্য একটি ঠিকানা ব্যবহার করুন।",
   "error.code.identity_email_propose_self": "নিজের ঠিকানা \"সাইন-ইন ও নিরাপত্তা\"-য় বদলান।",
   "error.code.identity_email_propose_owner_needs_owner": "মালিকের নতুন ঠিকানা কেবল অন্য একজন মালিকই প্রস্তাব করতে পারেন।",
   "error.code.identity_new_password_required": "নতুন পাসওয়ার্ড লিখুন।",

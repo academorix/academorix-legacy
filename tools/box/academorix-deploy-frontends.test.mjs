@@ -1046,13 +1046,25 @@ test("deploy split: staging frontends-only runs all, sites, then the edge with i
   argvHoldsNoSecret(r.calls, "the argv of every command");
 });
 
-test("deploy split: frontends-only is refused for production, edge-maintenance on staging, and both need the tool's lock", () => {
+test("deploy split w2: production frontends-only (gated, switched and approved by the deploy tool) runs all, then sites, never the edge", () => {
+  setup();
+  const dry = run({ env: "prod", target: "frontends-only", dry: true });
+  assert.equal(dry.rc, 0, dry.out);
+  assert.deepEqual(plans(dry.lines), plans(run({ env: "prod", target: "all", dry: true }).lines));
+  assert.ok(!plans(dry.lines).some((p) => p.target === "edge"), JSON.stringify(plans(dry.lines)));
+  const r = run({ env: "prod", target: "frontends-only" });
+  assert.equal(r.rc, 0, r.out);
+  assert.deepEqual(
+    r.lines.filter((l) => / rc=\d+$/.test(l)),
+    ["frontends[prod] all rc=0", "frontends[prod] sites rc=0", `frontends[prod] end ${sha1} rc=0`],
+  );
+  assert.doesNotMatch(r.calls, /^edge |cf-edge-routes/m); // the edge Worker is edge-maintenance's alone
+  noValueIn(r.out + r.log + r.callEnv, "the run's output or log");
+});
+
+test("deploy split: edge-maintenance is refused on staging, and both split targets need the tool's lock", () => {
   setup();
   for (const dry of [false, true]) {
-    refused(
-      { env: "prod", target: "frontends-only", dry },
-      /frontends-only is staging only: production front ends stay locked to their backend version/,
-    );
     refused(
       { env: "staging", target: "edge-maintenance", dry },
       /edge-maintenance is production only/,
@@ -1063,4 +1075,8 @@ test("deploy split: frontends-only is refused for production, edge-maintenance o
     /not started by academorix-deploy/,
   );
   refused({ target: "frontends-only", lock: "none" }, /not started by academorix-deploy/);
+  refused(
+    { env: "prod", target: "frontends-only", lock: "none" },
+    /not started by academorix-deploy/,
+  );
 });

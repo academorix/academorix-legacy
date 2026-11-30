@@ -25,17 +25,20 @@
 #   everything  all, sites, then edge                             (staging only: Oversight is deployed before the
 #                                                                  edge, the edge's bindings check needs its Worker)
 #   seed        tools/scripts/seed-env.sh staging-gcp             (staging only)
-#   frontends-only     all, sites, then edge, like everything     (staging only; deploy split, ACA-2928: the deploy
-#                                                                  tool lets it run WITHOUT a matching staging backend,
-#                                                                  manual only, quick check required, warn + audit)
+#   frontends-only     staging: all, sites, then edge, like       (deploy split, ACA-2928: the deploy tool lets it run
+#                      everything; prod: all, then sites (never    WITHOUT a backend deploy once the API gate (w2) passes
+#                      the edge: that is edge-maintenance)         against the deployed backend; quick check required,
+#                                                                  audit; production only while its switch is on and
+#                                                                  with the owner's approval marker)
 #   edge-maintenance   deploy-frontends.sh prod edge              (production only; deploy split, ACA-2928: the edge
 #                                                                  Worker academorix-edge alone, deploy only, no route
 #                                                                  step, without the backend match, behind the owner's
 #                                                                  approval marker the deploy tool checks)
-# Production refuses oversight, everything, seed and frontends-only; staging refuses edge-maintenance. seed-review
+# Production refuses oversight, everything and seed; staging refuses edge-maintenance. seed-review
 # is not a seed-env.sh mode any more (production is never seeded). prod edge passes the same gates as every
 # production target: academorix-deploy's (launch tip, quick check, region, backend at the sha) and this wrapper's
-# lock check; prod edge-maintenance the same minus the backend match, plus the owner's approval marker.
+# lock check; prod edge-maintenance the same minus the backend match, plus the owner's approval marker; prod
+# frontends-only the same minus the backend match, plus the API gate, its switch and the owner's approval marker (w2).
 #
 # Same conventions as tools/box/academorix-deploy:
 #   - the lock is the deploy tool's /work/state/deploy/.lock, inherited on fd 9 (a run that does not hold it was not
@@ -123,7 +126,6 @@ case "$FE_ENV:$TARGET" in
   prod:seed) die "seed on production" ;;
   staging:seed-review) die "seed-review is production only (staging uses 'seed')" ;;
   prod:seed-review) die "seed-review is not a seed-env.sh mode any more (production is never seeded)" ;;
-  prod:frontends-only) die "frontends-only is staging only: production front ends stay locked to their backend version (ACA-2928)" ;;
   staging:edge-maintenance) die "edge-maintenance is production only (on staging, frontends-only or edge deploys the edge)" ;;
 esac
 
@@ -137,7 +139,8 @@ flog "plan $SHA target=$TARGET secrets=infisical $suffix"
 # The invocations of deploy-frontends.sh this target stands for, in order.
 case "$TARGET" in
   all) STEPS=(all sites) ;;
-  everything | frontends-only) STEPS=(all sites edge) ;;
+  everything) STEPS=(all sites edge) ;;
+  frontends-only) if [ "$FE_ENV" = prod ]; then STEPS=(all sites); else STEPS=(all sites edge); fi ;;
   edge-maintenance) STEPS=(edge) ;;
   *) STEPS=("$TARGET") ;;
 esac

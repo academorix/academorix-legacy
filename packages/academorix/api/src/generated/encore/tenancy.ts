@@ -6134,6 +6134,10 @@ export namespace tenancy {
          * active staff records
          * whose person still holds a staff role here; anyone else is left out (no existence leak). At most
          * 200 ids (more are cut); invalid ids are dropped. `size` "256" (default) or "1024" (heroes).
+         * While the academy asks for the staff notice line (ACA-683, `staff.photo.requireAcknowledgement`),
+         * a caller who is not staff here (a guardian, an athlete) gets no link for a person who has not
+         * acknowledged it, so their initials show; staff and the person themself are unchanged
+         * (staff-photo-notice-gate.ts; an unknown state is initials).
          * A GET because it writes nothing: it keeps working while the academy is read-only (a lapsed
          * plan), so pickup and roll-call screens still show who is who. `Cache-Control: private,
          * no-store`: the links are signed for one viewer for 5 minutes.

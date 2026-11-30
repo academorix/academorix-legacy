@@ -198,6 +198,7 @@ test("Ops keeps sign-in, the switch, the API proxy and its files while maintenan
   for (const [path, status] of [
     ["/maintenance", 200],
     ["/ops-maintenance", 200],
+    ["/ops-maintenance/break-glass", 200],
     ["/api/support/session", 200],
     ["/sign-in", 200],
     ["/sign-in/link", 200],

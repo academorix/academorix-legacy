@@ -6,7 +6,7 @@
  *   - on needs an end time in the future, at most 8 hours away (the switch then ends by itself);
  *   - off needs no end time (one sent is ignored);
  *   - a journal entry (a switch the trail could not take at once: the edge cron's, or a break-glass
- *     ON made in Ops while the API was down, by a member of the configured Access operators group:
+ *     ON made in Ops while the API was down, through the break-glass Access application:
  *     apps/operator/worker/break-glass.ts) is trimmed to known fields before it is recorded.
  */
 
@@ -66,8 +66,6 @@ export interface MaintenanceJournalEntry {
   reason?: string;
   until?: string;
   streak?: number;
-  /** Break-glass: the Access operators group that let the person switch while the API was away. */
-  group?: string;
 }
 
 const KINDS = new Set(["auto", "manual", "expired"]);
@@ -87,7 +85,6 @@ export function cleanJournal(entries: unknown): MaintenanceJournalEntry[] {
     const until = iso(e.until);
     const by = text(e.by, 200);
     const reason = text(e.reason, 500);
-    const group = text(e.group, 200);
     out.push({
       kind: e.kind as MaintenanceJournalEntry["kind"],
       on: e.on,
@@ -96,7 +93,6 @@ export function cleanJournal(entries: unknown): MaintenanceJournalEntry[] {
       ...(reason ? { reason } : {}),
       ...(until ? { until } : {}),
       ...(typeof e.streak === "number" && e.streak >= 0 ? { streak: Math.floor(e.streak) } : {}),
-      ...(group ? { group } : {}),
     });
   }
   return out;
@@ -120,7 +116,8 @@ export function journalBody(e: MaintenanceJournalEntry): string {
   if (e.until) parts.push(`until ${e.until}`);
   if (e.streak !== undefined) parts.push(`after ${e.streak} failed checks`);
   if (e.by) parts.push(`by ${e.by}`);
-  if (e.group) parts.push(`(break-glass, Access group ${e.group})`);
+  // ACA-2928 w2c: a manual ON in the journal was made through break-glass (the only offline switch).
+  if (e.kind === "manual" && e.on) parts.push("(break-glass)");
   if (e.reason) parts.push(`— ${e.reason}`);
   return parts.join(" ");
 }

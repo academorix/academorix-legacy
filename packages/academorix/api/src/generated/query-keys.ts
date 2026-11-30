@@ -285,6 +285,30 @@ export const endpointSpecs = {
       invalidates: ["venueCameras", "audit"],
       idempotent: true,
     },
+    /** `POST /facilities/cameras/:cameraId/stream/add` (facilities.addStreamCamera) */
+    addStreamCamera: {
+      resource: "streamCameras",
+      op: "action",
+      method: "POST",
+      params: ["cameraId"],
+      invalidates: ["streamCameras", "venueCameras", "camerasOverview", "audit"],
+      idempotent: true,
+    },
+    /** `GET /facilities/cameras/overview` (facilities.camerasOverview) */
+    camerasOverview: {
+      resource: "camerasOverview",
+      op: "list",
+      method: "GET",
+    },
+    /** `POST /facilities/phone-codes/:codeId/cancel` (facilities.cancelPhoneCode) */
+    cancelPhoneCode: {
+      resource: "phoneCodes",
+      op: "action",
+      method: "POST",
+      params: ["codeId"],
+      invalidates: ["phoneCodes", "audit"],
+      idempotent: true,
+    },
     /** `POST /facilities/recorder-codes/:codeId/cancel` (facilities.cancelRecorderCode) */
     cancelRecorderCode: {
       resource: "recorderCodes",
@@ -293,6 +317,16 @@ export const endpointSpecs = {
       params: ["codeId"],
       invalidates: ["recorderCodes", "audit"],
       idempotent: true,
+    },
+    /** `POST /facilities/venues/:venueId/phone-codes` (facilities.createPhoneCode) */
+    createPhoneCode: {
+      resource: "phoneCodes",
+      op: "action",
+      method: "POST",
+      params: ["venueId"],
+      invalidates: ["phoneCodes", "audit"],
+      idempotent: true,
+      sensitive: true,
     },
     /** `POST /facilities/venues/:venueId/recorder-codes` (facilities.createRecorderCode) */
     createRecorderCode: {
@@ -303,6 +337,15 @@ export const endpointSpecs = {
       invalidates: ["recorderCodes", "audit"],
       idempotent: true,
       sensitive: true,
+    },
+    /** `POST /facilities/venues/:venueId/stream-cameras` (facilities.createStreamCamera) */
+    createStreamCamera: {
+      resource: "streamCameras",
+      op: "action",
+      method: "POST",
+      params: ["venueId"],
+      invalidates: ["streamCameras", "venueCameras", "camerasOverview", "audit"],
+      idempotent: true,
     },
     /** `POST /facilities/live-views/:viewId/end` (facilities.endLiveView) */
     endLiveView: {
@@ -328,6 +371,13 @@ export const endpointSpecs = {
       invalidates: ["liveViews", "audit"],
       idempotent: true,
       sensitive: true,
+    },
+    /** `GET /facilities/phone-codes/:codeId` (facilities.phoneCode) */
+    phoneCode: {
+      resource: "phoneCodes",
+      op: "get",
+      method: "GET",
+      params: ["codeId"],
     },
     /** `GET /facilities/recorder-codes/:codeId` (facilities.recorderCode) */
     recorderCode: {
@@ -363,6 +413,23 @@ export const endpointSpecs = {
       params: ["eventId"],
       invalidates: ["venueCameras", "audit"],
       idempotent: true,
+    },
+    /** `POST /facilities/cameras/:cameraId/stream-key` (facilities.showStreamKey) */
+    showStreamKey: {
+      resource: "streamCameras",
+      op: "action",
+      method: "POST",
+      params: ["cameraId"],
+      invalidates: ["streamCameras", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `GET /facilities/cameras/:cameraId/stream` (facilities.streamCamera) */
+    streamCamera: {
+      resource: "streamCameras",
+      op: "list",
+      method: "GET",
+      params: ["cameraId"],
     },
     /** `POST /facilities/recorders/:recorderId/unpair` (facilities.unpairRecorder) */
     unpairRecorder: {
@@ -3835,8 +3902,11 @@ export const endpointKeys = {
     adminAthletes: (params: object = {}) => endpointKey(endpointSpecs.athletes.adminAthletes, params),
   },
   cameras: {
+    camerasOverview: () => endpointKey(endpointSpecs.cameras.camerasOverview),
     liveViewCameras: () => endpointKey(endpointSpecs.cameras.liveViewCameras),
+    phoneCode: (codeId: unknown) => endpointKey(endpointSpecs.cameras.phoneCode, { codeId }),
     recorderCode: (codeId: unknown) => endpointKey(endpointSpecs.cameras.recorderCode, { codeId }),
+    streamCamera: (cameraId: unknown) => endpointKey(endpointSpecs.cameras.streamCamera, { cameraId }),
     venueCameras: (venueId: unknown) => endpointKey(endpointSpecs.cameras.venueCameras, { venueId }),
   },
   coachNotes: {
@@ -4059,6 +4129,7 @@ export const resourceRoots = {
   academyClosure: ["academyClosure"],
   assistant: ["assistant"],
   athletes: ["admin", "athlete", "athletes"],
+  camerasOverview: ["camerasOverview"],
   coachNotes: ["coachNotes"],
   competition: ["competition"],
   "custom-attributes": ["custom-attributes"],
@@ -4088,6 +4159,7 @@ export const resourceRoots = {
   opsTickets: ["opsTickets"],
   opsTrail: ["opsTrail"],
   personLinks: ["personLinks"],
+  phoneCodes: ["phoneCodes"],
   playerCard: ["playerCard"],
   privateSessions: ["privateSessions"],
   recorderCodes: ["recorderCodes"],
@@ -4100,6 +4172,7 @@ export const resourceRoots = {
   shares: ["shares"],
   staffAssignments: ["staffAssignments"],
   staffPhoto: ["staffPhoto"],
+  streamCameras: ["streamCameras"],
   tenancy: ["tenancy"],
   trials: ["trials"],
   venueCameras: ["venueCameras"],

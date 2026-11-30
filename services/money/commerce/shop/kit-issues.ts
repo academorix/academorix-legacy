@@ -16,6 +16,12 @@
  * registration (`registrations.review`, or the family withdrawing their own request): they only
  * ever read or put back what that registration took, in the caller's own academy (RLS).
  *
+ * Gated like the Shop (ACA-1912 follow-up, CTO ruling 30 Nov): the hand-out passes the same
+ * `payments` module gate as the stock endpoints (`paymentsCaller`, before the permission check or
+ * any read), so no kit leaves the shelf where the Shop is off (`money_module_off`). The put-back
+ * (`issue_reversed`) and the read stay UNGATED: kit handed out while the Shop was on always goes
+ * back on the shelf, whatever the module says now.
+ *
  * Writes run in `writeOp` (Idempotency-Key, one transaction, audit staged with ids and counts
  * only) and take an advisory lock on the registration, so a hand-out and a reversal of the same
  * registration never interleave. No personal data beyond ids: no names, sizes in the audit or note.
@@ -26,7 +32,7 @@ import { api } from "encore.dev/api";
 
 import { coded, guard } from "../../../lib/errors";
 import { userActor, writeOp, type Tx } from "../op";
-import { me, read, staff } from "../shared";
+import { me, paymentsCaller, read, staff } from "../shared";
 import type { RegistrationKitLineWire } from "../wire";
 import { kitItemsProblem, kitVariant, lockOrder, type KitItemInput } from "./kit-rules";
 import { applyStockMove, nodesById, noteOf, stockItem, stockNode } from "./stock";
@@ -108,7 +114,8 @@ interface IssueRegistrationKitRequest {
 /**
  * `POST /internal/commerce/shop/registration-kit/issue`: hand kit out from one node's shelf for a
  * registration. All lines or none: a line the shelf cannot cover refuses the whole hand-out
- * (`commerce_shop_stock_insufficient`, nothing moved), so stock never goes below zero.
+ * (`commerce_shop_stock_insufficient`, nothing moved), so stock never goes below zero. Refused with
+ * `money_module_off` first wherever the Shop (`payments`) is off.
  */
 export const issueRegistrationKit = api(
   {
@@ -119,7 +126,7 @@ export const issueRegistrationKit = api(
   },
   async (req: IssueRegistrationKitRequest): Promise<{ kit: RegistrationKitLineWire[] }> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       staff(a, "orders.manage");
       const registrationUuid = fromPublicId("registration", req.registrationId);
       const athleteUuid = req.athleteId ? fromPublicId("athlete", req.athleteId) : null;
@@ -192,7 +199,8 @@ interface ReverseRegistrationKitRequest {
  * `POST /internal/commerce/shop/registration-kit/reverse`: put back every line of kit still handed
  * out for a registration (people calls it when the registration is declined or withdrawn). Each
  * line gets one compensating `issue_reversed` movement on the shelf it came from; the issued
- * movement stays. Nothing left to put back answers `reversed: 0` and writes nothing.
+ * movement stays. Nothing left to put back answers `reversed: 0` and writes nothing. Never gated
+ * by a module: kit always comes back, even where the Shop was switched off since.
  */
 export const reverseRegistrationKit = api(
   {

@@ -134,8 +134,19 @@ message, `unavailable` when the provider fails.
   `NO_ATHLETE_DATA_CAPABILITIES`, an unknown one, and any call with an image or a file is
   "athlete"); with Bedrock off such a call is refused with `ai_athlete_data_needs_bedrock` before
   anything is spent or sent, unless the academy chose the Claude API itself, and the provider
-  fallback never moves it to the Claude API. Settings → AI, `providerFeatures` and the provider
-  check show `providerShown` (the decision for a call without athlete data). Bedrock's
+  fallback never moves it to the Claude API. With Bedrock allowed (fix round, CTO 30 Nov), an
+  operator's route to the Claude API (`ai.provider.default` = `anthropic`, or an
+  `ai.provider.byCapability` override to `anthropic`) never takes athlete data either: the call runs
+  on Bedrock (`athlete_data_bedrock`), and one that Bedrock can't serve (web search) is refused
+  with `ai_athlete_data_needs_bedrock`; only the academy's own Settings → AI choice of the Claude
+  API sends athlete data there. Settings → AI, `providerFeatures` and the provider check show
+  `providerShown` (where a call of that capability runs, as its data class reads; the decision for
+  a call without athlete data while Bedrock is off), and `capabilityExceptions` lists the
+  capabilities without athlete data that follow an operator's Claude API route. Platform calls
+  (`platform-generate.ts`: operator assist, the public help chat) run on the Claude API outside
+  this decision, so they never carry athlete data: a capability not declared in
+  `platform-rule.ts` `PLATFORM_NO_ATHLETE_DATA`, or a text holding an athlete or person record id,
+  is refused with `ai_platform_athlete_data`. Bedrock's
   models and Region are locked to allow-lists (`bedrock-policy.ts`, data in
   `@academorix/api` `bedrock-offers.ts`; anything else is refused before any call). What each
   provider can do: `provider-features.ts` (web search and prompt caching are the Claude API's;

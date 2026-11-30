@@ -21,6 +21,7 @@ import { getOrm } from "./orm";
 import {
   PLATFORM_HOURLY,
   PLATFORM_MAX_OUTPUT,
+  platformAthleteDataRefusal,
   platformRefusal,
   type PlatformBucket,
 } from "./platform-rule";
@@ -37,6 +38,11 @@ import { tierOf } from "./routing";
  * caller checks its own feature flag (`ai.operator.assist`, `ai.publicHelp`) and who
  * may ask before calling. Metered in `ai_platform_usage` (counts only), never in an academy's
  * credits.
+ *
+ * ACA-2892 fix round: this call is outside the provider decision (`resolveProvider`) and always
+ * runs on the Claude API, so it never carries athlete data. A capability not declared free of it,
+ * or a text holding an athlete or person record id, is refused with `ai_platform_athlete_data`
+ * (platform-rule.ts `platformAthleteDataRefusal`) before any credit, rate limit or provider call.
  */
 
 export interface PlatformGenerateRequest {
@@ -91,6 +97,9 @@ export const generatePlatform = api(
     guard(async () => {
       const why = platformRefusal(req);
       if (why) throw coded.invalidArgument("ai_platform_invalid_input", why);
+      // Never athlete data on this Claude-API-only path (fails closed).
+      const athlete = platformAthleteDataRefusal(req);
+      if (athlete) throw coded.failedPrecondition("ai_platform_athlete_data", athlete);
       const bucket = req.bucket as PlatformBucket;
       if (!(await platformAiOn()))
         throw coded.failedPrecondition("ai_platform_off", AI_PLATFORM_OFF);

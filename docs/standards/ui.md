@@ -2763,7 +2763,7 @@ Until a host moves onto the widget, its rules above stay as they are.
 
   | Host | Launcher | Panel |
   | --- | --- | --- |
-  | Landing (`apps/web`) and academy sites | floating at the bottom end corner (bottom right; bottom left in Arabic), 24 px from the edges; from 1024 px the mark and "Ask Academorix AI" inside the AI edge on the surface with one soft shadow; below, the mark alone in a 48 px square with the 6 px panel corner, the words in its name and tooltip | beside the page, 400 px, at the end edge above the launcher, no scrim; below 768 px a full-height sheet that dims the page and makes it inert |
+  | Landing (`apps/web`) and academy sites | floating at the bottom end corner (bottom right; bottom left in Arabic), 24 px from the edges (16 px below 768 px); from 1024 px the mark and "Ask Academorix AI" inside the AI edge on the surface with one soft shadow; below, the mark alone in a 48 px square with the 6 px panel corner, the words in its name and tooltip | floating over the page's end corner above the launcher, 400 px wide and up to 700 px high, no scrim (the page stays usable); below 768 px a full-height sheet that dims the page and makes it inert |
   | Console, Ops (`apps/console`, `apps/operator`) | `AssistantPill` in the top bar ("The Assistant's fixed places"); never floating | the docked slot, 460 px, pushing the page |
   | Phone app (`apps/mobile`) | the header's AI button on the tab screens (the mark in its edge, 44 px) | a native `formSheet`, detents 60 % and 92 %, the page dimmed by the system |
 
@@ -2771,6 +2771,8 @@ Until a host moves onto the widget, its rules above stay as they are.
   "Conversations" only when signed in; Close), the "Looking at" chip row, the conversation log, the composer (field,
   Send that becomes Stop while a turn runs) and, when signed out, the privacy line under the composer. Answers draw
   only the block catalogue ("Assistant answers") and cite their sources ("Sources in AI answers").
+- **MUST** Send is the default button, never lime: the page keeps its one lime action. Stop takes its place while a turn
+  runs.
 - **MUST** Seven states, each drawn on every host, light and dark, English and Arabic:
 
   | State | What the person sees |
@@ -2786,7 +2788,8 @@ Until a host moves onto the widget, its rules above stay as they are.
 - **MUST** Signed out (landing, academy sites; `ai.publicHelp` on) it answers from public pages only: no
   "Conversations", attachments, web search or approvals; the privacy line "Answers come from our public pages only.
   Don't share personal details. For anything about a child, contact the academy." is always under the composer.
-  Off, there is no launcher at all.
+  Before the first answer a bot check runs (Turnstile); it stays invisible unless it needs the visitor, and then
+  shows inside the panel above the composer. Off, there is no launcher at all.
 - **MUST** The page context is the host's registration, never the URL or the screen read by the widget: a route id
   and public ids only, never a name, contact detail, medical or safeguarding fact. The server re-checks scope before
   any tool reads (ACA-2942 ADR).

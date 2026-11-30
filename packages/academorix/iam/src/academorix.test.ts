@@ -101,6 +101,29 @@ describe("the Academorix catalog and roles", () => {
     ).toEqual(["owner", "admin"]);
   });
 
+  it("only coaches watch a camera live, on their own teams; never owner / admin through '*' or a family (ACA-2833)", () => {
+    expect(ACADEMORIX_PERMISSIONS.info("cameras.live.view").restricted).toBe(true);
+    expect(academorixIam.rolesWith("cameras.live.view")).toEqual([]);
+    expect(
+      academorixIam.rolesWith("cameras.live.view", { includeConditional: true }).sort(),
+    ).toEqual(["coach", "head_coach"]);
+    for (const role of [
+      "owner",
+      "admin",
+      "branch_manager",
+      "front_desk",
+      "finance",
+      "dsl",
+      "guardian",
+      "athlete",
+      "medical",
+      "viewer",
+    ]) {
+      expect([role, roleCan(role, "cameras.live.view")]).toEqual([role, false]);
+      expect([role, roleMayHave(role, "cameras.live.view")]).toEqual([role, false]);
+    }
+  });
+
   it("admin is everything except billing and ownership", () => {
     const owner = [...ACADEMORIX_ROLES.owner.grants.keys()];
     const admin = [...ACADEMORIX_ROLES.admin.grants.keys()];

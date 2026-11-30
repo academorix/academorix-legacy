@@ -9,6 +9,7 @@ import {
   videoConfident,
   videoLandmarks,
   videoVenueKey,
+  videoSeasonKey,
 } from "@academorix/domain";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -43,6 +44,9 @@ import {
   VideoVenueCalibrationRow,
 } from "./entities";
 import { afterMatchApproved, removeMatchHighlights } from "./highlights";
+import { rebuildSeason } from "./aggregates";
+import { afterApprovedPlatform } from "./tracking-jobs";
+import { deleteTrackingFile } from "./tracking-store";
 import { getOrm } from "./orm";
 import {
   excludeUnlinked,
@@ -630,6 +634,9 @@ export const approveMatch = api(
         });
         // Player highlight reels (video.highlights, off by default): cut for the coach to approve.
         await afterMatchApproved(a, m.id, fixture);
+        // The data platform (video.analysis.dataPlatform, ADR 0080): aggregates, search, and the
+        // tracking file kept to the ball and our consented players.
+        await afterApprovedPlatform(a, String(m.id));
         return view(a, m.id);
       });
     }),
@@ -655,8 +662,12 @@ export const deleteVideoMatch = api(
         await purgeBlursOf(a.tenantID, m.id);
         await files.purgeMatchVideo({ tenantId: a.tenantID, ownerId: m.id });
         await removeMatchHighlights(a, m.id);
+        // Its tracking file goes before the record (strict removal; ADR 0080).
+        await deleteTrackingFile(a.tenantID, String(m.id), "retention");
         await withTenant(await getOrm(), a, async (em) => {
           await em.nativeDelete(VideoMatchRow, { id: m.id as never });
+          // Its aggregate rows went with it: the team's season is rebuilt without them.
+          await rebuildSeason(em, String(m.teamId), videoSeasonKey(m.startsAt));
           await recordAudit(a, a.tenantID, {
             action: "video_match.deleted",
             scopePath: scopeOf(a),

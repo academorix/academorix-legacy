@@ -352,6 +352,74 @@
         }
       }
     },
+    "cameras": {
+      "resources": ["venueCameras", "recorderCodes", "liveViews"],
+      "legacyInvalidates": ["audit"],
+      "endpoints": {
+        "facilities.venueCameras": {
+          "hooks": [
+            {
+              "name": "useVenueCameras",
+              "call": "venueCameras",
+              "nullable": true,
+              "gate": true,
+              "refetchInterval": 30000
+            }
+          ]
+        },
+        "facilities.recorderCode": {
+          "hooks": [
+            {
+              "name": "useRecorderCode",
+              "call": "recorderCode",
+              "nullable": true,
+              "gate": true,
+              "pollWhile": { "module": "src/cameras.ts", "name": "recorderCodeWaiting", "ms": 2000 }
+            }
+          ]
+        },
+        "facilities.createRecorderCode": {
+          "hooks": [{ "name": "useCreateRecorderCodeMutation", "call": "createRecorderCode" }]
+        },
+        "facilities.cancelRecorderCode": {
+          "hooks": [{ "name": "useCancelRecorderCodeMutation", "call": "cancelRecorderCode" }]
+        },
+        "facilities.addRecorderCameras": {
+          "hooks": [{ "name": "useAddRecorderCamerasMutation", "call": "addRecorderCameras" }]
+        },
+        "facilities.updateVenueCamera": {
+          "hooks": [{ "name": "useUpdateVenueCameraMutation", "call": "updateVenueCamera" }]
+        },
+        "facilities.removeVenueCamera": {
+          "hooks": [{ "name": "useRemoveVenueCameraMutation", "call": "removeVenueCamera" }]
+        },
+        "facilities.unpairRecorder": {
+          "hooks": [{ "name": "useUnpairRecorderMutation", "call": "unpairRecorder" }]
+        },
+        "facilities.setSessionRecording": {
+          "hooks": [{ "name": "useSetSessionRecordingMutation", "call": "setSessionRecording" }]
+        },
+        "facilities.liveViewCameras": {
+          "hooks": [
+            {
+              "name": "useLiveViewCameras",
+              "call": "liveViewCameras",
+              "gate": true,
+              "refetchInterval": 30000
+            }
+          ]
+        },
+        "facilities.openLiveView": {
+          "hooks": [{ "name": "useOpenLiveViewMutation", "call": "openLiveView" }]
+        },
+        "facilities.renewLiveView": {
+          "hooks": [{ "name": "useRenewLiveViewMutation", "call": "renewLiveView" }]
+        },
+        "facilities.endLiveView": {
+          "hooks": [{ "name": "useEndLiveViewMutation", "call": "endLiveView" }]
+        }
+      }
+    },
     "forms": {
       "resources": ["forms"],
       "legacyInvalidates": ["admin", "audit"],

@@ -5,6 +5,8 @@ import { BLUR_ENTITIES } from "./blur-entities";
 import type { VideoConsentSnapshot } from "./consent-snapshot";
 import { HIGHLIGHT_ENTITIES } from "./highlight-entities";
 import type { VideoJobKind } from "./kind-jobs-rules";
+import { MATCH_DATA_ENTITIES } from "./match-data-entities";
+import { PLATFORM_ENTITIES } from "./platform-entities";
 import { TRIAL_ENTITIES } from "./trial-entities";
 
 /*
@@ -145,6 +147,24 @@ export const VideoEventRow = defineEntity({
     /** A removed event is hidden for 30 days, then deleted (migration 10). */
     removedAt: ts().nullable(),
     removedBy: publicIdRef("user").nullable(),
+    // Match data (`video.analysis.matchData`, migration 13): all null for an event with none.
+    /** home | away | unknown: the acting track's team side as the worker read it. */
+    side: p.text().nullable(),
+    /** The half / quarter the event falls in (`video_match_periods.idx`). */
+    period: p.integer().nullable(),
+    /** A pass's receiver: one of OUR tracks, never an opponent. */
+    receiverTrackId: p.text().nullable(),
+    endXM: num().fieldName("end_x_m").nullable(),
+    endYM: num().fieldName("end_y_m").nullable(),
+    /** forward | backward | lateral against the passer's team's attacking way. */
+    direction: p.text().nullable(),
+    /** A pass: complete | incomplete. A set piece: retained | lost | shot. */
+    outcome: p.text().nullable(),
+    /** corner | free_kick | throw_in | penalty | goal_kick | kick_off. */
+    setPiece: p.text().nullable(),
+    pressers: p.integer().nullable(),
+    /** The confidence of the match-data fields above (`confidence` is the event's own). */
+    detailConfidence: num().nullable(),
   },
 });
 
@@ -247,4 +267,6 @@ export const ENTITIES = [
   ...HIGHLIGHT_ENTITIES,
   ...TRIAL_ENTITIES,
   ...BLUR_ENTITIES,
+  ...MATCH_DATA_ENTITIES,
+  ...PLATFORM_ENTITIES,
 ];

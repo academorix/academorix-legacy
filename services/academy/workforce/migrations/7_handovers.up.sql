@@ -48,7 +48,10 @@ CREATE POLICY workforce_handovers_migration_bypass ON workforce_handovers
   WITH CHECK (current_setting('app.bypass_rls', true) = 'on');
 
 -- Member account erasure: the academies holding records about one account now include handovers
--- (written, received or read). Tenant ids only, as in migration 1.
+-- (written, received or read). Migration 6's body (migrations 1, 2, 4 and 6: assignments, swaps,
+-- availability, leave, clock events, duty tasks, bound phones, presence challenges and proofs)
+-- plus one more union; dropping any of them would leave that person's rows behind in an academy
+-- where those are all they hold. Tenant ids only, as in migration 1.
 CREATE OR REPLACE FUNCTION workforce_tenants_of_user(uid uuid) RETURNS SETOF uuid
 LANGUAGE plpgsql
 SET search_path = public, pg_temp AS $$
@@ -64,6 +67,10 @@ BEGIN
     UNION SELECT tenant_id FROM workforce_leave_requests WHERE staff_id = uid OR decided_by = uid
     UNION SELECT tenant_id FROM workforce_leave_balances WHERE staff_id = uid OR set_by = uid
     UNION SELECT tenant_id FROM workforce_clock_events WHERE staff_id = uid OR entered_by = uid
+    UNION SELECT tenant_id FROM workforce_tasks WHERE staff_id = uid OR done_by = uid
+    UNION SELECT tenant_id FROM workforce_devices WHERE staff_id = uid OR decided_by = uid
+    UNION SELECT tenant_id FROM workforce_presence_challenges WHERE staff_id = uid
+    UNION SELECT tenant_id FROM workforce_presence_proofs WHERE staff_id = uid OR recorded_by = uid
     UNION SELECT tenant_id FROM workforce_handovers
            WHERE from_staff_id = uid OR to_staff_id = uid OR read_by = uid
   ) t;

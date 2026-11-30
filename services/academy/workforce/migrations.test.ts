@@ -390,6 +390,75 @@ describe("workforce migrations", () => {
       expect(await lookup(userUuid())).toEqual([]);
     });
 
+    /*
+     * Migration 7 redefines the function: it must keep every union of migrations 2, 4 and 6, or a
+     * member whose only rows in an academy are a duty task, a bound phone or a presence record is
+     * never erased there. No seedAcademy here: it writes assignments, which would hide a dropped
+     * union.
+     */
+    const lookupOf = (u: string) =>
+      withGlobal(orm, (em) =>
+        em.execute<Record<string, string>[]>(`SELECT workforce_tenants_of_user(?::uuid)`, [u]),
+      ).then((rows) => rows.map((r) => r.workforce_tenants_of_user).sort());
+    /** A fresh academy holding only the row `sql` writes (its first two params: id, tenant). */
+    const academyWith = async (sql: string, params: unknown[]): Promise<string> => {
+      const tenantId = newPublicId("tenant");
+      const t = fromPublicId("tenant", tenantId);
+      await withTenant(orm, { tenantID: tenantId }, (em) =>
+        em.execute(sql, [randomUUID(), t, ...params]),
+      );
+      return t;
+    };
+
+    it("names an academy where the person has only a duty task, a phone, a presence challenge or a proof", async () => {
+      const person = userUuid();
+      const manager = userUuid();
+      const task = await academyWith(
+        `INSERT INTO workforce_tasks (id, tenant_id, shift_id, staff_id, title, due_on, state, done_by, done_at, created_by, created_at, updated_at)
+         VALUES (?::uuid, ?::uuid, NULL, ?::uuid, 'Renew first aid', current_date, 'done', ?::uuid, now(), ?::uuid, now(), now())`,
+        [person, manager, userUuid()],
+      );
+      const device = await academyWith(
+        `INSERT INTO workforce_devices (id, tenant_id, staff_id, label, platform, public_key, fingerprint, status, requested_at, decided_by, decided_at, created_at, updated_at)
+         VALUES (?::uuid, ?::uuid, ?::uuid, 'Work phone', 'ios', 'cHVibGljLWtleQ', '0123456789abcdef', 'active', now(), ?::uuid, now(), now(), now())`,
+        [person, manager],
+      );
+      const challenge = await academyWith(
+        `INSERT INTO workforce_presence_challenges (id, tenant_id, staff_id, device_id, purpose, nonce, expires_at, created_at)
+         VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, 'clock_in', 'bm9uY2U', now() + interval '60 seconds', now())`,
+        [person, randomUUID()],
+      );
+      const proof = await academyWith(
+        `INSERT INTO workforce_presence_proofs (id, tenant_id, staff_id, method, verified, purpose, at, recorded_by, reason, created_at)
+         VALUES (?::uuid, ?::uuid, ?::uuid, 'manual', false, 'clock_in', now(), ?::uuid, 'Phone left at home today', now())`,
+        [person, manager],
+      );
+
+      expect(await lookupOf(person)).toEqual([task, device, challenge, proof].sort());
+      // The manager's links count too: the tick on the task, the phone decision, the manual entry.
+      expect(await lookupOf(manager)).toEqual([task, device, proof].sort());
+    });
+
+    it("names an academy where the person has only a handover: written, received or read", async () => {
+      const author = userUuid();
+      const recipient = userUuid();
+      const handover = await academyWith(
+        `INSERT INTO workforce_handovers (id, tenant_id, from_staff_id, to_staff_id, keys_returned, pickups_done, issue_reported, equipment_back, created_at, expires_at, read_at, read_by)
+         VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, true, true, false, true, now(), now() + interval '90 days', now(), ?::uuid)`,
+        [author, recipient, recipient],
+      );
+      const reader = userUuid();
+      const readOnly = await academyWith(
+        `INSERT INTO workforce_handovers (id, tenant_id, from_staff_id, to_next_shift, keys_returned, pickups_done, issue_reported, equipment_back, created_at, expires_at, read_at, read_by)
+         VALUES (?::uuid, ?::uuid, ?::uuid, true, true, true, false, true, now(), now() + interval '90 days', now(), ?::uuid)`,
+        [author, reader],
+      );
+
+      expect(await lookupOf(author)).toEqual([handover, readOnly].sort());
+      expect(await lookupOf(recipient)).toEqual([handover]);
+      expect(await lookupOf(reader)).toEqual([readOnly]);
+    });
+
     it("turns the bypass off before it returns: the next statement sees no rows", async () => {
       const staff = userUuid();
       await seedAcademy(orm, { staff, manager: userUuid(), colleague: userUuid() });

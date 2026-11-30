@@ -1,0 +1,8 @@
+# tools/box
+
+Scripts installed on the build box (box 1) and its worktree rules.
+
+- Git hooks: every worktree of the shared hub (`/work/git/academorix.git`) shares the hub's hooks folder, and two paths could re-point it at one worktree (ACA-2864):
+  - `pnpm install` (`prepare` -> `tools/scripts/git-hooks.mjs install`) skips `lefthook install` there, and anywhere `ACADEMORIX_SKIP_HOOK_INSTALL=1` is set; lefthook's own postinstall is denied (`allowBuilds`).
+  - every hook calls `lefthook run`, which re-installs the hooks when the committing worktree's `lefthook.yml` changed. `lefthook.yml` sets `no_auto_install: true` for branches that carry it; for branches on an older `lefthook.yml`, run `node tools/scripts/git-hooks.mjs guard-hub` once from any hub worktree so the hub's hooks call `lefthook run --no-auto-install`. `pnpm hooks:check` in a hub worktree warns while a hook is unguarded.
+  - re-syncing the hub hooks is deliberate: `lefthook install` from one chosen worktree, then `guard-hub` again.

@@ -31,7 +31,7 @@ changes nothing a client sees while the flag is off.
 ## Rules that bind this wave (from the brief, section 4)
 
 - Money is integer minor units; the academy's prices to hirers are VAT included, invoices to sponsors and residents show VAT as
-  a line; Academorix's own prices carry no VAT. A deposit is outside the VAT base. A quote is one document.
+  a line; Academorix's own prices exclude VAT (VAT is added where the law requires it). A deposit is outside the VAT base. A quote is one document.
 - Under 18 never hires; anyone under 18 taking part sends the request to the academy for approval and nothing is charged.
 - The public sees only "Free to hire" or "Not available", never who or why. A hirer never learns where and when children's
   groups train. Across academies only the rented spaces' timetable and counts cross.

@@ -50,9 +50,9 @@ import { tid } from "./tenant-sql";
  *   extras (site-words.ts), `{academy}` filled in.
  *
  *   "Trial and prices": the trial is free or costs a price, and the VAT note ("Prices include 5% VAT"
- *   or "No VAT charged"). Words on the website only: invoices and VAT stay Finance's. The VAT rate and
- *   status are read from Finance (commerce `siteVatFacts`): a note that contradicts Finance, or a
- *   status Finance has not confirmed, is refused.
+ *   or "This academy does not charge VAT"). Words on the website only: invoices and VAT stay
+ *   Finance's. The VAT rate and status are read from Finance (commerce `siteVatFacts`): a note that
+ *   contradicts Finance, or a status Finance has not confirmed, is refused.
  *
  * Console (`site.content.edit`, tenant from the session):
  *   GET  /marketing/site/v2/policies              the three policies' status, the trial and VAT terms
@@ -972,7 +972,7 @@ export const reviewSitePolicy = api(
 export interface SaveSiteTermsRequest extends Idem {
   /** "A trial is free" / "A trial costs ..."; null = not chosen (no claim). */
   trial: SiteTrialTerms | null;
-  /** "Prices include VAT" / "No VAT charged"; null = no note. */
+  /** "Prices include VAT" / "This academy does not charge VAT"; null = no note. */
   vatNote: "included" | "none" | null;
 }
 

@@ -9,7 +9,8 @@ import type { SiteAcademySpec } from "../../lib/seed/site-world";
  * published from the platform's templates (a site goes live only with a published privacy policy,
  * so this runs BEFORE the document is published), the trial setting (free or its price) and the VAT
  * note. The VAT note is never invented: it follows what Finance has confirmed for the academy
- * (registered: "Prices include VAT"; not registered: "No VAT charged"; unconfirmed: no note).
+ * (registered: "Prices include VAT"; not registered: "This academy does not charge VAT";
+ * unconfirmed: no note).
  *
  * Idempotent: a policy that already has a published version is left alone, the trial setting and
  * the note are saved only when they differ from what is stored.

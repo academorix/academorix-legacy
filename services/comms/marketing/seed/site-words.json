@@ -6374,9 +6374,9 @@
   },
   {
     "key": "live.vatNone",
-    "en": "No VAT is charged.",
-    "ar": "لا تُحتسب ضريبة قيمة مضافة.",
-    "ru": "НДС не взимается.",
+    "en": "This academy does not charge VAT.",
+    "ar": "هذه الأكاديمية لا تتقاضى ضريبة القيمة المضافة.",
+    "ru": "Эта академия не взимает НДС.",
     "where": ["sections/fees"],
     "limit": 50
   },

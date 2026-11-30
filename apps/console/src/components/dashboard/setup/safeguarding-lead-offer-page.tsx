@@ -18,7 +18,6 @@ import {
   useAcceptSafeguardingLead,
   useDeclineSafeguardingLead,
   useMySafeguardingLeadOffer,
-  useMySecurity,
 } from "@academorix/api/react";
 import { CircleCheck, CircleXmark, Clock, Hourglass, ShieldCheck } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
@@ -89,7 +88,6 @@ function OfferCard({ offer, onStale }: { offer: SafeguardingLeadOffer; onStale: 
   const { t } = useI18n();
   const accept = useAcceptSafeguardingLead();
   const decline = useDeclineSafeguardingLead();
-  const security = useMySecurity();
   const [confirming, setConfirming] = useState(false);
   const signInAgain = useSignInAgain();
   // One key per press of Accept: the retry after "Confirm it's you" sends the same intent again.
@@ -214,7 +212,6 @@ function OfferCard({ offer, onStale }: { offer: SafeguardingLeadOffer; onStale: 
       <ConfirmItsYou
         isOpen={confirming}
         reason={t("console.setup.requirements.lead.offer.confirmReason")}
-        withCode={security.data?.totp !== false}
         onConfirmed={() => sendAccept()}
         onOpenChange={setConfirming}
         onSignInAgain={signInAgain}

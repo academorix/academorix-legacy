@@ -518,6 +518,30 @@ describe("the page's Russian and Arabic words where the store says a shared word
     }
   });
 
+  it("Russian: the price filter and chip pair «Бесплатные» with «Платные»; one app's price stays «Бесплатно»", () => {
+    for (const dict of [ruDict.RU, served("ru")]) {
+      const { page } = wordsIn(dict);
+      assert.equal(page.filter.free, "Бесплатные");
+      assert.equal(page.facts.free, "Бесплатные");
+      const { value } = translate(DOCS[0], dict);
+      const store = value.sections.find((s) => s._type === "appsStoreHome");
+      assert.equal(store.hero.panel.free, "Бесплатно");
+    }
+  });
+
+  it("Russian: no «Хлебные крошки» or «Оплатили» is left in the dictionary", () => {
+    for (const dict of [ruDict.RU, served("ru")]) {
+      const words = [
+        ...Object.values(dict.strings),
+        ...Object.values(dict.scoped ?? {}).flatMap((w) => Object.values(w)),
+      ];
+      assert.deepEqual(
+        words.filter((w) => /Хлебные крошки|Оплатили/.test(w)),
+        [],
+      );
+    }
+  });
+
   it("Arabic: paid apps are «مدفوع», beside «مجاني»", () => {
     for (const dict of [arDict.AR, served("ar")]) {
       const { page, missing } = wordsIn(dict);
@@ -529,20 +553,27 @@ describe("the page's Russian and Arabic words where the store says a shared word
     }
   });
 
-  it("the rest of the site keeps the shared words", () => {
-    const elsewhere = { _type: "invoiceTable", status: "Paid", crumbs: "Breadcrumb" };
-    assert.deepEqual(translate(elsewhere, ruDict.RU).value, {
+  it("the rest of the site keeps the shared words: «Оплачено», «Навигационная цепочка», «Бесплатно»", () => {
+    const elsewhere = {
       _type: "invoiceTable",
-      status: "Оплатили",
-      crumbs: "Хлебные крошки",
-    });
+      status: "Paid",
+      crumbs: "Breadcrumb",
+      price: "Free",
+    };
+    for (const dict of [ruDict.RU, served("ru")])
+      assert.deepEqual(translate(elsewhere, dict).value, {
+        _type: "invoiceTable",
+        status: "Оплачено",
+        crumbs: "Навигационная цепочка",
+        price: "Бесплатно",
+      });
     assert.equal(translate(elsewhere, arDict.AR).value.status, "المدفوع");
   });
 
   it("the store's own words agree across the dictionary parts", () => {
     for (const mod of [ruDict, arDict])
       assert.deepEqual(
-        mod.conflictingEntries().filter((e) => e.startsWith("appsStoreHome: ")),
+        mod.conflictingEntries().filter((e) => e.startsWith("appsStoreHome")),
         [],
       );
   });

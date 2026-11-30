@@ -73,8 +73,9 @@ function isWords(value: unknown): value is Record<string, string> {
 }
 
 /**
- * The file's section words (`Dictionary.scoped`, `{ <section type>: { <English>: <word> } }`): a
- * section whose list is malformed is left out, so its strings read the shared words.
+ * The file's section words (`Dictionary.scoped`, `{ <section type>: { <English>: <word> } }`, or
+ * `<section type>.<field>` for one field's words): a list that is malformed is left out, so its
+ * strings read the shared words.
  */
 function scopedOf(raw: unknown): Record<string, Record<string, string>> {
   const out: Record<string, Record<string, string>> = {};

@@ -3,7 +3,9 @@
  * type its own translation of an English text the rest of the site translates for another meaning
  * (the Apps store's "Paid" is a price; elsewhere it is an invoice status). Inside a section of that
  * `_type`, and everything nested in it, the section's word is read first; everywhere else the shared
- * word stays. The merge, the conflict check, the asset file and the asset reader all carry it.
+ * word stays. A key `<_type>.<field>` holds one field's words, read first inside that field (the
+ * store's category page says "Free" as the pair of "Paid"). The merge, the conflict check, the asset
+ * file and the asset reader all carry it.
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -127,6 +129,70 @@ describe("translating", () => {
   it("a dictionary without section words translates as before", () => {
     const { value } = translate(page, { strings: dict.strings, marks: {} });
     assert.equal(value.sections[0].filter.paid, "Оплатили");
+  });
+});
+
+describe("a field's own words", () => {
+  const FIELD = {
+    STRINGS: {},
+    MARKS: {},
+    SCOPED: { "appsStoreHome.categoryPage": { Free: "Бесплатные", Paid: "Платные!" } },
+  };
+  const dict = mergeParts([SHARED, STORE, FIELD]);
+  const page = {
+    _type: "page",
+    price: "Free",
+    sections: [
+      {
+        _type: "appsStoreHome",
+        hero: { panel: { free: "Free" } },
+        categoryPage: {
+          facts: { free: "Free", paid: "Paid" },
+          filter: { free: "Free", price: "Price", pick: "Pick a price" },
+        },
+      },
+      { _type: "invoiceTable", categoryPage: { free: "Free" } },
+    ],
+  };
+
+  it("reads the field's word inside that field and everything nested in it", () => {
+    const { value, missing } = translate(page, dict);
+    const store = value.sections[0];
+    assert.equal(store.categoryPage.facts.free, "Бесплатные");
+    assert.equal(store.categoryPage.filter.free, "Бесплатные");
+    assert.deepEqual(missing, []);
+  });
+
+  it("reads the field's word before the section's, then the section's, then the shared", () => {
+    const store = translate(page, dict).value.sections[0];
+    assert.equal(store.categoryPage.facts.paid, "Платные!");
+    assert.equal(store.categoryPage.filter.pick, "Цена на выбор");
+    assert.equal(store.categoryPage.filter.price, "Цена");
+  });
+
+  it("keeps the section's or shared word in the section's other fields and outside it", () => {
+    const { value } = translate(page, dict);
+    assert.equal(value.sections[0].hero.panel.free, "Бесплатно");
+    assert.equal(value.price, "Бесплатно");
+    assert.equal(value.sections[1].categoryPage.free, "Бесплатно");
+  });
+
+  it("two parts giving one field two words for the same English is a conflict", () => {
+    const other = {
+      STRINGS: {},
+      MARKS: {},
+      SCOPED: { "appsStoreHome.categoryPage": { Free: "Бесплатно" } },
+    };
+    assert.deepEqual(conflicts([SHARED, STORE, FIELD]), []);
+    assert.deepEqual(conflicts([SHARED, STORE, FIELD, other]), [
+      "appsStoreHome.categoryPage: Free",
+    ]);
+  });
+
+  it("the asset file carries the field's words and reads them back", () => {
+    const back = toDictionary(JSON.parse(renderAsset(dict)));
+    assert.deepEqual(back, dict);
+    assert.equal(back.scoped["appsStoreHome.categoryPage"].Free, "Бесплатные");
   });
 });
 

@@ -9,6 +9,9 @@
  * - every string is looked up by its exact English text in `strings`; inside a section whose `_type`
  *   has words of its own in `scoped` (the Apps store's "Paid" is a price, not the invoice status the
  *   rest of the site means), those words are read first, for that section and everything in it;
+ *   a key `<_type>.<field>` holds words for one field of such a section (the store's category page
+ *   says "Free" as the pair of its "Paid", the home's sample panel as one app's price), read first
+ *   inside that field and everything in it;
  * - technical fields are never translated: `_`-prefixed system fields and `TECHNICAL_KEYS` always,
  *   `IDENTIFIER_KEYS` when the
  *   value looks like an identifier (`football`, `owner`, `end`);
@@ -31,7 +34,9 @@ export interface Dictionary {
   /**
    * Section type (`_type`, such as `appsStoreHome`) → English text → its translation in that
    * section only, read before `strings` for the section and everything inside it. For the few words
-   * one section says differently from the rest of the site; absent when no part has any.
+   * one section says differently from the rest of the site; absent when no part has any. A key
+   * `<_type>.<field>` (`appsStoreHome.categoryPage`) holds one field's words, read before the
+   * section's inside that field.
    */
   scoped?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
@@ -280,6 +285,12 @@ export function translate<T>(value: T, dict: Dictionary): TranslateResult<T> {
     return scope ? (text) => own(scope, text) ?? words(text) : words;
   };
 
+  /** The lookup inside field `key` of `src`: that field's own words (`<_type>.<key>`) first. */
+  const inField = (src: Record<string, unknown>, key: string, words: Lookup): Lookup => {
+    const scope = typeof src._type === "string" ? dict.scoped?.[`${src._type}.${key}`] : undefined;
+    return scope ? (text) => own(scope, text) ?? words(text) : words;
+  };
+
   const walk = (v: unknown, key: string | undefined, path: string, words: Lookup): unknown => {
     if (typeof v === "string") return str(v, key, path, words);
     if (Array.isArray(v)) return v.map((item, i) => walk(item, key, `${path}[${i}]`, words));
@@ -289,7 +300,7 @@ export function translate<T>(value: T, dict: Dictionary): TranslateResult<T> {
     const out: Record<string, unknown> = {};
     for (const [k, child] of Object.entries(src)) {
       if (k === "titleMark") continue;
-      out[k] = walk(child, k, path ? `${path}.${k}` : k, inner);
+      out[k] = walk(child, k, path ? `${path}.${k}` : k, inField(src, k, inner));
     }
     if (typeof src.titleMark === "string") {
       const enTitle = typeof src.title === "string" ? src.title : "";

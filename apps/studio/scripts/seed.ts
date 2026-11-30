@@ -382,6 +382,23 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // carries every language's twin). Diff page-integrations and page-product-marketing first:
   // `--replace` discards Studio edits made since the last import.
   "change-integrations-hub-a5.ndjson": ["page-integrations", "page-product-marketing"],
+  // ACA-2604 r5 (CTO ruling, 30 Nov): three Russian words, English unchanged. The breadcrumb's name is
+  // «Навигационная цепочка» on every page (pricing, library, store; was «Хлебные крошки»), the invoice
+  // status "Paid" is «Оплачено» (was «Оплатили»), and the store's category page pairs «Бесплатные»
+  // with «Платные» in its price filter and chip (one app's price stays «Бесплатно»). These are the
+  // documents whose Russian twin changed; import this file with `--replace` (no schema change). It
+  // supersedes change-apps-store-a5-request.ndjson for page-apps-store. Diff each live document
+  // first: `--replace` discards Studio edits made since the last import.
+  "change-ru-words-r5.ndjson": [
+    "page-about",
+    "page-add-on-payroll-wps",
+    "page-add-on-shop",
+    "page-apps-store",
+    "page-integration-stripe",
+    "page-pricing-add-ons",
+    "page-product",
+    "page-resources",
+  ],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

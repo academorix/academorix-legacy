@@ -23,7 +23,7 @@ export const STRINGS: Record<string, string> = {
   Leads: "Заявки",
   Trials: "Пробные",
   Registered: "Записаны",
-  Paid: "Оплатили",
+  Paid: "Оплачено",
   "Rahman family": "Семья Рахман",
   "Collected this month": "Собрано за месяц",
   "Ledger in step": "Учёт сходится",

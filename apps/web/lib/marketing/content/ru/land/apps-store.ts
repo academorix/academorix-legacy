@@ -349,15 +349,19 @@ export const MARKS: Record<string, string> = {
 
 /**
  * The store's own words for English the rest of the site translates for another meaning (ACA-2604):
- * read inside the store's page section (`appsStoreHome`: home, category and app pages) before the
- * shared dictionary, which keeps its words everywhere else.
+ * read inside the store's page section (`appsStoreHome`: home, category and app pages), or inside one
+ * field of it (`appsStoreHome.categoryPage`), before the shared dictionary, which keeps its words
+ * everywhere else. The breadcrumb's «Навигационная цепочка» is the shared word on every page (r5).
  */
 export const SCOPED: Record<string, Record<string, string>> = {
   appsStoreHome: {
     // The price filter and the price-mix chip: apps that cost money. The shared "Paid" is an
-    // invoice status, «Оплатили».
+    // invoice status, «Оплачено».
     Paid: "Платные",
-    // The breadcrumb's name for a screen reader; the shared «Хлебные крошки» is a word-for-word calque.
-    Breadcrumb: "Навигационная цепочка",
+  },
+  "appsStoreHome.categoryPage": {
+    // The category page's price filter and price-mix chip: apps that cost nothing, the pair of
+    // «Платные». The shared «Бесплатно» stays on one app's price (the home's sample panel).
+    Free: "Бесплатные",
   },
 };

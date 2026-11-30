@@ -722,6 +722,12 @@ export interface NotificationPayloads {
      * never push; numbers only (never a member, a question or a child). Once per month.
      */
     ai_credits_low: { month: string; used: number; limit: number; resetsAt: Iso };
+    /**
+     * Academorix AI (ACA-2723, flag `ai.approvals.outside`): an outside assistant asked to make a
+     * change and the person has to approve it in Academorix. Says only that something waits: never
+     * the change, the amount or a child's name. Opens the approval card.
+     */
+    ai_approval_waiting: { approvalId: string; expiresAt: Iso };
     /** Academorix AI: the academy used all of this month's AI credits; AI pauses (as above). */
     ai_credits_used_up: { month: string; used: number; limit: number; resetsAt: Iso };
     /**
@@ -1656,6 +1662,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "account.trial_reminder": () => ({ mobile: "/settings", console: "/settings/plan" }),
   "account.subscription_unpaid": () => ({ mobile: "/settings", console: "/settings/plan" }),
   "account.ai_credits_low": () => ({ mobile: "/settings", console: "/settings/ai" }),
+  "account.ai_approval_waiting": (d) => ({
+    mobile: `/ai/approvals?id=${s(d.approvalId)}`,
+    console: `/ai/approvals?id=${s(d.approvalId)}`,
+  }),
   "account.ai_credits_used_up": () => ({ mobile: "/settings", console: "/settings/ai" }),
   "account.ai_video_low": () => ({ mobile: "/settings", console: "/settings/ai" }),
   "account.ai_video_used_up": () => ({ mobile: "/settings", console: "/settings/ai" }),
@@ -1941,6 +1951,7 @@ export const NEEDS_YOU: {
     organization_domain_lapsed: true, // re-prove the record, or move the people off the domain
     requirement_requested: true, // send the document the academy was asked for
     ai_credits_low: false,
+    ai_approval_waiting: { deadline: "expiresAt" }, // approve or decline before it expires
     ai_credits_used_up: false,
     ai_video_low: false,
     ai_video_used_up: false,

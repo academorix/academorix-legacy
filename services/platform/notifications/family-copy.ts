@@ -134,6 +134,22 @@ const render = (t: string, slots: Record<string, string>) =>
 
 /** The catalogue: variant id → words. A kind may have several variants (see `choose`). */
 const COPY: Record<string, Entry> = {
+  // Academorix AI (ACA-2723): an outside assistant's change waits for the person's approval.
+  // Fixed words: never the change, the amount or a child's name.
+  "account.ai_approval_waiting": {
+    en: {
+      title: "An assistant is waiting for your approval",
+      body: "Open Academorix to approve or decline the change. Nothing changes until you do.",
+    },
+    ar: {
+      title: "مساعد ينتظر موافقتك",
+      body: "افتح Academorix للموافقة على التغيير أو رفضه. لن يتغيّر شيء حتى تفعل.",
+    },
+    ru: {
+      title: "Ассистент ждёт вашего одобрения",
+      body: "Откройте Academorix, чтобы одобрить или отклонить изменение. Пока вы не решите, ничего не изменится.",
+    },
+  },
   // Sites revamp: fixed words, the ask's id only (never the quote, a name or a child).
   "documents.quote_permission_asked": {
     en: {
@@ -549,6 +565,9 @@ function choose(key: string, d: Record<string, unknown>, c: FamilyContext): Chos
       return { id: key, slots: {}, needs: [] };
     case "documents.quote_permission_asked":
       // Fixed words: the ask's id only, never the quote, a name or a child.
+      return { id: key, slots: {}, needs: [] };
+    case "account.ai_approval_waiting":
+      // Fixed words: the approval's id only, never the change, the amount or a child.
       return { id: key, slots: {}, needs: [] };
     case "attendance.absence_streak": {
       // The coaches' copy (no audience mark) keeps the producer's text.

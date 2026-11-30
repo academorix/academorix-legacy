@@ -33,9 +33,11 @@ import { StackedDrawer, useStackedOverlay } from "../../drawer";
 import { formatDate } from "../../format";
 import { AcademyAutonomy } from "./academy-autonomy";
 import { MemoryCard } from "./memory-card";
+import { OutsideApprovalMode } from "./outside-approval-mode";
 import { PermissionsTab } from "./permissions-tab";
 import { visibleTabs } from "./sidekick-model";
 import { UsageTab } from "./usage-tab";
+import { StaffConnectorsSwitch } from "./staff-connectors";
 
 /*
  * The Sidekick settings (plan ai-full-scope §4; Settings artboard): the gear in the assistant
@@ -48,7 +50,8 @@ import { UsageTab } from "./usage-tab";
  *   Permissions  what Academorix AI may do for me (`ai.permissions`, permissions-tab.tsx)
  *   Academy  owners / admins: AI on, the academy's AI features ceiling (with `ai.permissions`),
  *            credits and per-member limits (Change limits), a link to Settings → AI for the
- *            switch, provider and notice
+ *            switch, provider and notice, and how outside assistants' changes are approved
+ *            (`ai.approvals.mode`, while `ai.approvals.outside` is on)
  *   Usage    My usage, and the academy's by feature / by member for whoever has Academy
  *   History  saved conversations (`ai.threads`)
  *
@@ -447,6 +450,10 @@ function AcademyTab({ ceiling }: { ceiling: boolean }) {
       </section>
       {/* The academy's AI ceiling: only while the server lists Permissions (`ai.permissions`). */}
       {ceiling ? <AcademyAutonomy /> : null}
+      {/* Staff outside assistants: only while the server answers the switch (ai.connectors.staff). */}
+      <StaffConnectorsSwitch />
+      {/* How outside assistants' changes are approved: only while ai.approvals.outside is on. */}
+      <OutsideApprovalMode />
       <UsageTab academy academyOnly />
     </div>
   );

@@ -214,6 +214,10 @@ jobs:
           base=()
           if [ "$GITHUB_EVENT_NAME" = pull_request ] && git rev-parse -q --verify HEAD^2 >/dev/null; then base=(--base HEAD^1); fi
           node packages/figentra/i18n/scripts/check.mjs --ratchet "${base[@]}"
+      - name: AI red-team evals (pure; ACA-2754, docs/security/threat-model-ai-surface.md)
+        # The threat register, the safety-line denylist over the whole catalogue, the red-team corpus and the
+        # chat agent's red-team cases. No provider, database or secret; runs on every change, not only backend ones.
+        run: pnpm ai:red-team
       - name: Test (the Encore suite runs in backend.yml)
         env:
           AFFECTED: ${{ steps.scope.outputs.affected }}

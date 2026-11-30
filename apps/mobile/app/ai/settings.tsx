@@ -13,6 +13,7 @@ import {
   useAssistantThreads,
   useConsentCenter,
   useFamilySafety,
+  useFlag,
   useResetAiHints,
   useSetAiPreferences,
   useSidekickSettings,
@@ -28,6 +29,7 @@ import {
   PlugZap,
   ShieldCheck,
   SlidersHorizontal,
+  SquareCheckBig,
 } from "lucide-react-native";
 import { ScrollView, Text, View } from "react-native";
 
@@ -87,6 +89,8 @@ function Body({ settings }: { settings: SidekickSettings }) {
   const reset = useResetAiHints();
   // Outside assistants: a guardian's Connected apps, only from the server's features answer.
   const connectors = !!useAssistantAvailability(settings.guardian).data?.features?.connectors;
+  // Approvals for changes outside assistants asked for (ACA-2723): the person's own, flag-gated.
+  const approvalsOn = useFlag("ai.approvals.outside") === true;
   const p = settings.preferences;
   const failed = (e: unknown) => toastFailure(toast, t("mobile.ai.settings.saveFailed"), e);
 
@@ -222,6 +226,13 @@ function Body({ settings }: { settings: SidekickSettings }) {
               icon={PlugZap}
               title={t("mobile.ai.connectors.row")}
               onPress={() => router.push("/ai/connected-apps")}
+            />
+          ) : null}
+          {approvalsOn ? (
+            <LinkRow
+              icon={SquareCheckBig}
+              title={t("assistant.outsideApprovals.title")}
+              onPress={() => router.push("/ai/approvals")}
             />
           ) : null}
           <LinkRow

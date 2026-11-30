@@ -69,6 +69,11 @@ export const ROUTE_FITS = {
     >(true),
   tenancy: fits<Fits<Out<"tenancy">, Wire<"tenancy", "context">>>(true),
   saveMyProfile: fits<Serves<Wire<"identity", "saveMyProfile">, Out<"saveMyProfile">>>(true),
+  oauthConsent: fits<Serves<Wire<"identity", "oauthConsent">, Out<"oauthConsent">>>(true),
+  oauthDecision: fits<Serves<Wire<"identity", "oauthDecision">, Out<"oauthDecision">>>(true),
+  oauthGrants: fits<Serves<Wire<"identity", "oauthGrants">, Out<"oauthGrants">>>(true),
+  revokeOAuthGrant:
+    fits<Serves<Wire<"identity", "revokeOAuthGrant">, Out<"revokeOAuthGrant">>>(true),
   saveMyAvatar: fits<Serves<Wire<"identity", "saveMyAvatar">, Out<"saveMyAvatar">>>(true),
   confirmSecondFactor: fits<Serves<Wire<"identity", "stepUp">, Out<"confirmSecondFactor">>>(true),
   sessionLock: fits<Serves<Wire<"identity", "mySessionLock">, Out<"sessionLock">>>(true),

@@ -32,6 +32,17 @@ export const PLATFORM_CAPABILITIES: Record<PlatformBucket, readonly string[]> = 
   public: ["public.help"],
 };
 
+/**
+ * Capabilities whose call carries one academy's data (its members' ticket text, its roll-up
+ * counts): they name that academy (`tenantId`), so the engine checks the academy's data region
+ * before anything is sent (ACA-2747 D3, residency-gate.ts `assertTenantResidency`). The operator's
+ * assistant names the academy when one is chosen on the page; the public help chat never does.
+ */
+export const ACADEMY_DATA_CAPABILITIES: readonly string[] = [
+  "operator.ticket-triage",
+  "operator.academy-health",
+];
+
 /** Calls per hour for the whole bucket in this region (the public one is also per visitor). */
 export const PLATFORM_HOURLY: Record<PlatformBucket, number> = { operator: 300, public: 600 };
 
@@ -163,6 +174,7 @@ export function platformRefusal(req: {
   capability: unknown;
   system: unknown;
   prompt: unknown;
+  tenantId?: unknown;
 }): string | null {
   if (!isPlatformBucket(req.bucket)) return "unknown bucket";
   if (
@@ -182,5 +194,11 @@ export function platformRefusal(req: {
     req.prompt.length > PLATFORM_MAX_PROMPT
   )
     return `prompt must be 1–${PLATFORM_MAX_PROMPT} characters`;
+  const named = req.tenantId !== undefined && req.tenantId !== null;
+  if (named && (typeof req.tenantId !== "string" || !req.tenantId || req.tenantId.length > 64))
+    return "tenantId must be an academy id";
+  if (ACADEMY_DATA_CAPABILITIES.includes(req.capability) && !named)
+    return "this capability carries an academy's data, so it names the academy (tenantId)";
+  if (req.bucket === "public" && named) return "the public help chat is about no academy";
   return null;
 }

@@ -4,9 +4,11 @@ import {
   assertConfirmed,
   canonicalArgs,
   CONFIRM_MS,
+  confirmationApproved,
   confirmationMatches,
   confirmedWrite,
   NOT_CONFIRMED,
+  pressAllowed,
   writeKey,
   type ConfirmBinding,
   type StoredConfirmation,
@@ -102,5 +104,34 @@ describe("assertConfirmed (inside every write)", () => {
     expect(() => {
       (c.binding as { subject: string }).subject = "x";
     }).toThrow();
+  });
+});
+
+describe("approval needs a control the model can't operate (threat SA, ACA-2754)", () => {
+  const mcp = (o: Partial<StoredConfirmation> = {}) =>
+    stored({ channel: "mcp", turnId: null, toolCallId: null, ...o });
+
+  it("chat: the token's return is the in-app press (the model never sees it)", () => {
+    expect(confirmationApproved(stored())).toBe(true);
+  });
+
+  it("mcp: the token the model holds approves nothing until a press is recorded", () => {
+    expect(confirmationApproved(mcp())).toBe(false);
+    expect(confirmationApproved(mcp({ pressedBy: null }))).toBe(false);
+    for (const source of ["in_app_press", "elicitation", "channel_button", "out_of_band_push"])
+      expect(confirmationApproved(mcp({ pressedBy: source })), source).toBe(true);
+    for (const source of ["tool_input", "chat_text", "model_text", "channel_text", "yes", ""])
+      expect(confirmationApproved(mcp({ pressedBy: source })), source).toBe(false);
+    expect(confirmationApproved(undefined)).toBe(false);
+  });
+
+  it("a press is recorded once, from an accepted source, before expiry, on a channel that needs one", () => {
+    expect(pressAllowed(mcp(), "in_app_press", now)).toBe(true);
+    expect(pressAllowed(mcp(), "tool_input", now)).toBe(false);
+    expect(pressAllowed(mcp(), "chat_text", now)).toBe(false);
+    expect(pressAllowed(mcp({ pressedBy: "in_app_press" }), "elicitation", now)).toBe(false);
+    expect(pressAllowed(mcp(), "in_app_press", now + CONFIRM_MS + 1)).toBe(false);
+    expect(pressAllowed(stored(), "in_app_press", now)).toBe(false);
+    expect(pressAllowed(undefined, "in_app_press", now)).toBe(false);
   });
 });

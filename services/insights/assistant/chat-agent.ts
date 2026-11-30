@@ -35,6 +35,7 @@ import {
   PERSONA_FLAG,
   PERSONA_KEYS,
   personasOn,
+  ROLE_SET_FLAG,
   type PersonaKey,
 } from "./agent/tools/names";
 import {
@@ -73,6 +74,7 @@ import { consumeConfirmation, dropConfirmation, issueConfirmation } from "./conf
 import { draftAcademyName } from "./draft-placeholders";
 import { saveDraft } from "./drafts";
 import { assertNotMinorAthlete } from "./minors";
+import { assertAiResidency, residencyRefusal } from "./policy/residency-api";
 import { AttachmentRefusedError, checkAttachments, frameAttachments } from "./attachments";
 import { aiPermissionsFor, aiPermits, assertCapabilityPermitted } from "./permissions";
 import { instructionPreferences, readPreferences, replyLocale } from "./preferences";
@@ -90,6 +92,7 @@ import {
 import { HELP_FLAG, helpCorpus, wantsHelp } from "./help";
 import { threadsFlag, threadStore } from "./threads";
 import { modelTitle, TITLE_CAPABILITY, titleRequest, wantsModelTitle } from "./title";
+import { chatTurnSources, toolsForSources, writesAllowedWith } from "./security/turn-sources";
 
 /*
  * The chat agent over `/assistant/chat` protocol v2 (docs/plans/ai-assistant-phases-2026-11-11.md
@@ -318,11 +321,19 @@ export async function draftAcademyNameFor(a: Caller): Promise<string | null> {
 }
 
 /**
+ * `ai.tools.roleSet` for the caller (ACA-2722): the hand-written role tool set. Off in every
+ * environment; read on every question, so turning it off removes the tools at once. A failed
+ * read is off.
+ */
+export const roleSetOn = (a: Caller): Promise<boolean> =>
+  flagOn(a, ROLE_SET_FLAG).catch(() => false);
+
+/**
  * Writes on the person's behalf (book / cancel behind the approval card): a family member,
  * `ai.agent.writeTools` on, and their AI permissions allow it (Read only removes it; flag off =
  * allowed). The approval itself always stays server-side.
  */
-async function agentWrites(
+export async function agentWrites(
   a: Caller,
   profile: ReturnType<typeof profileOf>,
   personas: Readonly<Record<PersonaKey, boolean>> = NO_PERSONAS,
@@ -333,7 +344,9 @@ async function agentWrites(
   return (
     (profile.coach && personas.coach) ||
     (profile.athlete && personas.athlete) ||
-    (profile.finance && personas.finance)
+    (profile.finance && personas.finance) ||
+    // The role tool set's front desk writes (book_trial, register_lead; ACA-2722).
+    (profile.frontdesk && personas.frontdesk && (await roleSetOn(a)))
   );
 }
 
@@ -563,7 +576,10 @@ export function agentSession(
 
   async function deps(s: TurnState, meta: TurnMeta, signal: AbortSignal) {
     const personas = await personaFlags(a, profile);
-    const writes = await agentWrites(a, profile, personas);
+    // Threat PI: a question carrying attachments (content someone else may have written) is
+    // offered no write tool (security/turn-sources.ts).
+    const writes =
+      writesAllowedWith(chatTurnSources(meta)) && (await agentWrites(a, profile, personas));
     const studio = await studioOn(a);
     // AI permissions (plan §14): null while `ai.permissions` is off (the tool list is unchanged).
     const allowed = (await aiPermissionsFor(a))?.allowed ?? null;
@@ -583,6 +599,7 @@ export function agentSession(
       : [];
     const video = await videoSummariesOn(a);
     const videoAsk = await videoAskOn(a);
+    const roleSet = await roleSetOn(a);
     let last = { id: "", model: "" };
     const model = remoteModel({
       open: () => openStep(a),
@@ -599,11 +616,14 @@ export function agentSession(
     });
     // ACA-2131: the engine refuses a request with too many tools. What the caller may use is
     // decided above; this only removes, page tools first, then the core set (agent/tool-cap.ts).
-    const offeredTools = [
-      ...toolsFor(a, profile, writes, { studio, video, videoAsk, allowed, personas }),
-      ...ui,
-      ...guide,
-    ];
+    const offeredTools = toolsForSources(
+      [
+        ...toolsFor(a, profile, writes, { studio, video, videoAsk, allowed, personas, roleSet }),
+        ...ui,
+        ...guide,
+      ],
+      chatTurnSources(meta),
+    );
     const picked = selectForRequest(
       offeredTools,
       { kind: meta.kind, route: meta.route ?? null },
@@ -623,6 +643,8 @@ export function agentSession(
       specialTerms,
       check: (out, sent, attempt) => checkDraft(out, sent, s.locale, attempt).pass,
       can: holds,
+      // ACA-2747: every tool call asks the one residency rule (residency.ts).
+      residency: () => residencyRefusal(a, "chat"),
     };
     return { d, meta, last: () => last };
   }
@@ -805,6 +827,7 @@ export function agentSession(
   async function webTurn(f: ChatInFrame, locale: AssistantLocale, signal: AbortSignal) {
     const { question } = questionOf(f); // the client's history is ignored here
     await assertNotMinorAthlete(a); // DPIA C10: no AI for athletes under 18
+    await assertAiResidency(a, "chat"); // ACA-2747: the academy's data region, before anything
     const turnId = randomUUID();
     if (specialTerms(question).length) {
       // C6: never sent to a model (not even to search), never stored.
@@ -922,6 +945,7 @@ export function agentSession(
           ({ question, history } = questionOf(f));
           history = guardClientHistory(history, await webHashes(a), special);
           await assertNotMinorAthlete(a); // DPIA C10: no AI for athletes under 18
+          await assertAiResidency(a, "chat"); // ACA-2747: residency before anything is sent
           turnId = randomUUID();
           if (specialTerms(question).length) {
             // C6: never sent to a model, never stored.
@@ -948,6 +972,7 @@ export function agentSession(
             history: guardClientHistory(asked.history, await webHashes(a), special),
           };
           await assertNotMinorAthlete(a); // before anything is stored
+          await assertAiResidency(a, "chat"); // ACA-2747: and residency, before anything is stored
           // A question's attachments are checked before it is stored (a regenerate's below).
           if (!regenerating) await attachmentRule(attachments);
           turnId = randomUUID();
@@ -1001,8 +1026,11 @@ export function agentSession(
           system: agentInstructions({
             locale,
             profile,
-            writes: await agentWrites(a, profile, personas),
+            writes:
+              writesAllowedWith(chatTurnSources({ attachments })) &&
+              (await agentWrites(a, profile, personas)),
             personas: personasOn(personas),
+            roleSet: await roleSetOn(a),
             help,
             studio: await studioOn(a),
             drafts,
@@ -1078,6 +1106,7 @@ export function agentSession(
           return;
         }
         await assertNotMinorAthlete(a);
+        await assertAiResidency(a, "chat"); // ACA-2747: residency holds for a paused question too
         const store = await threadsFor(saved.meta);
         if (saved.meta.attachments?.length) {
           // ACA-1513: the attachments again (a withdrawn AI yes, an expired file) before the next

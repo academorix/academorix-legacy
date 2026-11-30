@@ -314,6 +314,14 @@ export const ID_PREFIX = {
   aiConnectorGrant: "acg",
   /** Assistant (AI guides): one curated walkthrough staff saved from an AI guide after review. */
   aiSavedGuide: "agd",
+  /** Assistant (AI data residency): the provider one chat channel passes through, per academy. */
+  aiChannelProvider: "acp",
+  /** Assistant (ACA-2755): one consent record for one of a person's channel switches. */
+  aiChannelConsent: "acn",
+  /** Assistant (ACA-2755): a person's link between one chat channel sender and their account. */
+  aiChannelLink: "acl",
+  /** Assistant (ACA-2723): a write an outside assistant asked for, waiting for the person's approval. */
+  aiOutsideApproval: "aap",
   /** Onboarding (045): one member's (or one academy's) progress through a journey. */
   onboardingRun: "onr",
   /** Onboarding (045): one "start with sample data" load and its removal. */

@@ -15,7 +15,7 @@ import type { tenancy } from "./tenancy";
 /**
  * support — consented, audited support access (spec 046): Support Grants (account / academy,
  * time-boxed, revocable), Impersonation Sessions and every request served in them, the operator
- * roster, Support Tickets, route help and the Intercom identity hash for console staff.
+ * roster, Support Tickets, route help and the support chat provider (none: in-app support only).
  * 
  * It mounts neither `readOnlyGuard` (granting support must work while an academy is read-only)
  * nor `impersonationGuard` (an Impersonation Session can never manage support access itself —
@@ -257,9 +257,10 @@ export namespace support {
     }
 
     export interface DraftWrite {
+        subject?: string | null
         body: string
         /**
-         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -267,10 +268,9 @@ export namespace support {
     }
 
     export interface DraftWrite {
-        subject?: string | null
         body: string
         /**
-         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -405,42 +405,6 @@ export namespace support {
          * Help Centre search, shown when `articles` is empty (criterion 6.6); "" = none, as above.
          */
         searchUrl: string
-    }
-
-    /**
-     * The Intercom Attributes allow-list (criterion 6.9).
-     */
-    export interface IntercomAttributes {
-        "user_id": string
-        role: string
-        "academy_id": string
-        "academy_name": string
-        plan: string | null
-        locale: string
-    }
-
-    export interface IntercomIdentityWire {
-        /**
-         * False = do not load the Messenger (flag off, not staff, inside a session, not configured).
-         */
-        enabled: boolean
-
-        reason: string | null
-        appId: string | null
-        /**
-         * JWT signed with IntercomIdentitySecret (Messenger identity verification secret), expires in 1h; null when disabled.
-         */
-        intercomUserJwt: string | null
-
-        /**
-         * Exactly the Intercom Attributes allow-list; null when disabled.
-         */
-        attributes: IntercomAttributes | null
-
-        /**
-         * Workspace region for the privacy notice (criterion 6.11).
-         */
-        region: "us" | "eu" | "au"
     }
 
     export interface IssueInviteRequest {
@@ -1681,11 +1645,10 @@ export namespace support {
 
     /**
      * The support chat answer for the apps (`GET /support/chat/identity`): which provider the platform
-     * runs (`support.chat.provider`). The apps load nothing while it is "none"; for "intercom" they go
-     * on to `GET /support/intercom/identity`, which decides whether the Messenger may load.
+     * runs (`support.chat.provider`). "none", the only choice: the apps load no chat (in-app support).
      */
     export interface SupportChatIdentityWire {
-        provider: "none" | "intercom"
+        provider: "none"
     }
 
     /**
@@ -2010,7 +1973,6 @@ export namespace support {
             this.grantActivity = this.grantActivity.bind(this)
             this.help = this.help.bind(this)
             this.holdDunning = this.holdDunning.bind(this)
-            this.intercomIdentity = this.intercomIdentity.bind(this)
             this.inviteOperator = this.inviteOperator.bind(this)
             this.issueAcademyInvite = this.issueAcademyInvite.bind(this)
             this.listGrants = this.listGrants.bind(this)
@@ -2491,19 +2453,6 @@ export namespace support {
     holdUntil: string | null
     stage: string | null
 }
-        }
-
-        public async intercomIdentity(params: {
-    locale?: string
-}): Promise<IntercomIdentityWire> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                locale: params.locale,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/support/intercom/identity`, undefined, {query})
-            return await resp.json() as IntercomIdentityWire
         }
 
         /**

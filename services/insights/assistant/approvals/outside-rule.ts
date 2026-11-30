@@ -194,6 +194,13 @@ export interface OutsideStanding {
   oauthGrantId: string | null;
   /** The connection's policy marks writes (ACA-2715): the host's form can't approve. */
   stepUpRequired: boolean;
+  /**
+   * The key (`sessionKey`) of the first-party session the MCP message itself came on, whenever it
+   * had one, whatever the requester is: with a connector or OAuth grant asking, the request may
+   * still ride the person's bearer or cookie session, and that session never presses its own
+   * approval (ACA-2723 D8). Null when the message carried no session.
+   */
+  askerSession: string | null;
 }
 
 /**
@@ -205,6 +212,9 @@ export interface OutsideStanding {
  *   connector consent  in force (`ai.connectors.consent`): the live connector grant (`c:`), or
  *                      none at all (the call is refused, so no reply can count either);
  *   otherwise          the person's own session (`s:`), or none.
+ *
+ * Whatever asks, the session the message came on (if any) is kept too (`askerSession`): it is the
+ * session that asked, so it can't press in Academorix either.
  */
 export function outsideStandingOf(i: {
   oauth: McpOAuthStanding | null;
@@ -212,6 +222,8 @@ export function outsideStandingOf(i: {
   grant: { id: string; clientName: string } | null;
   sessionID: string | null | undefined;
 }): OutsideStanding | null {
+  const session = typeof i.sessionID === "string" && i.sessionID !== "" ? i.sessionID : null;
+  const askerSession = session === null ? null : sessionKey(session);
   if (i.oauth) {
     const grantId = i.oauth.grantId;
     if (typeof grantId !== "string" || grantId === "") return null;
@@ -220,6 +232,7 @@ export function outsideStandingOf(i: {
       clientName: i.oauth.clientName,
       oauthGrantId: grantId,
       stepUpRequired: i.oauth.writeStepUp?.required !== false,
+      askerSession,
     };
   }
   if (i.connectorsOn || i.grant) {
@@ -229,16 +242,22 @@ export function outsideStandingOf(i: {
       clientName: i.grant.clientName,
       oauthGrantId: null,
       stepUpRequired: false,
+      askerSession,
     };
   }
-  if (typeof i.sessionID !== "string" || i.sessionID === "") return null;
+  if (session === null) return null;
   return {
-    requester: { kind: "session", sessionId: i.sessionID },
+    requester: { kind: "session", sessionId: session },
     clientName: null,
     oauthGrantId: null,
     stepUpRequired: false,
+    askerSession,
   };
 }
+
+/** A session key as stored (`s:` + 64 hex), or null. */
+export const sessionKeyShape = (v: unknown): v is string =>
+  typeof v === "string" && /^s:[0-9a-f]{64}$/.test(v);
 
 /** A channel button's single-use id (the button's payload; stored only as its hash). */
 export const newChannelButtonId = (): string => `cb.${randomBytes(16).toString("base64url")}`;
@@ -289,6 +308,8 @@ export interface OutsideApprovalFacts {
   expiresAt: number;
   previewHash: string;
   requester: string;
+  /** The session the asking MCP message came on (`OutsideStanding.askerSession`); null when none. */
+  askerSession: string | null;
   /** The connection must prove a fresh factor for writes: the elicitation form can't. */
   stepUpRequired: boolean;
   /** The hash of the channel button issued for this approval; null when none was. */
@@ -353,7 +374,10 @@ export function outsidePressVerdict(
     case "out_of_band_push": {
       const presser = press.presser;
       if (!presser || !firstPartyPresser(presser)) return "source_refused";
-      if (sessionKey(presser.sessionID ?? "") === row.requester) return "same_credential";
+      // Never the credential that asked, nor the session the asking message came on (a grant
+      // asking over the person's own bearer or cookie session: ACA-2723 D8).
+      const pressing = sessionKey(presser.sessionID ?? "");
+      if (pressing === row.requester || pressing === row.askerSession) return "same_credential";
       return "ok";
     }
     case "channel_button":

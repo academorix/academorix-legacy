@@ -43,7 +43,8 @@ import { approveOutside, issueOutsideChannelButton, sweepOutsideApprovals } from
  *                          another connection or a replay never counts
  *   OAuth (D2)             where the academy marks writes, no host form, and the press goes through
  *                          identity's write step-up
- *   one asker (D3)         with connector consent in force, the call and the reply judge it alike
+ *   one asker (D3)         with connector consent in force, the call and the reply judge it alike;
+ *                          the session the grant's message rode can't press its approval (D8)
  *   channel buttons (D5)   only the button issued for the approval, once
  *
  * The MCP connection is the guardian's own session (`sess-mcp`, no connector consent in force);
@@ -843,6 +844,38 @@ describe("connector consent in force: the call and the reply judge the asker ali
       }),
     );
     expect(r && "error" in r ? r.error.code : null).toBe(MCP_CONSENT_REQUIRED);
+  });
+
+  it("the session the grant's message rode can't press its approval; another session of the person can (D8)", async () => {
+    const t: McpTransport = { connectorToken: token };
+    const { session, args, token: confirmation, row } = await previewed(A, asking(A), t);
+    // The grant asked, and the session its message came on is kept (as a hash) too.
+    expect(row.requester).toMatch(/^c:[0-9a-f]{64}$/);
+    expect(row.askerSession).toMatch(/^s:[0-9a-f]{64}$/);
+    const hash = await cardHash(A, row.id);
+    const press = (authData: AuthData) =>
+      assistant.approveOutsideApproval({ id: row.id, previewHash: hash }, { authData });
+    // The outside assistant's own session ('sess-mcp'), as a bearer or in the console: refused
+    // with the fixed words, and the approval still waits.
+    const fromAsker: AuthData[] = [{ ...asking(A), method: "bearer" }, consoleOf(A, "sess-mcp")];
+    for (const authData of fromAsker)
+      await expect(press(authData)).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: OUTSIDE_APPROVAL_CLOSED,
+      });
+    expect((await rowById(A, row.id)).state).toBe("pending");
+    expect(await bookings(A, session)).toBe(0);
+    // The person's console session ('sess-console') approves; the grant's call then books, once.
+    const ok = await press(consoleOf(A));
+    expect(ok.approval.state).toBe("approved");
+    const done = await call(
+      asking(A),
+      "book_session",
+      { ...args, confirmationToken: confirmation },
+      t,
+    );
+    expect(done.text).toMatch(/^Booked/);
+    expect(await bookings(A, session)).toBe(1);
   });
 });
 

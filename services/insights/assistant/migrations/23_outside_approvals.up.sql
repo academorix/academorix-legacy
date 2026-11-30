@@ -5,7 +5,8 @@
 -- the person has to approve. The confirmation token the assistant holds is never stored here (only
 -- its SHA-256, token_hash; the press keeps the token itself in the cache for the confirmation's 15
 -- minutes at most), nor is the credential that asked (only a hash of it, requester: s: a session,
--- g: an OAuth grant, c: a pasted connector grant), nor a channel button's id (only its hash,
+-- g: an OAuth grant, c: a pasted connector grant; asker_session: a hash of the person's session the
+-- asking message came on, when it had one, which never presses its own approval), nor a channel button's id (only its hash,
 -- channel_button_hash: a channel press counts only with the button issued for this approval). preview_hash binds the approval to the exact
 -- write and card (tool, canonical arguments, resolved write, title, lines, amount). The card itself
 -- (preview_*) is kept only while the approval is pending: it is cleared when the approval is decided
@@ -24,6 +25,7 @@ CREATE TABLE assistant_outside_approvals (
   tool                  text NOT NULL,               -- book_session | cancel_booking | …
   client_name           text NULL,                   -- the outside app's name, as connected
   requester             text NOT NULL,               -- hash of the asking credential
+  asker_session         text NULL,                   -- hash of the session the asking message came on
   oauth_grant_id        text NULL,                   -- the OAuth grant that asked (step-up at the press)
   step_up_required      boolean NOT NULL DEFAULT false,
   channel_button_hash   text NULL,                   -- SHA-256 of the single-use channel button id
@@ -66,6 +68,7 @@ CREATE TABLE assistant_outside_approvals (
   CONSTRAINT assistant_outside_approvals_hash_chk CHECK (
     token_hash ~ '^[0-9a-f]{64}$' AND preview_hash ~ '^[0-9a-f]{64}$'
     AND requester ~ '^[sgc]:[0-9a-f]{64}$'
+    AND (asker_session IS NULL OR asker_session ~ '^s:[0-9a-f]{64}$')
     AND (channel_button_hash IS NULL OR channel_button_hash ~ '^[0-9a-f]{64}$')
   ),
   CONSTRAINT assistant_outside_approvals_text_chk CHECK (

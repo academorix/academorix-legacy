@@ -31,6 +31,7 @@ import {
   outsidePreviewHash,
   parseOutsideApprovalMode,
   requesterKey,
+  sessionKeyShape,
   tokenHash,
   type OutsideApprovalMode,
   type OutsidePress,
@@ -128,6 +129,11 @@ export interface OpenOutsideApproval {
   binding: ConfirmBinding;
   preview: OutsidePreview;
   requester: OutsideRequester;
+  /**
+   * The key of the session the asking message came on (`OutsideStanding.askerSession`): that
+   * session never presses this approval in Academorix (ACA-2723 D8).
+   */
+  askerSession?: string | null;
   clientName: string | null;
   /** An OAuth grant asked: the press in the app proves a fresh factor where the policy says so. */
   oauthGrantId?: string | null;
@@ -173,6 +179,7 @@ export async function openOutsideApproval(
       tool: i.tool,
       clientName: i.clientName ? [...i.clientName].slice(0, 120).join("") : null,
       requester,
+      askerSession: sessionKeyShape(i.askerSession) ? i.askerSession : null,
       oauthGrantId: i.oauthGrantId ?? null,
       stepUpRequired: i.stepUpRequired === true,
       channelButtonHash: null,
@@ -317,6 +324,7 @@ const facts = (r: Row) => ({
   expiresAt: r.expiresAt.getTime(),
   previewHash: r.previewHash,
   requester: r.requester,
+  askerSession: r.askerSession ?? null,
   stepUpRequired: r.stepUpRequired === true,
   channelButtonHash: r.channelButtonHash ?? null,
 });

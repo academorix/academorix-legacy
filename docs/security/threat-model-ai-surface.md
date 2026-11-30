@@ -177,7 +177,9 @@ write their own copy.
   ACA-2723's press controls call `oauthWriteStepUp` for a confirmation an OAuth grant asked for.
   ACA-2723 (`approvals/outside-*.ts`, flag `ai.approvals.outside`, off everywhere): a write an MCP client previews
   opens one pending approval bound to `outsidePreviewHash` (tool, canonical arguments, resolved write, card). It is
-  approved only by the person's own first-party session that did not ask (`firstPartyPresser`, `same_credential`),
+  approved only by the person's own first-party session that did not ask (`firstPartyPresser`, `same_credential`:
+  neither the asking credential nor the session the asking message came on, kept as a hash in `asker_session`
+  even when a connector or OAuth grant asked),
   by the host's elicitation answer on the asking connection where the academy's `ai.approvals.mode` allows it and no
   write step-up applies, or by a channel button carrying the single-use id issued for it (`channelButtonHash`).
   `outsideStandingOf` names the asker once for the tool call and the host's reply; an OAuth grant carries the

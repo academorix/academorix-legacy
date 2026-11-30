@@ -24,6 +24,7 @@ import {
   previewHashShape,
   requesterKey,
   sessionKey,
+  sessionKeyShape,
   tokenHash,
   type OutsideApprovalFacts,
   type OutsideApprovalMode,
@@ -63,6 +64,7 @@ const row = (over: Partial<OutsideApprovalFacts> = {}): OutsideApprovalFacts => 
   expiresAt: NOW + OUTSIDE_APPROVAL_MS,
   previewHash: hash,
   requester: oauth,
+  askerSession: null,
   stepUpRequired: false,
   channelButtonHash: null,
   ...over,
@@ -206,6 +208,37 @@ describe("a press in Academorix", () => {
     ).toBe("same_credential");
   });
 
+  it("self-approval: a grant asking over the person's session can't be pressed from that session (D8)", () => {
+    // A connector (or OAuth) grant asked, but the MCP message itself rode the person's bearer
+    // session `sess-mcp`: that session is the asker too, and only another one presses.
+    const connector = requesterKey({ kind: "connector", grantId: "acg_1" });
+    const overSession = row({ requester: connector, askerSession: sessionKey("sess-mcp") });
+    for (const method of ["bearer", "session_cookie"])
+      expect(
+        outsidePressVerdict(
+          overSession,
+          press({ presser: web({ method, sessionID: "sess-mcp" }) }),
+          NOW,
+        ),
+      ).toBe("same_credential");
+    expect(outsidePressVerdict(overSession, press(), NOW)).toBe("ok");
+    expect(
+      outsidePressVerdict(
+        overSession,
+        press({ source: "out_of_band_push", presser: web({ sessionID: "sess-mcp" }) }),
+        NOW,
+      ),
+    ).toBe("same_credential");
+    // No session on the asking message: only the requester is compared.
+    expect(
+      outsidePressVerdict(
+        row({ requester: connector, askerSession: null }),
+        press({ presser: web({ sessionID: "sess-mcp" }) }),
+        NOW,
+      ),
+    ).toBe("ok");
+  });
+
   it("self-approval: only the person's own first-party session presses", () => {
     const refused: PresserFacts[] = [
       web({ method: "api_key", apiKeyId: "apk_1" }),
@@ -327,6 +360,7 @@ describe("who asks: one answer for the tool call and the host's reply (ACA-2723 
       clientName: "Claude",
       oauthGrantId: "ogr_1",
       stepUpRequired: true,
+      askerSession: sessionKey("sess-1"),
     });
     expect(s && requesterKey(s.requester)).toBe(oauth);
   });
@@ -358,16 +392,33 @@ describe("who asks: one answer for the tool call and the host's reply (ACA-2723 
       clientName: "Claude",
       oauthGrantId: null,
       stepUpRequired: false,
+      askerSession: sessionKey("s"),
     });
     expect(
       outsideStandingOf({ oauth: null, connectorsOn: true, grant: null, sessionID: "s" }),
     ).toBeNull();
   });
 
+  it("keeps the session the asking message came on, whatever asks, and only a well-formed key (D8)", () => {
+    expect(
+      outsideStandingOf({ oauth: null, connectorsOn: true, grant, sessionID: null })?.askerSession,
+    ).toBeNull();
+    expect(
+      outsideStandingOf({ oauth: null, connectorsOn: true, grant, sessionID: "" })?.askerSession,
+    ).toBeNull();
+    expect(sessionKeyShape(sessionKey("s"))).toBe(true);
+    for (const bad of [null, "", "s:abc", requesterKey({ kind: "connector", grantId: "g" }), 7])
+      expect(sessionKeyShape(bad)).toBe(false);
+  });
+
   it("otherwise the person's own session, or nobody", () => {
     expect(
       outsideStandingOf({ oauth: null, connectorsOn: false, grant: null, sessionID: "s" }),
-    ).toMatchObject({ requester: { kind: "session", sessionId: "s" }, stepUpRequired: false });
+    ).toMatchObject({
+      requester: { kind: "session", sessionId: "s" },
+      stepUpRequired: false,
+      askerSession: sessionKey("s"),
+    });
     for (const sessionID of [null, undefined, ""])
       expect(
         outsideStandingOf({ oauth: null, connectorsOn: false, grant: null, sessionID }),

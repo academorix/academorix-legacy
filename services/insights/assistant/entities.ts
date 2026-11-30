@@ -332,6 +332,8 @@ export const AssistantOutsideApprovalRow = defineEntity({
     clientName: p.text().nullable(),
     /** Hash of the asking credential (approvals/outside-rule.ts `requesterKey`). */
     requester: p.text(),
+    /** Key of the session the asking MCP message came on (never presses it: outside-rule.ts). */
+    askerSession: p.text().nullable(),
     oauthGrantId: p.text().nullable(),
     stepUpRequired: p.boolean().default(false),
     /** Hash of the single-use channel button id (outside-rule.ts `channelButtonHash`). */

@@ -379,6 +379,7 @@ async function askToConfirm(
     binding,
     preview: card,
     requester: standing.requester,
+    askerSession: standing.askerSession,
     clientName: standing.clientName,
     oauthGrantId: standing.oauthGrantId,
     stepUpRequired: standing.stepUpRequired,

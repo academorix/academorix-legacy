@@ -23,8 +23,12 @@ import { describe, expect, it } from "vitest";
  *   - each Encore endpoint is one `api(…)` / `api.<kind>(…)` call (`api.raw`, `api.streamIn`,
  *     `api.streamOut`, `api.streamInOut` or any other kind that carries a `path:`, type arguments
  *     allowed), read to its closing parenthesis;
- *   - its `path:` and `method:` are read in either quote style (or a plain template literal); a
- *     call matches a named-record route by path and verb (no verb, or `"*"`, matches every verb;
+ *   - its `path:` and `method:` are read in either quote style (or a plain template literal), and
+ *     ONLY as top-level keys of its own options object, the call's first argument (r4c-22d f3, D3):
+ *     a `method:` in a type argument, a nested object or the handler body is not the endpoint's;
+ *     a method that is not one quoted literal (an array, an identifier, an expression), a missing
+ *     or repeated one, or a spread or computed key beside it, means every verb (fail closed);
+ *     a call matches a named-record route by path and verb (no verb, or `"*"`, matches every verb;
  *     another verb on the same path, a list beside a named-record create, is no named record);
  *     paths are compared with every `:name`, `*name` and `!name` segment reduced to one
  *     placeholder, because Encore serves the same URL whatever a parameter is called (r4c-22d f1);
@@ -248,15 +252,133 @@ function apiCallSpans(clean: string): { start: number; text: string }[] {
   return calls;
 }
 
-/** The `path:` an endpoint declaration names, in any quote style, or null. */
-function declaredPath(call: string): string | null {
-  return /\bpath\s*:\s*(["'`])([^"'`$]+)\1/.exec(call)?.[2] ?? null;
+/**
+ * The index where the value starting at `from` ends: the first `,` or closing bracket outside any
+ * nesting (strings skipped; `{…}`, `(…)` and `[…]` nest), or the end.
+ */
+function valueEnd(src: string, from: number): number {
+  let nest = 0;
+  for (let i = from; i < src.length; i++) {
+    const c = src[i];
+    if (c === '"' || c === "'" || c === "`") {
+      i++;
+      while (i < src.length && src[i] !== c) i += src[i] === "\\" ? 2 : 1;
+    } else if (c === "{" || c === "(" || c === "[") nest++;
+    else if (c === "}" || c === ")" || c === "]") {
+      if (nest === 0) return i;
+      nest--;
+    } else if (c === "," && nest === 0) return i;
+  }
+  return src.length;
 }
 
-/** The `method:` an endpoint declaration names (upper case), or null (any, as `"*"`). */
+/**
+ * One top-level entry of an endpoint's options object: its key (`null` for a spread or a computed
+ * key, which could carry any key), its value's text (empty for a shorthand or a method
+ * definition), and the value's offset in the call text.
+ */
+interface OptionEntry {
+  key: string | null;
+  value: string;
+  at: number;
+}
+
+/**
+ * The top-level entries of an endpoint declaration's options object (r4c-22d f3, D3): the call's
+ * FIRST argument, past its callee and any type arguments, when that argument is an object literal
+ * `{…}`; null when it is anything else (an identifier, a call). Only that object's own keys count:
+ * a `method:` or `path:` in a type argument, a nested object or the handler is not the endpoint's.
+ */
+function optionEntries(call: string): OptionEntry[] | null {
+  const callee = /^api(?:\s*\.\s*[A-Za-z_$][\w$]*)?/.exec(call);
+  if (!callee) return null;
+  const open = callOpen(call, callee[0].length);
+  if (open === -1) return null;
+  let i = open + 1;
+  const skipSpace = () => {
+    while (i < call.length && /\s/.test(call[i] ?? "")) i++;
+  };
+  skipSpace();
+  if (call[i] !== "{") return null;
+  i++;
+  const entries: OptionEntry[] = [];
+  for (;;) {
+    skipSpace();
+    const c = call[i] ?? "";
+    if (c === "" || c === "}" || c === ")" || c === "]") return entries;
+    if (c === ",") {
+      i++;
+      continue;
+    }
+    let key: string | null = null;
+    if (call.startsWith("...", i)) {
+      const end = valueEnd(call, i + 3);
+      entries.push({ key: null, value: call.slice(i + 3, end).trim(), at: i + 3 });
+      i = end;
+      continue;
+    }
+    if (c === "[") i = valueEnd(call, i + 1) + 1;
+    else if (c === '"' || c === "'" || c === "`") {
+      let j = i + 1;
+      while (j < call.length && call[j] !== c) j += call[j] === "\\" ? 2 : 1;
+      key = call.slice(i + 1, j);
+      i = j + 1;
+    } else {
+      const name = /[^\s:,(){}[\]]+/y;
+      name.lastIndex = i;
+      const m = name.exec(call);
+      key = m?.[0] ?? "";
+      i += key.length || 1;
+    }
+    skipSpace();
+    if (call[i] === ":") {
+      i++;
+      skipSpace();
+      const end = valueEnd(call, i);
+      entries.push({ key, value: call.slice(i, end).trim(), at: i });
+      i = end;
+    } else {
+      // A shorthand (`{ method }`) or a method definition: no literal value.
+      entries.push({ key, value: "", at: i });
+      i = valueEnd(call, i);
+    }
+  }
+}
+
+/** The one top-level entry of the options object named `key`, or null (none, or more than one). */
+function ownOption(call: string, key: string): OptionEntry | null {
+  const named = (optionEntries(call) ?? []).filter((e) => e.key === key);
+  const [only, ...more] = named;
+  return only && more.length === 0 ? only : null;
+}
+
+/**
+ * The `path:` an endpoint declaration names in its own options object (any quote style, a plain
+ * template literal), with the offset of its opening quote in the call, or null.
+ */
+function ownPath(call: string): { path: string; at: number } | null {
+  const entry = ownOption(call, "path");
+  const literal = entry ? /^(["'`])([^"'`$]+)\1$/.exec(entry.value)?.[2] : undefined;
+  return entry && literal ? { path: literal, at: entry.at } : null;
+}
+
+/** The `path:` an endpoint declaration names (its own options object only), or null. */
+function declaredPath(call: string): string | null {
+  return ownPath(call)?.path ?? null;
+}
+
+/**
+ * The `method:` an endpoint declaration names (upper case), or null: every verb, so the checks
+ * fail closed. Only the options object's own top-level `method:` counts, and only as one quoted
+ * literal: an array, an identifier or any expression, no `method:` at all, a repeated `method:`,
+ * a spread or a computed key, or `"*"`, gives null. It never falls through to a later `method:`.
+ */
 function declaredVerb(call: string): string | null {
-  const v = /\bmethod\s*:\s*(["'`])([A-Za-z*]+)\1/.exec(call)?.[2]?.toUpperCase() ?? null;
-  return v === "*" ? null : v;
+  const entries = optionEntries(call);
+  if (!entries || entries.some((e) => e.key === null)) return null;
+  const entry = ownOption(call, "method");
+  const v = entry ? /^(["'`])([A-Za-z]+)\1$/.exec(entry.value)?.[2]?.toUpperCase() : undefined;
+  return v ?? null;
 }
 
 /** A route's key: verb and path. */
@@ -361,11 +483,12 @@ function pendingPathLiterals(
   const found = new Set<string>();
   for (const f of files) {
     const clean = stripComments(f.source);
-    // The offset of the opening quote of each seen call's own `path:`, with the verb it names.
+    // The offset of the opening quote of each seen call's own `path:` (its options object's own
+    // top-level key, never one in a type argument or the handler), with the verb it names.
     const ownVerb = new Map<number, string | null>();
     for (const c of apiCallSpans(clean)) {
-      const own = /\bpath\s*:\s*["'`]/.exec(c.text);
-      if (own) ownVerb.set(c.start + own.index + own[0].length - 1, declaredVerb(c.text));
+      const own = ownPath(c.text);
+      if (own) ownVerb.set(c.start + own.at, declaredVerb(c.text));
     }
     for (const m of clean.matchAll(/(["'`])(\/[^"'`\s]*)(?=\1)/g)) {
       const shape = pathShape(m[2] ?? "");
@@ -796,6 +919,145 @@ describe("the tripwire's detector (the verifier's variants, auth realm r3)", () 
         expect(
           pendingProblems(P, R, one(`const u = "/oversight/requests/:id/view/more";\n`)),
         ).toEqual([]);
+      });
+    });
+
+    // r4c-22d fix round 3 (D3): the verb and path are the call's own options object's top-level
+    // keys. A `method:` literal elsewhere in the call (a type argument, the handler) never stands in
+    // for the endpoint's verb, and a method that is not one quoted literal means every verb.
+    describe("the verb and path come only from the call's own options object (D3)", () => {
+      const DECLARED = [`ACA-2880 route GET ${VIEW} is declared: remove its skip`];
+      const P_OPEN: Record<string, Pending> = {
+        [`POST ${OPEN}`]: { method: "openRequestView", reason: "ACA-2880: route not built yet" },
+      };
+      /** An unguarded endpoint: `typeArgs`, its options, and its handler body. */
+      const endpoint = (typeArgs: string, options: string, body: string) =>
+        `export const q = api${typeArgs}({ expose: true, ${options} }, async ({ requestId }) => {\n  ${body}\n  return view(requestId);\n});\n`;
+
+      it('q7: method "GET" in the options, a method literal in the type argument', () => {
+        const q7 = endpoint(
+          '<{ requestId: string; method: "saml" }, View>',
+          `method: "GET", path: "${VIEW}"`,
+          "",
+        );
+        expect(pendingProblems(P, R, one(q7))).toEqual(DECLARED);
+        expect(namedRecordGaps(R, one(q7)).unguarded).toEqual([`GET ${VIEW} ${FILE}`]);
+        expect(tripwireProblems(R, one(q7 + guarded(OPEN)))).toEqual([
+          `no requireFreshSsoStepUp: GET ${VIEW} ${FILE}`,
+        ]);
+      });
+
+      it('q9: method ["GET"] in the options, record({ method: "sso" }) in the handler, in any service folder', () => {
+        const q9 = endpoint(
+          "",
+          `method: ["GET"], path: "${VIEW}"`,
+          'await record({ requestId, method: "sso" });',
+        );
+        for (const file of ["services/oversight/views.ts", "services/platform/identity/zzprobe.ts"])
+          expect(pendingProblems(P, R, [{ file, source: q9 }])).toEqual(DECLARED);
+        expect(namedRecordGaps(R, one(q9)).unguarded).toEqual([`* ${VIEW} ${FILE}`]);
+      });
+
+      it('q1: method ["GET"] in the options, fetch(url, { method: "POST" }) in the handler', () => {
+        const q1 = endpoint(
+          "",
+          `method: ["GET"], path: "${VIEW}"`,
+          'await fetch(url, { method: "POST" });',
+        );
+        expect(pendingProblems(P, R, one(q1))).toEqual(DECLARED);
+        expect(namedRecordGaps(R, one(q1)).unguarded).toEqual([`* ${VIEW} ${FILE}`]);
+      });
+
+      it('q3: POST openings with method ["POST"], fetch(url, { method: "GET" }) in the handler', () => {
+        const q3 = endpoint(
+          "",
+          `method: ["POST"], path: "${OPEN}"`,
+          'await fetch(url, { method: "GET" });',
+        );
+        expect(pendingProblems(P_OPEN, R, one(q3))).toEqual([
+          `ACA-2880 route POST ${OPEN} is declared: remove its skip`,
+        ]);
+        expect(namedRecordGaps(R, one(q3)).unguarded).toEqual([`* ${OPEN} ${FILE}`]);
+      });
+
+      it("q2: no method in the options, a fetch POST in the handler (a missing method is every verb)", () => {
+        const q2 = endpoint("", `path: "${VIEW}"`, 'await fetch(url, { method: "POST" });');
+        expect(pendingProblems(P, R, one(q2))).toEqual(DECLARED);
+        expect(namedRecordGaps(R, one(q2)).unguarded).toEqual([`* ${VIEW} ${FILE}`]);
+      });
+
+      it("a method in a nested object of the options, or repeated, is not the endpoint's verb", () => {
+        const nested = endpoint("", `meta: { method: "POST" }, method: "GET", path: "${VIEW}"`, "");
+        expect(pendingProblems(P, R, one(nested))).toEqual(DECLARED);
+        expect(namedRecordGaps(R, one(nested)).unguarded).toEqual([`GET ${VIEW} ${FILE}`]);
+        const repeated = endpoint("", `method: "POST", method: "GET", path: "${VIEW}"`, "");
+        expect(pendingProblems(P, R, one(repeated))).toEqual(DECLARED);
+        expect(namedRecordGaps(R, one(repeated)).unguarded).toEqual([`* ${VIEW} ${FILE}`]);
+      });
+
+      it("a path in the type argument is not the endpoint's path", () => {
+        const typed = endpoint(
+          '<{ path: "/oversight/other" }, View>',
+          `method: "GET", path: "${VIEW}"`,
+          "",
+        );
+        expect(declaredPath(apiCalls(typed)[0] ?? "")).toBe(VIEW);
+        expect(namedRecordGaps(R, one(typed)).unguarded).toEqual([`GET ${VIEW} ${FILE}`]);
+        // A pending path in the type argument is not the call's own path, so another verb in the
+        // options does not leave it out: it counts as declared.
+        const inTypeArg = endpoint(
+          `<{ path: "${VIEW}" }, View>`,
+          'method: "POST", path: "/oversight/other"',
+          "",
+        );
+        expect(pendingProblems(P, R, one(inTypeArg))).toEqual(DECLARED);
+      });
+
+      it("q5 and q6 (controls): a method list, or a method held in a const, is every verb", () => {
+        const q5 = endpoint("", `method: ["GET", "POST"], path: "${VIEW}"`, "");
+        const q6 = `const M = "POST";\n${endpoint("", `method: M, path: "${VIEW}"`, "")}`;
+        for (const source of [q5, q6]) {
+          expect(pendingProblems(P, R, one(source))).toEqual(DECLARED);
+          expect(namedRecordGaps(R, one(source)).unguarded).toEqual([`* ${VIEW} ${FILE}`]);
+        }
+      });
+
+      it("a spread in the options may carry any method: every verb, though a literal one is named", () => {
+        const spread = `const OPTS = { method: "GET" };\n${endpoint("", `method: "POST", ...OPTS, path: "${VIEW}"`, "")}`;
+        expect(pendingProblems(P, R, one(spread))).toEqual(DECLARED);
+        expect(namedRecordGaps(R, one(spread)).unguarded).toEqual([`* ${VIEW} ${FILE}`]);
+      });
+
+      it("the reader: own top-level keys only, either quote style; a non-literal method is null", () => {
+        const call = (options: string, typeArgs = "") =>
+          apiCalls(endpoint(typeArgs, options, 'go({ method: "PUT", path: "/x" });'))[0] ?? "";
+        expect(declaredVerb(call(`method: 'post', path: '${VIEW}'`))).toBe("POST");
+        expect(declaredVerb(call(`"method": "GET", path: "${VIEW}"`))).toBe("GET");
+        expect(declaredVerb(call(`path: "${VIEW}"`))).toBeNull();
+        expect(declaredVerb(call(`method: "*", path: "${VIEW}"`))).toBeNull();
+        expect(declaredVerb(call(`method: ["GET"], path: "${VIEW}"`))).toBeNull();
+        expect(declaredVerb(call(`method: VERB, path: "${VIEW}"`))).toBeNull();
+        expect(declaredVerb(call(`method: "G" + "ET", path: "${VIEW}"`))).toBeNull();
+        expect(declaredVerb(call(`[key]: "x", method: "GET", path: "${VIEW}"`))).toBeNull();
+        expect(declaredPath(call(`method: "GET"`))).toBeNull();
+        expect(declaredPath(call(`method: "GET", path: \`${VIEW}\``))).toBe(VIEW);
+        // A first argument that is no object literal names neither (the pending literal scan
+        // still sees a path held in a const).
+        const viaConst = `const O = { method: "POST", path: "${VIEW}" };\nexport const q = api(O, async () => view());\n`;
+        const c = apiCalls(viaConst)[0] ?? "";
+        expect(declaredPath(c)).toBeNull();
+        expect(declaredVerb(c)).toBeNull();
+        expect(pendingProblems(P, R, one(viaConst))).toEqual(DECLARED);
+      });
+
+      it("another verb, named as one literal in the options, still leaves out only its own path", () => {
+        const list = endpoint(
+          "",
+          `method: "POST", path: "${VIEW}"`,
+          'await fetch(url, { method: "GET" });',
+        );
+        expect(pendingProblems(P, R, one(list))).toEqual([]);
+        expect(namedRecordGaps(R, one(list)).unguarded).toEqual([]);
       });
     });
 

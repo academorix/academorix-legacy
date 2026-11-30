@@ -116,7 +116,11 @@ let B: Academy;
 beforeAll(async () => {
   A = await academy("wta");
   B = await academy("wtb");
-  vi.spyOn(config, "moduleFlag").mockResolvedValue({ on: true } as never);
+  vi.spyOn(config, "moduleFlag").mockResolvedValue({
+    on: true,
+    source: "store",
+    killSwitch: "clear",
+  });
   vi.spyOn(iam, "activeStaff").mockImplementation((async (req: { userIds: string[] }) => ({
     userIds: req.userIds,
   })) as never);
@@ -151,7 +155,11 @@ describe("who may give a task", () => {
   });
 
   it("refuses while the module is off", async () => {
-    vi.mocked(config.moduleFlag).mockResolvedValueOnce({ on: false } as never);
+    vi.mocked(config.moduleFlag).mockResolvedValueOnce({
+      on: false,
+      source: "store",
+      killSwitch: "clear",
+    });
     const r = await fail(
       workforce.createTask(
         {

@@ -79,6 +79,8 @@ import { gate } from "./gate";
 /*
  * Inbox, preferences, push devices, academy defaults, announcements, the delivery log — plus the
  * internal `emitIntent` other services call for intents that are not events (safety, identity).
+ * Every module answer here (the announcements gate and the notification categories' modules) is
+ * the shared gate's (./gate.ts, makeModuleGate; ACA-2630, ACA-2890), never a private read.
  */
 
 type Caller = AuthData & { tenantID: string };
@@ -482,19 +484,18 @@ export interface CategoryViewWire {
 type ModuleOn = (module: NotificationCategoryModule) => boolean;
 
 /**
- * Which category modules are on for the caller (config's answer, as the apps show it). A module
- * config can't answer for is treated as off: its category is left out, never offered by mistake.
+ * Which category modules are on for the caller, answered by the shared module gate (./gate.ts,
+ * makeModuleGate; ACA-2890), never a private read: a stored OFF leaves the category out, so does a
+ * global kill switch over the academy's ON, and while config can't be read the shared rules decide
+ * (kill switch last known engaged or not known: off; else the academy's last-known answer; else
+ * the row's `whenUnknown`, closed for the community, so its category is never offered by mistake).
  */
-async function categoryModulesOn(): Promise<ModuleOn> {
+async function categoryModulesOn(a: Caller): Promise<ModuleOn> {
   const modules = [...new Set(Object.values(NOTIFICATION_CATEGORY_MODULES))];
-  const on = new Set<string>();
+  const on = new Set<NotificationCategoryModule>();
   await Promise.all(
     modules.map(async (m) => {
-      try {
-        if ((await config.moduleFlag({ key: m })).on) on.add(m);
-      } catch {
-        // off
-      }
+      if (await gate.moduleOn(m, a.tenantID)) on.add(m);
     }),
   );
   return (m) => on.has(m);
@@ -557,7 +558,7 @@ export const notificationPreferences = api(
   async (): Promise<PreferencesViewWire> =>
     guard(async () => {
       const a = me();
-      const moduleOn = await categoryModulesOn();
+      const moduleOn = await categoryModulesOn(a);
       const view = await read(a, (em) => preferencesView(em, a, moduleOn));
       return { ...view, children: await childrenOf() };
     }),
@@ -621,7 +622,7 @@ export const updateNotificationPreferences = api(
     guard(async () => {
       const a = me();
       checkPatch(req.patch);
-      const moduleOn = await categoryModulesOn();
+      const moduleOn = await categoryModulesOn(a);
       return idempotent(
         idempotencyStore,
         {
@@ -883,7 +884,7 @@ export const adminNotificationSettings = api(
       const a = me();
       await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "console.access", null);
-      const moduleOn = await categoryModulesOn();
+      const moduleOn = await categoryModulesOn(a);
       return read(a, async (em) => {
         const tenantUuid = fromPublicId("tenant", a.tenantID);
         return adminView(
@@ -968,7 +969,7 @@ export const updateNotificationDefaults = api(
             next.copies,
             next.avail,
             next.wa,
-            await categoryModulesOn(),
+            await categoryModulesOn(a),
           );
         },
       );

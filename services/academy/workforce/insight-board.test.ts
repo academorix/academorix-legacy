@@ -141,7 +141,11 @@ const firstAiders = new Set<string>();
 beforeAll(async () => {
   A = await academy("wia");
   B = await academy("wib");
-  vi.spyOn(config, "moduleFlag").mockImplementation((async () => ({ on: moduleOn })) as never);
+  vi.spyOn(config, "moduleFlag").mockImplementation(async () => ({
+    on: moduleOn,
+    source: "store",
+    killSwitch: "clear",
+  }));
   vi.spyOn(scheduling, "occupancy").mockImplementation((async () => ({
     timeZone: "Asia/Dubai",
     resources: [{ id: VENUE, kind: "venue", name: "Main pitch", scopePath: "", location: null }],

@@ -106,7 +106,11 @@ let B: Academy;
 beforeAll(async () => {
   A = await academy("wpa");
   B = await academy("wpb");
-  vi.spyOn(config, "moduleFlag").mockResolvedValue({ on: true } as never);
+  vi.spyOn(config, "moduleFlag").mockResolvedValue({
+    on: true,
+    source: "store",
+    killSwitch: "clear",
+  });
   vi.spyOn(iam, "effectiveHolders").mockImplementation((async () => ({
     userIds: managers,
   })) as never);
@@ -450,7 +454,11 @@ describe("manual entry and the contract", () => {
   });
 
   it("answers moduleOn false while the module is off", async () => {
-    vi.mocked(config.moduleFlag).mockResolvedValueOnce({ on: false } as never);
+    vi.mocked(config.moduleFlag).mockResolvedValueOnce({
+      on: false,
+      source: "store",
+      killSwitch: "clear",
+    });
     const r = await workforce.usePresenceProof(
       {
         version: WORKFORCE_CONTRACT_VERSION,

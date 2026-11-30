@@ -140,7 +140,11 @@ let B: Academy;
 beforeAll(async () => {
   A = await academy("wfa");
   B = await academy("wfb");
-  vi.spyOn(config, "moduleFlag").mockResolvedValue({ on: true } as never);
+  vi.spyOn(config, "moduleFlag").mockResolvedValue({
+    on: true,
+    source: "store",
+    killSwitch: "clear",
+  });
   vi.spyOn(iam, "activeStaff").mockImplementation((async (req: { userIds: string[] }) => ({
     userIds: req.userIds,
   })) as never);
@@ -166,7 +170,11 @@ describe("who may clock", () => {
   });
 
   it("refuses while the module is off for the academy", async () => {
-    vi.mocked(config.moduleFlag).mockResolvedValueOnce({ on: false } as never);
+    vi.mocked(config.moduleFlag).mockResolvedValueOnce({
+      on: false,
+      source: "store",
+      killSwitch: "clear",
+    });
     const r = await fail(
       workforce.clock({ idempotencyKey: idem(), kind: "in" }, { authData: A.staff }),
     );

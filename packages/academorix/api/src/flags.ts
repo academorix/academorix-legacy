@@ -1280,6 +1280,20 @@ export const CAPABILITY_FLAGS = {
   "ai.personas.athlete": onFromLaunch("Academorix AI: adult athlete additions (phase 4)", true),
   "ai.personas.owner": onFromLaunch("Academorix AI: owner / admin additions (phase 4)", true),
   "ai.personas.finance": onFromLaunch("Academorix AI: finance / front desk additions", true),
+  /**
+   * The front desk persona (ACA-2722): today's sessions, trials, the check-in list, booking a
+   * trial and registering a lead. Every tool it adds is in the role tool set, so it also needs
+   * `ai.tools.roleSet`. Off in every environment and out of every all-on list.
+   */
+  "ai.personas.frontdesk": offEverywhere("Academorix AI: front desk additions", true),
+  /**
+   * The hand-written role tool set (ACA-2722, plan ai-surface §5): the owner / admin, front desk,
+   * finance and coach tools it adds, each also behind its persona's flag. Off in every environment
+   * and out of every all-on list; staging turns it on for the demo academy only (a tenant
+   * override). Production waits for the AI day-1 switch-on gates (Oryx live, legal v1.0.2, the
+   * role-gate fixes, the privacy sign-off). Read on every question: off = none of its tools.
+   */
+  "ai.tools.roleSet": offEverywhere("Academorix AI: the hand-written role tool set", true),
   /** Term report drafts as a scheduled batch with "Ready to review" (§11; plan item 9). */
   "ai.workflows.termReports": onInStagingOnly("Academorix AI: term report drafts", true),
   /** Operator assist: ticket triage and academy health from roll-ups (counts only). Global. */

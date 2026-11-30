@@ -576,6 +576,18 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
   },
+  "ai.personas.frontdesk": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "kill switch for the front desk persona (threat model R-6); off in production until the AI day-1 switch-on gates and the privacy review (ACA-2722)",
+  },
+  "ai.tools.roleSet": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "kill switch for the hand-written role tool set (threat model R-6); off in production until the AI day-1 switch-on gates and the privacy review (ACA-2722)",
+  },
   "ai.workflows.termReports": {
     owner: "owner",
     expires: "2026-12-31",

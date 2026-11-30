@@ -485,6 +485,26 @@ describe("generated AI tools (ACA-2721)", () => {
   });
 });
 
+describe("the hand-written role tool set (ACA-2722)", () => {
+  it("is off in every environment; only an operator or one academy (the staging demo) turns it on", () => {
+    const envs: readonly Parameters<typeof defaultFlags>[0][] = [
+      "development",
+      "staging",
+      "production",
+    ];
+    const keys: readonly (keyof ReturnType<typeof defaultFlags>)[] = [
+      "ai.tools.roleSet",
+      "ai.personas.frontdesk",
+    ];
+    for (const key of keys) {
+      for (const env of envs) expect([key, env, defaultFlags(env)[key]]).toEqual([key, env, false]);
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "global", true)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "user", true)).toBe("not_overridable");
+    }
+  });
+});
+
 describe("sign-up region picker (ADR 0046 Phase 0)", () => {
   it("is off everywhere and only a platform operator can turn it on", () => {
     for (const env of ["development", "staging", "production"] as const)

@@ -7,7 +7,7 @@ import { type EndpointMutationOptions, useEndpointInfiniteQuery, useEndpointMuta
 import { endpointSpecs } from "../query-keys";
 
 /*
- * support: hooks for 32 registry endpoint(s). Tenant and scope are never parameters
+ * support: hooks for 31 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -46,10 +46,6 @@ export const useSupportGrantActivity = (id: In<"supportGrantActivity"> | null | 
 /** `GET /support/help` (support.help). Idle while `opts.enabled` is false. */
 export const useHelpFor = (params: In<"helpForRoute">, opts: { enabled?: boolean } = {}) =>
   useEndpointQuery<In<"helpForRoute">, Out<"helpForRoute">>(E.helpFor, params, (api, p) => api.helpForRoute(p), { enabled: opts.enabled ?? true, staleTime: 300000 });
-
-/** `GET /support/intercom/identity` (support.intercomIdentity). Idle while `opts.enabled` is false. */
-export const useIntercomIdentityFor = (params?: In<"intercomIdentity">, opts: { enabled?: boolean } = {}) =>
-  useEndpointQuery<NonNullable<In<"intercomIdentity">>, Out<"intercomIdentity">>(E.intercomIdentityFor, params ?? {}, (api, p) => api.intercomIdentity(p), { enabled: opts.enabled ?? true, staleTime: 600000, retry: false });
 
 /** `GET /support/grants` (support.listGrants). Idle while `enabled` is false. */
 export const useSupportGrants = (enabled = true) =>

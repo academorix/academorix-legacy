@@ -13,7 +13,7 @@
      "name": "community",
      "dir": "services/comms/community",
      "sharedService": true,
-     "actions": 45,
+     "actions": 49,
      "permissions": [
       "community.live",
       "community.moderate",

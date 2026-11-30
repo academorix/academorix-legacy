@@ -8244,14 +8244,6 @@ export const endpointSpecs = {
       params: ["locale", "route"],
       key: ["support", "help"],
     },
-    /** `GET /support/intercom/identity` (support.intercomIdentity) */
-    intercomIdentityFor: {
-      resource: "support",
-      op: "list",
-      method: "GET",
-      params: ["locale"],
-      key: ["support", "intercom"],
-    },
     /** `GET /support/grants` (support.listGrants) */
     supportGrants: {
       resource: "support",
@@ -11468,7 +11460,6 @@ export const endpointKeys = {
     supportTicket: (id: unknown) => endpointKey(endpointSpecs.support.supportTicket, { id }),
     supportGrantActivity: (id: unknown) => endpointKey(endpointSpecs.support.supportGrantActivity, { id }),
     helpFor: (params: object = {}) => endpointKey(endpointSpecs.support.helpFor, params),
-    intercomIdentityFor: (params: object = {}) => endpointKey(endpointSpecs.support.intercomIdentityFor, params),
     supportGrants: () => endpointKey(endpointSpecs.support.supportGrants),
     supportTicketList: (params: object = {}) => endpointKey(endpointSpecs.support.supportTicketList, params),
     infiniteSupportTicketList: (params: object = {}) => infiniteKey(endpointSpecs.support.supportTicketList, params),

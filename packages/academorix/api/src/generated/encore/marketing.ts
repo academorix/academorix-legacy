@@ -166,6 +166,38 @@ export namespace marketing {
         can: AutomationCanWire
     }
 
+    /**
+     * How boosts are approved in the caller's academy, as the server answers it for this member (round 2,
+     * boost-approval.ts). The console words the approval from it and never works it out itself.
+     */
+    export interface BoostApprovalWire {
+        /**
+         * "Require a second approver for boosts" is on: two different people, always.
+         */
+        secondApproverRequired: boolean
+
+        /**
+         * This member may approve a boost they send, after confirming it's them (a step-up).
+         */
+        canSelfApprove: boolean
+    }
+
+    /**
+     * One audience the New boost flow may offer (round 2): the server's enum, both Meta's own targeting
+     * inside the area around the venue, both from 18. The console shows these and invents no other.
+     */
+    export interface BoostAudienceChoiceWire {
+        /**
+         * guardians_nearby: parents in the area · adults_18_plus: adults in the area
+         */
+        id: src.BoostAudience
+
+        /**
+         * The audience's youngest age (18 for every audience; never a choice).
+         */
+        ageMin: number
+    }
+
     export interface BoostDetailWire {
         meta: BoostMetaWire | null
         ownContent: src.MarketingContent | null
@@ -195,7 +227,21 @@ export namespace marketing {
          */
         canManage: boolean
 
+        /**
+         * This member may approve it now (after a step-up when `approveNeedsStepUp`).
+         */
         canApprove: boolean
+
+        /**
+         * This member made or sent it: approving asks them to confirm it's them first.
+         */
+        approveNeedsStepUp: boolean
+
+        /**
+         * The academy requires a second approver for boosts.
+         */
+        secondApproverRequired: boolean
+
         id: string
         name: string
         state: src.BoostState
@@ -253,6 +299,7 @@ export namespace marketing {
     export interface BoostListWire {
         available: boolean
         canManage: boolean
+        approval: BoostApprovalWire
         items: BoostSummaryWire[]
     }
 
@@ -261,6 +308,12 @@ export namespace marketing {
          * trial · event · open_day · post
          */
         promote?: string
+
+        /**
+         * Who sees the advert: guardians_nearby · adults_18_plus (the server's two audiences; anything
+         * else is refused). There is no age field: every audience starts at 18.
+         */
+        audience?: string
 
         /**
          * A picture of the academy's media (`img_…`), or null / absent for none.
@@ -282,6 +335,16 @@ export namespace marketing {
          * What the advert promotes; null on a boost made before the flow asked.
          */
         promote: src.BoostPromote | null
+
+        /**
+         * Who sees the advert (the server's enum); null on a boost made before the flow asked.
+         */
+        audience: src.BoostAudience | null
+
+        /**
+         * The advert's youngest age: 18, for every audience.
+         */
+        ageMin: number
 
         /**
          * The advert's picture (a key of the academy's media), or null.
@@ -992,6 +1055,14 @@ export namespace marketing {
             name: string
         } | null
         /**
+         * The Instagram account Meta links to the chosen page, by its @username only (never its id), or null
+         * while no page is chosen, the page has none, or Meta does not share it.
+         */
+        instagram: {
+            name: string
+        } | null
+
+        /**
          * What Meta listed at connect (empty unless connected).
          */
         accounts: MetaAdChoiceWire[]
@@ -1003,6 +1074,16 @@ export namespace marketing {
          * When Meta's access runs out (about 60 days after connect); connect again before then.
          */
         accessEndsAt: string | null
+
+        /**
+         * How a boost sent from here is approved (the New boost drawer words its last step from it).
+         */
+        boostApproval: BoostApprovalWire
+
+        /**
+         * The audiences a boost may pick (the server's enum; the New boost drawer lists exactly these).
+         */
+        boostAudiences: BoostAudienceChoiceWire[]
 
         version: number
     }
@@ -2922,6 +3003,15 @@ export namespace marketing {
     }
 
     export interface StartRequest {
+        platform: string
+        shop: string
+        /**
+         * A path on the shop for "Back to your site" (optional).
+         */
+        returnPath?: string
+    }
+
+    export interface StartRequest {
         workerToken?: string
         forwardedFor?: string
         /**
@@ -2961,15 +3051,6 @@ export namespace marketing {
          * Set by the Worker when the form runs in a widget frame.
          */
         embed?: src.SiteFormEmbed | null
-    }
-
-    export interface StartRequest {
-        platform: string
-        shop: string
-        /**
-         * A path on the shop for "Back to your site" (optional).
-         */
-        returnPath?: string
     }
 
     export interface StartSitePolicyRequest {
@@ -3479,10 +3560,15 @@ export namespace marketing {
         }
 
         /**
-         * `PUT /marketing/boosts/:boostId/approve` — `marketing.approve`, by a member who neither made nor
-         * sent the boost. Claims the boost (submitted → launching, once), makes the advert in the academy's
-         * ad account and the own-channel campaign, then → active. A Meta refusal leaves it `failed` with
-         * the reason (nothing half-made spends: meta-ads-graph.ts deletes what it made).
+         * `PUT /marketing/boosts/:boostId/approve` — `marketing.approve`. A member who neither made nor sent
+         * the boost approves it as before; the member who made or sent it only after a step-up (a fresh
+         * second factor, `step_up_required` otherwise), never while the academy requires a second approver
+         * (`marketing_boost_another_member_must_approve`). Claims the boost (submitted → launching, once),
+         * makes the advert in the academy's ad account and the own-channel campaign, then → active. Audited
+         * (`boost.approved`: the approver, the moment and the step-up's reference, moment and way). A Meta
+         * refusal leaves it `failed` with the reason (nothing half-made spends: meta-ads-graph.ts deletes
+         * what it made). A repeat with the same Idempotency-Key replays the answer (the boost as it is now);
+         * another key on a boost already approved is refused as stale.
          */
         public async approveBoost(boostId: string, params: TransitionWire): Promise<BoostDetailWire> {
             // Convert our params into the objects we need for the request

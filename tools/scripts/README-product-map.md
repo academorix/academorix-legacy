@@ -6,7 +6,7 @@ still provisional until the owner answers the final list.
 
 | Script | What it does |
 | --- | --- |
-| `node tools/scripts/product-map.mjs [--root <dir>]` | Writes `tools/scripts/data/product-map.json`: units, sizes, the product matrix, crossings, shell mounts, split edges, candidate labels and processor calls outside the PaymentProvider seam. Deterministic; commit it after a change. |
+| `node tools/scripts/product-map.mjs [--root <dir>]` | Writes `tools/scripts/data/product-map.json`: units, sizes, the product matrix, crossings, shell mounts, split edges, candidate labels and processor calls outside the PaymentProvider seam. Deterministic; commit it after a change (`pnpm product:map`). `--check` exits 1 when the committed map is stale (`pnpm product:map:check`, run by `tools/scripts/full-checks.sh` static checks; regen-after-merge's `product-map` step regenerates it). |
 | `node tools/scripts/product-map-report.mjs units \| sizes \| matrix \| candidates \| crossings \| processors \| leaks` | Prints one view of the committed map. |
 | `node tools/scripts/repo-check.mjs --only product-boundaries` | The report-only check: unplaced units, a product reaching into another, the platform reaching a product, a processor call outside the seam, and a stale map. Nothing blocks. |
 | `node tools/scripts/product-move.mjs` | Dry-run plan of the product move: file moves, import rewrites, carves. `--apply --only <unit>` moves one unit on a clean tree (git mv, specifiers and path strings rewritten, the placement table re-keyed, the services tsconfig paths updated, the touched files formatted). |

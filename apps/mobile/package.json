@@ -50,7 +50,6 @@
     "@expo/metro-runtime": "catalog:",
     "@expo/ui": "catalog:",
     "@gorhom/bottom-sheet": "catalog:",
-    "@intercom/intercom-react-native": "catalog:",
     "@internationalized/date": "catalog:",
     "@internationalized/number": "catalog:",
     "@react-native-async-storage/async-storage": "catalog:",

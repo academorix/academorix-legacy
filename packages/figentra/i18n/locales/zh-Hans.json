@@ -6809,6 +6809,7 @@
   "ops.notificationCopy.category.staff": "工作人员",
   "settings.item.website-visibility": "网站可见性",
   "settings.item.website-visibility.description": "即将上线、密码、开放或维护。",
+  "settingGroup.boost": "推广",
   "ops.detail.dsl.title": "安全保护负责人确认",
   "ops.detail.dsl.hint": "只有一位所有者的学院没有其他所有者来确认被 90 天规则暂缓的变更，因此由 Academorix Ops 确认。有两位或更多所有者时，由另一位所有者确认。",
   "ops.detail.dsl.none": "没有等待确认的变更。",

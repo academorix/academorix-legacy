@@ -3867,13 +3867,6 @@
     "path": "/support/routing",
     "resource": "support"
   },
-  "support.intercomIdentity": {
-    "expose": true,
-    "auth": true,
-    "method": "GET",
-    "path": "/support/intercom/identity",
-    "resource": "support"
-  },
   "support.supportChatIdentity": {
     "expose": true,
     "auth": true,

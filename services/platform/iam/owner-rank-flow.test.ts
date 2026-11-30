@@ -83,9 +83,12 @@ const underSupport = (a: AuthData): AuthData => {
   const actingFor: ActingFor = {
     operatorUserID: newPublicId("user"),
     operatorName: "Operator",
-    grantID: "sag_test",
+    // Well-formed ids: the Support Service records every request in a session before it runs
+    // (spec 046, 4.5) and refuses ids that aren't its own kind, so "sag_test" / "ims_test" were
+    // answered `unavailable` (nothing served unrecorded) before the endpoint's own rule.
+    grantID: newPublicId("supportGrant"),
     grantScope: "academy",
-    sessionID: "ims_test",
+    sessionID: newPublicId("impersonationSession"),
     special: false,
     expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
   };

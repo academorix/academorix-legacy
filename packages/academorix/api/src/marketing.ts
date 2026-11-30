@@ -17,6 +17,7 @@ import type {
   AudienceFilters,
   AutomationStatus,
   BoostArea,
+  BoostAudience,
   BoostMetaReview,
   BoostPauseReason,
   BoostPromote,
@@ -915,6 +916,28 @@ export interface MetaAdChoice {
   active: boolean;
 }
 
+/**
+ * How boosts are approved in the caller's academy, as the server answers it for this member (ACA-1521
+ * round 2). The console words the approval from it; it never works the rule out itself.
+ */
+export interface BoostApproval {
+  /** "Require a second approver for boosts" is on: two different people, always. */
+  secondApproverRequired: boolean;
+  /** This member may approve a boost they send, after confirming it's them (a step-up). */
+  canSelfApprove: boolean;
+}
+
+/**
+ * One audience the New boost flow may offer (ACA-1521 round 2): the server's enum, Meta's own targeting
+ * inside the area around the venue, from 18. The console lists exactly these and invents no other.
+ */
+export interface BoostAudienceChoice {
+  /** `guardians_nearby`: parents in the area · `adults_18_plus`: adults in the area. */
+  id: BoostAudience;
+  /** The audience's youngest age: 18 for every audience, never a choice. */
+  ageMin: number;
+}
+
 /** `GET /marketing/meta-ads` — the academy's Meta connection with the server's answers. Never a token. */
 export interface MetaAdsView {
   /** Ops switched the connector on for this academy (`marketing.metaAds`). */
@@ -932,6 +955,11 @@ export interface MetaAdsView {
   /** The ad account and page in use, or null until chosen. */
   adAccount: { name: string; currency: string; maskedId: string } | null;
   page: { name: string } | null;
+  /**
+   * The Instagram account Meta links to the chosen page, by its @username only (never its id), or null
+   * while no page is chosen, the page has none, or Meta does not share it.
+   */
+  instagram: { name: string } | null;
   /** What Meta listed at connect (empty unless connected). */
   accounts: readonly MetaAdChoice[];
   pages: readonly MetaAdChoice[];
@@ -939,6 +967,10 @@ export interface MetaAdsView {
   connectedAt: Iso | null;
   /** When Meta's access runs out (about 60 days after connect). */
   accessEndsAt: Iso | null;
+  /** How a boost sent from here is approved (the New boost drawer words its last step from it). */
+  boostApproval: BoostApproval;
+  /** The audiences a boost may pick (the server's enum; the New boost drawer lists exactly these). */
+  boostAudiences: readonly BoostAudienceChoice[];
   version: number;
 }
 
@@ -957,6 +989,10 @@ export interface MetaAdsChooseInput extends Idempotent {
 /** The paid Meta part of a boost as the server returns it (money: integer minor units of `currency`). */
 export interface BoostMetaView {
   promote: BoostPromote | null;
+  /** Who sees the advert (the server's enum); null on a boost made before the flow asked. */
+  audience: BoostAudience | null;
+  /** The advert's youngest age: 18, for every audience. */
+  ageMin: number;
   imageKey: string | null;
   headline: string;
   primaryText: string;
@@ -1035,19 +1071,27 @@ export interface BoostDetail extends BoostSummary {
   picture: BoostPicture | null;
   /** The server's answers for this caller and this boost. */
   canManage: boolean;
+  /** This member may approve it now (after a step-up when `approveNeedsStepUp`). */
   canApprove: boolean;
+  /** This member made or sent it: approving asks them to confirm it's them first. */
+  approveNeedsStepUp: boolean;
+  /** The academy requires a second approver for boosts. */
+  secondApproverRequired: boolean;
 }
 
 export interface BoostList {
   /** Boost is switched on for this academy. */
   available: boolean;
   canManage: boolean;
+  approval: BoostApproval;
   items: readonly BoostSummary[];
 }
 
 /** The paid Meta part a member writes; the server sets the currency from the connected ad account. */
 export interface BoostMetaInput {
   promote: BoostPromote;
+  /** One of the server's audiences (`MetaAdsView.boostAudiences`); there is no age field. */
+  audience: BoostAudience;
   imageKey: string | null;
   headline: string;
   primaryText: string;

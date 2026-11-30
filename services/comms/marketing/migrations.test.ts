@@ -199,6 +199,45 @@ describe("marketing migrations", () => {
     await insert(", pause_reason, meta_review", ", 'consent_withdrawn', 'not_approved'");
   });
 
+  it("an own boost approval needs a step-up reference, spent once (migration 55)", async () => {
+    const orm = await getOrm();
+    const tenant = newPublicId("tenant");
+    const t = fromPublicId("tenant", tenant);
+    const sender = randomUUID();
+    const other = randomUUID();
+    const ref = () => `sup_${randomUUID().replaceAll("-", "")}`;
+    const insert = (approvedBy: string, stepUp: string | null) =>
+      withTenant(orm, { tenantID: tenant }, (em) =>
+        em.execute(
+          `INSERT INTO boosts (tenant_id, id, name, state, starts_at, ends_at, meta, created_by,
+             submitted_by, approved_by, approval_step_up, created_at, updated_at)
+           VALUES (?::uuid, ?::uuid, 'Open day', 'launching', now(), now() + interval '1 day',
+             '{"headline":"Open day"}'::jsonb, ?::uuid, ?::uuid, ?::uuid, ?, now(), now())`,
+          [t, randomUUID(), sender, sender, approvedBy, stepUp],
+        ),
+      );
+    // Another member: no reference needed. The sender: only with one.
+    await insert(other, null);
+    await expect(insert(sender, null)).rejects.toThrow(/boosts_two_person_check/);
+    const once = ref();
+    await insert(sender, once);
+    // The same step-up can't approve a second boost; a malformed reference is refused.
+    await expect(insert(sender, once)).rejects.toThrow(/boosts_approval_step_up_once/);
+    await expect(insert(sender, "sup_not-a-hash")).rejects.toThrow(/boosts_approval_step_up_check/);
+    // A reference without an approver is refused.
+    await expect(
+      withTenant(orm, { tenantID: tenant }, (em) =>
+        em.execute(
+          `INSERT INTO boosts (tenant_id, id, name, state, starts_at, ends_at, meta, created_by,
+             approval_step_up, created_at, updated_at)
+           VALUES (?::uuid, ?::uuid, 'Open day', 'draft', now(), now() + interval '1 day',
+             '{"headline":"Open day"}'::jsonb, ?::uuid, ?, now(), now())`,
+          [t, randomUUID(), sender, ref()],
+        ),
+      ),
+    ).rejects.toThrow(/boosts_approval_step_up_check/);
+  });
+
   it("a form request that is not pending cannot hold the family's details (F7)", async () => {
     const orm = await getOrm();
     const tenant = newPublicId("tenant");

@@ -447,36 +447,12 @@ export interface OperatorTicketWire extends SupportTicketSummaryWire {
   locale: string;
 }
 
-export interface IntercomIdentityWire {
-  /** False = do not load the Messenger (flag off, not staff, inside a session, not configured). */
-  enabled: boolean;
-  reason: string | null;
-  appId: string | null;
-  /** JWT signed with IntercomIdentitySecret (Messenger identity verification secret), expires in 1h; null when disabled. */
-  intercomUserJwt: string | null;
-  /** Exactly the Intercom Attributes allow-list; null when disabled. */
-  attributes: IntercomAttributes | null;
-  /** Workspace region for the privacy notice (criterion 6.11). */
-  region: "us" | "eu" | "au";
-}
-
-/** The Intercom Attributes allow-list (criterion 6.9). */
-export interface IntercomAttributes {
-  user_id: string;
-  role: string;
-  academy_id: string;
-  academy_name: string;
-  plan: string | null;
-  locale: string;
-}
-
 /**
  * The support chat answer for the apps (`GET /support/chat/identity`): which provider the platform
- * runs (`support.chat.provider`). The apps load nothing while it is "none"; for "intercom" they go
- * on to `GET /support/intercom/identity`, which decides whether the Messenger may load.
+ * runs (`support.chat.provider`). "none", the only choice: the apps load no chat (in-app support).
  */
 export interface SupportChatIdentityWire {
-  provider: "none" | "intercom";
+  provider: "none";
 }
 
 /** An academy owner on the ops console's detail page: name and a MASKED address only. */

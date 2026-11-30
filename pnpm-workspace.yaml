@@ -68,7 +68,6 @@ catalog:
   # 3.2.8's corner selectors in the same change; its test reads the installed stylesheet.
   "@heroui/react": 3.2.8
   "@heroui/styles": 3.2.8
-  "@intercom/intercom-react-native": 10.10.0
   "@internationalized/date": 3.12.4
   "@internationalized/number": 3.6.9
   # The Oversight mobile app map (OM-M4, ACA-1344): native MapLibre, the same open styles as the web map.
@@ -119,7 +118,6 @@ catalog:
   "@tiptap/starter-kit": 3.34.0
   "@tiptap/suggestion": 3.34.0
   "@types/geojson": 7946.0.16
-  "@types/jsonwebtoken": 9.0.10
   "@types/mdx": 2.0.14
   # The version the repository had before the 16 Nov upgrade (70d0e4e22). 24.19.x added a setKeepAlive overload that
   # encore.dev 1.58.x (its .ts sources are its types) does not match.
@@ -189,7 +187,6 @@ catalog:
   intl-messageformat: 12.1.5
   jiti: 2.7.0
   jose: 6.2.17
-  jsonwebtoken: 9.0.3
   konva: 10.9.1
   lucide-react-native: 1.73.0
   maplibre-gl: 6.18.0

@@ -90,6 +90,10 @@ static_checks() {
   # `pnpm legal:check` is `node tools/scripts/legal-v1.mjs --check`; regen-after-merge's `legal-v1` step
   # (legal:gen) regenerates what it checks, and the drift test sees this line.
   run "legal:check" pnpm legal:check
+  # The product-boundaries map (tools/scripts/data/product-map.json) is generated from the tracked tree and the
+  # placement table; a stale map (a deleted module still listed) fails here (ACA-2838). regen-after-merge's
+  # `product-map` step regenerates it.
+  run "product:map:check" pnpm product:map:check
 }
 
 tools_tests() {

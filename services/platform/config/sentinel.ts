@@ -55,7 +55,6 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "GoogleWalletPrivateKey",
   "GoogleWalletServiceAccountEmail",
   "InspectionHandshakeSecret",
-  "IntercomIdentitySecret",
   "LeadUnsubscribeSigningKey",
   "MetaAdsAppSecret",
   "MetaAdsTokenEncryptionKey",

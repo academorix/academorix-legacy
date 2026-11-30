@@ -35,6 +35,7 @@ import { SHOP_ROUTES } from "./routes-shop";
 import { FAMILY_INVITE_ROUTES } from "./routes-family-invites";
 import { HISTORY_IMPORT_ROUTES } from "./routes-history-import";
 import { FILES_ROUTES } from "./routes-files";
+import { SHOWCASE_ROUTES } from "./routes-showcase";
 import { SEARCH_ROUTES } from "./routes-search";
 import { OPS_ROUTES } from "./routes-ops";
 import { GO_LIVE_REQUIREMENTS_ROUTES } from "./routes-go-live-requirements";
@@ -2076,6 +2077,8 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...SAFEGUARDING_LEAD_ROUTES,
   ...FAMILY_INVITE_ROUTES,
   ...FILES_ROUTES,
+  // Showcase (spec 059): pieces, the render queue, outputs.
+  ...SHOWCASE_ROUTES,
   ...SEARCH_ROUTES,
   // Structure, staff + invites, rosters, registers, the coach's teams (BE-2, afternoon).
   ...STRUCTURE_ROUTES,
@@ -2107,7 +2110,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...ASSISTANT_ROUTES,
   ...ONBOARDING_ROUTES,
 
-  // Support access + help (spec 046): grants, sessions, operator console, tickets, Intercom.
+  // Support access + help (spec 046): grants, sessions, operator console, tickets, chat provider.
   ...SUPPORT_ROUTES,
   ...WEBSITE_ROUTES,
   ...WEBSITE_CONTENT_ROUTES,

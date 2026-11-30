@@ -72,10 +72,6 @@ const ALLOWED = new Map([
     "apps/web/scripts/changelog.test.mjs",
     "the public changelog guard: it bans internal tool names, this one among them",
   ],
-  [
-    "tools/scripts/data/product-map.json",
-    "the generated product-boundaries map: stale on the base, rewritten whole by its own lane (node tools/scripts/product-map.mjs)",
-  ],
 ]);
 
 /** Every code file under `dir`, repo-relative. */

@@ -21,6 +21,8 @@ export const STRIPPED_PERMISSIONS: readonly string[] = [
   "community.oversee",
   // Sending a post to an academy's public social channels is the academy's own act (CD-22).
   "community.publish_external",
+  // Publishing a Showcase piece (a child's likeness) is the academy's own act (spec 059 SC-10).
+  "showcase.publish",
   "audit.reveal_special",
   "audit.reveal_pii",
 ];

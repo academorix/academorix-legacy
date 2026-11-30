@@ -150,7 +150,6 @@ claims no source. Read on 27 Nov 2026:
 | Resend | United States (account data and logs); email sent from Ireland (AWS eu-west-1) | https://resend.com/docs/dashboard/domains/regions | confirm our verified domain's sending region is eu-west-1 (set in the Resend dashboard, not in this repo) |
 | WhatsApp (Meta Cloud API) | UAE with Cloud API local storage (AE); contact data and transit in Meta's data centres | https://developers.facebook.com/docs/whatsapp/cloud-api/overview/local-storage, https://developers.facebook.com/docs/whatsapp/cloud-api/reference/registration | register our number with `data_localization_region` AE (WhatsApp is Coming, no number yet) |
 | Google Calendar | Google's global data centres (no region choice for Calendar) | https://cloud.google.com/terms/data-processing-addendum/ (section 10.1), https://www.google.com/about/datacenters/locations/ | none |
-| Intercom (no provider row) | EU (Dublin, Ireland, AWS eu-west-1) | https://www.intercom.com/legal/subprocessors | none: `support.intercom.region` defaults to `eu` |
 
 The same list feeds the sub-processor list (ACA-105, `docs/policies/sub-processors.md`).
 
@@ -165,7 +164,8 @@ accounting, support desks, sign-in, automation, AI, infrastructure.
 - Coming: WhatsApp, Resend with your own account (`resend_byo`), QuickBooks, Xero, Odoo, Zoho, Zendesk, Freshdesk,
   Tawk.to, Meta, TikTok, Snapchat, Buffer, YouTube. Each is `soon` in the integrations catalogue (`INTEGRATIONS`) or declared
   Coming next to the code that would prove it.
-- Intercom: not in the catalogue, no seeded row (migration 6), never named on the site.
+- Intercom: not in the catalogue, no seeded row (migration 6), never named on the site; declined by the owner on
+  23 Nov 2026, so it has no processing-location entry either (ACA-2884).
 - The self-hosted support chat (retired 29 Nov 2026, ACA-2838): not in the catalogue, its seeded row removed
   (migration 11), never named on the site.
 - Subprocessors from the code (`SUBPROCESSOR_FROM_CODE`): Unifonic and Twilio yes (managed accounts), Twenty and GlitchTip

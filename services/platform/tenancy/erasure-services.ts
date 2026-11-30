@@ -32,6 +32,7 @@ export const ERASURE_SERVICES = [
   "ocr",
   "onboarding",
   "people",
+  "showcase",
   "person-registry",
   "planner",
   "reports",

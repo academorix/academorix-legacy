@@ -114,6 +114,9 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   messages: ["/communication/messages", ["announcements", "incidents", "templates"]],
   community: ["/communication/community", ["messages", "announcements", "incidents"]],
   "media-library": ["/communication/media", ["community", "goals", "staff"]],
+  // Showcase (spec 059): the studio and its render queue.
+  showcase: ["/marketing/showcase", ["showcase-renders", "media-library", "community"]],
+  "showcase-renders": ["/marketing/showcase/renders", ["showcase", "media-library", "community"]],
   templates: [
     "/settings/notifications",
     ["notification-templates", "delivery-log", "announcements"],

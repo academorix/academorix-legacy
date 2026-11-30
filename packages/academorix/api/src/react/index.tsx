@@ -412,6 +412,7 @@ export * from "./messaging";
 export * from "./community";
 export * from "./documents";
 export * from "./files";
+export * from "./showcase";
 export * from "./search";
 export * from "./medical";
 export * from "./player-card";

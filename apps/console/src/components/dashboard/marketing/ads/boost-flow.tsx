@@ -1,7 +1,9 @@
 import type { BoostPicture, MetaAdsView } from "@academorix/api";
 import {
+  useApproveBoost,
   useBoostPictures,
   useCreateBoost,
+  useMe,
   useMetaAdsConnection,
   useSubmitBoost,
 } from "@academorix/api/react";
@@ -28,27 +30,38 @@ import { useMarketingPolicy, zonedWallToIso } from "../shared";
 import {
   AUDIENCE_AGE_FLOOR,
   PROMOTE_OPTIONS,
+  approvalWording,
+  audienceChoices,
   audienceProblems,
+  chosenAudience,
   budgetProblems,
   emptyBoostFlow,
   flowDays,
   mayStartBoost,
+  pictureBlock,
   pictureGate,
   promoteProblems,
   toBoostInput,
+  type ApprovalWording,
   type BoostFlowValues,
 } from "./ads-model";
+import { useOwnApproval } from "./approve-own";
 import { BoostPreview } from "./boost-preview";
 
 /*
  * New boost (boards BoostFlowP1, BoostFlowP2): the 760 px drawer over Ads, its own chunk. Four
  * steps and the review: what to promote and its words, the picture (the photo-consent gate: a
- * picture any tagged athlete's consent doesn't cover can't go on), the audience (an area around a
- * venue, and the locked under-18 row: the audience starts at 18 for every boost, never an option),
+ * picture any tagged athlete's consent doesn't cover can't go on), the audience (who sees it: exactly
+ * the server's audiences, `boostAudiences`, parents or adults nearby, never one the console makes up;
+ * an area around a venue; and the locked under-18 row: every audience starts at 18, never an option),
  * then the total budget and the dates. The live preview beside the drawer draws the advert as it
- * is typed (`boost-preview.tsx`; a Preview segment on narrow screens). Sending creates the boost and
- * sends it for approval; a member who neither made nor sent it approves it before it reaches Meta.
- * The academy pays Meta from its own ad account; Academorix never holds ad money.
+ * is typed (`boost-preview.tsx`; a Preview segment on narrow screens). The last step follows the
+ * server's `boostApproval` for this member (round 2): when they may approve what they send, it says
+ * "You submit it, so you approve it" and the button is "Approve and send to Meta" (the boost is made,
+ * sent, and approved after "Confirm it's you"; cancelling that leaves it waiting for approval);
+ * while the academy requires a second approver, or the member can't approve, it is sent for approval
+ * and another member approves it. The academy pays Meta from its own ad account; Academorix never
+ * holds ad money.
  */
 
 type Translate = ReturnType<typeof useT>;
@@ -61,6 +74,8 @@ interface Venue {
 
 interface FlowData {
   meta: MetaAdsView;
+  /** The member's own name, for "<name> approves <amount>" (board BoostFlowP2). */
+  approverName: string;
   currency: string;
   pictures: readonly BoostPicture[];
   venues: readonly Venue[];
@@ -182,7 +197,7 @@ function PromoteStep({ values: v, set, errors, showErrors }: Step) {
 
 // --- step 2: the picture and its consent gate -----------------------------------------------------
 
-function PictureStep({ values: v, data, set, errors, showErrors }: Step) {
+function PictureStep({ values: v, data, set }: Step) {
   const t = useT();
   const chosen = data.pictures.find((p) => p.key === v.imageKey) ?? null;
   const gate = pictureGate(chosen);
@@ -275,19 +290,15 @@ function PictureStep({ values: v, data, set, errors, showErrors }: Step) {
           )}
         </section>
       ) : null}
-      {chosen && !gate.ok ? (
+      {/* Continue is disabled while this shows (round 2, D3): the notice is its reason in words. */}
+      {v.imageKey && (!chosen || !gate.ok) ? (
         <Notice kind="danger" role="alert">
-          {gate.gone
+          {!chosen || gate.gone
             ? t("marketing.ads.flow.pictureGone")
             : gate.blocked.length
               ? t("marketing.ads.flow.pictureBlocked", { names: gate.blocked.join(", ") })
               : t("marketing.ads.flow.pictureRefused")}
         </Notice>
-      ) : null}
-      {showErrors && errors.imageKey && (!chosen || gate.ok) ? (
-        <p className="type-small text-danger" role="alert">
-          {errors.imageKey}
-        </p>
       ) : null}
     </div>
   );
@@ -298,10 +309,52 @@ function PictureStep({ values: v, data, set, errors, showErrors }: Step) {
 function AudienceStep({ values: v, data, set, errors, showErrors }: Step) {
   const t = useT();
   const placed = data.venues.filter((x) => x.place);
+  // Exactly the server's audiences (round 2): the step words them and offers no other.
+  const choices = audienceChoices(data.meta.boostAudiences);
   const err = (k: string) => (showErrors ? errors[k] : undefined);
   return (
     <div className="space-y-4">
       <p className="type-small font-semibold">{t("marketing.ads.flow.audienceQuestion")}</p>
+      {choices.length === 0 ? (
+        <Notice kind="warning">{t("marketing.ads.flow.noAudience")}</Notice>
+      ) : (
+        <RadioGroup
+          aria-label={t("marketing.ads.flow.audienceWho")}
+          className="grid gap-2 sm:grid-cols-2"
+          value={chosenAudience(v.audience, choices)}
+          onChange={(next) => {
+            const hit = chosenAudience(next, choices);
+            if (hit) set("audience", hit);
+          }}
+        >
+          <Label className="type-small font-semibold sm:col-span-2">
+            {t("marketing.ads.flow.audienceWho")}
+          </Label>
+          {choices.map((c) => (
+            <Radio className="mt-0! min-w-0" key={c.id} value={c.id}>
+              <Radio.Content className="flex w-full cursor-pointer items-start gap-3 rounded-surface border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-(--lit-edge) data-[selected=true]:bg-accent-soft">
+                <Radio.Control className="mt-0.5">
+                  <Radio.Indicator />
+                </Radio.Control>
+                <span className="min-w-0">
+                  <Label className="type-small font-semibold">
+                    {t(`marketing.ads.audience.${c.id}`)}
+                  </Label>
+                  <Description className="type-caption text-muted">
+                    {t(`marketing.ads.flow.audienceHint.${c.id}`, { age: c.ageMin })}
+                  </Description>
+                </span>
+              </Radio.Content>
+            </Radio>
+          ))}
+        </RadioGroup>
+      )}
+      {err("audience") ? (
+        <p className="type-small text-danger" role="alert">
+          {err("audience")}
+        </p>
+      ) : null}
+      <p className="type-caption text-muted">{t("marketing.ads.flow.audienceNoList")}</p>
       {placed.length === 0 ? (
         <Notice kind="warning">{t("marketing.ads.flow.noVenue")}</Notice>
       ) : null}
@@ -354,6 +407,47 @@ function AudienceStep({ values: v, data, set, errors, showErrors }: Step) {
         <ToneChip icon={Lock} label={t("marketing.ads.rules.chip")} tone="default" />
       </div>
     </div>
+  );
+}
+
+// --- the approval, as the server answers it -----------------------------------------------------------
+
+/** "You submit it, so you approve it", or who approves instead (ads-model `approvalWording`). */
+function approvalText(
+  t: Translate,
+  wording: ApprovalWording,
+  name: string,
+  total: string,
+): { title: string; body: string } {
+  if (wording === "self")
+    return {
+      title: t("marketing.ads.flow.selfTitle"),
+      body: t("marketing.ads.flow.selfBody", { name, amount: total }),
+    };
+  return {
+    title: t("marketing.ads.detail.approval"),
+    body:
+      wording === "second_approver"
+        ? t("marketing.ads.detail.approveNote")
+        : t("marketing.ads.detail.approveNoteApprover"),
+  };
+}
+
+function ApprovalNote({ data, totalMinor }: { data: FlowData; totalMinor: number | null }) {
+  const t = useT();
+  const words = approvalText(
+    t,
+    approvalWording(data.meta.boostApproval),
+    data.approverName,
+    formatMoney({ amountMinor: totalMinor ?? 0, currency: data.currency }),
+  );
+  return (
+    <Notice kind="info">
+      <span className="grid gap-1">
+        <b className="font-semibold">{words.title}</b>
+        <span>{words.body}</span>
+      </span>
+    </Notice>
   );
 }
 
@@ -424,14 +518,14 @@ function BudgetStep({ values: v, data, set, errors, showErrors }: Step) {
         <p className="type-small font-semibold">{t("marketing.ads.flow.neverHolds")}</p>
         <p className="type-small text-muted">{t("marketing.ads.flow.neverHoldsBody")}</p>
       </div>
-      <Notice kind="info">{t("marketing.ads.detail.approveNote")}</Notice>
+      <ApprovalNote data={data} totalMinor={v.totalMinor} />
     </div>
   );
 }
 
 // --- the flow ---------------------------------------------------------------------------------------
 
-function boostFlow(t: Translate) {
+function boostFlow(t: Translate, wording: ApprovalWording) {
   return defineCreateFlow<BoostFlowValues, FlowData>({
     id: "m10.boost",
     resource: "boosts",
@@ -440,7 +534,8 @@ function boostFlow(t: Translate) {
     module: "M10",
     title: t("marketing.ads.flow.title"),
     description: t("marketing.ads.flow.description"),
-    submitLabel: t("marketing.ads.flow.submit"),
+    submitLabel:
+      wording === "self" ? t("marketing.ads.action.approve") : t("marketing.ads.flow.submit"),
     review: true,
     initialValues: () => emptyBoostFlow("https://"),
     steps: [
@@ -473,6 +568,11 @@ function boostFlow(t: Translate) {
           if (v.imageKey && !chosen) return { imageKey: t("marketing.ads.flow.pictureGone") };
           return pictureGate(chosen).ok ? {} : { imageKey: t("marketing.ads.flow.error.picture") };
         },
+        // Continue waits while the picture can't go in an ad (round 2, D3), with the reason.
+        blocked: (v, d) => {
+          const why = pictureBlock(v.imageKey, d.pictures);
+          return why ? t(`marketing.ads.flow.continueBlocked.${why}`) : null;
+        },
         summarize: (v) => [
           {
             label: t("marketing.ads.detail.picture"),
@@ -489,8 +589,10 @@ function boostFlow(t: Translate) {
         validate: (v, d) => {
           const e: Record<string, string> = {};
           const placed = (id: string) => d.venues.some((x) => x.id === id && x.place);
-          for (const f of audienceProblems(v, placed)) {
-            if (f === "venue") e.venue = t("marketing.ads.flow.error.venue");
+          const choices = audienceChoices(d.meta.boostAudiences);
+          for (const f of audienceProblems(v, placed, choices)) {
+            if (f === "audience") e.audience = t("marketing.ads.flow.error.audience");
+            else if (f === "venue") e.venue = t("marketing.ads.flow.error.venue");
             else
               e.radiusKm = t("marketing.ads.flow.error.radius", {
                 min: BOOST_LIMITS.radiusKmMin,
@@ -499,16 +601,25 @@ function boostFlow(t: Translate) {
           }
           return e;
         },
-        summarize: (v, d) => [
-          {
-            label: t("marketing.ads.detail.audience"),
-            value: t("marketing.ads.flow.audienceSummary", {
-              venue: d.venues.find((x) => x.id === v.venue)?.name ?? "",
-              km: formatNumber(v.radiusKm ?? 0),
-              age: AUDIENCE_AGE_FLOOR,
-            }),
-          },
-        ],
+        summarize: (v, d) => {
+          const who = chosenAudience(v.audience, audienceChoices(d.meta.boostAudiences));
+          return [
+            {
+              label: t("marketing.ads.flow.audienceWho"),
+              value: who
+                ? t(`marketing.ads.audience.${who}`)
+                : t("marketing.ads.detail.audienceNotChosen"),
+            },
+            {
+              label: t("marketing.ads.detail.audience"),
+              value: t("marketing.ads.flow.audienceSummary", {
+                venue: d.venues.find((x) => x.id === v.venue)?.name ?? "",
+                km: formatNumber(v.radiusKm ?? 0),
+                age: AUDIENCE_AGE_FLOOR,
+              }),
+            },
+          ];
+        },
       },
       {
         id: "budget",
@@ -544,6 +655,15 @@ function boostFlow(t: Translate) {
             }),
           },
           { label: t("marketing.ads.detail.paidBy"), value: t("marketing.ads.detail.paidByValue") },
+          {
+            label: t("marketing.ads.detail.approval"),
+            value: approvalText(
+              t,
+              wording,
+              d.approverName,
+              formatMoney({ amountMinor: v.totalMinor ?? 0, currency: d.currency }),
+            ).body,
+          },
         ],
       },
     ],
@@ -562,11 +682,20 @@ export function NewBoostRoute() {
   const structure = useStructure();
   const create = useCreateBoost();
   const submit = useSubmitBoost();
+  const approve = useApproveBoost();
+  const own = useOwnApproval();
+  const me = useMe();
   const link = siteLink(tenant?.slug);
+  // The server's answer for this member; until it is read, the boost is only sent for approval.
+  const wording: ApprovalWording = meta.data
+    ? approvalWording(meta.data.boostApproval)
+    : "second_approver";
   const flow = useMemo(() => {
-    const f = boostFlow(t);
+    const f = boostFlow(t, wording);
     return { ...f, initialValues: () => emptyBoostFlow(link) };
-  }, [t, link]);
+  }, [t, link, wording]);
+  const user = me.data?.user;
+  const approverName = user ? `${user.firstName} ${user.lastName}`.trim() : "";
 
   // Nothing to boost from yet (Boost off, or no ad account chosen): back to Channels, said once.
   useEffect(() => {
@@ -592,6 +721,7 @@ export function NewBoostRoute() {
     meta.data && ready && currency && pictures.data && structure.data
       ? {
           meta: meta.data,
+          approverName,
           currency,
           pictures: pictures.data.items,
           venues,
@@ -600,32 +730,63 @@ export function NewBoostRoute() {
       : undefined;
 
   return (
-    <CreateFlow
-      data={data}
-      flow={flow}
-      preview={(v, d) => (
-        <BoostPreview
-          pageName={d.meta.page?.name ?? tenant?.name ?? ""}
-          pictures={d.pictures}
-          values={v}
-        />
-      )}
-      size="lg"
-      onSubmit={async (v, ctx) => {
-        if (!data) return;
-        const input = toBoostInput(v, {
-          idempotencyKey: ctx.idempotencyKey,
-          toInstant: (wall) => zonedWallToIso(wall, data.timeZone),
-          place: data.venues.find((x) => x.id === v.venue)?.place ?? null,
-        });
-        if (!input) throw new Error(t("marketing.ads.flow.error.incomplete"));
-        const made = await create.mutateAsync(input);
-        await submit.mutateAsync({ boostId: made.id, version: made.version });
-        notify.success(t("marketing.ads.flow.made"), {
-          description: t("marketing.ads.detail.approveNote"),
-        });
-        return { to: "/marketing/ads" };
-      }}
-    />
+    <>
+      <CreateFlow
+        data={data}
+        flow={flow}
+        preview={(v, d) => (
+          <BoostPreview
+            pageName={d.meta.page?.name ?? tenant?.name ?? ""}
+            pictures={d.pictures}
+            values={v}
+          />
+        )}
+        size="lg"
+        onSubmit={async (v, ctx) => {
+          if (!data) return;
+          const input = toBoostInput(v, {
+            idempotencyKey: ctx.idempotencyKey,
+            toInstant: (wall) => zonedWallToIso(wall, data.timeZone),
+            place: data.venues.find((x) => x.id === v.venue)?.place ?? null,
+          });
+          if (!input) throw new Error(t("marketing.ads.flow.error.incomplete"));
+          const made = await create.mutateAsync(input);
+          const sent = await submit.mutateAsync({ boostId: made.id, version: made.version });
+          // "You submit it, so you approve it": only when the server says this member may.
+          if (sent.approveNeedsStepUp && sent.canApprove) {
+            const most = sent.meta
+              ? formatMoney({ amountMinor: sent.meta.maxSpendMinor, currency: sent.meta.currency })
+              : null;
+            try {
+              const done = await own.approveOwn(
+                {
+                  what: t("marketing.ads.stepUp.what", { name: sent.name }),
+                  detail: most
+                    ? t("marketing.ads.stepUp.detail", { amount: most })
+                    : t("marketing.ads.stepUp.detailOwn"),
+                },
+                (idempotencyKey) =>
+                  approve.mutateAsync({ boostId: sent.id, version: sent.version, idempotencyKey }),
+              );
+              if (done) notify.success(t("marketing.ads.done.approve"));
+              else notify.info(t("marketing.ads.flow.madeWaiting"));
+            } catch (e) {
+              // The boost is made and waits for approval; the refusal says why it didn't go.
+              notify.apiError(e);
+            }
+            return { to: "/marketing/ads" };
+          }
+          notify.success(t("marketing.ads.flow.made"), {
+            description: t(
+              sent.secondApproverRequired
+                ? "marketing.ads.detail.approveNote"
+                : "marketing.ads.detail.approveNoteApprover",
+            ),
+          });
+          return { to: "/marketing/ads" };
+        }}
+      />
+      {own.dialog}
+    </>
   );
 }

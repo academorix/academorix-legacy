@@ -688,6 +688,99 @@ export function runProgress(
   return { done, toFinish, upcoming: steps.length - done - toFinish, total: steps.length };
 }
 
+// --- journey screens: the console's personal set-up (ACA-2627) ----------------------------------
+
+/**
+ * One screen of a journey on one surface: the run steps it answers, in order. The first step is the
+ * screen's anchor (the step recorded as on screen, the one analytics names). The run keeps its own
+ * steps, so the server, the app's journey and every finished run stay as they are.
+ */
+export interface JourneyScreen {
+  key: string;
+  steps: readonly StepId[];
+}
+
+/**
+ * The personal journey on the console is three screens (board `OnbStaff`, owner review 28 Nov
+ * 2026): Your profile (language and theme), Sign-in safety, and Your Home (the tour).
+ */
+export const CONSOLE_PERSONAL_SCREENS = [
+  { key: "profile", steps: ["language", "appearance"] },
+  { key: "security", steps: ["security"] },
+  { key: "tour", steps: ["tour"] },
+] as const satisfies readonly JourneyScreen[];
+export type ConsolePersonalScreenKey = (typeof CONSOLE_PERSONAL_SCREENS)[number]["key"];
+
+/**
+ * Personal steps the console does not ask: notifications and preferences live in Account and
+ * Settings. The console closes them with `NOT_ASKED_ON_CONSOLE` so the run can complete, the way the
+ * app closes the console-only tour with `TOUR_NOT_SHOWN`; the answers say nothing was chosen.
+ */
+export const CONSOLE_UNASKED_PERSONAL_STEPS: readonly PersonalStepId[] = [
+  "notifications",
+  "preferences",
+];
+export const NOT_ASKED_ON_CONSOLE: StepAnswers = { asked: false, surface: "console" };
+
+/** The steps of `steps` the run has neither completed nor skipped. */
+export const openSteps = (
+  run: Pick<RunState, "completed" | "skipped">,
+  steps: readonly StepId[],
+): StepId[] => steps.filter((s) => !run.completed.includes(s) && !run.skipped.includes(s));
+
+/** Every step of the screen is completed or skipped: the journey moves past it. */
+export const screenSettled = (
+  run: Pick<RunState, "completed" | "skipped">,
+  steps: readonly StepId[],
+): boolean => openSteps(run, steps).length === 0;
+
+/**
+ * A screen's state from its steps' states (`stepState`): current when on screen; to finish when any
+ * step is; done when every step is; upcoming otherwise (not reached, or only partly answered).
+ */
+export function screenState(
+  run: StateRun,
+  steps: readonly StepId[],
+  facts: JourneyFacts = {},
+  onScreen = false,
+): StepState {
+  if (onScreen) return "current";
+  const states = steps.map((s) => stepState(run, s, facts, null));
+  if (states.includes("to_finish")) return "to_finish";
+  if (states.length > 0 && states.every((s) => s === "done")) return "done";
+  return "upcoming";
+}
+
+/**
+ * Where a returning person lands among screens: the screen holding `step` (the step last on screen,
+ * else the run's current step), else the first screen not settled, else the first screen. Null only
+ * when there are no screens.
+ */
+export function screenFor<S extends JourneyScreen>(
+  screens: readonly S[],
+  run: Pick<RunState, "completed" | "skipped">,
+  step: StepId | null,
+): S | null {
+  const holding = step ? screens.find((s) => s.steps.includes(step)) : undefined;
+  return holding ?? screens.find((s) => !screenSettled(run, s.steps)) ?? screens[0] ?? null;
+}
+
+/** Counts over screens, as `runProgress` counts over steps. */
+export function screenProgress(
+  run: StateRun,
+  screens: readonly JourneyScreen[],
+  facts: JourneyFacts = {},
+): { done: number; toFinish: number; upcoming: number; total: number } {
+  let done = 0;
+  let toFinish = 0;
+  for (const screen of screens) {
+    const s = screenState(run, screen.steps, facts);
+    if (s === "done") done += 1;
+    else if (s === "to_finish") toFinish += 1;
+  }
+  return { done, toFinish, upcoming: screens.length - done - toFinish, total: screens.length };
+}
+
 // --- journey: structure defaults, season, branch allowance ---------------------------------------
 
 /**

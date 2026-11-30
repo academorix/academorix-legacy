@@ -27,9 +27,10 @@ import { getOrm } from "./orm";
 /*
  * AI day 1 (owner decision 2026-11-25, "enable all ai day 1"; CTO additions the same day):
  *  1. With the PRODUCTION catalogue defaults and no stored override, the engine is on and
- *     token-priced credits are off (CTO ruling 27 Nov: off until the owner decides). With token
- *     pricing on for the academy, the per-member cap (150) refuses the member's next question, the
- *     academy's 80% / 100% alerts go out once each, and the academy pauses at 100% of its credits.
+ *     token-priced credits are on (owner approval 27 Nov, relayed by the CTO, logged on FIG-88:
+ *     `ai.credits.tokenPriced` is on from launch). With no academy override, the per-member cap
+ *     (150) refuses the member's next question, the academy's 80% / 100% alerts go out once each,
+ *     and the academy pauses at 100% of its credits.
  *  2. The platform's monthly spend ceiling (`ai.budget.monthlyCapMicros`, budget.ts): the 80% /
  *     100% operator alert once each, then every new call is refused, member and platform alike.
  *  3. The public help chat's daily cap (`ai.publicHelp.dailyCapCredits`): refused once today's
@@ -150,7 +151,7 @@ const publicAsk = () =>
 const resets = resetDay(aiCreditResetsAt());
 
 describe("AI day 1: production defaults with no stored override", () => {
-  it("the engine is on and token pricing off; turned on for an academy: the 150 member cap, the 80% / 100% alerts, the 100% pause", async () => {
+  it("the engine and token pricing are on: the 150 member cap, the 80% / 100% alerts, the 100% pause", async () => {
     const A = await academy("aid1p");
     flagEnvForTest("production");
     try {
@@ -158,12 +159,8 @@ describe("AI day 1: production defaults with no stored override", () => {
         on: true,
         source: "store",
       });
-      // Token-priced credits stay off by default until the owner decides (CTO ruling 27 Nov);
-      // an operator turns them on for one academy.
-      expect(
-        await config.capabilityFlag({ key: "ai.credits.tokenPriced" }, { authData: A.owner }),
-      ).toEqual({ on: false, source: "store" });
-      await tenantFlag(A.tenantId, "ai.credits.tokenPriced", true);
+      // Token-priced credits are on from launch (owner approval 27 Nov, ACA-2915): the
+      // production default alone applies the cap, the alerts and the pause; no academy override.
       expect(
         await config.capabilityFlag({ key: "ai.credits.tokenPriced" }, { authData: A.owner }),
       ).toEqual({ on: true, source: "store" });
@@ -193,7 +190,6 @@ describe("AI day 1: production defaults with no stored override", () => {
       });
       expect(await creditAlerts(A)).toEqual([80, 100]);
     } finally {
-      await tenantFlag(A.tenantId, "ai.credits.tokenPriced", null);
       flagEnvForTest(null);
     }
   });

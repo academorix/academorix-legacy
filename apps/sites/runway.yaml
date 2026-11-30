@@ -23,6 +23,8 @@ paths:
     - ci/scripts/check-illustrations.mjs
     - ci/scripts/check-rtl.mjs
     - tools/scripts/worker-smoke.mjs
+    - ci/scripts/check-pressables.mjs
+    - ci/scripts/check-state-illustrations.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build]

@@ -268,6 +268,17 @@
   (the last pasted grant has expired by then). The phone sheet (`apps/mobile/app/ai/connect.tsx`) is the OAuth
   consent screen; Connected apps lists OAuth grants, pasted-token grants and the linked chat channels (ACA-2755,
   `useAiChannelConsents`) together, each with Revoke or Unlink (`useUnlinkAiChannel`, never refused).
+- Connect buttons (ACA-2748, `connectors/connect-options.ts`, `GET /assistant/ai/connect-options`,
+  `useAiConnectOptions`; the hosts and their links are `@academorix/domain` `ai-connect-hosts.ts`): Claude, ChatGPT,
+  Cursor and Codex, each opening its own setup or copying the MCP address, plus Copy address. The server answers
+  them for the caller in the session's academy only when every gate says yes (this environment serves the MCP and
+  OAuth servers, `ai.oauth`, `ai.mcp.server`, the academy's AI policy for MCP and the caller's roles, at least one
+  area scope offered now); otherwise none and why. A failed read hides them. A button carries only the MCP address
+  (OAuth, never a key, token, code, academy or person) and decides nothing: the consent, the grant and every call
+  check again. Never add a host or a link outside `ai-connect-hosts.ts`. The WhatsApp and Telegram buttons (a
+  chat opened with a linking code) need ACA-2718's linking (`feat/ai-foundation-f2-channel-link-2026-11-29`), not
+  on this branch yet; the console and phone buttons wait for their board. Its tests:
+  `ai-connect-hosts.test.ts` (domain) and `connectors/connect-options.test.ts`.
 - The MCP server (`mcp/`, ACA-2725, `ai.mcp.server`, off in production and in code there: `MCP_SERVER_ON`):
   `mcp.<apex>/mcp` and `<api>/mcp`, streamable HTTP (2025-06-18, and 2025-11-25 when a client asks), OAuth
   bearer tokens only. `mcp/endpoint.ts` publishes RFC 9728 metadata and the `WWW-Authenticate` challenge,

@@ -253,6 +253,14 @@ suite `ai-activity.test.ts` lands with the regenerated Encore client.
   it was given for; the OAuth decision confirms the academy the consent screen showed
   (`identity_oauth_academy_changed`), and introspection answers only the scopes in force for the member now. Its test:
   `connectors/connectors-v2.test.ts`.
+  Connect buttons (ACA-2748, `connectors/connect-options.ts`, `@academorix/domain` `ai-connect-hosts.ts`): the list of
+  outside assistants a person may connect is decided on the server for the session's academy (rule 10: no tenant,
+  scope or client field) from the same gates the consent applies (`ai.oauth`, `ai.mcp.server`, the AI policy for MCP
+  and the caller's roles, the area scopes offered now); any failed read hides every button. A button only opens a
+  host's own setup or copies the MCP address: no key, token, code, academy or person ever travels in it
+  (`connectableMcpUrl` refuses an address with a user, query or fragment, or that is not https), so a copied or
+  shared button grants nothing and the OAuth consent, the grant and every call still decide. Its tests:
+  `ai-connect-hosts.test.ts` and `connectors/connect-options.test.ts` (tenant isolation, policy, flags, minors).
   SSO-aware connections and step-up (ACA-2715, `services/platform/identity/oauth/realm-rules.ts`): the academy's (and
   its single-sign-on organization's) sign-in policy judges the consenting session with the realm hosts' own rule
   (`consentRealmVerdict`); `ssoRequiredHere` sends the person through the realm's identity provider, so an outside

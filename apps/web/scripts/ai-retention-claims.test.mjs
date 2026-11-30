@@ -12,7 +12,7 @@
  *      key and, for Arabic and Russian, by its translation too;
  *   3. the Help Centre articles (apps/docs/content/docs, English and Arabic) and the assistant's
  *      help corpora (services/insights/assistant/generated) say it nowhere;
- *   4. the approved lines are there, and none of them names a number of days.
+ *   4. the approved lines are there, and no line names a number of days next to a provider.
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -44,12 +44,21 @@ const PROMISES = {
     /\bdoes not keep it\b/i,
     /\b(provider|model|Anthropic|Claude API|Bedrock)\b[^.;]{0,80}\b(stores|keeps|retains) nothing\b/i,
     /\b(provider|Anthropic|Claude API|Bedrock)\b[^.;]{0,60}\b(does not|doesn't|never) (keep|store|retain)s? (it|them|the request|requests|anything)\b/i,
+    // No number of days next to a provider (CTO rule): its retention period is never counted here.
+    /\b(provider|Anthropic|Claude API|Bedrock)\b[^.;]{0,120}\b\d+\s*(-\s*)?days?\b/i,
   ],
-  ar: [/لا يخزن هناك شيء/, /لا يحتفظ بشيء/, /تعالج ولا تخزن/, /المزود الطلب ولا يحتفظ به/],
+  ar: [
+    /لا يخزن هناك شيء/,
+    /لا يحتفظ بشيء/,
+    /تعالج ولا تخزن/,
+    /المزود الطلب ولا يحتفظ به/,
+    /(Anthropic|Claude API|Bedrock|المزود)[^.؛]{0,120}[0-9٠-٩]+\s*(يوما|يوم|أيام)/,
+  ],
   ru: [
     /там ничего не сохраняется/i,
     /(модель|провайдер|поставщик|Anthropic|Claude API|Bedrock)[^.;]{0,80}ничего не (сохраняет|хранит)/i,
     /Обрабатывается, но не хранится/i,
+    /(Anthropic|Claude API|Bedrock|провайдер|поставщик)[^.;]{0,120}\d+\s*(дн|день)/i,
   ],
 };
 
@@ -60,8 +69,17 @@ const hits = (lang, text) => {
 
 const strings = (dict) => Object.entries(dict.strings ?? dict);
 
+/** Every string in a value (each one judged alone, so no match runs across two fields). */
+function leaves(v, out = []) {
+  if (typeof v === "string") out.push(v);
+  else if (Array.isArray(v)) for (const x of v) leaves(x, out);
+  else if (v && typeof v === "object") for (const x of Object.values(v)) leaves(x, out);
+  return out;
+}
+
 test("the website snapshot (English) promises no provider no-retention", () => {
-  assert.deepEqual(hits("en", JSON.stringify(LOCAL_DOCS)), []);
+  const bad = leaves(LOCAL_DOCS).filter((s) => hits("en", s).length);
+  assert.deepEqual(bad, []);
 });
 
 for (const [lang, dict] of [
@@ -181,6 +199,7 @@ test("the patterns catch the old lines (mutation check: each old line is a hit)"
       "The model reads the facts it needs in the US or EU, and keeps nothing.",
       "The provider processes the request and **does not keep it**, and it is **not used to train AI models**.",
       "Qatar. Nothing is stored there.",
+      "If your academy chooses the Claude API, Anthropic keeps requests for 30 days.",
     ],
     ar: [
       "تعود الإجابة ولا يخزن هناك شيء.",
@@ -188,11 +207,13 @@ test("the patterns catch the old lines (mutation check: each old line is a hit)"
       "يقرأ النموذج الوقائع التي يحتاجها في الولايات المتحدة أو الاتحاد الأوروبي، ولا يحتفظ بشيء.",
       "يعالج المزوّد الطلب و**لا يحتفظ به**",
       "قطر. ولا يُخزَّن هناك شيء.",
+      "تحتفظ Anthropic بالطلبات 30 يوما.",
     ],
     ru: [
       "Ответ возвращается, и там ничего не сохраняется.",
       "Обрабатывается, но не хранится",
       "Модель читает нужные ей факты в США или ЕС и ничего не сохраняет.",
+      "Anthropic хранит запросы 30 дней.",
     ],
   };
   for (const [lang, lines] of Object.entries(OLD))

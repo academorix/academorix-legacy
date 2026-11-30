@@ -9,6 +9,7 @@
  */
 import {
   PRICE_TOKEN_NOTE,
+  bool,
   defineSection,
   obj,
   objList,
@@ -762,4 +763,137 @@ export const appsStoreHome = defineSection(
   { requireTitle: true },
 );
 
-export const SECTIONS: ReturnType<typeof defineSection>[] = [appsStoreHome];
+/**
+ * The landing's Apps page at /product/apps (ACA-2608; boards AppsStoreLanding, Dark and Phone P1-P2)
+ * — mirrors `AppsLandingSection` in `apps/web/lib/marketing/content/schema/land/apps-store.ts`. Words
+ * only: the shelf's prices and total, the cards' fragments, the partners and the counts come from the
+ * catalogue and the price book when the page renders; the apps' names, status words, plan names,
+ * price lines and the strip's words are the store home's (`appsStoreHome`). The links to the store are
+ * the page's own (the store's address in each build), so no address is written here.
+ */
+export const appsLanding = defineSection("appsLanding", "Apps page (overview)", [
+  obj(
+    "hero",
+    [
+      str("eyebrow", { required: true }),
+      str("title", { required: true, description: "The page's one h1." }),
+      str("titleMark", {
+        description: "The words on the lime highlighter; must be part of the title.",
+      }),
+      text("lede", { required: true, rows: 3, description: PRICE_TOKEN_NOTE }),
+      typed("demo", "linkRef", { required: true, description: 'The lime action: "Book a demo".' }),
+      str("store", {
+        required: true,
+        description:
+          'The secondary action to the store: "Open the Apps store". Its address is the store\'s own.',
+      }),
+      obj(
+        "notes",
+        [
+          str("price", { required: true, description: '"Priced once, in {{currency}}".' }),
+          str("ask", { required: true, description: '"Staff ask, an owner decides".' }),
+        ],
+        { required: true },
+      ),
+    ],
+    { required: true },
+  ),
+  obj(
+    "shelf",
+    [
+      str("plan", {
+        required: true,
+        list: PLANS,
+        description: "The plan the shelf is priced for.",
+      }),
+      objList(
+        "apps",
+        "appsLandingShelfApp",
+        [
+          str("app", {
+            required: true,
+            description:
+              "The app's catalogue id (own-domain). Name, tile, status and price come from it.",
+          }),
+          bool("on", {
+            description: "Drawn switched on. A Coming app is never drawn on or priced.",
+          }),
+        ],
+        { required: true, preview: { select: { title: "app" } } },
+      ),
+      line("total", '"Your add-ons, a month on {plan}"'),
+      line(
+        "label",
+        'For a screen reader: "{count} apps on the shelf. Switched on: {names}, {total} a month on {plan}."',
+      ),
+      line("labelNone", 'When nothing switched on is priced: "{count} apps on the shelf."'),
+    ],
+    { required: true, description: "The app shelf beside the intro." },
+  ),
+  obj(
+    "cards",
+    [
+      str("anchor", { description: 'The product bar\'s "Marketplace" lands here (marketplace).' }),
+      str("title", { required: true }),
+      text("lede", { required: true, rows: 2 }),
+      obj(
+        "search",
+        [
+          str("title", { required: true }),
+          text("body", { required: true, rows: 2 }),
+          str("query", { required: true, description: "The sample query in the field (Odoo)." }),
+          str("foot", { required: true, description: "Under the results." }),
+        ],
+        { required: true },
+      ),
+      obj(
+        "price",
+        [
+          str("title", { required: true }),
+          text("body", { required: true, rows: 2, description: PRICE_TOKEN_NOTE }),
+          str("app", { required: true, description: "The app whose price by plan is drawn." }),
+        ],
+        { required: true },
+      ),
+      obj(
+        "request",
+        [
+          str("title", { required: true }),
+          text("body", { required: true, rows: 2 }),
+          str("app", { required: true, description: "The app asked for (a catalogue id)." }),
+          str("photo", {
+            required: true,
+            description: "A named adult of the photo library, by id (img-035). Never a child.",
+          }),
+          str("name", { required: true, description: "The person's first name in the sample." }),
+          line("asks", '"{name} asks for {app}"'),
+          str("who", { required: true, description: "The sample line under it." }),
+          str("waiting", { required: true, description: 'The chip: "Waiting for you".' }),
+          line("priceOn", '"Price on {plan}"'),
+          str("review", { required: true }),
+          str("decline", { required: true }),
+        ],
+        { required: true },
+      ),
+    ],
+    { required: true, description: '"How Apps works": three cards with their fragments.' },
+  ),
+  obj(
+    "band",
+    [
+      str("eyebrow", { required: true }),
+      str("title", { required: true }),
+      line(
+        "body",
+        '"Browse the store before you sign in. {apps} apps in {categories} categories, priced in {{currency}}."',
+      ),
+      str("action", {
+        required: true,
+        description: 'The ink button to the store: "Open the Apps store".',
+      }),
+    ],
+    { required: true, description: "The lime band that opens the store." },
+  ),
+]);
+
+export const SECTIONS: ReturnType<typeof defineSection>[] = [appsStoreHome, appsLanding];

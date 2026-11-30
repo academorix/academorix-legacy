@@ -1203,6 +1203,37 @@ export const STRINGS: Record<string, string> = {
   "See an order from size to collection": "Заказ от размера до получения",
   "We show you the catalogue, an order and a collection on a practice academy set up with your sports and your kit, then answer your questions.":
     "Мы покажем каталог, заказ и выдачу в учебной академии с вашими видами спорта и вашей формой, а затем ответим на ваши вопросы.",
+  // ACA-2608: the Apps page as a short overview (board AppsStoreLanding) and the Product menu's store link.
+  "Add what you need, on one bill": "Добавляйте нужное в одном счёте",
+  "Apps is the store inside your console. Switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, priced once, in {{currency}}.":
+    "Apps — это магазин внутри вашей консоли. Включите дополнение, выберите сервис, с которым оно работает, и оно попадёт в счёт Academorix, который вы уже получаете, с одной ценой в {{currency}}.",
+  "Open the Apps store": "Открыть магазин приложений",
+  "Priced once, in {{currency}}": "Одна цена в {{currency}}",
+  "Your add-ons, a month on {plan}": "Ваши дополнения в месяц на тарифе {plan}",
+  "{count} apps on the shelf. Switched on: {names}, {total} a month on {plan}.":
+    "Приложений на полке: {count}. Включены: {names}, {total} в месяц на тарифе {plan}.",
+  "{count} apps on the shelf.": "Приложений на полке: {count}.",
+  "The store is in your console. Every app shows its price and what it reads before anyone adds it.":
+    "Магазин находится в вашей консоли. Каждое приложение показывает цену и то, что оно читает, ещё до добавления.",
+  "Find it by what you need": "Ищите по задаче",
+  "Categories, and a search that knows services by name.":
+    "Категории и поиск, который знает сервисы по названию.",
+  "Search knows the services inside each app": "Поиск знает сервисы внутри каждого приложения",
+  "A month, in {{currency}}, before you add it, for the plan you are on.":
+    "В месяц, в {{currency}}, до добавления, для вашего тарифа.",
+  "Paid apps wait for an owner. No app reads medical, safeguarding or messages.":
+    "Платные приложения ждут решения владельца. Ни одно приложение не читает медицинские данные, данные защиты детей или сообщения.",
+  Mariam: "Мариам",
+  "{name} asks for {app}": "{name} просит {app}",
+  "Mariam Saleh, admin · today 10:12": "Мариам Салех, администратор · сегодня 10:12",
+  "Price on {plan}": "Цена на тарифе {plan}",
+  "Review and add": "Проверить и добавить",
+  Decline: "Отклонить",
+  "The Apps store": "Магазин приложений",
+  "Every app, with its price and permissions": "Каждое приложение с ценой и разрешениями",
+  "Browse the store before you sign in. {apps} apps in {categories} categories, priced in {{currency}}.":
+    "Смотрите магазин до входа. Приложений: {apps}, категорий: {categories}, цены в {{currency}}.",
+  "Every app with its price": "Каждое приложение с ценой",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
@@ -1221,4 +1252,5 @@ export const MARKS: Record<string, string> = {
   "Leave the spreadsheet. Keep every row.": "не теряя ни одной строки",
   "Start with the file you already have": "уже есть",
   "Kit sorted before the first session": "до первого занятия",
+  "Add what you need, on one bill": "одном счёте",
 };

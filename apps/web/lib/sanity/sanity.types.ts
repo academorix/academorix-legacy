@@ -5140,6 +5140,45 @@ export type AppsStoreHomeFooter = {
   copyright: string;
 };
 
+export type AppsLandingHero = {
+  eyebrow: string;
+  title: string;
+  titleMark?: string;
+  lede: string;
+  demo: LinkRef;
+  store: string;
+  notes: HeroNotes;
+};
+
+export type AppsLandingShelf = {
+  plan: "starter" | "pro" | "business" | "enterprise";
+  apps: Array<{
+    app: string;
+    on?: boolean;
+    _type: "appsLandingShelfApp";
+    _key: string;
+  }>;
+  total: string;
+  label: string;
+  labelNone: string;
+};
+
+export type AppsLandingCards = {
+  anchor?: string;
+  title: string;
+  lede: string;
+  search: CardsSearch;
+  price: CardsPrice;
+  request: CardsRequest;
+};
+
+export type Band = {
+  eyebrow: string;
+  title: string;
+  body: string;
+  action: string;
+};
+
 export type BookingPicker = {
   done: string;
   clear: string;
@@ -6974,7 +7013,7 @@ export type Related = {
   items: Array<string>;
 };
 
-export type Band = {
+export type LibraryArticleExtraBand = {
   eyebrow?: string;
   title: string;
   titleMark?: string;
@@ -7800,6 +7839,38 @@ export type DialogErrors = {
   email: string;
 };
 
+export type HeroNotes = {
+  price: string;
+  ask: string;
+};
+
+export type CardsSearch = {
+  title: string;
+  body: string;
+  query: string;
+  foot: string;
+};
+
+export type CardsPrice = {
+  title: string;
+  body: string;
+  app: string;
+};
+
+export type CardsRequest = {
+  title: string;
+  body: string;
+  app: string;
+  photo: string;
+  name: string;
+  asks: string;
+  who: string;
+  waiting: string;
+  priceOn: string;
+  review: string;
+  decline: string;
+};
+
 export type Feature = {
   title: string;
   badge?: string;
@@ -7818,6 +7889,20 @@ export type Module = {
   link: LinkRef;
   photo?: string;
   seconds?: number;
+};
+
+export type AppsLanding = {
+  _type: "appsLanding";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  hero: AppsLandingHero;
+  shelf: AppsLandingShelf;
+  cards: AppsLandingCards;
+  band: Band;
 };
 
 export type AppsStoreHome = {
@@ -10726,7 +10811,7 @@ export type LibraryKit = {
       _key: string;
     }>;
     related?: Related;
-    band?: Band;
+    band?: LibraryArticleExtraBand;
     _type: "libraryArticleExtra";
     _key: string;
   }>;
@@ -21833,6 +21918,9 @@ export type Legal = {
     | ({
         _key: string;
       } & AppsStoreHome)
+    | ({
+        _key: string;
+      } & AppsLanding)
   >;
 };
 
@@ -22837,6 +22925,9 @@ export type Resource = {
     | ({
         _key: string;
       } & AppsStoreHome)
+    | ({
+        _key: string;
+      } & AppsLanding)
   >;
 };
 
@@ -23876,6 +23967,9 @@ export type Solution = {
     | ({
         _key: string;
       } & AppsStoreHome)
+    | ({
+        _key: string;
+      } & AppsLanding)
   >;
 };
 
@@ -24918,6 +25012,9 @@ export type Sport = {
     | ({
         _key: string;
       } & AppsStoreHome)
+    | ({
+        _key: string;
+      } & AppsLanding)
   >;
 };
 
@@ -25921,6 +26018,9 @@ export type Page = {
     | ({
         _key: string;
       } & AppsStoreHome)
+    | ({
+        _key: string;
+      } & AppsLanding)
   >;
 };
 
@@ -26381,6 +26481,10 @@ export type AllSanitySchemaTypes =
   | PriceLines
   | Request
   | AppsStoreHomeFooter
+  | AppsLandingHero
+  | AppsLandingShelf
+  | AppsLandingCards
+  | Band
   | BookingPicker
   | Time
   | Marketing
@@ -26556,7 +26660,7 @@ export type AllSanitySchemaTypes =
   | FormStates
   | Salary
   | Related
-  | Band
+  | LibraryArticleExtraBand
   | PlaybookFacts
   | LibraryPlaybookStepHelp
   | LibraryPlaybookExtraRelated
@@ -26647,8 +26751,13 @@ export type AllSanitySchemaTypes =
   | AppsStoreSpotlightFragmentField
   | Dialog
   | DialogErrors
+  | HeroNotes
+  | CardsSearch
+  | CardsPrice
+  | CardsRequest
   | Feature
   | Module
+  | AppsLanding
   | AppsStoreHome
   | AoOpsDesk
   | AoOpsHero
@@ -27277,6 +27386,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsLanding)
           | ({
               _key: string;
             } & AppsStoreHome)
@@ -28281,6 +28393,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AppShowcase)
           | ({
               _key: string;
+            } & AppsLanding)
+          | ({
+              _key: string;
             } & AppsStoreHome)
           | ({
               _key: string;
@@ -29282,6 +29397,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsLanding)
           | ({
               _key: string;
             } & AppsStoreHome)
@@ -30320,6 +30438,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsLanding)
           | ({
               _key: string;
             } & AppsStoreHome)
@@ -31361,6 +31482,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsLanding)
           | ({
               _key: string;
             } & AppsStoreHome)
@@ -32377,6 +32501,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AppShowcase)
           | ({
               _key: string;
+            } & AppsLanding)
+          | ({
+              _key: string;
             } & AppsStoreHome)
           | ({
               _key: string;
@@ -33377,6 +33504,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsLanding)
           | ({
               _key: string;
             } & AppsStoreHome)
@@ -34380,6 +34510,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsLanding)
           | ({
               _key: string;
             } & AppsStoreHome)
@@ -35418,6 +35551,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsLanding)
           | ({
               _key: string;
             } & AppsStoreHome)
@@ -36459,6 +36595,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsLanding)
           | ({
               _key: string;
             } & AppsStoreHome)

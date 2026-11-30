@@ -1177,6 +1177,36 @@ export const STRINGS: Record<string, string> = {
   "See an order from size to collection": "شاهد طلباً من المقاس إلى الاستلام",
   "We show you the catalogue, an order and a collection on a practice academy set up with your sports and your kit, then answer your questions.":
     "نعرض لك الكتالوج وطلباً واستلاماً على أكاديمية تجريبية مُعدّة برياضاتك وزيّك، ثم نجيب عن أسئلتك.",
+  // ACA-2608: the Apps page as a short overview (board AppsStoreLanding) and the Product menu's store link.
+  "Add what you need, on one bill": "أضف ما تحتاجه، على فاتورة واحدة",
+  "Apps is the store inside your console. Switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, priced once, in {{currency}}.":
+    "Apps هو المتجر داخل لوحة التحكم. فعّل إضافة، واختر الخدمة التي تعمل معها، فتصل إلى فاتورة Academorix التي تتلقاها أصلاً، بسعر واحد بـ {{currency}}.",
+  "Open the Apps store": "افتح متجر التطبيقات",
+  "Priced once, in {{currency}}": "سعر واحد بـ {{currency}}",
+  "Your add-ons, a month on {plan}": "إضافاتك، شهرياً على خطة {plan}",
+  "{count} apps on the shelf. Switched on: {names}, {total} a month on {plan}.":
+    "عدد التطبيقات على الرف: {count}. المفعّلة منها: {names}، بمبلغ {total} شهرياً على خطة {plan}.",
+  "{count} apps on the shelf.": "عدد التطبيقات على الرف: {count}.",
+  "The store is in your console. Every app shows its price and what it reads before anyone adds it.":
+    "المتجر داخل لوحة التحكم. يعرض كل تطبيق سعره وما يقرؤه قبل أن يضيفه أحد.",
+  "Find it by what you need": "اعثر عليه بحسب ما تحتاجه",
+  "Categories, and a search that knows services by name.": "فئات، وبحث يعرف الخدمات بأسمائها.",
+  "Search knows the services inside each app": "البحث يعرف الخدمات داخل كل تطبيق",
+  "A month, in {{currency}}, before you add it, for the plan you are on.":
+    "شهرياً بـ {{currency}}، قبل أن تضيفه، للخطة التي أنت عليها.",
+  "Paid apps wait for an owner. No app reads medical, safeguarding or messages.":
+    "التطبيقات المدفوعة تنتظر قرار المالك. ولا يقرأ أي تطبيق البيانات الطبية أو بيانات الحماية أو الرسائل.",
+  Mariam: "مريم",
+  "{name} asks for {app}": "طلب من {name}: {app}",
+  "Mariam Saleh, admin · today 10:12": "مريم صالح، مسؤولة · اليوم 10:12",
+  "Price on {plan}": "السعر على خطة {plan}",
+  "Review and add": "راجِع وأضِف",
+  Decline: "ارفض",
+  "The Apps store": "متجر التطبيقات",
+  "Every app, with its price and permissions": "كل تطبيق، بسعره وصلاحياته",
+  "Browse the store before you sign in. {apps} apps in {categories} categories, priced in {{currency}}.":
+    "تصفّح المتجر قبل تسجيل الدخول: {apps} تطبيقاً في {categories} فئات، بأسعار بـ {{currency}}.",
+  "Every app with its price": "كل تطبيق بسعره",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
@@ -1195,4 +1225,5 @@ export const MARKS: Record<string, string> = {
   "Leave the spreadsheet. Keep every row.": "واحتفظ بكل صف",
   "Start with the file you already have": "الذي لديك",
   "Kit sorted before the first session": "قبل الجلسة الأولى",
+  "Add what you need, on one bill": "فاتورة واحدة",
 };

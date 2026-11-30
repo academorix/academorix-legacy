@@ -360,6 +360,13 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // then import this file with `--replace` (it carries the Arabic and Russian twins); it supersedes
   // change-apps-store-a5-app.ndjson.
   "change-apps-store-a5-request.ndjson": ["page-apps-store"],
+  // ACA-2608: the landing's Apps page becomes a short overview (board AppsStoreLanding, v94): one
+  // `appsLanding` section (the intro with the app shelf, three cards, the store band) replaces the
+  // seven sections, and the Product menu gains "Apps store" (a `store:/` link, left out where the
+  // store is closed). Deploy the Studio schema first (`appsLanding`, the `store:/` link rule), then
+  // import this file with `--replace` (it carries every language's twin). Diff page-product-apps and
+  // navigation-en first: `--replace` discards Studio edits made since the last import.
+  "change-apps-landing-a5.ndjson": ["page-product-apps", "navigation-en"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

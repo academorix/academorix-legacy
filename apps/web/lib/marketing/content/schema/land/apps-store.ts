@@ -672,4 +672,112 @@ export interface AppsStoreHomeSection extends SectionBase {
   };
 }
 
-export type LandAppsStoreSection = AppsStoreHomeSection;
+/* ------------------------------------------------------------------ the landing's Apps page */
+
+/**
+ * One app on the Apps page's shelf (board AppsStoreLanding): the catalogue id (`own-domain`,
+ * `google-calendar`) and whether the picture draws it switched on. Its name, tile, status and price
+ * are the catalogue's; an id the catalogue does not list is left out, and a Coming app is never drawn
+ * on or priced.
+ */
+export interface AppsLandingShelfApp {
+  _key?: string;
+  app: string;
+  on?: boolean;
+}
+
+/**
+ * `appsLanding` — the landing's Apps page at /product/apps (ACA-2608; boards AppsStoreLanding,
+ * Dark and Phone P1-P2; docs/standards/ui.md "Landing Apps page"): the intro with the app shelf, the
+ * three cards, the works-with strip and the store band. WORDS ONLY: the apps' names, status words,
+ * plan names, price-line patterns and the strip's words are the store home's (`appsStoreHome`), so
+ * the page and the store never say one thing two ways; every price, total, count and status is the
+ * catalogue's at render time. `{plan}`, `{name}`, `{app}`, `{count}`, `{names}`, `{total}`, `{apps}`
+ * and `{categories}` are filled by the page; `{{currency}}` by the price table.
+ */
+export interface AppsLandingSection extends SectionBase {
+  _type: "appsLanding";
+  hero: {
+    /** "Apps and integrations". */
+    eyebrow: string;
+    /** The page's one h1: "Add what you need, on one bill". */
+    title: string;
+    /** The words on the highlighter: "one bill". */
+    titleMark?: string;
+    lede: string;
+    /** The page's one lime action: "Book a demo" (`/demo`). */
+    demo: LinkRef;
+    /** The secondary action to the store host: "Open the Apps store". The address is the store's own. */
+    store: string;
+    /** The two notes under the actions: "Priced once, in {{currency}}", "Staff ask, an owner decides". */
+    notes: { price: string; ask: string };
+  };
+  shelf: {
+    /** The plan the shelf is priced for (the board: Pro). */
+    plan: AppsStorePlanKey;
+    apps: AppsLandingShelfApp[];
+    /** Under the switched-on apps: "Your add-ons, a month on {plan}". */
+    total: string;
+    /**
+     * The shelf's one sentence for a screen reader (the picture itself is hidden):
+     * "{count} apps on the shelf. Switched on: {names}, {total} a month on {plan}."
+     */
+    label: string;
+    /** The same sentence when nothing switched on is priced: "{count} apps on the shelf.". */
+    labelNone: string;
+  };
+  cards: {
+    /** The product bar's "Marketplace" lands here. */
+    anchor?: string;
+    /** "How Apps works". */
+    title: string;
+    lede: string;
+    search: {
+      title: string;
+      body: string;
+      /** The sample query typed in the field: "Odoo". */
+      query: string;
+      /** Under the results: "Search knows the services inside each app". */
+      foot: string;
+    };
+    price: {
+      title: string;
+      body: string;
+      /** The app whose price by plan is drawn (a catalogue id). */
+      app: string;
+    };
+    request: {
+      title: string;
+      body: string;
+      /** The app asked for (a catalogue id). */
+      app: string;
+      /** The adult of the photo library who asks (`img-035`); a photo without a named person is left out. */
+      photo: string;
+      /** The person's first name in the sample, in the page's language: "Mariam". */
+      name: string;
+      /** "{name} asks for {app}". */
+      asks: string;
+      /** The sample line under it: "Mariam Saleh, admin · today 10:12". */
+      who: string;
+      /** The chip: "Waiting for you". */
+      waiting: string;
+      /** "Price on {plan}". */
+      priceOn: string;
+      /** The frame's two buttons: "Review and add", "Decline". */
+      review: string;
+      decline: string;
+    };
+  };
+  /** The lime band that closes the page and opens the store. */
+  band: {
+    /** "The Apps store". */
+    eyebrow: string;
+    title: string;
+    /** "Browse the store before you sign in. {apps} apps in {categories} categories, priced in {{currency}}." */
+    body: string;
+    /** The ink button to the store host: "Open the Apps store". */
+    action: string;
+  };
+}
+
+export type LandAppsStoreSection = AppsStoreHomeSection | AppsLandingSection;

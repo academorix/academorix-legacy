@@ -33,8 +33,13 @@ export const RETENTION_WINDOWS = {
   "retention.account.deletionGraceDays": { default: 30, min: 30, max: 90 },
   /** Days an academy that asked to close can still change its mind (tenancy). */
   "retention.academy.erasureGraceDays": { default: 30, min: 7, max: 90 },
-  /** AI drafts, saved prompts, saved conversations and workflow runs, together (DPIA C7). */
-  "retention.ai.workingCopyDays": { default: 90, min: 7, max: 365 },
+  /**
+   * AI drafts, saved prompts, saved conversations and workflow runs, together. DPIA C7
+   * (`docs/policies/dpia-ai-agent-addendum.md`) promises 90 days at most, so 90 is both the default
+   * and the ceiling (ACA-2709): an operator may shorten it, never lengthen it. A stored value above 90
+   * (set before the cap) reads as the default, so the next sweep keeps the 90-day promise.
+   */
+  "retention.ai.workingCopyDays": { default: 90, min: 7, max: 90 },
   /** An outside-assistant grant, after it expires or is revoked. */
   "retention.connectors.purgeDays": { default: 30, min: 1, max: 90 },
   /** A story after it is posted. */

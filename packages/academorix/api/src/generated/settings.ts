@@ -8086,7 +8086,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "retention",
     "order": 12,
     "min": 7,
-    "max": 365,
+    "max": 90,
     "unit": "setting.unit.days",
     "operatorOnly": true
   }),

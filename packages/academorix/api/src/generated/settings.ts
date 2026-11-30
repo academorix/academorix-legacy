@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1dpfz14";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1616olm";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"

@@ -41,6 +41,12 @@ export interface SyncOrganizationGrantWire {
   /** given | kept | revoked | none */
   outcome: "given" | "kept" | "revoked" | "none";
   grantId: string | null;
+  /**
+   * ACA-2773: how many live grants (not revoked, not expired) the member still holds in this
+   * academy after the change, whatever gave them. Zero after a `null` role means the organization
+   * was their only way in: tenancy then ends their academy access (identity.endAcademyAccess).
+   */
+  remaining: number;
 }
 
 export const syncOrganizationGrant = api(
@@ -115,7 +121,13 @@ export const syncOrganizationGrant = api(
             fromPublicId("user", req.subjectUserId),
           );
         }
-        return { keep, revoked, given };
+        const [left] = await em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM grants
+            WHERE tenant_id = ?::uuid AND subject_user_id = ?::uuid AND revoked_at IS NULL
+              AND (expires_at IS NULL OR expires_at > now())`,
+          [fromPublicId("tenant", a.tenantID), fromPublicId("user", req.subjectUserId)],
+        );
+        return { keep, revoked, given, remaining: left?.n ?? 0 };
       });
 
       for (const g of out.revoked) {
@@ -143,10 +155,14 @@ export const syncOrganizationGrant = api(
           reason: `Organization ${g.role}`,
         });
         await publishGrant(a.tenantID, "given", g);
-        return { outcome: "given", grantId: g.id };
+        return { outcome: "given", grantId: g.id, remaining: out.remaining };
       }
-      if (out.keep) return { outcome: "kept", grantId: out.keep.id };
-      return { outcome: out.revoked.length ? "revoked" : "none", grantId: null };
+      if (out.keep) return { outcome: "kept", grantId: out.keep.id, remaining: out.remaining };
+      return {
+        outcome: out.revoked.length ? "revoked" : "none",
+        grantId: null,
+        remaining: out.remaining,
+      };
     }),
 );
 

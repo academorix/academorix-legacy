@@ -7,7 +7,7 @@ import { readPrivacyLead } from "@/src/functions/website/client.function";
  * cached 60 s). Nothing renders while none is set, while the backend does not answer, or where there
  * is no API (tests, offline builds): the policy text names the legal address itself. A role and a
  * role address only, never a person's own details; no Data Protection Officer is named
- * (docs/runbooks/privacy-lead.md).
+ * (apps/academorix/docs/src/internal/runbooks/privacy-lead.md).
  */
 export async function PrivacyLeadContact() {
   const read = await readPrivacyLead();

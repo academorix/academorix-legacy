@@ -1,5 +1,5 @@
 /*
- * The help corpus (docs/plans/ai-assistant-phases-2026-11-11.md item 7, C9), the pure part: one
+ * The help corpus (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 7, C9), the pure part: one
  * plain-text reference per language that the engine sends as a cached system block for how-to
  * questions, built from two public sources:
  *

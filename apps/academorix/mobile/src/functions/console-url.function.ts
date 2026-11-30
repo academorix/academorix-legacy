@@ -3,7 +3,7 @@ import { APP_ENV } from "./config.function";
 /*
  * The web console's origin, for "Continue in the console" (spec 045 criterion 4.7). Build-time
  * `EXPO_PUBLIC_CONSOLE_URL` wins; otherwise production is console.academorix.com (app. was retired on 25 Nov and only 301s there), staging
- * staging.console.academorix.com (docs/runbooks/staging.md), development the local Vite server.
+ * staging.console.academorix.com (apps/academorix/docs/src/internal/runbooks/staging.md), development the local Vite server.
  */
 const ORIGIN =
   process.env.EXPO_PUBLIC_CONSOLE_URL ??

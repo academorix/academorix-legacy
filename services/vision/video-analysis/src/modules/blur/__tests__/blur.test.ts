@@ -2,7 +2,7 @@
 // Purpose: proves the Doha face-blur gate end to end against fake Cloud Run jobs: a GPU match waits on a blur job run on the Doha CPU job, the blur's result releases it, its signed start is served only the blurred copy (never the original), a GPU start without a usable blur is refused and failed, a failed blur fails its held GPU job, a held job is never released before its spec is stored, two releases at once run it once, a spec that never came is failed after an hour, the GPU switch off stops a held or starting GPU job, and expired copies are swept.
 // Boundary: no network, no real Cloud Run, no real footage (zero bytes, synthetic); the Encore runtime and the test database only.
 // Runtime: encore test (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { createHash } from "node:crypto";
 

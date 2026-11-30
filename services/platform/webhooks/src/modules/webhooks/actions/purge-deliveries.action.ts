@@ -2,7 +2,7 @@
 // Purpose: Deletes delivery-log rows older than 30 days in batches through the migration bypass clause, and exposes it as the internal cron endpoint.
 // Boundary: what purge-deliveries.action declares and nothing the rest of the webhooks module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { withGlobal } from "@academorix/db";
 import { api } from "encore.dev/api";
 

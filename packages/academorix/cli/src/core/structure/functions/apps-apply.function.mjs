@@ -2,7 +2,7 @@
 // Purpose: applies the committed apps layout plan to one app: git mv through the move engine (imports, re-exports, dynamic import() and vi.mock specifiers, `@/` aliases), then the paths a move changes that are not imports (`new URL("./x", import.meta.url)`, `join(root, "lib", "x.ts")`, CSS @import/@source/url(), exact file paths named as strings), then the configured fixups, then the generated files a move makes stale (rebuilt by their own tool); idempotent.
 // Boundary: edits only what a move makes stale (paths, never logic); record documents, the lockfile and the structure plans are never edited; what it cannot rewrite safely (a folder named in a script, a path built from segments) is reported for a fixup in apps-layout.json.
 // Runtime: node
-// Governing contract: docs/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
+// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
 import { execFileSync } from "node:child_process";
 import {
   existsSync,

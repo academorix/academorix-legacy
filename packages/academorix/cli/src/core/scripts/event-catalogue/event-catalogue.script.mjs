@@ -316,7 +316,7 @@ export function buildCatalogue({ files }) {
   // Webhook event types: subscription handlers of the webhooks service call a `fromXxx` mapper.
   // The mappers live in a `domain.ts` (or `domain.function.ts`, the kind suffix) that names WEBHOOK_EVENTS: next to the
   // subscription file in the flat form, or in the service's module `functions/` folder in the layout
-  // (docs/standards/repo-layout.md). The nearest such file to the subscription wins.
+  // (apps/academorix/docs/src/internal/standards/repo-layout.md). The nearest such file to the subscription wins.
   const DOMAIN_FILES = ["domain.ts", "domain.function.ts"];
   const domainFileFor = (file) => {
     const flat = DOMAIN_FILES.map((n) => `${posix.dirname(file)}/${n}`).find((p) => textOf.has(p));

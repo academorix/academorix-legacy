@@ -1,6 +1,6 @@
 /**
  * `platformIntroHero` — the redesigned `/product` hero (ACA-2306, "Constellation hero" in
- * docs/standards/ui.md 5g.2): the label, the display line with its marked word, the lede, the tools
+ * apps/academorix/docs/src/internal/standards/ui.md 5g.2): the label, the display line with its marked word, the lede, the tools
  * it replaces (struck through, plain words, not controls) and the actions on the reading-start side;
  * on the far side one sample record card with the page's six areas around it. Each area is an anchor
  * link to its band, so the constellation is also the page's "On this page" navigation. Server

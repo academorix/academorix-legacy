@@ -2,7 +2,7 @@
 // Purpose: the wire shapes of the operator's view of video analysis runs and their GPU time, shared with support, which serves it to the Ops app.
 // Boundary: counts, words and ids of runs only: no athlete, no name of a person, no video, no error text beyond the stable code.
 // Runtime: types only
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import type { FootageMinutePrice } from "../../video_analysis/functions/metering-rules.function";
 

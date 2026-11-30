@@ -7,7 +7,7 @@ import { ConsoleSignIn } from "../support/console-auth";
 import { personas } from "../support/personas";
 
 /*
- * ACA-514: the console UI polish screenshots (docs/history/audits/console-ui-polish.md). For each
+ * ACA-514: the console UI polish screenshots (cbc6fc6270:docs/history/audits/console-ui-polish.md). For each
  * domain's main page and drawer: light + dark × English (LTR) + Arabic (RTL), 1440×900, written to
  * docs/screenshots/console/<domain>/<page>-<theme>-<lang>.png.
  *

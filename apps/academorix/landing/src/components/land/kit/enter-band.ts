@@ -1,5 +1,5 @@
 /**
- * When an entrance may start (docs/standards/ui.md rule L23, owner 19 Nov: "make the animation start
+ * When an entrance may start (apps/academorix/docs/src/internal/standards/ui.md rule L23, owner 19 Nov: "make the animation start
  * when the section becomes the center, and then start the motion, not while scrolling, because when
  * I reach the section, I can see no motion"). Pure; the working frames (./live-frame-client) start a tab reel only
  * when its frame is on the stage, and any loop that resumes in the band uses `inEnterBand` too.

@@ -7,7 +7,7 @@ import { Notches } from "./card-bodies";
 import { tierName, tierRanges } from "./card-words";
 
 /*
- * CardSystem: the four tiers side by side on the stage (docs/standards/ui.md, "Frames": a
+ * CardSystem: the four tiers side by side on the stage (apps/academorix/docs/src/internal/standards/ui.md, "Frames": a
  * component sits on a surface panel, never in a fake screen). Each mini frame is the brand's own
  * tier frame (edge width, notch count, ground), so it follows light and dark; the tier is also
  * said in words and as a range, never by colour alone. The thresholds come from the domain's

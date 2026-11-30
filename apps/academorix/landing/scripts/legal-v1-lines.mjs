@@ -1,6 +1,6 @@
 /**
  * The legal text we serve as lines of plain text, for the tests that hold the legal pages to the
- * approved Markdown of the current version, `docs/policies/legal/v<CURRENT>/` (v1.0.1;
+ * approved Markdown of the current version, `apps/academorix/docs/src/internal/policies/legal/v<CURRENT>/` (v1.0.1;
  * `legal-v1.test.mjs`, `legal-pages-pinned.test.mjs`): the `.md` with its Markdown syntax stripped,
  * and a rendered legal document read the same way.
  */
@@ -18,7 +18,13 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
  * by default the one the site serves.
  */
 export const md = (slug, lang, version = CURRENT) =>
-  readFileSync(resolve(ROOT, `docs/policies/legal/v${version}/${slug}.${lang}.md`), "utf8");
+  readFileSync(
+    resolve(
+      ROOT,
+      `apps/academorix/docs/src/internal/policies/legal/v${version}/${slug}.${lang}.md`,
+    ),
+    "utf8",
+  );
 
 /** The `.md` as lines of plain text: no rtl div, no `#`, `**`, `>`, list dashes or `\.`, no contents list. */
 export function mdLines(src) {

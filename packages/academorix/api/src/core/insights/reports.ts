@@ -284,7 +284,7 @@ export interface ReportDigest {
   reportUrl: string;
   /** Null when the recipient can't export — the email links instead of attaching. */
   csv: ReportExport | null;
-  /** Always "waiting_on_provider" until Resend is wired (see docs/history/REMAINING-TASKS.md 13.11). */
+  /** Always "waiting_on_provider" until Resend is wired (see cbc6fc6270:docs/history/REMAINING-TASKS.md 13.11). */
   delivery: "waiting_on_provider" | "sent";
 }
 

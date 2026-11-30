@@ -4,7 +4,7 @@
  * routing can never disagree with what academies and guardians were told.
  *
  * `LEGAL_AI_ROUTES` is the allow-list, as DATA: legal version → the providers and places that
- * version's approved text names. Legal v1.0 (docs/policies/legal/v1.0, privacy §8 and DPA annex: "Anthropic
+ * version's approved text names. Legal v1.0 (apps/academorix/docs/src/internal/policies/legal/v1.0, privacy §8 and DPA annex: "Anthropic
  * … Processed in the United States" and "Amazon Bedrock … Processed in the EU (Sweden)") names:
  *   - the Claude API (Anthropic) in the United States: `inference_geo` "us" only, and
  *   - Amazon Bedrock in eu-north-1 (Stockholm) only.
@@ -15,10 +15,10 @@
  *
  * The legal version in force is the server's one source of truth for the legal text: `LEGAL_VERSION`
  * in @academorix/domain (requirements.ts). It is the version academies accept, its hashes are the
- * approved `docs/policies/legal/v<version>/SHA256SUMS`, and the website serves the same text (today
- * `docs/policies/legal/v1.0.1`, v1.0 with only the company's registered name corrected; apps/academorix/landing
+ * approved `apps/academorix/docs/src/internal/policies/legal/v<version>/SHA256SUMS`, and the website serves the same text (today
+ * `apps/academorix/docs/src/internal/policies/legal/v1.0.1`, v1.0 with only the company's registered name corrected; apps/academorix/landing
  * legal-pin.ts, packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs). It changes only with a new owner-approved
- * `docs/policies/legal/vX`, never with a flag. Versions are compared IN FULL (major.minor.patch; "1.0" is
+ * `apps/academorix/docs/src/internal/policies/legal/vX`, never with a flag. Versions are compared IN FULL (major.minor.patch; "1.0" is
  * 1.0.0), never by major.minor: 1.0.1 and 1.0.2 are different versions, and a version with no entry
  * (unknown, future, blank or malformed) has no approved route at all.
  *
@@ -47,7 +47,7 @@ export interface ApprovedRoute {
   place: string;
 }
 
-/** Legal v1.0's AI processors (docs/policies/legal/v1.0 privacy.en.md §8, dpa.en.md annex). */
+/** Legal v1.0's AI processors (apps/academorix/docs/src/internal/policies/legal/v1.0 privacy.en.md §8, dpa.en.md annex). */
 const V1_0_ROUTES: readonly ApprovedRoute[] = [
   { provider: "anthropic", location: "us", place: "the United States" },
   { provider: "bedrock", location: "eu-north-1", place: "the EU (Sweden)" },

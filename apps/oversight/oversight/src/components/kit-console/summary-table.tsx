@@ -10,7 +10,7 @@ import { CardRow } from "@/components/card-row/card-row";
 import { useIsDesktopTable } from "@academorix/console-kit";
 
 /*
- * `SummaryTable`, the console's name and props (docs/standards/ui.md §3 "fixed tables are
+ * `SummaryTable`, the console's name and props (apps/academorix/docs/src/internal/standards/ui.md §3 "fixed tables are
  * `SummaryTable`", spec 051 D16): a read-only table of fixed shape, no search, selection or paging
  * (a list of records the person works through is `ResourceTable`). Oversight's copy keeps its two
  * additions: a row that opens something (`onRowAction`) and the phone-scroll mode.

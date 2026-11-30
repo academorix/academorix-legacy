@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * docs/standards/ui.md "Selected / current": the chosen item is rung in the accent tint, never --mark,
+ * apps/academorix/docs/src/internal/standards/ui.md "Selected / current": the chosen item is rung in the accent tint, never --mark,
  * and the tint is never its only signal (the strong weight that wins, or its mark).
  */
 import assert from "node:assert/strict";

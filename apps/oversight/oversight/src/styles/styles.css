@@ -1,10 +1,10 @@
-/* Oversight styles: the console's stack (brand tokens + the shared theme + HeroUI + Pro, docs/standards/ui.md). */
+/* Oversight styles: the console's stack (brand tokens + the shared theme + HeroUI + Pro, apps/academorix/docs/src/internal/standards/ui.md). */
 @import "tailwindcss";
 @import "@heroui/styles";
 @import "@heroui-pro/react/css";
 @import "@academorix/brand/tokens.css";
 @import "@academorix/theming/theme.css";
-/* The theme layer, as in the console and Ops (docs/standards/theming.md; ACA-1021): corner roles, the one
+/* The theme layer, as in the console and Ops (apps/academorix/docs/src/internal/standards/theming.md; ACA-1021): corner roles, the one
    field look, fonts, density and the component layer, then the C look and the surface ladder, in this order.
    Oversight's own rules below come later, so where they differ they win by order. */
 @import "@academorix/theming/roles.css";
@@ -20,7 +20,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Radius roles (docs/standards/ui.md "Radius roles"; docs/plans/radius-and-field-unification.md).
+ * Radius roles (apps/academorix/docs/src/internal/standards/ui.md "Radius roles"; cbc6fc6270:docs/plans/radius-and-field-unification.md).
  * The values (mark 2 px, control 4 px, surface 6 px, pill full) come from `@academorix/theming/roles.css`.
  * A screen writes only `rounded-control`, `rounded-surface` or `rounded-full` (`rounded-mark` is for the
  * shared kit's bars, tracks and legend swatches); a HeroUI or HeroUI Pro part takes its corner
@@ -430,7 +430,7 @@ body {
   text-transform: none;
 }
 
-/* Stacked items never touch (docs/standards/ui.md "Stacked items never touch", "Every interactive
+/* Stacked items never touch (apps/academorix/docs/src/internal/standards/ui.md "Stacked items never touch", "Every interactive
    element has every state"). One place for every menu, dropdown, picker list and the rail: 4 px
    between two items, 6 px between the panel's edge and its items, so the selected item and the
    one under the pointer are always two shapes. Selected carries the accent tint, its mark (the
@@ -632,7 +632,7 @@ body {
   }
 }
 
-/* Cursors (docs/standards/ui.md §4), as in the console's styles.css. HeroUI v3 and Pro set their
+/* Cursors (apps/academorix/docs/src/internal/standards/ui.md §4), as in the console's styles.css. HeroUI v3 and Pro set their
    own on every component (and a disabled HeroUI control takes no pointer events, so it never
    shows the hand). Tailwind v4's preflight leaves a plain <button>, <summary> or role-only control
    on the arrow: this fills that gap at zero specificity, so a component's own rule and any utility
@@ -701,7 +701,7 @@ body {
   }
 }
 
-/* The shared pressable (docs/standards/ui.md "Every interactive element has every state";
+/* The shared pressable (apps/academorix/docs/src/internal/standards/ui.md "Every interactive element has every state";
    components/pressable.tsx). It is HeroUI's React Aria button or link with the look taken off:
    `all: revert-layer` drops what HeroUI's component layer set, the tripled class outranks its
    state rules, and a utility class on one pressable still wins. States key on the attributes
@@ -955,7 +955,7 @@ body {
   }
 }
 
-/* Overlays (docs/standards/ui.md "Overlays: every drawer, dialog and sheet dims the page";
+/* Overlays (apps/academorix/docs/src/internal/standards/ui.md "Overlays: every drawer, dialog and sheet dims the page";
    components/overlay.tsx). The scrim is the page colour at 55 % with a 6 px blur, over the whole
    page, a map included; solid where the person asked for less transparency. */
 :root {
@@ -1284,7 +1284,7 @@ body {
 }
 
 /*
- * The phone frame (docs/standards/ui.md "Frames": the one iPhone frame). The inspector app is
+ * The phone frame (apps/academorix/docs/src/internal/standards/ui.md "Frames": the one iPhone frame). The inspector app is
  * shown inside it on a wide screen: a 390 x 844 screen with the device's own corner radius, a
  * thin neutral titanium bezel that lightens one step on a dark page, the Dynamic Island, the
  * side buttons as slim strokes, the home indicator and one soft two-layer shadow. The hardware

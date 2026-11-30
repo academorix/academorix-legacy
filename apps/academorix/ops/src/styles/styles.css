@@ -1,4 +1,4 @@
-/* Ops console styles — the console's stack: brand tokens + the shared theme + HeroUI + Pro (docs/standards/ui.md). */
+/* Ops console styles — the console's stack: brand tokens + the shared theme + HeroUI + Pro (apps/academorix/docs/src/internal/standards/ui.md). */
 @import "tailwindcss";
 @import "@heroui/styles";
 @import "@heroui-pro/react/css";
@@ -12,12 +12,12 @@
 @import "@academorix/theming/controls.css";
 @import "@academorix/theming/controls-rows.css";
 /* The surface ladder by default: Card and Table on the surface, one edge, no shadow
-   (docs/standards/ui.md "Surfaces"). After the C look, so the ladder wins by order. */
+   (apps/academorix/docs/src/internal/standards/ui.md "Surfaces"). After the C look, so the ladder wins by order. */
 @import "@academorix/theming/surfaces.css";
-/* PersonAvatar (docs/standards/ui.md "J PersonAvatar"): a person is their photo or cast character, never
+/* PersonAvatar (apps/academorix/docs/src/internal/standards/ui.md "J PersonAvatar"): a person is their photo or cast character, never
    initials. Its own file, without the rest of the shared parts (the landing takes those). */
 @import "@academorix/ui/person-avatar.css";
-/* The feedback family (docs/standards/ui.md "Feedback"): toasts and notices take ONE look shared with the
+/* The feedback family (apps/academorix/docs/src/internal/standards/ui.md "Feedback"): toasts and notices take ONE look shared with the
    console, Oversight and the website. Last, after HeroUI and the theming layer, so it wins by order; Ops
    defines no toast style of its own. */
 @import "@academorix/ui/feedback.css";
@@ -38,7 +38,7 @@
 }
 
 /*
- * The brand's type roles as utilities, the same set and values as the console's (docs/standards/ui.md):
+ * The brand's type roles as utilities, the same set and values as the console's (apps/academorix/docs/src/internal/standards/ui.md):
  * screens write `type-*`, never a raw `text-sm` or `text-[13px]`. Weight, colour and tracking are
  * added by their own utilities after the role. The caption role names the brand's Geist; Ops does
  * not ship it, so the caption takes the app's own sans stack (Barlow, Tajawal in Arabic).
@@ -107,7 +107,7 @@
   font-family: var(--font-sans);
 }
 
-/* Every link shows the theme's focus ring to keyboard users (docs/standards/ui.md, states). Base layer, so a
+/* Every link shows the theme's focus ring to keyboard users (apps/academorix/docs/src/internal/standards/ui.md, states). Base layer, so a
    component's own focus style (utilities) still wins. */
 @layer base {
   a:where(:focus-visible) {

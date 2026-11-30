@@ -2,7 +2,7 @@
 // Purpose: proves a skills attempt's face-blurred copies (the Doha blur pass, ADR 0073 phase B) go with the attempt at once, never 20 hours later: on a consent withdrawal (onSkillsConsentChanged), on the attempt's deletion (deleteSkillAttempt) and when its raw clip is purged (purgeClip, the retention path); another attempt's copy stays; a withdrawal also cancels the athlete's open scoring and blur jobs on their own runtime (ACA-2506).
 // Boundary: no network, no real footage (zero bytes, synthetic); the Encore runtime, the test database and the local fake storage only.
 // Runtime: encore test (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B)
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B)
 
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

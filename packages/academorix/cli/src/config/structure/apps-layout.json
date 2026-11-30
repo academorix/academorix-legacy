@@ -20,7 +20,7 @@
           "to": "read(\"../edge/src/functions/owned.ts\")"
         },
         {
-          "file": "docs/runbooks/edge.md",
+          "file": "apps/academorix/docs/src/internal/runbooks/edge.md",
           "from": "in `ROUTES` (src/table.ts)",
           "to": "in `ROUTES` (src/functions/table.ts)"
         },
@@ -648,27 +648,27 @@
         },
         {
           "file": "apps/docs/src/components/guide-frame/guide-frame.tsx",
-          "from": "(ACA-2351, docs/standards/ui.md \"Help centre visuals\")",
+          "from": "(ACA-2351, apps/academorix/docs/src/internal/standards/ui.md \"Help centre visuals\")",
           "to": "(ACA-2351, the UI standard, \"Help centre visuals\")"
         },
         {
           "file": "apps/docs/src/components/parts/parts.tsx",
-          "from": "(docs/standards/ui.md; SURFACE-LADDER.md)",
+          "from": "(apps/academorix/docs/src/internal/standards/ui.md; SURFACE-LADDER.md)",
           "to": "(the UI standard and its surface ladder)"
         },
         {
           "file": "apps/docs/src/components/brand-illustration/brand-illustration.tsx",
-          "from": " * docs/standards/ui.md, \"Illustrations\")",
+          "from": " * apps/academorix/docs/src/internal/standards/ui.md, \"Illustrations\")",
           "to": " * the UI standard, \"Illustrations\")"
         },
         {
           "file": "apps/docs/src/functions/guides.function.ts",
-          "from": "the brand illustration (docs/standards/ui.md,",
+          "from": "the brand illustration (apps/academorix/docs/src/internal/standards/ui.md,",
           "to": "the brand illustration (the UI standard,"
         },
         {
           "file": "apps/docs/src/functions/shots.function.ts",
-          "from": "(an address from docs/standards/DEMO-ACCOUNTS.md)",
+          "from": "(an address from apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md)",
           "to": "(an address from the demo accounts list)"
         }
       ]
@@ -1964,7 +1964,7 @@
       ],
       "fixups": [
         {
-          "file": "docs/runbooks/mobile-release.md",
+          "file": "apps/academorix/docs/src/internal/runbooks/mobile-release.md",
           "from": "`scripts/lib/device-qa-allow.mjs` refuses",
           "to": "`scripts/functions/device-qa-allow.mjs` refuses"
         },

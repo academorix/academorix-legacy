@@ -1,4 +1,4 @@
-// The surface ladder in the landing's frames (docs/standards/ui.md "Surfaces", owner 19 Nov 2026;
+// The surface ladder in the landing's frames (apps/academorix/docs/src/internal/standards/ui.md "Surfaces", owner 19 Nov 2026;
 // ACA-1635), on today's frame grounds (ACA-2304, owner 26 Nov: "all screens should have white
 // background like the others"): no grey bar band, the frame and the stage on the Surface with one edge.
 // The mockup system (ACA-2527, owner 28 Nov; ui.md "Surfaces" item 5): a product frame is one ring

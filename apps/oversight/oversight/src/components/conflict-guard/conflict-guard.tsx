@@ -101,7 +101,7 @@ export function useEditGuard({
   };
 }
 
-/** The notice itself: under the sheet's header, above the body (docs/standards/ui.md "Where a notice may appear"). */
+/** The notice itself: under the sheet's header, above the body (apps/academorix/docs/src/internal/standards/ui.md "Where a notice may appear"). */
 export function ChangedWhileEditing({
   onReload,
   isPending = false,

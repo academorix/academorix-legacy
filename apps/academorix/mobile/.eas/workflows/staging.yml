@@ -5,7 +5,7 @@
 #     installed staging builds pick up on their next cold launches.
 # A native change therefore needs a version bump; `check-store-version.mjs` (mobile lint) fails if this
 # workflow goes back to matching by fingerprint while the policy is `appVersion`.
-# `staging` builds use the `preview` EAS environment (staging API). Runbook: docs/history/MOBILE-RELEASE.md.
+# `staging` builds use the `preview` EAS environment (staging API). Runbook: apps/academorix/docs/src/internal/runbooks/mobile-release.md.
 name: Staging
 
 # Manual only: automatic per-PR/per-push builds used up the EAS build credits (2026-10-04).

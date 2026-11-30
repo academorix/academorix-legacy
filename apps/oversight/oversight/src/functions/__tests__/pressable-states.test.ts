@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 /*
- * The states of the shared pressable (docs/standards/ui.md "Every interactive element has every state"):
+ * The states of the shared pressable (apps/academorix/docs/src/internal/standards/ui.md "Every interactive element has every state"):
  * rest, hover, pressed, focus visible, selected, disabled, loading. The component sets the attributes
  * React Aria does not (`data-selected`, a pending spinner) and `styles.css` keys every look on them, so this
  * reads both files as text and fails when a look loses a state. It is a guard on the source, not a browser

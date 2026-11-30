@@ -2,7 +2,7 @@
 // Purpose: limits, part of this unit.
 // Boundary: what limits declares and nothing the rest of this unit owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 
 import { IntKeyspace, expireInHours } from "encore.dev/storage/cache";
 

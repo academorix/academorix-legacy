@@ -1,5 +1,5 @@
 /*
- * Web search domains (docs/plans/ai-assistant-phases-2026-11-11.md item 11). The operator's
+ * Web search domains (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 11). The operator's
  * `ai.webSearch.allowedDomains` flag is a comma list of public hostnames ("fifa.com, uefa.com").
  * The engine (services/platform/ai/src/modules/ai/actions/step.action.ts) passes the parsed list to the provider's web search
  * and web fetch tools as `allowed_domains`; the assistant reads the same list to know whether web

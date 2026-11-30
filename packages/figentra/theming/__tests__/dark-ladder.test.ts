@@ -11,7 +11,7 @@ import {
 import { defs, randomInput, rng } from "../src/testing/fixtures";
 
 /*
- * The ladder gate (docs/plans/console-revamp-2026-11-13.md 14.4; R1-21, Brand Definition 1.1).
+ * The ladder gate (cbc6fc6270:docs/plans/console-revamp-2026-11-13.md 14.4; R1-21, Brand Definition 1.1).
  * In dark every surface level reads 1.1:1 or more over the one below, a line 1.25:1 or more on its
  * surface, a field edge 3:1 or more, for the baseline, every preset and a sample of academies.
  * Night (`background`) is not lifted; the surfaces on it are. An academy's tint or a preset may

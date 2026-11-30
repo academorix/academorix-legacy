@@ -13,7 +13,7 @@ import { statePageHtml } from "./state-page.function.ts";
  * website; it never carries the host, the path or an academy's name, so an unpublished academy and
  * an address that was never an academy answer byte for byte the same. A 404, never cached, never
  * indexed, with no script, cookie or third-party file: the Worker's state page (src/functions/state-page.function.ts)
- * with the brand set's `academy` drawing (docs/standards/ui.md, "Full-page states always carry a
+ * with the brand set's `academy` drawing (apps/academorix/docs/src/internal/standards/ui.md, "Full-page states always carry a
  * brand illustration"), decorative and mirrored in a right-to-left page, the same for every host.
  */
 

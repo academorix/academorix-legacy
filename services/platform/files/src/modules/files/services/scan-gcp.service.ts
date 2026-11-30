@@ -41,7 +41,7 @@ export interface GcpScanner {
  * environment's scanner or region.
  *
  * Each `url` is the owner's `terraform output -raw scan_url` for that environment, pasted exactly
- * (runbook docs/runbooks/gcp-infra.md §6). Until it is pasted the entry holds a `<…_SCANNER_URL>`
+ * (runbook apps/academorix/docs/src/internal/runbooks/gcp-infra.md §6). Until it is pasted the entry holds a `<…_SCANNER_URL>`
  * placeholder, which is not a scanner URL (`isScannerUrl`): `gcpScannerFor` answers null, so
  * `scanAvailable()` is false and uploads there are refused (`files_scanning_unavailable`,
  * fail-closed). Staging first; production only after the staging EICAR proof passed.
@@ -162,7 +162,7 @@ export function scannerOrigin(url: string): string {
 
 /** The overdue-scan alert's "what to check" on Google Cloud (ACA-2150; GuardDuty has its own). */
 export const GCP_OVERDUE_CHECK =
-  "the scan service URL for this exact environment is set in GCP_SCANNER_BY_ENV_NAME (services/platform/files/src/modules/files/services/scan-gcp.service.ts) and in the environment's own region; academorix-scan on Cloud Run is up with fresh signatures (it answers 503 while starting or when signatures are older than 24 h); Encore's service account holds run.invoker on it; the scanner's service account may read the uploads bucket (objectViewer); runbook docs/runbooks/gcp-infra.md";
+  "the scan service URL for this exact environment is set in GCP_SCANNER_BY_ENV_NAME (services/platform/files/src/modules/files/services/scan-gcp.service.ts) and in the environment's own region; academorix-scan on Cloud Run is up with fresh signatures (it answers 503 while starting or when signatures are older than 24 h); Encore's service account holds run.invoker on it; the scanner's service account may read the uploads bucket (objectViewer); runbook apps/academorix/docs/src/internal/runbooks/gcp-infra.md";
 
 /** clamd on Cloud Run, in the environment's own project and region. */
 export function gcpScanProvider(scanner: () => GcpScanner | null, deps: GcpScanDeps): ScanProvider {

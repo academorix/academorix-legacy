@@ -4,7 +4,7 @@ import { pinClock } from "../support/clock";
 import { expect, test } from "../support/console-test";
 
 /*
- * The console in Arabic (docs/standards/console-conventions.md → RTL rules): the UI language is a per-browser preference
+ * The console in Arabic (apps/academorix/docs/src/internal/standards/console-conventions.md → RTL rules): the UI language is a per-browser preference
  * (`academorix.console.locale`), set here before the first paint. At 1440 and 375 the shell,
  * a table page, a drawer and settings render right-to-left: the sidebar on the right, drawers
  * from the inline end (the left), the settings nav beside the content on the right, and no

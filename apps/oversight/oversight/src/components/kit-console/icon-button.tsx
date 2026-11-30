@@ -3,7 +3,7 @@ import { Button, Kbd, Tooltip } from "@heroui/react";
 import type { ComponentProps, ReactNode, Ref } from "react";
 
 /*
- * An icon-only button (docs/standards/ui.md 5g.1: "icon-only buttons have a name and a matching
+ * An icon-only button (apps/academorix/docs/src/internal/standards/ui.md 5g.1: "icon-only buttons have a name and a matching
  * tooltip"): the HeroUI button named by `label`, with the same words in a tooltip and the
  * shortcut beside them when it has one. Every icon-only button of the app is this.
  */

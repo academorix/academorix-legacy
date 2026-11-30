@@ -11,7 +11,7 @@ report it and don't fix it.
 
 ## Read first
 
-- `AGENTS.md`, `docs/runbooks/TESTING.md`
+- `AGENTS.md`, `apps/academorix/docs/src/internal/runbooks/TESTING.md`
 - `apps/e2e/playwright.config.ts`, `apps/e2e/src/__tests__/support/*`, and the existing spec nearest to your task (for example `apps/e2e/src/__tests__/console/shell.spec.ts`)
 
 ## Rules

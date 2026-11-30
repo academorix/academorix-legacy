@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /*
- * The assistant's answer blocks (docs/plans/ai-assistant-phases-2026-11-11.md §2.6), shared by the
+ * The assistant's answer blocks (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md §2.6), shared by the
  * backend and the apps. The model never writes HTML or JSX: it may call `show_blocks` once, at the
  * end of its answer, with blocks from this fixed catalogue. Numbers are never typed by the model:
  * a `Ref` points into one of this question's tool results (`call` = the tool name, `path` = where

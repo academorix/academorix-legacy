@@ -1,5 +1,5 @@
 /*
- * Record handles (docs/plans/ai-assistant-phases-2026-11-11.md C15). The model never sees a record
+ * Record handles (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md C15). The model never sees a record
  * id: each record a tool returns gets a per-question handle (`r1`, `r2`, …) and the server keeps
  * the handle → record map in the question's state. Tool inputs, question options, answer blocks
  * and actions name handles; the server resolves them and re-checks them as the caller before any

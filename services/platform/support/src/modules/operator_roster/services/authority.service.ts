@@ -2,7 +2,7 @@
 // Purpose: The one gate of every operator write: reads the caller's roster capabilities and applies the capability check and the second-factor step-up.
 // Boundary: what authority.service declares and nothing the rest of the operator_roster module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { withGlobal } from "@academorix/db";
 
 import type { AuthData } from "#lib/auth-data";

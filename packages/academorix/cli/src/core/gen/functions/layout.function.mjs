@@ -2,7 +2,7 @@
 // Purpose: where `gen service` writes each generated file of a service, and the hand-written files the generated ones import by a fixed name: the services layout (root = encore.service.ts, AGENTS.md, README.md, src/; src/infra, src/database, src/modules/<module>/<kind>, every file named <name>.<kind>.ts).
 // Boundary: pure functions over a service id; reads nothing and writes nothing. The structure planner (`academorix structure services`) places the same files from the same table, so a moved service and a generated one agree.
 // Runtime: node
-// Governing contract: docs/standards/repo-layout.md (section 3), docs/adr/0072-one-layout-for-every-repo.md
+// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 3), apps/academorix/docs/src/internal/adr/0072-one-layout-for-every-repo.md
 import { posix } from "node:path";
 import { servicesPrefix } from "./registry.function.mjs";
 

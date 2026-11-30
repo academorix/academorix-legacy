@@ -25,7 +25,7 @@ import {
 import type { FixtureRuntime } from "./runtime";
 
 /*
- * FILES domain on the demo's object store (docs/specs/oversight-api.md, "Files and exports").
+ * FILES domain on the demo's object store (apps/academorix/docs/src/internal/specs/oversight-api.md, "Files and exports").
  * The fixture enforces what the server does: the purpose's size and type, the signed URL's
  * 15 minutes, the checksum and size of what arrived, and a scan that takes a moment (`pending`,
  * then `clean`, or `rejected` with its reason). The scan is deterministic: an image with script

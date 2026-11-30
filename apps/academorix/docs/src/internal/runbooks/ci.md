@@ -1,0 +1,553 @@
+# CI: what runs where, and why
+
+Status as of 2026-11-13. Two gate checks: **encore tests** (`.github/workflows/backend.yml`) and **verify**
+(`.github/workflows/ci.yml`). Both always report. Values are never written here, only names. When Actions itself
+is down, see `ci-fallback.md`. The human gate in front of production is the last section, "Production approval".
+
+**Nothing enforces these gates today.** This is a private repository on the GitHub Free plan, where rulesets and
+required status checks are not enforced: the `main` ruleset lists both checks, but GitHub will merge a pull request
+with them red, missing or still running, and will accept a force-push to `main`. Until the owner upgrades the
+organization to GitHub Team (or makes the repository public), enforcement is discipline: no agent or person merges
+a pull request unless **encore tests** and **verify** are green on its latest commit, nobody pushes to `main`
+directly, and nobody force-pushes it. Nothing in CI below relies on the ruleset being enforced.
+
+## 1. The gates
+
+| Event | encore tests (backend.yml) | verify (ci.yml) |
+| --- | --- | --- |
+| Pull request into `development`, `staging`, `integrate/**` or `launch/**` | the **affected** Encore tests, one parallel job per service (more than 9 jobs: as few duration shards as they need) | affected workspaces (`turbo --affected`) when every change sits in a workspace tree, else everything |
+| Pull request into `main` | the **full** suite, 9 shards (nothing only when every changed file is a note, `*.md`) | everything |
+| Push to `integrate/**` | the **full** suite, every commit, never cancelled | everything |
+| Push to `development` (every merge) | not run on this push (backend.yml's push branches are `main` and `integrate/**`; box-green runs every suite on the pull request's head before it merges) | everything, every commit, never cancelled (ACA-2356 step 3) |
+| Push to `integrate/launch` | as above, then the **dev** deploy once both checks are green | everything |
+| Push to `main` | the **full** suite before the staging deploy. Only with `ENCORE_REUSE_PROOF=true` (off by default, §4): skipped when this exact tree already passed it | everything |
+| Manual run | full suite, or none for a deploy-only run (`skip-tests` / `sha`), then the chosen deploy (staging, staging-aws = the UAE rehearsal env alone, dev, prod); staging, staging-aws and prod run only when dispatched from `main`, dev only from `integrate/launch` (ACA-1798), otherwise the deploy job is skipped | everything |
+
+A pull request into `integrate/**` gets a fast, focused answer; everything that lands is still tested in full on the
+push that follows the merge, and a pull request into `main` runs the full suite (merging it only on green is the
+discipline above). Pushes run
+backend.yml when anything an Encore test reads changes: `services/`, `packages/`, `apps/`, `docs/`, `tools/`,
+`tests/`, `tools/ci/`, the root manifests and the backend CI.
+
+**Deploys.** A push to `integrate/launch` rolls out to dev: the Encore environment named by the repository variable
+`DEV_ENCORE_ENV` (unset: the job skips with a notice; `staging` and production names are refused), GitHub Environment
+`dev`, then it queues the demo-world seed. A push to `main` rolls out to staging (`staging`, or
+`STAGING_ENCORE_ENV` once the owner sets it). Both wait for **encore tests** in the same run and for `verify` on
+the same commit. Production is a manual run with `env` = `prod` and waits for the owner ("Production approval"
+below); its Encore environment is `prod`, or `prod-aws` once the owner sets `PROD_ENCORE_ENV`.
+
+The Workers (landing, console, academy websites, ops console, help centre: `frontends.yml`) and the mobile release
+(`release.yml`) are not gates. `review-loop.md` section 3 shows which push updates which environment and section 1
+which URL shows what; their production runs are in "Production approval" below.
+
+The demo seed coverage job (`encore test (seed)`, hours, never gating) runs on pull requests into `main` only.
+
+## 2. Which Encore tests a pull request into integrate runs
+
+The `changes` job runs `pnpm academorix ci encore-affected --github-output` on GitHub's merge commit, so the change
+set is `HEAD^1..HEAD`: exactly what the tested tree changes on its base. It is read with
+`git -c core.quotePath=false diff -z` (`packages/academorix/cli/src/scripts/ci/changed-files.script.mjs`), so a non-ASCII name is not turned into a
+quoted string that matches nothing; any path outside plain printable ASCII (or with a space, quote or backslash)
+runs the full suite. (`lefthook.yml` installs no pre-push hook, so nothing in CI or in a hook calls `planEncoreTests` any more.)
+
+**Full suite** when any of these changed (shared foundations every test stands on): `services/lib/**`,
+`services/scripts/**` (test runner, shard packing, weights), `services/platform/identity/auth.ts` (the one
+authHandler / Gateway: every authenticated endpoint runs behind it, and no import or client call leads to it),
+a file at the root of `services/` (`encore.app`,
+`package.json`, `tsconfig.json`, `vite.config.ts` …; not `endpoints.json`), a workspace
+package the backend depends on directly or through another package (today: `api`, `brand`, `domain`, `emails`,
+`footbar`, `audit`, `backend-kit`, `collaboration`, `db`, `forms`, `iam`, `identity`, `pdf`, `settings`, `theming`,
+`workflows`; its tests, stories and notes excepted), `pnpm-lock.yaml`, the root `package.json`,
+`pnpm-workspace.yaml`, `.npmrc`, `packages/academorix/typescript-config/base.json`, `backend.yml`, `.github/actions/**`, or the selection
+scripts themselves.
+
+**Otherwise**, starting from the changed files:
+
+1. every changed test file, and every test file of a changed service (nearest `encore.service.ts`);
+2. **tests that read the code base** (`ALWAYS` in the module: the audit, config and iam catalog-coverage tests,
+   AI sensitive endpoints, commerce financial tags, tenancy domain-connect, review-run and erasure-services
+   scans, support ops jobs, config sentinel, consent and video-consent text, help corpus, the lib secret /
+   error-code / provider-mode / env-config scans) run on any backend change;
+3. **data read at run time outside `services/`** (`READS`): a change under `packages/figentra/i18n/locales/`,
+   `apps/academorix/docs/src/internal/domain-connect/`, `apps/e2e/src/__tests__/preview/support/`, `apps/academorix/landing/lib/marketing/` (the public help corpus),
+   `apps/` or `packages/` runs the tests that read it, even with no backend change. A guard test fails when a
+   test starts reading the file system beyond its folder without being listed;
+4. **imports**, at any depth: a file importing (static, re-export, side-effect or dynamic) an affected file is
+   affected, including relative imports from `services/` into the rest of the repository;
+5. **service calls**, up to two deep (`MAX_CALL_HOPS`): an affected file affects the endpoints it declares
+   (`export const x = api(…)`); a file calling one of them through `~encore/clients` is affected. A changed
+   migration, JSON or asset, or an affected `encore.service.ts` (middleware), affects every endpoint of its
+   service. A client imported without a visible member call counts as calling all of that service;
+6. **databases by name**: a changed migration runs every file that reaches that database with
+   `SQLDatabase.named("x")` from another service;
+7. **Pub/Sub**: an affected subscriber runs the test files that import its topic's module;
+8. no test reached but backend code changed: `lib/errors.test.ts` still runs, because `encore test` builds the
+   whole app first.
+
+Notes (`*.md`) change nothing. A deleted file still reaches its importers through their import text.
+
+**Why two calls deep and not all the way.** The services call each other densely: following calls without a
+limit reaches 65–85 % of the suite from almost any service, because most tests provision a tenant through
+`tenancy`, whose endpoint files import half the platform, and an endpoint file that imports something for one
+endpoint marks all of its endpoints. Two calls cover a test → endpoint → endpoint-that-reaches-the-change chain.
+A break that only shows three calls away is caught by the full suite on the push to `integrate/**` (never
+cancelled) and again on the pull request into `main`.
+
+**One job per service (ACA-2356 step 3, CI speed).** An affected selection runs as one parallel job per service:
+the planner (`testMatrix` in `packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs`) groups the selected files by the nearest folder holding an
+`encore.service.ts` (a file outside every service, such as `lib/…`, by its top folder), so a new service gets a job of
+its own with nothing to edit. A service past ~5 minutes of measured tests is split into parts (`part` = Vitest
+`--shard=k/m` over that service's files only). Services under a minute of measured tests (`MIN_SERVICE_MS`: the
+code-base scans in `ALWAYS` reach about ten services for a few seconds each on every backend change) share one
+`small services` row. Every row carries its own file list (`files`) and runs on `vars.CI_TEST_RUNNER` (our machines),
+heaviest first; jobs are named `encore test affected (n/N) <service>`. Every job pays one Encore start (about 5
+minutes, §6), so a change reaching more than `MAX_SERVICE_JOBS` (9, the duration planner's own maximum) rows runs on
+the duration shards below instead. The full suite is unchanged. Measured on this tree: a change in
+`academy/people` plans 5 rows (people in 4 parts of ~4 minutes, small services), one in `academy/attendance` 2.
+
+**Shards.** One shard per ~5 minutes of measured test time (`SHARD_TARGET_MS`, weights in
+`services/scripts/test-weights.json`; an unknown file counts as the median), at least one, at most 9 and the
+number of files. Every shard packs the same list by duration and takes its share (`services/vite.config.ts`
+`DurationSequencer`), so shards never overlap or miss a file. Affected shards are named
+`encore test affected (n/N)`; full-suite shards `encore test (n/9)`. Runners (ACA-2112): shards 1–7 on
+`vars.CI_TEST_RUNNER` (our machines: 7 runners online, so one wave), shards 8–9 on GitHub-hosted `ubuntu-latest`;
+the planner writes each shard's runner into the matrix (`SELF_HOSTED_SHARDS`, `HOSTED_SHARDS` in
+`packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs`). Change those two numbers when the online runner count changes. Step outputs are written as
+`name<<delimiter` blocks and a value with a control character is refused.
+
+**Reading a run.** The `backend changes` job's summary shows the mode, the reason and the file list. Reproduce
+locally:
+
+```bash
+pnpm academorix ci encore-affected --base origin/integrate/launch   # this branch vs integrate
+git diff -z --name-only <base> <head> | pnpm academorix ci encore-affected --changed-from -
+```
+
+**"encore tests" is green only when** the `changes` job succeeded and either every planned shard passed (full or
+affected) or no shard was due (notes only, no backend change, a proven tree on `main`, a deploy-only run). A failed
+or cancelled shard, a planned shard that did not run, or a failed `changes` job is red.
+
+## 3. verify on pull requests
+
+`ci.yml` checks out the merge commit with its first parent (`fetch-depth: 2`) and asks
+`pnpm academorix ci changed-files verify-scope` whether it may narrow. It runs `turbo run lint typecheck build` and
+`turbo run test` with `--affected` (`TURBO_SCM_BASE=HEAD^1`) only for a pull request (into `development`, `staging` or `integrate/**`) whose every
+non-note change sits under `apps/`, `packages/`, `services/` or `tests/`. Turbo maps anything else (`tools/**`, such
+as the backend lint's `guard-queries.mjs` and `event-versions.mjs`; `.github/**`; `ci/**`; root manifests; docs
+data) to no package and would verify nothing, so those, odd paths and every pull request into `main` verify
+everything. Turbo itself fails rather than narrows when it cannot read the base. Format, the `tools/ci` tests and
+the illustration check always run in full. Pushes verify everything, including every merge into `development`
+(ACA-2356 step 3: the narrowed pull request answers early, the push after the merge proves the whole tree).
+
+### The i18n check, and the routine for a reviewer or check lane
+
+`pnpm academorix check i18n` runs `packages/figentra/i18n/scripts/check.mjs` (the same script the console's `lint`, the i18n
+package's `lint` and the train precheck run). It fails when a catalogue misses a key, an ICU argument differs, a shell
+file (all of `apps/academorix/console/src` and `apps/academorix/mobile`) has a hard-coded string, or a literal `t("key")` / `<T k="key">`
+names a key that is not in the catalogue. `packages/figentra/i18n/check.config.json` says what it covers: `shellDirs` /
+`shellFiles` (keys and hard-coded strings), `keyDirs` (keys only: the Ops console, and Oversight against its own
+catalogue `locales/en/oversight.json`) and `notCatalogueCalls` (folders that call something named `t` that is not this
+catalogue, each with its reason). A new app or package that calls `t()` against these locales is added to `keyDirs` in
+the same change.
+
+**Routine, on any piece that touches `apps/*/src`, `apps/academorix/mobile` or the locale files (`packages/figentra/i18n/locales`):**
+run `pnpm academorix check i18n` in an INSTALLED worktree (it needs `@formatjs/icu-messageformat-parser`; in an uninstalled one it
+stops with `ERR_MODULE_NOT_FOUND`, which is "not run", not "passed"), and read its exit status directly:
+
+```bash
+pnpm academorix check i18n; echo "exit=$?"          # 0 = clean; 1 = errors, listed one per line
+# if its output must be piped (tail, tee), keep the status: set -o pipefail first, or read ${PIPESTATUS[0]}
+```
+
+A piece whose keys live in a sibling piece reads red alone: say so in the verdict instead of passing it. Copy the exit
+status and the first error lines into the verdict.
+
+## 4. Push to main: one full run gating the deploy
+
+The deploy job needs **encore tests** green on the pushed commit. **By default every push to `main` runs the full
+suite (9 shards).**
+
+**The reuse mode is off.** It is behind the repository variable **`ENCORE_REUSE_PROOF`**: only the exact value
+`true` turns it on; unset, empty or anything else keeps the full suite on every push to `main`. The owner turns it
+on (Settings → Secrets and variables → Actions → Variables → New repository variable → Name `ENCORE_REUSE_PROOF`,
+Value `true`) and off again by deleting the variable or setting it to `false`; it applies from the next push. Turn
+it on only after a few green pull request runs into `main` each show an `encore-proof` artifact on their run page:
+the proof below has never run on GitHub (as of 2026-11-14). With the
+variable off, the "Already tested?" step is skipped and nothing can set mode `reused`. Pull request runs upload
+the `encore-proof` artifact either way, so the mode has proofs to read from the day it is turned on.
+
+With the variable on, the `changes` job skips the suite (mode `reused`) only when it can prove this exact tree
+already passed it. GitHub lists no `pull_requests` on a merged
+pull request's runs, so each pull request run records what it tested: when **encore tests** is green it uploads an
+artifact `encore-proof` (30 days) with `base_ref`, `base_sha` (the tested merge commit's first parent), `head_sha`
+(its second parent), `merge_sha`, `mode` and `shards`. The proof:
+
+1. the push merged a pull request into `main` (`commits/{sha}/pulls`); `main` before the push
+   (`github.event.before`) is an ancestor of that pull request's head; the pushed commit's tree equals the head's
+   tree (merge, squash and rebase all qualify);
+2. a `backend.yml` run on that head carries an `encore-proof` with `base_ref` `main`, `mode` `full`, `FULL_SHARDS` (9) shards and
+   `head_sha` equal to the head, and its `base_sha` is an ancestor of the head: the merge it tested then has the
+   head's tree, which is the pushed tree. This holds without trusting that `main` was never force-pushed;
+3. that run's latest attempt shows every shard number 1–9 of `encore test (n/9)` green (distinct numbers) and
+   **encore tests** green (read from the jobs API, not from the artifact).
+
+Tree equality also means the workflow that wrote the artifact is the one on `main`. Anything unproven (a pull
+request that was behind `main`, a fork's pull request, an expired artifact) runs the full suite as before. The
+proof and its run id are in the job log and summary.
+
+## 5. Turbo remote cache (off; infra pending)
+
+**It is off, and stays off until the owner turns it on.** `ci.yml` uses the remote cache only when the repository
+variable **`TURBO_REMOTE_CACHE`** is exactly `true` **and** the secrets `TURBO_API` and `TURBO_TEAM` exist. Any of
+the three missing means the local cache only, so secrets arriving through the Infisical sync do not switch it on
+by themselves. Nothing else in the repository configures a remote cache for `verify` (`turbo.jsonc` has no
+`remoteCache` block).
+
+**Two preconditions before setting `TURBO_REMOTE_CACHE=true`:**
+
+1. **The remote cache signature is on.** `remoteCache.signature: true` in `turbo.jsonc`, and
+   `TURBO_REMOTE_CACHE_SIGNATURE_KEY` set as a repository secret (value set by a human) and passed to the
+   `verify` job. Turbo then signs every artifact it uploads (HMAC) and refuses one whose signature does not
+   match, so an object changed in the bucket, or uploaded by anything without the key, is a cache miss, not a
+   replayed result. Neither is in place today: it is a small change to `turbo.jsonc` and `ci.yml`, made in the
+   same pull request that proves the server.
+2. **The gates of `main` do not read the remote cache.** A pull request into `main` and a push to `main` must
+   build and test the tree themselves. `ci.yml` already does this: a pull request into `main` uses the local
+   cache only, and a push to `main` writes to the remote cache but never reads it (`local:rw,remote:w`; local
+   only when it gets no write token). Check it in the first runs after enabling: the step "Turbo remote cache
+   (when configured)" prints the mode, and it must never print `remote:r` or `remote:rw` on those two events.
+
+A cache hit replays a task's result, so whoever can write the cache can make `verify` skip work. The rule: **no
+write credential ever reaches a pull request**, including pull requests from branches of this repository, whose
+code can read every repository secret.
+
+| Run | Credential | Turbo |
+| --- | --- | --- |
+| `TURBO_REMOTE_CACHE` not `true`, or `TURBO_API` / `TURBO_TEAM` unset | none | local cache only (today) |
+| Pull request into `integrate/**` | `TURBO_READ_TOKEN` (repository secret); the server must refuse every write with it | `TURBO_CACHE=local:rw,remote:r` |
+| Pull request into `main` | none | local cache only (a gate never reads the remote cache) |
+| Push to `integrate/launch` | a short-lived write token, traded for the job's GitHub OIDC token | `local:rw,remote:rw` |
+| Push to `main` | the same write token | `local:rw,remote:w` (writes, never reads); no token: local cache only |
+| Push to another `integrate/*` branch | `TURBO_READ_TOKEN` (the exchange is refused) | `local:rw,remote:r` |
+
+The write exchange: the job (permission `id-token: write`) requests an OIDC token with audience `turbo-cache` and
+sends it as `Authorization: Bearer <jwt>` to `POST $TURBO_API/ci/token`, which answers `{"token": "<write token>"}`.
+The server must verify the JWT against GitHub's issuer (`https://token.actions.githubusercontent.com`, its JWKS),
+`aud == "turbo-cache"`, `repository == "academorix/academorix-legacy"`, `event_name == "push"`, `ref` exactly
+`refs/heads/main` or `refs/heads/integrate/launch` (no other integrate branch), and `job_workflow_ref` exactly
+`academorix/academorix-legacy/.github/workflows/ci.yml@<that ref>`, then mint a write token valid for at most 2
+hours. A pull request's OIDC token carries `event_name: pull_request` and `ref: refs/pull/<n>/merge`, so it never
+gets one; nor does a push to any other branch. If the exchange fails the push reads only.
+
+Future requirement: once the plan enforces branch protection (GitHub Team), also require `ref_protected == "true"`.
+Today the claim is `"false"` for every branch, and because nothing stops a direct push to `main` (see the top),
+the write token is only as safe as the discipline that keeps `main` and `integrate/launch` reviewed.
+
+Stack for the CDK app on `feat/infra-platform` (account and region per the data-residency rule: `me-central-1`):
+
+| Piece | What |
+| --- | --- |
+| S3 bucket | private, Block Public Access on, SSE-S3 (or KMS), lifecycle: expire objects after 14 days; build outputs only, never personal data |
+| Cache server | the open-source `ducktors/turborepo-remote-cache` (MIT) with `STORAGE_PROVIDER=s3`, `STORAGE_PATH=<bucket>`, `AWS_REGION=me-central-1`, on Lambda (function URL) or one small Fargate task behind an ALB with TLS |
+| Auth in front of it | it has one kind of token, so put an authorizer in front (API Gateway Lambda authorizer, or a small proxy): `GET` / `HEAD` artifact routes accept the read token or a write token; `PUT` / `POST` artifact routes accept a write token only; `POST /ci/token` does the OIDC exchange above |
+| IAM | the server's role: `s3:GetObject`, `s3:PutObject` on `arn:aws:s3:::<bucket>/*` and `s3:ListBucket` on the bucket; the authorizer needs none |
+| Secrets | Infisical `/ci`: `TURBO_API` (the server URL), `TURBO_TEAM` (e.g. `team_academorix`), `TURBO_READ_TOKEN`; synced to the repository's Actions secrets. The write-token signing key stays server-side only |
+| Required before enabling (precondition 1) | `TURBO_REMOTE_CACHE_SIGNATURE_KEY` with `remoteCache.signature: true` in `turbo.jsonc` (HMAC-signed artifacts; detects tampering in the bucket) |
+| Switch | repository variable `TURBO_REMOTE_CACHE` = `true`, set by the owner last, after both preconditions |
+
+Fork pull requests get no secrets and no remote cache.
+
+## 6. Setup cost per shard (run 43277661321, push to integrate/launch, 2026-11-12)
+
+| Step | Seconds | Cached? |
+| --- | --- | --- |
+| Checkout | 3–5 | — |
+| `./.github/actions/setup` (pnpm store 1.09 GB restore ~17 s, frozen install 7.5 s) | 25–42 | pnpm store: yes (`setup-node` `cache: pnpm`) |
+| Encore CLI | 2–5 | yes (`encore-cli` action, per version) |
+| `encore test` start: build + Postgres + migrations, before Vitest | ~18 | no: a restored daemon socket or database would be stale (`encore-cli` action) |
+| Vitest import / transform inside the run | ~15 | no |
+
+About 70 s of overhead per shard, ~28 runner-minutes per 24-shard run, on top of ~115 minutes of tests. In that
+run the shards waited 9–15 minutes in the queue before starting: with 24 jobs per run, runner capacity, not test
+time, set the wall clock. Fewer shards per pull request is the main saving.
+
+## 6a. Hosted runners for e2e, and their minutes (ACA-2112, CTO ruling 23 Nov)
+
+On train 20i most of the wall time was queueing: the console e2e shards waited 32–61 minutes for one of our runners
+and then ran for 8–12, and the seven backend rows ran one at a time (`max-parallel: 1`, shared ports on a shared
+machine). Every job of `e2e.yml` (a11y, landing 1–2, demo world, journeys 1–2, console 1–4, mobile-contract) now runs
+on GitHub-hosted `ubuntu-latest`: a fresh VM per job with Docker (Encore's Postgres) and passwordless sudo
+(`playwright install --with-deps chromium`), the Encore CLI from the shared `encore-cli` action, and only the HeroUI /
+Uniwind Pro licence secrets. No deploy credential (`pnpm academorix ci prod-jobs-hosted`);
+`packages/academorix/cli/__tests__/ci/e2e-hosted.test.mjs` pins the shape. The Encore test shards stay on our machines except shards 8–9 (§2).
+
+**Hosted minutes of a run or a commit.** GitHub bills each hosted job from its start to its end, rounded up to the
+whole minute (queueing is free), times the OS multiplier (Linux 1, Windows 2, macOS 10); our own runners are free.
+
+```bash
+pnpm academorix ci hosted-minutes --run 45160537033          # one workflow run (every attempt)
+pnpm academorix ci hosted-minutes --pr 1009                  # every run of the pull request's head commit
+pnpm academorix ci hosted-minutes --sha <commit> --json      # machine-readable
+```
+
+It only reads (`gh api` GETs): locally `gh auth login`; in a workflow, `GH_TOKEN: ${{ github.token }}` with
+`actions: read` (and `pull-requests: read` for `--pr`).
+
+Estimate per train, from train 20i's measured run times of the moved jobs (each rounded up): demo world 18, console
+9 + 11 + 8 + 13, journeys 11 + 4, landing 7 + 4, a11y 4, mobile-contract 2 = **91 minutes** of e2e; plus the two
+hosted Encore shards, 2 × 14 (about 115 / 9 minutes of tests and setup) to 2 × 23 (20i's 204 shard-minutes / 9) =
+28–46. About **120–140 hosted Linux minutes per train run**, more on a re-run or if a hosted VM is slower than our
+machines (a standard runner loaded the demo world in 15–30 minutes).
+
+## 7. One automatic retry of a machine fault (owner, 18 Nov 2026: "factory OK")
+
+When a `ci`, `backend` or `e2e` run fails, `machine-fault-retry.yml` (on a GitHub-hosted runner, from `main`) reads
+the failed jobs' logs. If at least one shows a fault listed in `packages/academorix/cli/src/config/ci/machine-faults.json`, it re-runs the run's failed
+jobs once, with one "re-run failed jobs" call, so every machine-fault job gets its retry. A real failure in the same
+run runs again with them; the summary names it as real, and its second result is final. A run whose failures match no
+listed fault is never re-run, and a second attempt is never re-run again. A job that failed without a listed fault and passes only on the second attempt is written as flaky, and the retry job ends red, so a second-run pass never hides it. Each decision is in the retry run's summary:
+the job, the fault, the result. No person re-runs anything. Adding or widening a fault in the list is a pull request
+the lead reads.
+
+## 8. The check scripts in `tools/ci`
+
+Plain Node scripts (no workspace; their tests run in `ci.yml` "Repository checks" through `pnpm academorix test ci`).
+Each member's `lint` or `build` calls the ones it needs, so the gates above run them without a separate step.
+
+| Script | What it does and where it runs |
+| --- | --- |
+| `console-bundle-budget.mjs` (`pnpm academorix check console-budget`) | gzip budget for the console build: initial load, total tripwire, largest chunk; numbers and their history in `console-bundle-budget.json`. Chained onto the console `build` script, so the `verify` build fails when the initial load goes over. Owner decision 2026-10-18 (row 3.8): the initial budget is locked at the current size and ratchets down 5 % per console release: `pnpm academorix release version` runs `--ratchet`, so the "Version Packages" pull request carries the lower budget; `--lock` after a build tightens it to the measured size and never raises it; `--report` prints sizes only. |
+| `oversight-bundle-budget.mjs` | the same budget for `apps/oversight/oversight` (`oversight-bundle-budget.json`; same flags, `--dist <dir>` measures another build). Chained onto the Oversight `build` script. |
+| `console-no-fixtures.mjs` | scans `apps/academorix/console/dist` for fixture and demo markers; chained onto the console `build` script, so every build fails on a hit. |
+| `check-query-keys.mjs` | ratchet against hand-written query keys (`queryKey: [...]`, `getQueryData([...])` / `setQueryData([...])`) and `newIdempotencyKey()` outside `generated/` (row 14.7). Today's sites are frozen in `query-keys-baseline.json`, which may only shrink (`--write` after moving a file onto generated hooks). Part of the `lint` of api, console, mobile, operator, oversight and oversight-api. |
+| `check-rtl.mjs` | fails on physical-direction classes and styles (`ml-4`, `left-0`, `text-left`, `margin-left` …) and on pointing icons that do not mirror; the escape hatch is an `rtl-physical:` comment (`apps/academorix/docs/src/internal/standards/console-conventions.md` "RTL rules"). Part of the `lint` of the console, operator, oversight and web apps and the shared packages (mobile uses `check-rtl-icons.mjs`). |
+| `check-illustrations.mjs` (`pnpm academorix check illustrations`) | fails when a file draws its own `<svg>` instead of using the brand illustration set, unless it is listed in `illustration-allowlist.json` (`apps/academorix/docs/src/internal/standards/ui.md` §4, "Illustrations only from the brand set"). Part of the `lint` of every app except studio and pitch; `ci.yml` also runs it over the shared packages. |
+| `check-ai-deps.mjs` (`pnpm academorix check ai-deps`) | fails when a `package.json` (or a Python manifest under `workers/`) names a dependency the AI and video infrastructure decisions rule out (agent frameworks, Kafka clients, graph databases, vLLM, AGPL detectors). Part of the backend `lint`. |
+| `check-migration-numbers.mjs` (`pnpm academorix check migrations`) | every `migrations` folder under `services/` has unique numbers (Encore refuses a duplicate for the whole app); in verify's repository checks. |
+| `check-migration-safety.mjs` (`pnpm academorix check migration-safety [--base <ref>]`) | advisory: one line per risky statement (drop, rename, type change, NOT NULL without default, UPDATE / DELETE, constraint or plain index on an existing table) in the migrations added or changed since the base; exit 1 only for an un-allowed DROP or RENAME (`-- migration-safety: allow <reason>` on the line above); not in CI yet. |
+| `changed-files.mjs`, `encore-affected.mjs` | what a pull request changed and which tests and workspaces it reaches: sections 2 and 3. |
+| `production-approval.mjs` | the logic of the production gate: "Production approval" below. |
+
+**Where each check's config lives.** A file a tool also reads outside CI stays in the app: `wrangler.jsonc`,
+`open-next.config.ts` (the web apps) and `apps/e2e/playwright.config.ts`. The Landing's Lighthouse budgets are data in `apps/academorix/landing/lighthouse.config.json`, read by the
+`lighthouse` step of `pnpm academorix ci local` (the workflows run no Lighthouse job). The console's initial-load budget is
+`packages/academorix/cli/src/config/check/console-bundle-budget.json`, run by `build`; the console a11y routes are in `apps/e2e/src/__tests__/a11y/console.spec.ts`.
+
+## 9. Landing a branch: `pnpm academorix gen landing`
+
+A branch's generated files go stale the moment another lane lands first, and merging a generated file by hand is
+how a stale or half-merged one reaches the base. **After you merge the base into a branch, and before its pull
+request, run one command:**
+
+```bash
+pnpm academorix gen landing                  # write every generated file, then run each generator's own check
+pnpm academorix gen landing --check-only     # write nothing: what CI would say
+pnpm academorix gen landing --list           # the generators, their write and check commands
+pnpm academorix gen landing --only ids,i18n --skip client --include theming --offline --no-install --no-heavy-wrap --json
+```
+
+What it does, in order: `pnpm install --frozen-lockfile` (verifies the lockfile; it never edits it: a stale lockfile
+is reported and fixed with a plain `pnpm install` on the branch), then each generator's write and its check, then
+the migration-number check (the PR 904 gate). It prints which files changed, per generator and in total. **It never
+commits or pushes:** read the list, then commit the files by path as `chore: regenerate for landing`.
+
+| Generator | Writes | Check it runs |
+| --- | --- | --- |
+| `ids` | domain `generated/id-types.ts` | `id-types.mjs --check` |
+| `client` | api `generated/encore-client.ts` (needs the Encore CLI; skipped where it is missing) | `gen-client.mjs --check` |
+| `contract`, `hooks` | api `generated/` (fixtures, hooks) | `gen:contract:check`, `gen:hooks:check` |
+| `settings` | api `generated/settings.ts` | `settings:gen:check` |
+| `inventory` | `apps/e2e/src/__tests__/api/inventory.json` | `api-inventory.mjs --check` |
+| `actions`, `events`, `measures`, `addons`, `privacy` | `apps/academorix/docs/src/internal/api/*.json`, `apps/academorix/docs/src/internal/privacy/field-classes.json`, `backend-events.md` | each script's `--check` |
+| `guides` | domain `generated/guide-manifest.ts` | `guide-anchors-gen.mjs --check` |
+| `i18n` | `locales/oversight-coverage.json` | `@academorix/i18n check` (catalogue keys, ICU arguments, hard-coded strings) |
+| `help` | the assistant's `generated/help-corpus.ts` | `help-corpus:gen --check` |
+| `oversight` | `apps/academorix/docs/src/internal/specs/oversight-api.*` | `gen:spec:check` |
+| `mobile` | `apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md` | route and tour inventory `--check` |
+| `theming` (only with `--include theming`: theme files, HIGH RISK) | `theming css/*.css` | the theming tests |
+
+The heavy generators (`client`, `contract`, `hooks`, `inventory`) run through `box-heavy` on the build box (it
+queues; `--no-heavy-wrap` turns that off). The authored locale files (`en.json`, `ar.json`, `ru.json`, the beta
+languages) are not generated: a conflict in them is resolved by a person, then `i18n` checks the result. The
+registry lives in `packages/academorix/cli/src/scripts/merge/regen-landing.script.mjs`; its test fails when a generator points at a script, a
+package script or a generated file that no longer exists, so add a new generator there when you add one to the repo.
+Exit code: 1 when a check fails or the lockfile is stale.
+
+## 10. The merge queue into development (Mergify)
+
+`.mergify.yml` at the repository root defines one queue, `development`. Mergify reads the file from the
+default branch, which is `development` (owner, 25 Nov). It never merges into `staging` or `main`: no rule
+names them. `staging` moves by the box's fast-forward and `main` by the owner's promotion.
+
+**Entering the queue.** A pull request into `development` is queued when all of these hold:
+
+- it carries the label `queue`;
+- it is not a draft and has no conflict;
+- its head SHA has a successful `box-green` commit status. The build box posts it after every suite passed on
+  box 1 within the known-red bars. This is the guard, the entry gate.
+
+No GitHub-hosted check is a condition (owner, 26 Nov: no hosted rerun), so nothing in the queue waits on a hosted
+runner. Mergify never approves, labels or retries on its own.
+
+**Batches.** Up to 10 queued pull requests go together, after at most 10 minutes of waiting, on one temporary
+draft pull request (`mergify/merge-queue/*`). The box tests that batch head and posts `box-green` on it, one
+box-green per batch. Mergify then merges each pull request with a merge commit. If no `box-green` arrives within 3
+hours, Mergify takes the batch out of the queue and nothing merges. A failing batch is split to find the pull
+request that broke it. The label `pilot-critical` moves a pull request to the front.
+
+**Taking a pull request out.** Remove the label `queue`, or comment `@mergifyio dequeue`.
+
+**Before it works (owner and build lane).**
+
+1. The owner installs the Mergify GitHub App on the `academorix` organization, for this repository only. Mergify
+   ignores the file until then.
+2. The owner checks that the plan covers us. Mergify's Free plan covers up to 5 active contributors on a private
+   repository. Check on the Mergify dashboard that batching (`batch_size`) and priorities are in the plan we are on.
+3. The build lane makes the box post the `box-green` commit status (context `box-green`, state `success` or
+   `failure`) on a pull request's head SHA and on each batch's draft pull request, through the GitHub App, as
+   `figentra bot`. Nothing posts it yet. Until it does, no pull request enters the queue, and box-green admin
+   merges go on as today.
+
+## Production approval
+
+Production never changes without the owner's explicit yes. The repository is private and the plan has no
+GitHub Environment "required reviewers" (that needs GitHub Enterprise), so a job with
+`environment: production` would otherwise run unattended. Instead, every production deploy job `needs:` a
+job named `approve-production` that calls `.github/workflows/approve-production.yml`. That workflow opens
+an issue and waits for an approver's comment. Its logic and tests are `packages/academorix/cli/src/scripts/ci/production-approval.script.mjs`
+and `packages/academorix/cli/__tests__/ci/production-approval.test.mjs`.
+
+### What is gated
+
+| Workflow | Production path | Gated job(s) |
+| --- | --- | --- |
+| `backend.yml` | Run workflow, `env` = `prod` (also `packages/academorix/cli/src/scripts/deploy/rollback-backend.sh prod <sha>`) | `deploy` |
+| `frontends.yml` | Run workflow, `env` = `prod` (any `target`) | `deploy` |
+| `release.yml` | Run workflow on `main` with `mobile` ticked (EAS Build + Submit, production profile) | `mobile-build` |
+| `desktop-release.yml` | Push a `desktop-v*` tag, or Run workflow with `channel` = `production` | `build`, `publish` |
+| `infra-platform.yml` (branch `feat/infra-platform`) | Push to `main` / `action=deploy` after staging | `deploy-production`, once adopted (below) |
+| ~~`video-worker.yml`~~ | RETIRED 27 Nov 2026 (Vision runs on GCP): the workflow is now `video-worker-tests`, pytest only, no production path; owner clean-up in `apps/academorix/docs/src/internal/runbooks/video-worker.md` | none |
+
+Staging runs never wait. Not covered, because it does not run in GitHub Actions: the EAS workflow
+`apps/academorix/mobile/.eas/workflows/production.yml` (started from the EAS CLI or dashboard by a human), the local
+scripts (`mobile-release.sh`, `rollback-frontends.sh`) and the dashboards of Encore, Cloudflare and the stores.
+
+### How to approve
+
+1. A production run opens an issue titled **Approve production: `<workflow>` `<sha>` `<what>`**, labelled
+   `production-approval` and assigned to the approvers (GitHub notifies you). It shows the run link, the
+   commit, who started it, the deadline, the compare link and the commits since the last approved
+   production deploy of the same workflow (a rollback says which commits it removes).
+2. Read it. Then comment **exactly** `/approve` or `/deny`, nothing else in the comment.
+3. `/approve`: the gate comments, closes the issue and the deploy job starts. `/deny`: it closes the issue,
+   the run fails and nothing changes. No answer within 60 minutes (the poll stops at 55, or earlier with the
+   caller's `timeout-minutes`) is a no: the issue closes with "Expired after 60 minutes without /approve; start
+   the deploy again." and the deploy jobs don't run. Cancelling the run closes the issue too.
+
+Only these answers count: a new, never-edited comment that is exactly the command, from a person whose login
+is in `PRODUCTION_APPROVERS` **and** who is a repository admin at that moment. Everything else is ignored:
+bots, `github-actions`, GitHub Apps, people not on the list, admins not on the list, listed people without
+admin, edited comments (the gate replies once saying why, so post a fresh comment), and answers after the
+deadline. The first answer that counts wins.
+
+The gate polls every 30 seconds, so the deploy starts within about a minute of `/approve`. The wait is one
+job on `ubuntu-latest` of at most 60 minutes (ACA-2115, CTO ruling 23 Nov: whether a waiting hosted job is
+billed isn't documented, so a request costs at most about 60 hosted minutes). It never runs on a self-hosted
+box, and no variable moves it. Missed the hour? Start the deploy again: it opens a new request.
+
+A re-run of only the failed deploy job reuses the approval of that run; "Re-run all jobs" asks again.
+
+### Who may approve, and adding an approver
+
+The approvers are the repository variable **`PRODUCTION_APPROVERS`**: comma-separated GitHub logins, for
+example `owner-login` or `owner-login,second-login`. Each must also have the **Admin** role on the repository.
+If the variable is empty, every production run fails at "ask for approval" and nothing deploys.
+
+To add an approver: GitHub → `academorix/academorix-legacy` → Settings → Collaborators and teams → give the
+person the Admin role; then Settings → Secrets and variables → Actions → Variables → `PRODUCTION_APPROVERS`
+→ Edit → append `,<their-login>` → Update variable. To remove one, delete the login from the variable (the
+gate also ignores anyone who loses Admin).
+
+### Keeping it a real gate
+
+The gate is a workflow in this repository, so it is only as strong as the rules around it:
+
+- **Approve as a person, from a login no agent or automation can use.** The gate cannot tell a person from
+  a script holding the same login's token. Agents never comment `/approve` or `/deny` (AGENTS.md rule 9),
+  but if the agents' `gh` login is also an approver, the gate rests on that promise alone. Use a personal
+  login as the approver, and give agents a different account without Admin.
+- **Keep write access tight.** Anyone with write access can change workflows on a branch. What stops an
+  edited copy of the gate from deploying is the Environment branch policy: keep `production` and
+  `mobile-production` limited to `main`, keep `desktop-production` limited to `main` and the `desktop-v*`
+  tag pattern, protect `main` (pull request + review) and restrict who can create `desktop-v*` tags
+  (Settings → Rules → Rulesets → New tag ruleset). Keep `environment:` on every deploy job: it holds the
+  secrets and that branch policy.
+- **Admin alone is not enough.** An approver must be in `PRODUCTION_APPROVERS` and an admin; granting
+  Admin to someone does not let them approve.
+
+### Owner setup (once)
+
+1. Settings → Secrets and variables → Actions → Variables → New repository variable →
+   Name `PRODUCTION_APPROVERS`, Value your personal GitHub login → Add variable.
+2. Check that login has the Admin role (Settings → Collaborators and teams).
+3. Settings → Environments → `production`, `mobile-production`, `desktop-production` → Deployment branches and
+   tags → Selected branches and tags → `main` only (`desktop-production`: `main` and tag `desktop-v*`).
+4. Review who has Write or higher under Collaborators and teams; remove anyone who does not need it.
+
+### Adding the gate to another production job
+
+```yaml
+jobs:
+  approve-production:
+    if: <only when this run targets production>
+    uses: ./.github/workflows/approve-production.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      what: infra-platform → AWS production stacks   # shown in the issue
+      # sha: ${{ inputs.sha }}   optional: the commit that goes live (default github.sha)
+      # track: console           optional: separate history inside one workflow
+      # timeout-minutes: 30      optional: default and maximum 55
+
+  deploy-production:
+    needs: [deploy-staging, approve-production]
+    environment: production
+```
+
+If the deploy job's `if:` uses `always()` or `!cancelled()` (to run past a skipped job), it must also test
+`needs.approve-production.result == 'success'`, or it runs past a denied gate. `infra-platform.yml` on
+`feat/infra-platform` adopts it by adding exactly the `approve-production` job above (with `needs:
+[deploy-staging]`, so the owner is asked once staging is green) and adding `approve-production` to
+`deploy-production`'s `needs`. Its nightly drift job queues deploy runs; each one opens an approval issue.
+
+## Content import (the landing's Sanity dataset)
+
+The landing reads every word from Sanity (project `8h1qe8ww`, dataset `production`); the repo's content under
+`apps/academorix/landing/src/constants/marketing/content/` is the snapshot the seed turns into change sets
+(`pnpm --filter @academorix/cms seed` writes `apps/academorix/cms/seed/change-*.ndjson`; the files are not committed).
+Writing to the dataset is a deploy, so it runs only through `.github/workflows/content-import.yml` (ACA-2108):
+
+1. Actions → content-import → Run workflow, branch `main`, input `file` = the change set's file name (for example
+   `change-legal-v1.ndjson`).
+2. The `plan` job (hosted, no secret) writes the change sets from the commit and lists every document the import
+   will **replace** (id, type, language) in the run summary. The "Approve production" issue that follows names the
+   file, a short form of that list and a link to the full one: read it, then `/approve` within 60 minutes.
+3. The import job (GitHub-hosted, `production` environment) writes the change sets again from the same commit and
+   stops unless the file is byte for byte the approved one (sha256), runs `sanity dataset import … --replace`, then
+   fetches each id back and fails unless the dataset holds exactly the file's content. The GROQ webhook
+   revalidates the pages.
+4. If the import job fails, do not use "Re-run failed jobs": a re-run would import on the earlier `/approve`, so the
+   import job stops on any run attempt after the first. Start a new content-import run (step 1); it plans again and
+   needs a fresh `/approve` (ACA-2150).
+
+`--replace` discards Studio edits made to those documents since the last import: compare the live document first
+if anyone edits content in the Studio. The token is the `production` environment secret `SANITY_WRITE_TOKEN`
+(a write token for the production dataset, or a project robot token with the Editor role if the plan can't scope
+one to a dataset), set by the owner through Infisical and the repository's sync scripts; it is never printed.
+
+## Content import order (Sanity change sets)
+
+Import `change-legal-v1.ndjson` before `change-founding-v1.ndjson`: both replace `page-pricing` and its twins, and the
+reverse order brings back the pricing page from before the founding offer. Or regenerate the founding set with
+`pnpm --filter @academorix/cms seed` after ACA-2108 lands. The full note is in `apps/academorix/cms/README.md`.

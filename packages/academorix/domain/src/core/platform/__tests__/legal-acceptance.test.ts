@@ -162,7 +162,7 @@ describe("v1.0.1, a non-material correction of v1.0 (CTO ruling on FIG-88, ACA-2
     });
   });
 
-  it("v1.0 entries are the hashes production published (docs/policies/legal/v1.0/SHA256SUMS at 1867a1d118)", () => {
+  it("v1.0 entries are the hashes production published (apps/academorix/docs/src/internal/policies/legal/v1.0/SHA256SUMS at 1867a1d118)", () => {
     const v1 = Object.fromEntries(
       LEGAL_DOCUMENTS.filter((d) => d.version === "1.0").map((d) => [
         `${d.kind}.${d.locale}`,

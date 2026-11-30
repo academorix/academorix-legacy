@@ -9,7 +9,7 @@
  * not repeated here (`reauth_required` is `step_up_required`; the sign-in session's
  * `realm_second_factor_required`, `principal_not_allowed`, `authority_principal_required` live in
  * error-codes-platform.ts). Sorted; `core.reason-codes.test.ts` fails when this list and the
- * reason table disagree (docs/specs/oversight-error-codes.md).
+ * reason table disagree (apps/academorix/docs/src/internal/specs/oversight-error-codes.md).
  */
 export const OVERSIGHT_ERROR_CODES = [
   "oversight_academy_exists",

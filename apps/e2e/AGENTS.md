@@ -7,7 +7,7 @@ and the others). Read `README.md` and the header of `playwright.config.ts` first
 ## Rules
 
 1. **A spec sits in the folder of its journey** (`console/`, `api/`, `smoke/` …), not in a `__tests__/` folder:
-   this unit is the repo's tests, and the layout check treats it so (`docs/standards/repo-layout.md`, section 7).
+   this unit is the repo's tests, and the layout check treats it so (`apps/academorix/docs/src/internal/standards/repo-layout.md`, section 7).
    Shared helpers live in `support/` (and `api/support/`), never in a `lib/`, `utils/` or `helpers/` folder.
 2. **Seed accounts only.** The journeys sign in the seeded demo personas; they never use a real account, and
    the demo password comes from `ACADEMORIX_DEMO_PASSWORD` in the shell, never from a file.

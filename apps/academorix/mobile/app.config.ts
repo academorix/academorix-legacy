@@ -61,7 +61,7 @@ const withMlKitModels: ConfigPlugin = (config) =>
   });
 
 /**
- * Device QA (ACA-75, docs/runbooks/mobile-release.md §4d): with ACADEMORIX_DEVICE_QA=1 the Android
+ * Device QA (ACA-75, apps/academorix/docs/src/internal/runbooks/mobile-release.md §4d): with ACADEMORIX_DEVICE_QA=1 the Android
  * prebuild gets the accessibility audit instrumentation test (device-qa/android/), its test
  * dependencies (AndroidX Test, UiAutomator, Google's Accessibility Test Framework) and a release
  * test build type, so the audit runs inside the same Release build the emulator pass installs.
@@ -130,7 +130,7 @@ const firebaseFile = (fromEnv: string | undefined, local: string) =>
   fromEnv ?? (existsSync(local) ? local : undefined);
 
 /**
- * Native Google sign-in (src/functions/social-sign-in.function.ts, docs/adr/0009). iOS needs the reversed iOS OAuth
+ * Native Google sign-in (src/functions/social-sign-in.function.ts, apps/academorix/docs/src/internal/adr/0009). iOS needs the reversed iOS OAuth
  * client id as a URL scheme, set per EAS environment (`GOOGLE_IOS_URL_SCHEME`, public). Without
  * it the plugin is left out and the app hides the Google button on iOS; Android needs no scheme.
  */
@@ -142,9 +142,9 @@ const googleSignIn = (): NonNullable<ExpoConfig["plugins"]> => {
 };
 
 /**
- * Error reporting (docs/adr/0008-sentry-mobile-errors.md): the Sentry SDK, pointed at any
+ * Error reporting (apps/academorix/docs/src/internal/adr/0008-sentry-mobile-errors.md): the Sentry SDK, pointed at any
  * Sentry-compatible server by its DSN — Figentra Errors, the self-hosted GlitchTip at errors.figentra.com (UAE),
- * docs/runbooks/glitchtip-errors.md. The SDK works from `EXPO_PUBLIC_SENTRY_DSN` alone; the config
+ * apps/academorix/docs/src/internal/runbooks/glitchtip-errors.md. The SDK works from `EXPO_PUBLIC_SENTRY_DSN` alone; the config
  * plugin only adds the source-map upload to the native build, which needs `SENTRY_AUTH_TOKEN` (an
  * EAS secret, sensitive) plus `SENTRY_ORG` / `SENTRY_PROJECT`, and `SENTRY_URL` for the server
  * (e.g. https://errors.figentra.com/; unset = sentry-cli's own default). Without the token the

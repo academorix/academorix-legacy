@@ -2,7 +2,7 @@
  * Source-level contracts for the display states of the phone's pilot flows. The app's unit tests run
  * in node with no React Native renderer (vitest.config.ts), so a screen cannot be rendered here; like
  * calm-screens.test.ts and dark-mode.test.ts these helpers read the screen source and assert the
- * rules of docs/standards/ui.md (loading, empty, error with a title, offline, 44 pt targets, RTL,
+ * rules of apps/academorix/docs/src/internal/standards/ui.md (loading, empty, error with a title, offline, 44 pt targets, RTL,
  * light and dark). Test-only code: nothing imports it from the app.
  */
 import { readFileSync } from "node:fs";

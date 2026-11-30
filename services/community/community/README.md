@@ -5,7 +5,7 @@ academy), 24-hour stories, comments with one level of replies, emoji reactions, 
 block / moderation, safeguarding oversight and live sessions behind a video-provider interface.
 
 Off unless the `community` module flag is on for the academy (`gate.ts`); the flag is off in
-production and staging until the conditions in `docs/specs/055-academy-community/decisions.md`
+production and staging until the conditions in `apps/academorix/docs/src/internal/specs/055-academy-community/decisions.md`
 (CD-9) are met. Every exposed handler starts with `gatedCaller()`, so nothing runs while it is off
 (`gate.test.ts` calls every endpoint with the flag off). The subscriptions copy no athlete facts
 for an academy that never had it on.

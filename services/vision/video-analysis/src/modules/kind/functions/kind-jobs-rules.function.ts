@@ -2,7 +2,7 @@
 // Purpose: the kinds of video work a remote job can do (a match, a highlight cut, a skills clip, a trial day's analysis or clips, a Doha face-blur pass), which runner flag each follows, which output names each may write, and how many footage minutes each job is metered for.
 // Boundary: pure functions over a job's kind and its stored worker spec; no Encore, no database, no network, no money.
 // Runtime: encore service (video-analysis), also plain node for tests
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import type { VideoRunnerKind } from "../../match_analysis/functions/runner-choice.function";
 

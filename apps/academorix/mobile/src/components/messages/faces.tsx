@@ -1,5 +1,5 @@
 /*
- * Faces for the messages screens (kit: `mk-face`, docs/standards/ui.md "Avatars"). A member of a
+ * Faces for the messages screens (kit: `mk-face`, apps/academorix/docs/src/internal/standards/ui.md "Avatars"). A member of a
  * thread wears the face their kind calls for: staff their approved official photo (round, verified
  * mark), a guardian their drawn avatar, an athlete their drawn character. Never a photo of a child:
  * the server sends a character (`avatar`) and the wrapper never asks for a picture of an athlete.

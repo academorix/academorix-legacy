@@ -1,5 +1,5 @@
 /*
- * `defineEndpoint()` and the endpoint registry (backlog 14.17, docs/plans/define-app.md).
+ * `defineEndpoint()` and the endpoint registry (backlog 14.17, cbc6fc6270:docs/plans/define-app.md).
  *
  * Build time only as far as Encore is concerned: `figentra encore compose` imports a package's
  * `src/api/` exports, keeps the ones with `kind: "endpoint"`, emits a literal `api()` wrapper per

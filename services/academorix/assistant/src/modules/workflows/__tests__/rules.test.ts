@@ -14,7 +14,7 @@ import {
 } from "../functions/rules.function";
 
 /*
- * Scheduled AI workflows (docs/plans/ai-assistant-phases-2026-11-11.md item 9): the pure rules —
+ * Scheduled AI workflows (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 9): the pure rules —
  * periods (idempotency), eligibility, "nothing to say" means no call, and notification copy
  * whose push never carries a child's name or any detail.
  */

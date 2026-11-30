@@ -3,7 +3,7 @@
  *
  * The website and Studio read it through `apps/academorix/landing/src/functions/marketing/site.function.ts` (`LEGAL_ENTITY`, the
  * fallback of `siteSettings.legalEntity`); the backend, emails and PDFs import it from
- * `@academorix/domain`. `docs/policies/legal/company-facts.md` describes it for people.
+ * `@academorix/domain`. `apps/academorix/docs/src/internal/policies/legal/company-facts.md` describes it for people.
  *
  * Owner decision (28 Nov 2026, ACA-2547; logged on FIG-88): the legal name is the registered one,
  * "Figentra Technologies FZ-LLC" (the trade licence and the certificate of incorporation). It is

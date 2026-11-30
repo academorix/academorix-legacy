@@ -2,7 +2,7 @@
 // Purpose: where each kind of remote video work registers how its result is loaded and how its records fail, so the signed worker protocol (batch-runner.ts) can hand a finished job to its kind without importing every kind.
 // Boundary: a map of functions only; no Encore, no database; the loaders themselves are kind-loaders.ts's.
 // Runtime: encore service (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import type { VideoJob } from "../../../database/entities/entities";
 import type { VideoJobKind } from "./kind-jobs-rules.function";

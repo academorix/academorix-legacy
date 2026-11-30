@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { Icon } from "@/src/components/ui/icon";
 
 /*
- * The phone's one feedback alert (docs/standards/ui.md 5g.8 "Feedback"): HeroUI Native `Alert`, the same
+ * The phone's one feedback alert (apps/academorix/docs/src/internal/standards/ui.md 5g.8 "Feedback"): HeroUI Native `Alert`, the same
  * recipe as the console's `Notice` and the web toast: a soft tint, ONE 1 px edge all round, the family
  * corner (xl), no bar, flat (no shadow), an icon at the start, the title in the normal weight pair and the
  * body. The six statuses of the family:

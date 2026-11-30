@@ -1,6 +1,6 @@
 /*
  * HeroPoster: the deep programme-tone poster that opens a tab root or the first screen of a flow
- * (kit: `mk-hero`; the mobile look in docs/plans/mobile-revamp-map-2026-11-16.md section 6: artwork,
+ * (kit: `mk-hero`; the mobile look in cbc6fc6270:docs/plans/mobile-revamp-map-2026-11-16.md section 6: artwork,
  * the gradient exception). A night ground with the programme tone laid over it, a field of slanted
  * bars at the brand's 12 degree lean on the end side, an optional cut-out (a character, a photo)
  * on the end side, a small eyebrow, a two-line title and at most ONE primary (accent) action.

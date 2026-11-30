@@ -13,7 +13,7 @@ import {
 
 /*
  * "Too many tries. You can try again in 0:45": the server's `Retry-After` counted down, for the action
- * that was refused (docs/specs/oversight-api.md 7.2, `resource_exhausted`). `useRetryAfter(error)` is
+ * that was refused (apps/academorix/docs/src/internal/specs/oversight-api.md 7.2, `resource_exhausted`). `useRetryAfter(error)` is
  * the one reading of it: pass the failed call's error and it says whether the action must still wait
  * (disable it while `waiting`), how many seconds are left and, once the wait is over, that the action
  * may be tried again. The deadline is fixed when the refusal arrives and the clock reads from it, so a

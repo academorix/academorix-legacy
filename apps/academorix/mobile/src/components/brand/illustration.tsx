@@ -14,7 +14,7 @@ import { illustrationWidth } from "./illustration-size";
 export type SpotName = BrandIllustrationName;
 
 /**
- * A brand illustration (`@academorix/brand/illustrations`; rule in docs/standards/ui.md,
+ * A brand illustration (`@academorix/brand/illustrations`; rule in apps/academorix/docs/src/internal/standards/ui.md,
  * "Illustrations"): solid filled shapes leaning forward, the slanted-bar motif, one object.
  * The same shapes the console draws; the colours are the brand's illustration tokens for the
  * current theme (ink on paper, brand lime on night), and the drawing mirrors in right-to-left

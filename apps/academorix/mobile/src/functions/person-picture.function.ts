@@ -1,7 +1,7 @@
 import { defaultCastId, shippedCastOf, type CastId, type PersonKind } from "@academorix/ui/person";
 
 /*
- * The pure half of the phone's `PersonAvatar` (CTO ruling (a), 28 Nov; docs/standards/ui.md "J
+ * The pure half of the phone's `PersonAvatar` (CTO ruling (a), 28 Nov; apps/academorix/docs/src/internal/standards/ui.md "J
  * PersonAvatar"): which picture of a person is drawn, read from the same rules as the web part
  * (`@academorix/ui/person` `avatarSource`). A PERSON NEVER GETS INITIALS.
  */

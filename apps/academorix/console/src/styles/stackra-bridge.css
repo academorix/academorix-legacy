@@ -1,5 +1,5 @@
 /*
- * The theme bridge to @stackra/ui (ACA-2378, ADR 0071, docs/standards/ui.md "Base components").
+ * The theme bridge to @stackra/ui (ACA-2378, ADR 0071, apps/academorix/docs/src/internal/standards/ui.md "Base components").
  *
  * @stackra/ui's web components are HeroUI v3 underneath and read HeroUI's variables, which the
  * Academorix theme already sets (brand tokens.css, theming theme.css and roles.css). On top of those

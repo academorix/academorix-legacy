@@ -9,7 +9,7 @@ import { FigureMenu } from "@/components/figure-menu/figure-menu";
 import { useI18n } from "@/components/i18n/i18n";
 
 /*
- * The one wrapper of every chart (docs/standards/ui.md 5g.7, MUST): a chart is never alone. Under
+ * The one wrapper of every chart (apps/academorix/docs/src/internal/standards/ui.md 5g.7, MUST): a chart is never alone. Under
  * it sit
  *   - one sentence that says what it shows, the key figure and the period (`summary`), which is
  *     also the figure's accessible description;

@@ -9,7 +9,7 @@ import { DARK_HOOK } from "./dark-mode";
 import { FRAME, TITLE_SIZE } from "./frame";
 
 /*
- * Body parts of the one email design (docs/standards/EMAILS.md "The design"): a bold italic heading, short
+ * Body parts of the one email design (apps/academorix/docs/src/internal/standards/EMAILS.md "The design"): a bold italic heading, short
  * 16px copy, one full-width button with small print under it, a who row, numbered steps, a
  * summary block for facts and a quiet note. Every template is built from these; no template
  * sets its own type sizes or colours for body copy. The who row, the steps and the summary are
@@ -143,7 +143,7 @@ export function shortLink(href: string): string | null {
 
 /**
  * The fallback under a button, for clients that strip buttons: one small line, "Button not
- * working? Open" and the address's host and path as the link (docs/standards/ui.md 5g.12
+ * working? Open" and the address's host and path as the link (apps/academorix/docs/src/internal/standards/ui.md 5g.12
  * "Email"). It never repeats the button's words and never shows the token (#14); the plain-text
  * part still carries the whole address. Token links get no UTM or click tracking.
  */

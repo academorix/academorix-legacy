@@ -1,4 +1,4 @@
-# runway.yaml (version 2): the deploy description of the ops console, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# runway.yaml (version 2): the deploy description of the ops console, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md).
 # Purpose: ops.academorix.com, the operators' console (Vite SPA plus a Cloudflare Worker that proxies /api, ADR 0015).
 # Scope: apps/academorix/ops.
 # Owner: build-lane (proposed; no CODEOWNERS file exists)

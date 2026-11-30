@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * The console's shared UI lints (docs/standards/ui.md section 7), run over Oversight's `src`.
+ * The console's shared UI lints (apps/academorix/docs/src/internal/standards/ui.md section 7), run over Oversight's `src`.
  * The console's own scripts are hard-wired to its paths, so this file holds Oversight's walk and
  * its allowed paths, and reuses the console's detectors where they are exported
  * (`findToggleProblems` of check-toggles, `findNoticeStrips` of check-notices). When the console's

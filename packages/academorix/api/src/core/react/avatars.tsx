@@ -13,7 +13,7 @@ import { useApi } from "./api-context";
 import { useEffectiveSettings } from "./settings-fw";
 
 /**
- * The seasonal theme the active academy's avatars wear today (docs/standards/ui.md, "Avatars"),
+ * The seasonal theme the active academy's avatars wear today (apps/academorix/docs/src/internal/standards/ui.md, "Avatars"),
  * or null: the academy's `avatars.seasonal.*` settings, its country and time zone (first
  * region; else its currency) and its active season's first day, through `activeAvatarSeason`.
  * While anything is loading, or a read fails, it is null: an avatar never waits for a theme.

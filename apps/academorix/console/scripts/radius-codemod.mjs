@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Radius codemod and counter (docs/plans/radius-and-field-unification.md, sections 4 and 5).
+ * Radius codemod and counter (cbc6fc6270:docs/plans/radius-and-field-unification.md, sections 4 and 5).
  *
  * A screen may write only `rounded-control`, `rounded-surface` and `rounded-full` (and their side
  * forms), plus `rounded-none` and `rounded-inherit`, which pick no value. This script

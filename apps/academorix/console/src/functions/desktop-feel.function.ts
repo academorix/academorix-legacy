@@ -14,7 +14,7 @@ import {
 } from "./desktop-feel-model.function";
 
 /*
- * Desktop shell feel (docs/standards/ui.md, "Desktop shell feel"): inside the desktop app the
+ * Desktop shell feel (apps/academorix/docs/src/internal/standards/ui.md, "Desktop shell feel"): inside the desktop app the
  * console behaves like an app, not a web page. Everything here is scoped to the app: it marks
  * `<html data-desktop="mac|windows|linux">` (the CSS in styles.css hangs off that attribute)
  * and does nothing at all in a browser.

@@ -9,7 +9,7 @@ import { idempotencyStore } from "../../../infra/cache";
 import type { CreateAthleteResultWire } from "../../people/functions/wire.function";
 
 /*
- * Quick-add (spec 052, docs/specs/052-athlete-invite/plan.md): the shortest staff path to a
+ * Quick-add (spec 052, apps/academorix/docs/src/internal/specs/052-athlete-invite/plan.md): the shortest staff path to a
  * child. Its own module because the create flow (athletes.ts) already imports invites.ts.
  */
 

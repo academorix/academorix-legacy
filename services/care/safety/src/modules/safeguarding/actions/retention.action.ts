@@ -8,7 +8,7 @@ import { addYears, erasureStart } from "#lib/retention-sweep";
 import { getOrm } from "../../../database/orm";
 
 /*
- * safety's carve-out retention sweep (docs/policies/tenant-erasure.md). Erasure kept
+ * safety's carve-out retention sweep (apps/academorix/docs/src/internal/policies/tenant-erasure.md). Erasure kept
  * `safeguarding_cases` sealed (DSL-only restrictive policy). A case is purged when BOTH hold:
  *
  *   - it closed at least retention.safeguarding.yearsAfterClose ago (7 minimum), and

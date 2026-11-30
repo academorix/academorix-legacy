@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * When a carousel on the AI page may move on by itself (docs/standards/ui.md 5g.11, Carousels and "In
+ * When a carousel on the AI page may move on by itself (apps/academorix/docs/src/internal/standards/ui.md 5g.11, Carousels and "In
  * view"). The in-view rule, the hidden tab and reduced motion come from the landing's one motion kit
  * (`useDemoInView`, ACA-2385): it starts when 25 % of the carousel or 200 px of it is on screen, stops
  * when none of it is, and a return starts a new `round` (the current slide's wait and scan start
@@ -25,7 +25,7 @@ export function useAutoplay(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    // On a phone, a tap on the carousel pauses it (docs/standards/ui.md 5g.2, phone layouts); a scroll does not.
+    // On a phone, a tap on the carousel pauses it (apps/academorix/docs/src/internal/standards/ui.md 5g.2, phone layouts); a scroll does not.
     let down: { x: number; y: number } | null = null;
     const touch = (e: PointerEvent) => {
       down = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY };

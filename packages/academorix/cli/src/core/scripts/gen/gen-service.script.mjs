@@ -19,7 +19,7 @@
 //
 // A service is `services/<id>/src/service.declaration.ts`: one `export const declaration =
 // defineService({...})` made only of literals. It is READ with the TypeScript parser, never run.
-// From it the generator writes the services layout (core/gen/layout.function.mjs, docs/standards/repo-layout.md
+// From it the generator writes the services layout (core/gen/layout.function.mjs, apps/academorix/docs/src/internal/standards/repo-layout.md
 // section 3): `encore.service.ts` at the root; `src/database/database.ts` (the SQLDatabase, beside its migrations),
 // `src/database/orm.ts`; `src/infra/database.ts` (re-exports the database), `src/infra/cache.ts`, and when the
 // declaration asks `src/infra/secrets.ts`, `src/infra/topics.ts`, `src/infra/cron.ts`; and in the service's own

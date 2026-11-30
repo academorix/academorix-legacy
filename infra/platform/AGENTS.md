@@ -1,6 +1,6 @@
 # infra/platform — agent notes
 
-Read ADR 0044 and `docs/runbooks/infra-platform.md` first.
+Read ADR 0044 and `apps/academorix/docs/src/internal/runbooks/infra-platform.md` first.
 
 - **Never deploy, never touch AWS.** No `cdk deploy`, `cdk bootstrap`, `cdk diff` against the account, or AWS
   CLI call from an agent. CI deploys (`.github/workflows/infra-platform.yml`); the owner bootstraps once.
@@ -29,7 +29,7 @@ Read ADR 0044 and `docs/runbooks/infra-platform.md` first.
   subject plus its own workflow's `job_workflow_ref` (runbook §2, §3). Don't edit another app's branch; tell
   its owner.
 - **Never comment on a `production-approval` issue** (no `/approve`, no `/deny`, nothing): the owner's answer
-  there is the production gate (`docs/runbooks/ci.md` "Production approval").
+  there is the production gate (`apps/academorix/docs/src/internal/runbooks/ci.md` "Production approval").
 - **The CI cache's write path is for push jobs only**: never hand `TURBO_TOKEN_WRITE` or the write host to a
   pull-request job.
 - Lean is the default profile (owner decision); don't change defaults without the owner.

@@ -287,7 +287,7 @@ Owner, 15 Nov: everything is enabled on day 1, in development, staging and produ
 
 ## The redesigned site (v2)
 
-Plan `docs/plans/sites-builder-2026-11-12.md`, ADR-0021 §7. On for every academy from day 1
+Plan `cbc6fc6270:docs/plans/sites-builder-2026-11-12.md`, ADR-0021 §7. On for every academy from day 1
 (`sites.renderer` and `sites.builder`, above); an operator can turn it off for one.
 
 - **Which renderer.** `src/functions/site.function.ts` asks `GET /sites/resolve?host=…&accept=v2`. The API answers the

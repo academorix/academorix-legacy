@@ -21,7 +21,7 @@ import {
 } from "@/components/ui";
 
 /*
- * AI spend (plan ai-full-scope §8 / §11, ADR 0038; runbook docs/runbooks/ai-operator.md): for each
+ * AI spend (plan ai-full-scope §8 / §11, ADR 0038; runbook apps/academorix/docs/src/internal/runbooks/ai-operator.md): for each
  * academy and month, the AI credits it was charged and what the provider calls cost us at list
  * price (every outcome, errors and stops included). Counts and money only — no member, question
  * or child. Provider cost arrives in micro-US$ and is shown as US$ (integer cents, formatMoney).

@@ -30,7 +30,7 @@ organization/branch/region registry; seasons, windows and age rules are tenancy'
   audit: { recorders: ["recordAudit", "recordSystemAudit"] },
   erasure: {
     mode: "standard",
-    summary: `structure's part of tenant erasure (docs/policies/tenant-erasure.md): on \`due\`, hard-delete
+    summary: `structure's part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on \`due\`, hard-delete
 every tenant-owned table — the academy's structure and custom attributes are operational
 data. \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery deletes zero rows.`,
   },

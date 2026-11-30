@@ -961,7 +961,7 @@
     font: 400 17px / 1.6 var(--font-mono);
     color: var(--muted);
   }
-  /* Arabic titles stand upright: never italic, never leaning (docs/standards/ui.md 5g.1). */
+  /* Arabic titles stand upright: never italic, never leaning (apps/academorix/docs/src/internal/standards/ui.md 5g.1). */
   .co-sample.is-arabic .co-sample-main {
     font: 800 clamp(30px, 5vw, 52px) / 1.35 var(--font-arabic-display);
   }

@@ -2,7 +2,7 @@
  * ACA-1547: every `retention.*` seed (`RETENTION_WINDOWS`, @academorix/domain) equals the number
  * Academorix has already published. Each window is pinned to a sentence that states the number
  * literally in a published or policy text (the legal pages, the AI pages, the policies, the PII
- * tables), and to its row in docs/policies/retention-windows.md. Changing a default is an owner and
+ * tables), and to its row in apps/academorix/docs/src/internal/policies/retention-windows.md. Changing a default is an owner and
  * legal decision: this test fails until the published text changes with it.
  *
  * Run: `pnpm --filter @academorix/landing test`.
@@ -35,8 +35,16 @@ const PUBLISHED = {
     },
   ],
   "retention.academy.erasureGraceDays": [
-    { days: 30, file: "docs/policies/tenant-erasure.md", sentence: "(30-day grace)" },
-    { days: 30, file: "docs/policies/ai-retention.md", sentence: "after the 30-day grace" },
+    {
+      days: 30,
+      file: "apps/academorix/docs/src/internal/policies/tenant-erasure.md",
+      sentence: "(30-day grace)",
+    },
+    {
+      days: 30,
+      file: "apps/academorix/docs/src/internal/policies/ai-retention.md",
+      sentence: "after the 30-day grace",
+    },
   ],
   "retention.ai.workingCopyDays": [
     {
@@ -51,7 +59,7 @@ const PUBLISHED = {
     },
     {
       days: 90,
-      file: "docs/policies/ai-retention.md",
+      file: "apps/academorix/docs/src/internal/policies/ai-retention.md",
       sentence: "| Drafts | 90 days from creation |",
     },
   ],
@@ -72,21 +80,21 @@ const PUBLISHED = {
   "retention.ocr.fieldDays": [
     {
       days: 30,
-      file: "docs/adr/0024-ocr-document-processing.md",
+      file: "apps/academorix/docs/src/internal/adr/0024-ocr-document-processing.md",
       sentence: "until the job is confirmed / discarded / expired + 30 days, then purged",
     },
   ],
   "retention.verification.evidenceDays": [
     {
       days: 30,
-      file: "docs/policies/retention-windows.md",
+      file: "apps/academorix/docs/src/internal/policies/retention-windows.md",
       sentence: "| `retention.verification.evidenceDays` | 30 |",
     },
   ],
   "retention.leads.days": [
     {
       days: 30,
-      file: "docs/runbooks/ops-integrations-uae.md",
+      file: "apps/academorix/docs/src/internal/runbooks/ops-integrations-uae.md",
       sentence: "A lead waits at most 30 days in `crm_leads`",
     },
   ],
@@ -103,15 +111,18 @@ for (const key of RETENTION_WINDOW_KEYS) {
       assert.ok(read(p.file).includes(p.sentence), `${p.file}: ${p.sentence}`);
     });
 
-  test(`${key}: the default in docs/policies/retention-windows.md`, () => {
+  test(`${key}: the default in apps/academorix/docs/src/internal/policies/retention-windows.md`, () => {
     const row = `| \`${key}\` | ${RETENTION_WINDOWS[key].default} |`;
-    assert.ok(read("docs/policies/retention-windows.md").includes(row), row);
+    assert.ok(
+      read("apps/academorix/docs/src/internal/policies/retention-windows.md").includes(row),
+      row,
+    );
   });
 }
 
 test("the policy says a change is an owner and legal decision", () => {
   assert.ok(
-    read("docs/policies/retention-windows.md").includes(
+    read("apps/academorix/docs/src/internal/policies/retention-windows.md").includes(
       "Changing a value is an owner and legal decision",
     ),
   );

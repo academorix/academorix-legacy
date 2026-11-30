@@ -53,7 +53,7 @@ import { SampleResultNotice } from "../video/sample-result-notice";
  *
  * - `TrialVideoConsentSection` (the trialist drawer): the video consent recorded on the trial
  *   registration (the guardian's for a child, the trialist's own from 18). Recording follows the
- *   server's `canRecordVideoConsent`; the consent text (`docs/policies/ai-consent-texts.md` B10)
+ *   server's `canRecordVideoConsent`; the consent text (`apps/academorix/docs/src/internal/policies/ai-consent-texts.md` B10)
  *   is shown above the buttons and a grant names its version, which the server checks.
  * - `TrialistVideoSection` (the trialist drawer and the registration review): the trialist's clips
  *   and video stats next to the coach's outcome. The server answers not_found to anyone who

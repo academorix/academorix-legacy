@@ -1,5 +1,5 @@
 /**
- * The character avatar a person builds for themself (`docs/standards/ui.md`, "Avatars").
+ * The character avatar a person builds for themself (`apps/academorix/docs/src/internal/standards/ui.md`, "Avatars").
  *
  * What is stored is a small object of preset ids, never free text, never an upload:
  *

@@ -2,7 +2,7 @@
 // Purpose: the pure rules of the failed-analysis screen: how long the footage is in words, which version of the screen a match gets, and what it offers.
 // Boundary: no React, no network; the server decides what is allowed (retry only a failed match with its video kept, at most three runs).
 // Runtime: browser
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 /** The most runs a match may have (the server's MAX_ANALYSIS_ATTEMPTS). */
 export const MAX_RUNS = 3;

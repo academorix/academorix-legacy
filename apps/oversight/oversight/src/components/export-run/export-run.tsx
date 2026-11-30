@@ -25,7 +25,7 @@ import { linkFailureOf } from "@/functions/signed-link.function";
 import { isStepUpFailure, writeFailureOf } from "@/functions/write-failure.function";
 
 /*
- * One export of a screen, over `useExportJob` (docs/standards/ui.md "Exports"): the file is made by
+ * One export of a screen, over `useExportJob` (apps/academorix/docs/src/internal/standards/ui.md "Exports"): the file is made by
  * the server from the rows the screen shows, cut to the official's reach and suppressed as the screen is
  * ("Fewer than 6"), so nothing is built on this device. `start` asks for the job under the screen's
  * intent (a retry after a lost answer never makes a second job), the sheet says where it stands in words

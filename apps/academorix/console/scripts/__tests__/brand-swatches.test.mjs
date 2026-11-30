@@ -2,7 +2,7 @@
 /*
  * Onboarding branding step: PATCH /tenancy/theme refuses only a primary `validateTenantTheme`
  * reports as an error. A colour near a status colour is never an error: the status colour
- * moves instead (docs/standards/ui.md, "Brand colour and status colours").
+ * moves instead (apps/academorix/docs/src/internal/standards/ui.md, "Brand colour and status colours").
  */
 import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 

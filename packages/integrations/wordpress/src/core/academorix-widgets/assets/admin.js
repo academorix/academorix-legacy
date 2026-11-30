@@ -1,5 +1,5 @@
 /*
- * Settings, Academorix: Connect, Check connection and Disconnect (docs/integrations/CONNECT-CONTRACT.md).
+ * Settings, Academorix: Connect, Check connection and Disconnect (apps/academorix/docs/src/internal/integrations/CONNECT-CONTRACT.md).
  *
  * These are the only requests the plugin ever makes, and they are made here, in the admin's own
  * browser, on this screen only: PHP makes none, and a visitor's page makes none from this file. All go

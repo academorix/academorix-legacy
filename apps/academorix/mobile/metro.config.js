@@ -31,7 +31,7 @@ const RTL_RUNTIMES = {
     "rtl-jsx-dev-runtime.plugin.js",
   ),
 };
-// Structure Wave D: workspace packages resolve to src/ (docs/plans/structure-v2.md).
+// Structure Wave D: workspace packages resolve to src/ (cbc6fc6270:docs/plans/structure-v2.md).
 config.resolver.unstable_conditionNames = [
   "academorix-source",
   ...(config.resolver.unstable_conditionNames ?? []),

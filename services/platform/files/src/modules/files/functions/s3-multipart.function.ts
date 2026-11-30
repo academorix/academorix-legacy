@@ -2,14 +2,14 @@
 // Purpose: the S3 REST calls and presigning the real video bucket needs: multipart create, list, complete, abort, head, delete, count by prefix, presigned part and read URLs.
 // Boundary: no SDK; every fetch is injectable; takes its target (bucket, region, keys) from the caller and holds no secret itself.
 // Runtime: encore service (files)
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { amzDate, canonicalQuery, encodeRfc3986, presignV4, sha256Hex, signV4 } from "#lib/sigv4";
 import { s3Host, type S3Target } from "./s3.function";
 
 /*
  * The S3 calls the match video bucket needs (video-storage.ts `S3MultipartVideoStorage`, ADR 0041;
- * docs/runbooks/video-storage.md): multipart upload (create, list in-flight uploads, list parts,
+ * apps/academorix/docs/src/internal/runbooks/video-storage.md): multipart upload (create, list in-flight uploads, list parts,
  * complete, abort), head, delete, delete and count by prefix (tenant erasure), and presigning
  * for the browser's UploadPart links and the GPU worker's one GET link. AWS Signature V4 over
  * `fetch` (platform/service-kit/sigv4.ts); no SDK, no dependency. Every request goes through the injectable `fetch`

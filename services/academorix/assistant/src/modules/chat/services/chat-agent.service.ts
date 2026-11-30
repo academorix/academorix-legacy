@@ -117,7 +117,7 @@ import {
 } from "../../threads/functions/title.function";
 
 /*
- * The chat agent over `/assistant/chat` protocol v2 (docs/plans/ai-assistant-phases-2026-11-11.md
+ * The chat agent over `/assistant/chat` protocol v2 (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md
  * items 1–5, §2.3), behind `ai.agent`. The loop core is agent/turn.ts; this file wires it to the
  * caller and the platform:
  *

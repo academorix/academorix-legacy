@@ -2,7 +2,7 @@
 // Purpose: proves the consent gate of a remote match job (V3) end to end: the consent is read server-side when the job is created and again at the worker's signed start, recorded on the job (ids, numbers and a count), the worker is told only the still-consented players' shirt numbers, a withdrawal before the start or the load stops identification, and a later job starts from the later consent.
 // Boundary: no network, no real Cloud Run, no real footage (zero bytes); the Encore runtime, the test database and the safety service's consents set by the guardians in the world.
 // Runtime: encore test (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B, decision 8)
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B, decision 8)
 
 import { fromPublicId, withTenant } from "@academorix/db";
 import { VIDEO_FAKE_RESULT_V1 } from "@academorix/domain";

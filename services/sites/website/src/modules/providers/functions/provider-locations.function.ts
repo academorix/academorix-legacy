@@ -10,7 +10,7 @@
  * over an operator's edit). The Ops console shows `sources` and `readOn` next to the location while the row
  * still says exactly `location` (`locationSourceOf`); once an operator writes a different location, the
  * value is theirs and no source is claimed for it. The same list feeds the sub-processor list (ACA-105,
- * `docs/policies/sub-processors.md`).
+ * `apps/academorix/docs/src/internal/policies/sub-processors.md`).
  *
  * Intercom has no provider row (owner, 15 and 16 Nov: out of the provider list, migration 6), so its entry
  * is never shown in Ops; it is kept here because the support chat can still be pointed at it

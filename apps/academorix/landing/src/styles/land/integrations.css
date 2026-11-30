@@ -1396,7 +1396,7 @@
     border-inline-start: 1px solid var(--separator);
   }
 
-  /* ── interaction states (docs/standards/ui.md, "Every interactive element has every state") ── */
+  /* ── interaction states (apps/academorix/docs/src/internal/standards/ui.md, "Every interactive element has every state") ── */
   .ig-cell:focus-visible,
   .ig-next-card:focus-visible,
   .ig-reset:focus-visible,

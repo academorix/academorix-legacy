@@ -1030,7 +1030,7 @@ export type ChatwootAttributeKey = (typeof CHATWOOT_ATTRIBUTE_KEYS)[number];
 
 /**
  * Figentra Desk: the self-hosted Chatwoot, a Figentra company-wide service in the UAE (owner decision
- * 27 Nov; docs/runbooks/gcp-chatwoot.md). Academorix's inbox is "Academorix Support"; staging uses a
+ * 27 Nov; apps/academorix/docs/src/internal/runbooks/gcp-chatwoot.md). Academorix's inbox is "Academorix Support"; staging uses a
  * separate test inbox on the same instance, so there is one origin for every environment.
  */
 export const CHATWOOT_PRODUCTION_ORIGIN = "https://desk.figentra.com";

@@ -1,5 +1,5 @@
 /**
- * `platformBento` — "02 · Money" as a bento (ACA-2306, "Bento" in docs/standards/ui.md 5g.2): the
+ * `platformBento` — "02 · Money" as a bento (ACA-2306, "Bento" in apps/academorix/docs/src/internal/standards/ui.md 5g.2): the
  * band's head, then a grid of tiles, 4 columns wide, 2 on a tablet, 1 on a phone. Every tile is one
  * capability with a real sample under its words: the site's one kanban (an invoice that moved from
  * Due to Paid), a chart, masked payroll rows, a figure, the shop's captured catalogue with priced

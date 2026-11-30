@@ -1,6 +1,6 @@
 /**
  * Legal documents (ACA-2108, ACA-2547): the terms, privacy policy and DPA the landing renders are the
- * owner-approved Markdown of the current version, `docs/policies/legal/v1.0.1/` (v1.0 with only the
+ * owner-approved Markdown of the current version, `apps/academorix/docs/src/internal/policies/legal/v1.0.1/` (v1.0 with only the
  * company's registered name corrected), word for word, in English and Arabic.
  *
  *   0. every version (v1.0 frozen as production published it, v1.0.1 current) matches its own
@@ -93,7 +93,9 @@ test("a one-byte change to a v1.0 source fails the v1.0 check (on a temporary co
       resolve(ROOT, "packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs"),
       join(dir, "packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs"),
     );
-    cpSync(srcOf("1.0"), join(dir, "docs/policies/legal/v1.0"), { recursive: true });
+    cpSync(srcOf("1.0"), join(dir, "apps/academorix/docs/src/internal/policies/legal/v1.0"), {
+      recursive: true,
+    });
     const copy = await import(
       pathToFileURL(join(dir, "packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs"))
         .href
@@ -104,7 +106,7 @@ test("a one-byte change to a v1.0 source fails the v1.0 check (on a temporary co
     assert.equal(sha256(untouched[copy.OUT_AR]), PRODUCTION_V1_0.ar, "the copy renders as v1.0");
 
     // One byte: the title's "service" becomes "Service".
-    const file = join(dir, "docs/policies/legal/v1.0/terms.en.md");
+    const file = join(dir, "apps/academorix/docs/src/internal/policies/legal/v1.0/terms.en.md");
     const before = readFileSync(file);
     const after = Buffer.from(
       before.toString("utf8").replace("# Terms of service", "# Terms of Service"),
@@ -125,7 +127,7 @@ test("a one-byte change to a v1.0 source fails the v1.0 check (on a temporary co
     );
 
     // ... and with SHA256SUMS rewritten to match, the pinned production hashes still refuse it.
-    const sums = join(dir, "docs/policies/legal/v1.0/SHA256SUMS");
+    const sums = join(dir, "apps/academorix/docs/src/internal/policies/legal/v1.0/SHA256SUMS");
     writeFileSync(
       sums,
       readFileSync(sums, "utf8").replace(
@@ -178,8 +180,14 @@ test("v1.0.1 is current: the version the domain records and the site serves", ()
   assert.equal(LEGAL_VERSION, CURRENT);
   for (const kind of ["terms", "dpa", "privacy_notice"])
     assert.equal(documentsInForce(kind)?.version, CURRENT, kind);
-  assert.match(readFileSync(OUT_EN, "utf8"), /from docs\/policies\/legal\/v1\.0\.1 \(ACA-2547\)/);
-  assert.match(readFileSync(OUT_AR, "utf8"), /from docs\/policies\/legal\/v1\.0\.1 \(ACA-2547\)/);
+  assert.match(
+    readFileSync(OUT_EN, "utf8"),
+    /from apps\/academorix\/docs\/src\/internal\/policies\/legal\/v1\.0\.1 \(ACA-2547\)/,
+  );
+  assert.match(
+    readFileSync(OUT_AR, "utf8"),
+    /from apps\/academorix\/docs\/src\/internal\/policies\/legal\/v1\.0\.1 \(ACA-2547\)/,
+  );
 });
 
 test("LEGAL_DOCUMENTS carries both versions, each hash its folder's SHA256SUMS", () => {

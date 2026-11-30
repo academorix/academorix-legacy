@@ -9,7 +9,7 @@ import { DecisionDialog } from "../crud/decision-dialog";
 import { shareCopy } from "./coach-notes-model";
 
 /*
- * The confirmation before a coach note reaches the family or is taken back (docs/standards/ui.md
+ * The confirmation before a coach note reaches the family or is taken back (apps/academorix/docs/src/internal/standards/ui.md
  * "Confirming": an action that reaches people is a dialog that says who is reached, never a
  * press-again). Sharing notifies the guardians with the first words of the note, so the dialog
  * names the guardians on the athlete's record; taking back says what stays. One dialog for both,

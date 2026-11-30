@@ -2,7 +2,7 @@
 // Purpose: the consent gate of video jobs (V3): the consent read server-side when a job starts, recorded on the job (ids, numbers and counts only), the shirt numbers it lets the worker read, the identifications it allows when the result loads, and the trial-day rule (analysed only with a consented trialist); a withdrawal narrows a snapshot, nothing widens one.
 // Boundary: pure functions only; no Encore, no database, no service call.
 // Runtime: encore service (video-analysis), also plain node for tests
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B, decision 8)
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B, decision 8)
 
 /*
  * Who a job may identify is decided when it starts, from the server's own read of consent, and

@@ -16,7 +16,7 @@ import { errorCategoryOf, errorViewOf, type ErrorCategory } from "@/functions/er
 import { useI18n } from "@/components/i18n/i18n";
 
 /*
- * Inline error (docs/standards/ui.md 5g.7 "States every data view has"): says what failed, why,
+ * Inline error (apps/academorix/docs/src/internal/standards/ui.md 5g.7 "States every data view has"): says what failed, why,
  * and offers the one useful next step. Classed by the error the server sent (`lib/error-view.ts`,
  * the one reading every screen shares): a record outside the official's reach is "not found" (the
  * same as one that does not exist), a missing capability is "no access" and says who can see it;

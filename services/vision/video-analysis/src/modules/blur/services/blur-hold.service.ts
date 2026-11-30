@@ -2,7 +2,7 @@
 // Purpose: where the Doha blur pass registers how a GPU job finds or starts its blur, so the match pipeline and the kind jobs can hold a GPU job on its blur without importing the blur module (which runs jobs through them).
 // Boundary: one registered function; no Encore runtime of its own, no database; unregistered, every GPU job is refused (fail closed).
 // Runtime: encore service (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { APIError } from "encore.dev/api";
 

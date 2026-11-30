@@ -2,7 +2,7 @@
 
 The academy websites (`@academorix/sites`): one multi-tenant Cloudflare Worker (Next.js through OpenNext) that renders
 every academy's public site from the API's published `SiteDocument` (ADR-0021). Read `README.md` (hosts, search and
-sharing, the embed widgets) and `docs/standards/ui.md` first; the root `AGENTS.md` holds.
+sharing, the embed widgets) and `apps/academorix/docs/src/internal/standards/ui.md` first; the root `AGENTS.md` holds.
 
 ## Rules
 

@@ -387,7 +387,7 @@ catalogs:
     "@stackra/cli": 0.33.1
     "@stackra/oxlint-config": 0.33.0
     "@stackra/typescript-config": 0.33.0
-    # The console's base components (ACA-2378, docs/standards/ui.md "Base components"): exact pins, moved together.
+    # The console's base components (ACA-2378, apps/academorix/docs/src/internal/standards/ui.md "Base components"): exact pins, moved together.
     "@stackra/tokens": 0.33.1
     "@stackra/ui": 0.33.1
   quality:

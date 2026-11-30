@@ -8,7 +8,7 @@ import { formatDateTime } from "@/components/dashboard/datetime";
 import { useT } from "@/components/i18n/i18n";
 
 /*
- * Saved conversations in the assistant panel (`ai.threads`; docs/standards/ui.md "Assistant
+ * Saved conversations in the assistant panel (`ai.threads`; apps/academorix/docs/src/internal/standards/ui.md "Assistant
  * answers"). `ConversationsMenu`: "+ New chat" and the person's own saved conversations, most
  * recent first. `ThreadTitle`: the open conversation's title with its menu — Rename (inline, 1–80
  * characters; the server refuses health or safeguarding words) and Delete (ConfirmDialog: the

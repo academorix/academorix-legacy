@@ -2,7 +2,7 @@
 // Purpose: an in-memory GCS (JSON API, resumable sessions, object metadata and bytes, delete, list, V4 signed PUTs checked against their signature) and a fake runtime identity, for the Doha video store's tests.
 // Boundary: tests only; no network, no real bucket, no real token; holds made-up bytes counts, never video.
 // Runtime: vitest (plain or encore test)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { createHash } from "node:crypto";
 

@@ -16,7 +16,7 @@ import { buildTestWorld, draft, idem, letters, type TestWorld } from "./testing"
 const identityDb = SQLDatabase.named("identity");
 
 /*
- * Spec 052 (docs/specs/052-athlete-invite/plan.md, Tests): a staff-typed guardian gets nothing
+ * Spec 052 (apps/academorix/docs/src/internal/specs/052-athlete-invite/plan.md, Tests): a staff-typed guardian gets nothing
  * until they claim; accept is idempotent and claims siblings; decline revokes and drops the
  * links; a foreign account, an expired or a revoked invite is not_found; resend kills the old
  * token; another tenant gets not_found; RLS on `family_invites` is fail-closed. Plus quick-add.

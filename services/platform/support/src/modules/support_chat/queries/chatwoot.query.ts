@@ -2,7 +2,7 @@
 // Purpose: Support chat identity for the apps (GET /support/chat/identity): Chatwoot identifier hash and the fixed attribute set, or not-configured.
 // Boundary: what chatwoot.query declares and nothing the rest of the support_chat module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { createHmac } from "node:crypto";
 
 import { pinnedChatwootOrigin } from "@academorix/api";
@@ -37,7 +37,7 @@ import type {
  *   - HMAC identity validation: `identifier_hash` = HMAC-SHA256(identifier) with the inbox's
  *     `ChatwootIdentityValidationToken`, computed here so the token never leaves the server. The
  *     hash never expires (it is a function of the user id and the token): rotating the token is
- *     the only way to invalidate it (docs/runbooks/ops-integrations-uae.md, "Rotation");
+ *     the only way to invalidate it (apps/academorix/docs/src/internal/runbooks/ops-integrations-uae.md, "Rotation");
  *   - only the pinned Chatwoot origin (`pinnedChatwootOrigin`): desk.figentra.com (Figentra Desk),
  *     for every environment (staging has its own test inbox there);
  *   - Chatwoot receives exactly what Intercom receives: the user id (as the identifier), role,

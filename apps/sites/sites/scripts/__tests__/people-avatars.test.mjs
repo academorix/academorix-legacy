@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * A person never gets initials on an academy's website (CTO, 27 Nov 2026; docs/standards/ui.md "J
+ * A person never gets initials on an academy's website (CTO, 27 Nov 2026; apps/academorix/docs/src/internal/standards/ui.md "J
  * PersonAvatar"; the r5 verifier's G2). A coach without an approved photo is the staff default drawn
  * character (`src/components/site/media.tsx`); the only letter the site draws is the academy's crest
  * when it has no logo, and that letter comes from the shared rule (`initialOf`,

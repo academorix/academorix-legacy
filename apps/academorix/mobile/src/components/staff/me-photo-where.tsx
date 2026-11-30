@@ -19,7 +19,7 @@ export interface MeWebsiteConsent {
   onChange: (next: boolean) => void;
 }
 
-/** The places an approved official photo shows, as the standard lists them (docs/standards/ui.md "Staff official photos"). */
+/** The places an approved official photo shows, as the standard lists them (apps/academorix/docs/src/internal/standards/ui.md "Staff official photos"). */
 const PLACES: readonly {
   id: string;
   icon: LucideIcon;

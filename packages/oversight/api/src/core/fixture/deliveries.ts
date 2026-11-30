@@ -21,7 +21,7 @@ import {
 import type { Caller, FixtureRuntime } from "./runtime";
 
 /*
- * Sends on sample data (docs/specs/oversight-api.md, 8.3). Nothing leaves the demo, but a message
+ * Sends on sample data (apps/academorix/docs/src/internal/specs/oversight-api.md, 8.3). Nothing leaves the demo, but a message
  * has a life: it is `queued` for two seconds of the fixture's clock and then it is `sent`, unless
  * its plan says otherwise. The plans are fixed by what is sent, so a demo shows every state:
  * - an invitation to an address whose local part holds `bounce` bounces (`mailbox_unknown`), one

@@ -9,7 +9,7 @@ import type { Id, Persona, Role } from "@academorix/domain";
  * Encore development environment and staging (owner decision 2026-10-04; staging only through
  * the key-protected `POST /ops/seed-demo`) — never production. In staging every account here has
  * an email + password credential whose password is the `DemoAccountPassword` secret
- * (identity/demo-accounts.ts); docs/standards/DEMO-ACCOUNTS.md says what to test with each.
+ * (identity/demo-accounts.ts); apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md says what to test with each.
  *
  * The addresses are fictional demo addresses of the demo world; nothing in the seed mails them.
  */

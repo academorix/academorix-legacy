@@ -2,7 +2,7 @@
 // Purpose: `academorix structure apps`: plans and applies moving every app to the 19 Nov layout (src/{boot,build,components/<name>/,constants,functions,stores,types,styles}, tests in __tests__), framework paths kept.
 // Boundary: --plan writes .generated/structure/apps.json (--plan --app <name> --from <base> plans that one app from the base commit's files); --apply [--app <name>] applies the committed plan (idempotent: a second run moves nothing); --check fails while the tree differs from the plan or a move or fixup is pending.
 // Runtime: node
-// Governing contract: docs/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
+// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

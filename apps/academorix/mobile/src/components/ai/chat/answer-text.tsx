@@ -2,7 +2,7 @@ import { answerInline, answerTextBlocks } from "@academorix/api";
 import { Text, View } from "react-native";
 
 /*
- * The answer's text (docs/standards/ui.md "Assistant answers"): paragraphs, bullet and numbered
+ * The answer's text (apps/academorix/docs/src/internal/standards/ui.md "Assistant answers"): paragraphs, bullet and numbered
  * lists, heading lines and **bold**, built as native Text from the shared parser — never HTML,
  * and never a link or an image from the model (a URL stays plain, selectable text).
  */

@@ -1,5 +1,5 @@
 /**
- * docs/standards/ui.md §5 "LTR + RTL": a directional lucide glyph drawn through `<Icon>` must
+ * apps/academorix/docs/src/internal/standards/ui.md §5 "LTR + RTL": a directional lucide glyph drawn through `<Icon>` must
  * carry `mirror` so it points the reading direction in Arabic. Non-directional glyphs (search,
  * check, play, clock, external-link) never mirror, so they are not listed.
  */

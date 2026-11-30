@@ -10,7 +10,7 @@ import type { OversightCalls } from "./api";
 import type { AuthorityBrand, AuthorityReach, OfficialRole } from "./session";
 
 /*
- * AUTH and SESSION lifetime (docs/specs/oversight-api.md, SESSION and 7.8 "Session, sign-in and
+ * AUTH and SESSION lifetime (apps/academorix/docs/src/internal/specs/oversight-api.md, SESSION and 7.8 "Session, sign-in and
  * step-up"). The official's session is a host-only cookie the server owns; nothing here is a token
  * a client can hold or send. What a screen gets is the session's shape (when it ends, how it was
  * made, how recently the person proved who they are) and typed steps for every way into it.
@@ -483,7 +483,7 @@ export type StepUpResult =
  * `completeStepUp`) and sends the call again. `named_record`, `approval` and `export_sensitive` are
  * asked only while the authority's sign-in policy has `stepUp.forRecords` on; `security_setting`
  * is always asked. (A screen that opens a named record, approves, exports the audit log or
- * changes a security setting is what the policy's own words say: docs/specs/oversight-api.md 7.8.5.)
+ * changes a security setting is what the policy's own words say: apps/academorix/docs/src/internal/specs/oversight-api.md 7.8.5.)
  */
 export const OVERSIGHT_STEP_UP = {
   getRequestView: "named_record",

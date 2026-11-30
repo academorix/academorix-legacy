@@ -2,7 +2,7 @@
 // Purpose: attendance settings, part of the attendance module.
 // Boundary: what attendance.settings declares and nothing the rest of the attendance module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { defineSettings } from "@academorix/settings";
 
 /*

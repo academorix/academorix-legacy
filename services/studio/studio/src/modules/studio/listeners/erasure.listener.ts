@@ -13,7 +13,7 @@ import {
 import { getOrm } from "../../../database/orm";
 
 /*
- * studio's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
+ * studio's part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete
  * every tenant-owned table — drills, plans, formations, line-ups, boards and their Live Board
  * documents are the academy's own content. `requested` / `cancelled` change nothing.
  * Idempotent: a redelivery deletes zero rows.

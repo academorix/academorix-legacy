@@ -5,12 +5,12 @@
  * with one thing Academorix AI prepared for that sport on a card over the photo. The library Tabs
  * name the sports (arrow keys move between them); it moves on every 6 s (a progress line in each tab shows the wait) and pauses
  * on keyboard focus, a mouse resting over it, off screen, a hidden tab or the Pause button; under reduced motion it stays on the first sport with manual tabs
- * (docs/standards/ui.md 5g.11, Carousels). The box never changes size.
+ * (apps/academorix/docs/src/internal/standards/ui.md 5g.11, Carousels). The box never changes size.
  *
  * Only the slide shown and the next one are loaded; the first is the page's largest paint.
  *
  * Each card reads as a message from Academorix AI (ACA-2319), in the brand's AI look only
- * (docs/standards/ui.md, "Academorix AI"): the one AI edge around it, the mark on a volt tile beside
+ * (apps/academorix/docs/src/internal/standards/ui.md, "Academorix AI"): the one AI edge around it, the mark on a volt tile beside
  * the sender's name with the moment under it, the message, and the AI label under a hairline with
  * the small mark, as under any text AI wrote.
  */

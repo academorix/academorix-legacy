@@ -1,4 +1,4 @@
-# runway.yaml (version 2): the deploy description of the landing site, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# runway.yaml (version 2): the deploy description of the landing site, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md).
 # Purpose: academorix.com, the public website (Next.js on OpenNext, one Cloudflare Worker, content from Sanity).
 # Scope: apps/academorix/landing.
 # Owner: landing (proposed; no CODEOWNERS file exists)

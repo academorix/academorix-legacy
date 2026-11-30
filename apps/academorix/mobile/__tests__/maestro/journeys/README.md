@@ -2,10 +2,10 @@
 
 End-to-end flows for the iPhone 17 Pro simulator against the **real local backend**. These are
 the only flows `../config.yaml` runs; the fixture-era smoke flows were deleted (their native
-checks live in `docs/standards/device-checklist.md`). Plan and persona list: `docs/runbooks/TESTING.md`.
+checks live in `apps/academorix/docs/src/internal/standards/device-checklist.md`). Plan and persona list: `apps/academorix/docs/src/internal/runbooks/TESTING.md`.
 
 **Selectors:** `id:` (the app's `testID`s, convention `<route>.<element>[.<entity-id>]`, listed in
-`docs/specs/050-mobile-e2e/design.md` § Selectors). Tabs (`NativeTabs.Trigger` takes no testID) and
+`apps/academorix/docs/src/internal/specs/050-mobile-e2e/design.md` § Selectors). Tabs (`NativeTabs.Trigger` takes no testID) and
 native alerts stay addressed by their English text. On a failure, `state.error` / `state.notFound`
 / `state.notAvailable` / `comingSoon.root` say which state the screen fell into.
 
@@ -21,7 +21,7 @@ native alerts stay addressed by their English text. On a failure, `state.error` 
 
 Written against labels that exist in the code on 2026-10-04 and checked with `maestro
 check-syntax`; running and stabilising them is tracked in
-[`docs/history/REMAINING-TASKS.md`](../../../../docs/history/REMAINING-TASKS.md) row 4.28.
+[`cbc6fc6270:docs/history/REMAINING-TASKS.md`](cbc6fc6270:docs/history/REMAINING-TASKS.md) row 4.28.
 They sign in through `subflows/sign-in-persona.yaml`: the dev account list when `EMAIL` is unset
 (development), typed e-mail when it is set (staging / Release builds: `-e EMAIL_SARA=… -e
 EMAIL_LINA=… -e EMAIL_ZAIN=…`, values from Infisical `/ci`, never in a file). They sign out through
@@ -84,10 +84,10 @@ display name does (edit `NAME:` in the flow).
   the Arabic restart check and simulated Face ID; it replaces the device checklist as the gate.
 - **Release gate:** `production.yml` stops unless an `e2e.yml` run on the same commit is green,
   and a release also needs a green `mobile-e2e` run with suite `device-qa` (ACA-75); the hand pass of
-  [`docs/standards/device-checklist.md`](../../../../docs/standards/device-checklist.md) is
+  [`apps/academorix/docs/src/internal/standards/device-checklist.md`](../../../../apps/academorix/docs/src/internal/standards/device-checklist.md) is
   acceptance QA and does not block.
   A local release build has no workflow to stop it, so the runbook's gate step
-  (`docs/runbooks/mobile-release.md` §4 step 2) asks for the same two things by hand.
+  (`apps/academorix/docs/src/internal/runbooks/mobile-release.md` §4 step 2) asks for the same two things by hand.
 - Tag a journey `smoke` to run it on every PR; keep the smoke set short.
 
 ## Prerequisites per flow
@@ -108,7 +108,7 @@ display name does (edit `NAME:` in the flow).
 ## Generated: coming-soon sweep and screenshot tours
 
 `../generated/` is written by `pnpm --filter @academorix/mobile maestro:tours` from the route
-inventory (`docs/specs/050-mobile-e2e/inventory.generated.md`) and `MODULE_FLAGS`; `lint` fails
+inventory (`apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md`) and `MODULE_FLAGS`; `lint` fails
 when it is stale. Not part of `config.yaml`; run by hand:
 
 - `coming-soon-sweep.yaml` — against a **production-flag** build: every deep-linkable route of a

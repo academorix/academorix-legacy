@@ -14,7 +14,7 @@ import {
 import { getOrm } from "../../../database/orm";
 
 /*
- * commerce's part of tenant erasure (docs/policies/tenant-erasure.md). On `due`:
+ * commerce's part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md). On `due`:
  *
  *   RETAINED (statutory, own retention — retention.financial.years): the double-entry ledger
  *   (ledger_transactions / ledger_entries / credit_allocations — append-only, pseudonymous

@@ -1,11 +1,11 @@
 // Academorix file contract:
-// Purpose: The KYC / KYB policy as settings (ACA-704, ID-D18; CTO decision on the owner's 26 Nov "apply all recommendations", replacing the open questions in docs/plans/kyc-phase-0-decisions.md): verification.countries.enabled      countries a new check may start in: UAE on at launch, Saudi Arabia configured (its document list below) but off verification.idTypes.ae / .sa       documents accepted per country:
+// Purpose: The KYC / KYB policy as settings (ACA-704, ID-D18; CTO decision on the owner's 26 Nov "apply all recommendations", replacing the open questions in apps/academorix/docs/src/internal/integrations/kyc-phase-0-decisions.md): verification.countries.enabled      countries a new check may start in: UAE on at launch, Saudi Arabia configured (its document list below) but off verification.idTypes.ae / .sa       documents accepted per country:
 // Boundary: what policy.function declares and nothing the rest of the cases module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 /*
  * The KYC / KYB policy as settings (ACA-704, ID-D18; CTO decision on the owner's 26 Nov "apply all
- * recommendations", replacing the open questions in docs/plans/kyc-phase-0-decisions.md):
+ * recommendations", replacing the open questions in apps/academorix/docs/src/internal/integrations/kyc-phase-0-decisions.md):
  *
  *   verification.countries.enabled      countries a new check may start in: UAE on at launch,
  *                                       Saudi Arabia configured (its document list below) but off

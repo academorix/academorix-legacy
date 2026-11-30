@@ -1,4 +1,4 @@
-# runway.yaml (version 2): the deploy description of the edge Worker, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# runway.yaml (version 2): the deploy description of the edge Worker, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md).
 # Purpose: one Cloudflare Worker (ACA-2088) that owns the academorix.com zone routes listed in workers/platform/edge/src/functions/owned.function.ts and hands each host to its app Worker by service binding.
 # Scope: workers/platform/edge.
 # Owner: build-lane (proposed; no CODEOWNERS file exists)

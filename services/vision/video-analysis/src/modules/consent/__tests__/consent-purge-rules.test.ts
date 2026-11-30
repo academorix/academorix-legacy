@@ -2,7 +2,7 @@
 // Purpose: pins the pure rules of the consent-withdrawal purge (ACA-2506): which match jobs' records say a withdrawn athlete can be in their footage (consent snapshot or squad at submit, read loosely so a damaged record still counts), the match team's squad on the match day from the athlete's placements, the 31-day look-back, the trial purge's audit counts, and the audit entry (the athlete's id, the kind and four counts; never a key or a name).
 // Boundary: pure functions only; runs without Encore or a database.
 // Runtime: vitest
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B)
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B)
 
 import { describe, expect, it } from "vitest";
 

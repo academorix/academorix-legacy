@@ -3,7 +3,7 @@
 The edge Worker (ACA-2088): one Cloudflare Worker in front of every app host on academorix.com. It resolves each
 request's host with the table in `src/functions/table.function.ts` and hands the request, unchanged, to the app's Worker
 through a service binding (console, docs, ops, web, sites, oversight, pitch). Reserved and unknown hosts answer 404
-from the edge itself. Nothing is read, logged or stored here. Runbook: [`docs/runbooks/edge.md`](../../../docs/runbooks/edge.md).
+from the edge itself. Nothing is read, logged or stored here. Runbook: [`apps/academorix/docs/src/internal/runbooks/edge.md`](../../../apps/academorix/docs/src/internal/runbooks/edge.md).
 
 ```text
 src/main.ts                    the Worker: resolve the host, forward to the binding

@@ -2,7 +2,7 @@
 // Purpose: `academorix structure apps-replay --base <commit>`: proves the apps restructure is reproducible, by replaying `structure apps --apply` on a scratch clone of the base commit and comparing the result with the committed tree.
 // Boundary: reads the repository and writes only the scratch clone (a new folder under the OS temp directory, or --scratch), which it removes unless --keep; exit 0 when the replay equals the tip byte for byte, 1 when it differs or the replay itself fails.
 // Runtime: node
-// Governing contract: docs/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
+// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

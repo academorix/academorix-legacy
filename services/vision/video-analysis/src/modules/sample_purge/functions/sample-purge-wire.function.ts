@@ -2,7 +2,7 @@
 // Purpose: the wire shapes of the operator's sample-result purge (what it removed, or would remove, per academy).
 // Boundary: operators only; academy ids and counts, never an athlete, a name, a value or a video.
 // Runtime: types only (video-analysis serves them; support passes them to the Ops caller)
-// Governing contract: docs/standards/ui.md "Sample results"; CTO ruling 27 Nov 2026 (G-15 follow-up)
+// Governing contract: apps/academorix/docs/src/internal/standards/ui.md "Sample results"; CTO ruling 27 Nov 2026 (G-15 follow-up)
 
 /** Counts for one academy, or the totals. In report mode, what a delete would remove. */
 export interface VideoSamplePurgeCountsWire {

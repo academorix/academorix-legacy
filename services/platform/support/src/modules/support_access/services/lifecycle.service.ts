@@ -2,7 +2,7 @@
 // Purpose: Moves a grant from active to revoked or expired, ends the sessions under it, deletes their auth sessions, notifies the grantor and audits the change.
 // Boundary: what lifecycle.service declares and nothing the rest of the support_access module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { error, warn } from "encore.dev/log";
 import { identity } from "~encore/clients";
 

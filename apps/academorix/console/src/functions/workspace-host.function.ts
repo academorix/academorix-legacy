@@ -15,7 +15,7 @@ import { afterSignInOrigin, authHost, consoleHost } from "../worker/hosts";
  * The apex (ADR 0014 §1–3): one label under the registrable domain — `<slug>.academorix.com` —
  * so the free `*.academorix.com` certificate covers it. Staging has no tenant hosts on its
  * current hosts and uses `?workspace=`; the staging-aws build names its own apex,
- * `academorix.online` (docs/runbooks/review-loop.md). `VITE_CONSOLE_APEX` overrides the apex per
+ * `academorix.online` (apps/academorix/docs/src/internal/runbooks/review-loop.md). `VITE_CONSOLE_APEX` overrides the apex per
  * build; set but empty means no workspace hosts (dev and previews on workers.dev).
  */
 

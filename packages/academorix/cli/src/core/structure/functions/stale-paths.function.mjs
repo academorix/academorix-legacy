@@ -2,7 +2,7 @@
 // Purpose: the stale-path and shim rules of the strict layout check: no tracked file refers to a path that a move has taken away, and no temporary shim is left at an old path.
 // Boundary: pure functions over repository paths and a text reader; reads and writes nothing itself. The moved paths come from the move plans the structure commands keep (window path map, tools plan, services plan), the owner moves of config/structure/layout-rules.config.mjs and the product placements of .generated/product-map.json; a path that still exists is never stale.
 // Runtime: node
-// Governing contract: docs/standards/repo-layout.md (section 9), ACA-2841 (Window B: stale-path and shim rules)
+// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 9), ACA-2841 (Window B: stale-path and shim rules)
 import {
   LAYERS,
   OWNER_MOVES,

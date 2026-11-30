@@ -11,7 +11,7 @@ import {
 import { getOrm } from "../../../database/orm";
 
 /*
- * person-registry's part of tenant erasure (docs/policies/tenant-erasure.md): the registry is
+ * person-registry's part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): the registry is
  * deliberately OUTSIDE every tenant (no RLS; ids + hashes only), so the erasure path is three
  * explicit deletes on the erased academy's keys: its home `persons` rows (the academy holding
  * the record is gone), the `link_requests` it raised, and its `lookup_log` reads. A person

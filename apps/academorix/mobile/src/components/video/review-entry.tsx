@@ -17,7 +17,7 @@ import { programmeOf } from "@/src/functions/programme.function";
  * analysis is off or the match has none. The flags are the results screen's own, and the read is the
  * same `useVideoMatches`; nothing is computed here. An optional block: no skeleton and no error panel.
  * The phone cannot tell the coach by push when an analysis finishes: the notification kind does not
- * exist on the server yet (see docs/plans/mobile-server-gaps-2026-11-17.md).
+ * exist on the server yet (see cbc6fc6270:docs/plans/mobile-server-gaps-2026-11-17.md).
  */
 export function VideoReviewEntry({ fixtureId }: { fixtureId: Id<"fixture"> }) {
   const { t } = useI18n();

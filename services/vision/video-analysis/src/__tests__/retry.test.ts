@@ -2,7 +2,7 @@
 // Purpose: proves a failed analysis can be tried again by the coach: only when failed, only while the raw video is kept, at most three jobs, once per request, never for anyone else.
 // Boundary: encore test world of video-analysis with the local fake runner; the failed state is set directly on the rows (the fake runner never fails); no provider is called.
 // Runtime: vitest (encore test), written to run on the testbed
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { newPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

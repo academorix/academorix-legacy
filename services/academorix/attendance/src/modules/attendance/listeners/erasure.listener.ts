@@ -13,7 +13,7 @@ import {
 import { getOrm } from "../../../database/orm";
 
 /*
- * attendance's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
+ * attendance's part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete
  * every tenant-owned table — registers, marks, credentials and the tap log are operational /
  * personal data with no carve-out. `requested` / `cancelled` change nothing. Idempotent: a
  * redelivery deletes zero rows.

@@ -1,5 +1,5 @@
 /*
- * "Sample result" in the assistant (vision engine G-15; docs/standards/ui.md "Sample results"):
+ * "Sample result" in the assistant (vision engine G-15; apps/academorix/docs/src/internal/standards/ui.md "Sample results"):
  * video-analysis marks every read of the demo engine's output `sample`, and the assistant passes
  * that on twice. The model reads it in the facts with a plain instruction to say so (it must never
  * pass demo numbers off as real), and the answer carries a server-built `sample` block whenever a

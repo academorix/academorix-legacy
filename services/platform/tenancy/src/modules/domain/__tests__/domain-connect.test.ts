@@ -133,7 +133,7 @@ describe("domain connect: pure helpers", () => {
       readFileSync(
         resolve(
           __dirname,
-          "../../../../../../../docs/domain-connect/academorix.com.custom-domain.json",
+          "../../../../../../../apps/academorix/docs/src/internal/domain-connect/academorix.com.custom-domain.json",
         ),
         "utf8",
       ),

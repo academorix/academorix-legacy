@@ -1,5 +1,5 @@
 /*
- * The Academorix side of the handshake (docs/integrations/CONNECT-CONTRACT.md, addresses 1 to 4).
+ * The Academorix side of the handshake (apps/academorix/docs/src/internal/integrations/CONNECT-CONTRACT.md, addresses 1 to 4).
  * The browser page asks for the code and polls for the answer itself (public calls, no credentials);
  * this Worker reads the answer once more on its own before it stores anything, and tells Academorix
  * when the shop leaves. It never holds a secret of Academorix: the publishable key is public.

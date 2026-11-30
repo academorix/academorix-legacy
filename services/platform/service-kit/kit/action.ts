@@ -4,7 +4,7 @@ import type { AuditInput } from "../audit";
 import type { AuthData } from "../auth-data";
 
 /*
- * Types of the handlers the generator wraps (docs/plans/encore-generator-study-2026-11.md).
+ * Types of the handlers the generator wraps (cbc6fc6270:docs/plans/encore-generator-study-2026-11.md).
  * A handler is a plain function `(ctx, req, prepared) => Promise<ActionResult<Res>>` for a write
  * and `(ctx, req) => Promise<Res>` for a read. It imports nothing from `encore.dev` and calls no
  * `guard`, `idempotent`, `withTenant` or `recordAudit`: the generated wrapper in `api.ts` does,

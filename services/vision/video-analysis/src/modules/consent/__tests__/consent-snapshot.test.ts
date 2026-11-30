@@ -2,7 +2,7 @@
 // Purpose: pins the consent gate of video jobs (V3): consented roster players are the only ones identified and the only shirt numbers read, everyone else stays an anonymous track; a shared number says nobody; a withdrawal narrows a snapshot and stops identification at load and on later jobs; a trial day is analysed only with a consented trialist; a stored snapshot is read back strictly.
 // Boundary: pure functions only; runs without Encore or a database.
 // Runtime: vitest
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { describe, expect, it } from "vitest";
 

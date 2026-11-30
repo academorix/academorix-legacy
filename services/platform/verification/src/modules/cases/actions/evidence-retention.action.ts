@@ -2,7 +2,7 @@
 // Purpose: Holds the internal endpoint the daily cron calls and the run that deletes provider-held evidence past its deadline at the provider, then marks the reference and audits it.
 // Boundary: what evidence-retention.action declares and nothing the rest of the cases module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { toPublicId, withGlobal } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 

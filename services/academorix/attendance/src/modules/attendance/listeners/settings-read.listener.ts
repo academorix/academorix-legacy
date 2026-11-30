@@ -2,7 +2,7 @@
 // Purpose: settings read listener, part of the attendance module.
 // Boundary: what settings-read.listener declares and nothing the rest of the attendance module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { fromPublicId, toPublicId } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 import { settings } from "~encore/clients";

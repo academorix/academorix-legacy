@@ -9,7 +9,7 @@ import { clsx } from "clsx";
 import { createElement } from "react";
 
 /**
- * A brand illustration (`@academorix/brand/illustrations`; rule in docs/standards/ui.md,
+ * A brand illustration (`@academorix/brand/illustrations`; rule in apps/academorix/docs/src/internal/standards/ui.md,
  * "Illustrations"): solid filled shapes leaning forward, the slanted-bar motif, one object.
  * Drawn inline so it takes the `--illustration-*` tokens of the theme it sits in (a nested
  * `.dark` stage included) and mirrors in right-to-left layouts. Decorative: the title next

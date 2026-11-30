@@ -2,7 +2,7 @@
 // Purpose: views service, part of the documents module.
 // Boundary: what views.service declares and nothing the rest of the documents module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import {
   checkCanSign,
   effectiveSignatureStatus,

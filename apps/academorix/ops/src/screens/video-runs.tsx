@@ -31,7 +31,7 @@ import {
  * Video analysis runs (lead's queue; board OpsVideoRuns, ADR 0041): for each academy in the window,
  * how many runs, how they ended and how long the GPU held them, failures by their stable code, and
  * the newest runs. Counts, words and seconds only: no athlete, no video, no error text. A run is
- * paid in Video Analytics videos, not credits (docs/plans/video-cost-and-credits-2026-11-17.md), so
+ * paid in Video Analytics videos, not credits (cbc6fc6270:docs/plans/video-cost-and-credits-2026-11-17.md), so
  * the view shows videos used and held next to GPU time; money for the GPU comes with the price. The
  * CPU Cloud Run job in me-central1 ("cloudrun", ADR 0073) is named and counted; until an operator
  * sets its hourly rate (a platform setting with no default) its runs say "Not priced" and are left

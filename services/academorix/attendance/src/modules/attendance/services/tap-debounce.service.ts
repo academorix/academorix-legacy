@@ -2,7 +2,7 @@
 // Purpose: tap debounce service, part of the attendance module.
 // Boundary: what tap-debounce.service declares and nothing the rest of the attendance module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { StringKeyspace, expireInSeconds } from "encore.dev/storage/cache";
 
 import { cluster } from "#lib/cache-cluster";

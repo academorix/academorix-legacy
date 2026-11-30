@@ -5,7 +5,7 @@ import { useI18n } from "@/components/i18n/i18n";
 import { AiMark } from "../ai-mark/ai-mark";
 
 /**
- * An AI action in the ops console (docs/standards/ui.md "Academorix AI", point 3): the brand AI
+ * An AI action in the ops console (apps/academorix/docs/src/internal/standards/ui.md "Academorix AI", point 3): the brand AI
  * mark, the action in words and a small "AI" tag, on a surface-coloured button inside the 1.5 px
  * AI edge (`.ai-edge`, `@academorix/brand/ai.css`). Never a filled button: it sits beside the
  * page's one primary action. The accessible name says what it does and that AI does it; while

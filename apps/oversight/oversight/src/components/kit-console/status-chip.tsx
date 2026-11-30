@@ -17,7 +17,7 @@ import { Chip } from "@heroui/react";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 /*
- * The status chips (docs/standards/ui.md §3 and §4: status is `LifecycleChip` / `EligibilityChip` /
+ * The status chips (apps/academorix/docs/src/internal/standards/ui.md §3 and §4: status is `LifecycleChip` / `EligibilityChip` /
  * `AttentionChip`, an icon and a word, never colour alone), with the console's names, statuses,
  * icons, tones and three library variants of the one pill:
  *   status       `soft`

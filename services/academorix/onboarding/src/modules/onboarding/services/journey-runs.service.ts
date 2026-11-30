@@ -2,7 +2,7 @@
 // Purpose: Reads, starts and mutates journey runs through the ORM (locking, forward-only transitions, safe-answer check, draft merge, wire mapping) for every endpoint of the module.
 // Boundary: what journey-runs.service declares and nothing the rest of the onboarding module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import {
   arrivalStepsFor,
   isStepOf,

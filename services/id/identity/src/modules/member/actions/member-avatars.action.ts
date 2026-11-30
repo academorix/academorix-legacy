@@ -7,7 +7,7 @@ import { db } from "../../../infra/database";
 import type { MemberAvatarWire } from "../../identity/actions/profile.action";
 
 /*
- * Internal (docs/standards/ui.md, "Avatars"): the character avatars of some members, so the read
+ * Internal (apps/academorix/docs/src/internal/standards/ui.md, "Avatars"): the character avatars of some members, so the read
  * models other people see (the staff list, message threads) draw each person as they chose. It
  * answers preset ids only: no name, email or anything else, and a member without a choice is
  * simply absent (the caller draws their default from the user id). Never stored by the caller.

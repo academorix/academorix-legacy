@@ -2,7 +2,7 @@
 // Purpose: in-memory S3 for tests: multipart calls and presigned URLs, verifying every SigV4 signature with the key it was built with.
 // Boundary: test helper; stores sizes and ETags only, never bytes; not imported by runtime code.
 // Runtime: vitest (encore test)
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { createHash } from "node:crypto";
 

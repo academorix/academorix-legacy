@@ -1,7 +1,7 @@
 # infra-gcp-vision: Terraform for the vision engine's video store and CPU job in Doha, and its GPU job in the
 # EU (ACA-847, ACA-841, ACA-2269). Root: infra/gcp-vision (academorix-staging / academorix-prod; storage in
 # me-central1 in both, the GPU job in europe-west4 with an optional us-central1 fallback). Runbook:
-# docs/runbooks/gcp-vision.md. Kept apart from infra-gcp.yml (gcp-app, gcp-ops): its own identities, its own
+# apps/academorix/docs/src/internal/runbooks/gcp-vision.md. Kept apart from infra-gcp.yml (gcp-app, gcp-ops): its own identities, its own
 # switch and its own approval track.
 #
 #   pull_request       → test (fmt, validate, shellcheck, bootstrap dry run; no cloud)
@@ -573,7 +573,7 @@ jobs:
             echo "- \`worker_image = \"${WORKER_IMAGE}\"\`"
             echo "- \`gpu_worker_image = \"${GPU_WORKER_IMAGE}\"\`"
             echo
-            echo "Only those two lines of \`${TFVARS}\` change. Before merging (docs/runbooks/gcp-vision.md,"
+            echo "Only those two lines of \`${TFVARS}\` change. Before merging (apps/academorix/docs/src/internal/runbooks/gcp-vision.md,"
             echo "section 5, stage 2): the weights are uploaded (section 6), then a commit on this branch sets"
             echo "\`enable_worker_job = true\` and \`enable_gpu_job = true\`. A pull request opened by GITHUB_TOKEN"
             echo "starts no workflow, so that commit is what runs the checks and the plan."

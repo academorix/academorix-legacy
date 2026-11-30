@@ -1,6 +1,6 @@
 /**
  * The Academorix Assistant (the contract) — services/academorix/assistant (capabilities) over services/platform/ai
- * (the engine; docs/adr/0007-ai-engine.md).
+ * (the engine; apps/academorix/docs/src/internal/adr/0007-ai-engine.md).
  *
  *   assistantRun        one capability for the record on screen -> an AI-labelled DRAFT the
  *                       person edits before using it (nothing is written to a record)
@@ -158,13 +158,13 @@ export interface AssistantRunResult extends AiTurnCredits {
   actions?: readonly AssistantAction[];
   /**
    * video.match-summary: the draft was written from the demo engine's numbers (the server's
-   * `sample` mark), not from the video. Show `SampleResultNotice` with it (docs/standards/ui.md
+   * `sample` mark), not from the video. Show `SampleResultNotice` with it (apps/academorix/docs/src/internal/standards/ui.md
    * "Sample results"); never work it out on the client.
    */
   sample?: boolean;
   /**
    * video.match-summary: the numbers were processed on secure servers in the EU or the US (never
-   * Doha: null). Show `ProcessedInNotice` with the draft (docs/standards/ui.md "Processing
+   * Doha: null). Show `ProcessedInNotice` with the draft (apps/academorix/docs/src/internal/standards/ui.md "Processing
    * location"); never work it out on the client.
    */
   processedIn?: "eu" | "us" | null;
@@ -824,7 +824,7 @@ export interface AssistantDraftFeedbackInput {
   note?: string | null;
 }
 
-// --- saved conversations (docs/plans/ai-assistant-phases-2026-11-11.md item 6, §2.7) -------------
+// --- saved conversations (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 6, §2.7) -------------
 
 /** One saved conversation in the caller's list. */
 export interface AssistantThreadSummary {
@@ -888,7 +888,7 @@ export interface DeleteAssistantThreadInput {
   id: string;
 }
 
-// --- the chat agent (protocol v2, docs/plans/ai-assistant-phases-2026-11-11.md §2.3–2.6) ----------
+// --- the chat agent (protocol v2, cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md §2.3–2.6) ----------
 
 /** The question picker and the answer block catalogue (zod schemas live in the domain). */
 export {

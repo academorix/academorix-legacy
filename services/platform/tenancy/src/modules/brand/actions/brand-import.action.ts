@@ -22,7 +22,7 @@ import {
 import { brandImportCounters, idempotencyStore } from "../../../infra/cache";
 
 /*
- * `POST /tenancy/branding/import-preview` (docs/plans/ai-assistant-phases-2026-11-11.md item 12):
+ * `POST /tenancy/branding/import-preview` (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 12):
  * an owner / admin (`settings.tenant.edit`) types the academy's public website and gets back a
  * PROPOSAL of its brand — name, logos, colours, fonts — read by the brand provider (context.dev).
  * Nothing is saved: the branding settings page applies what the person keeps through its own

@@ -35,7 +35,7 @@ const baseline = JSON.parse(readFileSync(BASELINE, "utf8"));
 const bad = pressableRegressions(counts, baseline);
 if (bad.length) {
   console.error(
-    `check-pressed-state: bare Pressable without a pressed state (docs/standards/ui.md 5e). Use PressableScale, add active:opacity-70, or a \`// pressed-ok: <why>\` comment:\n  ${bad.join("\n  ")}`,
+    `check-pressed-state: bare Pressable without a pressed state (apps/academorix/docs/src/internal/standards/ui.md 5e). Use PressableScale, add active:opacity-70, or a \`// pressed-ok: <why>\` comment:\n  ${bad.join("\n  ")}`,
   );
   process.exit(1);
 }

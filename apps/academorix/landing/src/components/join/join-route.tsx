@@ -11,7 +11,7 @@
  * invoice link `/pay/inv_…` (src/components/pay/pay-route.tsx hands it over) and a sign link
  * `/documents/sign/<id>` — both claimed for universal links and e-mailed on the site host.
  *
- * Preview rule (docs/standards/SHARE-SURFACES.md): the page never resolves the token, so a crawler learns
+ * Preview rule (apps/academorix/docs/src/internal/standards/SHARE-SURFACES.md): the page never resolves the token, so a crawler learns
  * nothing about the academy, the guardian or the child — generic title, the layout's brand card,
  * `noindex`, no Referer. The token is only placed in the app button.
  *

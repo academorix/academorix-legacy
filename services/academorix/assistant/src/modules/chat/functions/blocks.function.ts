@@ -18,7 +18,7 @@ import { specialTerms } from "../../capabilities/functions/checks.function";
 import { findPlaceholders } from "../../assistant/functions/draft-placeholders.function";
 
 /*
- * Answer blocks, resolved on the server (docs/plans/ai-assistant-phases-2026-11-11.md §2.6). The
+ * Answer blocks, resolved on the server (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md §2.6). The
  * model's `show_blocks` input is validated against the fixed catalogue (`ShowBlocksInput`,
  * @academorix/domain); then every number is READ from this question's tool results (`raw`, kept
  * on the server), never taken from the model, and every record handle is resolved to a record the

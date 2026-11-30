@@ -2,7 +2,7 @@
 // Purpose: pins that the who-wears sheet asks the server nothing while video analysis is off (its reads wait for the flag, like the sibling screens).
 // Boundary: a source check over the route file; no rendering.
 // Runtime: vitest
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

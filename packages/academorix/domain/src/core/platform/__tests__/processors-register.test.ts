@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import register from "../../../../../../../docs/policies/processor-register.md?raw";
+import register from "../../../../../../../apps/academorix/docs/src/internal/policies/processor-register.md?raw";
 
 import { PROCESSOR_CATALOGUE, processorEntry, processorRegisterCells } from "../processors";
 
 /*
- * docs/policies/processor-register.md is the readable copy of `PROCESSOR_CATALOGUE`: the same rows, in the same order,
+ * apps/academorix/docs/src/internal/policies/processor-register.md is the readable copy of `PROCESSOR_CATALOGUE`: the same rows, in the same order,
  * with the same words. A row changed on one side only is a finding: change the catalogue, then the file.
  */
 
@@ -31,7 +31,7 @@ function registerRows(md: string): string[][] {
     );
 }
 
-describe("the sub-processor register (docs/policies/processor-register.md)", () => {
+describe("the sub-processor register (apps/academorix/docs/src/internal/policies/processor-register.md)", () => {
   it("lists every catalogue row, in order, as the catalogue says it", () => {
     expect(registerRows(register)).toEqual(
       PROCESSOR_CATALOGUE.map((p) => [...processorRegisterCells(p)]),

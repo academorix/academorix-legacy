@@ -105,7 +105,7 @@ export const FAMILY_CONSENT_LOCATIONS = {
 /**
  * The one source of the words that say where the data is stored and processed: these two keys of
  * the shared catalogue (`packages/figentra/i18n/assets/lang/<lang>.json`, every app language). The
- * console and the mobile app draw the step from them, and `docs/policies/ai-consent-texts.md` and
+ * console and the mobile app draw the step from them, and `apps/academorix/docs/src/internal/policies/ai-consent-texts.md` and
  * the legal pages are checked against them (`packages/figentra/i18n/src/core/check/
  * family-consent-wording.test.ts`). No other file states these places in its own words.
  */

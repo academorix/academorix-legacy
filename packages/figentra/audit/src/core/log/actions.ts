@@ -1149,7 +1149,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "settings",
     "transition",
   ),
-  // AI engine (services/platform/ai, docs/adr/0007-ai-engine.md): ids and counts only, never prompt text
+  // AI engine (services/platform/ai, apps/academorix/docs/src/internal/adr/0007-ai-engine.md): ids and counts only, never prompt text
   // OCR (services/platform/ocr): ids, kind and field counts only, never an extracted value
   "ocr_job.submitted": a("Document scan submitted", "settings", "ocr_job", "create"),
   "ocr_job.confirmed": a("Document scan confirmed", "settings", "ocr_job", "transition"),
@@ -1312,7 +1312,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "settings",
     "update",
   ),
-  // tenant erasure (docs/policies/tenant-erasure.md): closing an academy and cancelling it
+  // tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): closing an academy and cancelling it
   "tenant.closure_requested": a("Academy closure requested", "settings", "settings", "transition"),
   "tenant.closure_cancelled": a("Academy closure cancelled", "settings", "settings", "transition"),
   // every service reported its erasure: erasing -> erased

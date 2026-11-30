@@ -15,7 +15,7 @@ import { AiDraftRow, AiFeedbackRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 
 /*
- * AI drafts (docs/standards/AI.md §2.6, §2.10): every `/assistant/run` answer is stored with its
+ * AI drafts (apps/academorix/docs/src/internal/standards/AI.md §2.6, §2.10): every `/assistant/run` answer is stored with its
  * output-check results, so a reviewer can see why a draft was held (a held draft keeps no
  * text). Only the asker reads a draft or leaves feedback on it — anyone else gets not_found.
  * Drafts (and their feedback) are purged 90 days after creation.

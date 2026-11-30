@@ -4,7 +4,7 @@ import { ErrorState } from "@/components/kit-console/error-state";
 import { reportError } from "@/functions/error-reporting.function";
 
 /*
- * One part of a page that fails alone (docs/standards/ui.md 5g.7, "Partial": what loaded shows, the part
+ * One part of a page that fails alone (apps/academorix/docs/src/internal/standards/ui.md 5g.7, "Partial": what loaded shows, the part
  * that failed shows its own error with Try again, and one widget never blocks a page).
  *
  *   <Widget>            a boundary around a figure, a panel or a tile: a fault while it draws (a value it

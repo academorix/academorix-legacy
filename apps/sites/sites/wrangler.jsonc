@@ -72,7 +72,7 @@
       // them, ACA-2171) are served through the edge Worker (ACA-2088, workers/platform/edge): its route
       // `*-sites-staging.academorix.com/*` reaches this Worker by service binding, so this Worker
       // declares no route of its own (a deploy that declared it would fail: the route belongs to the
-      // edge). Rollback: docs/runbooks/edge.md.
+      // edge). Rollback: apps/academorix/docs/src/internal/runbooks/edge.md.
       "workers_dev": false,
       // The retiring staging previews `<slug>.academorix.online` (25 Nov): the API answers them with
       // a permanent redirect to the primary host `<slug>-sites-staging.academorix.com` (ACA-2171,
@@ -88,7 +88,7 @@
       },
     },
     // staging-aws (UAE): the production host map on academorix.online (owner direction
-    // 2026-11-13; docs/runbooks/review-loop.md). Deployed only once the repository variable
+    // 2026-11-13; apps/academorix/docs/src/internal/runbooks/review-loop.md). Deployed only once the repository variable
     // STAGING_ENCORE_ENV=staging-aws is set. ZONE routes only, never `custom_domain`.
     "staging-aws": {
       "name": "academorix-sites-staging-aws",
@@ -103,7 +103,7 @@
       // Staging slug hosts (staging-aws, owner direction 2026-11-13): `<slug>.sites.academorix.online`,
       // more specific than the console's `*.academorix.online/*`. Needs a proxied `*.sites` DNS
       // record and a certificate covering `*.sites.academorix.online` (owner,
-      // docs/runbooks/review-loop.md §DNS).
+      // apps/academorix/docs/src/internal/runbooks/review-loop.md §DNS).
       "routes": [{ "pattern": "*.sites.academorix.online/*", "zone_name": "academorix.online" }],
       "vars": {
         "ACADEMORIX_APP_ENV": "staging",

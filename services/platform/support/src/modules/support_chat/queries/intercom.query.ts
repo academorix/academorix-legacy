@@ -2,7 +2,7 @@
 // Purpose: Intercom identity (GET /support/intercom/identity) and the shared chat-audience and guardian-consent rules.
 // Boundary: what intercom.query declares and nothing the rest of the support_chat module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { api, type Query } from "encore.dev/api";
 import type jsonwebtoken from "jsonwebtoken";
 import { warn } from "encore.dev/log";

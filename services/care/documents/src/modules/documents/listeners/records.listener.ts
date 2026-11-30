@@ -2,7 +2,7 @@
 // Purpose: records listener, part of the documents module.
 // Boundary: what records.listener declares and nothing the rest of the documents module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { withTenant } from "@academorix/db";
 import { UniqueConstraintViolationException } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";

@@ -3,7 +3,7 @@ import { RESUMABLE_FROM_BYTES, UPLOAD_CHUNK_BYTES } from "../contracts/files";
 import { apiErrorFromWire, CancelledError, networkError, type WireHeaders } from "./errors";
 
 /*
- * Moving bytes to and from the object store (docs/specs/oversight-api.md, "Files and exports").
+ * Moving bytes to and from the object store (apps/academorix/docs/src/internal/specs/oversight-api.md, "Files and exports").
  * The object store is not the API: a signed URL, HTTP statuses of its own, bytes in the body. This
  * file is the one place the package touches the network for bytes (`scripts/check-no-fixtures.mjs`
  * forbids `fetch` and `XMLHttpRequest` in the app), through a transport that tests and the fixture

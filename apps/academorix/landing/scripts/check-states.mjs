@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Interaction states guard (docs/standards/ui.md, "Every interactive element has every state").
+ * Interaction states guard (apps/academorix/docs/src/internal/standards/ui.md, "Every interactive element has every state").
  *
  * In the 2026-11 tree a plain `<a>`, `<Link>`, `<SmartLink>`, `<button>` or `<summary>` must show
  * hover and keyboard focus. It passes when its `className` (a string literal, or the literals

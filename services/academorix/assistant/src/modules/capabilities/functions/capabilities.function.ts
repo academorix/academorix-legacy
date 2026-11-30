@@ -73,7 +73,7 @@ interface CapabilityDef {
 }
 
 /**
- * Message text never reaches a model (docs/standards/AI.md §2.3 hard denylist, owner decision 8 "keep
+ * Message text never reaches a model (apps/academorix/docs/src/internal/standards/AI.md §2.3 hard denylist, owner decision 8 "keep
  * out of v1"; root AGENTS.md: messages are thread members only, safeguarding evidence). The two
  * thread capabilities stay in the contract so older apps get a clear refusal, but they read
  * nothing: no body, attachment, subject or participant reaches the prompt.

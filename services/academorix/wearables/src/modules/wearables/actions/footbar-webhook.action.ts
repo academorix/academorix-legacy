@@ -2,7 +2,7 @@
 // Purpose: The raw unsigned Footbar webhook endpoint (path token, dedupe, queue, ack) and the worker that re-fetches the session through the API and imports it.
 // Boundary: what footbar-webhook.action declares and nothing the rest of the wearables module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { parseWebhook, type FootbarClient } from "@academorix/footbar";
 import { api } from "encore.dev/api";

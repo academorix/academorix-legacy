@@ -12,7 +12,7 @@ import { SvgXml } from "react-native-svg";
 import { PEOPLE_ART } from "@/src/functions/people-art.function";
 
 /*
- * The one avatar of a person in this app, the web app's rule (docs/standards/ui.md 5h): the approved
+ * The one avatar of a person in this app, the web app's rule (apps/academorix/docs/src/internal/standards/ui.md 5h): the approved
  * official photo with the small verified mark, otherwise the drawn character their stable `seed`
  * gives, the same face as on the web. Never initials, never a grey circle. Never used for a child.
  * Decorative: the name beside it is what a screen reader hears.

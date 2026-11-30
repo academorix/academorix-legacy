@@ -15,7 +15,7 @@ import type { PhotoRef, ProductShot, ShipStatus } from "../land.constant";
 
 /**
  * One slide of the hero's sport carousel: a session photo of that sport and one thing Academorix AI
- * does there, on a card over the photo. At most six slides (docs/standards/ui.md, Carousels).
+ * does there, on a card over the photo. At most six slides (apps/academorix/docs/src/internal/standards/ui.md, Carousels).
  */
 export interface AiHeroSlide {
   /** Sport registry key (`football`, `swimming` …); the tab shows the sport's name in the page language. */

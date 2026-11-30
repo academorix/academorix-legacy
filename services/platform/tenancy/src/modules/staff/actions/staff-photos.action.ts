@@ -46,7 +46,7 @@ import { getOrm } from "../../../database/orm";
 import { noticePhotoDecided, noticePhotoWaiting } from "../services/staff-photo-notices.service";
 
 /*
- * Staff official photos (owner decision 2026-11-14; docs/standards/ui.md "Avatars" › "Staff
+ * Staff official photos (owner decision 2026-11-14; apps/academorix/docs/src/internal/standards/ui.md "Avatars" › "Staff
  * official photos"; plan .claude/worktrees/STAFF-PHOTOS-PLAN-2026-11-14.md).
  *
  * Every staff member of an academy has one official photo THERE (never on the account): they add

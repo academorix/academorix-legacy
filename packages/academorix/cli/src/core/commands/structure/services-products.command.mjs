@@ -2,7 +2,7 @@
 // Purpose: `academorix structure services-products`: plans and applies the products pass of the services (services/<domain>/<service> to services/<product>/<service>, services/lib to services/platform/service-kit, the kind suffix of every file in a kind folder, every test in a __tests__/ folder).
 // Boundary: --plan writes .generated/structure/services-products.json; --apply [--phase units|renames|reads|tests|stale|all] [--docs] applies the committed plan (idempotent); --check fails while anything is left to apply, a service has no product, or a rename would collide.
 // Runtime: node
-// Governing contract: docs/standards/repo-layout.md (sections 3, 7 and 11), packages/academorix/cli/AGENTS.md (structure commands)
+// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (sections 3, 7 and 11), packages/academorix/cli/AGENTS.md (structure commands)
 import { existsSync, readFileSync } from "node:fs";
 import { defineCommand } from "../../functions/define-command.function.mjs";
 import {

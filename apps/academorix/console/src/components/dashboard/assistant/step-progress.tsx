@@ -7,7 +7,7 @@ import { useI18n, useT } from "@/components/i18n/i18n";
 import { toolKey } from "./tool-names";
 
 /*
- * How the agent worked (docs/standards/ui.md "Assistant answers"): HeroUI Pro ChainOfThought.
+ * How the agent worked (apps/academorix/docs/src/internal/standards/ui.md "Assistant answers"): HeroUI Pro ChainOfThought.
  * "Working…" with a shimmer while the turn runs — the final text still waits for the output
  * checks — then "Worked for Ns". One row per model step with the tools it used, by localised
  * name; the server never sends a tool's arguments or results.

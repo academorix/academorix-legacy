@@ -21,7 +21,7 @@ for (const d of ["src/app", "src/components"]) walk(join(root, d));
 const offenders = findUnmirroredIcons(files);
 if (offenders.length) {
   console.error(
-    `check-rtl-icons: ${offenders.length} directional icon(s) without \`mirror\` (docs/standards/ui.md §5, LTR + RTL):\n  ${offenders.join("\n  ")}`,
+    `check-rtl-icons: ${offenders.length} directional icon(s) without \`mirror\` (apps/academorix/docs/src/internal/standards/ui.md §5, LTR + RTL):\n  ${offenders.join("\n  ")}`,
   );
   process.exit(1);
 }

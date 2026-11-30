@@ -2,7 +2,7 @@
 // Purpose: missed action, part of the attendance module.
 // Boundary: what missed.action declares and nothing the rest of the attendance module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { tryFromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 

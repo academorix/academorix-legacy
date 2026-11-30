@@ -41,7 +41,7 @@ versioned template library and e-signature requests with immutable signature rec
   audit: { recorders: ["recordAudit", "recordSystemAudit"] },
   erasure: {
     mode: "standard",
-    summary: `documents' part of tenant erasure (docs/policies/tenant-erasure.md): on \`due\`, hard-delete
+    summary: `documents' part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on \`due\`, hard-delete
 every tenant-owned table — document slots, template versions and signatures are the academy's
 files (their append-only triggers admit the erasure path, migrations 4_erasure). The file
 bytes go with platform/files' own handler. \`requested\` / \`cancelled\` change nothing.

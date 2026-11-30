@@ -3,7 +3,7 @@
 //
 // Moving one host = adding its pattern here (one line, one change, one deploy). Rolling it back =
 // taking the line out: the next edge deploy hands the route back to its `fallback`
-// (packages/academorix/cli/src/core/scripts/deploy/cf-edge-routes.script.mjs). Production order and the 24 h rule: docs/runbooks/edge.md.
+// (packages/academorix/cli/src/core/scripts/deploy/cf-edge-routes.script.mjs). Production order and the 24 h rule: apps/academorix/docs/src/internal/runbooks/edge.md.
 //
 // Production starts EMPTY: no production host is served through the edge until the owner's word
 // on the first move (help).

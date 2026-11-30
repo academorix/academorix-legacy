@@ -8,7 +8,7 @@ import { specialTerms } from "#lib/special-terms";
 
 /*
  * The session draft's output checks (POST /studio/ai/session-draft), the pure part: the model's
- * free text is checked like any assistant answer before the coach sees it (docs/standards/AI.md §2.6) —
+ * free text is checked like any assistant answer before the coach sees it (apps/academorix/docs/src/internal/standards/AI.md §2.6) —
  * the shared `checkDraft` (special-category leakage, no-ratings, language) plus no health /
  * safeguarding word at all, on the objectives and each block's title and notes; and the free text
  * inside the board ops (a token label, a step note) that the coach could keep on the board. A

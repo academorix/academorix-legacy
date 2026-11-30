@@ -11,7 +11,7 @@ repository is in the root `AGENTS.md` and each service holds its own in its `AGE
    `.generated/product-map.json`; the service folder is the leaf name of `new Service("<name>")`, so a move between
    product folders changes no service, database, topic or endpoint name. A new service is written by
    `pnpm academorix gen service`.
-2. **Layout** (`docs/standards/repo-layout.md` section 3): `encore.service.ts` at the service root; `src/` holds
+2. **Layout** (`apps/academorix/docs/src/internal/standards/repo-layout.md` section 3): `encore.service.ts` at the service root; `src/` holds
    `infra/`, `database/`, `modules/<module>/`, `config/`, `contracts/` and `__tests__/`, nothing else. A file in a
    kind folder carries its kind: `actions/<name>.action.ts`, `functions/<name>.function.ts`,
    `listeners/<name>.listener.ts`, `events/<name>.event.ts`, `services/<name>.service.ts`. A test is

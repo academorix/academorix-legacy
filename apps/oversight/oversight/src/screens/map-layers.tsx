@@ -29,7 +29,7 @@ import {
 import { InfoHelp, PrivacyLetter } from "./map-parts";
 
 /*
- * The Layers panel (design canvas, board CcMapLayers; docs/standards/ui.md "Choosing how
+ * The Layers panel (design canvas, board CcMapLayers; apps/academorix/docs/src/internal/standards/ui.md "Choosing how
  * something looks: picture choices"). It says what each choice does by showing it:
  *
  * - the view (pins, heat map, coverage) is three picture cards, each with the question it

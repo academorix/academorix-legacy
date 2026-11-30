@@ -2,7 +2,7 @@
 // request's host with the table in src/functions/table.function.ts and hands the request, unchanged, to the app's
 // Worker through its service binding. The app sees the original URL, headers and body; nothing is
 // read, logged or stored here. Reserved and unknown hosts answer 404 from the edge itself.
-// Runbook: docs/runbooks/edge.md.
+// Runbook: apps/academorix/docs/src/internal/runbooks/edge.md.
 import {
   type AppKey,
   BINDINGS,

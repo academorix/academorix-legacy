@@ -6,7 +6,7 @@ import { Platform, TurboModuleRegistry } from "react-native";
 import { APP_ENV } from "./config.function";
 
 /*
- * Native social sign-in (docs/adr/0009): the provider's own sheet returns an ID token, which
+ * Native social sign-in (apps/academorix/docs/src/internal/adr/0009): the provider's own sheet returns an ID token, which
  * identity verifies (Better Auth `signIn.social({ idToken })`) — no browser round trip, no
  * client secret on the device. Implicit sign-up is off on the server: an Apple / Google account
  * that isn't linked to an Academorix account is refused, never created.

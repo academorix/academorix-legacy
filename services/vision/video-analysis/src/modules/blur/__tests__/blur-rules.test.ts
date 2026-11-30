@@ -2,7 +2,7 @@
 // Purpose: pins the Doha face-blur pass's rules: the versioned parameters and their hash (the same one the worker computes), the blur job's spec, the strict blur result, reuse, and the server's refusal of a GPU job without a usable blurred copy of its own file.
 // Boundary: pure functions only; runs without Encore or a database.
 // Runtime: vitest
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { describe, expect, it } from "vitest";
 

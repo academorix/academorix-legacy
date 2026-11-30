@@ -2,7 +2,7 @@
 // Purpose: the Window B products pass of the apps area (ACA-2841): every app and worker moves to its product folder (`apps/<product>/<app>`, `workers/<product>/<worker>`; the shared integrations to `packages/integrations/<name>`) through the shared move tool, then the configured fixups for the paths no tool can read (workspace globs, loop words in scripts), then the regenerated product map; idempotent.
 // Boundary: whole-folder moves of the units named in apps-products.json only; never edits the lockfile, records or the structure plans (the apps rule of the move tool decides); a placement whose source is gone or whose target exists is not pending.
 // Runtime: node
-// Governing contract: docs/standards/repo-layout.md (sections 1, 4 and 8) and packages/academorix/cli/AGENTS.md (structure commands)
+// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (sections 1, 4 and 8) and packages/academorix/cli/AGENTS.md (structure commands)
 import { execFileSync } from "node:child_process";
 import {
   existsSync,

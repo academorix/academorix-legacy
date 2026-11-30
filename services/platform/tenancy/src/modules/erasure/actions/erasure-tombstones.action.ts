@@ -9,7 +9,7 @@ import { replayErasure } from "./erasure.action";
 import { getOrm } from "../../../database/orm";
 
 /*
- * Restored backups respect erasure (Legal v2.2 T09; docs/policies/tenant-erasure.md). Every academy
+ * Restored backups respect erasure (Legal v2.2 T09; apps/academorix/docs/src/internal/policies/tenant-erasure.md). Every academy
  * whose erasure starts leaves a tombstone in object storage (files, erasure-tombstones.ts), which a
  * database restore does not roll back. Daily, each tombstone is compared with the academy's row:
  *

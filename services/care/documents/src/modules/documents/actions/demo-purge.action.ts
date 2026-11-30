@@ -2,7 +2,7 @@
 // Purpose: Declares the private endpoints that wipe this service's demo rows, refresh the review academy and remove sample data.
 // Boundary: what demo-purge.action declares and nothing the rest of the documents module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { api } from "encore.dev/api";
 
 import {

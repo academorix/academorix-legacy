@@ -2,7 +2,7 @@
 // Purpose: proves the Doha video store: refuses until it may run and outside me-central1, starts one pinned resumable session per raw/ object, keeps academies apart, signs short reads keylessly, signs create-only derived/ writes that can never reach raw/, reads outputs bounded and deletes on erasure, against an in-memory GCS.
 // Boundary: no network, no real bucket, no real token; pure (no Encore runtime), so plain vitest runs it.
 // Runtime: vitest
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { randomUUID } from "node:crypto";
 

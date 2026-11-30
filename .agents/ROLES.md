@@ -4,7 +4,7 @@ Written by `product-boundaries`, 19 Nov 2026, for the team plan (`/work/handover
 
 ## 1. The roles in use (one file each, two layers)
 
-Each file has a **company layer** (Figentra: product-neutral, written to move into the private registry package) and an **Academorix layer** (tenant from the session, money in minor units, `docs/standards/ui.md`, the privacy table, data in the UAE). The two layers sit between marker comments (`<!-- layer: company ... -->` and `<!-- layer: product, academorix ... -->`) so a tool can split them without reading the prose.
+Each file has a **company layer** (Figentra: product-neutral, written to move into the private registry package) and an **Academorix layer** (tenant from the session, money in minor units, `apps/academorix/docs/src/internal/standards/ui.md`, the privacy table, data in the UAE). The two layers sit between marker comments (`<!-- layer: company ... -->` and `<!-- layer: product, academorix ... -->`) so a tool can split them without reading the prose.
 
 | Role                        | Band        | File                                                                   |
 | --------------------------- | ----------- | ---------------------------------------------------------------------- |
@@ -59,7 +59,7 @@ These files were here before and are **kept as they are**. Their bands, models a
 | `dependency-steward`          | not used yet     | `steward`                                                                   |
 | `i18n-steward`                | not used yet     | language work is deferred until everything else is finished (owner)         |
 | `performance-engineer`        | not used yet     |                                                                             |
-| `accessibility-reviewer`      | not used yet     | `docs/standards/ui.md` is checked by `reviewer` today                       |
+| `accessibility-reviewer`      | not used yet     | `apps/academorix/docs/src/internal/standards/ui.md` is checked by `reviewer` today                       |
 | `incident-commander`          | not used yet     | an incident goes to the lead and the owner                                  |
 | `data-lead`                   | not used yet     |                                                                             |
 | `ai-agents-builder`           | not used yet     | the AI day-one lane runs as `backend-builder`                               |
@@ -84,4 +84,4 @@ How the files in `.agents/agents` become the files in `.claude/agents` is decide
 
 ## 4. Lane hand-over pages
 
-A lane's own page (`docs/history/handover/<lane>.md`) is its **state**: what it did, what waits, what it owes another lane. It is not a role. The role of a lane is its line in `roster.yml`; a lane page may say more about its subject but must not widen the role's "never without a person" list.
+A lane's own page (`cbc6fc6270:docs/history/handover/<lane>.md`) is its **state**: what it did, what waits, what it owes another lane. It is not a role. The role of a lane is its line in `roster.yml`; a lane page may say more about its subject but must not widen the role's "never without a person" list.

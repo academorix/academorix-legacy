@@ -1,5 +1,5 @@
 /*
- * UI measurements (docs/standards/ui.md rules L16 and L17), run inside the page.
+ * UI measurements (apps/academorix/docs/src/internal/standards/ui.md rules L16 and L17), run inside the page.
  *
  *   L16  Controls in one row share one height.
  *   L17  One frame for a page: the top bar, a sticky sub-navigation, the content and the footer share

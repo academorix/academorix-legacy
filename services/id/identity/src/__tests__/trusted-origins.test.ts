@@ -17,7 +17,7 @@ import {
 } from "../modules/identity/functions/site-origin-guard.function";
 
 /*
- * Better Auth's trusted origins per environment (docs/runbooks/review-loop.md). Pinned in full for
+ * Better Auth's trusted origins per environment (apps/academorix/docs/src/internal/runbooks/review-loop.md). Pinned in full for
  * production and for the Encore environment named `staging`: adding dev, previews and staging-aws
  * must change nothing for either.
  */
@@ -279,7 +279,7 @@ describe("only the named hosts may sign in (F45)", () => {
     // example academy host in a runbook is written `<slug>.academorix.com`, which is not read.
     const runbooks = resolve(
       dirname(fileURLToPath(import.meta.url)),
-      "../../../../../docs/runbooks",
+      "../../../../../apps/academorix/docs/src/internal/runbooks",
     );
     const labels = new Set<string>();
     for (const file of readdirSync(runbooks).filter((f) => f.endsWith(".md"))) {

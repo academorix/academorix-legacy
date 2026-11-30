@@ -13,7 +13,7 @@ import { memberAuthRefusal } from "../functions/member-auth-rule.function";
 export { MEMBER_AUTH_PURPOSES } from "../functions/member-auth-rule.function";
 
 /*
- * A member's real AuthData for a scheduled AI workflow (docs/plans/ai-assistant-phases-2026-11-11.md
+ * A member's real AuthData for a scheduled AI workflow (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md
  * C10). A cron has no caller, but the morning brief and the weekly summary must read exactly what
  * the member can see (their grants, their children), never more — so the assistant asks identity
  * to build the member's AuthData the same way the auth handler does (`authDataFor`: an active

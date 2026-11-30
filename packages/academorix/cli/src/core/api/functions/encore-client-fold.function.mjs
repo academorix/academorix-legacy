@@ -2,7 +2,7 @@
 // Purpose: puts each service's wire types back into the service's own client namespace, for a service laid out in src/modules/<module>/<kind>/ folders.
 // Boundary: pure text over `encore gen client` output (the whole app's, and one run per service); no file or process access; throws when the folded names would collide or a namespace it cannot place is left.
 // Runtime: node
-// Governing contract: docs/standards/service-layout (src/modules/<module>/actions|functions|...); packages/academorix/cli/src/core/api/functions/encore-client-split.function.mjs (the layout of the text)
+// Governing contract: apps/academorix/docs/src/internal/standards/service-layout (src/modules/<module>/actions|functions|...); packages/academorix/cli/src/core/api/functions/encore-client-split.function.mjs (the layout of the text)
 import { clientUnits } from "./encore-client-split.function.mjs";
 
 /**

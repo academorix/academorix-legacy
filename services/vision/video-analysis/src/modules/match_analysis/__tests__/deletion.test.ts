@@ -2,7 +2,7 @@
 // Purpose: proves that raw match video really goes (its bytes, its file row) 30 days after upload and with its match, and that only a video consent withdrawal unlinks an athlete.
 // Boundary: Encore test world of video-analysis with the local fake runner and the local fake storage; no provider is called; derived numbers follow the academy's retention, not this file.
 // Runtime: vitest (encore test), written to run on the testbed
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

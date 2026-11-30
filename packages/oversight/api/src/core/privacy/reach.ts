@@ -2,7 +2,7 @@ import type { AdminArea, Office, SportKey } from "../../contracts/common";
 import type { Reach } from "../../contracts/session";
 
 /*
- * REACH, the rule that decides what an official may see (docs/specs/oversight-api.md, rule 2):
+ * REACH, the rule that decides what an official may see (apps/academorix/docs/src/internal/specs/oversight-api.md, rule 2):
  * all of the jurisdiction, or the areas of the offices they work for, or areas granted to them
  * directly, each with everything under it, and optionally only some sports. Pure and
  * dependency-free: the fixture adapter and `services/oversight` run the same function. Reach is

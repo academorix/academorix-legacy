@@ -2,7 +2,7 @@
 // Purpose: proves two concurrent starts can never both start a job (ACA-2506): two upload calls at once for one match (two idempotency keys) create one job and one execution, the other is aborted with nothing reserved for it; two signed starts of one attempt at once are accepted once (the held GPU job's two releases at once are in blur.test.ts).
 // Boundary: synthetic zero bytes only (no person, no frame, no real footage); the Encore runtime, the test database, the local fake storage and a fake Cloud Run client; no network, no provider.
 // Runtime: encore test (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { withTenant } from "@academorix/db";
 import { APIError } from "encore.dev/api";

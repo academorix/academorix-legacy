@@ -5,11 +5,11 @@
 @import "@academorix/brand/tokens.css";
 /* THE semantic theme (light + dark), shared 1:1 with the console, the landing and the app. */
 @import "@academorix/theming/theme.css";
-/* The theme layer, as in the console, Ops and Oversight (docs/standards/theming.md; ACA-1021): corner
+/* The theme layer, as in the console, Ops and Oversight (apps/academorix/docs/src/internal/standards/theming.md; ACA-1021): corner
    roles, the one field look (4 px corner, 1 px edge), the font stacks, density and the cursor block.
    The help site has no HeroUI parts, so the component rules inside it match nothing here. */
 @import "@academorix/theming/roles.css";
-/* Illustration tokens (--illustration-*): docs/standards/ui.md, "Illustrations". */
+/* Illustration tokens (--illustration-*): apps/academorix/docs/src/internal/standards/ui.md, "Illustrations". */
 @import "@academorix/brand/illustrations.css";
 /* Self-hosted brand font faces (@fontsource) and their --font-* family variables. */
 @import "./fonts.css";
@@ -18,12 +18,14 @@
 @source not "../.next";
 @source not "../.open-next";
 @source not "../.source";
+/* The internal documents (src/internal) are never part of the site, not even as class names. */
+@source not "../internal";
 
 @custom-variant dark (&:is(.dark *));
 
 /*
  * Fumadocs reads its colours from --color-fd-*; each one is a brand role from the theme
- * (docs/standards/ui.md §4: tokens only). `inline` keeps the var() in every utility, so the
+ * (apps/academorix/docs/src/internal/standards/ui.md §4: tokens only). `inline` keeps the var() in every utility, so the
  * `.dark` theme (next-themes sets the class) swaps them all. Volt is a fill, never text on a
  * light surface: links and the active page take `--mark`, the readable accent.
  */
@@ -95,7 +97,7 @@ h1,
 }
 
 /*
- * Bidi (docs/standards/console-conventions.md → RTL rules): shortcuts, emails and URLs keep
+ * Bidi (apps/academorix/docs/src/internal/standards/console-conventions.md → RTL rules): shortcuts, emails and URLs keep
  * their own left-to-right order inside Arabic.
  */
 @layer base {
@@ -107,7 +109,7 @@ h1,
   }
 }
 
-/* Cursors (docs/standards/ui.md §4) come from the theme layer's cursor block (roles.css). */
+/* Cursors (apps/academorix/docs/src/internal/standards/ui.md §4) come from the theme layer's cursor block (roles.css). */
 
 /*
  * Cards on the help site (the home grid, MDX `<Card>`) take the 6 px surface corner (C9) instead of
@@ -139,7 +141,7 @@ h1,
 }
 
 /*
- * The chosen page in the sidebar is lit and flat (docs/standards/ui.md, C2): no one-sided line beside
+ * The chosen page in the sidebar is lit and flat (apps/academorix/docs/src/internal/standards/ui.md, C2): no one-sided line beside
  * the row. Fumadocs draws a 1 px bar with `data-[active=true]:before:*` utilities when the layout
  * highlights the active link; the doubled attribute outranks them, and it names the value so the
  * sidebar's own guide line (a `before` on the group container, never `data-active="true"`) stays.
@@ -274,7 +276,7 @@ h1,
 }
 
 /*
- * Help visuals (ACA-2351; docs/standards/ui.md "Help centre visuals"). ONE frame: 16:9, the 6 px
+ * Help visuals (ACA-2351; apps/academorix/docs/src/internal/standards/ui.md "Help centre visuals"). ONE frame: 16:9, the 6 px
  * surface corner, the illustration panel behind it; its content is fitted inside, never cropped or
  * stretched, at every width (a 96 px search thumbnail, a card, a 176 px step, a 640 px lead). The
  * console and phone frames are drawn in percentages of the frame, so they scale with it. Tokens only.

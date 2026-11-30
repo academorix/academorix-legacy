@@ -9,7 +9,7 @@ import {
 import { getOrm } from "../../../database/orm";
 
 /*
- * ai's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete every
+ * ai's part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete every
  * tenant-owned table — settings and the usage metering (who called what) are personal /
  * operational data. `requested` / `cancelled` change nothing. Idempotent: a redelivery deletes
  * zero rows.

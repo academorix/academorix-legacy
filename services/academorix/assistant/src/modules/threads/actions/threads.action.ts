@@ -23,7 +23,7 @@ import type { NewThreadMessage, ThreadStore } from "../functions/thread-turns.fu
 import { cleanTitle, NEW_CHAT, THREAD_TITLE_MAX, threadTitle } from "../functions/title.function";
 
 /*
- * Saved conversations (docs/plans/ai-assistant-phases-2026-11-11.md item 6, §2.7), behind
+ * Saved conversations (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 6, §2.7), behind
  * `ai.threads`. The chat socket (protocol v2) writes a thread per conversation through
  * `threadStore` (thread-turns.ts holds the rules); these endpoints let the owner list, reopen,
  * rename and delete their own threads. Another person's thread — in this academy or another —

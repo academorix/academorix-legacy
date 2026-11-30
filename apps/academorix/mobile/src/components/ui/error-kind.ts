@@ -1,7 +1,7 @@
 import { isApiError } from "@academorix/api";
 
 /**
- * docs/standards/ui.md section 5 (what, why, action): a failed load says what did not load (the
+ * apps/academorix/docs/src/internal/standards/ui.md section 5 (what, why, action): a failed load says what did not load (the
  * screen's own title), then ONE of three shared descriptions chosen by the kind of failure, then the
  * action. Pure, so the choice is unit-tested.
  *

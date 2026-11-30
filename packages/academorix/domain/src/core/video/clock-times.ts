@@ -2,7 +2,7 @@
 // Purpose: finds the match-video times ("12:34" and "12:34–12:44") an answer about a match mentions, so a screen with the video can jump to them.
 // Boundary: pure text reading; a time is a clock in the match video, never a date or a person; the screen decides whether to offer a jump (only where a player is mounted).
 // Runtime: any
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 /** A time or range found in a text: where it sits, and the video times it names. */
 export interface ClockTime {

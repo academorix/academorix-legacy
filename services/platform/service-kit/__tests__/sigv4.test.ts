@@ -2,7 +2,7 @@
 // Purpose: pins the SigV4 header signature and the query-string presign against the AWS published vectors.
 // Boundary: pure functions only; no network, no secret.
 // Runtime: vitest
-// Governing contract: docs/adr/0045-video-worker-deployment.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0045-video-worker-deployment.md
 
 import { describe, expect, it } from "vitest";
 

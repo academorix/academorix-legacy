@@ -15,7 +15,7 @@ import {
 } from "../index";
 
 /*
- * PORTAL appeals and typed report errors (docs/specs/oversight-api.md, PORTAL): the academy files
+ * PORTAL appeals and typed report errors (apps/academorix/docs/src/internal/specs/oversight-api.md, PORTAL): the academy files
  * its appeal through its own portal session, and a refused report says which field, row and column.
  */
 

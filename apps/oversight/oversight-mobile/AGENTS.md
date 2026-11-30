@@ -2,7 +2,7 @@
 
 The Oversight app on phones and tablets (REMAINING-TASKS 21.6): one Expo app with two homes, the
 inspector's (their route) and the official's (the day in their reach), on sample data first. Read
-`docs/standards/ui.md` and `apps/oversight/oversight/AGENTS.md` first: every rule there holds here unless it is
+`apps/academorix/docs/src/internal/standards/ui.md` and `apps/oversight/oversight/AGENTS.md` first: every rule there holds here unless it is
 named below.
 
 ## Its own exceptions to the root AGENTS.md

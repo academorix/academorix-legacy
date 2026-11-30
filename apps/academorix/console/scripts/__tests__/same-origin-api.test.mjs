@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Dev and pull-request previews on workers.dev (docs/runbooks/review-loop.md): the console Worker
+/* Dev and pull-request previews on workers.dev (apps/academorix/docs/src/internal/runbooks/review-loop.md): the console Worker
  * serves the API under its own origin so the session cookie is first-party and host-only. */
 import assert from "node:assert/strict";
 import { test } from "node:test";

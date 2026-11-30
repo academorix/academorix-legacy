@@ -3,7 +3,7 @@ import type { ProcessorKey } from "./data-regions";
 /*
  * The processor catalogue: EVERY outside service that receives, or can receive, an academy's or a member's
  * data, in one typed list. It is the single source of the Data residency page and of /trust (the landing
- * generates both from `PROCESSOR_CATALOGUE`; nobody keeps a second list: docs/policies/processor-register.md is the
+ * generates both from `PROCESSOR_CATALOGUE`; nobody keeps a second list: apps/academorix/docs/src/internal/policies/processor-register.md is the
  * readable copy of these rows, and processors-register.test.ts fails when it differs). Read on 19 Nov 2026 from the code
  * (docs: /work/handover/SERVICES-INVENTORY-2026-11-19.md; the evidence column of each row is the file).
  *
@@ -158,7 +158,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "operator",
     note: "Behind the video.analysis flag. The CPU job runs in Doha (GCP me-central1) on the raw footage. The GPU job (europe-west4, the Netherlands) reads only the copy whose faces were blurred in Doha first, and stays off (the production GPU switch is off) until that blur pass and the GPU transfer assessment are in; a declared US fallback (us-central1) runs only while video.gpu.usFallback is on. Only consented athletes are identified; no face recognition.",
     evidence:
-      "docs/adr/0073-video-analysis-cpu-doha.md, infra/gcp-vision, services/vision/video-analysis/src/modules/match_analysis/services/batch-config.service.ts (VIDEO_GPU_REGION = GPU_REGIONS.eu)",
+      "apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md, infra/gcp-vision, services/vision/video-analysis/src/modules/match_analysis/services/batch-config.service.ts (VIDEO_GPU_REGION = GPU_REGIONS.eu)",
   }),
   // --- payments ---------------------------------------------------------------------------------------------
   E({
@@ -178,7 +178,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "One Academorix platform account for every region; Stripe's DPA and SCCs.",
-    evidence: "packages/academorix/domain/src/core/platform/data-regions.ts, docs/adr/0046 §8",
+    evidence:
+      "packages/academorix/domain/src/core/platform/data-regions.ts, apps/academorix/docs/src/internal/adr/0046 §8",
     regionKey: "stripe",
   }),
   // --- messaging --------------------------------------------------------------------------------------------
@@ -321,7 +322,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "operator",
     note: "Run by the UAE government. On only where an operator has set the UAE PASS client keys for that environment; then a member chooses it at sign-in. Only a verified account (SOP2 or SOP3) signs in; the Emirates ID number is never read or kept.",
     evidence:
-      "services/id/identity/src/modules/identity/services/uae-pass.service.ts, services/id/identity/src/modules/identity/services/secrets.service.ts, docs/adr/0011",
+      "services/id/identity/src/modules/identity/services/uae-pass.service.ts, services/id/identity/src/modules/identity/services/secrets.service.ts, apps/academorix/docs/src/internal/adr/0011",
   }),
   E({
     key: "socialSignIn",
@@ -469,7 +470,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "The UAE cell: one home region per academy, fixed at sign-up.",
-    evidence: "packages/academorix/domain/src/core/platform/data-regions.ts, docs/adr/0046",
+    evidence:
+      "packages/academorix/domain/src/core/platform/data-regions.ts, apps/academorix/docs/src/internal/adr/0046",
   }),
   E({
     key: "encoreCloud",
@@ -501,7 +503,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "always",
     note: "Every web request passes through it.",
     evidence:
-      "services/platform/tenancy/src/modules/tenancy/services/cloudflare.service.ts, docs/adr/0044 §4",
+      "services/platform/tenancy/src/modules/tenancy/services/cloudflare.service.ts, apps/academorix/docs/src/internal/adr/0044 §4",
   }),
   E({
     key: "cloudflareStream",
@@ -516,7 +518,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "operator",
     note: "Behind community.video.available; off for UAE until Cloudflare confirms in-region processing (owner, 12 Nov). A child appears only with a video yes from a guardian.",
     evidence:
-      "services/community/community/src/modules/live/services/registry.service.ts, docs/adr/0034",
+      "services/community/community/src/modules/live/services/registry.service.ts, apps/academorix/docs/src/internal/adr/0034",
     regionKey: "cloudflareStream",
   }),
   // --- monitoring -------------------------------------------------------------------------------------------
@@ -532,7 +534,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "No user, IP, screenshot or replay (ADR 0008).",
-    evidence: "packages/academorix/domain/src/core/platform/data-regions.ts, docs/adr/0008",
+    evidence:
+      "packages/academorix/domain/src/core/platform/data-regions.ts, apps/academorix/docs/src/internal/adr/0008",
     regionKey: "sentry",
   }),
   E({
@@ -547,7 +550,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "when_configured",
     turnedOnBy: "operator",
     note: "Becomes the crash-report server once the owner swaps the DSNs; no personal data by rule.",
-    evidence: "infra/platform/src/ops-apps-stack.ts, docs/runbooks/glitchtip-errors.md",
+    evidence:
+      "infra/platform/src/ops-apps-stack.ts, apps/academorix/docs/src/internal/runbooks/glitchtip-errors.md",
   }),
   E({
     key: "gatus",
@@ -722,7 +726,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "operator",
     note: "The chat provider defaults to none; an operator picks Chatwoot, the academy turns the chat on, and a guardian consents. Traffic passes through Cloudflare's Tunnel.",
     evidence:
-      "services/platform/support/src/modules/support_chat/queries/chatwoot.query.ts, docs/adr/0055",
+      "services/platform/support/src/modules/support_chat/queries/chatwoot.query.ts, apps/academorix/docs/src/internal/adr/0055",
   }),
   E({
     key: "twentyCrm",
@@ -794,7 +798,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "Build artifacts only.",
-    evidence: "docs/adr/0044",
+    evidence: "apps/academorix/docs/src/internal/adr/0044",
   }),
   E({
     key: "infisical",
@@ -808,7 +812,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "Secrets only, no personal data.",
-    evidence: "docs/runbooks/ops-integrations-uae.md",
+    evidence: "apps/academorix/docs/src/internal/runbooks/ops-integrations-uae.md",
   }),
   E({
     key: "widgetPlugins",
@@ -862,7 +866,7 @@ export function processorGroups(catalogue: readonly ProcessorEntry[] = PROCESSOR
   };
 }
 
-/** The register's words for where a processor works (docs/policies/processor-register.md). */
+/** The register's words for where a processor works (apps/academorix/docs/src/internal/policies/processor-register.md). */
 const REGISTER_WHERE: Readonly<Record<ProcessorWhere, string>> = {
   cell: "Our UAE cell",
   us: "United States",
@@ -884,7 +888,7 @@ const REGISTER_STATUS: Readonly<Record<ProcessorStatus, string>> = {
 };
 
 /**
- * One row of the readable register (docs/policies/processor-register.md) as its cells: name, purpose, where (with the
+ * One row of the readable register (apps/academorix/docs/src/internal/policies/processor-register.md) as its cells: name, purpose, where (with the
  * place when it says more), personal data, status. processors-register.test.ts compares the file with these.
  */
 export function processorRegisterCells(p: ProcessorEntry): readonly string[] {

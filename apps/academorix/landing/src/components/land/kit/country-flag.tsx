@@ -1,7 +1,7 @@
 /**
  * One flag set for the whole site (ACA-2321): a country's (or the EU's) real flag from the pinned
  * `country-flag-icons`, 3:2, rounded corners and a 1px separator ring so a white field keeps its
- * edge in both themes. A flag is a country, always beside its name (docs/standards/ui.md): it is
+ * edge in both themes. A flag is a country, always beside its name (apps/academorix/docs/src/internal/standards/ui.md): it is
  * decorative unless `label` is given, then it is an image with that name.
  *
  * Only the codes the site shows are imported (a whole-set import would ship every flag); add a code

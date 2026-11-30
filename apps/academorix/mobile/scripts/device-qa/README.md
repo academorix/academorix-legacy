@@ -1,7 +1,7 @@
 # Device QA (ACA-75)
 
 The automated simulator and emulator pass that replaces the device-QA release gate (CTO decision
-26 Nov). How to run it, read it and seed its baselines: `docs/runbooks/mobile-release.md` §4d.
+26 Nov). How to run it, read it and seed its baselines: `apps/academorix/docs/src/internal/runbooks/mobile-release.md` §4d.
 
 | Path | What |
 | --- | --- |

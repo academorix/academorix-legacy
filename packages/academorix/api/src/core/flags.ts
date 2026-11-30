@@ -258,7 +258,7 @@ export const MODULE_FLAGS = {
   community: {
     label: "Academy community",
     pilot: false,
-    note: "spec 055: feed, stories, comments, reactions, live. On in staging; off in production until the owner signs docs/policies/dpia-academy-community.md (decision CD-9, 2026-11-12: one pilot academy at a time, switched on by an operator once it has a moderation contact and a safeguarding lead). The server also refuses every new post, comment, reaction and live room while an academy has no moderation contact or no safeguarding lead (readiness gate), and the config store failing leaves it off.",
+    note: "spec 055: feed, stories, comments, reactions, live. On in staging; off in production until the owner signs apps/academorix/docs/src/internal/policies/dpia-academy-community.md (decision CD-9, 2026-11-12: one pilot academy at a time, switched on by an operator once it has a moderation contact and a safeguarding lead). The server also refuses every new post, comment, reaction and live room while an academy has no moderation contact or no safeguarding lead (readiness gate), and the config store failing leaves it off.",
   },
   marketing: {
     label: "Marketing",
@@ -604,7 +604,7 @@ const onFromLaunch = (label: string, tenantOverridable: boolean): FlagDefinition
  *    everywhere (`video.analysis.runner`), which returns one canned fixture result for any upload,
  *    so a production academy would see invented players, stats and clips for real children;
  *  - the owner has not yet signed the privacy assessment that covers it: the AI agent addendum
- *    (`docs/policies/dpia-ai-agent-addendum.md`, section 3 rows) says no such flag turns on in
+ *    (`apps/academorix/docs/src/internal/policies/dpia-ai-agent-addendum.md`, section 3 rows) says no such flag turns on in
  *    production before the section 7 signature. Owner decision 2026-11-25 ("enable all ai day 1")
  *    moved most AI flags of that list to `onFromLaunch`; still here: `stories.auto` (not an AI
  *    flag) and the ones the CTO held for the owner (`ai.workflows.termReports`, `ai.operator.assist`).
@@ -821,7 +821,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Platform-wide kill switch for Academorix AI (docs/standards/AI.md §2.12, AI phase 0): with it off, the
+   * Platform-wide kill switch for Academorix AI (apps/academorix/docs/src/internal/standards/AI.md §2.12, AI phase 0): with it off, the
    * engine (`services/platform/ai`) refuses every call before any provider is contacted, for
    * every academy, whatever its own Settings → AI switch says. On by default in development and
    * staging (which covers `staging-aws` and previews), and ON in production from day 1 (owner
@@ -958,7 +958,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * The assistant's tool-calling agent (docs/plans/ai-assistant-phases-2026-11-11.md, item 1): the
+   * The assistant's tool-calling agent (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md, item 1): the
    * console / mobile chat answers through read tools as the caller, the question picker
    * (`ask_user`), answer blocks and approved writes, over chat protocol v2. Off: the chat keeps
    * its single-answer path (v1). Tenant-overridable so an operator can pilot one academy.
@@ -999,7 +999,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Saved assistant conversations (docs/plans/ai-assistant-phases-2026-11-11.md, item 6): the
+   * Saved assistant conversations (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md, item 6): the
    * chat agent (protocol v2) keeps each conversation as the person's own thread (question,
    * checked answer, blocks, the question picker's asks and answers), 90 days after its last
    * message; the console / mobile list them ("+ New chat", rename, delete). Off: nothing is
@@ -1014,7 +1014,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Help answers (docs/plans/ai-assistant-phases-2026-11-11.md item 7): a how-to question to the
+   * Help answers (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 7): a how-to question to the
    * assistant agent carries the public in-product help (en / ar / ru) as a reference block the
    * engine marks for the prompt cache. Off: nothing is added. Tenant-overridable for a pilot.
    */
@@ -1027,7 +1027,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Scheduled AI workflows (docs/plans/ai-assistant-phases-2026-11-11.md item 9): the coach
+   * Scheduled AI workflows (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 9): the coach
    * morning brief (04:00 UTC) for staff who opted in. Off: nothing is read and no model is called
    * for the academy; opting in is refused. Off in production until the owner signs
    * the AI agent addendum, which also asks for a security review of identity's member AuthData
@@ -1055,7 +1055,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Model routing (docs/plans/ai-assistant-phases-2026-11-11.md item 8; tiers since ACA-2616):
+   * Model routing (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 8; tiers since ACA-2616):
    * on Bedrock, a capability mapped to the deep or fast tier runs on `ai.model.deep` /
    * `ai.model.fast`; on the Claude API, short tasks a product marks `tier: "small"` (a saved
    * conversation's title) run on `ai.anthropic.smallModel`. Off: every call runs on the main model
@@ -1123,7 +1123,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Web search in the assistant (docs/plans/ai-assistant-phases-2026-11-11.md item 11): a person
+   * Web search in the assistant (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 11): a person
    * can ask a question "on the web". That question runs in the no-record mode: only the question
    * goes to the model (no academy records, no earlier messages, no tools that read or change
    * anything), the Claude API's web search / fetch open only the domains below, and the answer
@@ -1162,7 +1162,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Coach Studio proposals from the assistant (docs/plans/ai-assistant-phases-2026-11-11.md item
+   * Coach Studio proposals from the assistant (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item
    * 13): a coach can ask the assistant to change a board; it finds the board (`my_boards`, as the
    * coach) and answers with an "Open in Coach Studio" action carrying the instruction. The editor
    * then runs the existing Studio AI proposal on the board on screen, and the coach applies or
@@ -1179,7 +1179,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /*
-   * --- AI phase 4, Match Day, auto stories and video (docs/plans/ai-full-scope-2026-11-11.md
+   * --- AI phase 4, Match Day, auto stories and video (cbc6fc6270:docs/plans/ai-full-scope-2026-11-11.md
    * §§4–17). Registered together (slice s1-foundations) so the operator flags screen lists them
    * before the slices that read them land. Owner decision 2026-11-14: on from launch ("onFromLaunch"),
    * except the ones kept dark (`ai.publicHelp`: unauthenticated; `billing.packs.video`) and the
@@ -1197,7 +1197,7 @@ export const CAPABILITY_FLAGS = {
    * (services/platform/config/src/__tests__/catalog-coverage.test.ts reserves them until then).
    */
   /**
-   * Credits priced from tokens × model price (ADR 0038, docs/plans/ai-credits-proposal.md) instead
+   * Credits priced from tokens × model price (ADR 0038, cbc6fc6270:docs/plans/ai-credits-proposal.md) instead
    * of one per answer. An operator may turn it on for one academy first (tenant layer; only
    * operators write overrides), then globally.
    * On from launch (owner approval 27 Nov, relayed by the CTO; logged on FIG-88): the per-member
@@ -1340,7 +1340,7 @@ export const CAPABILITY_FLAGS = {
    * --- The video runners, one flag per kind of work (ADR 0073). Each kind is switched on its own,
    * so turning match analysis real never makes a highlight, a skills clip or a trial day throw. All
    * are "fake" in every environment. An operator may override one for ONE academy (the Vision pilot,
-   * ACA-2506, docs/runbooks/vision-pilot.md); never per member. "cloudrun" (the CPU Cloud Run job in
+   * ACA-2506, apps/academorix/docs/src/internal/runbooks/vision-pilot.md); never per member. "cloudrun" (the CPU Cloud Run job in
    * me-central1, Doha) is refused by the video service at selection unless
    * `video.privacy.assessmentSigned` is on (services/vision/video-analysis/src/modules/match_analysis/functions/runner-choice.function.ts).
    * "cloudrun-gpu" (the GPU Cloud Run job in europe-west4, the EU; ADR 0073 addendum, owner decision
@@ -1422,7 +1422,7 @@ export const CAPABILITY_FLAGS = {
    * The cap is `VIDEO_MAX_UPLOAD_BYTES`, 8 GB, and 3 GB is the size the path is tested for. "fake"
    * in every environment. "gcs" or "s3" alone does nothing: it still refuses until
    * `video.privacy.assessmentSigned` is on and the environment has its bucket (and, for GCS, the
-   * runtime identity on GCP and a bucket GCS reports in me-central1; docs/runbooks/video-storage.md).
+   * runtime identity on GCP and a bucket GCS reports in me-central1; apps/academorix/docs/src/internal/runbooks/video-storage.md).
    * Global.
    */
   "video.storage.provider": {
@@ -1436,12 +1436,12 @@ export const CAPABILITY_FLAGS = {
   },
   /**
    * Set only by a Platform Operator after the owner has signed the video privacy assessment
-   * (`docs/policies/dpia-video-analysis.md`). Until then the real video bucket refuses every call,
+   * (`apps/academorix/docs/src/internal/policies/dpia-video-analysis.md`). Until then the real video bucket refuses every call,
    * whatever else is configured. Off in every environment; never per academy or per member.
    */
   "video.privacy.assessmentSigned": {
     label:
-      "Video: privacy assessment signed (set only by an operator after the owner signs docs/policies/dpia-video-analysis.md)",
+      "Video: privacy assessment signed (set only by an operator after the owner signs apps/academorix/docs/src/internal/policies/dpia-video-analysis.md)",
     kind: "capability",
     type: "boolean",
     default: { development: false, staging: false, production: false },
@@ -1451,13 +1451,13 @@ export const CAPABILITY_FLAGS = {
   /**
    * Set only by a Platform Operator after the owner and counsel have assessed processing video in
    * the EU (and, for the fallback, the US): the transfer section of
-   * `docs/policies/dpia-video-analysis.md` (ADR 0073 addendum). Mirrors the infrastructure variable
+   * `apps/academorix/docs/src/internal/policies/dpia-video-analysis.md` (ADR 0073 addendum). Mirrors the infrastructure variable
    * `gpu_transfer_assessed`. Until then "cloudrun-gpu" is refused, even with the assessment signed.
    * Off in every environment; never per academy or per member.
    */
   "video.privacy.gpuTransferAssessed": {
     label:
-      "Video: EU / US GPU processing assessed (set only by an operator after the owner signs the transfer section of docs/policies/dpia-video-analysis.md)",
+      "Video: EU / US GPU processing assessed (set only by an operator after the owner signs the transfer section of apps/academorix/docs/src/internal/policies/dpia-video-analysis.md)",
     kind: "capability",
     type: "boolean",
     default: { development: false, staging: false, production: false },
@@ -1577,11 +1577,11 @@ export const CAPABILITY_FLAGS = {
    */
   "video.skillsChallenges": onInStagingOnly("Video: skills challenges from a phone clip", true),
   /**
-   * Brand import from the academy's public website (docs/plans/ai-assistant-phases-2026-11-11.md
+   * Brand import from the academy's public website (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md
    * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the
    * site's public brand and answers a proposal that nothing saves. Off everywhere: the endpoint
    * answers `not_found` and nothing is sent to the provider. Not live until the owner signs the
-   * DPIA in `docs/policies/dpia-brand-import-context-dev.md` (the ACA-1419 pack) and sets
+   * DPIA in `apps/academorix/docs/src/internal/policies/dpia-brand-import-context-dev.md` (the ACA-1419 pack) and sets
    * `ContextDevApiKey`. Global only. Off stays the decision (ACA-1439, CTO decision 26 Nov).
    */
   "branding.import.contextDev": {
@@ -1764,7 +1764,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * The console's new shell (console revamp R1-04 to R1-15, docs/plans/console-revamp-2026-11-13.md
+   * The console's new shell (console revamp R1-04 to R1-15, cbc6fc6270:docs/plans/console-revamp-2026-11-13.md
    * section 4): the new frame, rail, top bar, panel slot, account menu, Settings window and Activity.
    * On everywhere from day 1 (owner rule, 20 Nov: every feature ships enabled); an academy or a
    * person can still turn it off while the old shell exists. The Ops console uses no flag.

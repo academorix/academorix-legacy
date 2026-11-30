@@ -2,7 +2,7 @@
 // Purpose: the Oryx import rehearsal: every importer a migrating academy uses, driven in the real order into a fresh fake academy, with Oryx-shaped made-up data (40 players, 60 guardians, 6 teams, 3 coaches, opening balances).
 // Boundary: made-up data only (letters-only one-word names, example.test addresses, no gender column in the source, fixed counts); calls the real endpoints with synthetic AuthData; never reads an export and holds no real person.
 // Runtime: node (encore test)
-// Governing contract: docs/runbooks/oryx-import-rehearsal.md
+// Governing contract: apps/academorix/docs/src/internal/runbooks/oryx-import-rehearsal.md
 import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, files, iam, people, safety, tenancy } from "~encore/clients";
@@ -20,7 +20,7 @@ import { claimFamilyInvites } from "./testing";
  * their first guardian, more guardians, opening balances. Each file is the shape the Oryx export
  * has once the owner has put it in our templates: one-word names, no gender, no ID numbers.
  * Where the shape does not fit an importer the test says so and pins the exact message the owner
- * will read (the gap list in docs/runbooks/oryx-import-rehearsal.md). All names are made up.
+ * will read (the gap list in apps/academorix/docs/src/internal/runbooks/oryx-import-rehearsal.md). All names are made up.
  */
 
 const PLAYERS = 40;

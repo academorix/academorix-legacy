@@ -6,7 +6,7 @@ import { ConsoleSignIn } from "../support/console-auth";
 import { expect, openConsole, test } from "../support/console-test";
 
 /*
- * Dynamic branding (feature-audit row 3.15, docs/runbooks/console-branding.md). An academy's theme is
+ * Dynamic branding (feature-audit row 3.15, apps/academorix/docs/src/internal/runbooks/console-branding.md). An academy's theme is
  * saved with PATCH /tenancy/theme (services/platform/tenancy/src/modules/theme/actions/theme.action.ts `checkedTheme`, which refuses an
  * accent that fails the contrast gate, packages/figentra/theming/src/core/accent-gate.ts) and painted
  * by apps/academorix/console/src/components/theme/theme.tsx (CSS variables + data-academy-* attributes on the root). The
@@ -155,7 +155,7 @@ test.describe("dynamic branding at sign-out", () => {
 test.describe("dynamic branding in Ops", () => {
   test.skip(
     true,
-    "no Ops fixture in this suite: verify by hand (docs/runbooks/console-branding.md)",
+    "no Ops fixture in this suite: verify by hand (apps/academorix/docs/src/internal/runbooks/console-branding.md)",
   );
   test("Ops stays lime whatever the academy sets", () => {});
 });

@@ -2,7 +2,7 @@
 // Purpose: Reads the Footbar client config and the three secrets by name (client secret, token keyring, webhook path token) and chooses the real, recorded or test-injected fetch per environment.
 // Boundary: what footbar-config.service declares and nothing the rest of the wearables module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { appMeta } from "encore.dev";
 import { readAppSecret } from "#lib/secrets";
 

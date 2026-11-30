@@ -2,7 +2,7 @@
 // Purpose: The declaration of the wearables service, the one file encore-gen generates the root files from.
 // Boundary: what service.declaration declares and nothing the rest of this unit owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 
 import { defineService } from "../../../platform/service-kit/kit/declaration";
 
@@ -50,7 +50,7 @@ and the weekly request-budget meter.`,
   audit: { recorders: ["recordAudit", "recordSystemAudit"] },
   erasure: {
     mode: "standard",
-    summary: `wearables' part of tenant erasure (docs/policies/tenant-erasure.md): on \`due\`, hard-delete
+    summary: `wearables' part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on \`due\`, hard-delete
 every tenant-owned table — Footbar connections (with their OAuth tokens), consents, session
 data and the read model are personal data with no carve-out. \`requested\` / \`cancelled\` change
 nothing. Idempotent: a redelivery deletes zero rows.`,

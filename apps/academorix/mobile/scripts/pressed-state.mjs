@@ -1,5 +1,5 @@
 /**
- * docs/standards/ui.md 5e ("every interactive element has every state"): a bare React Native
+ * apps/academorix/docs/src/internal/standards/ui.md 5e ("every interactive element has every state"): a bare React Native
  * `Pressable` must show a pressed state. It passes with an `active:` class, a `style` function
  * (which receives `pressed`), a spread of props (its caller decides), or a `// pressed-ok: <why>`
  * comment on the line before it (a press-and-hold target, a backdrop, a full-screen tap zone).

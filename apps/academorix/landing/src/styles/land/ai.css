@@ -10,7 +10,7 @@
      dark. Its pin sits under the stuck product bar (`--lk-pbar-h`); the header is the site's headroom
      header (hides on scroll down, returns on any scroll up) and this page changes nothing of it.
 
-   - The stage is a "component on the stage" (docs/standards/ui.md, Frames): a 16 px panel in the
+   - The stage is a "component on the stage" (apps/academorix/docs/src/internal/standards/ui.md, Frames): a 16 px panel in the
      illustration's own panel colour with a faint dot grid (drawn by the canvas), never a fake screen.
    - Interaction states (rail links): rest, hover (pointer only), pressed, focus visible (2 px ring,
      2 px offset), current (tint + mark, never like hover); 140 ms on colour and background only.
@@ -206,7 +206,7 @@
     pointer-events: none;
   }
   /* The AI card on the photo: a message from Academorix AI about this sport (ACA-2319), in the
-     brand's AI look only (docs/standards/ui.md, "Academorix AI"; brand ai.css). The one AI edge
+     brand's AI look only (apps/academorix/docs/src/internal/standards/ui.md, "Academorix AI"; brand ai.css). The one AI edge
      (`.ai-edge`, 1.5 px) frames it and sweeps once as the card appears, still under reduced motion;
      inside: the mark on a volt tile (marketing only) beside the sender's name with the moment under
      it, the message, and the AI label under a hairline with the 12 px mark in the AI ink, as under

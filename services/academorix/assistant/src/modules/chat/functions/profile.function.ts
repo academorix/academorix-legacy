@@ -4,7 +4,7 @@ import type { AuthData } from "#lib/auth-data";
 import { holdsStaffRole } from "#lib/staff-role";
 
 /*
- * Which tools the agent offers this caller (docs/plans/ai-assistant-phases-2026-11-11.md item 1).
+ * Which tools the agent offers this caller (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 1).
  * Decided on the server from the caller's own grants (AuthData), never from a client field
  * ("persona is presentation"). This only narrows what the model is offered: every tool still
  * calls the owning service AS THE CALLER, which applies its own permission checks — a tool a

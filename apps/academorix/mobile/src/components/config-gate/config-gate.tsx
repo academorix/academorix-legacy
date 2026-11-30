@@ -151,7 +151,7 @@ export function MemberConfigSync() {
 }
 
 /* The full-screen states render before the signed-in app, in the device language, each as the shared
-   whole-screen message with its brand illustration (docs/standards/ui.md, "Full-page states always
+   whole-screen message with its brand illustration (apps/academorix/docs/src/internal/standards/ui.md, "Full-page states always
    carry a brand illustration"). The set has no drawing of an update or of maintenance: `onboarding`
    and `error` are the nearest. */
 

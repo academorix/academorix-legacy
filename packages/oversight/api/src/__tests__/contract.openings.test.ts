@@ -9,7 +9,7 @@ import {
 } from "../index";
 
 /*
- * Opening is a write (docs/specs/oversight-api.md, 8.4): every call that logs that someone opened
+ * Opening is a write (apps/academorix/docs/src/internal/specs/oversight-api.md, 8.4): every call that logs that someone opened
  * something is a write of the registry, so a cache, a prefetch or a retry of a GET can never
  * repeat an opening. Both sample authorities.
  */

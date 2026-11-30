@@ -2,7 +2,7 @@
 // Purpose: Internal endpoints for the auth handler and every tenant service: operator check, impersonation context, begin and end of a recorded request, operator roster add, remove and capabilities, the operator trail writers, the dev roster seed and the grant expiry sweep.
 // Boundary: what internal.action declares and nothing the rest of the support_access module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { fromPublicId, newPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";

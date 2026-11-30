@@ -4,7 +4,7 @@ import { BaseClient, type BaseURL, type ClientOptions } from "../generated/encor
 
 /*
  * The generated Encore client with each service's code loaded on its first call
- * (docs/plans/console-client-split-2026-11-12.md).
+ * (cbc6fc6270:docs/plans/console-client-split-2026-11-12.md).
  *
  * `gen:client` writes one module per service (`generated/encore/<service>.ts`) and a loader table
  * (`SERVICE_CLIENTS`: `import()` per service; identity and config bundled with it). The routes keep

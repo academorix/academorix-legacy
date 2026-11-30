@@ -11,7 +11,7 @@ import { usePersonaTabStory } from "@/src/components/walkthroughs/use-tab-story"
 
 /**
  * Coach tab set (Brand System mock c): Today · Roster · Notes · Plans · Me. Plans is Coach
- * Studio (module flag). Notes has no read model or endpoint yet (docs/history/REMAINING-TASKS.md), so the tab
+ * Studio (module flag). Notes has no read model or endpoint yet (cbc6fc6270:docs/history/REMAINING-TASKS.md), so the tab
  * stays hidden in every environment until a feature backs it — never an empty placeholder.
  */
 export default function CoachTabs() {

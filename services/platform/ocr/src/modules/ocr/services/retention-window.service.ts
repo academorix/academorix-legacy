@@ -2,7 +2,7 @@
 // Purpose: retention window service, part of the ocr module.
 // Boundary: what retention-window.service declares and nothing the rest of the ocr module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { warn } from "encore.dev/log";
 import { settings } from "~encore/clients";
 

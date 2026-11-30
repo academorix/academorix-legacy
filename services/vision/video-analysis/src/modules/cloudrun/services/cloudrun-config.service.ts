@@ -2,7 +2,7 @@
 // Purpose: the Cloud Run jobs' configuration per environment — the Doha CPU job in me-central1 ("cloudrun") and the GPU job in europe-west4 with its US fallback in us-central1 ("cloudrun-gpu", ADR 0073 addendum) — the callback secret their keys derive from, where the worker calls back, and which runtime an execution belongs to.
 // Boundary: names only, never a value; the job maps stay empty until infrastructure creates the jobs; no key file (the service's runtime identity); each job validated to its one region at load.
 // Runtime: encore service (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { appMeta } from "encore.dev";
 
@@ -36,7 +36,7 @@ import {
  * - The map is EMPTY on purpose until infrastructure creates the job (Artifact Registry repository,
  *   the job from `workers/vision/video-analysis/Dockerfile.cpu`, its own service account, and
  *   `run.jobs.runWithOverrides` + execution read / cancel for this service's account on that job
- *   only; docs/runbooks/video-worker.md). Nothing is applied in this phase.
+ *   only; apps/academorix/docs/src/internal/runbooks/video-worker.md). Nothing is applied in this phase.
  * - It is validated when this module loads: an entry outside me-central1, or with a malformed
  *   project id or job name, throws, so the service never starts with video pointed elsewhere.
  * - No key: the service calls Cloud Run as its own runtime service account (metadata server), so

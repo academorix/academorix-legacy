@@ -2,7 +2,7 @@
 // Purpose: Holds the handler and prepare functions of the generated run endpoints (read, draft, complete, skip, finish later, position, analytics), which run inside the generated wrapper's transaction on the ORM manager and are called by api.ts.
 // Boundary: what run-handlers.service declares and nothing the rest of the onboarding module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { isJourneyId, journeyFunnel, type JourneyId, type StepAnswers } from "@academorix/domain";
 
 import { can, tenantCaller } from "#lib/authz";

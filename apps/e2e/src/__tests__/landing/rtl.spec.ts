@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { declineConsent, openLanding } from "../support/landing";
 
 /*
- * Arabic mirroring (docs/standards/console-conventions.md → RTL rules). Every key page renders right-to-left at desktop
+ * Arabic mirroring (apps/academorix/docs/src/internal/standards/console-conventions.md → RTL rules). Every key page renders right-to-left at desktop
  * (1440) and phone (375) width with nothing spilling sideways, directional arrows flipped,
  * and the consent card at the bottom-START corner — the right in Arabic.
  */

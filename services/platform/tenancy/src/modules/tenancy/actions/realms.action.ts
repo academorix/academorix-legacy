@@ -51,7 +51,7 @@ import { getOrm } from "../../../database/orm";
 import { hubSlugHeld, lockSlugNamespace, slugHeld } from "./workspace-slug.action";
 
 /*
- * Sign-in by realm, step a (docs/plans/signin-by-realm-2026-11-16.md).
+ * Sign-in by realm, step a (cbc6fc6270:docs/plans/signin-by-realm-2026-11-16.md).
  *
  * The host a person came from decides the realm they sign in to. This file is the registry:
  *

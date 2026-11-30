@@ -2,7 +2,7 @@
 // Purpose: Pure rules that turn a signature or a file upload into notification intents for the right recipients, with ids and the type key only.
 // Boundary: what update-notices.function declares and nothing the rest of the documents module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { documentUpdateIntents, type Iso, type NotificationIntent } from "@academorix/domain";
 
 /*

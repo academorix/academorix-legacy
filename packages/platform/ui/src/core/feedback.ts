@@ -1,5 +1,5 @@
 /*
- * `@academorix/ui/feedback`: the feedback family's platform-free rules (docs/standards/ui.md 5g.8
+ * `@academorix/ui/feedback`: the feedback family's platform-free rules (apps/academorix/docs/src/internal/standards/ui.md 5g.8
  * "Feedback"), one source for the web `notify` (src/core/web/notify.tsx) and the phone's `useToast`
  * (apps/academorix/mobile/src/functions/toast.function.ts). Plain values, no React, no platform. Success and info 4 s, warning 6 s, a
  * toast with an action 8 s, danger and loading until they are closed ('persistent' in heroui-native). A

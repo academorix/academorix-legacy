@@ -4,7 +4,7 @@ import { AUTHORITIES, failure, key, makeAuth } from "../testing/auth-test-kit";
 import { isApiError, OVERSIGHT_METHOD_DOMAINS, OVERSIGHT_WRITES } from "../index";
 
 /*
- * LIVE DATA (docs/specs/oversight-api.md, SESSION): per-surface freshness and a change feed cut to
+ * LIVE DATA (apps/academorix/docs/src/internal/specs/oversight-api.md, SESSION): per-surface freshness and a change feed cut to
  * the caller's sections, for polling now and a stream later.
  */
 

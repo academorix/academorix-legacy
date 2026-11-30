@@ -1,4 +1,4 @@
-# runway.yaml (version 2): what the platform infrastructure needs, as it is TODAY (design docs/plans/runway-standard-design-2026-11-17.md, section 5).
+# runway.yaml (version 2): what the platform infrastructure needs, as it is TODAY (design cbc6fc6270:docs/plans/runway-standard-design-2026-11-17.md, section 5).
 # Purpose: the AWS CDK app for account-wide and ops stacks (upload scan, security, budgets, registry, status, CI cache, ops apps; ADR 0044),
 #          described as components, each with its own region, data class, image pin, needs, backup and secret names.
 # Scope: infra/platform. (infra/video-analysis, the AWS GPU video stack, was retired on 27 Nov 2026; Vision runs on GCP.)
@@ -306,7 +306,7 @@ components:
     notes:
       - "The stateful half of the ops apps in me-central-1: VPC with three subnet tiers, KMS key, RDS PostgreSQL 17, ElastiCache Valkey, one private S3 bucket per app (Chatwoot, Twenty, GlitchTip), generated secrets, an AWS Backup vault and plan, and alarms to the alerts topic. Production keeps the data on stack deletion and has deletion protection."
       - The data class is personal (Chatwoot conversations may mention a child; Twenty holds academy contacts); no special category lives here.
-      - Lean profile by default (single-AZ, one Valkey node); INFRA_PROFILE=enterprise adds Multi-AZ and a replica. Restore steps are in docs/runbooks/infra-platform.md; no file records a restore test.
+      - Lean profile by default (single-AZ, one Valkey node); INFRA_PROFILE=enterprise adds Multi-AZ and a replica. Restore steps are in apps/academorix/docs/src/internal/runbooks/infra-platform.md; no file records a restore test.
       - The staging stack exists only with OPS_APPS_STAGING=true; the owner-filled SMTP key is filled by hand and checked for presence only.
 
   upload-scan:
@@ -488,7 +488,7 @@ legacy:
 notes:
   - Account-wide infrastructure, not a product app, in three regions. AcademorixBudgets deploys to us-east-1 and AcademorixStatus to eu-west-1; every other stack is me-central-1, so the unit's own environments say me-central-1 and each component names its own region.
   - The unit's data class is the highest of its components (special, from upload-scan); personal data is only ever in the me-central-1 components (ADR 0044).
-  - The manual secrets are filled by the owner in Infisical and copied to AWS Secrets Manager by a human (sync-secrets.sh), then checked for presence only (docs/runbooks/infra-platform.md). Generated secrets are made by CloudFormation and never output.
+  - The manual secrets are filled by the owner in Infisical and copied to AWS Secrets Manager by a human (sync-secrets.sh), then checked for presence only (apps/academorix/docs/src/internal/runbooks/infra-platform.md). Generated secrets are made by CloudFormation and never output.
   - The image pins (tag and digest) are copied from src/constructs/images.ts, which stays the source until it reads this file. The helper images (postgres 17.12 for the one-time database init, busybox 1.37.0 for the status config writer) are in images.ts only; a component here carries one image.
   - "ci.stages has no build stage: the package has no build script (the CDK build is cdk synth, in legacy.build)."
   - infra-platform.yml's push paths do not include pnpm-lock.yaml (a lockfile change alone does not start it) and its pull_request paths add services/**/buckets.ts and services/**/bucket.service.ts. The workflow pins its actions to commit SHAs.

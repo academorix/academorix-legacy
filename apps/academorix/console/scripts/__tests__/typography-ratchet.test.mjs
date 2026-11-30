@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Row 3.17 (ACA-312) typography + radius ratchet: the console's type scale is the `type-*`
- * utilities (docs/standards/ui.md) and radii come from the theme tokens. Raw Tailwind font sizes
+ * utilities (apps/academorix/docs/src/internal/standards/ui.md) and radii come from the theme tokens. Raw Tailwind font sizes
  * (`text-sm`, `text-lg` …) and arbitrary radii (`rounded-[…]`) still in the code are counted
  * here; the count may only go down, so new screens use the scale and each polish pass lowers
  * the ceiling (update the numbers below when a pass removes some).
@@ -32,7 +32,7 @@ const count = (re, dir = src) =>
 // (inline-help.tsx, welcome-tour.tsx) until the scale has a small title role; 1 on 2026-11-13
 // (welcome-tour.tsx no longer has one; inline-help.tsx keeps its override).
 const RAW_TEXT_SIZES = 0;
-// Corner classes (docs/plans/radius-and-field-unification.md, section 5). A screen writes only
+// Corner classes (cbc6fc6270:docs/plans/radius-and-field-unification.md, section 5). A screen writes only
 // `rounded-control`, `rounded-surface`, `rounded-full`, their side forms, `rounded-none` and
 // `rounded-inherit`. Every other corner class in `.ts` / `.tsx` under `src` (tests and comments left
 // out, the files of ALLOW_LIST in radius-codemod.mjs skipped) is counted. Measured with

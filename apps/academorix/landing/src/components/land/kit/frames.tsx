@@ -1,5 +1,5 @@
 /**
- * Frames: how a screen is presented (docs/standards/ui.md, "Frames" and "Surfaces" item 5; PAGE-TYPES.md
+ * Frames: how a screen is presented (apps/academorix/docs/src/internal/standards/ui.md, "Frames" and "Surfaces" item 5; PAGE-TYPES.md
  * section 7, "Product frames and phones", owner 15 Nov; the mockup system, owner 28 Nov, ACA-2527).
  *
  * ONE family of five members, and no other path for a product picture:

@@ -2,7 +2,7 @@
 // Purpose: integration, part of this unit.
 // Boundary: what integration declares and nothing the rest of this unit owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 
 import { fromPublicId, toPublicId, withGlobal } from "@academorix/db";
 import { EPTS_PRICE_MINOR, WEARABLE_PROVIDERS } from "@academorix/domain";

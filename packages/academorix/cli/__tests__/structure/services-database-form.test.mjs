@@ -1,6 +1,6 @@
 // node --test packages/academorix/cli/__tests__/structure/services-database-form.test.mjs
 //
-// The one form of a service's database (docs/standards/repo-layout.md, section 3): declared in
+// The one form of a service's database (apps/academorix/docs/src/internal/standards/repo-layout.md, section 3): declared in
 // src/database/database.ts beside src/database/migrations, re-exported by src/infra/database.ts. The strict layout check and
 // `structure services --check` accept exactly this and nothing looser.
 import assert from "node:assert/strict";

@@ -19,7 +19,7 @@ import type { AuthData } from "./auth-data";
 import { coded } from "./errors";
 
 /*
- * Queued imports and exports (row 20.14, V2 / V3; docs/plans/owner-asks-2026-10-17.md §6).
+ * Queued imports and exports (row 20.14, V2 / V3; cbc6fc6270:docs/plans/owner-asks-2026-10-17.md §6).
  *
  * The shape every producer follows (onboarding's sample load is the model):
  *

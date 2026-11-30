@@ -47,7 +47,7 @@ import {
 } from "../functions/step-call.function";
 
 /*
- * `ai.step` (internal streamInOut, docs/plans/ai-assistant-phases-2026-11-11.md §2.1, ADR 0007
+ * `ai.step` (internal streamInOut, cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md §2.1, ADR 0007
  * amendment): ONE model step of a product's tool loop. The loop itself (the AI SDK's streamText
  * with tools) runs in the product service, as the caller, over a remote model adapter
  * (services/platform/service-kit/ai/remote-model.ts) that sends each step here. This engine still owns everything

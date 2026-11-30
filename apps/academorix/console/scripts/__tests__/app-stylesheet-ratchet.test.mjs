@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * R1-38g gate 2: no look rules in an app stylesheet (docs/standards/theming.md section 6).
+ * R1-38g gate 2: no look rules in an app stylesheet (apps/academorix/docs/src/internal/standards/theming.md section 6).
  * The look of a HeroUI or HeroUI Pro component belongs to the generated layer (the theming
  * package's css/), never to `src/styles/styles.css` of an app. Counted per file:
  *   - selectors that reach a HeroUI / Pro class (a BEM-like `.name__part` or `.name--modifier`), or

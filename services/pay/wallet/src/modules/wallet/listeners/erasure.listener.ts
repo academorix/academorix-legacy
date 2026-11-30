@@ -13,7 +13,7 @@ import {
 import { getOrm } from "../../../database/orm";
 
 /*
- * wallet's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
+ * wallet's part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete
  * every tenant-owned table — wallet passes are personal data (a holder's device pass).
  * `requested` / `cancelled` change nothing. Idempotent: a redelivery deletes zero rows.
  */

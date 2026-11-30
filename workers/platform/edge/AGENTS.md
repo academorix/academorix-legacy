@@ -2,7 +2,7 @@
 
 The edge Worker (ACA-2088): one Worker in front of every app host on academorix.com. It resolves the request's host
 with `src/functions/table.function.ts` and hands the request, unchanged, to the app's Worker through a service binding.
-Runbook: `docs/runbooks/edge.md`.
+Runbook: `apps/academorix/docs/src/internal/runbooks/edge.md`.
 
 ## Rules
 

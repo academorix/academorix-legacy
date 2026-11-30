@@ -2,7 +2,7 @@
 // Purpose: hands a finished Doha CPU job's result to the loader of its kind (a highlight cut, a skills clip, a trial day's analysis or clips, a blur pass), and a failed job's code to that kind's records.
 // Boundary: acts as the person who started the job (a server-built caller with no grants; the tenant from our row); a match is pipeline.ts's, never routed here.
 // Runtime: encore service (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { starterCaller } from "../../match_analysis/services/batch-runner.service";
 import { failBlur, loadBlurResult } from "../../blur/services/blur.service";

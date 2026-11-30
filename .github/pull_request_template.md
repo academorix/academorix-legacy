@@ -1,6 +1,6 @@
 ## What and why
 
-<!-- One paragraph. Link the docs/history/REMAINING-TASKS.md row (and the spec, if any). -->
+<!-- One paragraph. Link the cbc6fc6270:docs/history/REMAINING-TASKS.md row (and the spec, if any). -->
 
 ## Verify
 
@@ -9,7 +9,7 @@
 
 ## Console screens changed?
 
-Paste and tick [docs/standards/console-pr-checklist.md](../docs/standards/console-pr-checklist.md),
+Paste and tick [apps/academorix/docs/src/internal/standards/console-pr-checklist.md](../apps/academorix/docs/src/internal/standards/console-pr-checklist.md),
 or write "no console screens".
 
 ## Delegated work

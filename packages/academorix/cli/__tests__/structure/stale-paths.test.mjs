@@ -23,7 +23,7 @@ test("moved paths: the window path map, the tools plan, the services plan and th
         [
           { from: "ci/scripts", to: "tools/ci" },
           { from: "tests", to: "apps/e2e" },
-          { from: "REMAINING-TASKS.md", to: "docs/history/REMAINING-TASKS.md" },
+          { from: "REMAINING-TASKS.md", to: "cbc6fc6270:docs/history/REMAINING-TASKS.md" },
         ],
         { "apps/web/a.ts": "apps/landing/a.ts" },
       ),
@@ -41,7 +41,7 @@ test("moved paths: the window path map, the tools plan, the services plan and th
   });
   assert.equal(moves.get("ci/scripts").to, "tools/ci");
   assert.equal(moves.get("apps/web/a.ts").source, "window path map");
-  assert.equal(moves.get("REMAINING-TASKS.md").to, "docs/history/REMAINING-TASKS.md");
+  assert.equal(moves.get("REMAINING-TASKS.md").to, "cbc6fc6270:docs/history/REMAINING-TASKS.md");
   assert.equal(moves.get("tools/scripts/x.mjs").source, "tools plan");
   assert.equal(
     moves.get("services/academy/people/api.ts").to,
@@ -137,10 +137,10 @@ test("stale-path: a path that still exists, a longer name and a relative path ar
 });
 
 test("stale-path: a reference pinned to a commit is a citation", () => {
-  const files = ["docs/history/audit.md"];
+  const files = ["cbc6fc6270:docs/history/audit.md"];
   const texts = {
     [PATHMAP]: pathmap([{ from: "ci/scripts", to: "tools/ci" }]),
-    "docs/history/audit.md":
+    "cbc6fc6270:docs/history/audit.md":
       "Read cbc6fc6270:ci/scripts/run.mjs at the old pin.\nBut ci/scripts/run.mjs is stale.\n",
   };
   const f = find(files, texts);
@@ -173,8 +173,14 @@ test("stale-path: the registries, the structure toolbox, binary files and a text
 });
 
 test("stale-path: an owner move is found once its old folder is gone, and the product map names the place", () => {
-  const texts = { "AGENTS.md": "Read docs/standards/ui.md and apps/console/src/main.tsx.\n" };
-  const withDocs = find(["AGENTS.md", "docs/standards/ui.md", "apps/console/src/main.tsx"], texts);
+  const texts = {
+    "AGENTS.md":
+      "Read apps/academorix/docs/src/internal/standards/ui.md and apps/console/src/main.tsx.\n",
+  };
+  const withDocs = find(
+    ["AGENTS.md", "apps/academorix/docs/src/internal/standards/ui.md", "apps/console/src/main.tsx"],
+    texts,
+  );
   assert.deepEqual(withDocs, []);
   const moved = find(
     ["AGENTS.md", "apps/academorix/console/src/main.tsx"],

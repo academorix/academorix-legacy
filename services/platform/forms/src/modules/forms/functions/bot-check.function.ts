@@ -2,7 +2,7 @@
 // Purpose: bot check function, part of the forms module.
 // Boundary: what bot-check.function declares and nothing the rest of the forms module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 /*

@@ -13,7 +13,7 @@ import {
 } from "../index";
 
 /*
- * DELIVERIES (docs/specs/oversight-api.md, 8.3): what became of the messages a schedule, a
+ * DELIVERIES (apps/academorix/docs/src/internal/specs/oversight-api.md, 8.3): what became of the messages a schedule, a
  * reminder and an invitation queued, for both sample authorities. The fixture's clock is a
  * variable, so a message leaves the queue when the test says.
  */

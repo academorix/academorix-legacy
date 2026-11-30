@@ -2620,7 +2620,7 @@ export namespace people {
         givenBy: string
 
         /**
-         * The consent text version the staff showed (`docs/policies/ai-consent-texts.md` B10). A grant
+         * The consent text version the staff showed (`apps/academorix/docs/src/internal/policies/ai-consent-texts.md` B10). A grant
          * needs the current one; a refusal or withdrawal never does.
          */
         textVersion?: string

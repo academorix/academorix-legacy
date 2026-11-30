@@ -186,7 +186,7 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   // Calendar sync: state, prefs, connect (OAuth redirect) / disconnect (calendar-sync).
   "calendar-sync",
   // Assistant capabilities + saved prompts (services/academorix/assistant) over the AI engine's settings
-  // (services/platform/ai, docs/adr/0007-ai-engine.md).
+  // (services/platform/ai, apps/academorix/docs/src/internal/adr/0007-ai-engine.md).
   "assistant",
   "ai",
   // Onboarding (045): journey runs, drafts, summary, sample data.
@@ -337,7 +337,7 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
-  // --- academy closure (docs/policies/tenant-erasure.md) — `services/platform/tenancy/src/modules/erasure/actions/erasure.action.ts`
+  // --- academy closure (apps/academorix/docs/src/internal/policies/tenant-erasure.md) — `services/platform/tenancy/src/modules/erasure/actions/erasure.action.ts`
   academyClosure: {
     service: "tenancy",
     endpoint: "GET /tenancy/close",

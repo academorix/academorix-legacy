@@ -3,7 +3,7 @@
 **Design only in this phase.** Nothing here is deployed, scheduled or pointed at a real bucket, and
 it refuses academy footage outright (``footage_gate``): it reads synthetic and openly licensed adult
 clips only. The design, the infrastructure it needs and what it never does are in
-``docs/plans/video-eval-doha-2026-11-27.md``.
+``cbc6fc6270:docs/plans/video-eval-doha-2026-11-27.md``.
 
 Shape: a CPU Cloud Run job in GCP me-central1 (Doha), 8 vCPU / 32 GiB, the worker's CPU image
 (``Dockerfile.cpu``) with this module as its command. The evaluation bucket

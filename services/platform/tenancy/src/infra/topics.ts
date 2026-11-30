@@ -352,7 +352,7 @@ export const tenantUpdated = new Topic<TenantUpdatedV1>("tenant-updated", {
   deliveryGuarantee: "at-least-once",
 });
 
-// --- tenant erasure (erasure.ts, docs/policies/tenant-erasure.md) -------------------------------
+// --- tenant erasure (erasure.ts, apps/academorix/docs/src/internal/policies/tenant-erasure.md) -------------------------------
 
 /**
  * `tenancy.tenant-erasure-requested` v1: an academy entered its 30-day `closing` grace period,

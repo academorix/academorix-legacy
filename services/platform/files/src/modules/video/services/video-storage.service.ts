@@ -62,11 +62,11 @@ import { gcsVideoBucketFor, videoBucketFor, videoTarget } from "./video-bucket.s
  * `GcsResumableVideoStorage`) but deletion refuses
  * with `files_video_storage_not_configured` unless ALL of these hold: the platform flag
  * `video.privacy.assessmentSigned` is on (an operator sets it only after the owner has signed the
- * video privacy assessment, docs/policies/dpia-video-analysis.md; off in every environment), the
+ * video privacy assessment, apps/academorix/docs/src/internal/policies/dpia-video-analysis.md; off in every environment), the
  * environment has its bucket (video-bucket.ts, empty until infrastructure fills it) and its access
  * (S3: both bucket secrets; GCS: the runtime identity on GCP). A provider of "s3" or "gcs" with the
  * flag off refuses; it never falls back to the fake.
- * Nothing here is deployed or switched on by the code (docs/runbooks/video-storage.md).
+ * Nothing here is deployed or switched on by the code (apps/academorix/docs/src/internal/runbooks/video-storage.md).
  */
 
 export const MATCH_VIDEO_PURPOSE = "match_video";

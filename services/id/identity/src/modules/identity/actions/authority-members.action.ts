@@ -27,7 +27,7 @@ import { recordSecurityEvent } from "../../security/services/security-events-sto
 import { authPage } from "../services/mailer.service";
 
 /*
- * Oversight officials (sign-in by realm, step c; docs/plans/signin-by-realm-2026-11-16.md).
+ * Oversight officials (sign-in by realm, step c; cbc6fc6270:docs/plans/signin-by-realm-2026-11-16.md).
  *
  * An authority is a realm, not a tenant. Its officials are `authority_members` rows (global by
  * design, code-enforced): the authHandler turns a session bound to an authority host into an

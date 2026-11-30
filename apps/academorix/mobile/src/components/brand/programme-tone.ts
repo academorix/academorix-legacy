@@ -1,7 +1,7 @@
 /*
  * Programme tone: ONE function from a sport key or a programme name to the tokens a surface needs
- * (kit: `mk-hero`, `mk-glow`, `mk-stripe`, `mk-face`; docs/standards/ui.md 5e "Accent and sport" and
- * the mobile look in docs/plans/mobile-revamp-map-2026-11-16.md section 6). The programme comes from
+ * (kit: `mk-hero`, `mk-glow`, `mk-stripe`, `mk-face`; apps/academorix/docs/src/internal/standards/ui.md 5e "Accent and sport" and
+ * the mobile look in cbc6fc6270:docs/plans/mobile-revamp-map-2026-11-16.md section 6). The programme comes from
  * `programmeOf(sportKey)` (the one mapping, built on the sport registry), never from `if (sportKey ===`.
  * A thing that belongs to the whole academy (no key) takes the accent.
  *

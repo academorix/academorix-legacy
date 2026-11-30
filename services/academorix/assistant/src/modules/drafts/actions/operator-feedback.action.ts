@@ -23,7 +23,7 @@ export type {
 } from "../functions/operator-feedback-wire.function";
 
 /*
- * Operator feedback review (plan ai-full-scope §11, runbook docs/runbooks/ai-operator.md):
+ * Operator feedback review (plan ai-full-scope §11, runbook apps/academorix/docs/src/internal/runbooks/ai-operator.md):
  * `ai.operatorFeedback` (internal, served to the operator app by support as
  * `GET /support/operator/ai/feedback`) and `GET /assistant/operator/feedback` (support sessions).
  *

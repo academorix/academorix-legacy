@@ -10,7 +10,7 @@ import {
 } from "@academorix/domain";
 
 /*
- * Sign-in by realm on the auth pages (ADR 0056, docs/plans/signin-by-realm-2026-11-16.md).
+ * Sign-in by realm on the auth pages (ADR 0056, cbc6fc6270:docs/plans/signin-by-realm-2026-11-16.md).
  *
  * The HOST decides the realm, never what the visitor types: the sign-in page asks what a host
  * stands for (`signInContext`), before anyone is signed in, and draws its brand and its ways in

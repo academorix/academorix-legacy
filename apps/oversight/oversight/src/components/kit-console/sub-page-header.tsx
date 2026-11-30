@@ -9,7 +9,7 @@ import { useT } from "@/components/i18n/i18n";
 import { IconButton } from "./icon-button";
 
 /*
- * Where the sub-page back arrow goes (docs/standards/ui.md, "Sub-pages: the back header"). React
+ * Where the sub-page back arrow goes (apps/academorix/docs/src/internal/standards/ui.md, "Sub-pages: the back header"). React
  * Router keeps the entry's position in `history.state.idx`: 0 on the entry the tab arrived on,
  * one more for every navigation in the app after it. So `idx > 0` means the previous entry is a
  * page of the app, and history back stays inside it; anything else (a new tab, a shared link)

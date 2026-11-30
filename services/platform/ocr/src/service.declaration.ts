@@ -28,7 +28,7 @@ Product-agnostic (placement test). \`humanOnly\`: submitting and reviewing are a
   audit: { recorders: ["recordAudit"] },
   erasure: {
     mode: "standard",
-    summary: `ocr's part of tenant erasure (docs/policies/tenant-erasure.md): on \`due\`, hard-delete every
+    summary: `ocr's part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on \`due\`, hard-delete every
 tenant-owned table — jobs and extracted fields are personal data (document contents).
 \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery deletes zero rows.`,
   },

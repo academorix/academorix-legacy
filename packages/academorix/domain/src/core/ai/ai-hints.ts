@@ -1,5 +1,5 @@
 /*
- * "Let AI draft this" hints (docs/plans/ai-full-scope-2026-11-11.md §5): the shared, pure part.
+ * "Let AI draft this" hints (cbc6fc6270:docs/plans/ai-full-scope-2026-11-11.md §5): the shared, pure part.
  *
  * A service that creates a notification or a to-do may ask for a hint (`ai: { kind, recordRef }`);
  * the server attaches it only when Academorix AI is allowed for that person and that record

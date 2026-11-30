@@ -1,7 +1,7 @@
 import { ApiError } from "../errors";
 
 /*
- * Concurrency tokens of the fixture (docs/specs/oversight-api.md, "Wire protocol", 7.5). Every
+ * Concurrency tokens of the fixture (apps/academorix/docs/src/internal/specs/oversight-api.md, "Wire protocol", 7.5). Every
  * record an official can edit has a key (`brand:<authority>`, `case:<serial>`, ...) and a counter
  * in the demo state that goes up on every write to it. The token a read sends is `r<count + 1>`,
  * so a record nobody wrote has `r1`. A write compares the token it was given only when it was

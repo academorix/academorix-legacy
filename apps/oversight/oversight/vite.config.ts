@@ -147,7 +147,7 @@ export default defineConfig(({ mode: viteMode }) => {
       ...(appMode === "production" ? [pruneDemoPublicFiles()] : []),
     ],
     resolve: {
-      // Workspace packages resolve to src/ (docs/plans/structure-v2.md).
+      // Workspace packages resolve to src/ (cbc6fc6270:docs/plans/structure-v2.md).
       conditions: ["academorix-source", ...defaultClientConditions],
       alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
       // One React / react-query / HeroUI instance across the workspace packages.

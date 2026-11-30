@@ -15,7 +15,7 @@ import type {
 import type { Workflow, WorkflowNode } from "./workflow";
 
 /*
- * The engine (docs/plans/workflows.md). Durability comes from three rules:
+ * The engine (cbc6fc6270:docs/plans/workflows.md). Durability comes from three rules:
  *   1. A step's own writes, its step row, the next step's queue row and its emitted events commit
  *      in ONE transaction (withTenant for the run's tenant) — or not at all.
  *   2. Work is found through `workflow_queue`, claimed with a lease (`FOR UPDATE SKIP LOCKED`):

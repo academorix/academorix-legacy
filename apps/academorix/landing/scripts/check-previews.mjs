@@ -2,7 +2,7 @@
  * Preview matrix (backlog 11.8): fetch share URLs the way each chat app's crawler does and check
  * the Open Graph tags it needs. Run against a deployed host, never in `pnpm test`:
  *   node apps/academorix/landing/scripts/check-previews.mjs https://staging.academorix.com [/extra/path ...]
- * Exit 1 on any failure. The manual pass per release is docs/runbooks/preview-matrix.md.
+ * Exit 1 on any failure. The manual pass per release is apps/academorix/docs/src/internal/runbooks/preview-matrix.md.
  */
 import { pathToFileURL } from "node:url";
 

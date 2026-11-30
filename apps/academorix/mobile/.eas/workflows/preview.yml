@@ -1,6 +1,6 @@
 # PR previews: an internal-distribution build of the `preview` profile (staging API) for iOS and
 # Android, then a comment on the pull request with install links and QR codes.
-# Runbook: docs/history/MOBILE-RELEASE.md. Needs the GitHub repo linked to the EAS project, and for iOS
+# Runbook: apps/academorix/docs/src/internal/runbooks/mobile-release.md. Needs the GitHub repo linked to the EAS project, and for iOS
 # the testers' devices registered (`eas device:create`) before their first install.
 name: Preview build
 

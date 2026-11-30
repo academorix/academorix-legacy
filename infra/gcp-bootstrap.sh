@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # gcp-bootstrap.sh: the owner's ONE-TIME set-up of a Google Cloud project for one Terraform root in CI
 # (ACA-2103; root figentra-ops: ACA-2121, ACA-2119, ACA-2122). About 15 minutes per project and root.
-# Agents never run it; CI runs it only with --dry-run. Runbook: docs/runbooks/gcp-infra.md §3 (gcp-app)
+# Agents never run it; CI runs it only with --dry-run. Runbook: apps/academorix/docs/src/internal/runbooks/gcp-infra.md §3 (gcp-app)
 # and §13 (figentra-ops).
 #
 #   infra/gcp-bootstrap.sh --env staging    [--care-files-bucket <bucket>] [--dry-run]
@@ -42,7 +42,7 @@
 # among the services that give resource.name to IAM conditions (CTO ruling 27 Nov). Conditions remain only
 # on Cloud SQL, Secret Manager and Cloud Storage names, which Google lists.
 #
-# gcp-app grants (all as narrow as the APIs allow; docs/runbooks/gcp-infra.md §3 explains each):
+# gcp-app grants (all as narrow as the APIs allow; apps/academorix/docs/src/internal/runbooks/gcp-infra.md §3 explains each):
 #   academorix-scan: the service is created ONCE here (a placeholder, ingress all, no invoker) so that
 #              the deploy identity's Cloud Run grant can be on that one service: Terraform adopts it on
 #              its first apply (the import block in infra/gcp-app/main.tf) and deploys the scanner image.
@@ -59,7 +59,7 @@
 #              academorix-scan@; custom role academorixBucketIamView on the care-files bucket;
 #              roles/storage.objectViewer on the state bucket. Plans run with -lock=false.
 #
-# figentra-ops grants (docs/runbooks/gcp-infra.md §13 explains each):
+# figentra-ops grants (apps/academorix/docs/src/internal/runbooks/gcp-infra.md §13 explains each):
 #   runtime:   figentra-{glitchtip,chatwoot,twenty}@ get roles/cloudsql.client and
 #              roles/cloudsql.instanceUser on the figentra-ops instance only (IAM condition).
 #   tf-ops-deploy: roles/run.admin on the project, UNCONDITIONED (the ops project holds the ops tools

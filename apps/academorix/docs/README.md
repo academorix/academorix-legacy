@@ -3,7 +3,7 @@
 The public Help Centre at **help.academorix.com** (staging: staging.help.academorix.com): guides for
 owners, staff, coaches and families. [Fumadocs](https://fumadocs.dev) UI + MDX on Next.js 16,
 prerendered at build and served by a Cloudflare Worker through OpenNext, like the landing
-(`apps/academorix/landing`). Owner steps for domains and deploys: `docs/runbooks/help-centre.md`.
+(`apps/academorix/landing`). Owner steps for domains and deploys: `apps/academorix/docs/src/internal/runbooks/help-centre.md`.
 
 ```bash
 pnpm --filter @academorix/docs dev          # http://localhost:3250
@@ -20,13 +20,22 @@ pnpm --filter @academorix/docs test         # content, links, translations table
   must be listed there (`scripts/__tests__/content.test.mjs`).
 - Write for the current product only: check the code, the i18n catalogs and the specs before
   stating anything, and never describe a feature that doesn't ship. Plain, short, sentence case
-  (docs/standards/ui.md §6).
+  (apps/academorix/docs/src/internal/standards/ui.md §6).
 - Components: Fumadocs' defaults (`<Callout>`, `<Cards>`/`<Card>`, tables). No other markup.
 - Links between articles are absolute paths without a language (`/getting-started/roles`);
   `src/components/mdx/mdx.tsx` sends each reader to the article in their language.
 - `assistant: false` in an article's frontmatter keeps it out of the assistant's corpus (it stays on
   the site). Use it for an article that is mostly special-category (medical, safeguarding), which
   the assistant's checks would strip to fragments.
+
+## Internal documents
+
+`src/internal/` holds the repository's internal documents (runbooks, security, policies, DPIAs, specs, standards;
+index: `src/internal/README.md`). They are never part of the site: `source.config.ts` builds only `src/content/docs/`, no
+server bundle traces the folder, Tailwind and turbo do not read it, and `pnpm build` ends with
+`scripts/check-public-build.mjs`, which fails when a sentence or path of one of them is in the output. The tests
+(`__tests__/public-build.test.mjs`, `__tests__/public-pages.test.mjs`) check the search and that no page that is public
+today is lost. The architecture decision records are internal documents too, in `src/internal/adr/`.
 
 ## Languages
 
@@ -65,7 +74,7 @@ would be cut off.
 
 ## Look and feel
 
-docs/standards/ui.md applies: Fumadocs UI is themed only with the brand's tokens
+apps/academorix/docs/src/internal/standards/ui.md applies: Fumadocs UI is themed only with the brand's tokens
 (`src/styles/globals.css` maps every `--color-fd-*` to `@academorix/brand/tokens.css` and
 `@academorix/theming/theme.css`), light and dark, the brand fonts self-hosted from `@fontsource`
 (Barlow, Barlow Condensed; Tajawal and Changa for Arabic; Roboto for Cyrillic), the brand wordmark

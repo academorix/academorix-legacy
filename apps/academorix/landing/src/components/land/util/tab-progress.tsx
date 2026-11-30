@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The progress line inside a tab of an auto-advancing carousel or rail (docs/standards/ui.md 5g.11:
+ * The progress line inside a tab of an auto-advancing carousel or rail (apps/academorix/docs/src/internal/standards/ui.md 5g.11:
  * "progress tied to tabs"). Real progress, not a selected mark: every tab has the same faint track,
  * the active tab's fill grows from none to full over the hold time, the tabs already shown are full,
  * the ones to come are empty. The fill is a transform (scaleX) on a linear curve (progress is the one

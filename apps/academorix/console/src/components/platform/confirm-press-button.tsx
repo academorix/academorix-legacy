@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { useT } from "@/components/i18n/i18n";
 
 /*
- * The inline "press again to confirm" button (docs/standards/ui.md, "Confirming"): for a
+ * The inline "press again to confirm" button (apps/academorix/docs/src/internal/standards/ui.md, "Confirming"): for a
  * discard-style action whose mistake is cheap (throw away edits you can retype, a scan you
  * can redo). The first press arms it and the label says what the second press does; it
  * disarms after a few seconds or when focus leaves. Irreversible actions never use it: they

@@ -64,7 +64,7 @@ export { BatchRunner, CloudRunJobRunner };
  * `video.analysis.runner` (a global text flag, "fake" everywhere) picks a match's runner; a trial
  * day has its own flag, `video.trialDay.runner` (fake | cloudrun | cloudrun-gpu; runner-choice.ts).
  * Switching an environment to "batch", "cloudrun" or "cloudrun-gpu" is an operator step
- * (docs/runbooks/video-worker.md).
+ * (apps/academorix/docs/src/internal/runbooks/video-worker.md).
  */
 
 export const RUNNER_NOT_CONFIGURED = "not configured until the video DPIA is signed";

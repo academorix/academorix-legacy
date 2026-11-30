@@ -5,7 +5,7 @@ import { useState, type ComponentProps, type ReactElement, type ReactNode } from
 import { usePhone } from "@/components/overlay/overlay";
 
 /*
- * A small menu from a button (docs/standards/ui.md "Where a menu opens"): the account menu, the
+ * A small menu from a button (apps/academorix/docs/src/internal/standards/ui.md "Where a menu opens"): the account menu, the
  * demo menu, a figure's menu, the language menu. It floats 8 px from its button, lined up with
  * the button's edge, and never covers it. At phone width nothing floats: the same items come up
  * as a bottom sheet over the scrim, closed by a choice, the scrim, Escape or a swipe down.

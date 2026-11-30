@@ -5,7 +5,7 @@ import { maskPrivatePath, maskPrivateUrl } from "./recognition/private-path.func
 
 /*
  * Browser error reporting for the landing site (backlog 1.3), same rules as the console and the
- * app (docs/adr/0008-sentry-mobile-errors.md). `NEXT_PUBLIC_SENTRY_DSN` is public configuration
+ * app (apps/academorix/docs/src/internal/adr/0008-sentry-mobile-errors.md). `NEXT_PUBLIC_SENTRY_DSN` is public configuration
  * (a DSN only lets a client send events), inlined per build; without it nothing is initialised.
  * No personal data: no user, IP, cookies, headers, bodies or query strings, no replay, no tracing,
  * and navigation breadcrumbs without their URLs.

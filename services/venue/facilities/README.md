@@ -94,7 +94,7 @@ Every write takes an `Idempotency-Key` (24 h, per tenant) and publishes `audit-r
 
 **Events.** Publishes `facility-occupancy-changed` v1 (scheduling's conflict engine sees
 bookings and blocks), `booking-created` v1 and `booking-cancelled` v1. **Commerce must
-subscribe** to the last two (docs/standards/backend-events.md): open the member hire's order and call
+subscribe** to the last two (apps/academorix/docs/src/internal/standards/backend-events.md): open the member hire's order and call
 `attachBookingOrder`, call `confirmBookingPayment` when it's paid, void the unpaid order on
 cancel.
 
@@ -125,7 +125,7 @@ commerce (`releaseBookingDeposit`, internal) or `keep` with a reason the hirer s
 
 ## Venue income: terms and extras (wave 6, slice 2; flag `facilities.hireIncome`)
 
-Plan: `docs/plans/venue-income-backend-2026-11-17.md`. The flag is **off everywhere**: every endpoint below answers
+Plan: `cbc6fc6270:docs/plans/venue-income-backend-2026-11-17.md`. The flag is **off everywhere**: every endpoint below answers
 `not_found` (`facilities_hire_not_available`) for a caller with an academy, before any read, write or permission-dependent
 answer (a caller with no active academy, such as an operator, or an authority principal is refused by the session check
 first, with its own answer), and nothing is

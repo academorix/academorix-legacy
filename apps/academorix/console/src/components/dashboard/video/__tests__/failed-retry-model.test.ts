@@ -2,7 +2,7 @@
 // Purpose: pins the failed-analysis screen's rules: footage words, the first or later failure, what it offers.
 // Boundary: pure functions only.
 // Runtime: node --test
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";

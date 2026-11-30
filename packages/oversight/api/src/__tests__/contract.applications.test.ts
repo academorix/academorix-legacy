@@ -12,7 +12,7 @@ import {
 } from "../index";
 
 /*
- * APPLICATIONS (docs/specs/oversight-api.md, ACADEMIES): "Start a registration" is an intake with
+ * APPLICATIONS (apps/academorix/docs/src/internal/specs/oversight-api.md, ACADEMIES): "Start a registration" is an intake with
  * a status and a timeline on the clock; an approved application becomes a register entry that is
  * counted in the register, the overview, the map and the national figures.
  */

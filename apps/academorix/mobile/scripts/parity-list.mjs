@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * The capture list for the design parity check (mobile revamp, queue step 4). Reads the generated
- * route inventory (docs/specs/050-mobile-e2e/inventory.generated.md) and src/app/_layout.tsx and writes
- * docs/plans/mobile-parity-screenshot-list-2026-11-17.md: every route with its persona, whether it
+ * route inventory (apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md) and src/app/_layout.tsx and writes
+ * apps/academorix/docs/src/internal/specs/050-mobile-e2e/mobile-parity-screenshot-list-2026-11-17.md: every route with its persona, whether it
  * opens as a sheet, the states to capture, and the file name each picture gets. It only reads files
  * and writes the one document; it never starts the app. Run: node scripts/parity-list.mjs
  */
@@ -12,11 +12,14 @@ import { join } from "node:path";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const inventory = readFileSync(
-  join(root, "../../docs/specs/050-mobile-e2e/inventory.generated.md"),
+  join(root, "../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md"),
   "utf8",
 );
 const layout = readFileSync(join(root, "src", "src", "app", "_layout.tsx"), "utf8");
-const out = join(root, "../../docs/plans/mobile-parity-screenshot-list-2026-11-17.md");
+const out = join(
+  root,
+  "../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/mobile-parity-screenshot-list-2026-11-17.md",
+);
 
 // Routes that open as a sheet: <Stack.Screen name="..." options={{ presentation: "formSheet" ...
 const sheets = new Set();

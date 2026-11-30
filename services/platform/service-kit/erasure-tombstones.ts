@@ -1,7 +1,7 @@
 import { fromPublicId, toPublicId } from "@academorix/db";
 
 /*
- * Erasure tombstones (Legal v2.2 T09 "restored backup tombstones"; docs/policies/tenant-erasure.md).
+ * Erasure tombstones (Legal v2.2 T09 "restored backup tombstones"; apps/academorix/docs/src/internal/policies/tenant-erasure.md).
  * Pure: files stores them (platform/files/src/modules/files/actions/erasure-tombstones.action.ts), tenancy acts on them
  * (tenancy/erasure-tombstones.ts), and this module says what a tombstone is and what it asks for.
  *

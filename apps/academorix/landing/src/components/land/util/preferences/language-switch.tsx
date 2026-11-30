@@ -17,7 +17,7 @@ import { useSiteCopy } from "@/src/components/site/site-copy";
 /**
  * The site's fifteen languages for the shared switcher: the URL prefix is the code, the language's
  * own name is the native label, and the English name (searched, never drawn) comes from the
- * platform. No flags, and no "Beta" on a language (docs/standards/ui.md "Language switcher").
+ * platform. No flags, and no "Beta" on a language (apps/academorix/docs/src/internal/standards/ui.md "Language switcher").
  */
 const SITE_LANGUAGES = LOCALES.map((code) => ({
   code,

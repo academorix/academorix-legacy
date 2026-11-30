@@ -39,7 +39,7 @@ import { authPage } from "../../identity/services/mailer.service";
 import { ssoSecretKeyring as ssoKeyring } from "../../../infra/secrets";
 
 /*
- * Single sign-on per realm (sign-in by realm, step d; docs/plans/signin-by-realm-2026-11-16.md).
+ * Single sign-on per realm (sign-in by realm, step d; cbc6fc6270:docs/plans/signin-by-realm-2026-11-16.md).
  *
  * An organization or an authority connects its own identity provider (SAML 2.0 or OpenID
  * Connect), proves its email domains (TXT), maps directory groups to roles, may make accounts at

@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
  * current); this keeps each equal to its version's approved source file, so an edit of a legal text
  * without a new hash (or a new version) fails here.
  */
-const LEGAL = join(__dirname, "../../../../../docs/policies/legal");
+const LEGAL = join(__dirname, "../../../../../apps/academorix/docs/src/internal/policies/legal");
 const FILE = { terms: "terms", dpa: "dpa", privacy_notice: "privacy" } as const;
 const fileOf = (kind: string): string | null =>
   kind === "terms" || kind === "dpa" || kind === "privacy_notice" ? FILE[kind] : null;

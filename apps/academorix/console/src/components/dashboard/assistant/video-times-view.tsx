@@ -6,7 +6,7 @@ import { useT } from "@/components/i18n/i18n";
 import { seekVideo, useHasVideoPlayer } from "@/functions/video-seek.function";
 
 /*
- * Match-video times in an Assistant answer (docs/standards/ui.md "Assistant answers"): a time
+ * Match-video times in an Assistant answer (apps/academorix/docs/src/internal/standards/ui.md "Assistant answers"): a time
  * ("12:40", or a clip range "12:40–12:50", which jumps to its start) is a small button that jumps
  * the match page's player, only while such a player is on the page; otherwise it stays plain text.
  * The jump is a time in milliseconds and nothing else (no link, no address). The time itself

@@ -1,6 +1,6 @@
 /*
  * Always dark: the story viewer, the story walkthrough and the full-screen clip player are photo
- * and video screens, so they sit on the night ground in light mode too (docs/plans/
+ * and video screens, so they sit on the night ground in light mode too (cbc6fc6270:docs/plans/
  * mobile-revamp-map-2026-11-16.md section 6, "Story, highlights, live video ... always dark").
  *
  * `AlwaysDark` scopes the dark theme to everything inside it, so theme tokens, HeroUI Native

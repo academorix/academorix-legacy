@@ -9,7 +9,7 @@ import { ANONYMISED_TABLES, RETAINED_TABLES } from "../listeners/erasure.listene
 import { getOrm } from "../../../database/orm";
 
 /*
- * commerce's carve-out retention sweep (docs/policies/tenant-erasure.md, owner decision P-7).
+ * commerce's carve-out retention sweep (apps/academorix/docs/src/internal/policies/tenant-erasure.md, owner decision P-7).
  * Erasure kept the ledger (ledger_entries / credit_allocations / ledger_transactions), the signed
  * tax documents (zatca_submissions) and the anonymised financial records (invoices, orders,
  * refunds ...). Each record is purged retention.financial.years (5 minimum) after the END of the

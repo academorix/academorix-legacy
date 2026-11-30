@@ -2,7 +2,7 @@
 // Purpose: The three internal purge endpoints (full wipe, review tenant, sample data) that clear this service's own database for the demo reset.
 // Boundary: what demo-purge.action declares and nothing the rest of the wearables module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { api } from "encore.dev/api";
 
 import {

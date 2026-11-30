@@ -3,7 +3,7 @@ import type { FileDownload } from "./files";
 import type { ReportFormat } from "./reports";
 
 /*
- * EXPORTS domain: files the SERVER makes (docs/specs/oversight-api.md, "Files and exports").
+ * EXPORTS domain: files the SERVER makes (apps/academorix/docs/src/internal/specs/oversight-api.md, "Files and exports").
  *
  * An export is a job. `requestExport` (a write, idempotent per intent, audited) names a surface and
  * a format; the server builds the file from the same rows the screen shows, after the same cut to

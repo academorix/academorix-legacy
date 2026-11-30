@@ -1,5 +1,5 @@
 /**
- * The frames whose tab row plays as a REEL (docs/standards/ui.md, "reels": the owner of 17 Nov made it
+ * The frames whose tab row plays as a REEL (apps/academorix/docs/src/internal/standards/ui.md, "reels": the owner of 17 Nov made it
  * a standard, the lead ruled 19 Nov that the registry lists the tab rows and does not stay empty).
  * Read by src/components/land/kit/live-frame-client.ts. A frame is here when its captured screen has a
  * row of 2 to 6 tabs (R3: at most 6); every frame of the website is a showcase surface (R2). The open

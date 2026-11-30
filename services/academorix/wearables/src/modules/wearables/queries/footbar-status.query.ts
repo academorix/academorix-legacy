@@ -2,7 +2,7 @@
 // Purpose: One athlete's Footbar link as the family / athlete / coach sees it.
 // Boundary: what footbar-status.query declares and nothing the rest of the wearables module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 
 import { defineQuery } from "#lib/kit/declaration";
 

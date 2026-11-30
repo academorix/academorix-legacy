@@ -1,6 +1,6 @@
 # site-sync (`services/sites/site-sync`)
 
-Website co-editing (plan `docs/plans/sites-builder-2026-11-12.md` §18, Stage 3b): several members
+Website co-editing (plan `cbc6fc6270:docs/plans/sites-builder-2026-11-12.md` §18, Stage 3b): several members
 edit the academy website's draft together as one Yjs (CRDT) document. Behind `sites.coedit` and
 `sites.builder` (both on everywhere from day 1, owner 15 Nov); with either off the stream answers `not_found` and the Website editor keeps 3a's
 autosave. Online only: while a connection is down the editor pauses, then joins again with a fresh

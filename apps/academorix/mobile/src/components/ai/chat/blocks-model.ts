@@ -6,7 +6,7 @@ import type { AcademorixMessageKey } from "@/src/types/message.type";
  * The answer blocks' pure rules for the mobile sheet (blocks-model.test.ts): where a block's
  * record opens, how blocks group, which tools an answer used, and a figure's change. Every
  * number here comes from a block the server resolved from a tool result, never from the model's
- * text (docs/standards/ui.md "Assistant answers").
+ * text (apps/academorix/docs/src/internal/standards/ui.md "Assistant answers").
  */
 
 /** The app's own screen for a record kind (a booking, a tool or an unknown kind has none). */
@@ -55,7 +55,7 @@ export function studioProposalRoute(
 
 /**
  * The server's mark that the answer used the demo engine's video output (a `sample` block): the
- * sheet shows the "Sample result" notice first (docs/standards/ui.md "Sample results").
+ * sheet shows the "Sample result" notice first (apps/academorix/docs/src/internal/standards/ui.md "Sample results").
  */
 export const hasSampleBlock = (blocks: readonly AssistantBlock[]): boolean =>
   blocks.some((b) => b.kind === "sample");
@@ -63,7 +63,7 @@ export const hasSampleBlock = (blocks: readonly AssistantBlock[]): boolean =>
 /**
  * The server's mark that the answer used video output processed in the EU or the US (a
  * `processed_in` block): the sheet shows `ProcessedInNotice` beside the sample notice
- * (docs/standards/ui.md "Processing location"). Undefined when there is none.
+ * (apps/academorix/docs/src/internal/standards/ui.md "Processing location"). Undefined when there is none.
  */
 export const processedInOfBlocks = (
   blocks: readonly AssistantBlock[],

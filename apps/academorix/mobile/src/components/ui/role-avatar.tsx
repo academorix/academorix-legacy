@@ -57,7 +57,7 @@ export interface RoleAvatarProps extends DefaultAvatarInput {
 }
 
 /**
- * The default avatar for a person without a photo (`docs/standards/ui.md` "Avatars"): their
+ * The default avatar for a person without a photo (`apps/academorix/docs/src/internal/standards/ui.md` "Avatars"): their
  * character (`@academorix/brand/avatars`, drawn with react-native-svg from the same parts as the
  * console), built by them (`avatar`) or picked from their stable id (`seed`). Under 40 points the
  * simplified drawing is used. The avatar builder's preview; a person in a list is `PersonAvatar`

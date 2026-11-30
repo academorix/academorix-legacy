@@ -2,7 +2,7 @@
 // Purpose: the Ops "Export the runs" file: the newest video analysis runs as CSV, one row per run.
 // Boundary: pure text; counts, words, stable error codes, GPU seconds and an estimate in US$: no athlete, no video, no error text; a cell that could run as a formula is quoted safely.
 // Runtime: browser
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import type { VideoRun } from "@academorix/api";
 

@@ -2,7 +2,7 @@
  * The route table: the one source of truth for how every call of the contract travels over HTTP.
  *
  * It feeds the HTTP adapter (Wave 2), the fixture-backed mock server (`mock-server.ts`), the
- * generated parts of `docs/specs/oversight-api.md` and `docs/specs/oversight-api.openapi.json`
+ * generated parts of `apps/academorix/docs/src/internal/specs/oversight-api.md` and `apps/academorix/docs/src/internal/specs/oversight-api.openapi.json`
  * (`scripts/gen-spec.ts`), the skeleton of `services/oversight`, and the drift test
  * (`src/contracts/__tests__/contract.spec-drift.test.ts`) that keeps all of them and the contract in step. Change a
  * route here, run `pnpm --filter @academorix/oversight-api gen:spec`, commit the result.

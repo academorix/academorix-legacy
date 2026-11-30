@@ -2,7 +2,7 @@
 // Purpose: demo purge seeder, part of this unit.
 // Boundary: what demo-purge.seeder declares and nothing the rest of this unit owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { api } from "encore.dev/api";
 
 import {

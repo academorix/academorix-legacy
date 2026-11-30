@@ -2,7 +2,7 @@
 // Purpose: the review timeline's endpoints: list a match's events, and let the coach add, correct and remove events while the analysis waits for review.
 // Boundary: coach of the fixture's team only (competition's answer, as the caller); only while the match is in review; events tie to our side's tracks or to nobody, never to an athlete id; every change is audited with the event's kind and time words, never a name.
 // Runtime: encore service (video-analysis)
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";

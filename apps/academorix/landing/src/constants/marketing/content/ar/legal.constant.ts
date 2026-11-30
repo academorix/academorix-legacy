@@ -2,7 +2,7 @@
  * Arabic (legal).
  *
  * Terms, privacy and DPA v1.0 (effective 1 December 2026; owner-approved in English and Arabic on
- * 23 November 2026, ACA-2108): their Arabic comes from `docs/policies/legal/v1.0.1/*.ar.md`, generated into
+ * 23 November 2026, ACA-2108): their Arabic comes from `apps/academorix/docs/src/internal/policies/legal/v1.0.1/*.ar.md`, generated into
  * `./legal-v1.generated.ts` by `packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs` and spread in first. It is final
  * (`translationFinal: ["ar"]` on the English documents): no notice, indexed. Never edit those
  * strings here; an entry below with the same English text must say the same (the web tests check).

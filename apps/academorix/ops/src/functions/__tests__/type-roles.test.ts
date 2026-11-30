@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 /*
- * The brand's type roles stay defined in the Ops stylesheet (docs/standards/ui.md). A merge once took
+ * The brand's type roles stay defined in the Ops stylesheet (apps/academorix/docs/src/internal/standards/ui.md). A merge once took
  * an older styles.css wholesale and dropped every `@utility type-*`, so each Ops page that writes
  * `type-small`, `type-caption` and the rest rendered unstyled. These checks fail on any such loss:
  * the whole role set is there, every role a page writes has its utility, and each utility reads a

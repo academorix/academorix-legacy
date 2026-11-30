@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 /*
  * The app's video analysis and skills challenges consent texts say the same as the domain's
- * (docs/policies/ai-consent-texts.md B1 and B11): video is hosted on Google Cloud in Doha, Qatar
+ * (apps/academorix/docs/src/internal/policies/ai-consent-texts.md B1 and B11): video is hosted on Google Cloud in Doha, Qatar
  * (ACA-2125) and analysed on secure servers in the EU, or in the US if the EU is unavailable, where
  * nothing is kept (CTO ruling of 27 Nov 2026); never the UAE, and no longer a named EU country.
  */

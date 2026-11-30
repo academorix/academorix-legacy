@@ -2,7 +2,7 @@
 // Purpose: proves `academorix structure apps`: the planner sends each file to the folder of its kind, gives a flat component its own folder, puts tests in __tests__ beside their subject, keeps framework paths, and plans nothing on a tree already in place; apply moves with git, rewrites imports, `new URL` paths, path joins, CSS paths and exact string paths, applies fixups once, and a second run changes nothing.
 // Boundary: builds throwaway repositories under the OS temp directory; never touches a real app.
 // Runtime: node
-// Governing contract: docs/standards/repo-layout.md (section 4)
+// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 4)
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -578,7 +578,7 @@ test("buildAppsPlan and applyApp: moves, rewrites, fixups once, and a second run
     "apps/demo/src/lib/price.test.ts":
       'import { price } from "./price";\nconst src = readFileSync(new URL("./price.ts", import.meta.url), "utf8");\nexport const t = [price, src];\n',
     "apps/demo/scripts/list.mjs": 'export const files = ["src/lib/price.ts"];\n',
-    "docs/standards/demo.md": "See apps/demo/src/lib/price.ts.\n",
+    "apps/academorix/docs/src/internal/standards/demo.md": "See apps/demo/src/lib/price.ts.\n",
     "apps/other/scripts/read.mjs": 'export const p = "../demo/src/lib/price.ts";\n',
     "apps/demo/src/legacy/old.ts": "export const old = 3;\n",
     "apps/demo/scripts/walk.mjs":
@@ -629,7 +629,10 @@ test("buildAppsPlan and applyApp: moves, rewrites, fixups once, and a second run
   assert.match(t, /from "\.\.\/price"/);
   assert.match(t, /new URL\("\.\.\/price\.ts", import\.meta\.url\)/);
   assert.match(read("apps/demo/scripts/list.mjs"), /"src\/functions\/price\.ts"/);
-  assert.match(read("docs/standards/demo.md"), /apps\/demo\/src\/functions\/price\.ts/);
+  assert.match(
+    read("apps/academorix/docs/src/internal/standards/demo.md"),
+    /apps\/demo\/src\/functions\/price\.ts/,
+  );
   assert.match(read("apps/other/scripts/read.mjs"), /"\.\.\/demo\/src\/functions\/price\.ts"/);
   assert.match(read("apps/demo/package.json"), /src\/functions\/__tests__\/\*\.test\.ts/);
   assert.equal(existsSync(join(repo, "apps/demo/src/lib")), false, "the emptied folder is removed");

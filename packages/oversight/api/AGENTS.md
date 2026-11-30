@@ -1,6 +1,6 @@
 # @academorix/oversight-api — agent rules
 
-Read `README.md` and `docs/specs/oversight-api.md` first.
+Read `README.md` and `apps/academorix/docs/src/internal/specs/oversight-api.md` first.
 
 1. **Contract first.** A screen need becomes a typed call in `src/contracts/`, then a fixture
    implementation, a hook, a spec row and a contract test. Never a shortcut in an app.
@@ -34,7 +34,7 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    and passes `mutate(input, { intentKey })`, so a retry after a failure nobody saw replays the first
    attempt instead of writing twice (the hook renews the key after a success and on `reset()`; a sheet
    that is closed mounts a new one next time). A caller that passes nothing gets a fresh key per
-   call. A failed write never consumes the key (`docs/specs/oversight-api.md` 7.4).
+   call. A failed write never consumes the key (`apps/academorix/docs/src/internal/specs/oversight-api.md` 7.4).
 7a. **Calls are cancellable and editable records carry a revision.** Every call takes
    `options?: { signal }` as its second argument (`useOversightRead` passes react-query's signal,
    `mutate(input, { signal })` passes one to a write); an aborted call rejects with `CancelledError`,
@@ -54,7 +54,7 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    (`src/core/errors.ts`) speak Encore's error JSON, `{ code, message, details }`, with the stable code in
    `details.fields[code]`; the `reason` word a screen switches on travels as a code of the platform's catalogue
    (`OVERSIGHT_REASON_CODES`, `src/core/reason-codes.ts`: the platform's own where it has the meaning, else
-   `oversight_<reason>`, listed in `docs/specs/oversight-error-codes.md` for the build lane to register). A new
+   `oversight_<reason>`, listed in `apps/academorix/docs/src/internal/specs/oversight-error-codes.md` for the build lane to register). A new
    reason is added to `OVERSIGHT_REASON_FAMILIES` (a test fails otherwise) and to that document. Statuses are
    Encore's: `failed_precondition` is 400, a stale revision `aborted` 409, never 412.
 7b. **Bytes never travel in a call.** A file is sent to a signed URL (`createUpload`, `uploadBytes`,
@@ -63,11 +63,11 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    not recorded as a download, other purposes `not_previewable`, withheld like every signed link; a visit's photos are
    read as `photoList` objects (`name`, `fileId?`, `state`), the upload's scan is the person check (no `checkVisitPhoto`); a server-made export is a job (`requestExport`, polled, then
    `createExportDownload`). A call that logs an opening (`open*`) is a write of the registry, never a GET.
-   A delivery state moves on the server's clock; `retryDelivery` asks again for a failed one (`docs/specs/oversight-api.md` section 8).
+   A delivery state moves on the server's clock; `retryDelivery` asks again for a failed one (`apps/academorix/docs/src/internal/specs/oversight-api.md` section 8).
 7c. **A governed write may be held for approval.** `issueCaseStep`, `approveRequest`, `saveStandardChange` and
    `requestPackPublication` answer `CaseView | PendingApprovalAnswer` (and so on): tell them apart with
    `isPendingApproval(answer)`, never by field names. A held write applies nothing; the approvers decide through
-   `decideApproval`, and the engine applies the original once (`docs/specs/oversight-api.md` section 9). The fixture has
+   `decideApproval`, and the engine applies the original once (`apps/academorix/docs/src/internal/specs/oversight-api.md` section 9). The fixture has
    it off unless `approvalsEnforced` (tests) or `setDemoApprovals`; a test of a flow that must apply at once wraps the
    answer in `applied()` (`src/testing/approvals-test-kit.ts`).
 8. Query keys and idempotency keys are built in `src/core/react/hooks.ts` only.
@@ -84,12 +84,12 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    The demo's idle lifetime moves on a write (and on `extendSession`, which is demo only: a real server has
    no keep-alive, any request touches the realm's idle timer at most once a minute), never on a read. A call that needs a fresh step-up answers `reauth_required` (table
    `OVERSIGHT_STEP_UP`); the demo's sign-ins count as fresh until a screen completes a step-up
-   (`docs/specs/oversight-api.md` 7.8).
+   (`apps/academorix/docs/src/internal/specs/oversight-api.md` 7.8).
 11. **The route table is the source of truth for HTTP.** A new call (or a change to its input) needs its
    `RouteSpec` in `src/core/http/routes.ts` (verb, path with `:param` names that are fields of the input, where each field
    travels, level, who, session, step-up, success status, `service` (`oversight`, `identity` or `tenancy`: who owns the route),
    `providerSide`, `note`), then `pnpm --filter @academorix/oversight-api gen:spec`
-   to regenerate the section 4 tables of `docs/specs/oversight-api.md`, `docs/specs/oversight-api.openapi.json` and
+   to regenerate the section 4 tables of `apps/academorix/docs/src/internal/specs/oversight-api.md`, `apps/academorix/docs/src/internal/specs/oversight-api.openapi.json` and
    `src/core/http/schemas.generated.json`, and commit them. `src/contracts/__tests__/contract.spec-drift.test.ts` fails when the table, the
    contract, the step-up and writes registries, a generated file or a fixture `ApiError` reason missing from the spec
    disagree. A read is a `GET` unless it is listed in `OVERSIGHT_READ_EXCEPTIONS` with its reason. Never edit a
@@ -116,7 +116,7 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    worlds on purpose is scrubbed in `http.parity.test.ts` (`unrandom`) or its entry's `scrub`.
 
 15. **The inspection spine is additive and its answers are assumptions.** Checklist packs, typed answers, the proof of presence,
-   visit mode, the handshake and mystery visits (`docs/specs/oversight-api.md` section 12, `docs/oversight/INSPECTION-WAVE-1.md`)
+   visit mode, the handshake and mystery visits (`apps/academorix/docs/src/internal/specs/oversight-api.md` section 12, `apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-1.md`)
    keep the older calls working (`answerChecklistItem`, `startVisit`, `recordFinding`, `closeVisit`, `planInspection` and
    `InspectionKind` take only additive fields). The pure rules (the nine kinds, assembling a pack, what an answer means, the
    stamp's verdict, the handshake code, time accounting) are `src/core/checklist/` (`@academorix/oversight-api/checklist`): never copy a
@@ -124,14 +124,14 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    as "assumed, owner to confirm"; flipping one is changing that constant or one fixture rule, never a shape. A mystery visit is in
    no list of visits and no academy-side call before the reveal; no spine call takes or returns a child (counts are of adults or
    equipment, an incident is kinds and roles, a worry about a child takes no text), and a biometric is never sent or stored.
-   Wave 4 (`docs/oversight/INSPECTION-WAVE-4.md`): a bound device is read only within reach (`fixture/presence-reach.ts`
+   Wave 4 (`apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-4.md`): a bound device is read only within reach (`fixture/presence-reach.ts`
    `officialInReach`; an authority-wide `listBoundDevices` lists the officials whose reach meets the caller's, and `approveRebind`
    of one outside it is `not_found`), `getVisitExceptionCounts` counts exceptions by kind, `VisitException.detail` carries
    `proposalId` and the asked-for `reason`, and `VISIT_RULES_LIMITS` is the range of every number of `VisitRules`.
 
 ## Known gaps
 
-Open work is tracked only in `docs/history/REMAINING-TASKS.md` section 21 (rows 21.1, 21.2, 21.3, 21.7); this says how the package behaves today.
+Open work is tracked only in `cbc6fc6270:docs/history/REMAINING-TASKS.md` section 21 (rows 21.1, 21.2, 21.3, 21.7); this says how the package behaves today.
 
 - The HTTP adapter is built and tested against the mock server (`http.*.test.ts`), not against `services/oversight`, which
   does not exist. When it does, the shared suite of Wave 5 runs against it and any drift is fixed there.

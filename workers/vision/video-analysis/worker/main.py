@@ -34,7 +34,7 @@ from .stages.paths import result_paths
 from .stages.pitch import apply_homography, fake_camera_homography
 from .stages.track import track_all
 
-# Planning figure (docs/plans/video-phase-research-2026-11-12.md section 7): 1.5 GPU-minutes per
+# Planning figure (cbc6fc6270:docs/plans/video-phase-research-2026-11-12.md section 7): 1.5 GPU-minutes per
 # match minute. The fake reports it so metering can be tested end to end; a real runner reports
 # what AWS Batch measured.
 FAKE_GPU_SECONDS_PER_VIDEO_SECOND = 1.5

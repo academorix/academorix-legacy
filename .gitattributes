@@ -8,7 +8,7 @@
 
 .agents/** linguist-generated
 
-# Merges (docs/runbooks/merging-generated-files.md). The drivers live in each clone's git config: register them
+# Merges (apps/academorix/docs/src/internal/runbooks/merging-generated-files.md). The drivers live in each clone's git config: register them
 # once with `pnpm academorix merge drivers`. Without them git falls back to its line merge for these paths.
 # Key-wise three-way merge (packages/academorix/cli/src/core/scripts/merge/json-merge.script.mjs): a conflict only where both sides changed one key.
 package.json merge=json-keys
@@ -18,9 +18,9 @@ packages/figentra/i18n/assets/lang/**/*.json merge=json-keys
 # Generated files: never hand-merged. The driver keeps ours; `pnpm academorix merge regen` writes the real result.
 packages/academorix/api/src/core/generated/** merge=generated linguist-generated
 apps/e2e/api/inventory.json merge=generated linguist-generated
-docs/api/*.json merge=generated linguist-generated
-docs/specs/oversight-api.openapi.json merge=generated linguist-generated
+apps/academorix/docs/src/internal/api/*.json merge=generated linguist-generated
+apps/academorix/docs/src/internal/specs/oversight-api.openapi.json merge=generated linguist-generated
 packages/oversight/api/src/core/http/schemas.generated.json merge=generated linguist-generated
 packages/figentra/i18n/assets/lang/oversight-coverage.json merge=generated linguist-generated
-docs/privacy/field-classes.json merge=generated linguist-generated
+apps/academorix/docs/src/internal/privacy/field-classes.json merge=generated linguist-generated
 packages/academorix/domain/src/core/generated/** merge=generated linguist-generated

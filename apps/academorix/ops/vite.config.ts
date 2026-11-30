@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), tailwindcss()],
     resolve: {
-      // Structure Wave D: workspace packages resolve to src/ (docs/plans/structure-v2.md).
+      // Structure Wave D: workspace packages resolve to src/ (cbc6fc6270:docs/plans/structure-v2.md).
       conditions: ["academorix-source", ...defaultClientConditions],
       alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
       // One React / react-query / HeroUI instance across the workspace packages.

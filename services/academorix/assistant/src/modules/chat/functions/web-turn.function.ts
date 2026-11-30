@@ -4,7 +4,7 @@ import type { AssistantBlockWire } from "./blocks.function";
 import type { AgentModel, AgentOutFrame, ModelPart } from "./types.function";
 
 /*
- * A web question (docs/plans/ai-assistant-phases-2026-11-11.md item 11): the no-record mode.
+ * A web question (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 11): the no-record mode.
  * Untrusted web pages never share a turn with academy records or a tool that reads or changes
  * anything, so a web turn is built from the question alone:
  * - the system text below (no profile, no handles, no tools, no help block) and ONE user message,

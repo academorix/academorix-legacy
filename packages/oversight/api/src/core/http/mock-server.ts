@@ -2,7 +2,7 @@
  * The HTTP face of the fixture: a pure request handler that answers what `services/oversight`
  * must answer, and a `fetch` that calls it. It is driven by the route table (`routes.ts`) and the
  * generated JSON Schemas (to read a query string back into a typed input), calls the fixture
- * runtime for the answer, and applies the wire protocol of docs/specs/oversight-api.md section 7:
+ * runtime for the answer, and applies the wire protocol of apps/academorix/docs/src/internal/specs/oversight-api.md section 7:
  * the platform's error body (`errorToWire`, the inverse of `apiErrorFromWire`), `Idempotency-Key` (and
  * `Idempotency-Replayed`), `If-Match` as the revision, `Retry-After`, `202` for a held write,
  * the CSRF header and the session cookies.

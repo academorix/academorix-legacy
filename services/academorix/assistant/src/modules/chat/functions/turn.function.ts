@@ -49,7 +49,7 @@ import type {
 } from "./types.function";
 
 /*
- * The chat agent's loop core (docs/plans/ai-assistant-phases-2026-11-11.md items 1–5). Pure:
+ * The chat agent's loop core (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md items 1–5). Pure:
  * the model, the tools, the confirmation store and the record lister are injected, so the whole
  * loop is tested with a scripted model.
  *

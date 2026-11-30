@@ -2,7 +2,7 @@
 // Purpose: Declares the WebhookSecretKeyring secret name and reads it into the keyring that seals each endpoint's signing secret, allowing a development key only locally and in tests.
 // Boundary: what secrets.service declares and nothing the rest of the webhooks module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 import { appMeta } from "encore.dev";
 

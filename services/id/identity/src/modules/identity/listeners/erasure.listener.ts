@@ -9,7 +9,7 @@ import {
 import { getOrm } from "../../../database/orm";
 
 /*
- * identity's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete the
+ * identity's part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete the
  * tenant-owned links — memberships and academy API keys — and the tenant-keyed rows in the
  * global sign-in tables (custom-host codes, console handoffs, desktop sign-in codes). The Figentra ID itself survives
  * (persons, users, sessions, factors: global by design — the person may belong to other

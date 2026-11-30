@@ -750,7 +750,7 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
    * KPIs from people (active athletes), tenancy (teams, athletes by sport), reports' owner
    * snapshot (attendance 30d; money only with `reports.finance` — zero otherwise) and the
    * schedule (today, pending RSVPs over 14 days). Weekly attendance, monthly revenue and recent
-   * payments stay empty until reports serves them (docs/history/REMAINING-TASKS.md 2.20).
+   * payments stay empty until reports serves them (cbc6fc6270:docs/history/REMAINING-TASKS.md 2.20).
    */
   adminOverview: {
     // Switched with the structure reads (tenancy): every read it composes is already on.

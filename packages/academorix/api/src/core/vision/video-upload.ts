@@ -2,7 +2,7 @@
 // Purpose: uploads a match video from the browser in parts (parallel, retried, resumable with fresh links under one idempotency key) or, for the Doha bucket, in order through one GCS resumable session.
 // Boundary: framework-free; the bytes go straight to the signed part links or the session, never through our API; slices a Blob, never reads the whole file; a session URL lives in memory only.
 // Runtime: browser, react-native
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 /**
  * Match-video upload engine (phase 5a, ADR 0041): a recorded match is a few GB, sent in parts

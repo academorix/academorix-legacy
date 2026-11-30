@@ -2,7 +2,7 @@
 // Purpose: Declares the private demoCoverage and seedDemoStructure endpoints that count and insert the demo academy's structure rows inside withTenant, only where the seed policy allows.
 // Boundary: what demo-data.action declares and nothing the rest of the structure module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { withTenant } from "@academorix/db";
 import { parseId } from "@academorix/domain";
 import { api } from "encore.dev/api";

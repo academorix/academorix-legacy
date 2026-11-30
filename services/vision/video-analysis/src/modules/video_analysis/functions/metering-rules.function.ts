@@ -2,7 +2,7 @@
 // Purpose: the two operator-set rates video metering reads (the price of a footage minute, the CPU job's hourly rate) — validated, with no default value — and the integer arithmetic that turns footage minutes and CPU seconds into money.
 // Boundary: pure functions over setting values; integers only (minor units, micro-US$); no Encore, no database, no rate of its own.
 // Runtime: encore service (video-analysis), also plain node for tests
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 /*
  * Neither rate has a default (ADR 0073 decision 14). The price of a footage minute is the owner's

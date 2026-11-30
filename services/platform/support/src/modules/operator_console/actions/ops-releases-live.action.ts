@@ -2,7 +2,7 @@
 // Purpose: ops releases live action, part of the operator_console module.
 // Boundary: what ops-releases-live.action declares and nothing the rest of the operator_console module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { createPrivateKey, sign } from "node:crypto";
 
 import { appMeta } from "encore.dev";

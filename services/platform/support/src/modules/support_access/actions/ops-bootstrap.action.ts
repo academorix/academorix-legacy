@@ -2,7 +2,7 @@
 // Purpose: ops bootstrap action, part of the support_access module.
 // Boundary: what ops-bootstrap.action declares and nothing the rest of the support_access module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { newPublicId, withGlobal } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";

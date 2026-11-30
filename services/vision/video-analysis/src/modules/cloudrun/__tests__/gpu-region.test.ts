@@ -2,7 +2,7 @@
 // Purpose: ties the GPU regions in code to the infrastructure's, so they cannot drift: GPU_REGIONS (the GPU Cloud Run jobs' regions, which VIDEO_GPU_REGION follows) equal infra/gcp-vision's gpu_region and gpu_fallback_region in both tfvars and the only values variables.tf allows; storage stays in me-central1.
 // Boundary: reads repository files only (infra/gcp-vision); no Encore, no database, no network, no cloud call.
 // Runtime: vitest
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (addendum), infra/gcp-vision/README
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md (addendum), infra/gcp-vision/README
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";

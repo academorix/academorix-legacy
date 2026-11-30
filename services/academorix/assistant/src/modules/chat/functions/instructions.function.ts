@@ -3,7 +3,7 @@ import { SAMPLE_THREAD_LINE } from "../../agent/functions/sample-facts.function"
 import type { PersonaKey } from "../../agent/functions/names.function";
 
 /*
- * The chat agent's system text (docs/plans/ai-assistant-phases-2026-11-11.md item 1): the same
+ * The chat agent's system text (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 1): the same
  * safety rules as every capability (capabilities.ts `systemPrompt`), plus how to use the tools,
  * handles, the question picker, approvals and answer blocks. Stable per locale + profile + write
  * switch (+ the person's own preferences), so the provider can cache it. Pure.

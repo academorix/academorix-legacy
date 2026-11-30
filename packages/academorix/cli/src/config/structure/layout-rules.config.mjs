@@ -1,8 +1,8 @@
 // Academorix file contract:
 // Purpose: the explicit lists behind the strict layout check (`academorix structure check --strict`): what a unit's root and its src/ may hold, which names a framework requires, the shared package scopes, the kind of each kind folder, and the owner moves of the Window B products pass.
-// Boundary: data only; a name that is not in a list here is a finding, so a new exception is a reviewed line in this file (and a row in docs/standards/repo-layout.md), never a rule bent in code.
+// Boundary: data only; a name that is not in a list here is a finding, so a new exception is a reviewed line in this file (and a row in apps/academorix/docs/src/internal/standards/repo-layout.md), never a rule bent in code.
 // Runtime: node
-// Governing contract: docs/standards/repo-layout.md (sections 1 to 7 and 9), ACA-2841 (Window B owner review, c0 strict-check rules)
+// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (sections 1 to 7 and 9), ACA-2841 (Window B owner review, c0 strict-check rules)
 
 /** The four code roots whose units the layout, naming and placement rules read. */
 export const LAYERS = ["apps", "packages", "services", "workers"];

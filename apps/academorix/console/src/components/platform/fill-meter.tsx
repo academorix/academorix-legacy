@@ -2,7 +2,7 @@ import { Meter } from "@heroui/react";
 import { clsx } from "clsx";
 
 /*
- * FillMeter — the one "how full is it" bar (docs/standards/ui.md; component map §1d): roster fill,
+ * FillMeter — the one "how full is it" bar (apps/academorix/docs/src/internal/standards/ui.md; component map §1d): roster fill,
  * capacity, registrations, roll-call acknowledgements. HeroUI Meter (role="meter", value text for
  * screen readers) with a thin track; the visible numbers stay beside it in the caller. Screens use
  * this, never a div with `style={{ width: … }}`, so the implementation changes in this one file.

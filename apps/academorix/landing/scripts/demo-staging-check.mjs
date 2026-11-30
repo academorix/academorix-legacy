@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * The end-to-end check of the Book a demo page against staging (ACA-2344, runbook
- * docs/runbooks/demo-booking.md). Run by the check session or Build Box, never by a build lane.
+ * apps/academorix/docs/src/internal/runbooks/demo-booking.md). Run by the check session or Build Box, never by a build lane.
  *
  *   node scripts/demo-staging-check.mjs                          read-only: GETs only, nothing is sent
  *   node scripts/demo-staging-check.mjs --send --to <inbox>      one marked test request per language

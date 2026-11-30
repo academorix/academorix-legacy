@@ -11,7 +11,7 @@ import {
 } from "../index";
 
 /*
- * BOUNDARY IMPORT (docs/specs/oversight-api.md, SETTINGS): a job on the server with findings by
+ * BOUNDARY IMPORT (apps/academorix/docs/src/internal/specs/oversight-api.md, SETTINGS): a job on the server with findings by
  * shape, applied or discarded; it supersedes the older inspect/import pair for an uploaded file.
  */
 

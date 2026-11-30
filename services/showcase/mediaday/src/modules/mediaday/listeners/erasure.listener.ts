@@ -9,7 +9,7 @@ import {
 import { getOrm } from "../../../database/orm";
 
 /*
- * mediaday's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete every
+ * mediaday's part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete every
  * tenant-owned table (portrait jobs and their events). The reference photos, kit photos and
  * portraits are platform/files records and go with files' own erasure of the academy. `requested`
  * / `cancelled` change nothing. Idempotent: a redelivery deletes zero rows.

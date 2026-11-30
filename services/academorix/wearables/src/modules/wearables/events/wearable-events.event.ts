@@ -2,7 +2,7 @@
 // Purpose: Declares the five topics (connection changed, session imported, cost incurred, webhook received, EPTS job requested) with their versioned payload types.
 // Boundary: what wearable-events.event declares and nothing the rest of the wearables module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { Topic } from "encore.dev/pubsub";
 
 /*

@@ -2,7 +2,7 @@
 // Purpose: Technical ops endpoints: the cron catalogue with queue state and the dead-letter retry.
 // Boundary: what ops-jobs.action declares and nothing the rest of the ops_monitoring module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { api, type Header } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
 import { notifications, tenancy } from "~encore/clients";

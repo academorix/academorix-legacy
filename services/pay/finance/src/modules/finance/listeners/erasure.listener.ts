@@ -9,7 +9,7 @@ import {
 import { getOrm } from "../../../database/orm";
 
 /*
- * finance's part of tenant erasure (docs/policies/tenant-erasure.md). On `due`:
+ * finance's part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md). On `due`:
  *
  *   ANONYMISED (statutory payroll / expense records — amounts, dates and tax kept, personal
  *   fields removed): expenses (VAT records), pay_runs (the payslip JSON is the employee's own

@@ -1,7 +1,7 @@
 import art from "../content/outage/art.json" with { type: "json" };
 
 /*
- * The Worker's own full-page state (docs/standards/ui.md, "Full-page states always carry a brand
+ * The Worker's own full-page state (apps/academorix/docs/src/internal/standards/ui.md, "Full-page states always carry a brand
  * illustration"): the page a visitor gets when the app cannot draw one (the outage page,
  * src/functions/outage.function.ts) or when the host has no published academy site (src/functions/no-site.function.ts). The brand drawing, a
  * heading, one line, then the actions (the first one primary). Pure and import-free of Next, so the

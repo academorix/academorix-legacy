@@ -78,8 +78,16 @@ function fixture() {
     ".github/workflows/backend.yml",
     "paths:\n  - services/academy/people/**\n  - services/platform/identity/src/modules/identity/functions/gate.ts\n  - services/lib/errors.ts\n  - services/care/other/x.ts\n",
   );
-  put(root, "docs/standards/x.md", "The rules are in services/academy/people/README.md.\n");
-  put(root, "docs/adr/0001-frozen.md", "Frozen: services/academy/people/README.md.\n");
+  put(
+    root,
+    "apps/academorix/docs/src/internal/standards/x.md",
+    "The rules are in services/academy/people/README.md.\n",
+  );
+  put(
+    root,
+    "apps/academorix/docs/src/internal/adr/0001-frozen.md",
+    "Frozen: services/academy/people/README.md.\n",
+  );
   put(
     root,
     ".generated/product-map.json",
@@ -210,8 +218,14 @@ test("apply: units move, imports and path strings follow, docs stay unless asked
     /services\/platform\/service-kit\/errors\.ts/,
   );
   // docs are not rewritten by default; a frozen record never is
-  assert.match(text(root, "docs/standards/x.md"), /services\/academy\/people\/README\.md/);
-  assert.match(text(root, "docs/adr/0001-frozen.md"), /services\/academy\/people\/README\.md/);
+  assert.match(
+    text(root, "apps/academorix/docs/src/internal/standards/x.md"),
+    /services\/academy\/people\/README\.md/,
+  );
+  assert.match(
+    text(root, "apps/academorix/docs/src/internal/adr/0001-frozen.md"),
+    /services\/academy\/people\/README\.md/,
+  );
   assert.equal(applyProductsPlan(root, plan, { phase: "units" }).units, null);
   assert.equal(leftovers(root).length, 0);
   // the renames, on the moved tree
@@ -248,8 +262,14 @@ test("docs: --docs rewrites the internal docs and still leaves a frozen record a
   const root = fixture();
   const plan = buildProductsPlan(root);
   applyProductsPlan(root, plan, { phase: "units", docs: true });
-  assert.match(text(root, "docs/standards/x.md"), /services\/academorix\/people\/README\.md/);
-  assert.match(text(root, "docs/adr/0001-frozen.md"), /services\/academy\/people\/README\.md/);
+  assert.match(
+    text(root, "apps/academorix/docs/src/internal/standards/x.md"),
+    /services\/academorix\/people\/README\.md/,
+  );
+  assert.match(
+    text(root, "apps/academorix/docs/src/internal/adr/0001-frozen.md"),
+    /services\/academy\/people\/README\.md/,
+  );
 });
 
 test("path strings: an exact file follows its rename (also without the extension), and a relative prefix is kept", () => {

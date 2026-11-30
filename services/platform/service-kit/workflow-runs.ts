@@ -8,7 +8,7 @@ import { coded } from "./errors";
 import { operatorFactorSatisfied } from "./support-access";
 
 /*
- * The workflow runs view (BL 14.15, docs/plans/workflows.md "Observability"): every service
+ * The workflow runs view (BL 14.15, cbc6fc6270:docs/plans/workflows.md "Observability"): every service
  * that adopts @academorix/workflows declares three literal endpoints over its own engine —
  *
  *   GET  /<service>/workflow-runs                 stuck (default) or recent runs

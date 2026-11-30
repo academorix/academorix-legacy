@@ -9,7 +9,7 @@ import {
 import { getOrm } from "../../../database/orm";
 
 /*
- * video-analysis' part of tenant erasure (docs/policies/tenant-erasure.md; video DPIA section 8:
+ * video-analysis' part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md; video DPIA section 8:
  * "closing an academy removes all of its video and video data"): on `due`, hard-delete every
  * tenant-owned table — matches, jobs, track identities (athlete links, shirt numbers), events,
  * per-player metrics, skills challenges and attempts (scores per athlete) — and the academy's row

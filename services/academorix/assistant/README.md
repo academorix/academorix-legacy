@@ -1,6 +1,6 @@
 # assistant
 
-The Academorix Assistant's capabilities (product tier of the AI engine, docs/adr/0007-ai-engine.md):
+The Academorix Assistant's capabilities (product tier of the AI engine, apps/academorix/docs/src/internal/adr/0007-ai-engine.md):
 what each AI entry point may know, and the console chat. Model calls go to `services/platform/ai`.
 
 | Endpoint                   | Contract method      | Who                                          |

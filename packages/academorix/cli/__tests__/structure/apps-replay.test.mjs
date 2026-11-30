@@ -2,7 +2,7 @@
 // Purpose: proves `structure apps-replay`: a replay of the committed plan on the base commit equals the tip when every pass is in the CLI or its layout, names the file of an unrecorded hand edit, goes identical once the edit is recorded as a fixup, fails on a failed apply, and works only in a new or empty scratch folder.
 // Boundary: builds throwaway git repositories under the OS temp directory; never touches the real repository or a real app; the replay's install and apply steps are the test's own.
 // Runtime: node
-// Governing contract: docs/standards/repo-layout.md (section 4)
+// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 4)
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -33,7 +33,7 @@ const FILES = {
   "apps/demo/src/lib/price.ts": "export const price = 1;\n",
   "apps/demo/src/lib/price.test.ts":
     'import { price } from "./price";\nexport const t = [price];\n',
-  "docs/standards/demo.md": "See apps/demo/src/lib/price.ts.\n",
+  "apps/academorix/docs/src/internal/standards/demo.md": "See apps/demo/src/lib/price.ts.\n",
 };
 
 const CONFIG = {

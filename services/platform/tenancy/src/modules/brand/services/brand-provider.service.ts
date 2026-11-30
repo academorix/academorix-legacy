@@ -13,7 +13,7 @@ export {
 } from "../functions/brand-context-dev.function";
 
 /*
- * Which brand provider brand import uses (docs/plans/ai-assistant-phases-2026-11-11.md item 12).
+ * Which brand provider brand import uses (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 12).
  * Academorix never fetches the academy's website itself: it sends the bare domain to context.dev
  * (brand-context-dev.ts) and reads back its public brand profile.
  *

@@ -10,7 +10,7 @@ import { legalGateReader } from "#lib/legal-gate";
  * profiles for children under 13 — every way one is added (`placeChild`: the console, an approved
  * registration, a placed lead, an import) — are closed in production until legal clears the UAE
  * child digital safety decree-law. Existing profiles stay untouched. An own login under 13 is
- * refused whatever this says (G-1, platform/service-kit/own-login.ts). docs/runbooks/legal-gates.md.
+ * refused whatever this says (G-1, platform/service-kit/own-login.ts). apps/academorix/docs/src/internal/runbooks/legal-gates.md.
  */
 export const legalGate = legalGateReader(
   async (keys) => (await settings.platformValues({ keys })).values,

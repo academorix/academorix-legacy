@@ -58,7 +58,7 @@ life.
 | **Usage Data → Product Interaction** | Yes, *only if `EXPO_PUBLIC_POSTHOG_KEY` is set in the production EAS environment* | **No** | No | Analytics | Screen views and catalogued events, after consent. The mobile app never calls `analytics.identify()`, so events are not tied to the account. If no PostHog key is set for production, answer **No** for this row. |
 | **Usage Data → Advertising Data / Other Usage Data** | No | — | — | — | — |
 | **Diagnostics → Crash Data** | Yes | No | No | App Functionality | Sentry (`@sentry/react-native`, ADR 0008, `apps/academorix/mobile/src/functions/error-reporting.function.ts`) sends crash and error reports with `sendDefaultPii: false`, no screenshots, no view hierarchy and no user id, to an EU-hosted Sentry org whose project has "Prevent Storing of IP Addresses" on (owner decision 2026-10-18). Apple's own crash reports (from users who share them with developers) are not counted. |
-| **Diagnostics → Performance Data** | No | — | — | — | Sentry performance tracing is off (`tracesSampleRate: 0`). Expo Observe (startup/render metrics) is **not** installed, see `docs/adr/0028-expo-insights-no-observe.md`. |
+| **Diagnostics → Performance Data** | No | — | — | — | Sentry performance tracing is off (`tracesSampleRate: 0`). Expo Observe (startup/render metrics) is **not** installed, see `apps/academorix/docs/src/internal/adr/0028-expo-insights-no-observe.md`. |
 | **Diagnostics → Other Diagnostic Data** | Yes | No | No | Analytics | `expo-insights`: one request per app launch to Expo (`i.expo.dev`) with a random per-install id (the same one `expo-updates` already sends), app version, platform and OS version. No account, device name, IDFA/IDFV or IP stored by us. |
 | **Other Data → Other Data Types** | Yes | Yes | No | App Functionality | A child's date of birth and gender in "Request a place" (`registration-request.ts`). ⚠ See uncertainty 2. |
 
@@ -73,7 +73,7 @@ life.
 3. **Children's data.** The app is not in the Kids category (`kidsAgeBand: null`), but it handles
    data about children on behalf of academies. Nothing in Apple's label covers that directly. Say it
    plainly in the privacy policy (it does) and in the review notes (they do).
-4. **PostHog key in production.** `docs/runbooks/mobile-release.md` (2.3 and 3) marks `EXPO_PUBLIC_POSTHOG_KEY` as
+4. **PostHog key in production.** `apps/academorix/docs/src/internal/runbooks/mobile-release.md` (2.3 and 3) marks `EXPO_PUBLIC_POSTHOG_KEY` as
    optional. Check `eas env:list --environment production` before answering the Product
    Interaction row. PostHog generates its own random anonymous id per install; with no
    `identify()` call it is not linked to the account. If you prefer the stricter reading, also add

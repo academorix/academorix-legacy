@@ -49,7 +49,7 @@ export const ENGINE_MAX_PROMPT = 24_000;
 export type ChatAttempt = { text: string; done: ChatOutFrame } | { error: ChatOutFrame };
 
 /**
- * The chat's answer through the same output checks as `assistantRun` (checks.ts, docs/standards/AI.md
+ * The chat's answer through the same output checks as `assistantRun` (checks.ts, apps/academorix/docs/src/internal/standards/AI.md
  * §2.6): special-category terms the model introduced, rating phrases, the wrong language. The
  * engine's text is held until it is complete and checked, then sent as one `delta` + `done`;
  * an answer that fails is regenerated once, then refused with CHAT_HELD (nothing of it shown).

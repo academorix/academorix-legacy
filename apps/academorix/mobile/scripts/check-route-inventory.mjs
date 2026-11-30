@@ -2,7 +2,7 @@
 /**
  * Route inventory (spec 050, task 1.1). Walks `app/`, collects the `@academorix/api/react` hooks each
  * route uses (following `@/` imports up to three levels), maps it to a module flag via
- * `src/functions/route-modules.function.ts`, and writes `docs/specs/050-mobile-e2e/inventory.generated.md`.
+ * `src/functions/route-modules.function.ts`, and writes `apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md`.
  * `--check` exits 1 when the committed file differs.
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -10,7 +10,10 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const out = join(root, "../../docs/specs/050-mobile-e2e/inventory.generated.md");
+const out = join(
+  root,
+  "../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md",
+);
 /*
  * A hook is a write when the api package builds it on a mutation (`useMutation`,
  * `useEndpointMutation`, a generated `use…Mutation`, or a local helper that does), and a read when

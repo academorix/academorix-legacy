@@ -42,7 +42,7 @@ import {
 import { SettingsStackProvider } from "./parts";
 
 /*
- * The Settings window (docs/standards/ui.md "Settings, split in two"; design canvas, board
+ * The Settings window (apps/academorix/docs/src/internal/standards/ui.md "Settings, split in two"; design canvas, board
  * SettingsNav): one window over the page, opened from the account menu and the foot of the
  * rail, never a section of the rail. Its navigation lists the sections the server lets the
  * official open; a section's form or record stacks on the window and shares its scrim.

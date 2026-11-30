@@ -19,7 +19,7 @@ import {
 import { defs, randomInput, rng } from "../src/testing/fixtures";
 
 /*
- * R1-22: colour is never the only signal (docs/standards/ui.md; plan 14.1). Three things in the
+ * R1-22: colour is never the only signal (apps/academorix/docs/src/internal/standards/ui.md; plan 14.1). Three things in the
  * theme, each tested here: amber text (`warning-text`), the two looks of a count, and the keyline
  * on a programme tag whose colour is under 3:1 on its ground.
  */

@@ -24,7 +24,7 @@ import { cloudflareStream } from "../../../infra/secrets";
  * Why the flag: Cloudflare Stream keeps video on Cloudflare's own global network, not in the UAE.
  * The secret is platform-wide, so setting it alone would turn video on for every ready academy.
  * `community.video.available` (platform flag, off everywhere, read from the flag store: an
- * unreadable store counts as off) must also be on. See docs/runbooks/cloudflare-stream-setup.md.
+ * unreadable store counts as off) must also be on. See apps/academorix/docs/src/internal/runbooks/cloudflare-stream-setup.md.
  */
 
 export const fakeVideo = new FakeVideoProvider();

@@ -20,7 +20,7 @@ import {
 } from "../index";
 
 /*
- * DIRECTORY (docs/specs/oversight-api.md, SETTINGS): the authority's single sign-on connection as
+ * DIRECTORY (apps/academorix/docs/src/internal/specs/oversight-api.md, SETTINGS): the authority's single sign-on connection as
  * calls (`GET` and `PUT /authority/sso`): SAML or OIDC, the attribute map, the group mapping with a
  * reach, domains, the typed sign-in test, SCIM on the clock. No secret in an answer, and single
  * sign-on and SCIM never make or change an administrator and never lift a suspension.

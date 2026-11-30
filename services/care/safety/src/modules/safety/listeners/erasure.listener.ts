@@ -11,7 +11,7 @@ import {
 import { getOrm } from "../../../database/orm";
 
 /*
- * safety's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete the
+ * safety's part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete the
  * operational / personal tables — the athlete read model, directory, pickup people + events,
  * the timeline, consents, the access log, incidents, credentials and emergency roll-calls (the
  * append-only triggers admit the erasure path, migrations 2_erasure). The carve-out:

@@ -17,7 +17,7 @@ import { useId, useState } from "react";
 import { useT } from "@/components/i18n/i18n";
 
 /*
- * The question picker (docs/standards/ui.md "Assistant answers"): the agent asks one question and
+ * The question picker (apps/academorix/docs/src/internal/standards/ui.md "Assistant answers"): the agent asks one question and
  * waits. Single → RadioGroup, multiple → CheckboxGroup, yes / no → two labelled buttons, text →
  * TextField with the free-text guard line (the server checks it too and refuses health or
  * safeguarding details — the refusal shows under the field and the question stays open). Options

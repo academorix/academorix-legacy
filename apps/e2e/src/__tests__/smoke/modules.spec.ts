@@ -18,7 +18,7 @@ import { smokeEnv, statePath } from "./support/env";
  * (`packages/academorix/api/src/core/flags.ts`) is either smoked here or listed in `NO_PAGE` with the
  * reason, and the first test fails when a new module is added without one.
  *
- * Before a flag goes on (docs/standards/release-smoke-checklist.md, "Before a module flag goes
+ * Before a flag goes on (apps/academorix/docs/src/internal/standards/release-smoke-checklist.md, "Before a module flag goes
  * on"): `SMOKE_MODULES=bookings,payroll pnpm --filter @academorix/e2e smoke:modules`. A module
  * that is off on staging by default (`staging: false`: globalIds, wearables) runs only when named
  * there, after an operator has turned it on for the smoke academy.

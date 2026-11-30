@@ -16,7 +16,7 @@ import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * The one Export control of the list and figure screens (the pattern of Cases, Participation and
- * the audit log): a secondary small button that opens a menu (docs/standards/ui.md: Export is a
+ * the audit log): a secondary small button that opens a menu (apps/academorix/docs/src/internal/standards/ui.md: Export is a
  * menu item under permission) and is there only when the server says the official may export
  * (`session.can.exportReports`). "Download as CSV" asks the server for the file (`useExportRun`: an
  * export job made from the rows the screen shows, cut to the official's reach and suppressed as the

@@ -2,7 +2,7 @@ import { HELP_CORPUS } from "../../assistant/generated/help-corpus";
 import { HELP_LOCALES, looksLikeHowTo, type HelpLocale } from "./help-corpus-build.function";
 
 /*
- * Help answers (docs/plans/ai-assistant-phases-2026-11-11.md item 7): the chat agent sends the
+ * Help answers (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 7): the chat agent sends the
  * public help corpus as the engine's cached reference block when the academy's `ai.helpDocs`
  * flag is on and the question asks how to use the app. Flag off: nothing is added and the steps
  * are exactly as before. Pure.

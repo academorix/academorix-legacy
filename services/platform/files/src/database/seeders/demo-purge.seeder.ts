@@ -42,7 +42,7 @@ export const purgeAll = api(
 );
 
 /*
- * Objects and the demo wipes (C-12 step 4, docs/plans/c12-file-deletion-failures-2026-11-17.md
+ * Objects and the demo wipes (C-12 step 4, cbc6fc6270:docs/plans/c12-file-deletion-failures-2026-11-17.md
  * 2.6, 6.4 item 6). `purgeAll` and `purgeSample` delete rows only and leave their objects in the
  * buckets, by design: they run in non-production environments, whose buckets are throwaway.
  * The review academy's refresh also runs in production, so `purgeReviewTenant` records every

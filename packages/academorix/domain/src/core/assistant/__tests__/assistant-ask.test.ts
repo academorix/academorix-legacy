@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ASK_LIMIT_PER_TURN, ASK_TEXT_MAX, AskUserInput } from "../assistant-ask";
 
-/* The question picker's schema (docs/plans/ai-assistant-phases-2026-11-11.md §2.4). */
+/* The question picker's schema (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md §2.4). */
 
 const opts = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ id: `o${i}`, label: `Option ${i}` }));

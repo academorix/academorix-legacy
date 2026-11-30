@@ -33,7 +33,7 @@ import {
 } from "../functions/step-call.function";
 
 /*
- * ai.step's allow-list (docs/plans/ai-assistant-phases-2026-11-11.md §2.1): what a product tool
+ * ai.step's allow-list (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md §2.1): what a product tool
  * loop may send the provider through the engine, how every text is redacted (tool results
  * included), the question's budget, and which stream parts go back.
  */

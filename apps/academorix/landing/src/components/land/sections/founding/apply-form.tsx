@@ -6,7 +6,7 @@
  * as a founding application: the plan is the offer's plan and the message starts with `marker`
  * (the offer key), followed by what the academy uses today and the visitor's own words.
  *
- * Every state (docs/standards/ui.md, "Every interactive element has every state" and 5g.6):
+ * Every state (apps/academorix/docs/src/internal/standards/ui.md, "Every interactive element has every state" and 5g.6):
  * - rest, hover and focus visible on every field (HeroUI fields, the picker, the sport chips);
  * - invalid: a field is checked when it loses focus with something in it, and every field when
  *   the visitor presses Send; the edge turns danger and the message sits under the field, icon and

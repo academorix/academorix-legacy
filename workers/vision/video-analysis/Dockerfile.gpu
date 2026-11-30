@@ -5,7 +5,7 @@
 #
 # Storage stays in Doha (me-central1); this image only PROCESSES. Built and pushed by CI to the EU
 # Artifact Registry repository `academorix-vision-gpu` (code only: no footage, no weights, no personal
-# data; docs/runbooks/gcp-vision.md), pinned by digest in infra/gcp-vision/gpu.tf. Never built on a
+# data; apps/academorix/docs/src/internal/runbooks/gcp-vision.md), pinned by digest in infra/gcp-vision/gpu.tf. Never built on a
 # laptop (the CUDA layers are several GB). Rules:
 # - No weights in the image. They are fetched from the Doha models bucket at job start with the job's
 #   own service account (metadata server, no key) and checked against WEIGHTS_SHA256 (ADR 0042 rule 3,

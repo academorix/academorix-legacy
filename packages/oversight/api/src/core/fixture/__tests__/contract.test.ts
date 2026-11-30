@@ -30,7 +30,7 @@ import { applied } from "../../../testing/approvals-test-kit";
 /*
  * The contract suite. It is written against `OversightApi`, not against the fixture: every
  * adapter in ADAPTERS must pass it. Today that is the fixture adapter; the HTTP adapter joins the
- * list when `services/oversight` exists (docs/specs/oversight-api.md), pointed at a seeded
+ * list when `services/oversight` exists (apps/academorix/docs/src/internal/specs/oversight-api.md), pointed at a seeded
  * environment that holds the same sample world.
  */
 

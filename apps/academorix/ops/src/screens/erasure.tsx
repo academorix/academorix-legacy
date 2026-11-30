@@ -50,7 +50,7 @@ import {
 } from "@/components/ui";
 
 /*
- * One academy's erasure (ACA-2110, pilot agreement v1.3 clause 9.3; docs/policies/tenant-erasure.md).
+ * One academy's erasure (ACA-2110, pilot agreement v1.3 clause 9.3; apps/academorix/docs/src/internal/policies/tenant-erasure.md).
  * An operator starts it when the academy's agreement ends and it does not continue (a reason, the
  * academy's name typed exactly, optionally the day the agreement ended, which brings erasure
  * forward so it is complete within 90 days), watches it (state, dates, which services have erased

@@ -7,7 +7,7 @@ import {
 import { createElement, type SVGProps } from "react";
 
 /**
- * The Academorix AI mark (`@academorix/brand/ai-mark`, docs/standards/ui.md "Academorix AI") for
+ * The Academorix AI mark (`@academorix/brand/ai-mark`, apps/academorix/docs/src/internal/standards/ui.md "Academorix AI") for
  * the ops console: three slanted speed bars trailing a ball, in the brand AI ink (`--ai-ink`),
  * mirrored right to left. Decorative: the words beside it (a nav label, a page title) say "AI".
  * Never a stock sparkle.

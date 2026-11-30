@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generate the `AcademorixClient` interface, its method table and the fixture-adapter skeleton
-// (REMAINING-TASKS 14.6, docs/plans/api-hooks-generator.md, ADR 0018).
+// (REMAINING-TASKS 14.6, cbc6fc6270:docs/plans/api-hooks-generator.md, ADR 0018).
 //
 //   pnpm --filter @academorix/api gen:contract          write the files
 //   pnpm --filter @academorix/api gen:contract:check    fail if a committed file is stale (CI, lint)

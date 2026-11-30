@@ -5,7 +5,7 @@ import type { PlanAppKind } from "../../tenancy/functions/plan-app-table-rule.fu
 
 /*
  * What a plan change does to the add-ons an academy holds (P21, ACA-764, the downgrade rule; the
- * pure part). Read from the catalogue's `perPlan` and `onDowngrade` (docs/standards/addons.md rule 9:
+ * pure part). Read from the catalogue's `perPlan` and `onDowngrade` (apps/academorix/docs/src/internal/standards/addons.md rule 9:
  * a downgrade never takes anything away at once).
  *
  * - An operator's grant or an Enterprise contract is not the plan's: a plan change leaves it alone.

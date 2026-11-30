@@ -3,7 +3,12 @@
 The public Help Centre (`@academorix/docs`) at help.academorix.com: Fumadocs and MDX on Next.js, prerendered and
 served by a Cloudflare Worker through OpenNext. Articles are in `content/docs/`. See `README.md`.
 
-The root `AGENTS.md` rules apply here; for the look, `docs/standards/ui.md`.
+The root `AGENTS.md` rules apply here; for the look, `apps/academorix/docs/src/internal/standards/ui.md`.
+
+Internal documents (runbooks, security, policies, DPIAs, specs, standards) live in `src/internal/` (index:
+`src/internal/README.md`), the architecture decision records too (`src/internal/adr/`). Nothing in the site imports the
+internal documents, `source.config.ts` builds only `src/content/docs/`, and `scripts/check-public-build.mjs` fails
+`pnpm build` when one of them reaches the output. Never link a public article to one.
 
 - Write for the current product only: check the code, the i18n catalogs and the specs before stating anything.
 - Every article is listed in its folder's `meta.json`; a translation is a sibling file and `TRANSLATIONS.md`

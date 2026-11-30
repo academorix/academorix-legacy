@@ -4,7 +4,7 @@ import { isPreview, isProduction, isStagingFamily, type SeedEnvironment } from "
 
 /*
  * Which provider every integration talks to in this environment (provider-fakes brief §2 and
- * its safety rules; docs/plans/provider-fakes.md). Non-secret configuration, in code, like
+ * its safety rules; cbc6fc6270:docs/plans/provider-fakes.md). Non-secret configuration, in code, like
  * env-config.ts:
  *
  *   environment                       providers   fakes + override hooks + test-only endpoints

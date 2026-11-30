@@ -20,7 +20,7 @@ import { LOCALE_INFO } from "@/src/functions/locales.function";
  * the official's. A real server has no demo extension; the officials' own sign-in on a phone (the
  * platform realm, UAE PASS) is M0's remaining part (ACA-1325).
  *
- * The form is one centred column, at most 460 wide on a tablet (docs/standards/ui.md 5g.2).
+ * The form is one centred column, at most 460 wide on a tablet (apps/academorix/docs/src/internal/standards/ui.md 5g.2).
  */
 export default function SignIn() {
   const { t, td, text, locale } = useI18n();

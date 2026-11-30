@@ -2,7 +2,7 @@
 // Purpose: one test that runs the whole pilot path locally on a synthetic clip: upload in parts, the analysis run, results stored, the review screen's reads, the coach's confirmation, approval, the family's view, the coach notice and the 30-day purge.
 // Boundary: the clip is synthetic bytes (no real person, no frame); the local fake runner and the local fake storage only; no provider is called.
 // Runtime: vitest (encore test), written to run on the testbed
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { withTenant } from "@academorix/db";
 import { VIDEO_FAKE_RESULT_V1 } from "@academorix/domain";

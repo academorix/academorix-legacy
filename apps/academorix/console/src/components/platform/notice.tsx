@@ -18,7 +18,7 @@ export type { NoticeKind } from "./feedback-rules";
 
 /*
  * Notice: the one visual language for tips, inline notices and shell banners. It is HeroUI's `Alert`,
- * drawn by the shared feedback layer (`@academorix/ui/feedback.css`, docs/standards/ui.md "Feedback"):
+ * drawn by the shared feedback layer (`@academorix/ui/feedback.css`, apps/academorix/docs/src/internal/standards/ui.md "Feedback"):
  * a soft tint, one 1 px edge all the way round, the surface corner, one icon and one word per status.
  * The six statuses of the feedback family, plus the tip:
  *

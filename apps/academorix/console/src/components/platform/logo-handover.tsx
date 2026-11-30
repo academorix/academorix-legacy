@@ -17,7 +17,7 @@ import {
 import { useTheme } from "@/components/theme/theme";
 
 /*
- * LogoHandover (M13, docs/standards/ui.md "Logo handover"): when a person first enters an
+ * LogoHandover (M13, apps/academorix/docs/src/internal/standards/ui.md "Logo handover"): when a person first enters an
  * academy's workspace on this device, the Academorix mark hands over to the academy's crest —
  * the crest leads, the academy name sits under it, "by Academorix" is the small lockup below.
  * About 1.6 s, once per academy per device, transform and opacity only. Decorative and

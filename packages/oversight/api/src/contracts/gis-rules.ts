@@ -15,7 +15,7 @@ import type { IsoDate, LocalizedText } from "./common";
  * (`apps/oversight/oversight/src/functions/map-config.function.ts`).
  */
 
-/** The privacy levels of docs/specs/oversight-api.md section 2. Level D is never a layer. */
+/** The privacy levels of apps/academorix/docs/src/internal/specs/oversight-api.md section 2. Level D is never a layer. */
 export type GisLevel = "A" | "B" | "C";
 
 export type GisLayerId =

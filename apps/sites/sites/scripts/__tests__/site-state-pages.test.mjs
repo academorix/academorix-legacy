@@ -1,5 +1,5 @@
 /**
- * Full-page states carry a brand illustration (docs/standards/ui.md, owner 28 Nov 2026): the Worker's
+ * Full-page states carry a brand illustration (apps/academorix/docs/src/internal/standards/ui.md, owner 28 Nov 2026): the Worker's
  * own pages (outage, no published site) draw the brand set's markup from src/content/outage/art.json, decorative,
  * mirrored in right-to-left pages, in the set's light and dark colours; a host with no published site
  * gets the neutral Academorix 404 (src/functions/no-site.function.ts, ACA-2261) with the academy drawing instead of

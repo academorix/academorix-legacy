@@ -56,11 +56,11 @@ Tier: standard. The model and effort come from the tier map, never from this fil
 
 ## Academorix
 
-1. **`docs/standards/ui.md` is mandatory** (root `AGENTS.md` rule 11): brand package and theme tokens only; HeroUI and HeroUI Pro on the web; platform primitives first; brand illustrations and pictograms; light and dark.
+1. **`apps/academorix/docs/src/internal/standards/ui.md` is mandatory** (root `AGENTS.md` rule 11): brand package and theme tokens only; HeroUI and HeroUI Pro on the web; platform primitives first; brand illustrations and pictograms; light and dark.
 2. **Hooks from `@academorix/api/react` only** (Oversight: `@academorix/oversight-api/react` in `apps/oversight/oversight`); never import the fixture adapter into a screen; never `fetch`; tenant and scope are never request parameters; money is integer minor units shown with `formatMoney`.
 3. **Sport-agnostic**: wording, capabilities and card fields come from `sport(key)` and `terminology()` of `@academorix/domain`; no `if (sportKey === "football")`.
 4. **Persona is presentation**: hide what a persona cannot do, rely on the server's answer (`canManage`, `isPayer`, `canEditAttributes`).
-5. **Surfaces**: `apps/academorix/console` (Vite, React 19, React Router 7, Refine, HeroUI v3), `apps/academorix/landing` (Next.js, the public site), `apps/sites/sites` (the academies' sites), `apps/oversight/oversight`, `apps/academorix/ops`. The console checklist `docs/standards/console-pr-checklist.md` and spec 051 apply to every console screen.
+5. **Surfaces**: `apps/academorix/console` (Vite, React 19, React Router 7, Refine, HeroUI v3), `apps/academorix/landing` (Next.js, the public site), `apps/sites/sites` (the academies' sites), `apps/oversight/oversight`, `apps/academorix/ops`. The console checklist `apps/academorix/docs/src/internal/standards/console-pr-checklist.md` and spec 051 apply to every console screen.
 6. **i18n**: keys in `en`, `ar` and `ru`; `pnpm --filter @academorix/i18n check` (and `pnpm academorix check i18n` once it has landed) must pass.
 7. **Where product screens will live**: product packages (`packages/<product>/console`) after the move window; until then in today's folders. A screen of one product never imports another product's screen.
 8. **Files**: the tier map is `.agents/models.yaml`; the procedures are the files under `.agents/rules/`; the NOW backlog is `BACKLOG-NOW.md` (`/work/handover/BACKLOG-NOW.md`).

@@ -1,6 +1,6 @@
 # frontends — console + landing + help centre + ops console + academy websites to Cloudflare Workers, with
 # packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh (the same script a human runs when Actions is down;
-# docs/runbooks/staging.md "Manual deploy"). Which URL shows what: docs/runbooks/review-loop.md.
+# apps/academorix/docs/src/internal/runbooks/staging.md "Manual deploy"). Which URL shows what: apps/academorix/docs/src/internal/runbooks/review-loop.md.
 #
 #   push to main              → STAGING, as before (academorix-<app>-staging on staging.console. /
 #                               staging.ops. / staging.help. / staging.academorix.com) until the
@@ -24,7 +24,7 @@
 # wildcard route and a slug host (cf-host-routes.mjs --sites, ACA-2095).
 # Dev has none (workers.dev can't carry `<slug>.` hosts).
 #
-# The edge Worker (workers/platform/edge, ACA-2088, docs/runbooks/edge.md) is the job `edge`: one Worker owns the zone
+# The edge Worker (workers/platform/edge, ACA-2088, apps/academorix/docs/src/internal/runbooks/edge.md) is the job `edge`: one Worker owns the zone
 # routes listed in workers/platform/edge/src/functions/owned.function.ts and hands each host to its app Worker by service binding. Staging
 # on every push to main (every staging host through the edge); production only by workflow_dispatch with
 # env prod and target edge, behind approve-production, one host move per change. After the deploy it
@@ -49,6 +49,7 @@ on:
       - apps/academorix/console/**
       - apps/academorix/landing/**
       - apps/academorix/docs/**
+      - "!apps/academorix/docs/src/internal/**"
       - apps/academorix/ops/**
       - apps/sites/sites/**
       - packages/**
@@ -110,7 +111,7 @@ jobs:
                exit 1 ;;
           esac
 
-  # Production only: the owner's /approve (docs/runbooks/ci.md "Production approval").
+  # Production only: the owner's /approve (apps/academorix/docs/src/internal/runbooks/ci.md "Production approval").
   approve-production:
     name: approve production
     needs: [prod-region-guard]
@@ -176,7 +177,7 @@ jobs:
         run: |
           if [ "$DEPLOY_TARGET" = dev ]; then
             case "${DEV_ENCORE_ENV:-}" in
-              "") echo "::notice::DEV_ENCORE_ENV is not set (repository variable) — dev deploy skipped. See docs/runbooks/review-loop.md §4."
+              "") echo "::notice::DEV_ENCORE_ENV is not set (repository variable) — dev deploy skipped. See apps/academorix/docs/src/internal/runbooks/review-loop.md §4."
                   echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
               staging|staging-aws|staging-gcp|prod|prod-aws|production|production-gcp)
                   echo "::error::DEV_ENCORE_ENV=$DEV_ENCORE_ENV: dev must be its own Encore environment."; exit 1 ;;
@@ -202,7 +203,7 @@ jobs:
           ((inputs.target || 'all') == 'all' && env.DEPLOY_TARGET == 'staging'))
         name: Build + deploy academy websites
         run: node packages/academorix/cli/bin/academorix.mjs deploy frontends "$SCRIPT_ENV" sites
-      # Post-deploy smoke (ACA-8, docs/runbooks/incident.md §1): probe the Better Stack checks of the
+      # Post-deploy smoke (ACA-8, apps/academorix/docs/src/internal/runbooks/incident.md §1): probe the Better Stack checks of the
       # apps just deployed (infra/platform/config/betterstack.json) once, the way the monitors do, so
       # a deploy that would turn them red fails here before it pages the on-call. Production always;
       # staging on its classic hosts (SCRIPT_ENV staging), which the staging twins watch.
@@ -235,7 +236,7 @@ jobs:
             echo "- API: $DEV_API_URL"
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # The edge Worker (ACA-2088, docs/runbooks/edge.md). After the app deploys (or when they are skipped or
+  # The edge Worker (ACA-2088, apps/academorix/docs/src/internal/runbooks/edge.md). After the app deploys (or when they are skipped or
   # failed: the edge shares nothing with their builds). Staging: every push to main and dispatch staging
   # all|edge. Production: dispatch env prod + target edge only, after the owner's /approve; production
   # `all` runs never touch the edge. GitHub-hosted only (ACA-2115): it carries a deploy credential.
@@ -298,5 +299,5 @@ jobs:
         run: |
           {
             echo "### Edge ($EDGE_ENV, ${GITHUB_SHA::9})"
-            echo "Hosts on the edge: workers/platform/edge/src/functions/owned.function.ts. Watch the status-page monitors for 24 h after a move (docs/runbooks/edge.md)."
+            echo "Hosts on the edge: workers/platform/edge/src/functions/owned.function.ts. Watch the status-page monitors for 24 h after a move (apps/academorix/docs/src/internal/runbooks/edge.md)."
           } >> "$GITHUB_STEP_SUMMARY"

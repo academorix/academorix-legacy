@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { AGENT_TOOL_NAMES, PERSONA_TOOL_NAMES } from "../functions/names.function";
 
 /*
- * The chat agent's tool list is closed (docs/plans/ai-assistant-phases-2026-11-11.md item 1
+ * The chat agent's tool list is closed (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 1
  * safety): no tool, and no builder a tool uses, reads medical records, message text or
  * safeguarding. Safety is called only for the AI consent check and the family access-log line
  * (ai-access-log.ts); messaging only to list who the caller may message, preview who a note

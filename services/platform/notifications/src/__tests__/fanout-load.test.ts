@@ -9,7 +9,7 @@ import { getOrm } from "../database/orm";
 /*
  * Load test of the batched emergency fan-out (option b): time to the first and to the last recipient at 500 and 5,000
  * safeguarding alerts, sent 500 per call as care/safety hands them off. The targets are written
- * in docs/plans/emergency-fanout-option-b-2026-11-17.md before the first run. Runs only with
+ * in cbc6fc6270:docs/plans/emergency-fanout-option-b-2026-11-17.md before the first run. Runs only with
  * FANOUT_LOAD=1 (`FANOUT_LOAD=1 lane-test platform/notifications fanout-load`), never in the
  * normal suite. Fake recipients with no address or device: nothing is sent to a provider.
  */

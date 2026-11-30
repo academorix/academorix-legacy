@@ -37,7 +37,7 @@ import { NO_PROFILE } from "../../chat/functions/profile.function";
 import { PERSONA_AUDIENCES, personaTools } from "./persona-world";
 
 /*
- * The eval harness (docs/plans/ai-assistant-phases-2026-11-11.md item 10). Pure: it runs one
+ * The eval harness (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 10). Pure: it runs one
  * golden case through the same rules the chat agent applies, in the same order — the minors gate,
  * the local answer to a health / safeguarding question (no model call), the instructions for the
  * person's language, the loop core (agent/turn.ts) with the real output checks (checks.ts), the

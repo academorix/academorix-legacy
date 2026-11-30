@@ -28,7 +28,7 @@ export const REVIEW_TENANT = {
   accountName: "Academorix Demo (App Store review)",
 } as const;
 
-/** The review academy's sign-in accounts (docs/standards/DEMO-ACCOUNTS.md). */
+/** The review academy's sign-in accounts (apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md). */
 export const REVIEW_ACCOUNTS: readonly DemoAccount[] = [
   {
     email: "review@academorix.com",

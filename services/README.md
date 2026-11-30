@@ -31,7 +31,7 @@ services/
 packages/figentra/db             @academorix/db — MikroORM helpers shared by every service
 ```
 
-The product folders place a service by the product it belongs to (`docs/standards/repo-layout.md` section 3). Encore
+The product folders place a service by the product it belongs to (`apps/academorix/docs/src/internal/standards/repo-layout.md` section 3). Encore
 identifies a service by `new Service("<name>")`, so service, database, topic and endpoint names are the folder's
 leaf name and do not change when a service moves between product folders.
 
@@ -160,7 +160,7 @@ entity stores a balance or an amount paid; both are sums over the ledger.
 a `Topic` from another service's `events.ts`.
 
 **Events.** `audit-recorded` v1 (audit), `scope-changed` + structure `team-changed` / `season-changed` / `age-rule-changed` / `window-changed` / `staff-changed` v1 (tenancy — a team IS a scope node, `platform/tenancy/src/modules/tenancy/actions/structure.action.ts`), `grant-changed` v1 (iam), `invoice-issued-for-registration` v1 (commerce), `session-changed` / `trial-session-changed` / `roster-changed` v1 (scheduling), `athlete-updated` / `lead-changed` v1 (people), `athlete-registered` / `enrollment-changed` / `guardian-linked` / `offer-changed` / `lead-message-requested` v1 (people), `card-updated` / `award-issued` v1 (development), `fixture-changed` v1 (competition), `report-digest-requested` v1 (reports), `safety-alert` / `consent-changed` v1 (safety), `medical-status-changed` / `medical-accessed` v1 (medical), `file-uploaded` v1 (files), `flag-override-changed` v1 (config), `studio-record-changed` v1 (studio → presence), `record-changed` v1 (tenancy / people / scheduling → live; ids only), `presence-fanout` / `studio-sync-fanout` / `site-sync-fanout` (internal fan-out hops, `platform/service-kit/realtime/relay.ts`). Each service publishes
-audit events from its own `audit-publish.ts`. Who subscribes to what: the events table in `docs/standards/backend-events.md`. Handlers are exported and
+audit events from its own `audit-publish.ts`. Who subscribes to what: the events table in `apps/academorix/docs/src/internal/standards/backend-events.md`. Handlers are exported and
 called directly in `*/wiring.test.ts`; they are idempotent upserts (a
 concurrent-insert conflict is retried once) and snapshot topics carry a `revision` so a late redelivery
 never wins. The interim `sync*` internal endpoints stay for the dev seed and tests.
@@ -173,7 +173,7 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 ## Secrets (names only — a human sets every value)
 
 The names, the service that reads each, when it is needed, and how to generate, set and rotate a value are in
-[`docs/runbooks/integrations-and-secrets.md`](../docs/runbooks/integrations-and-secrets.md) (the wallet, verification,
+[`apps/academorix/docs/src/internal/runbooks/integrations-and-secrets.md`](../apps/academorix/docs/src/internal/runbooks/integrations-and-secrets.md) (the wallet, verification,
 ad-conversion and single sign-on secrets are in its "Secrets read by one service" section).
 `pnpm academorix secrets doctor` prints the complete list of declared names from the code (names only).
 A human sets every value; staging needs `--env staging` (runbook "How to set a secret"). Tests need none.

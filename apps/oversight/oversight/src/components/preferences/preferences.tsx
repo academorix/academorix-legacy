@@ -33,7 +33,7 @@ import { MODE_CHOICES, type ModeChoice } from "@/functions/theme.function";
 /*
  * The per-browser preferences: language (in its own script, never a flag), light / dark and the
  * density of tables, lists and cards (comfortable, compact, dense; `lib/density.ts`).
- * Signed in, they live in the account menu at the foot of the rail (docs/standards/ui.md 5e: "an
+ * Signed in, they live in the account menu at the foot of the rail (apps/academorix/docs/src/internal/standards/ui.md 5e: "an
  * account menu at the foot of the rail"; the top bar carries no language switch). The public
  * pages and the sign-in have no rail: there the two controls sit in the header.
  */

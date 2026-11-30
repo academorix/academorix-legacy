@@ -9,7 +9,7 @@ import {
 import { getOrm } from "../../../database/orm";
 
 /*
- * people's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
+ * people's part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete
  * every tenant-owned table — athletes, guardians, households, leads and the append-only status
  * / activity histories (their triggers admit the erasure path, migration 10_erasure). All of it
  * is personal data with no carve-out. The academy's rows in the global (ids-only) sweep

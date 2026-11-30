@@ -19,7 +19,7 @@ import { erasureCertificateIssued } from "../../../infra/topics";
 import { getOrm } from "../../../database/orm";
 
 /*
- * The certificate of erasure (ACA-854, docs/policies/tenant-erasure.md). Once every service has
+ * The certificate of erasure (ACA-854, apps/academorix/docs/src/internal/policies/tenant-erasure.md). Once every service has
  * reported and the academy is `erased`, tenancy makes one factual PDF (erasure-certificate-model.ts:
  * academy name, stage dates, per-service receipt dates, the carve-outs that remain; no person
  * data, no warranty wording), stores it through platform/files (private bucket, signed URLs

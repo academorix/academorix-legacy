@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * A person never gets an initials tile (CTO, 27 Nov 2026; docs/standards/ui.md "J PersonAvatar").
+ * A person never gets an initials tile (CTO, 27 Nov 2026; apps/academorix/docs/src/internal/standards/ui.md "J PersonAvatar").
  * Source guard over the console's people lists: each draws a person through `PersonAvatar`
  * (`@academorix/ui/web`) or `StaffAvatar` (which draws PersonAvatar itself), and none draws the
  * lettered tile (`initials=`, `initialsOf(`, `InitialsAvatar`, a bare `RoleAvatar`). The cast heads

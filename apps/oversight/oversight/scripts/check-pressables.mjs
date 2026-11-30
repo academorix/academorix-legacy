@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Oversight pressables (docs/standards/ui.md "Every interactive element has every state").
+ * Oversight pressables (apps/academorix/docs/src/internal/standards/ui.md "Every interactive element has every state").
  * Whatever a person presses is a HeroUI or HeroUI Pro component, or the shared pressable
  * (`src/components/pressable/pressable.tsx`): those carry hover, pressed, focus visible, selected,
  * disabled and loading. So a screen may not write:

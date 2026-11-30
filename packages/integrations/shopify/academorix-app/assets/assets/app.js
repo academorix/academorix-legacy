@@ -4,7 +4,7 @@
  * JSON block (#texts, written by the Worker in the merchant's language); nothing is built from
  * data with innerHTML.
  *
- * The handshake is the plugin's (docs/integrations/CONNECT-CONTRACT.md): this page asks Academorix'
+ * The handshake is the plugin's (apps/academorix/docs/src/internal/integrations/CONNECT-CONTRACT.md): this page asks Academorix'
  * public endpoint for a code for the shop's address, opens the approval page in a new tab, polls
  * for the answer, and then asks this app's Worker to store the approved connection in the shop's
  * app installation, where the theme blocks read it. The code and the poll value live in this

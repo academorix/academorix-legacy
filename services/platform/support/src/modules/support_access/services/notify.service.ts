@@ -2,7 +2,7 @@
 // Purpose: Sends the grantor their notice (email and in-app) on every create, enter, revoke and expiry of a grant, best effort and deduplicated.
 // Boundary: what notify.service declares and nothing the rest of the support_access module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { warn } from "encore.dev/log";
 import { identity, notifications } from "~encore/clients";
 

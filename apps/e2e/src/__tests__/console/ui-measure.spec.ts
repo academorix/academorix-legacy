@@ -16,7 +16,7 @@ import {
 } from "../support/measure";
 
 /*
- * UI measurements for docs/standards/ui.md L16 (controls in one row share one height) and L17 (one frame
+ * UI measurements for apps/academorix/docs/src/internal/standards/ui.md L16 (controls in one row share one height) and L17 (one frame
  * for a page: top bar, sticky sub-navigation, content and footer share the same left and right edges).
  *
  * Opt-in: skipped unless UI_MEASURE=1, so the console shards never pay for it. It REPORTS FIRST: every

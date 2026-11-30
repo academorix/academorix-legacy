@@ -166,6 +166,6 @@ and the reasoning; `tools/scaffold/templates/packages/ts-domain` generates it.
 - Specs are authored at `.agents/specs/<NNN>-<slug>/`, not a root `specs/` directory.
   `.claude/specs/` is a projection — one symlink per spec, written by `pnpm academorix agents sync`
   — so the path in ADR-0002's title still resolves. See
-  `apps/academorix/docs/src/adr/0002-specs-live-under-claude.md` and `.claude/README.md`.
+  `apps/academorix/docs/src/internal/adr/0002-specs-live-under-claude.md` and `.claude/README.md`.
 - The skills that _write_ those specs are not in this repository: they ship with the
-  `sdlc` plugin — see `apps/academorix/docs/src/adr/0030-spec-engine-ships-as-a-plugin.md`.
+  `sdlc` plugin — see `apps/academorix/docs/src/internal/adr/0030-spec-engine-ships-as-a-plugin.md`.

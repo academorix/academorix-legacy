@@ -41,7 +41,7 @@ export function PrivacyLetter({ level }: { level: "A" | "B" | "C" }) {
 }
 
 /**
- * Inline help (docs/standards/ui.md section 5a): a 16 px quiet icon button right after a label,
+ * Inline help (apps/academorix/docs/src/internal/standards/ui.md section 5a): a 16 px quiet icon button right after a label,
  * named "About <label>", that opens a small card above it. Escape and a press outside close it
  * and focus returns to the icon. With `locked` it is the lock that says why a row cannot be
  * used ("Why <label> is locked").

@@ -1,7 +1,7 @@
 import type { AgentOutFrame } from "./types.function";
 
 /*
- * `/assistant/chat` frame routing (docs/plans/ai-assistant-phases-2026-11-11.md §2.3). Pure, so
+ * `/assistant/chat` frame routing (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md §2.3). Pure, so
  * the flag-off behaviour is tested without a socket.
  *
  * - v1 (today's clients: an `ask` without `v`): one question, answered whole after the checks —

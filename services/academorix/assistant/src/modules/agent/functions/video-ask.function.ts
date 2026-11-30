@@ -26,7 +26,7 @@ import {
  *   needs no more; any other registry region (`uae`, `ksa`, `bhr`) only while the academy's own
  *   setting `ai.video.ask.outsideUs` is on (an owner or admin turns it on in Settings → AI after
  *   reading the words; CTO decision 26 Nov 2026 on ACA-1422); an unknown region is always refused
- *   (docs/policies/dpia-ai-agent-addendum.md §1a and row 12);
+ *   (apps/academorix/docs/src/internal/policies/dpia-ai-agent-addendum.md §1a and row 12);
  * - the platform/ai gate is open (`ai.availability`: the kill switch `ai.engine` and the academy's
  *   own AI switch);
  * - the caller is not an athlete under 18 (C10).

@@ -33,7 +33,7 @@
   // help.academorix.com is the Help Centre; docs.academorix.com answers a 301 to it (custom-worker.mjs)
   // until a public API reference exists (ADR 0014 gives `docs.` to that reference). Both are custom
   // domains declared here, so a deploy creates them (and their DNS and certificate) or keeps them:
-  // nobody adds a DNS record by hand (docs/runbooks/help-centre.md).
+  // nobody adds a DNS record by hand (apps/academorix/docs/src/internal/runbooks/help-centre.md).
   "routes": [
     { "pattern": "help.academorix.com", "custom_domain": true },
     { "pattern": "docs.academorix.com", "custom_domain": true },
@@ -56,7 +56,7 @@
       "vars": { "ACADEMORIX_APP_ENV": "staging" },
     },
     // staging-aws (UAE): the production host map on academorix.online (owner direction
-    // 2026-11-13; docs/runbooks/review-loop.md). Deployed only once the repository variable
+    // 2026-11-13; apps/academorix/docs/src/internal/runbooks/review-loop.md). Deployed only once the repository variable
     // STAGING_ENCORE_ENV=staging-aws is set. ZONE routes only, never `custom_domain`.
     "staging-aws": {
       "name": "academorix-docs-staging-aws",
@@ -64,7 +64,7 @@
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
       // Staging (staging-aws, owner direction 2026-11-13): help.academorix.online. A ZONE route,
       // never `custom_domain`: the owner makes the proxied DNS record by hand
-      // (docs/runbooks/review-loop.md §4.1).
+      // (apps/academorix/docs/src/internal/runbooks/review-loop.md §4.1).
       "routes": [{ "pattern": "help.academorix.online/*", "zone_name": "academorix.online" }],
       "services": [
         {

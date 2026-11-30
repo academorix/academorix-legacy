@@ -2,7 +2,7 @@
 // Purpose: requirements action, part of the operator_roster module.
 // Boundary: what requirements.action declares and nothing the rest of the operator_roster module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { api, type Header } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 

@@ -46,7 +46,7 @@ import {
 } from "./blocks-model";
 
 /*
- * An answer's blocks on mobile (docs/standards/ui.md "Assistant answers"): the fixed catalogue
+ * An answer's blocks on mobile (apps/academorix/docs/src/internal/standards/ui.md "Assistant answers"): the fixed catalogue
  * the server resolved from this question's tool results — every number is the server's, never
  * the model's text. One wrapper, one piece per block type, over heroui-native / Native Pro:
  *
@@ -60,9 +60,9 @@ import {
  *                studio proposal opens the board with the instruction in the Studio AI panel)
  *   source       Chips naming the tools the answer used
  *   sample       the server's mark that the answer used the demo engine's video output: the
- *                "Sample result" notice first (docs/standards/ui.md "Sample results")
+ *                "Sample result" notice first (apps/academorix/docs/src/internal/standards/ui.md "Sample results")
  *   processed_in the server's mark that the answer used video output processed in the EU or the
- *                US: `ProcessedInNotice` beside it (docs/standards/ui.md "Processing location")
+ *                US: `ProcessedInNotice` beside it (apps/academorix/docs/src/internal/standards/ui.md "Processing location")
  */
 
 const KIND_ICON: Readonly<Record<string, LucideIcon>> = {

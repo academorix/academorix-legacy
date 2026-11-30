@@ -104,7 +104,7 @@ export const TenantRow = defineEntity({
     dataRegion: p.text().default("uae"),
     /** A sandbox academy: the live academy it belongs to (tenancy/sandbox.ts); null = live. */
     sandboxOf: publicIdRef("tenant").nullable(),
-    /** active | setup | suspended | closing | erasing | erased (docs/policies/tenant-erasure.md). */
+    /** active | setup | suspended | closing | erasing | erased (apps/academorix/docs/src/internal/policies/tenant-erasure.md). */
     status: p.text(),
     /** Closure requested at (status `closing` only); erasure starts no earlier than `eraseAfter`. */
     closingAt: p.datetime().columnType("timestamptz").nullable(),

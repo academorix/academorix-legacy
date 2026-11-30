@@ -24,7 +24,7 @@ import {
 } from "../feedback";
 
 /*
- * ONE `notify` for the console, Ops and Oversight (owner OK, lead decisions as drawn; docs/standards/ui.md
+ * ONE `notify` for the console, Ops and Oversight (owner OK, lead decisions as drawn; apps/academorix/docs/src/internal/standards/ui.md
  * "Feedback"). It is HeroUI's own toast, styled once by `feedback.css`, with the rules in one place:
  *
  *   durations   success and info 4 s; warning 6 s; a toast with an action 8 s; DANGER STAYS until closed;

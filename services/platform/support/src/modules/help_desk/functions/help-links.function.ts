@@ -2,7 +2,7 @@
 // Purpose: help links function, part of the help_desk module.
 // Boundary: what help-links.function declares and nothing the rest of the help_desk module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import type { RouteHelp } from "../services/help-topics.service";
 import type { HelpWire } from "../../support/functions/wire.function";
 

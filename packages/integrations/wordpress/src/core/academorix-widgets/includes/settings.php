@@ -3,7 +3,7 @@
  * Settings, Academorix: the academy's site address and publishable key (nothing secret), the
  * connection, and the loader version.
  *
- * Connecting follows docs/integrations/CONNECT-CONTRACT.md. The calls to Academorix's public connect
+ * Connecting follows apps/academorix/docs/src/internal/integrations/CONNECT-CONTRACT.md. The calls to Academorix's public connect
  * endpoints are made by assets/admin.js in the admin's own browser, never from PHP: Connect asks for a
  * request, opens the console's approval page (where an admin signs in and says yes), waits, and hands
  * the answer (the publishable key and what the connection recorded) to this file's save handler. The

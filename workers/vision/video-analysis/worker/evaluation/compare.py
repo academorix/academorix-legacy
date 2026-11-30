@@ -17,7 +17,7 @@ Which model is the default: the CLI keeps ``DEFAULT_MODEL`` ("v1", the CTO decis
 the owner's local comparison of the football fine-tunes, which ADR 0073 (CTO ruling of 27 Nov)
 no longer ships. The in-region evaluation (``doha_job``) passes ``default`` = the generic
 ``rfdetr-small-coco`` weights and compares a later v3 against it on the same clips
-(docs/plans/video-eval-doha-2026-11-27.md).
+(cbc6fc6270:docs/plans/video-eval-doha-2026-11-27.md).
 """
 
 from __future__ import annotations
@@ -30,8 +30,8 @@ from .scoring import ModelReport, score
 from .sets import EvalSet, Predictions, eval_set_to_dict, from_coco, load_eval_set, load_predictions
 
 DEFAULT_MODEL = "v1"
-# The product's bar before coaches see numbers (docs/plans/video-phase-research-2026-11-12.md) and
-# the v3 trigger of docs/plans/video-model-finding-2026-11-17.md section 6.
+# The product's bar before coaches see numbers (cbc6fc6270:docs/plans/video-phase-research-2026-11-12.md) and
+# the v3 trigger of cbc6fc6270:docs/plans/video-model-finding-2026-11-17.md section 6.
 BAR = {"person_precision": 0.95, "person_recall": 0.95, "ball_recall": 0.80}
 V3_TRIGGER = {"person": 0.90, "ball_recall": 0.50}
 

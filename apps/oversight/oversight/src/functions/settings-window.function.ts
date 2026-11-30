@@ -3,7 +3,7 @@ import { useCallback, useMemo } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 /*
- * Settings is one window over the page (docs/standards/ui.md "Settings, split in two"), never a
+ * Settings is one window over the page (apps/academorix/docs/src/internal/standards/ui.md "Settings, split in two"), never a
  * section of the rail. It is named in the address, `?settings=officials`, so Back closes it, a
  * reload opens it again and a link can point at a section. The sections an official sees are
  * the server's answers (`session.can`), never the role.

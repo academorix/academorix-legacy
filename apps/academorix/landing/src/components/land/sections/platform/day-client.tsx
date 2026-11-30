@@ -2,7 +2,7 @@
 
 /**
  * The day's tabs (`platformDay`, ACA-2306): the page's ONE auto-advancing showcase, under the
- * carousel rules of docs/standards/ui.md 5g.11. The library Tabs name the moments of the day (arrow
+ * carousel rules of apps/academorix/docs/src/internal/standards/ui.md 5g.11. The library Tabs name the moments of the day (arrow
  * keys move between them, Home and End jump); the panels are drawn on the server and handed in.
  *
  * - It moves on every 6 s through the shared in-view rule (`useDemoInView` + `useLoop`,

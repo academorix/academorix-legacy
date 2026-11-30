@@ -2,7 +2,7 @@
 // Purpose: pins the pitch calibration rules: marked and needed counts, the "not on one line" check, and the marked and free lists.
 // Boundary: pure functions only.
 // Runtime: node --test
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";

@@ -1,5 +1,5 @@
 /**
- * When a character avatar wears a seasonal theme or an earned badge (`docs/standards/ui.md`,
+ * When a character avatar wears a seasonal theme or an earned badge (`apps/academorix/docs/src/internal/standards/ui.md`,
  * "Avatars"). Data and pure rules: the date is injected, nothing here reads a clock. The art
  * lives in `@academorix/brand/avatars` under the same ids (tested).
  *

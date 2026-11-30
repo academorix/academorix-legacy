@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Axe scan of Oversight (docs/standards/ui.md section 7: the axe `a11y` and `a11y-rtl` projects). Visits every route of `routes.json` in English and Arabic, light
+ * Axe scan of Oversight (apps/academorix/docs/src/internal/standards/ui.md section 7: the axe `a11y` and `a11y-rtl` projects). Visits every route of `routes.json` in English and Arabic, light
  * and dark, on a running dev or preview server, runs axe (WCAG 2.0/2.1 A and AA, 2.2 AA) and prints
  * what it found by impact. Exit 1 when any `serious` or `critical` violation is left; `moderate`
  * and `minor` are listed, not blocking.

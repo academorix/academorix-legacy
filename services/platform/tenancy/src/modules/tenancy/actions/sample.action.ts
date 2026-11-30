@@ -13,7 +13,7 @@ import { loadConfig } from "../services/tree.service";
 import { getOrm } from "../../../database/orm";
 
 /*
- * The per-academy sample-data engine (S.66, spec 045 Req 11; docs/runbooks/staging.md "per-tenant sample
+ * The per-academy sample-data engine (S.66, spec 045 Req 11; apps/academorix/docs/src/internal/runbooks/staging.md "per-tenant sample
  * data"), called by onboarding's "Start with sample data" / "Remove sample data".
  *
  *   seedSampleTenant   creates, as the calling owner and through the owners' own endpoints (so

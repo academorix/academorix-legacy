@@ -2,7 +2,7 @@
 // Purpose: pins the arithmetic of the operator's runs view: counts, GPU seconds, videos used and held, failures by code.
 // Boundary: pure functions only; runs without Encore or a database.
 // Runtime: vitest
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { describe, expect, it } from "vitest";
 

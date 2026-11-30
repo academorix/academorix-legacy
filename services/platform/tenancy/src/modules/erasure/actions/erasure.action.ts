@@ -32,7 +32,7 @@ import {
 import { getOrm } from "../../../database/orm";
 
 /*
- * Closing an academy (docs/policies/tenant-erasure.md). Slice 1: the `closing` state and its
+ * Closing an academy (apps/academorix/docs/src/internal/policies/tenant-erasure.md). Slice 1: the `closing` state and its
  * versioned event — nothing is deleted here. The 30-day grace period is read-only (planState
  * reports it, so platform/service-kit/read-only.ts refuses writes) and cancellable. Once it ends, the hourly
  * erasureSweep moves the academy to `erasing` (no way back) and publishes `due`; per-service
@@ -64,7 +64,7 @@ import { getOrm } from "../../../database/orm";
 /** The default grace period; the platform setting `retention.academy.erasureGraceDays` decides. */
 export const GRACE_DAYS = RETENTION_WINDOWS["retention.academy.erasureGraceDays"].default;
 
-/** The statutory floors (docs/policies/tenant-erasure.md): an academy may lengthen, never shorten. */
+/** The statutory floors (apps/academorix/docs/src/internal/policies/tenant-erasure.md): an academy may lengthen, never shorten. */
 export const RETENTION_FLOORS = { financial: 5, safeguarding: 7, audit: 7 } as const;
 const DAY_MS = 86_400_000;
 

@@ -4,8 +4,8 @@ import { ToggleButton } from "@heroui/react";
 import { useT } from "@/components/i18n/i18n";
 
 /*
- * "Search the web" on the assistant's prompt input (docs/plans/ai-assistant-phases-2026-11-11.md
- * item 11; docs/standards/ui.md "Assistant answers"). Shown only while the server says
+ * "Search the web" on the assistant's prompt input (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md
+ * item 11; apps/academorix/docs/src/internal/standards/ui.md "Assistant answers"). Shown only while the server says
  * `features.webSearch`; the server decides again on every question. While pressed, the next
  * question goes alone to the web search (no record on screen, no earlier messages, nothing
  * changed), so the hint under it says so. Pressed state is the button's `aria-pressed`, shown by

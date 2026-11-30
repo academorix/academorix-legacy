@@ -1,4 +1,4 @@
-# runway.yaml (version 2): the deploy description of the pitch deck, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# runway.yaml (version 2): the deploy description of the pitch deck, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md).
 # Purpose: pitch.academorix.com, the customer pitch deck (static HTML served from Worker static assets).
 # Scope: apps/academorix/pitch.
 # Owner: landing (proposed; no CODEOWNERS file exists)

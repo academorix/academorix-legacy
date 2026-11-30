@@ -26,7 +26,7 @@ export const test = base.extend<LiveFixtures>({
       testInfo.skip(
         !isLocalApi,
         `${API_URL} is not a local backend: the demo seed and /dev/* hooks exist only locally ` +
-          '(docs/runbooks/TESTING.md, "Staging")',
+          '(apps/academorix/docs/src/internal/runbooks/TESTING.md, "Staging")',
       );
       void persona;
       await provide();
@@ -39,7 +39,7 @@ export const test = base.extend<LiveFixtures>({
         persona !== null &&
           demoPassword() === undefined &&
           !devSessionAllowed(API_URL, demoPassword()),
-        "ACADEMORIX_DEMO_PASSWORD is not set and the backend is not local: cannot sign in (see docs/runbooks/TESTING.md)",
+        "ACADEMORIX_DEMO_PASSWORD is not set and the backend is not local: cannot sign in (see apps/academorix/docs/src/internal/runbooks/TESTING.md)",
       );
       await provide();
     },

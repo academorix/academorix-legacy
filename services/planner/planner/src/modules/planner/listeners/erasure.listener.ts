@@ -9,7 +9,7 @@ import {
 import { getOrm } from "../../../database/orm";
 
 /*
- * planner's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
+ * planner's part of tenant erasure (apps/academorix/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete
  * every tenant-owned table — an academy's plans and their options are operational data (places,
  * sizes, assumptions), with no statutory carve-out. `requested` / `cancelled` change nothing.
  * Idempotent: a redelivery deletes zero rows.

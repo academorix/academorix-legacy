@@ -1,7 +1,7 @@
 import { stripBidiControls } from "@academorix/i18n";
 /*
  * StripeRow: a row that belongs to a session, a team or a child carries its programme as a slanted
- * stripe on the start edge (kit: `mk-stripe`, without the wash; docs/standards/ui.md 5e "Accent and
+ * stripe on the start edge (kit: `mk-stripe`, without the wash; apps/academorix/docs/src/internal/standards/ui.md 5e "Accent and
  * sport": programme colours only on tags, stripes, dots, calendar blocks, chart series).
  *
  * Leading face slot, title, subtitle, trailing slot. With `onPress` the whole row is the one

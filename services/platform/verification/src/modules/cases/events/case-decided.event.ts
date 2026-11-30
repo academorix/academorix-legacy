@@ -2,7 +2,7 @@
 // Purpose: Declares the verification-case-decided topic and its version 1 payload (ids, status and a safe reason code only).
 // Boundary: what case-decided.event declares and nothing the rest of the cases module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { Topic } from "encore.dev/pubsub";
 
 /*

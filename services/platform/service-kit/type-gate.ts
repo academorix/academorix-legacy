@@ -10,7 +10,7 @@ import { typeAllows } from "@academorix/api";
  * fail-open is never silent: every decision taken without a type writes one structured warn line
  * (code `module_type_unknown`, the module key, the reason `no_row` | `tenancy_error` and the
  * academy id; never a name), counted by module and reason from the logs
- * (docs/runbooks/incident.md). The sink is passed in, so a test can watch it.
+ * (apps/academorix/docs/src/internal/runbooks/incident.md). The sink is passed in, so a test can watch it.
  */
 
 /** How long an academy's type is kept, and how many academies at most (as the flag gates). */

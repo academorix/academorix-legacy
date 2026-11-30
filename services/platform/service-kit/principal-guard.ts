@@ -4,7 +4,7 @@ import { middleware } from "encore.dev/api";
 import { coded } from "./errors";
 
 /*
- * The principal guard (sign-in by realm, step c; docs/plans/signin-by-realm-2026-11-16.md).
+ * The principal guard (sign-in by realm, step c; cbc6fc6270:docs/plans/signin-by-realm-2026-11-16.md).
  *
  * An Oversight official's session (an authority principal: AuthData.principal = "authority") has
  * no tenant and must never reach academy data. Every service mounts this guard: an authority

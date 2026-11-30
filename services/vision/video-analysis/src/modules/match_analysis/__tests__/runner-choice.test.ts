@@ -2,7 +2,7 @@
 // Purpose: pins the per-kind runner flags, the server-side refusal of "cloudrun" before the video privacy assessment is signed, and of "cloudrun-gpu" before the EU / US transfer is assessed too (never turned on by a one-academy override), which GPU job a choice uses, the refusal of "batch", and that only the Doha CPU job reads an original.
 // Boundary: pure functions only; runs without Encore or a database.
 // Runtime: vitest
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { describe, expect, it } from "vitest";
 

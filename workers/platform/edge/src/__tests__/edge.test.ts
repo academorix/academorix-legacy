@@ -573,7 +573,7 @@ test("the edge app folder is on disk where the tests look", () => {
 // --- ACA-2140: the Ops console only on hosts Cloudflare Access covers ------------------------------
 //
 // One Access application covers ops.academorix.com, staging.ops.academorix.com and
-// ops.academorix.online (docs/runbooks/ops-access.md). The first two are on this zone and go through
+// ops.academorix.online (apps/academorix/docs/src/internal/runbooks/ops-access.md). The first two are on this zone and go through
 // the edge; ops.academorix.online is on the academorix.online zone (staging-aws), which the edge does
 // not serve, so the operator Worker's own zone route carries it.
 

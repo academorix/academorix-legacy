@@ -99,7 +99,7 @@ export const CONSENT_CENTER_LABELS: Record<
     description:
       "Photos or video of your child may appear on the academy's website and social channels.",
   },
-  // C9 (owner decision; docs/standards/AI.md "Per-child AI consent"): opt-in, no decision = no. Without a
+  // C9 (owner decision; apps/academorix/docs/src/internal/standards/AI.md "Per-child AI consent"): opt-in, no decision = no. Without a
   // yes, Academorix AI runs without this child's data (or says the guardian hasn't allowed it).
   // The text lists everything any AI capability sends about the child (assistant context.ts,
   // Studio AI) and says who reads the result: coaches, and families directly in the app.
@@ -108,7 +108,7 @@ export const CONSENT_CENTER_LABELS: Record<
     description:
       "Your child's first name, age, teams, squad role and shirt number, attendance and register status, assessment results, and your session balances and invoice lines may be sent to Academorix AI, outside Qatar: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it. The data itself is hosted on Google Cloud in Doha, Qatar. It drafts briefs and suggestions for coaches, and answers you read directly in the app. Never medical, safeguarding or message records, and never used to train AI.",
   },
-  // Phase 5a (ADR 0041, docs/policies/ai-consent-texts.md part B1): opt-in, apart from photo,
+  // Phase 5a (ADR 0041, apps/academorix/docs/src/internal/policies/ai-consent-texts.md part B1): opt-in, apart from photo,
   // video and AI; a guardian decides it per child, an adult athlete for themselves. No decision
   // = no (videoAnalysisGranted). Wording VIDEO_ANALYSIS_CONSENT_TEXT_VERSION: hosted on Google
   // Cloud in Doha, Qatar (ACA-2125); analysed on secure servers in the EU, or in the US if the EU
@@ -118,7 +118,7 @@ export const CONSENT_CENTER_LABELS: Record<
     description:
       "Cameras at the field may record your child's training and matches so the academy can measure movement, such as distance, speed and sprints, and make short clips for your child's coaches and you. Players are found by shirt number and confirmed by a coach, never by face. Video is hosted on Google Cloud in Doha, Qatar. Video analysis runs on secure servers in the EU, or in the US if the EU is unavailable, and nothing is kept there. Raw video is deleted after 30 days.",
   },
-  // Skills challenges (AI scope wave 2; docs/policies/dpia-video-analysis.md section 16): opt-in,
+  // Skills challenges (AI scope wave 2; apps/academorix/docs/src/internal/policies/dpia-video-analysis.md section 16): opt-in,
   // a guardian decides it per child, an adult athlete for themselves. Without it other families
   // see an anonymous rank, even when the academy shows names (leaderboardNameGranted).
   leaderboard_name: {
@@ -126,7 +126,7 @@ export const CONSENT_CENTER_LABELS: Record<
     description:
       "When the academy shows names on a team's skills challenge leaderboard, your child's first name may appear next to their score for teammates' families. Without this, other families see only an anonymous rank. Coaches always see the whole team.",
   },
-  // Skills challenges (AI scope wave 2; docs/policies/ai-consent-texts.md part B11, DPIA section
+  // Skills challenges (AI scope wave 2; apps/academorix/docs/src/internal/policies/ai-consent-texts.md part B11, DPIA section
   // 16): its own opt-in, because a phone clip filmed at home, its sound and a team rank are not
   // what the field-camera `video_analysis` text covers. A guardian decides it per child, an adult
   // athlete for themselves. No decision = no (skillsChallengesGranted).
@@ -138,7 +138,7 @@ export const CONSENT_CENTER_LABELS: Record<
 };
 
 /**
- * Phase 5a (ADR 0041, docs/policies/ai-consent-texts.md part B): may this athlete be identified in
+ * Phase 5a (ADR 0041, apps/academorix/docs/src/internal/policies/ai-consent-texts.md part B): may this athlete be identified in
  * match video and get measured stats? Opt-in: a current `video_analysis` yes (its own kind, apart
  * from photo and AI) AND a current `video` yes (they may appear in coaching video). An adult
  * athlete decides `video_analysis` for themselves and has no guardian to decide `video`, so for an
@@ -158,7 +158,7 @@ export function videoAnalysisGranted(
  * The version of the AI consent wording (the guardian's text above and the adult athlete's own,
  * `mobile.safety.consentKind.ai.description` / `.descriptionSelf`). Every new "ai" decision records
  * it, so a yes can be matched to the words the person read. Bump it whenever either text changes.
- * 2026-11-13.1 (docs/policies/ai-consent-texts.md A9): stored in the UAE, processed outside it by
+ * 2026-11-13.1 (apps/academorix/docs/src/internal/policies/ai-consent-texts.md A9): stored in the UAE, processed outside it by
  * the Claude API (United States) or Amazon Bedrock (EU, Sweden). 2026-11-23.1 (ACA-2125, DPA v1.0
  * section 8): "stays stored in the UAE" became "is hosted on Google Cloud in Doha, Qatar", and
  * "outside the UAE" became "outside Qatar". Decisions made before versions were recorded carry none.
@@ -169,7 +169,7 @@ export const AI_CONSENT_TEXT_VERSION = "2026-11-23.1";
  * The version of the video analysis consent wording (`CONSENT_CENTER_LABELS.video_analysis` and
  * `mobile.safety.consentKind.video_analysis.description`). Every new `video_analysis` decision
  * records it, so a yes can be matched to the words the person read. Bump it whenever the text
- * changes. 2026-11-13.1 (docs/policies/ai-consent-texts.md B1, updated 2026-11-12): "stored only in
+ * changes. 2026-11-13.1 (apps/academorix/docs/src/internal/policies/ai-consent-texts.md B1, updated 2026-11-12): "stored only in
  * the UAE; if it is processed in Ireland (EU), nothing is kept there" replaced "Video stays in the
  * UAE". 2026-11-23.1 (ACA-2125): "Video is hosted on Google Cloud in Doha, Qatar" replaced "stored
  * only in the UAE". 2026-11-27.1 (CTO ruling of 27 Nov 2026, the first-use family consent's

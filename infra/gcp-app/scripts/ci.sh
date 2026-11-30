@@ -3,7 +3,7 @@
 # Kept in one file so the workflow stays readable and the steps are testable without a cloud.
 #
 #   ci.sh ready <env>          exit 0 if envs/<env>.tfvars has every required value; else print why
-#   ci.sh ready-apply <env>    `ready`, plus the HARD CONDITIONS an apply needs (ACA-2149; docs/runbooks/gcp-infra.md §5a)
+#   ci.sh ready-apply <env>    `ready`, plus the HARD CONDITIONS an apply needs (ACA-2149; apps/academorix/docs/src/internal/runbooks/gcp-infra.md §5a)
 #   ci.sh image <env>          print the scanner image ref for <env> (content-hash tag of scan/image)
 #   ci.sh init <env>           terraform init against <env>'s own state bucket
 #   ci.sh plan <env> [args]    terraform plan (extra args passed through)
@@ -44,7 +44,7 @@ case "$cmd" in
       [ -n "$(tfvar "$v")" ] || missing+=("$v")
     done
     if [ ${#missing[@]} -gt 0 ]; then
-      echo "envs/${env_name}.tfvars does not set: ${missing[*]} (runbook docs/runbooks/gcp-infra.md §4)"
+      echo "envs/${env_name}.tfvars does not set: ${missing[*]} (runbook apps/academorix/docs/src/internal/runbooks/gcp-infra.md §4)"
       exit 1
     fi
     ;;

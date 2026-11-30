@@ -1,4 +1,4 @@
-// The help corpus (docs/plans/ai-assistant-phases-2026-11-11.md item 7): compile the in-product
+// The help corpus (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 7): compile the in-product
 // help text of the en / ar / ru catalogs and the Help Centre articles (apps/academorix/docs/src/content/docs, the
 // MDX behind help.academorix.com) into services/academorix/assistant/src/modules/assistant/generated/help-corpus.ts.
 //

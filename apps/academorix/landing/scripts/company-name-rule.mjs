@@ -24,8 +24,8 @@
  * else. Every other file, living docs and the legal texts we serve included, is held to the rule in
  * full. A name split over two lines is read as one (`violations` joins each line to the next).
  *
- * The legal text we serve is v1.0.1 (`docs/policies/legal/v1.0.1`, ACA-2547): it names the company by its
- * registered name and no licence detail. The frozen v1.0 (`docs/policies/legal/v1.0`, as production published
+ * The legal text we serve is v1.0.1 (`apps/academorix/docs/src/internal/policies/legal/v1.0.1`, ACA-2547): it names the company by its
+ * registered name and no licence detail. The frozen v1.0 (`apps/academorix/docs/src/internal/policies/legal/v1.0`, as production published
  * it) still names the unregistered company: it is in `EXEMPT`, never edited. The one thing in either
  * that still matches the pattern is the governing law and courts of the Emirate of Ras Al Khaimah
  * (Terms clause 20 and its short version): a legal choice for counsel (a later legal version,
@@ -176,11 +176,11 @@ export const TEXT =
  * that names a place or a third party's free zone is a narrow carve-out (`PLACE_ONLY`), never a skip.
  */
 export const ALLOWLIST = {
-  "docs/policies/legal/v1.0/CHANGES.md":
+  "apps/academorix/docs/src/internal/policies/legal/v1.0/CHANGES.md":
     "dated evidence in EXEMPT: the drafting log of the frozen legal text v1.0 quotes the former licence (authority, number, address) as the history of the draft; never edited",
-  "docs/runbooks/owner-decisions-2026-11-10.md":
+  "apps/academorix/docs/src/internal/runbooks/owner-decisions-2026-11-10.md":
     "dated evidence in EXEMPT: the 10 Nov 2026 decision record quotes the former licence (authority, number); superseded by ACA-2113, never edited",
-  "docs/policies/legal/review-pack-aca-2326.md":
+  "apps/academorix/docs/src/internal/policies/legal/review-pack-aca-2326.md":
     "dated evidence in EXEMPT: the 27 Nov 2026 review pack quotes the former licence authority as what changed in v1.0, for counsel to check; never edited",
   "apps/academorix/landing/scripts/company-name-rule.mjs": "the rule itself (its pattern)",
   "apps/academorix/landing/scripts/__tests__/company-name.test.mjs":
@@ -194,7 +194,7 @@ export const ALLOWLIST = {
  * detail (`LICENCE_DETAILS`) fails here as anywhere else, so a line fails when it holds one.
  */
 export const PLACE_ONLY = {
-  "docs/runbooks/EAS-REACT-NATIVE-PLAYBOOK.md":
+  "apps/academorix/docs/src/internal/blueprints/mobile-app-publishing.md":
     "names the third-party company that owns the borrowed Apple team (its own registered name), not Figentra",
   "packages/academorix/domain/src/core/platform/cities.ts":
     "the city list of the address pickers: Ras Al Khaimah is a city academies are in (a place, not our company)",
@@ -206,21 +206,21 @@ export const PLACE_ONLY = {
     "a test that keeps UAE place names (Ras Al Khaimah among them) out of the oversight contract",
   "packages/venue/venue/src/core/model/kinds.ts":
     "volleyball's court rules: the 'free zone' is the playing area around the court, not a licence",
-  "docs/integrations/kyc-kyb-vendor-diligence.md":
+  "apps/academorix/docs/src/internal/integrations/kyc-kyb-vendor-diligence.md":
     "KYB vendor questions about verifying customers' companies in UAE free zones, not our company",
-  "docs/plans/identity-verification-kyc-kyb.md":
+  "apps/academorix/docs/src/internal/integrations/identity-verification-kyc-kyb.md":
     "the KYB plan: verifying customers' companies in UAE free zones, not our company",
-  "docs/plans/kyc-phase-0-decisions.md":
+  "apps/academorix/docs/src/internal/integrations/kyc-phase-0-decisions.md":
     "KYB decisions: customers' free-zone licences go to manual review, not our company",
-  "docs/adr/0006-research-pay-go-live-checks.md":
+  "apps/academorix/docs/src/internal/adr/0006-research-pay-go-live-checks.md":
     "Stripe's list of the UAE licence types a connected account (a customer's company) may hold, free zone ones included: not our company",
-  "docs/policies/legal/staff-clock-location-counsel-note.md":
+  "apps/academorix/docs/src/internal/policies/legal/staff-clock-location-counsel-note.md":
     "a counsel question about customer academies in a free zone with its own data protection law (DIFC, ADGM): not our company",
-  "docs/policies/dpa-v1.1-draft.md":
+  "apps/academorix/docs/src/internal/policies/dpa-v1.1-draft.md":
     "the DPA v1.1 draft's PDPL mapping notes that academies in the DIFC or ADGM fall under those free zones' own laws: not our company",
-  "docs/history/reviews/community-word-lists/make.mjs":
+  "apps/academorix/docs/src/internal/product/community-word-lists/make.mjs":
     "a word-list test sentence about a match won in Ras Al Khaimah (a place name that must pass the filter), not our company",
-  "docs/history/reviews/community-word-lists/pack-ar.md":
+  "apps/academorix/docs/src/internal/product/community-word-lists/pack-ar.md":
     "generated from make.mjs: the same place-name test sentence (Ras Al Khaimah), not our company",
 };
 
@@ -229,20 +229,20 @@ export const PLACE_ONLY = {
  * when it holds a company form (`COMPANY_FORMS`).
  */
 export const EMIRATE_ONLY = {
-  "docs/policies/legal/v1.0/":
+  "apps/academorix/docs/src/internal/policies/legal/v1.0/":
     "the frozen legal text v1.0 (SHA256SUMS-pinned, as production published it): the governing law and courts are the Emirate of Ras Al Khaimah until counsel decides otherwise (ACA-2138)",
-  "docs/policies/legal/v1.0.1/":
+  "apps/academorix/docs/src/internal/policies/legal/v1.0.1/":
     "the legal text v1.0.1 we serve (SHA256SUMS-pinned): the same governing law and courts as v1.0 (ACA-2138); the company is named by its registered name (COMPANY_NAME)",
-  "docs/policies/legal/pilot-agreement.md":
+  "apps/academorix/docs/src/internal/policies/legal/pilot-agreement.md":
     "the pilot agreement names its governing law and courts (Ras Al Khaimah); owned by a later legal version (ACA-2138), not edited here",
   "apps/academorix/landing/src/constants/marketing/content/docs/legal-v1.generated.ts":
-    "generated from docs/policies/legal/v1.0.1 by packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs: the same governing-law sentences",
+    "generated from apps/academorix/docs/src/internal/policies/legal/v1.0.1 by packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs: the same governing-law sentences",
   "apps/academorix/landing/src/constants/marketing/content/ar/legal-v1.generated.ts":
-    "generated from docs/policies/legal/v1.0.1 by packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs: the same governing-law sentences",
-  "docs/policies/legal/v2.2/terms.en.md":
+    "generated from apps/academorix/docs/src/internal/policies/legal/v1.0.1 by packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs: the same governing-law sentences",
+  "apps/academorix/docs/src/internal/policies/legal/v2.2/terms.en.md":
     "CTO-approved 27 Nov (Idris), decision 24 of the Legal Framework v2.2 record: Academy Terms 20, UAE law and the competent courts of Ras Al Khaimah for B2B disputes (the record's wording); the company is {{company}}, filled from COMPANY_FACTS (the registered name), with no licence details",
   "apps/academorix/landing/src/constants/marketing/content/docs/legal-v22.generated.ts":
-    "CTO-approved 27 Nov (Idris), decision 24: generated from docs/policies/legal/v2.2 by packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs, the same courts sentence of Academy Terms 20",
+    "CTO-approved 27 Nov (Idris), decision 24: generated from apps/academorix/docs/src/internal/policies/legal/v2.2 by packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs, the same courts sentence of Academy Terms 20",
 };
 
 /**
@@ -253,11 +253,11 @@ export const EMIRATE_ONLY = {
  * at all (`ALLOWLIST`); the frozen v1.0 texts are read, and hold no licence detail.
  */
 export const EXEMPT = {
-  "docs/runbooks/owner-decisions-2026-11-10.md":
+  "apps/academorix/docs/src/internal/runbooks/owner-decisions-2026-11-10.md":
     "the dated record of the 10 Nov 2026 owner decisions: evidence of what was decided then, never edited",
-  "docs/policies/legal/review-pack-aca-2326.md":
+  "apps/academorix/docs/src/internal/policies/legal/review-pack-aca-2326.md":
     "the dated review pack of 27 Nov 2026 (ACA-2326): it quotes what v1.0 said, for counsel, never edited",
-  "docs/policies/legal/v1.0/":
+  "apps/academorix/docs/src/internal/policies/legal/v1.0/":
     "the frozen legal text v1.0 as production published it (commit 1867a1d118, SHA256SUMS), CHANGES.md included: what academies accepted, superseded by v1.0.1, never edited",
 };
 
@@ -335,12 +335,12 @@ export const CODE_ONLY_FIELDS = {
 
 /**
  * The English content sources that may type the company's name: the module generated from the
- * versioned legal text we serve (`docs/policies/legal/v1.0.1`, its own source of truth, SHA256SUMS-pinned).
+ * versioned legal text we serve (`apps/academorix/docs/src/internal/policies/legal/v1.0.1`, its own source of truth, SHA256SUMS-pinned).
  * Every other English content source reads it from `LEGAL_ENTITY` (`src/functions/marketing/site.function.ts`).
  */
 export const TYPED_NAME_SOURCES = {
   "apps/academorix/landing/src/constants/marketing/content/docs/legal-v1.generated.ts":
-    "generated from docs/policies/legal/v1.0.1 by packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs: the pinned legal text names the company itself",
+    "generated from apps/academorix/docs/src/internal/policies/legal/v1.0.1 by packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs: the pinned legal text names the company itself",
 };
 
 const under = (paths, path) =>

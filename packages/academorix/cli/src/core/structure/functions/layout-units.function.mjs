@@ -2,7 +2,7 @@
 // Purpose: the units of a repository (apps, workers, packages, services, the shared services unit), where each sits (product placement) and what each may hold at its root and in its src/ (layout), judged from a list of tracked paths.
 // Boundary: pure functions over repository paths and a text reader; reads and writes nothing itself. The strict layout check calls them; `findUnits` is the one place that decides what a unit is.
 // Runtime: node
-// Governing contract: docs/standards/repo-layout.md (sections 2 to 6), ACA-2841 (Window B: products pass, owner rule b)
+// Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (sections 2 to 6), ACA-2841 (Window B: products pass, owner rule b)
 import {
   DOC_FILES,
   FOREIGN_UNIT_MARKERS,

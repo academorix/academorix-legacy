@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-// docs/standards/ui.md "Feedback" (ACA-2039): Ops raises every toast through the ONE shared notify
+// apps/academorix/docs/src/internal/standards/ui.md "Feedback" (ACA-2039): Ops raises every toast through the ONE shared notify
 // (`@academorix/ui/web`), with the shared rules, region and look; it keeps no copy of its own.
 const NOTIFY_USERS = [
   "../../app.tsx",

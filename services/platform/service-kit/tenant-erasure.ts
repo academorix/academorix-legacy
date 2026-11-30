@@ -5,7 +5,7 @@ import { info, warn } from "encore.dev/log";
 import type { TenantErasureHandledV1 } from "../tenancy/src/infra/topics";
 
 /*
- * The shared core of every service's tenant-erasure handler (docs/policies/tenant-erasure.md):
+ * The shared core of every service's tenant-erasure handler (apps/academorix/docs/src/internal/policies/tenant-erasure.md):
  * on `tenancy.tenant-erasure-requested` v1 `due` (the 30-day grace period ended; the academy is
  * `erasing` and can't be cancelled), remove or anonymise that one academy's data in this
  * service's own database.

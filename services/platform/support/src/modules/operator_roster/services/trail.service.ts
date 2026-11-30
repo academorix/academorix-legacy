@@ -2,7 +2,7 @@
 // Purpose: Writes rows to the append-only operator trail (operator_tenant_log), loudly or best effort.
 // Boundary: what trail.service declares and nothing the rest of the operator_roster module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { newPublicId, withGlobal } from "@academorix/db";
 import { errorCodeOf } from "@academorix/domain";
 import { error as logError } from "encore.dev/log";

@@ -1,7 +1,7 @@
 import type { Idempotent, IsoDateTime } from "./common";
 
 /*
- * FILES domain: uploads and downloads of bytes (docs/specs/oversight-api.md, "Files and exports").
+ * FILES domain: uploads and downloads of bytes (apps/academorix/docs/src/internal/specs/oversight-api.md, "Files and exports").
  *
  * No call of this contract carries bytes. A file reaches the server in three steps, and every
  * other write names it by its `fileId`:

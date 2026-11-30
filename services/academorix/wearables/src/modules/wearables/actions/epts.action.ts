@@ -2,7 +2,7 @@
 // Purpose: epts, part of this unit.
 // Boundary: what epts declares and nothing the rest of this unit owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { checkEptsEligible, EPTS_PRICE_MINOR, type WearableActivity } from "@academorix/domain";

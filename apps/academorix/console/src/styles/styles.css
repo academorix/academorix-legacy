@@ -16,21 +16,21 @@
 @import "@academorix/theming/controls.css";
 @import "@academorix/theming/controls-rows.css";
 /* The surface ladder by default: Card and Table on the surface, one edge, no shadow
-   (docs/standards/ui.md "Surfaces"). After the C look, so the ladder wins by order. */
+   (apps/academorix/docs/src/internal/standards/ui.md "Surfaces"). After the C look, so the ladder wins by order. */
 @import "@academorix/theming/surfaces.css";
 /* Brand-level patterns from the brand kit (lanes, programme field, slash field, tick rows). */
 @import "@academorix/brand/patterns.css";
-/* Illustration tokens (--illustration-*): docs/standards/ui.md, "Illustrations". */
+/* Illustration tokens (--illustration-*): apps/academorix/docs/src/internal/standards/ui.md, "Illustrations". */
 @import "@academorix/brand/illustrations.css";
 @import "@academorix/brand/avatars.css";
-/* Academorix AI tokens, the thinking streak and the AiAction edge: docs/standards/ui.md, "Academorix AI". */
+/* Academorix AI tokens, the thinking streak and the AiAction edge: apps/academorix/docs/src/internal/standards/ui.md, "Academorix AI". */
 @import "@academorix/brand/ai.css";
 /* The Stackra tokens @stackra/ui's components read, given Academorix values (ACA-2378, ADR 0071). */
 @import "./stackra-bridge.css";
-/* PersonAvatar (docs/standards/ui.md "J PersonAvatar"): a person is their photo or cast character, never
+/* PersonAvatar (apps/academorix/docs/src/internal/standards/ui.md "J PersonAvatar"): a person is their photo or cast character, never
    initials. Its own file, without the rest of the shared parts (the landing takes those). */
 @import "@academorix/ui/person-avatar.css";
-/* The feedback family (docs/standards/ui.md "Feedback"): toasts, the Notice (HeroUI Alert), dialogs and field
+/* The feedback family (apps/academorix/docs/src/internal/standards/ui.md "Feedback"): toasts, the Notice (HeroUI Alert), dialogs and field
    errors take ONE look shared with Ops, Oversight and the website. Last, after HeroUI and the theming layer, so
    it wins by order; the console defines no toast or notice style of its own. */
 @import "@academorix/ui/feedback.css";
@@ -245,7 +245,7 @@ body {
 }
 
 /*
- * Bidi (docs/standards/console-conventions.md → RTL rules). Content that is inherently left-to-right keeps its own order
+ * Bidi (apps/academorix/docs/src/internal/standards/console-conventions.md → RTL rules). Content that is inherently left-to-right keeps its own order
  * inside Arabic: keyboard shortcuts (⌘K, not K⌘; the Kbd rule is in the theme's base layer), phone numbers (digit groups would otherwise
  * run right-to-left), emails and URLs — in inputs and in links. `unicode-bidi: isolate` keeps
  * each one from reordering the Arabic sentence around it. Labels, placeholders' fields and
@@ -547,7 +547,7 @@ body {
 }
 
 /*
- * Desktop shell feel (docs/standards/ui.md): inside the desktop app only. `lib/desktop-feel.ts`
+ * Desktop shell feel (apps/academorix/docs/src/internal/standards/ui.md): inside the desktop app only. `lib/desktop-feel.ts`
  * sets `data-desktop` on <html>; a browser never has it, so the web console is untouched.
  */
 html[data-desktop],

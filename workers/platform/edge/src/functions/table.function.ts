@@ -1,6 +1,6 @@
 // The host → app table of the edge Worker (ACA-2088). One module, pure data plus pure functions, so
 // the Worker (src/main.ts), its tests and the deploy scripts (packages/academorix/cli/src/core/scripts/deploy/cf-edge-routes.script.mjs,
-// packages/academorix/cli/src/core/scripts/deploy/edge-host-check.script.mjs) all read the same table. Runbook: docs/runbooks/edge.md.
+// packages/academorix/cli/src/core/scripts/deploy/edge-host-check.script.mjs) all read the same table. Runbook: apps/academorix/docs/src/internal/runbooks/edge.md.
 //
 // Staging and production differ only in which table they read (`EDGE_ENV` in wrangler.jsonc).
 // Which hosts the edge actually OWNS on the zone is a separate, per-environment list
@@ -415,7 +415,7 @@ export const ROUTES: Readonly<Record<EdgeEnv, readonly EdgeRoute[]>> = {
     },
     // Retired by ACA-2171: two levels deep, no certificate covers it (the TLS handshake fails).
     // Never owned again (src/functions/owned.function.ts); listed so cf-edge-routes hands the route back to the sites
-    // Worker instead of leaving it on the edge. The owner deletes the route (docs/runbooks/edge.md).
+    // Worker instead of leaving it on the edge. The owner deletes the route (apps/academorix/docs/src/internal/runbooks/edge.md).
     {
       pattern: "*.sites-staging.academorix.com/*",
       fallback: "academorix-sites-staging",

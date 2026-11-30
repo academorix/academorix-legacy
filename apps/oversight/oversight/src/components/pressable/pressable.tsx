@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { useT } from "@/components/i18n/i18n";
 
 /*
- * The one shared pressable of the app (docs/standards/ui.md "Every interactive element has every
+ * The one shared pressable of the app (apps/academorix/docs/src/internal/standards/ui.md "Every interactive element has every
  * state"). Whatever is pressed and is not a HeroUI component with its own look (a name that
  * opens a drawer, a figure that filters, a footer link, a card that is a link) is a `Pressable`:
  * the React Aria button or link that HeroUI's `Button` and `Link` are built on, with none of

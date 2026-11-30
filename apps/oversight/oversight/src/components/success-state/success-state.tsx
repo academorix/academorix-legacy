@@ -6,7 +6,7 @@ import { ActionLink } from "@/components/pressable/pressable";
 import { useT } from "@/components/i18n/i18n";
 
 /*
- * The last step of a flow (docs/standards/ui.md "The last step: one success state"): a sheet's
+ * The last step of a flow (apps/academorix/docs/src/internal/standards/ui.md "The last step: one success state"): a sheet's
  * or a stepped page's completion, never a hand-made "Done" line and never said twice (no toast
  * beside it). Top to bottom: the icon with a heading that says what was done, what happens next
  * in one or two plain sentences, links to what was made, then the step's own details.

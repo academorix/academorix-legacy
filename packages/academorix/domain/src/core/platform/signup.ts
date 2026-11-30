@@ -63,12 +63,12 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "crm",
   "errors",
   "sandbox",
-  // Email DNS (docs/runbooks/email-deliverability.md: `send.`, the bounce return path) and the
+  // Email DNS (apps/academorix/docs/src/internal/runbooks/email-deliverability.md: `send.`, the bounce return path) and the
   // preview host: ours, never an academy (lead F45, Wave 6).
   "send",
   "bounce",
   "preview",
-  // The retired staging console host (`staging-app.`, docs/runbooks/review-loop.md, owner decision
+  // The retired staging console host (`staging-app.`, apps/academorix/docs/src/internal/runbooks/review-loop.md, owner decision
   // 2026-10-03): ours, never an academy (lead F45, Wave 6).
   "staging-app",
   // Academy websites (ADR-0021 §4): `<slug>.academorix.site`, staging `<slug>.academorix.online`
@@ -143,7 +143,7 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
 /**
  * Families of our own host labels, reserved as patterns so a new one is covered before anyone
  * lists it: every `<name>-staging` host (the self-hosted apps' staging copies, `support-staging.`,
- * `crm-staging.`, `errors-staging.`, docs/runbooks/infra-platform.md; the staging academy sites
+ * `crm-staging.`, `errors-staging.`, apps/academorix/docs/src/internal/runbooks/infra-platform.md; the staging academy sites
  * `<slug>-sites-staging.`, ACA-2171, so no academy host can ever be a staging one) and the CI
  * cache servers (`turbo-cache.`, `turbo-cache-write.`). Lead F45, Wave 6.
  */
@@ -225,7 +225,7 @@ export function validateAcademySignup(d: AcademySignupDraft): SignupFieldError[]
 }
 
 /**
- * The data processing agreement an academy accepts when it is founded (`docs/policies/legal/v1.0.1/dpa.*.md`,
+ * The data processing agreement an academy accepts when it is founded (`apps/academorix/docs/src/internal/policies/legal/v1.0.1/dpa.*.md`,
  * version 1.0.1, the text the site serves; the academy is the controller,
  * Figentra Technologies FZ-LLC the processor). Tenancy records the version on the academy with when
  * and by whom (`tenants.dpa_version_accepted`, `dpa_accepted_at`, `dpa_accepted_by`); an academy

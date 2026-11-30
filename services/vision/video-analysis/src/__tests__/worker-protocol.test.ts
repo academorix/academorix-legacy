@@ -2,7 +2,7 @@
 // Purpose: proves the signed worker protocol's guards on the Doha CPU job (moved here from the AWS Batch suite when "batch" was refused): expired, forged, cross-academy and replayed calls, the enrol token signing nothing but start, outputs limited to the job's own names, a settled job's idempotent complete, a worker-reported failure, the poll's no_result, refused results, timeouts and late uploads swept, GPU seconds raised to the time held, the open-job cap under racing starts, and a used-up or refused allowance.
 // Boundary: no network, no real Cloud Run, no real footage (zero bytes); the Encore runtime, the test database and a fake Cloud Run client only.
 // Runtime: encore test (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { VIDEO_FAKE_RESULT_V1 } from "@academorix/domain";

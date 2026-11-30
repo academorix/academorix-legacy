@@ -2,7 +2,7 @@
 // Purpose: Pure rules of the ticket lifecycle: statuses, message bounds, who sees a ticket, the status after a message or a resolve, and the reply notice.
 // Boundary: what ticket-policy.function declares and nothing the rest of the help_desk module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import type { AuthData } from "#lib/auth-data";
 import { seesAcademyGrants } from "../../support/functions/policy.function";
 import { coded } from "#lib/errors";

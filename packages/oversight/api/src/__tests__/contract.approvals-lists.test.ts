@@ -4,7 +4,7 @@ import { apiFailure, AUTHORITIES, key, makeAuth } from "../testing/auth-test-kit
 import { isPendingApproval, type OversightApi, type PendingApprovalAnswer } from "../index";
 
 /*
- * APPROVALS ON LISTS (docs/specs/oversight-api.md, section 9): the record an approval waits on says so
+ * APPROVALS ON LISTS (apps/academorix/docs/src/internal/specs/oversight-api.md, section 9): the record an approval waits on says so
  * where it is listed and on its own page (`pendingApprovalId`, `approvalPending`), the inbox can be
  * narrowed to one record and counts its states. Governing is on (`approvalsEnforced`), as in the
  * engine's own tests.

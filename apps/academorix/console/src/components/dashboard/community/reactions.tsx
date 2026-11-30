@@ -18,7 +18,7 @@ import { useCommunity } from "./kit";
 
 /*
  * Reactions: the quick ones in the row (from the server's list), every emoji in a popover built from
- * HeroUI parts over the domain's list (docs/standards/ui.md: no third-party picker). One reaction
+ * HeroUI parts over the domain's list (apps/academorix/docs/src/internal/standards/ui.md: no third-party picker). One reaction
  * per member per item; the same emoji again removes it. Nobody's name is shown.
  */
 

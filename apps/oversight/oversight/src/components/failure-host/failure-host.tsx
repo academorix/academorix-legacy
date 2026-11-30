@@ -8,7 +8,7 @@ import { writeFailureOf } from "@/functions/write-failure.function";
 
 /*
  * Says, once and the same on every screen, what a refused write means when no screen has a better
- * sentence (docs/standards/ui.md 5g.8, one toast for the result of what the person just did):
+ * sentence (apps/academorix/docs/src/internal/standards/ui.md 5g.8, one toast for the result of what the person just did):
  *
  *   no connection         "No connection. Nothing was saved." (a write is never queued, `lib/network.ts`)
  *   too many tries        "Too many tries. You can try again in 0:45." (the server's `Retry-After`)

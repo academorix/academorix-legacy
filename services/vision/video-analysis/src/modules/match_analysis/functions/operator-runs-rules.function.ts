@@ -2,7 +2,7 @@
 // Purpose: the arithmetic of the operator's runs view: one academy's grouped job counts become its row (runs, compute seconds, footage minutes, estimates at the rates an operator set), totals per kind of work, and failures tallied by stable code.
 // Boundary: pure functions over the grouped rows the SQL returns; no database, no Encore; counts, seconds, minutes and integer money only.
 // Runtime: encore service (video-analysis), also plain node for tests
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import {
   FOOTAGE_METERED_KINDS,

@@ -10,7 +10,7 @@ import { staleKindOf, type StaleKind } from "@/functions/network.function";
 import { useTick } from "@/hooks/use-tick";
 
 /*
- * What a data view says when what it shows may be old (docs/standards/ui.md 5g.7, "Refreshing" and
+ * What a data view says when what it shows may be old (apps/academorix/docs/src/internal/standards/ui.md 5g.7, "Refreshing" and
  * "Offline"): one line above the rows, with the time they are from and "Refresh". The rows stay on
  * screen (never a skeleton again). The reasons, from `lib/network.ts`:
  *

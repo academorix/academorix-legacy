@@ -63,7 +63,7 @@ export const DUPLICATE_KINDS = [
   "support-recorder.ts",
 ];
 /**
- * Where a kind lives in the layout (docs/standards/repo-layout.md), when the file name changed:
+ * Where a kind lives in the layout (apps/academorix/docs/src/internal/standards/repo-layout.md), when the file name changed:
  * the service's own database declaration is `db.ts` in the flat form and `src/database/database.ts`
  * in the layout. Every other kind keeps its file name in both forms.
  */

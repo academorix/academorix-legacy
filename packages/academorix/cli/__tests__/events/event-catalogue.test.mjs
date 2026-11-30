@@ -212,7 +212,7 @@ test("webhook event types come from the mappers the subscriptions call", () => {
   assert.deepEqual(by["loose-topic"], []);
 });
 
-// The layout form (docs/standards/repo-layout.md): the subscription is in a module's `listeners/`
+// The layout form (apps/academorix/docs/src/internal/standards/repo-layout.md): the subscription is in a module's `listeners/`
 // folder and the mappers are in the same module's `functions/domain.ts`.
 const LAYOUT_FILES = [
   service("people", "people"),

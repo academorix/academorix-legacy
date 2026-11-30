@@ -1,6 +1,6 @@
 /*
  * MediaStage, GlassTag, Sticker: every photo, clip, product shot and album tile sits on a stage
- * (kit: `mk-media`, `mk-glass`, `mk-sticker`; docs/standards/ui.md 5g.2 "Pictures sit on a stage",
+ * (kit: `mk-media`, `mk-glass`, `mk-sticker`; apps/academorix/docs/src/internal/standards/ui.md 5g.2 "Pictures sit on a stage",
  * 5g.11 motion and the glass rule: solid under reduced transparency).
  *
  * The stage reserves its box from the ratio alone, paints a programme-toned ground while the

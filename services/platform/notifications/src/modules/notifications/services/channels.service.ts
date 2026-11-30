@@ -31,7 +31,7 @@ import {
  * error, never logs an address, a token or a key (errors are redacted to a code).
  *
  * Email goes through the email port (`providers/email.ts`): Resend or Amazon SES, chosen by
- * `envConfig().email.provider` (default `resend`; docs/runbooks/integrations-and-secrets.md,
+ * `envConfig().email.provider` (default `resend`; apps/academorix/docs/src/internal/runbooks/integrations-and-secrets.md,
  * "Amazon SES"). Never a silent fallback from one to the other.
  *
  * Secrets (names only — a human sets each value per environment):

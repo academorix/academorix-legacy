@@ -2,7 +2,7 @@
 // Purpose: Handles a data_processing withdrawal of the first-use family consent: closes the child's open connect attempts and pauses their live Footbar links through purgeConnection (tokens deleted, the Footbar user mapping removed, the connector told).
 // Boundary: what family-withdrawal.listener declares and nothing the rest of the wearables module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { FAMILY_CONSENT_KIND } from "@academorix/domain";
 

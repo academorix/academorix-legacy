@@ -20,7 +20,7 @@ import { useT } from "@/components/i18n/i18n";
  * A locked session is not shown here: it gets the shared lock screen (`screens/lock.tsx`, ui.md
  * "Lock screen (console and Ops)").
  *
- * The screen takes the place of the console, so it carries a brand drawing (docs/standards/ui.md,
+ * The screen takes the place of the console, so it carries a brand drawing (apps/academorix/docs/src/internal/standards/ui.md,
  * "Full-page states always carry a brand illustration"): the padlock (`primer-biometric`) for not
  * on the roster, the shield (`security`) for a second step. Decorative; the heading says it.
  */

@@ -393,7 +393,10 @@ describe("wiring and the audit", () => {
 
   it("the audit marks F3 mitigated, not closed, and names the residual risk (20, 21)", () => {
     const doc = readFileSync(
-      resolve(ROOT, "docs/plans/landing-analytics-audit-2026-11-17.md"),
+      resolve(
+        ROOT,
+        "apps/academorix/docs/src/internal/security/landing-analytics-audit-2026-11-17.md",
+      ),
       "utf8",
     );
     const f3 = doc.split("\n").find((l) => l.startsWith("| F3 |"));

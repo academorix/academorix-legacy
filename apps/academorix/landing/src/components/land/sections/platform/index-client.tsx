@@ -2,7 +2,7 @@
 
 /**
  * The area filter of the module index (`platformIndex`, ACA-2306, "Module index" in
- * docs/standards/ui.md 5g.2): HeroUI `ToggleButtonGroup`, one choice, "All" first. The columns were
+ * apps/academorix/docs/src/internal/standards/ui.md 5g.2): HeroUI `ToggleButtonGroup`, one choice, "All" first. The columns were
  * drawn on the server and come in as nodes; this only hides the ones outside the chosen area, so the
  * index is complete without script. Instant, no motion.
  */

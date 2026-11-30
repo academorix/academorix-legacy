@@ -2,7 +2,7 @@
 // Purpose: Pure revenue, payments and growth summaries for the ops dashboard.
 // Boundary: what ops-metrics.function declares and nothing the rest of the operator_console module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import {
   ACADEMY_PLAN_CURRENCY,
   ACADEMY_PLANS,

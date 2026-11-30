@@ -1,5 +1,5 @@
 /* The progress line inside a tab of an auto-advancing carousel or rail (src/components/land/util/tab-progress.tsx;
-   docs/standards/ui.md 5g.11). A faint track in every tab, a fill that grows over the hold time on the active
+   apps/academorix/docs/src/internal/standards/ui.md 5g.11). A faint track in every tab, a fill that grows over the hold time on the active
    one, full on the ones already shown. Transform only, linear, paused with the carousel, mirrored in
    right-to-left, never rendered under reduced motion. It is progress, not the "selected" mark: the
    selected tab is lit by the library's own look. Tokens only. */

@@ -12,7 +12,7 @@ import { SuccessState } from "../../success-state";
 
 /**
  * The Complete step of a queued import (row 20.14): the job's live progress (the same bar as the
- * bell's "Running" group), then its outcome as the one success state (docs/standards/ui.md). Closing
+ * bell's "Running" group), then its outcome as the one success state (apps/academorix/docs/src/internal/standards/ui.md). Closing
  * the drawer doesn't stop it; a finished job never closes the step by itself, since the person may
  * have looked away while it ran.
  */

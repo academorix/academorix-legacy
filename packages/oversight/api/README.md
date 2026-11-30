@@ -6,7 +6,7 @@ idempotency keys on writes, React hooks for screens, a demo adapter and an HTTP 
 never call `fetch` and never import an adapter: they use the hooks, and the hooks use the client.
 
 The backend (`services/oversight`) does not exist yet. The contract here is its brief
-(`docs/specs/oversight-api.md`); the demo adapter stands in for it, one domain at a time.
+(`apps/academorix/docs/src/internal/specs/oversight-api.md`); the demo adapter stands in for it, one domain at a time.
 
 ## Public surface
 
@@ -28,7 +28,7 @@ The demo extension (`api.demo`) exists only while the session domain is on the f
 An app can also go all the way: `createHttpOversightApi({ baseUrl: "/api", language, onUnauthenticated })` answers every
 call from the server, with no fixture in the bundle (`apps/oversight/oversight`: `VITE_OVERSIGHT_DATA=http`, and
 `VITE_OVERSIGHT_MOCK=1` in development to serve the mock server in the page). How a call travels, who retries it and
-what a 401 does: `docs/specs/oversight-api.md` 7.7 and 7.9.
+what a 401 does: `apps/academorix/docs/src/internal/specs/oversight-api.md` 7.7 and 7.9.
 
 ## Calls that need no official's session
 
@@ -62,7 +62,7 @@ screen. The set is one list in `src/core/withheld.ts`, tested against the contra
 3. Implement it in `src/core/fixture/<domain>.ts` through `rt.read` / `rt.write`, cut to the caller's
    reach before suppression.
 4. Add its hook in `src/core/react/<domain>.ts` with `useOversightRead` / `useOversightWrite`.
-5. Add its row to `docs/specs/oversight-api.md` (and anything the fixture invents to its section 5) and
+5. Add its row to `apps/academorix/docs/src/internal/specs/oversight-api.md` (and anything the fixture invents to its section 5) and
    its cases to `src/contract.<domain>.test.ts`, in the style of `contract.test.ts`, run for both
    sample authorities. `src/contract.registry.test.ts` fails when a call is missing from
    `OVERSIGHT_METHOD_DOMAINS`, a write from `OVERSIGHT_WRITES`, or a domain has no call.
@@ -100,7 +100,7 @@ The suite is written against `OversightApi`; every adapter listed in `ADAPTERS` 
 
 ## The inspection spine
 
-Checklist packs, typed answers, the proof of presence, visit mode, the handshake and mystery visits (`docs/specs/oversight-api.md`
+Checklist packs, typed answers, the proof of presence, visit mode, the handshake and mystery visits (`apps/academorix/docs/src/internal/specs/oversight-api.md`
 section 12) are in `src/contracts/{visit-kinds,checklist-packs,presence,visit-mode,handshake,mystery}.ts`, the hooks in
 `src/core/react/inspection-spine.ts`, the fixture in `src/core/fixture/{checklist-packs,packs,presence,visit-mode,handshake,mystery}.ts` and
 their rules in `@academorix/oversight-api/checklist` (pure, shared with `services/oversight`). The three demo-grade proofs (the simulated

@@ -13,7 +13,7 @@ import {
 } from "../functions/blocks.function";
 
 /*
- * Answer blocks resolved on the server (blocks.ts; docs/plans/ai-assistant-phases-2026-11-11.md
+ * Answer blocks resolved on the server (blocks.ts; cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md
  * §2.6): numbers come from the tools' raw results, never from the model; money stays in integer
  * minor units; handles resolve to records the caller's tools returned; anything that doesn't
  * resolve is dropped; the server adds the sources.

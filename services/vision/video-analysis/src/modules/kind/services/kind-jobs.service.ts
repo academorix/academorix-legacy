@@ -2,7 +2,7 @@
 // Purpose: submits a highlight cut, a skills clip or a trial day's analysis or clips as one Cloud Run job (the Doha CPU job "cloudrun", or the EU GPU job "cloudrun-gpu") — a `video_jobs` row of its kind, footage metered, the same open-job cap and reservation rules as a match.
 // Boundary: hands Cloud Run only ids, the callback URL and the job's enrol token (cloudrun-runner.ts); the worker's spec is stored on our row and served at its signed start; tenant and starter come from the caller, never from the worker.
 // Runtime: encore service (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { newPublicId } from "@academorix/db";
 import { APIError } from "encore.dev/api";

@@ -23,7 +23,7 @@ const ICONS: Record<Exclude<AiStateIcon, "mark">, ComponentType<SVGProps<SVGSVGE
 };
 
 /**
- * The state of an Academorix AI request (docs/standards/ui.md, "Academorix AI", point 6), as a
+ * The state of an Academorix AI request (apps/academorix/docs/src/internal/standards/ui.md, "Academorix AI", point 6), as a
  * status chip: "Working · 6s" (the mark's bars sprint), "Done", "Needs your approval", "Paused ·
  * 150 credits used", "Not allowed for this child". Every state has words and an icon, so colour
  * is never the only signal; only "working" moves, and never under reduced motion. The states,

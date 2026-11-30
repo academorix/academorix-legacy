@@ -99,7 +99,7 @@ export default defineConfig({
           )
         : creatable;
     },
-    // A legal document or the /legal index is served from the repo (docs/policies/legal/v1.0.1): no action
+    // A legal document or the /legal index is served from the repo (apps/academorix/docs/src/internal/policies/legal/v1.0.1): no action
     // that writes (publish, unpublish, discard, duplicate, delete, restore, schedule).
     actions: (prev, { schemaType, documentId }) => {
       if (isRepoPinned(schemaType, documentId))

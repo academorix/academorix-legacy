@@ -46,7 +46,7 @@ const FACE =
   "gap-2 rounded-(--radius) [--button-bg:var(--surface)] [--button-bg-hover:var(--surface-secondary)] [--button-bg-pressed:var(--surface-secondary)] [--button-fg:var(--foreground)]";
 
 /**
- * An AI action (docs/standards/ui.md, "Academorix AI", point 3): the mark, the action in words and
+ * An AI action (apps/academorix/docs/src/internal/standards/ui.md, "Academorix AI", point 3): the mark, the action in words and
  * a small "AI" tag, on a surface-coloured HeroUI Button (or a router link styled as one) inside the
  * 1.5 px AI edge (`.ai-edge` in `@academorix/brand/ai.css`). The console's one wrapper.
  *

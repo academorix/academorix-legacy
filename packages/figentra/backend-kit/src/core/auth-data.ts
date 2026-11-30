@@ -31,7 +31,7 @@ export interface AuthData<Authority = never> {
   /** Public user id (`usr_…`). */
   userID: string;
   /**
-   * Who is calling (sign-in by realm, docs/plans/signin-by-realm-2026-11-16.md): an academy member
+   * Who is calling (sign-in by realm, cbc6fc6270:docs/plans/signin-by-realm-2026-11-16.md): an academy member
    * (today's shape: tenant, grants) or an Oversight official (`authority`, below). Absent = member
    * (AuthData the server builds itself). An authority principal never has a tenant, grants or a
    * scope; lib/principal-guard.ts refuses it on every endpoint not tagged `authority` or

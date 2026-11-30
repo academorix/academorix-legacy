@@ -145,7 +145,7 @@ waiting for a guardian's yes goes out without it, safety makes the athlete the c
 (`requireConsentDecider`), and the athlete and former guardians are told. One row per athlete and
 stage (primary key) makes a rerun a no-op; `completed_at` is set only after the notices and events
 went out, so a run that died after its commit finishes them next time (stable dedupe keys). A
-guardian staff add after the handover starts `former`. `athletes_handover_tenants()` (migration 22)
+guardian staff add after the handover starts `former`. `athletes_handover_tenants()` (migration 28)
 returns tenant ids only, under the bypass for that one statement.
 
 **Re-share.** `GET /people/me/former-guardians` and `PUT /people/me/former-guardians/:userId/share`
@@ -184,7 +184,7 @@ code counts for a member), helps a minor with a login of their own back in:
   on it) goes to the address or the VERIFIED number that login already holds, which the guardian
   types to confirm. A new address is never set: the guardian never sees or sets the athlete's
   credentials. Identity refuses a value that is not the account's before anything changes. By
-  text (`family_invites.channel` `sms`, migration 23) the invite goes as a text only; when the
+  text (`family_invites.channel` `sms`, migration 29) the invite goes as a text only; when the
   academy's invite texts are off none goes and the answer says so (`inviteNotSent`), the invite
   withdrawn. Accepting it re-links nothing (no `athlete_login.linked` line, no "own login ready"
   notice).
@@ -194,7 +194,7 @@ guardian's own; no fresh step-up (`step_up_required`); anyone who is not an ACTI
 child (staff, a coach, a guardian of another child, a former guardian, another academy: not_found,
 the same as no such athlete); an athlete who has left; an athlete of 18 or older on the academy's
 day, or handed over (`people_login_help_adult`); a guardian the academy recorded without parental
-authority (`guardian_links.parental_authority`, migration 23, set by staff beside the custody note
+authority (`guardian_links.parental_authority`, migration 29, set by staff beside the custody note
 through `PUT /people/athletes/:athleteId/guardians`, staff only, never shown to a family;
 `people_login_help_no_parental_authority`); an athlete with no own login yet
 (`people_login_help_no_login`: send the own-login invite); a login used beyond the athlete's own

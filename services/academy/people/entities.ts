@@ -110,7 +110,7 @@ export const GuardianLinkRow = defineEntity({
     consentLog: p.json<ConsentLog>(),
     custodyNote: p.text().nullable(),
     /**
-     * The academy's record under its custody notes (ACA-2776, migration 23): false when this
+     * The academy's record under its custody notes (ACA-2776, migration 29): false when this
      * guardian holds no parental authority, so they can't help the child back into their own
      * login. Staff set it; true for every existing link.
      */
@@ -125,7 +125,7 @@ export const GuardianLinkRow = defineEntity({
     status: p.text(),
     /**
      * What an athlete who took over gave this former guardian back (`payments`; `everything` makes
-     * the link `active` again). Empty for every other link (migration 22).
+     * the link `active` again). Empty for every other link (migration 28).
      */
     shared: p.array().columnType("text[]").defaultRaw("'{}'"),
     createdAt: p.datetime().columnType("timestamptz"),

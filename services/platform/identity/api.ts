@@ -446,7 +446,7 @@ export const createUser = api(
   async (req: CreateUserRequest): Promise<{ userId: string; personId: string }> =>
     guard(async () => {
       const email = normalizeEmail(req.email);
-      // ACA-2777: an address that is a merged account's alias (90 days, migration 52) reaches the
+      // ACA-2777: an address that is a merged account's alias (90 days, migration 56) reaches the
       // account it was merged into: the invite lands there, never on a new account.
       const found = await db.queryRow<{
         id: string;

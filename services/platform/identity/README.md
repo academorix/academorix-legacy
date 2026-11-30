@@ -1068,3 +1068,74 @@ the page POSTs the token, never a GET that acts (a mail scanner's prefetch must 
 taken-address mail links the sign-in host's `/sign-in` and `/forgot-password`. After a member's undo the
 reset link lands on the sign-in host's `/reset-password`; an operator is told to use Ops recovery. The
 confirm's answer carries the new session cookie (or `sessionToken` for a bearer app).
+
+## Trusted devices (ACA-2770)
+
+"Don't ask again on this device" (board `AuthFactor` draws the box, `Account` the list). A trusted-device
+record identity owns replaces Better Auth's own trust cookie: the person sees it, the realm policy controls it,
+and it never counts for a step-up. Code: `trusted-device-rule.ts` (pure rules and the threat model),
+`trusted-device-store.ts` (migration 48, `trusted_devices`), `trusted-device-policy.ts`,
+`trusted-device-plugin.ts` (the sign-in route), `trusted-devices.ts` (the person's endpoints).
+
+**Routes.**
+
+| Route | What it does |
+| --- | --- |
+| `POST /auth/trusted-device/sign-in` `{ deviceToken? }` | Better Auth plugin route, called by the identity client when a password answered `twoFactorRedirect`. Inside that challenge (the signed `two_factor` cookie), a device the account trusted skips the second step: the challenge is spent, the session made (no second factor recorded), the token replaced. Otherwise `{ signedIn: false, offerDays }`: the second step is asked; `offerDays` (0, 7, 14 or 30) is how long the box may offer. No challenge: `INVALID_TWO_FACTOR_COOKIE`. Flag off: 404. |
+| `POST /identity/me/trusted-devices` | Trust this device. Only from the session a sign-in with the authenticator app made (a password, then the app's code), within ten minutes, once per session; a browser gets the `__Host-` cookie (Set-Cookie), the phone app `deviceToken`. Flag off: `not_found`. |
+| `GET /identity/me/trusted-devices` | The list (coarse label, kind of client, trusted, last used, until, which one is this device) and `offerDays`. Never behind the flag. |
+| `DELETE /identity/me/trusted-devices/:id` | "Forget this device" (the caller's own only; another account's id forgets nothing). Never behind the flag. |
+| `DELETE /identity/me/trusted-devices` | "Forget all devices". Never behind the flag. |
+
+**The device.** The browser's token is 32 random bytes in `__Host-academorix-trusted-device-<env>` (Secure, HttpOnly,
+Path=/, no Domain, SameSite=Lax: never shared with another host, unlike production's `Domain=academorix.com`
+session cookie); the phone app keeps it in SecureStore (`academorix.trustedDevice`) and sends it in the body (only a
+request with no Origin may; a browser's body token is ignored). The table keeps only an HMAC (keyed by the Better
+Auth secret) of the token and of the one before its last use. A token is bound to its account, to the kind of client
+and to the coarse device label (browser and system, from the user agent): shown by another browser, another system
+or the other kind of client it is refused. Every use replaces it (compare-and-swap: of two requests showing one
+token, one goes on); a copy shown after the device moved on is a reuse: the device is forgotten
+(`trusted_device.reused`).
+
+**The policy.** `security.trustedDevice.days` (off, 7, 14 or 30; 30 by default, the default ruling "members only, up
+to 30 days"): the platform scope is the realm policy (Ops), an academy may only shorten it (a stricter-only `rank`
+setting), and a member's shortest academy wins. `security.trustedDevice.alwaysAsk` lists roles always asked (a
+stricter-only `superset`: an academy may add roles, never drop the platform's). Never for operators (the Ops roster)
+or authority officials (any authority membership). All of it is read fresh when a device is trusted AND every time
+one is used, so a shortened policy applies to devices trusted before; anything that can't be read (the flag, the
+roster, a setting, a member's roles) refuses.
+
+**What voids every device.** A password change (`password-change.ts`) or reset and Better Auth's own
+`/change-password`; an email change or its undo (`email-change.ts`, inside its transaction); a factor reset (an owner's
+or admin's staff reset, the operators' roster reset) and an approved operator recovery (`resetOperatorFactorIn`, inside
+its transaction); two-step turned off; `recovery.started` / `recovery.finished`. The account-change dispatcher
+(`account-change.ts`, `VOIDS_TRUSTED_DEVICES`) forgets them for every one of those events too, before its claim.
+
+**Threat model** (HIGH; the full list T1 to T9 is in `trusted-device-rule.ts`): a copied token (bound, rotated,
+reuse-detected, hashed at rest); a token alone is never a sign-in (only inside the same account's password-proved
+challenge); never a step-up (the session proves no factor: every step-up, the Ops gate, a realm's "factor due" and the
+operator rules still ask); never operators, officials or "always ask" roles, failing closed; shorter only; account
+changes void every device; one value-free answer for every refusal (the days offered are readable only by the holder
+of the account's own challenge); a fresh stolen session cannot mint devices at will (ten minutes after a sign-in with
+the app, once per session, never from a backup code or a step-up, at most ten devices per account); Better Auth's own
+`trustDevice` body flag is cleared before its two-factor routes run and its rows were deleted (migration 48).
+
+**What each route parses.** `/auth/trusted-device/sign-in` is a Better Auth route: JSON and
+`application/x-www-form-urlencoded` bodies reach the same checks (tested through the real auth handler for both); the
+only field is `deviceToken` (≤ 128 characters, read only without an Origin). The `/identity/me/trusted-devices`
+endpoints are Encore JSON endpoints; the list reads the `Cookie` header (a browser) or `X-Trusted-Device` (the app)
+only to mark which row is this device.
+
+**Where the user lands.** A trusted device signs in in place: the client continues as after any sign-in (the console
+opens the workspace, the app loads `me`); no redirect, no new host. A refusal shows the second step, with the box only
+while `offerDays` > 0.
+
+**Flag.** `identity.trustedDevices` (on in development and staging, off in production until the box and the list
+have passed their staging run): off, no device is trusted or used (the box is not offered; the trust and sign-in
+routes answer not found); the list and "Forget" keep working.
+
+**Tests.** `trusted-device-rule.test.ts` (pure, run), `trusted-devices.test.ts` (Encore, written: the acceptance tests
+and the refusal paths, isolation between accounts, replay and reuse, both content types through the real handler),
+`services/platform/settings/definitions.test.ts` (pure, run) and `settings.test.ts` (Encore) for the stricter-only
+settings, `packages/figentra/identity/src/better-auth/client.test.ts` (the client's step and trust), the console's
+`trusted-devices-model.test.ts` and the app's `trusted-device-model.test.ts`.

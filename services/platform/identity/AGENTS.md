@@ -198,6 +198,14 @@
   `changeEmail` or `/change-email`, and never let a taken address answer differently from a free one. A password is
   set by the person only (`password-change.ts`: the current one, or a fresh second step for an account without one).
 
+- **Trusted devices** (ACA-2770, README "Trusted devices"): a device skips the sign-in's second step only through
+  `trusted-device-plugin.ts` (`/auth/trusted-device/sign-in`, inside Better Auth's password-proved challenge) and is
+  trusted only through `trusted-devices.ts` right after a sign-in with the authenticator app. Never re-enable Better
+  Auth's own `trustDevice` (its body flag is cleared), never stamp a second factor on a trusted-device session (it must
+  never count for a step-up, the Ops gate or a realm's factor), never trust or accept one for an operator, an official
+  or an "always ask" role, and void every device (`forgetAllDevicesIn` / `forgetAllDevices`) on any new path that
+  changes a password, an address or a factor.
+
 ## PII
 
 | Data                                                 | Table                      | Class        | Notes                                                               |
@@ -209,6 +217,7 @@
 | Users, sessions, sign-in activity (Better Auth dashboard) | Better Auth Infrastructure (external) | pii | only where secret `BetterAuthApiKey` is set (`dash()` plugin); owner decision 2026-10-03 — list it as a processor in the privacy notice |
 | Sign-in history (time, coarse browser / OS label, new-device flag; ACA-2771: method word, the edge's ISO country code, outcome incl. refused password tries) | `sign_in_events` | pii | the user, via `GET /identity/me/security/history` (last 90 days); the active academy's `audit.view` staff (owner / admin) for its own members' sign-ins only (never refused tries or the country), with their name, via `GET /identity/security/sign-ins` (row 12.33); no user agent, no IP, no city; kept 90 days (daily sweep); deleted with the user (erase) |
 | Address changes (ACA-2771): the new address, the previous address held for the undo, an HMAC of the code, a SHA-256 of the undo token, the proposing staff member's id and academy | `email_changes` | pii | global by design, code-enforced: the person (`GET /identity/me/email/change`), the proposing academy's owners / admins for their own proposal (`GET /identity/staff/:userId/email/proposal`); never logged, never in an event or audit line (ids and words only); swept 30 days after its window, deleted with the account (erase) |
+| Trusted devices (ACA-2770): coarse device label (browser, system), client word, trusted / last used / until times; the device token as a keyed HMAC only (and the one before its last use) | `trusted_devices` | pii | global by design, code-enforced: the person only (`GET /identity/me/trusted-devices`, never a token); deleted by "Forget" (one or all), every password / address / factor change, a recovery and two-step off; swept when expired (daily); deleted with the account (erase); never logged |
 | Phone number + verified flag | `user.phoneNumber`, `user.phoneNumberVerified` | pii | optional, for phone sign-in on mobile; unique; only the owner and Better Auth read it; `GET /identity/me` returns it to its owner once verified (spec 057 V.35); cleared by the account erase |
 | Preferred name (spec 057 V.35) | `user.preferredName` | pii | global by design; written only by its own user (`PATCH /identity/me/profile`, idempotent, ≤ 60 chars, no hidden / bidi characters); returned to them on `GET /identity/me`; never audited (personal, no academy); cleared by the account erase |
 | Character avatar (`docs/standards/ui.md`, "Avatars") | `user.avatar` (jsonb; migration 25), `user.avatarChoice` (the first set's face id, read as parts and cleared on the next save) | internal (a preference, not a likeness) | a small object of preset ids from the allow-lists in `@academorix/domain` (`parseAvatarConfig(…, "member")`), nothing else is stored (code check + column shape and size check); global by design; written only by its own user (`PATCH /identity/me/avatar`, idempotent); returned to them on `GET /identity/me`; in their data export; never audited; cleared by the account erase |

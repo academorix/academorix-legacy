@@ -25,6 +25,18 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/ai",
   },
   {
+    name: "assistant-approval-set-sweep",
+    title: "Clear expired AI approval previews and purge approval sets 30 days after expiry",
+    schedule: "every 1h",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-brief-run-retention",
+    title: "Purge morning brief run records older than 90 days",
+    schedule: "56 3 * * *",
+    service: "insights/assistant",
+  },
+  {
     name: "assistant-coach-brief",
     title: "Academorix AI: coach morning brief (opted-in coaches, flag off by default)",
     schedule: "0 4 * * *",
@@ -53,6 +65,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title:
       "Purge match report drafts after 90 days and approved reports after 7 years (2 if no child) from approval",
     schedule: "57 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-morning-brief",
+    title:
+      "Academorix AI: morning brief at each member's chosen time (opt-in, flag off by default)",
+    schedule: "every 15m",
     service: "insights/assistant",
   },
   {

@@ -209,6 +209,30 @@ export const HAND_WRITTEN_HOOKS: readonly HandWrittenHook[] = [
     "useRevokeConnectorGrant",
     "the server takes no idempotency key for the revoke",
   ),
+  site(
+    "G3",
+    "assistant.tsx",
+    "useApproveOutsideApproval",
+    "approves exactly the card shown; a second press answers the fixed words, so no idempotency key",
+  ),
+  site(
+    "G3",
+    "assistant.tsx",
+    "useDeclineOutsideApproval",
+    "drops the assistant's confirmation; the server takes no idempotency key",
+  ),
+  site(
+    "G3",
+    "assistant.tsx",
+    "useRemoveAiChannelProvider",
+    "the server takes no idempotency key for removing a channel's provider record",
+  ),
+  site(
+    "G3",
+    "assistant.tsx",
+    "useUnlinkAiChannel",
+    "the server takes no idempotency key for the unlink (never refused)",
+  ),
 
   // audit.tsx
   site("G1", "audit.tsx", "useAuditLog", "the log filter carries `scopePath` (one branch's log)"),

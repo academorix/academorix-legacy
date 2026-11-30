@@ -93,3 +93,55 @@ export interface RecordHistoryWire {
   canReveal: AuditRevealGrantWire;
   chain: AuditChainStatusWire;
 }
+
+/**
+ * One row of the AI activity view (ACA-2745): ids, words and counts only. Mirrors
+ * `@academorix/api`'s `AiActivityItem` with its literal unions widened to strings.
+ */
+export interface AiActivityItemWire {
+  id: string;
+  seq: number;
+  occurredAt: string;
+  kind: string;
+  action: string;
+  label: string;
+  person: { userId: string | null; name: string | null };
+  by: { kind: string; name: string };
+  client: { id: string; name: string } | null;
+  channel: string | null;
+  tool: string | null;
+  code: string | null;
+  subject: { type: string; id: string } | null;
+  counts: { field: string; value: number }[];
+  scopes: string[];
+  fields: string[];
+  redacted: boolean;
+}
+
+/** A page of the academy's AI activity, with the filter options in the reader's scopes. */
+export interface AiActivityPageWire {
+  /** `ai.policies` is on for this academy (otherwise the page is empty). */
+  enabled: boolean;
+  items: AiActivityItemWire[];
+  nextCursor: string | null;
+  people: { userId: string; name: string }[];
+  clients: { id: string; name: string }[];
+  /** The reader holds `audit.reveal_special` (special-category words are shown). */
+  canRevealSpecial: boolean;
+}
+
+/** A page of the caller's own AI activity (Connected apps). */
+export interface MyAiActivityPageWire {
+  enabled: boolean;
+  items: AiActivityItemWire[];
+  nextCursor: string | null;
+}
+
+/** The AI activity export: CSV text with its file name, the row count and whether it was cut. */
+export interface AiActivityExportWire {
+  filename: string;
+  contentType: string;
+  csv: string;
+  rows: number;
+  truncated: boolean;
+}

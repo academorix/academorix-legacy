@@ -4,11 +4,26 @@ import { safeEqual } from "@academorix/backend-kit/token-crypto";
 import { assertFakesAllowed, fakeProviders } from "../../../lib/provider-mode";
 import { previewWhatsApp } from "./preview";
 import { header, ProviderError, providerFetch, type WebhookRequest } from "./sms";
+import {
+  contextOf,
+  interactivePayload,
+  replyOf,
+  templateText,
+  type MetaInboundMessage,
+  type WhatsAppInteractiveMessage,
+  type WhatsAppQuickReply,
+  type WhatsAppReply,
+} from "./whatsapp-interactive-message";
+
+export { templateText };
 
 /*
- * The WhatsApp port: Meta's WhatsApp Cloud API (Graph API). Two message kinds —
- *   template  an approved template (required outside the 24-hour customer-service window)
- *   text      a free-form "session" message (only inside the window, after the person wrote)
+ * The WhatsApp port: Meta's WhatsApp Cloud API (Graph API). Three message kinds —
+ *   template     an approved template (required outside the 24-hour customer-service window),
+ *                optionally with quick-reply payloads for its buttons (ACA-2734)
+ *   text         a free-form "session" message (only inside the window, after the person wrote)
+ *   interactive  reply buttons or a list message (ACA-2734; session only, like text); the pure
+ *                rules and reply parsing are in whatsapp-interactive-message.ts
  * Delivery statuses and inbound messages arrive on one signed webhook (X-Hub-Signature-256,
  * HMAC-SHA256 of the raw body under the app secret). Never logs a number, a body or a
  * credential; errors are a ProviderError code plus Meta's numeric code (`whatsapp:131026`).
@@ -24,8 +39,16 @@ export interface WhatsAppCredentials {
 }
 
 export type WhatsAppMessage =
-  | { kind: "template"; name: string; language: string; params: string[] }
-  | { kind: "text"; body: string };
+  | {
+      kind: "template";
+      name: string;
+      language: string;
+      params: string[];
+      /** Quick-reply payloads for the template's buttons (echoed back when one is pressed). */
+      buttons?: WhatsAppQuickReply[];
+    }
+  | { kind: "text"; body: string }
+  | WhatsAppInteractiveMessage;
 
 export interface WhatsAppSendInput {
   /** E.164 number. */
@@ -37,6 +60,15 @@ export interface WhatsAppSendInput {
 
 export type WhatsAppStatus = "sent" | "delivered" | "read" | "failed";
 
+/*
+ * Both of Academorix's numbers (the academy messaging number and the assistant's own, ACA-2733)
+ * share this webhook. `phoneNumberId` is the receiving number Meta names in each change
+ * (`value.metadata.phone_number_id`); whatsapp.ts routes every event by it. `sentAt` is Meta's
+ * message `timestamp` (seconds, read as milliseconds): the assistant refuses a stale one.
+ * `reply` is set only for a pressed reply button, a picked list row or a template quick-reply
+ * button (ACA-2734), never for typed text; `text` is then the button's or row's title.
+ * `contextMessageId` is the message it answers.
+ */
 export type WhatsAppEvent =
   | {
       kind: "status";
@@ -44,8 +76,18 @@ export type WhatsAppEvent =
       status: WhatsAppStatus;
       callbackData: string | null;
       error: string | null;
+      phoneNumberId?: string;
     }
-  | { kind: "inbound"; from: string; text: string; providerMessageId?: string };
+  | {
+      kind: "inbound";
+      from: string;
+      text: string;
+      providerMessageId?: string;
+      phoneNumberId?: string;
+      sentAt?: number;
+      reply?: WhatsAppReply;
+      contextMessageId?: string;
+    };
 
 /** Meta error codes that mean the 24-hour window is closed (send a template instead). */
 export const WINDOW_CLOSED = "whatsapp:131047";
@@ -54,39 +96,52 @@ const AUTH_CODES = new Set([0, 10, 190, 200]);
 const RATE_CODES = new Set([4, 80007, 130429, 131048, 131056]);
 const RECIPIENT_CODES = new Set([131026, 131021, 131030]);
 
-/**
- * Template parameters can't hold new lines, tabs or more than four spaces in a row, and are
- * capped near 1024 characters: fold the text into one line.
- */
-export const templateText = (s: string) =>
-  s
-    .replace(/\s*[\r\n\t]+\s*/g, " · ")
-    .replace(/ {2,}/g, " ")
-    .trim()
-    .slice(0, 1000);
+/** A template's components: body parameters (when it has any) and quick-reply payloads. */
+function templateComponents(m: Extract<WhatsAppMessage, { kind: "template" }>) {
+  return [
+    ...(m.params.length
+      ? [
+          {
+            type: "body",
+            parameters: m.params.map((text) => ({ type: "text", text: templateText(text) })),
+          },
+        ]
+      : []),
+    ...(m.buttons ?? []).map((b) => ({
+      type: "button",
+      sub_type: "quick_reply",
+      index: String(b.index),
+      parameters: [{ type: "payload", payload: b.payload }],
+    })),
+  ];
+}
+
+/** The message part of a send (exported for tests). */
+export function messageBody(m: WhatsAppMessage): Record<string, unknown> {
+  switch (m.kind) {
+    case "text":
+      return { type: "text", text: { body: m.body.slice(0, 4096), preview_url: false } };
+    case "interactive":
+      return { type: "interactive", interactive: interactivePayload(m.interactive) };
+    case "template":
+      return {
+        type: "template",
+        template: {
+          name: m.name,
+          language: { code: m.language },
+          components: templateComponents(m),
+        },
+      };
+  }
+}
 
 function bodyFor(input: WhatsAppSendInput) {
-  const m = input.message;
   return {
     messaging_product: "whatsapp",
     recipient_type: "individual",
     to: input.to.replace(/^\+/, ""),
     ...(input.callbackData ? { biz_opaque_callback_data: input.callbackData.slice(0, 512) } : {}),
-    ...(m.kind === "text"
-      ? { type: "text", text: { body: m.body.slice(0, 4096), preview_url: false } }
-      : {
-          type: "template",
-          template: {
-            name: m.name,
-            language: { code: m.language },
-            components: [
-              {
-                type: "body",
-                parameters: m.params.map((text) => ({ type: "text", text: templateText(text) })),
-              },
-            ],
-          },
-        }),
+    ...messageBody(input.message),
   };
 }
 
@@ -141,19 +196,19 @@ export const whatsappCloud = {
       entry?: {
         changes?: {
           value?: {
+            metadata?: { phone_number_id?: string };
             statuses?: {
               id?: string;
               status?: string;
               biz_opaque_callback_data?: string;
               errors?: { code?: number }[];
             }[];
-            messages?: {
+            messages?: (MetaInboundMessage & {
               from?: string;
               id?: string;
-              type?: string;
+              timestamp?: string;
               text?: { body?: string };
-              button?: { text?: string };
-            }[];
+            })[];
           };
         }[];
       }[];
@@ -166,6 +221,9 @@ export const whatsappCloud = {
     const out: WhatsAppEvent[] = [];
     for (const e of body.entry ?? [])
       for (const c of e.changes ?? []) {
+        const receiver = c.value?.metadata?.phone_number_id;
+        const to =
+          typeof receiver === "string" && receiver !== "" ? { phoneNumberId: receiver } : {};
         for (const s of c.value?.statuses ?? []) {
           if (!s.id || !["sent", "delivered", "read", "failed"].includes(s.status ?? "")) continue;
           out.push({
@@ -174,16 +232,25 @@ export const whatsappCloud = {
             status: s.status as WhatsAppStatus,
             callbackData: s.biz_opaque_callback_data ?? null,
             error: s.errors?.[0]?.code != null ? `whatsapp:${s.errors[0].code}` : null,
+            ...to,
           });
         }
         for (const m of c.value?.messages ?? []) {
-          const text = m.text?.body ?? m.button?.text;
+          // A typed text is never a reply; a pressed button or picked row carries its title as text.
+          const reply = m.type === "text" ? null : replyOf(m);
+          const text = m.text?.body ?? m.button?.text ?? reply?.title;
           if (!m.from || text == null) continue;
+          const seconds = Number(m.timestamp);
+          const context = contextOf(m);
           out.push({
             kind: "inbound",
             from: `+${m.from.replace(/^\+/, "")}`,
             text,
             providerMessageId: m.id,
+            ...to,
+            ...(m.timestamp && Number.isFinite(seconds) ? { sentAt: seconds * 1000 } : {}),
+            ...(reply ? { reply } : {}),
+            ...(context ? { contextMessageId: context } : {}),
           });
         }
       }

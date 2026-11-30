@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 import "@/styles/globals.css";
 
+import { AssistantButton } from "@/components/assistant-button";
 import { ConsoleNotice } from "@/components/console-notice";
 import { Logo } from "@/components/logo";
 import { SidebarFoot } from "@/components/preferences";
@@ -108,6 +109,8 @@ export default async function LangLayout({ children, params }: Props) {
           <DocsLayout
             containerProps={{ style: { gridTemplate: LAYOUT_GRID } }}
             links={[
+              // "Ask the Assistant" (ACA-2732): renders nothing unless the backend has it on.
+              { type: "custom", children: <AssistantButton lang={lang} /> },
               { text: copy.contact, url: langPath("/troubleshooting/contact-support", lang) },
               { text: copy.status, url: STATUS_URL, external: true },
               { text: copy.landing, url: LANDING_URL, external: true },

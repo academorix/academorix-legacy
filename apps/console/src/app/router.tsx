@@ -412,6 +412,10 @@ const AuthReturn = named(authStatus, "AuthReturnPage");
 const SsoComplete = named(() => import("@/routes/sso-complete"), "default");
 const ChooseRealm = named(() => import("@/routes/choose-realm"), "default");
 const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
+const OAuthAuthorize = named(() => import("@/routes/oauth-authorize"), "default");
+const AiApprove = named(() => import("@/routes/ai-approve"), "default");
+const AiBriefStop = named(() => import("@/routes/ai-brief-stop"), "default");
+const LinkChat = named(() => import("@/routes/link-chat"), "default");
 // "This wasn't me" on an email-unlock notice (ACA-2901 f4).
 const WasntMe = named(() => import("@/routes/wasnt-me"), "default");
 const SearchResults = named(() => import("@/routes/search"), "default");
@@ -556,6 +560,11 @@ const Standings = named(competition, "StandingsView");
 const CompetitionHistory = named(competition, "CompetitionHistoryView");
 const MatchLive = named(competition, "MatchLiveView");
 const MatchReports = named(competition, "MatchReportsView");
+// Approvals for writes an outside assistant asked for (ACA-2723, behind `ai.approvals.outside`).
+const OutsideApprovals = named(
+  () => import("@/components/dashboard/assistant/outside-approvals"),
+  "OutsideApprovalsView",
+);
 // Auto stories (plan ai-full-scope §17): the story draft approval queue.
 const StoryDrafts = named(() => import("@/components/dashboard/community"), "StoryDraftsView");
 // Video analysis (phase 5a, behind `video.analysis`): the coach's match review.
@@ -957,6 +966,24 @@ export const routes: RouteObject[] = [
         path: "desktop/authorize",
         element: fullPage("auth.desktop.docTitle", <DesktopAuthorize />),
       },
+      // An outside assistant asking to connect with OAuth (public; Allow needs the session, ACA-2714).
+      {
+        path: "oauth/authorize",
+        element: fullPage("auth.oauth.docTitle", <OAuthAuthorize />),
+      },
+      // An email approval link: the change the assistant proposed and its one button (ACA-2724).
+      {
+        path: "ai/approve",
+        element: fullPage("auth.aiApprove.docTitle", <AiApprove />),
+      },
+      // A morning brief's opt-out link: what the brief is and its one button (ACA-2736).
+      {
+        path: "ai/brief/stop",
+        element: fullPage("auth.aiBriefStop.docTitle", <AiBriefStop />),
+      },
+      // A chat linking to the Academorix Assistant, or stepping up (public; the token is in the
+      // fragment; confirming needs the session, ACA-2718).
+      { path: "link/chat", element: fullPage("auth.chatLink.docTitle", <LinkChat />) },
       // "This wasn't me" from an email-unlock notice (public like sign-in; ending needs the
       // session and a fresh second factor, ACA-2901 f4). Outside the gate, so its confirmation
       // stays once every session has ended.
@@ -1765,7 +1792,13 @@ export const routes: RouteObject[] = [
               { path: ":broadcastId", element: <EmergencyRollCall /> },
             ],
           },
-          // AI has no pages: old links open the assistant panel instead.
+          // The one AI page: approving a change an outside assistant asked for (ACA-2723); the
+          // "waiting for your approval" push opens it with `?id=`.
+          {
+            path: "ai/approvals",
+            element: page("assistant.outsideApprovals.title", <OutsideApprovals />),
+          },
+          // Otherwise AI has no pages: old links open the assistant panel instead.
           { path: "ai/:assistant?", element: <AiRedirect /> },
           // Display ids and QR tokens (spec 056 §16): /r/ATH-000123 → the record.
           { path: "r/:ref", element: page("console.route.openRecord", <RecordRedirect />) },

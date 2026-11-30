@@ -527,3 +527,73 @@ describe("SES events", () => {
     }
   });
 });
+
+describe("assistant inbound mail (ACA-2738)", () => {
+  const INBOUND = `arn:aws:sns:${REGION}:${ACCOUNT}:academorix-assistant-inbound`;
+  const received = JSON.stringify({
+    notificationType: "Received",
+    mail: { messageId: "ses-in-1" },
+    receipt: { recipients: ["ai@example.test"] },
+    content: "Subject: hi\r\n\r\nhello",
+  });
+  const withInbound = (handed: string[], topic = "academorix-ses-events"): SesWebhookDeps => ({
+    ...deps,
+    topic,
+    inboundTopic: "academorix-assistant-inbound",
+    inbound: async (message) => {
+      handed.push(message);
+    },
+  });
+
+  it("hands a Received notification from the inbound topic to the assistant, as it came", async () => {
+    const handed: string[] = [];
+    const r = await handleSesWebhook(
+      sns({ TopicArn: INBOUND, Message: received }),
+      withInbound(handed),
+    );
+    expect(r.status).toBe(200);
+    expect(JSON.parse(r.body)).toEqual({ ok: true, received: true });
+    expect(handed).toEqual([received]);
+  });
+
+  it("hands on nothing else: an event on the inbound topic, Received on another topic, no inbound set", async () => {
+    const handed: string[] = [];
+    const delivered = JSON.stringify({ eventType: "Delivery", mail: { messageId: "x" } });
+    expect(
+      (await handleSesWebhook(sns({ TopicArn: INBOUND, Message: delivered }), withInbound(handed)))
+        .status,
+    ).toBe(200);
+    expect(
+      (await handleSesWebhook(sns({ TopicArn: TOPIC, Message: received }), withInbound(handed)))
+        .status,
+    ).toBe(200);
+    // Without the inbound topic configured, a pinned events topic refuses the inbound ARN.
+    const pinned = { ...deps, topic: "academorix-ses-events" };
+    expect(
+      (await handleSesWebhook(sns({ TopicArn: INBOUND, Message: received }), pinned)).status,
+    ).toBe(403);
+    expect(handed).toEqual([]);
+  });
+
+  it("still needs the SNS signature: a forged inbound message is refused unread", async () => {
+    const handed: string[] = [];
+    const r = await handleSesWebhook(
+      sns({ TopicArn: INBOUND, Message: received }, other.privateKey),
+      withInbound(handed),
+    );
+    expect(r.status).toBe(401);
+    expect(handed).toEqual([]);
+  });
+
+  it("a failed hand-over answers 200 and logs no content", async () => {
+    const r = await handleSesWebhook(sns({ TopicArn: INBOUND, Message: received }), {
+      ...withInbound([]),
+      inbound: async () => {
+        throw new Error("down: ai@example.test hello");
+      },
+    });
+    expect(r.status).toBe(200);
+    expect(JSON.stringify(logged)).not.toContain("example.test");
+    expect(JSON.stringify(logged)).not.toContain("hello");
+  });
+});

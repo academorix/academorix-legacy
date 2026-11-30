@@ -7,7 +7,9 @@
  *
  *   other roles are ignored · a dsl grant joins the rota once (redelivery) · a revoke with nothing
  *   left in iam drops it · a late "given" after the revoke never puts them back · a revoke that
- *   leaves another dsl grant keeps them · an ended (expired) dsl grant is not on the rota.
+ *   leaves another dsl grant keeps them · an ended (expired) dsl grant is not on the rota · a stale
+ *   given after revoked never re-adds the lead · a duplicate given is a no-op (row not rewritten).
+ *   The same two race cases run pure, with a fake iam, in dsl-rota-race.test.ts.
  *
  * Purpose: prove the handler is idempotent and order-safe.
  * Boundary: test-only; its own made-up academy ids; iam's table written only through the test
@@ -89,5 +91,28 @@ describe("safety ← iam.grant-changed (the DSL rota)", () => {
     });
     await onGrantChanged(w.msg("given", "dsl", g, "g1"));
     expect(await w.rota()).toHaveLength(0);
+  });
+
+  it("a stale given after revoked never re-adds the lead", async () => {
+    const w = world();
+    // The grant was given and taken back before either event arrived; iam says NOT a lead.
+    const g = await writeDslGrantRow(w.tenantId, w.userId);
+    await revokeGrantRow(w.tenantId, g);
+    await onGrantChanged(w.msg("revoked", "dsl", g, "g2"));
+    await onGrantChanged(w.msg("given", "dsl", g, "g1"));
+    expect((await w.rota()).map((r) => r.userId)).not.toContain(w.userId);
+    expect(await w.rota()).toHaveLength(0);
+  });
+
+  it("a duplicate given is a no-op", async () => {
+    const w = world();
+    const g = await writeDslGrantRow(w.tenantId, w.userId);
+    await onGrantChanged(w.msg("given", "dsl", g, "g1"));
+    const [first] = await w.rota();
+    await onGrantChanged(w.msg("given", "dsl", g, "g1"));
+    const after = await w.rota();
+    expect(after.map((r) => r.userId)).toEqual([w.userId]);
+    // The row was not written again (no second side effect).
+    expect(after[0]!.updatedAt.getTime()).toBe(first!.updatedAt.getTime());
   });
 });

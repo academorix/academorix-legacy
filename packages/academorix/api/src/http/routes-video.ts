@@ -9,10 +9,13 @@ import type {
   VideoEventView,
   VideoIdentities,
   VideoIdentityView,
+  VideoMatchNote,
+  VideoMatchNotePlay,
   VideoMatchView,
   VideoMoment,
   VideoMomentBoard,
   VideoOperatorRuns,
+  VideoPassMap,
   VideoSummary,
   VideoUploadStart,
 } from "../video";
@@ -223,5 +226,45 @@ export const VIDEO_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
           title: i.title,
         }),
       ),
+  },
+  videoPassMap: {
+    service: "video-analysis",
+    endpoint: "GET /video/matches/:id/pass-map",
+    impl: (c) => (i) =>
+      wire<VideoPassMap>(
+        c.enc.video_analysis.videoPassMap(i.id, {
+          ...(i.fromMs === undefined ? {} : { fromMs: Math.round(i.fromMs) }),
+          ...(i.toMs === undefined ? {} : { toMs: Math.round(i.toMs) }),
+        }),
+      ),
+  },
+  videoMatchNote: {
+    service: "video-analysis",
+    endpoint: "GET /video/matches/:id/note",
+    impl: (c) => (id) => wire<VideoMatchNote>(c.enc.video_analysis.videoMatchNote(id)),
+  },
+  setVideoMatchNote: {
+    service: "video-analysis",
+    endpoint: "PUT /video/matches/:id/note",
+    impl: (c) => (i) =>
+      wire<VideoMatchNote>(
+        c.enc.video_analysis.setVideoMatchNote(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          fileId: i.fileId,
+        }),
+      ),
+  },
+  removeVideoMatchNote: {
+    service: "video-analysis",
+    endpoint: "DELETE /video/matches/:id/note",
+    impl: (c) => (i) =>
+      wire<{ ok: boolean }>(
+        c.enc.video_analysis.removeVideoMatchNote(i.id, { idempotencyKey: i.idempotencyKey }),
+      ),
+  },
+  playVideoMatchNote: {
+    service: "video-analysis",
+    endpoint: "POST /video/matches/:id/note/play",
+    impl: (c) => (id) => wire<VideoMatchNotePlay>(c.enc.video_analysis.playVideoMatchNote(id)),
   },
 };

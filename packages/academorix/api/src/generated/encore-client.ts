@@ -72,5 +72,6 @@ export * from "./encore/shop";
 export * from "./encore/src";
 export * from "./encore/stories";
 export * from "./encore/trials";
+export * from "./encore/video";
 export * from "./encore/walkthroughs";
 export * from "./encore/workflows";

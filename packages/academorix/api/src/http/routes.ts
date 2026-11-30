@@ -1,3 +1,10 @@
+/**
+ * @file routes.ts
+ * @description Purpose: The HTTP adapter's method table: each contract method mapped to its Encore endpoint, plus the per-area tables it spreads.
+ * Boundary: no tenant or scope is ever sent (the session decides them); mapping only, no product logic.
+ * Runtime: the HTTP adapter (browser, React Native, node).
+ * Governing contract: ADR 0018 (contract and adapters); AGENTS.md rule 1.
+ */
 import { attendanceAtRisk, coachWorkload, type Me } from "@academorix/domain";
 
 import type { AcademorixClient, AdminAthleteQuery, AthleteDetail, EventDetail } from "../client";
@@ -29,6 +36,7 @@ import { FILES_ROUTES } from "./routes-files";
 import { SEARCH_ROUTES } from "./routes-search";
 import { OPS_ROUTES } from "./routes-ops";
 import { GO_LIVE_REQUIREMENTS_ROUTES } from "./routes-go-live-requirements";
+import { SAFEGUARDING_LEAD_ROUTES } from "./routes-safeguarding-lead";
 import { HELD_INVITES_ROUTES } from "./routes-held-invites";
 import { OPS2_ROUTES } from "./routes-ops2";
 import { PERSON_REGISTRY_ROUTES } from "./routes-person-registry";
@@ -1822,6 +1830,8 @@ export const HTTP_ROUTES: HttpRoutes = {
   // Held family invites (V6): the count and "Send invites now".
   ...HELD_INVITES_ROUTES,
   ...GO_LIVE_REQUIREMENTS_ROUTES,
+  // ACA-2881: naming the safeguarding lead (an owner asks, the member accepts).
+  ...SAFEGUARDING_LEAD_ROUTES,
   ...FAMILY_INVITE_ROUTES,
   ...FILES_ROUTES,
   ...SEARCH_ROUTES,

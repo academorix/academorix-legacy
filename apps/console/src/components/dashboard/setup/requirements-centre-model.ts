@@ -7,8 +7,10 @@
  * nothing is ever shown as accepted unless the server returned an acceptance for the version in
  * force. Who may accept is the server's `canAccept`, passed through and never worked out here. A
  * deep link (`/settings/requirements#terms`, `#safeguarding_lead`) names one row by its key.
- * Naming a safeguarding lead can't be done from the console yet (Users and roles refuses the
- * role), so that row has no action and says in words that it is coming.
+ * The safeguarding lead is named from its own drawer (ACA-2881, board section C, the address
+ * `?item=safeguarding-lead`): an owner or admin asks another staff member, who accepts; while a
+ * request waits the row says who was asked and until when. Who may ask is the server's
+ * `canNominate` (`GET /iam/safeguarding-lead`), passed through and never worked out here.
  */
 import type {
   AcceptAgreementInput,
@@ -42,7 +44,18 @@ export type RowState = "todo" | "redo" | "unavailable" | "review" | "changes" | 
 export type RowAction =
   | { kind: "accept"; renewal: boolean }
   | { kind: "link"; to: string }
-  | { kind: "documents" };
+  | { kind: "documents" }
+  /** Open the safeguarding lead drawer: to ask someone, or (`pending`) to see the open request. */
+  | { kind: "name"; pending: boolean };
+
+/**
+ * The safeguarding lead facts the centre needs from `GET /iam/safeguarding-lead` (ACA-2881):
+ * whether this person may ask (the server's answer), and the academy's open request, if any.
+ */
+export interface LeadFacts {
+  canNominate: boolean;
+  open: { nomineeName: string; expiresAt: string } | null;
+}
 
 export interface CentreRow {
   key: RequirementKey;
@@ -55,11 +68,8 @@ export interface CentreRow {
   item: GoLiveRequirementItem | null;
   /** The row's one action, or null when there is nothing for this person to do here. */
   action: RowAction | null;
-  /**
-   * True while the item is open but can't be finished from the console yet: the row shows a plain
-   * line saying it is coming (never a button that leads nowhere).
-   */
-  soon: boolean;
+  /** The safeguarding lead row only: the open request (who was asked, until when), else null. */
+  leadRequest: LeadFacts["open"];
 }
 
 /** Where a derived item is finished in the console (the same places the go-live steps link to). */
@@ -69,11 +79,12 @@ const LINKS: Readonly<Partial<Record<RequirementKey, string>>> = {
   sms_sender_name: "/settings/notifications",
 };
 
-/**
- * Items the console can't finish yet. The safeguarding lead is not given in Users and roles (it
- * refuses the role), and naming one from here is still to come, so the row says so instead.
- */
-const SOON_KEYS: readonly RequirementKey[] = ["safeguarding_lead"];
+/** The search parameter that opens a single-item drawer, and the safeguarding lead's value. */
+export const ITEM_PARAM = "item";
+export const LEAD_ITEM = "safeguarding-lead";
+
+/** The address of the safeguarding lead drawer (ids only, never a name: ui.md 5g.3). */
+export const leadDrawerHref = (): string => `/settings/requirements?${ITEM_PARAM}=${LEAD_ITEM}`;
 
 /** Items whose documents are sent from the "Documents asked for" card on the same page (ACA-2444). */
 const DOCUMENT_KEYS: readonly RequirementKey[] = [
@@ -135,10 +146,6 @@ const OPEN: readonly RowState[] = ["todo", "redo", "changes", "rejected"];
 /** True while the row needs the academy to act. */
 export const needsAcademy = (s: RowState): boolean => OPEN.includes(s);
 
-/** True while an open item can't be finished from the console yet (the row's "coming" line). */
-export const comingSoon = (key: RequirementKey, state: RowState): boolean =>
-  SOON_KEYS.includes(key) && needsAcademy(state);
-
 /** The segment a row falls under. */
 export function filterOf(s: RowState): Exclude<CentreFilter, "all"> {
   if (s === "done") return "done";
@@ -148,13 +155,22 @@ export function filterOf(s: RowState): Exclude<CentreFilter, "all"> {
 
 /**
  * The one action of a row. An acceptance is offered only while the version in force is to do and
- * the server said this person may accept (`canAccept`); it is one agreement per action.
+ * the server said this person may accept (`canAccept`); it is one agreement per action. The
+ * safeguarding lead is named only when the server said this person may ask (`canNominate`): an
+ * open request is offered to see (and cancel) whatever the row's state, a new one only while the
+ * item is open.
  */
 export function actionOf(
   key: RequirementKey,
   state: RowState,
   canAccept: boolean,
+  lead: LeadFacts | null = null,
 ): RowAction | null {
+  if (key === "safeguarding_lead") {
+    if (!lead?.canNominate) return null;
+    if (lead.open) return { kind: "name", pending: true };
+    return needsAcademy(state) ? { kind: "name", pending: false } : null;
+  }
   if (!needsAcademy(state)) return null;
   if (AGREEMENT_KEYS.includes(key))
     return canAccept && (state === "todo" || state === "redo")
@@ -165,8 +181,11 @@ export function actionOf(
   return to ? { kind: "link", to } : null;
 }
 
-/** Every row of the page, in the server's order, grouped by the board's types. */
-export function centreRows(page: GoLiveRequirements): CentreRow[] {
+/**
+ * Every row of the page, in the server's order, grouped by the board's types. `lead` is the
+ * safeguarding lead answer (null while it loads or when this person can't read it: no action).
+ */
+export function centreRows(page: GoLiveRequirements, lead: LeadFacts | null = null): CentreRow[] {
   const agreements = new Map<RequirementKey, GoLiveAgreement>(
     page.agreements.map((a) => [a.kind, a]),
   );
@@ -180,8 +199,8 @@ export function centreRows(page: GoLiveRequirements): CentreRow[] {
       gates: item.gates,
       agreement,
       item: agreement ? null : item,
-      action: actionOf(item.key, state, page.canAccept),
-      soon: comingSoon(item.key, state),
+      action: actionOf(item.key, state, page.canAccept, lead),
+      leadRequest: item.key === "safeguarding_lead" ? (lead?.open ?? null) : null,
     };
   });
 }
@@ -195,7 +214,10 @@ export const visibleRows = (rows: readonly CentreRow[], f: CentreFilter): Centre
  * row with an action that is required to go live, else the first row with an action.
  */
 export function primaryKey(rows: readonly CentreRow[]): RequirementKey | null {
-  const acting = rows.filter((r) => r.action !== null);
+  // A request that waits for someone else's answer is not this person's next step.
+  const acting = rows.filter(
+    (r) => r.action !== null && !(r.action.kind === "name" && r.action.pending),
+  );
   return (acting.find((r) => r.gates) ?? acting[0])?.key ?? null;
 }
 

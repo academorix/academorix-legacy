@@ -1,3 +1,10 @@
+/**
+ * @file router.tsx
+ * @description Purpose: The console's route table: every page, drawer and redirect, lazily loaded, behind the shell and RouteGate.
+ * Boundary: routes only; a page decides its own reads and writes, and the server decides access (RouteGate mirrors it).
+ * Runtime: console (React Router, browser and desktop).
+ * Governing contract: docs/standards/ui.md; console-conventions.md; ACA-2881 adds /me/safeguarding-lead.
+ */
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useFlag } from "@academorix/api/react";
 import {
@@ -321,6 +328,11 @@ const GoLive = named(() => import("@/components/dashboard/setup/go-live-page"), 
 const RequirementsSettings = named(
   () => import("@/components/dashboard/setup/requirements-page"),
   "RequirementsPage",
+);
+// ACA-2881: the person asked to be the safeguarding lead answers here (the notice links to it).
+const SafeguardingLeadOffer = named(
+  () => import("@/components/dashboard/setup/safeguarding-lead-offer-page"),
+  "SafeguardingLeadOfferPage",
 );
 const RequirementDocument = named(
   () => import("@/components/dashboard/setup/requirement-documents"),
@@ -1627,6 +1639,10 @@ export const routes: RouteObject[] = [
             element: page("console.apps.streaming.title", <StreamingAppPage />),
           },
           { path: "search", element: page("console.search.title", <SearchResults />) },
+          {
+            path: "me/safeguarding-lead",
+            element: page("console.setup.requirements.lead.offer.title", <SafeguardingLeadOffer />),
+          },
           {
             path: "me/notifications",
             element: <ByShell old={page("console.me.notifications.title", <MyNotifications />)} />,

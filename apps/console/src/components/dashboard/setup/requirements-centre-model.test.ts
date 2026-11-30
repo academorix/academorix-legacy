@@ -4,7 +4,8 @@
  * acceptance of the version in force; a version change asks again; Accept is offered only on the
  * server's `canAccept`; the acceptance sends exactly the version, language and hash shown (never a
  * version the client made up); and a deep link (`#terms`, `#safeguarding_lead`) names its row.
- * The safeguarding lead row has no action yet (Users and roles refuses the role): it says it is coming.
+ * The safeguarding lead row (ACA-2881) opens its drawer only on the server's `canNominate`: to ask
+ * someone while the item is open, or to see the open request; it never links to Users and roles.
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -28,10 +29,13 @@ import {
   filterOf,
   groupOf,
   hashKey,
+  LEAD_ITEM,
+  leadDrawerHref,
   primaryKey,
   signerNameOk,
   summaryOf,
   visibleRows,
+  type LeadFacts,
 } from "./requirements-centre-model.ts";
 
 const SHA_EN = "a".repeat(64);
@@ -265,38 +269,74 @@ describe("who may accept is the server's answer", () => {
   });
 });
 
-describe("the safeguarding lead can't be named from here yet", () => {
-  it("its open row has no action (no link to Users and roles) and says it is coming", () => {
-    for (const canAccept of [true, false]) {
-      const r = rowOf(page({ canAccept }), "safeguarding_lead");
-      assert.equal(r.state, "todo");
-      assert.equal(r.action, null);
-      assert.equal(r.soon, true);
-    }
-    for (const s of ["changes_requested", "rejected"] as const) {
+describe("naming the safeguarding lead (ACA-2881)", () => {
+  const can: LeadFacts = { canNominate: true, open: null };
+  const waiting: LeadFacts = {
+    canNominate: true,
+    open: { nomineeName: "Reem Haddad", expiresAt: "2026-12-07T10:00:00.000Z" },
+  };
+  const lead = (p: GoLiveRequirements, l: LeadFacts | null) => {
+    const r = centreRows(p, l).find((x) => x.key === "safeguarding_lead");
+    if (!r) throw new Error("no safeguarding lead row");
+    return r;
+  };
+
+  it("an owner or admin who may ask gets Name someone while the item is open", () => {
+    for (const s of ["todo", "changes_requested", "rejected"] as const) {
       const p = page();
-      const r = rowOf({ ...p, items: [item("safeguarding_lead", s)] }, "safeguarding_lead");
-      assert.equal(r.action, null);
-      assert.equal(r.soon, true);
+      const r = lead({ ...p, items: [item("safeguarding_lead", s)] }, can);
+      assert.deepEqual(r.action, { kind: "name", pending: false }, s);
+      assert.equal(r.leadRequest, null);
     }
   });
-  it("once a lead is named the row is done and says nothing is coming", () => {
+
+  it("nobody who may not ask (or before the answer loads) gets an action, never a link elsewhere", () => {
+    for (const l of [null, { canNominate: false, open: null }, { ...waiting, canNominate: false }])
+      assert.equal(lead(page(), l).action, null);
+    for (const r of centreRows(page(), can))
+      if (r.action?.kind === "link") assert.notEqual(r.action.to, "/settings/users");
+  });
+
+  it("an open request shows who was asked and opens the drawer to see or cancel it", () => {
+    const r = lead(page(), waiting);
+    assert.deepEqual(r.action, { kind: "name", pending: true });
+    assert.deepEqual(r.leadRequest, waiting.open);
+    assert.equal(r.state, "todo");
+    // Even once a lead exists (asking a second one), the open request stays reachable.
     const p = page();
-    const r = rowOf({ ...p, items: [item("safeguarding_lead", "done")] }, "safeguarding_lead");
+    const done = lead({ ...p, items: [item("safeguarding_lead", "done")] }, waiting);
+    assert.deepEqual(done.action, { kind: "name", pending: true });
+  });
+
+  it("once a lead is named and nothing waits, the row is done with no action", () => {
+    const p = page();
+    const r = lead({ ...p, items: [item("safeguarding_lead", "done")] }, can);
     assert.equal(r.state, "done");
-    assert.equal(r.soon, false);
+    assert.equal(r.action, null);
   });
-  it("no other row says it is coming", () => {
-    for (const r of centreRows(page())) assert.equal(r.soon, r.key === "safeguarding_lead");
+
+  it("only the safeguarding lead row carries a request", () => {
+    for (const r of centreRows(page(), waiting))
+      assert.equal(r.leadRequest !== null, r.key === "safeguarding_lead");
   });
-  it("it is never the page's accent action", () => {
+
+  it("Name someone can be the page's accent action; a request waiting for an answer never is", () => {
     const p = page({ canAccept: false });
     const only = {
       ...p,
       items: [item("safeguarding_lead"), item("sms_sender_name", "todo", false)],
     };
-    assert.equal(primaryKey(centreRows(only)), "sms_sender_name");
-    assert.equal(primaryKey(centreRows({ ...p, items: [item("safeguarding_lead")] })), null);
+    assert.equal(primaryKey(centreRows(only, can)), "safeguarding_lead");
+    assert.equal(primaryKey(centreRows(only, waiting)), "sms_sender_name");
+    assert.equal(
+      primaryKey(centreRows({ ...p, items: [item("safeguarding_lead")] }, waiting)),
+      null,
+    );
+  });
+
+  it("the drawer's address carries the item id only", () => {
+    assert.equal(leadDrawerHref(), "/settings/requirements?item=safeguarding-lead");
+    assert.equal(LEAD_ITEM, "safeguarding-lead");
   });
 });
 

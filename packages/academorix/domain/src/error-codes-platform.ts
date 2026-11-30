@@ -166,6 +166,16 @@ export const PLATFORM_ERROR_CODES = [
   "iam_verified_identity_required",
   "iam_you_can_only_give_access_you",
   "iam_you_cannot_give",
+  // naming the safeguarding lead (ACA-2881)
+  "iam_dsl_self_nomination",
+  "iam_dsl_round_trip",
+  "iam_dsl_nomination_pending",
+  "iam_dsl_already_lead",
+  "iam_dsl_nominee_not_staff",
+  "iam_dsl_nomination_not_found",
+  "iam_dsl_nomination_closed",
+  "iam_dsl_nomination_expired",
+  "iam_dsl_support_session",
   // identity
   "identity_academy_can_have_active_keys_revoke",
   "identity_academy_not_found",

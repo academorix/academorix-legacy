@@ -45,6 +45,8 @@ export type AuditTargetType =
   | "team"
   | "staff_invite"
   | "grant"
+  // naming the safeguarding lead (ACA-2881): an offer that waits for the person asked
+  | "dsl_nomination"
   | "custom_role"
   | "sport"
   | "custom_attribute"
@@ -252,6 +254,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   team: "Team",
   staff_invite: "Staff invite",
   grant: "Access grant",
+  dsl_nomination: "Safeguarding lead request",
   sport: "Sport",
   custom_attribute: "Custom field",
   settings: "Settings",
@@ -997,6 +1000,35 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "grant.given": a("Access given", "access", "grant", "create", "security"),
   "grant.changed": a("Access changed", "access", "grant", "update", "security"),
   "grant.revoked": a("Access revoked", "access", "grant", "transition", "security"),
+  // naming the safeguarding lead (ACA-2881): who asked whom (ids), and the outcome; never a case
+  "dsl_nomination.created": a(
+    "Safeguarding lead asked",
+    "access",
+    "dsl_nomination",
+    "create",
+    "security",
+  ),
+  "dsl_nomination.accepted": a(
+    "Safeguarding lead accepted",
+    "access",
+    "dsl_nomination",
+    "transition",
+    "security",
+  ),
+  "dsl_nomination.declined": a(
+    "Safeguarding lead declined",
+    "access",
+    "dsl_nomination",
+    "transition",
+    "security",
+  ),
+  "dsl_nomination.cancelled": a(
+    "Safeguarding lead request cancelled",
+    "access",
+    "dsl_nomination",
+    "transition",
+    "security",
+  ),
   // the emailed step-up code (identity step-up.ts): ids and the way only. step_up.succeeded / failed
   // are identity security events (security-events-store.ts), not audit lines.
   "step_up.code_sent": a("Confirmation code emailed", "access", "user", "create", "security"),

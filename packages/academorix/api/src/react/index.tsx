@@ -1,3 +1,10 @@
+/**
+ * @file index.tsx
+ * @description Purpose: The @academorix/api/react entry: the query and mutation hooks screens use, and the per-domain hook files it re-exports.
+ * Boundary: hooks only; writes go through idempotent mutation hooks that refresh the affected reads.
+ * Runtime: React (console, mobile).
+ * Governing contract: AGENTS.md rules 1 and 4; ADR 0018.
+ */
 import type { EventKind, Id, InvoiceStatus } from "@academorix/domain";
 import { useEffect } from "react";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
@@ -582,3 +589,4 @@ export * from "./tours";
 export * from "./dismissals";
 export * from "./held-invites";
 export * from "./go-live-requirements";
+export * from "./safeguarding-lead";

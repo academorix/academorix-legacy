@@ -10,11 +10,13 @@
  * Every agreement is its own row and its own acceptance (the terms and the DPA separately), offered
  * only when the server's `canAccept` says this person may accept. A deep link names a row by its key
  * (`#terms`, `#safeguarding_lead`): the row is scrolled to and focused, and an agreement that is to
- * do opens its acceptance dialog. An open item the console can't finish yet (naming the
- * safeguarding lead) has no action: its row says in plain words that it is coming.
+ * do opens its acceptance dialog. The safeguarding lead row (ACA-2881) opens its own drawer
+ * (`?item=safeguarding-lead`, board section C) to ask a staff member, offered only on the server's
+ * `canNominate` (`GET /iam/safeguarding-lead`); while a request waits, the row says who was asked
+ * and until when, and the drawer shows it with Cancel.
  */
 import type { GoLiveRequirements } from "@academorix/api";
-import { useGoLiveRequirements } from "@academorix/api/react";
+import { useGoLiveRequirements, useSafeguardingLead } from "@academorix/api/react";
 import type { RequirementKey } from "@academorix/domain";
 import {
   ArrowRight,
@@ -51,6 +53,7 @@ import {
   deepLinkTarget,
   DOCUMENTS_ANCHOR,
   groupCount,
+  leadDrawerHref,
   primaryKey,
   rowId,
   summaryOf,
@@ -58,6 +61,7 @@ import {
   type CentreFilter,
   type CentreGroup,
   type CentreRow,
+  type LeadFacts,
   type RowState,
 } from "./requirements-centre-model";
 
@@ -89,7 +93,22 @@ export function RequirementsCentre() {
 function CentreBody({ page, onReload }: { page: GoLiveRequirements; onReload: () => void }) {
   const { t } = useI18n();
   const nameOf = useRequirementName();
-  const rows = useMemo(() => centreRows(page), [page]);
+  // Who may ask for a safeguarding lead, and the open request: the server's answer. A reader who
+  // may not see it (or while it loads) gets no action on that row, never a guess.
+  const leadQ = useSafeguardingLead();
+  const lead = useMemo<LeadFacts | null>(
+    () =>
+      leadQ.data
+        ? {
+            canNominate: leadQ.data.canNominate,
+            open: leadQ.data.open
+              ? { nomineeName: leadQ.data.open.nomineeName, expiresAt: leadQ.data.open.expiresAt }
+              : null,
+          }
+        : null,
+    [leadQ.data],
+  );
+  const rows = useMemo(() => centreRows(page, lead), [page, lead]);
   const summary = summaryOf(rows);
   const primary = primaryKey(rows);
   const [openKey, setOpenKey] = useState<RequirementKey | null>(null);
@@ -265,10 +284,15 @@ function CentreRowView({
           ) : null}
         </div>
         {line ? <p className="type-caption text-muted">{line}</p> : null}
-        {row.soon ? (
-          <p className="type-caption flex items-start gap-1.5" data-testid={`soon-${row.key}`}>
-            <Clock aria-hidden className="mt-0.5 size-3.5 shrink-0 text-muted" />
-            <span>{t.dynamic(`console.setup.requirements.centre.soon.${row.key}`, "")}</span>
+        {row.leadRequest ? (
+          <p className="type-caption flex items-start gap-1.5" data-testid={`waiting-${row.key}`}>
+            <Hourglass aria-hidden className="mt-0.5 size-3.5 shrink-0 text-muted" />
+            <span>
+              {t("console.setup.requirements.lead.rowWaiting", {
+                name: row.leadRequest.nomineeName,
+                date: formatDate(row.leadRequest.expiresAt),
+              })}
+            </span>
           </p>
         ) : null}
         {row.item?.reason ? (
@@ -318,6 +342,25 @@ function CentreRowView({
             onPress={() => focusDocuments()}
           >
             {t("console.setup.requirements.centre.documents")}
+          </Button>
+        ) : row.action?.kind === "name" ? (
+          <Button
+            aria-label={t(
+              row.action.pending
+                ? "console.setup.requirements.lead.seeRequestOf"
+                : "console.setup.requirements.lead.nameOf",
+              { item: name },
+            )}
+            data-testid={`name-${row.key}`}
+            size="sm"
+            variant={variant}
+            onPress={() => void navigate(leadDrawerHref())}
+          >
+            {t(
+              row.action.pending
+                ? "console.setup.requirements.lead.seeRequest"
+                : "console.setup.requirements.lead.name",
+            )}
           </Button>
         ) : row.action?.kind === "link" ? (
           <Button

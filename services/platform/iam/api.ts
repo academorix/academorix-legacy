@@ -1,3 +1,10 @@
+/**
+ * @file api.ts
+ * @description Purpose: iam's grant endpoints: list, read, give, change and revoke access on scope nodes, the permission check, and the resolve path behind the authHandler.
+ * Boundary: grants and decisions only; restricted roles (dsl) are never given by someone who doesn't hold them, and never back up the safeguarding-lead request chain (ACA-2881).
+ * Runtime: Encore service (iam).
+ * Governing contract: services/platform/iam/AGENTS.md; @academorix/iam catalog.
+ */
 import { parseIsoDateTime, roleAllowedFor } from "@academorix/domain";
 import { check as iamCheck, type AcademorixPermission } from "@academorix/iam";
 import {
@@ -39,6 +46,8 @@ import {
   type GrantWire,
   type Resolved,
 } from "./grants";
+import { academyNominations } from "./dsl-nominations";
+import { isRoundTrip } from "./dsl-nominations-rules";
 import { publishGrant } from "./events";
 import { customRoleIdOf, isCustomRole } from "./custom-roles-core";
 import { loadCustomRole, refuseAbove } from "./custom-roles";
@@ -180,6 +189,21 @@ export const createGrant = api(
       for (const p of restrictedIn(draft))
         if (!can(a, p as AcademorixPermission, scope.path))
           throw coded.permissionDenied("iam_you_cannot_give", `you can't give ${p}`);
+      // ACA-2881: the safeguarding lead role never travels back up the chain of who asked whom
+      // (dsl-nominations-rules.ts), whether named through a request or given here by a lead.
+      if (
+        restrictedIn(draft).includes("safeguarding.cases.read") &&
+        isRoundTrip({
+          giver: a.userID,
+          subject: req.subjectUserId,
+          nominations: await academyNominations(a),
+          now,
+        })
+      )
+        throw coded.failedPrecondition(
+          "iam_dsl_round_trip",
+          "This person asked you, or someone who asked you, to be the safeguarding lead. Ask someone else.",
+        );
       // Only an active member of this academy can hold a grant; notFound, so no existence leak.
       const { member } = await identity.memberCheck({
         userId: req.subjectUserId,

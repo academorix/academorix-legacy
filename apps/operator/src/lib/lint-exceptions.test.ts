@@ -33,7 +33,9 @@ test("the sign-in link still redeems its one-time token once per opened link", (
  * opposite: no auto-start and no lint exception left in the file. Since ACA-2707 the second step
  * is the shared `SecondFactorPanel` (`@academorix/web-ui/lock`, with "Use another way"), so the
  * pin follows it there: the passkey unlock runs only from the form's own submit (the primary
- * button's press) in passkey mode, and nothing else in the panel calls it.
+ * button's press) in passkey mode, and nothing else in the panel calls it. Since ACA-2901 the
+ * choice's "Passkey" button is the other press that starts one (`pick`, from its onPress only);
+ * no effect in the panel calls the flow.
  */
 test("the step-up passkey prompt opens only from a press", () => {
   const src = read("components/confirm-factor.tsx");
@@ -52,8 +54,13 @@ test("the step-up passkey prompt opens only from a press", () => {
   assert.equal(panel.match(/\.unlock\(\)/g)?.length, 1);
   assert.match(
     panel,
-    /onSubmit=\{\(e\) => \{\n\s+e\.preventDefault\(\);\n\s+if \(codePath\) submit\(code\);\n\s+else flow\.unlock\(\);/,
+    /onSubmit=\{\(e\) => \{\n\s+e\.preventDefault\(\);\n\s+if \(codePath\) flow\.submitCode\(code\);\n\s+else flow\.unlock\(\);/,
   );
+  // The choice's ways start only from a press (ACA-2901): pick() is called from onPress alone.
+  assert.equal(panel.match(/(?<!\.)\bpick\(way\)/g)?.length, 1);
+  assert.equal(panel.match(/flow\.pick\(/g)?.length, 1);
+  assert.match(panel, /onPress=\{\(\) => pick\(way\)\}/);
+  assert.doesNotMatch(panel, /useEffect\(\(\) => \{[^}]*\b(unlock|pick)\(/);
   assert.doesNotMatch(panel, /oxlint-disable/);
 });
 

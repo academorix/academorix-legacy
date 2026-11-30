@@ -260,6 +260,16 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       { export: "operatorConfirmSafeguardingLead", file: "./safeguarding-lead-ops" },
       // the handler ends in a helper call that opens its own transaction (read(a, ...), writeOp(...)) instead of one withTenant: routingOf(...)
       { export: "supportRouting", file: "./routing" },
+      // global (no academy owns a prospect): the session is read by a service helper rather than tenantCaller(): gate() (ACA-2636)
+      { export: "operatorSalesLeads", file: "./sales-leads" },
+      // global (no academy owns a prospect): the session is read by a service helper rather than tenantCaller(): gate() (ACA-2636)
+      { export: "createSalesLead", file: "./sales-leads" },
+      // global (no academy owns a prospect): the session is read by a service helper rather than tenantCaller(): gate() (ACA-2636)
+      { export: "updateSalesLead", file: "./sales-leads" },
+      // global (no academy owns a prospect): the session is read by a service helper rather than tenantCaller(): gate() (ACA-2636)
+      { export: "deleteSalesLead", file: "./sales-leads" },
+      // global (no academy owns a prospect): the session is read by a service helper rather than tenantCaller(): gate() (ACA-2636)
+      { export: "inviteSalesLead", file: "./sales-leads" },
       // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)
       { export: "testOutbox", file: "./test-outbox" },
       // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)

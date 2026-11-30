@@ -51,6 +51,7 @@ import {
 import { useState } from "react";
 
 import { Picker } from "@/components/picker";
+import { allStopped, startAllList, stopAllList } from "@/lib/ai-stop";
 import {
   attestationPayload,
   attestationStatusKey,
@@ -222,7 +223,7 @@ export function FlagsScreen() {
           />
         </>
       )}
-      {q.data ? <CapabilitySwitches flags={q.data.flags} /> : null}
+      {q.data ? <CapabilitySwitches canEdit={canEdit} flags={q.data.flags} /> : null}
       {q.data ? <ModelTiers canEdit={canEdit} flags={q.data.flags} /> : null}
       <Section title={t("ops.limits.title")}>
         <SummaryTable
@@ -663,11 +664,22 @@ const SWITCH_KEY = "ai.capabilities.off";
  * row per capability with its state in words, and Switch off / Switch on behind a reason (config
  * keeps the history). A switched-off capability answers the AI-off message everywhere; nothing is
  * spent. An academy's own additions to the list are on its page.
+ *
+ * "Stop all AI now" (board OpsSettings, ACA-2635 client part) writes the same list once with every
+ * feature here switched off, behind a reason; "Switch all back on" takes them off it again. Shown
+ * to operators who may change flags (the server refuses anyone else).
  */
-function CapabilitySwitches({ flags }: { flags: readonly OperatorFlag[] }) {
+function CapabilitySwitches({
+  flags,
+  canEdit,
+}: {
+  flags: readonly OperatorFlag[];
+  canEdit: boolean;
+}) {
   const { t } = useI18n();
   const set = useSetGlobalFlag();
   const [target, setTarget] = useState<string | null>(null);
+  const [allTarget, setAllTarget] = useState<"stop" | "start" | null>(null);
   const flag = flags.find((f) => f.key === SWITCH_KEY);
   if (!flag) return null;
   const current = parseCapabilitySwitches(
@@ -685,9 +697,38 @@ function CapabilitySwitches({ flags }: { flags: readonly OperatorFlag[] }) {
       { onSuccess: () => setTarget(null) },
     );
   };
+  const stopped = allStopped(current, AI_CAPABILITY_SWITCHES, capabilitySwitchedOff);
+  const confirmAll = (reason: string) => {
+    if (!allTarget) return;
+    const list = formatCapabilitySwitches(
+      allTarget === "stop"
+        ? stopAllList(current, AI_CAPABILITY_SWITCHES, capabilitySwitchedOff)
+        : startAllList(current, AI_CAPABILITY_SWITCHES),
+    );
+    set.mutate(
+      { key: SWITCH_KEY, value: list === "" ? null : list, reason },
+      { onSuccess: () => setAllTarget(null) },
+    );
+  };
   return (
     <Section title={t("ops.ai.switches.title")} actions={<AiMark height={18} width={18} />}>
       <p className="type-small text-muted">{t("ops.ai.switches.note")}</p>
+      {canEdit ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-separator px-3 py-2">
+          <p className="type-small text-muted">
+            {stopped ? t("ops.ai.stopAll.allOff") : t("ops.ai.stopAll.hint")}
+          </p>
+          {stopped ? (
+            <Button size="sm" variant="secondary" onPress={() => setAllTarget("start")}>
+              {t("ops.ai.stopAll.start")}
+            </Button>
+          ) : (
+            <Button size="sm" variant="danger-soft" onPress={() => setAllTarget("stop")}>
+              {t("ops.ai.stopAll.stop")}
+            </Button>
+          )}
+        </div>
+      ) : null}
       <ul className="divide-y divide-separator">
         {AI_CAPABILITY_SWITCHES.map((c) => (
           <li key={c} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -733,6 +774,26 @@ function CapabilitySwitches({ flags }: { flags: readonly OperatorFlag[] }) {
           setTarget(null);
         }}
         onConfirm={confirm}
+      />
+      <ReasonDialog
+        body={
+          allTarget === "stop"
+            ? t("ops.ai.stopAll.stopBody", { count: AI_CAPABILITY_SWITCHES.length })
+            : t("ops.ai.stopAll.startBody")
+        }
+        confirmLabel={allTarget === "stop" ? t("ops.ai.stopAll.stop") : t("ops.ai.stopAll.start")}
+        danger={allTarget === "stop"}
+        error={set.error}
+        isOpen={allTarget !== null}
+        isPending={set.isPending}
+        title={
+          allTarget === "stop" ? t("ops.ai.stopAll.stopTitle") : t("ops.ai.stopAll.startTitle")
+        }
+        onClose={() => {
+          set.reset();
+          setAllTarget(null);
+        }}
+        onConfirm={confirmAll}
       />
     </Section>
   );

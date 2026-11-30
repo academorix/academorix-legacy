@@ -13,7 +13,7 @@ import { LANGS, RTL, TEXTS, pickLang } from "../src/core/texts.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const project = join(here, "..");
-const repo = join(project, "..", "..", "..");
+const repo = join(project, "..", "..", "..", "..");
 const read = (p) => readFileSync(join(project, p), "utf8");
 const API = "https://api.academorix.test";
 

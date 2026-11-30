@@ -81,8 +81,8 @@ No `WebSite` `SearchAction` is emitted on either host: neither has a search endp
 | Piece                               | State                                               | Source                                                             |
 | ----------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------ |
 | iOS AASA                            | claims `/s/*` (en/ar/ru), `/auth/magic*`, `/join/*` (en/ar/ru), `/pay/*`, `/documents/sign/*` | `apps/academorix/landing/src/app/.well-known/apple-app-site-association/route.ts`     |
-| Android assetlinks + intent filters | `/s/`, `/ar/s/`, `/ru/s/`, `/auth/magic`, `/join/`, `/pay/`, `/documents/sign/`                                  | `apps/academorix/landing/src/app/.well-known/assetlinks.json`, `apps/academorix/mobile/src/app.json` |
-| Custom scheme                       | `academorix://` (magic-link fallback)               | `apps/academorix/mobile/src/app.json`                                             |
+| Android assetlinks + intent filters | `/s/`, `/ar/s/`, `/ru/s/`, `/auth/magic`, `/join/`, `/pay/`, `/documents/sign/`                                  | `apps/academorix/landing/src/app/.well-known/assetlinks.json`, `apps/academorix/mobile/app.json` |
+| Custom scheme                       | `academorix://` (magic-link fallback)               | `apps/academorix/mobile/app.json`                                             |
 
 ## Not shareable yet (no URL exists)
 

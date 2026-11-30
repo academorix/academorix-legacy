@@ -26,15 +26,15 @@ current (Ireland) API for nothing.
 | `TwentyApiKey` | Encore secret | backend (marketing) | `/services/backend` (`dev`, `staging`, `prod`) | Twenty → Settings → **APIs & Webhooks** → Create key |
 | `TwentyBaseUrl` | Encore secret holding config (services read no env vars) | backend (marketing) | `/services/backend` (`dev`, `staging`, `prod`) | `https://crm.academorix.com` (https origin, no path) |
 | `CRM_HANDOFF` | landing server value | `apps/academorix/landing` build | `/ci` (`staging`, `prod`) | `on` only after cutover (unset = off) |
-| `EXPO_PUBLIC_CHATWOOT_BASE_URL` | public build value | mobile | `/apps/academorix/mobile` (`dev`, `staging`, `prod`) | `https://support.academorix.com` (optional: empty = the server's setting) |
-| `EXPO_PUBLIC_CHATWOOT_WEBSITE_TOKEN` | public build value | mobile | `/apps/academorix/mobile` (`dev`, `staging`, `prod`) | the website inbox's token (optional: empty = the server's setting) |
-| `SENTRY_URL` | build value | mobile (source-map upload) | `/apps/academorix/mobile` (`dev`, `staging`, `prod`) | `https://errors.academorix.com/` |
+| `EXPO_PUBLIC_CHATWOOT_BASE_URL` | public build value | mobile | `/apps/mobile` (`dev`, `staging`, `prod`) | `https://support.academorix.com` (optional: empty = the server's setting) |
+| `EXPO_PUBLIC_CHATWOOT_WEBSITE_TOKEN` | public build value | mobile | `/apps/mobile` (`dev`, `staging`, `prod`) | the website inbox's token (optional: empty = the server's setting) |
+| `SENTRY_URL` | build value | mobile (source-map upload) | `/apps/mobile` (`dev`, `staging`, `prod`) | `https://errors.academorix.com/` |
 | `support.chat.provider` | platform setting | console → Settings → Support (Platform Operator, scope Platform) | — | `none` (default) / `chatwoot` / `intercom` |
 | `support.chatwoot.baseUrl` | platform setting | same page | — | `https://support.academorix.com` |
 | `support.chatwoot.websiteToken` | platform setting | same page | — | the website inbox's token (public, like Intercom's app id) |
 | `marketing.crm.twenty` | platform flag (global only) | operator app → Flags | — | off (default) / on |
 
-Changed values, same names: `EXPO_PUBLIC_SENTRY_DSN` (`/apps/academorix/mobile`), `VITE_SENTRY_DSN` and
+Changed values, same names: `EXPO_PUBLIC_SENTRY_DSN` (`/apps/mobile`), `VITE_SENTRY_DSN` and
 `NEXT_PUBLIC_SENTRY_DSN` (`/ci` + GitHub Environment secrets), `ACADEMORIX_DESKTOP_SENTRY_DSN` and
 `VITE_SENTRY_DSN` (GitHub repository variables, desktop). See `glitchtip-errors.md`.
 
@@ -84,7 +84,7 @@ backend names now, **empty is fine** (empty = that tool stays off):
 5. Each academy turns chat on for itself: Settings → Support → **Support chat** on (the academy's
    own choice). That one switch covers the academy's staff **and its families**: with it off,
    neither the console nor a guardian's app offers chat, whatever the platform settings say.
-6. Mobile (guardians, optional): Infisical `/apps/academorix/mobile` → `EXPO_PUBLIC_CHATWOOT_BASE_URL` and
+6. Mobile (guardians, optional): Infisical `/apps/mobile` → `EXPO_PUBLIC_CHATWOOT_BASE_URL` and
    `EXPO_PUBLIC_CHATWOOT_WEBSITE_TOKEN` (the same inbox: its HMAC token is the one the server signs
    with) → `bash .claude/worktrees/sync-to-eas.sh staging` → **a new store build** is needed (the
    chat uses the native `react-native-webview`, new in this release; an older build shows "update

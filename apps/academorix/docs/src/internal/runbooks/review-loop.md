@@ -198,7 +198,7 @@ Add these alongside the existing staging entries (keep the old ones until the cu
 
 ### 4.6 Mobile staging (at the cutover)
 
-In Infisical `/apps/academorix/mobile` (`staging` values) set `EXPO_PUBLIC_API_URL=https://api.academorix.online`
+In Infisical `/apps/mobile` (`staging` values) set `EXPO_PUBLIC_API_URL=https://api.academorix.online`
 (and, if set there, `EXPO_PUBLIC_CONSOLE_URL=https://app.academorix.online`,
 `EXPO_PUBLIC_SITE_URL=https://academorix.online`), then sync to EAS
 (`bash .claude/worktrees/sync-to-eas.sh staging --split`: an owner-side script outside git; `packages/academorix/cli/src/core/scripts/secrets/sync-to-eas.sh` no longer exists). New `preview` / `staging` builds and updates

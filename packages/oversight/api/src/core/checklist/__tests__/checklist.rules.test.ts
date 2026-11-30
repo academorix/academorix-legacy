@@ -666,7 +666,7 @@ describe("the checklist module", () => {
         const from = m[1]!;
         expect(
           from.startsWith("./") ||
-            from.startsWith("../contracts/") ||
+            from.startsWith("../../contracts/") ||
             from.startsWith("../privacy/"),
           `${file} imports ${from}`,
         ).toBe(true);

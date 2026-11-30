@@ -199,6 +199,48 @@
       "file": "packages/figentra/i18n/scripts/oversight-catalogs.mjs",
       "find": "join(dirname(fileURLToPath(import.meta.url)), \"..\", \"locales\")",
       "replace": "join(dirname(fileURLToPath(import.meta.url)), \"..\", \"assets\", \"lang\")"
+    },
+    {
+      "file": "packages/academorix/brand/src/core/key-green.ts",
+      "find": "path: \"apps/academorix/mobile/src/app.json\",",
+      "replace": "path: \"apps/academorix/mobile/app.json\",",
+      "all": true
+    },
+    {
+      "file": "packages/oversight/api/src/contracts/__tests__/contract.spec-drift.test.ts",
+      "find": "resolve(HERE, \"..\", \"..\", \"fixture\")",
+      "replace": "resolve(HERE, \"..\", \"..\", \"core\", \"fixture\")"
+    },
+    {
+      "file": "packages/oversight/api/src/core/checklist/__tests__/checklist.rules.test.ts",
+      "find": "from.startsWith(\"../contracts/\") ||",
+      "replace": "from.startsWith(\"../../contracts/\") ||"
+    },
+    {
+      "file": "packages/oversight/api/src/core/privacy/__tests__/pure.test.ts",
+      "find": "const typesOnly = from.startsWith(\"../contracts/\") &&",
+      "replace": "const typesOnly = from.startsWith(\"../../contracts/\") &&"
+    },
+    {
+      "file": "packages/oversight/api/src/core/fixture/__tests__/contract.api-keys.test.ts",
+      "find": "      \"fixture/api-keys.ts\",\n      \"contracts/api-keys.ts\",\n      \"fixture/__tests__/contract.api-keys.test.ts\",\n",
+      "replace": "      \"core/fixture/api-keys.ts\",\n      \"contracts/api-keys.ts\",\n      \"core/fixture/__tests__/contract.api-keys.test.ts\",\n"
+    },
+    {
+      "file": "packages/oversight/api/src/core/fixture/__tests__/demo-proofs.guard.test.ts",
+      "find": "sources(join(here, \"..\", \"..\", \"..\", \"checklist\"),",
+      "replace": "sources(join(here, \"..\", \"..\", \"checklist\"),"
+    },
+    {
+      "file": "packages/oversight/api/src/core/fixture/__tests__/demo-proofs.guard.test.ts",
+      "find": "      \"./src/fixture/demo-proofs.ts\",\n",
+      "replace": "      \"./src/core/fixture/demo-proofs.ts\",\n"
+    },
+    {
+      "file": "packages/oversight/api/src/core/fixture/__tests__/demo-proofs.guard.test.ts",
+      "find": "src/demo/device-proofs.ts",
+      "replace": "src/functions/demo/device-proofs.function.ts",
+      "all": true
     }
   ]
 }

@@ -368,7 +368,7 @@ test("a sport key the registry doesn't know stays out of the JSON-LD, as it stay
   // The page passes the sport registry's own list (src/functions/registry-sport.function.ts).
   const sites = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
   const page = readFileSync(
-    join(sites, "src", "src", "app", "[locale]", "[[...path]]", "page.tsx"),
+    join(sites, "src", "app", "[locale]", "[[...path]]", "page.tsx"),
     "utf8",
   );
   assert.match(

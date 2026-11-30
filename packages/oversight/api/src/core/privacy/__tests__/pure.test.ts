@@ -28,7 +28,7 @@ describe("the privacy module", () => {
       for (const m of text.matchAll(/^(import|export)\s[^;]*?from\s+"([^"]+)"/gm)) {
         const [statement, , from] = m as unknown as [string, string, string];
         const own = from.startsWith("./");
-        const typesOnly = from.startsWith("../contracts/") && /^import type\b/.test(statement);
+        const typesOnly = from.startsWith("../../contracts/") && /^import type\b/.test(statement);
         expect(own || typesOnly, `${file}: ${statement}`).toBe(true);
       }
     }

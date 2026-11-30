@@ -14,7 +14,7 @@ const read = (code: string) =>
   JSON.parse(
     readFileSync(
       new URL(
-        `../../../../../packages/figentra/i18n/assets/lang/${code}/oversight.json`,
+        `../../../../../../packages/figentra/i18n/assets/lang/${code}/oversight.json`,
         import.meta.url,
       ),
       "utf8",

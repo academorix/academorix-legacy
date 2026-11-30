@@ -4,7 +4,7 @@
  * An import is matched however it is written: `import … from`, `export … from`, a bare `import "…"`,
  * `import(…)` or `require(…)`, with or without a space, in single, double or back quotes, and with a
  * subpath after the entry. A deep import into the package's `src/` is any quoted string that reaches
- * it, by the package name or by a relative path (`../../../packages/…/oversight-api/src/…`).
+ * it, by the package name or by a relative path (`../../../packages/oversight/api/src/…`, or `…/oversight-api/src/…` by the package name).
  */
 
 const QUOTE = "[\"'`]";
@@ -17,7 +17,7 @@ export const ADAPTER = new RegExp(
   `${LEAD}${QUOTE}@academorix/oversight-api/(?:fixture|http)(?:/${BODY})?${QUOTE}`,
 );
 /** Any string that reaches into the package's src/, by name or by a relative path. */
-export const DEEP = new RegExp(`${QUOTE}${BODY}oversight-api/src/`);
+export const DEEP = new RegExp(`${QUOTE}${BODY}oversight(?:-api|/api)/src/`);
 /** The browser's ways to reach the network directly. */
 export const NETWORK =
   /\bfetch\s*\(|\bXMLHttpRequest\b|\bnew\s+WebSocket\b|\bnew\s+EventSource\b|\bsendBeacon\s*\(/;

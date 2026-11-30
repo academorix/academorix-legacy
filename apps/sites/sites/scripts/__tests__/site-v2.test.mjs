@@ -276,7 +276,7 @@ test("the classic site keeps the Arabic frame words it always had, the revamp th
   assert.equal(classicLabels(catalogue, "en"), catalogue);
   assert.equal(classicLabels(catalogue, "ru"), catalogue);
   // the classic page reads its words through the pin; the revamped page does not
-  const classicPage = read("src", "src", "app", "[locale]", "[[...path]]", "page.tsx");
+  const classicPage = read("src", "app", "[locale]", "[[...path]]", "page.tsx");
   assert.match(classicPage, /classicLabels\(wordsFor\(found\.words, locale\)\.labels, locale\)/);
   assert.equal(/classicLabels/.test(read("src", "components", "site", "page.tsx")), false);
 });
@@ -340,7 +340,7 @@ test("dark-mode buttons: the revamped stylesheet takes the light fill with ink t
 });
 
 test("dark-mode buttons: the layout sets the fill only on the redesigned site", () => {
-  const layout = read("src", "src", "app", "[locale]", "layout.tsx");
+  const layout = read("src", "app", "[locale]", "layout.tsx");
   assert.match(layout, /const theme = siteTheme\(\{/);
   const theme = read("src", "functions", "site-theme.function.ts");
   assert.match(theme, /const fill = darkFill\(brand\);/);
@@ -411,12 +411,12 @@ test("the v2 not-found view offers the home page's languages, the default always
 });
 
 test("a redesigned academy's miss draws its own frame; a classic one the classic view", () => {
-  const boundary = read("src", "src", "app", "[locale]", "not-found.tsx");
+  const boundary = read("src", "app", "[locale]", "not-found.tsx");
   assert.match(boundary, /if \(found\.v2\)\s+return <AcademyNotFound /);
   // The clock is read once by the caller (a server component) and handed in as a prop.
   assert.match(boundary, /<AcademyNotFound[^>]*now=\{new Date\(\)\}/);
   assert.match(boundary, /return <NotFoundView found=\{found\} locale=\{locale\} \/>;/);
-  const route = read("src", "src", "app", "[locale]", "[[...path]]", "page.tsx");
+  const route = read("src", "app", "[locale]", "[[...path]]", "page.tsx");
   assert.match(route, /if \(view\?\.found\.v2\)\s+return \(?\s*<AcademyNotFound\s/);
   assert.match(route, /<AcademyNotFound[\s\S]*?now=\{new Date\(\)\}/);
   // The classic branch still follows, unchanged.
@@ -471,7 +471,7 @@ test("the revamped stylesheet: under budget, logical properties only, 44 px targ
     /@media \(max-width: 767\.98px\)\{[^{]*\.ax\.ax \.st-btn-sm[^{]*\{min-height:44px/,
   );
   // The version the layout and the Worker smoke ask for moved together.
-  const v = /\/v3\/site\.css\?v=(\d+)/.exec(read("src", "src", "app", "[locale]", "layout.tsx"))[1];
+  const v = /\/v3\/site\.css\?v=(\d+)/.exec(read("src", "app", "[locale]", "layout.tsx"))[1];
   const smoke = read("scripts", "worker-smoke.mjs");
   assert.equal(
     (smoke.match(/\/v3\/site\.css\?v=(\d+)/g) ?? []).every((m) => m.endsWith(`=${v}`)),

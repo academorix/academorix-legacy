@@ -46,7 +46,8 @@ import { SAMPLE_LOCALES, sampleText, withSampleText } from "../fixtures/sample-t
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
-const DOMAIN = (f) => join(SITES, "..", "..", "packages", "academorix", "domain", "src", f);
+const DOMAIN = (f) =>
+  join(SITES, "..", "..", "..", "packages", "academorix", "domain", "src", "core", f);
 
 /** The domain's table, read as text: the code, then the fields the site needs. */
 function domainTable() {
@@ -449,7 +450,7 @@ test("the right-to-left rules written for Arabic reach Urdu and Persian too", ()
     assert.match(arab, new RegExp(`\\[lang="${l}"\\] :is\\(a,span,b,bdi\\)\\[lang="en"\\]`));
   }
   // mirroring follows dir, which the layout sets from the language (rtl for all three)
-  const layout = read("src", "src", "app", "[locale]", "layout.tsx");
+  const layout = read("src", "app", "[locale]", "layout.tsx");
   assert.match(layout, /dir=\{dirFor\(locale\)\}/);
   assert.match(layout, /lang=\{locale\}/);
   // money in the Arabic-script languages stays left to right, as it does in Arabic
@@ -562,6 +563,7 @@ test("siteMoney's currency digits are the domain's: the same exponent table, int
   const domain = readFileSync(
     join(
       SITES,
+      "..",
       "..",
       "..",
       "packages",
@@ -724,10 +726,10 @@ test("a language code in another case is a permanent redirect to the exact code,
     /canonicalLocaleRedirect\(request\)[\s\S]*?const served = openNext\.fetch/,
   );
   assert.match(
-    read("src", "src", "app", "[locale]", "[[...path]]", "page.tsx"),
+    read("src", "app", "[locale]", "[[...path]]", "page.tsx"),
     /exactLocale\(asked\)[\s\S]*?permanentRedirect\(/,
   );
-  assert.match(read("src", "src", "app", "[locale]", "layout.tsx"), /exactLocale\(segment\)/);
+  assert.match(read("src", "app", "[locale]", "layout.tsx"), /exactLocale\(segment\)/);
 });
 
 test("an academy's Latin name inside a right-to-left sentence is isolated like a phone number; left to right is untouched", () => {
@@ -837,7 +839,7 @@ test("the widgets loader 1.2.0 knows the fifteen languages and sets dir for the 
   for (const v of ["1.0.0", "1.1.0"])
     assert.match(read("public", "embed", `v${v}`, "loader.js"), /\["en", "ar", "ru"/);
   // run the language rule of the loader's source on its own
-  const src = read("src", "assets", "src", "assets", "embed", "loader.src.js");
+  const src = read("src", "assets", "embed", "loader.src.js");
   const known = new Function(
     `${/const LANGS = \[[\s\S]*?\];/.exec(src)[0]}\n${/function known\(tag\) \{[\s\S]*?\n {2}\}/.exec(src)[0]}\nreturn known;`,
   )();
@@ -868,7 +870,7 @@ test("the widgets loader 1.2.0 knows the fifteen languages and sets dir for the 
 });
 
 test("a widget frame declares its colour scheme from the widget's mode, so a dark one has no white canvas", () => {
-  const layout = read("src", "src", "app", "embed", "[locale]", "[widget]", "layout.tsx");
+  const layout = read("src", "app", "embed", "[locale]", "[widget]", "layout.tsx");
   assert.match(layout, /colorScheme: "light dark"/);
   assert.match(layout, /html\[data-embed\]\{color-scheme:light dark\}/);
   assert.match(
@@ -888,7 +890,7 @@ test("a widget frame declares its colour scheme from the widget's mode, so a dar
   assert.match(layout, /scriptSheetHref\(locale\)/);
   assert.match(layout, /firstPaintFonts\(locale\)/);
   // the site's own pages declare a scheme too (the Viewport of the root layout)
-  assert.match(read("src", "src", "app", "[locale]", "layout.tsx"), /colorScheme: "light dark"/);
+  assert.match(read("src", "app", "[locale]", "layout.tsx"), /colorScheme: "light dark"/);
 });
 
 test("the preview note: the README says how to run the Worker locally", () => {

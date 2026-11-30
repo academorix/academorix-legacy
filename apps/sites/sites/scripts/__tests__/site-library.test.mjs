@@ -14,7 +14,18 @@ import { fileURLToPath } from "node:url";
 import { build, inlineLibrary, librarySheet } from "../build-css.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const LIBRARY = join(SITES, "..", "..", "packages", "figentra", "theming", "assets", "css", "site");
+const LIBRARY = join(
+  SITES,
+  "..",
+  "..",
+  "..",
+  "packages",
+  "figentra",
+  "theming",
+  "assets",
+  "css",
+  "site",
+);
 const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
 const sources = readdirSync(join(SITES, "src", "styles", "v3"))
   .filter((f) => f.endsWith(".css"))

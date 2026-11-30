@@ -20,7 +20,7 @@ import { hostsFrom, wantsWords, WORDS_TAG } from "../../src/functions/revalidate
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const shipped = JSON.parse(
-  readFileSync(join(root, "src", "content", "src", "content", "outage", "words.json"), "utf8"),
+  readFileSync(join(root, "src", "content", "outage", "words.json"), "utf8"),
 );
 
 test("the language of an outage page: the path's prefix, else the browser's, else English", () => {
@@ -142,10 +142,7 @@ test("a words purge names no host and expires every host's answer; a host purge 
   assert.equal(hostsFrom({ hosts: [] }), null);
   const src = readFileSync(join(root, "src", "functions", "site.function.ts"), "utf8");
   assert.match(src, /tags: \[siteTag\(host\), WORDS_TAG\]/);
-  const route = readFileSync(
-    join(root, "src", "src", "app", "api", "revalidate", "route.ts"),
-    "utf8",
-  );
+  const route = readFileSync(join(root, "src", "app", "api", "revalidate", "route.ts"), "utf8");
   assert.match(route, /revalidateTag\(WORDS_TAG/);
 });
 

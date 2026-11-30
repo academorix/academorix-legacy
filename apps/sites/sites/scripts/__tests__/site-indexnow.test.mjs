@@ -85,10 +85,10 @@ test("a submission is capped at the protocol's limit", () => {
 });
 
 test("the purge pings after its answer, production only, and the key file stays on the primary host", () => {
-  const route = read("src", "src", "app", "api", "revalidate", "route.ts");
+  const route = read("src", "app", "api", "revalidate", "route.ts");
   assert.match(route, /after\(\(\) => pingSearchEngines\(hosts, token\)\)/);
   assert.match(route, /if \(!siteIndexable\(\)\) return;/);
-  const keyFile = read("src", "src", "app", "indexnow-key.txt", "route.ts");
+  const keyFile = read("src", "app", "indexnow-key.txt", "route.ts");
   assert.match(keyFile, /host === found\.primaryHost && siteIndexable\(\)/);
   assert.match(keyFile, /SITES_REVALIDATE_TOKEN/);
 });

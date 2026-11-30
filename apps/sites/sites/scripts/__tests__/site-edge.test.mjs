@@ -115,7 +115,7 @@ test("the Worker entry is the credential-stripping wrapper in every environment 
     [],
   );
   assert.notDeepEqual(workerEntryProblems(wrangler.replace(/"main"[^\n]*/, ""), entry), []);
-  assert.match(code(entry), /export \* from "\.\/\.open-next\/worker\.js"/);
+  assert.match(code(entry), /export \* from "\.\.\/\.\.\/\.open-next\/worker\.js"/);
   // The Worker build runs the gate first, so a deploy without the wrapper fails.
   const pkg = JSON.parse(read("package.json"));
   assert.match(pkg.scripts["build:cf"], /^node (?:--\S+ )*scripts\/check-worker-entry\.mjs && /);
@@ -285,7 +285,7 @@ test("slug hosts under academorix.com reach this Worker, not the console's wildc
   // Worker by service binding, so staging declares no route of its own. ACA-2171: the single-level
   // `<slug>-sites-staging.academorix.com` (Universal SSL covers it), never the two-level host.
   assert.match(
-    read("../edge/src/functions/owned.function.ts"),
+    read("../../../workers/platform/edge/src/functions/owned.function.ts"),
     /"\*-sites-staging\.academorix\.com\/\*"/,
   );
   assert.equal(/"\*[.-]sites-staging\.academorix\.com\/\*"/.test(wrangler), false);

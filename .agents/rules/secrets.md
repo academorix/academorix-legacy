@@ -12,7 +12,7 @@ Two kinds, two mechanisms. Never a third.
 - **Worker secrets** (a Cloudflare Worker's own secrets, never an Encore secret): the Shopify embedded app
   (`packages/integrations/shopify/academorix-app`) reads two, named `SHOPIFY_API_KEY` (the app's client id) and
   `SHOPIFY_API_SECRET` (its client secret; it signs session tokens and webhooks). A human sets both in Infisical
-  (`/packages/integrations/shopify`, env `staging` or `prod`) and copies them to the Worker with
+  (`/apps/shopify-app`, env `staging` or `prod`) and copies them to the Worker with
   `pnpm academorix secrets sync-shopify-app <staging|prod>`; never `wrangler secret put` by hand with a typed
   value, never a value in `wrangler.jsonc`, a test or a fixture (the app's tests make their own secret per run).
 - **Reading a value is not your job either.** `cat .env`, `printenv`, `encore secret get` are denied by `guard-bash.mjs`. `pnpm academorix secrets doctor` prints key names only.

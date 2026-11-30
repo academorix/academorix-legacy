@@ -21,7 +21,7 @@ Identifiers (none secret):
 | Bundle id / Android package | `app.academorix.mobile` |
 | Apple Team | `X9L33G82W3` (a **temporary third-party team**, REMAINING-TASKS 4.9: transfer to Figentra pending) |
 | App Store Connect app | Apple ID (`ascAppId`) `6818081943`, in `eas.json` `submit.production.ios` |
-| Marketing version | `1.1.0` on `feat/community` (`apps/academorix/mobile/src/app.json` `version`, `store.config.json` `apple.version`); see §4a |
+| Marketing version | `1.1.0` on `feat/community` (`apps/academorix/mobile/app.json` `version`, `store.config.json` `apple.version`); see §4a |
 | Build numbers | remote counter (`cli.appVersionSource: "remote"`, `autoIncrement` on `staging` and `production`) |
 | OTA | `expo-updates`, `runtimeVersion.policy: "appVersion"`, channels `development` / `preview` / `staging` / `production` |
 | Firebase project | `academorix` (526761810384), iOS and Android apps registered for `app.academorix.mobile` |
@@ -340,7 +340,7 @@ What the QA / release session does for the next store build:
 
 1. Build from the launch branch after `feat/community` is merged into it: version **1.1.0**, on the
    usual production profile. The build picks up `expo-video` and `expo-audio` from
-   `apps/academorix/mobile/package.json`. Both are also config plugins in `apps/academorix/mobile/src/app.json` `plugins`:
+   `apps/academorix/mobile/package.json`. Both are also config plugins in `apps/academorix/mobile/app.json` `plugins`:
    `expo-video` with no options (playback only, no permission prompt), and `expo-audio` with a
    microphone permission text and `recordAudioAndroid: true`. That microphone entry is for voice
    messages in a conversation (row 2.70), not the community: the community only plays sounds and

@@ -174,7 +174,7 @@ test("sitemap: generated pages only on an indexable site, every language, primar
   assert.deepEqual(generatedSitemapEntries({ ...o, live: null }), []);
   assert.equal("lastModified" in generatedSitemapEntries({ ...o, publishedAt: "x" })[0], false);
   // The route asks for live data by the primary host, never builds a URL from the request host.
-  const route = code(read("src", "src", "app", "sitemap.ts"));
+  const route = code(read("src", "app", "sitemap.ts"));
   assert.match(route, /generatedSitemapEntries\(/);
   assert.match(route, /getLiveData\(found\.primaryHost\)/);
   assert.match(route, /!indexable \|\| doc\.seo\.noIndex\) return pages/);
@@ -206,7 +206,7 @@ test("generated branch and programme pages: live data, 404 for an unknown key or
   assert.match(prog, /body: <TakenOffPage input=\{input\} \/>/);
   // The route answers it as a 404; the Worker fills the answer from the not-found view, which
   // draws that body for `?from=<path>` (src/functions/edge-request.function.ts notFoundViewRequest).
-  const route = code(read("src", "src", "app", "[locale]", "[[...path]]", "page.tsx"));
+  const route = code(read("src", "app", "[locale]", "[[...path]]", "page.tsx"));
   assert.match(route, /if \(view\?\.gone\) return view\.gone\.body;/);
   assert.match(route, /const from = typeof raw === "string" \? raw : null;/);
   assert.match(route, /if \(view\?\.gone\) return view\.gone\.metadata;/);
@@ -536,13 +536,24 @@ test("the generated branch page is built from the items that run at the branch",
 });
 
 test("feature pictograms: the site's list is the brand set without the mark, drawn as st-pict", () => {
-  const brand = read("..", "..", "packages", "academorix", "brand", "src", "core", "pictograms.ts");
+  const brand = read(
+    "..",
+    "..",
+    "..",
+    "packages",
+    "academorix",
+    "brand",
+    "src",
+    "core",
+    "pictograms.ts",
+  );
   const block = brand.slice(brand.indexOf("export const PICTOGRAMS = {"));
   const body = block.slice(0, block.search(/\n}/));
   // Top-level keys only (two spaces in, then the name and an opening bracket).
   const names = [...body.matchAll(/^ {2}"?([a-z][a-z-]*)"?: \[/gm)].map((m) => m[1]);
   assert.ok(names.includes("symbol") && names.length > 20, String(names.length));
   const site = read(
+    "..",
     "..",
     "..",
     "packages",
@@ -564,7 +575,7 @@ test("feature pictograms: the site's list is the brand set without the mark, dra
 });
 
 test("a page with a results section reads the live data (fixtures and results come with it)", () => {
-  const route = code(read("src", "src", "app", "[locale]", "[[...path]]", "page.tsx"));
+  const route = code(read("src", "app", "[locale]", "[[...path]]", "page.tsx"));
   assert.match(
     route,
     /\[\s*"programmes",\s*"schedule",\s*"trials",\s*"fees",\s*"branches",\s*"coaches",\s*"results",[^\]]*"form",?\s*\]\.includes\(/,

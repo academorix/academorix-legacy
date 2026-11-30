@@ -106,6 +106,7 @@ test("only Verified academy and Verified coach ever appear: no other mark, no do
   const shape = read(
     "..",
     "..",
+    "..",
     "packages",
     "academorix",
     "domain",
@@ -240,6 +241,7 @@ test("a coach's mark is the server's wherever a coach shows: the card, the trial
   for (const src of [card, trial, news]) assert.match(src, /ctx\.words\.content\.verifiedCoach/);
   // The news author's flag is the API's (`PublicNewsAuthor.verified`), never worked out here.
   const shape = read(
+    "..",
     "..",
     "..",
     "packages",

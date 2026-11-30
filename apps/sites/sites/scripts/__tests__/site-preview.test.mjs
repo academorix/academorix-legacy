@@ -261,7 +261,7 @@ test("the Worker sends preview paths to their own branch and every other path as
   // isConsoleOrigin too: the widget frames' set-up preview (src/functions/embed.function.ts mayFrame).
   assert.match(
     entry,
-    /import \{ (?:isConsoleOrigin, )?isPreviewPath, withPreviewHeaders \} from "\.\.\/functions\/preview\.function\.ts"/,
+    /import \{\s*(?:isConsoleOrigin,\s*)?isPreviewPath,\s*withPreviewHeaders,?\s*\} from "\.\.\/functions\/preview\.function\.ts"/,
   );
   // One fetch for every path, always through the credential-stripping wrapper.
   assert.equal(
@@ -347,8 +347,8 @@ test("the route asks the API with the token in X-Preview-Token only, never cache
 });
 
 test("the preview layout draws the draft like the published v2 layout, plus the bridge", () => {
-  const layout = read("src", "src", "app", "site-preview", "[locale]", "[token]", "layout.tsx");
-  const published = read("src", "src", "app", "[locale]", "layout.tsx");
+  const layout = read("src", "app", "site-preview", "[locale]", "[token]", "layout.tsx");
+  const published = read("src", "app", "[locale]", "layout.tsx");
   const sheet = (src) => /const V2_STYLESHEET = "([^"]+)"/.exec(src)?.[1];
   assert.ok(sheet(published));
   assert.equal(sheet(layout), sheet(published), "the preview links the published v2 stylesheet");
@@ -357,16 +357,7 @@ test("the preview layout draws the draft like the published v2 layout, plus the 
   assert.match(layout, /robots: \{ index: false, follow: false \}/);
   assert.equal(PREVIEW_BRIDGE, "/preview-bridge.js");
   // The page uses the published components, never a fork.
-  const page = read(
-    "src",
-    "src",
-    "app",
-    "site-preview",
-    "[locale]",
-    "[token]",
-    "[[...path]]",
-    "page.tsx",
-  );
+  const page = read("src", "app", "site-preview", "[locale]", "[token]", "[[...path]]", "page.tsx");
   assert.match(page, /import \{ AcademyPage \} from "@\/src\/components\/site\/page"/);
   // A published page never loads the bridge or names a console.
   for (const f of [
@@ -405,7 +396,16 @@ test("the bridge: one origin, ids only, sections compared as text, no selector f
 
 test("the bridge speaks the console's message shapes (website-model.ts) and its section-id rule", () => {
   const src = code(read("public", "preview-bridge.js"));
-  const model = read("..", "console", "src", "components", "website", "website-model.ts");
+  const model = read(
+    "..",
+    "..",
+    "academorix",
+    "console",
+    "src",
+    "components",
+    "website",
+    "website-model.ts",
+  );
   // Who is who: the console sends "academorix-editor" and accepts only "academorix-preview".
   assert.match(src, /const FROM = "academorix-preview";/);
   assert.match(src, /const TO = "academorix-editor";/);
@@ -450,6 +450,7 @@ test("the bridge speaks the console's message shapes (website-model.ts) and its 
   assert.ok(model.includes(`const SECTION_ID = ${rule};`), "console");
   assert.ok(
     read(
+      "..",
       "..",
       "..",
       "packages",

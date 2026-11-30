@@ -17,7 +17,7 @@ import { statePageHtml } from "../../src/functions/state-page.function.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (...p) => readFileSync(join(root, ...p), "utf8");
-const art = JSON.parse(read("src", "content", "src", "content", "outage", "art.json"));
+const art = JSON.parse(read("src", "content", "outage", "art.json"));
 
 test("every Worker state page draws its brand drawing first, decorative and mirrored in RTL", () => {
   const ltr = statePageHtml({

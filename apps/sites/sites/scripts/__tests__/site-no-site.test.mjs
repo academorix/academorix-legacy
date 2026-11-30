@@ -18,7 +18,7 @@ import {
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const shipped = JSON.parse(
-  readFileSync(join(root, "src", "content", "src", "content", "no-site", "words.json"), "utf8"),
+  readFileSync(join(root, "src", "content", "no-site", "words.json"), "utf8"),
 );
 
 const visit = (url, init = {}) => noSiteResponse(new Request(url, init));

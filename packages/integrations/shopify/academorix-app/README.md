@@ -87,7 +87,7 @@ Two Worker secrets, set by the owner, never a value in this repo (the tests make
 - `SHOPIFY_API_KEY`: the app's client id.
 - `SHOPIFY_API_SECRET`: the app's client secret.
 
-Both live in Infisical `/packages/integrations/shopify` and reach the Worker with `pnpm academorix secrets sync-shopify-app <staging|prod>`
+Both live in Infisical `/apps/shopify-app` and reach the Worker with `pnpm academorix secrets sync-shopify-app <staging|prod>`
 (listed in `.agents/rules/secrets.md` and `apps/academorix/docs/src/internal/runbooks/integrations-and-secrets.md`). One public variable,
 `ACADEMORIX_API_URL`, is in `wrangler.jsonc` per environment. Without a name the Worker answers 503 and says which
 (`GET /health` lists the names that are missing, never a value).

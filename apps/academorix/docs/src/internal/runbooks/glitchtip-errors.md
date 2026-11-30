@@ -17,7 +17,7 @@ hierarchy or replay, navigation breadcrumbs only, no tracing.
 
 | App | DSN (public build value) | Source maps / releases | Where the value lives |
 | --- | --- | --- | --- |
-| Mobile (`apps/academorix/mobile`) | `EXPO_PUBLIC_SENTRY_DSN` (`lib/error-reporting.ts`) | `SENTRY_AUTH_TOKEN` (secret), `SENTRY_ORG`, `SENTRY_PROJECT`, **`SENTRY_URL`** (`app.config.ts`: the Expo plugin passes it to sentry-cli; unset = sentry-cli's own default) | Infisical `/apps/academorix/mobile` (`dev`, `staging`, `prod`) → EAS (`development`, `preview`, `production`) with `sync-to-eas.sh` |
+| Mobile (`apps/academorix/mobile`) | `EXPO_PUBLIC_SENTRY_DSN` (`lib/error-reporting.ts`) | `SENTRY_AUTH_TOKEN` (secret), `SENTRY_ORG`, `SENTRY_PROJECT`, **`SENTRY_URL`** (`app.config.ts`: the Expo plugin passes it to sentry-cli; unset = sentry-cli's own default) | Infisical `/apps/mobile` (`dev`, `staging`, `prod`) → EAS (`development`, `preview`, `production`) with `sync-to-eas.sh` |
 | Console (`apps/academorix/console`) | `VITE_SENTRY_DSN` (`src/lib/error-reporting.ts`) | none (no upload plugin) | Infisical `/ci` (`staging`, `prod`) for `packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh`; GitHub → Environments `staging` / `production` → secret `VITE_SENTRY_DSN` for `.github/workflows/frontends.yml` |
 | Landing (`apps/academorix/landing`) | `NEXT_PUBLIC_SENTRY_DSN` (`lib/error-reporting.ts`) | none | same as the console: Infisical `/ci` + GitHub Environment secret `NEXT_PUBLIC_SENTRY_DSN` (inlined at build time, so no Worker secret) |
 | Desktop (`apps/academorix/console/src-tauri`) | `ACADEMORIX_DESKTOP_SENTRY_DSN` (native) and `VITE_SENTRY_DSN` (web view) | none | GitHub → repository **variables** `ACADEMORIX_DESKTOP_SENTRY_DSN`, `VITE_SENTRY_DSN` (`.github/workflows/desktop-release.yml`) |
@@ -39,7 +39,7 @@ hierarchy or replay, navigation breadcrumbs only, no tracing.
    scopes `project:read`, `project:write`, `project:releases`, `org:read`. Copy it once.
 4. **Infisical (https://eu.infisical.com) → project academorix-legacy.** Set, per environment
    (`dev`, `staging`, `prod`):
-   - folder `/apps/academorix/mobile`: `EXPO_PUBLIC_SENTRY_DSN` = that environment's mobile DSN; `SENTRY_URL` =
+   - folder `/apps/mobile`: `EXPO_PUBLIC_SENTRY_DSN` = that environment's mobile DSN; `SENTRY_URL` =
      `https://errors.figentra.com/`; `SENTRY_ORG` = `academorix`; `SENTRY_PROJECT` =
      `academorix-mobile-<environment>`; `SENTRY_AUTH_TOKEN` = step 3's token.
    - folder `/ci` (`staging`, `prod`): `VITE_SENTRY_DSN` = that environment's console DSN;

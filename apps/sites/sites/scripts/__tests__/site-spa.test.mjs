@@ -269,7 +269,7 @@ test("RouteEffects: scroll, focus, a polite title announcement, the visitor's th
     /fetch\(|sendBeacon|XMLHttpRequest|document\.cookie|localStorage|sessionStorage/,
   );
   // mounted in the revamped layout only (the classic site does not change)
-  const layout = read("src", "src", "app", "[locale]", "layout.tsx");
+  const layout = read("src", "app", "[locale]", "layout.tsx");
   assert.equal((layout.match(/<RouteEffects/g) ?? []).length, 1);
   assert.ok(
     layout.indexOf("<RouteEffects") <
@@ -315,10 +315,10 @@ test("the theme switch (ACA-995): arrows follow the reading direction, the edito
   assert.match(pick.slice(guard, pick.indexOf("localStorage")), /return;/);
   // The preview's <html> carries the attribute; the published site's does not.
   assert.match(
-    read("src", "src", "app", "site-preview", "[locale]", "[token]", "layout.tsx"),
+    read("src", "app", "site-preview", "[locale]", "[token]", "layout.tsx"),
     /data-preview=""/,
   );
-  assert.doesNotMatch(read("src", "src", "app", "[locale]", "layout.tsx"), /data-preview/);
+  assert.doesNotMatch(read("src", "app", "[locale]", "layout.tsx"), /data-preview/);
 });
 
 test("the theme switch (ACA-995): its segmented control is the theming package's, inlined in the site's sheet", async () => {

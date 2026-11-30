@@ -237,7 +237,7 @@ test("a holding mode is never listed: robots.txt closed, the sitemap empty, llms
     ["/", "/"],
   );
   assert.equal(siteOpen({ primaryHost: null, noIndex: false, indexable: true }), false);
-  assert.match(read("src", "src", "app", "sitemap.ts"), /if \(!found\) return \[\];/);
+  assert.match(read("src", "app", "sitemap.ts"), /if \(!found\) return \[\];/);
   // An unlocked password-mode site is "don't index": closed the same way (its noIndex).
   assert.deepEqual(
     robotsFile({
@@ -270,7 +270,7 @@ test("an unlocked password-mode site is drawn as don't index, and never kept for
 });
 
 test("the holding page says noindex and is drawn on every path", () => {
-  const page = read("src", "src", "app", "[locale]", "[[...path]]", "page.tsx");
+  const page = read("src", "app", "[locale]", "[[...path]]", "page.tsx");
   assert.match(
     page,
     /robots: \{ index: false, follow: false, googleBot: \{ index: false, follow: false \} \}/,
@@ -448,7 +448,7 @@ test("a site that stops being live never serves its old public copy in an outage
     src,
     /export function forgetSite\(host: string\): void \{\n  lastGood\.delete\(host\);/,
   );
-  const purge = read("src", "src", "app", "api", "revalidate", "route.ts");
+  const purge = read("src", "app", "api", "revalidate", "route.ts");
   assert.match(
     purge,
     /revalidateTag\(siteTag\(host\), \{ expire: 0 \}\);\n    forgetSite\(host\);/,

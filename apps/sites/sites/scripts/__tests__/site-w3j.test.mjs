@@ -27,6 +27,7 @@ const serverPolicy = readFileSync(
     SITES,
     "..",
     "..",
+    "..",
     "packages",
     "academorix",
     "domain",

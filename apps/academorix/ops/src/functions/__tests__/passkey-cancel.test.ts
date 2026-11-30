@@ -12,7 +12,7 @@ const SIGN_IN = read("../../screens/sign-in.tsx");
 const CONFIRM = read("../../components/confirm-factor/confirm-factor.tsx");
 const SETUP = read("../../components/two-step-setup/two-step-setup.tsx");
 const catalog = (lang: string): Record<string, string> =>
-  JSON.parse(read(`../../../../../packages/figentra/i18n/assets/lang/${lang}.json`));
+  JSON.parse(read(`../../../../../../packages/figentra/i18n/assets/lang/${lang}.json`));
 
 test("sign-in: a cancel on the address step sends the emailed code, or asks for the address", () => {
   assert.deepEqual(afterPasskeyCancel("email", " op@figentra.com "), { kind: "send_code" });

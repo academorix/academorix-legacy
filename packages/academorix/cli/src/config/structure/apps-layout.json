@@ -298,6 +298,21 @@
           "file": "apps/shopify-app/academorix-app/package.json",
           "from": "\"typecheck\": \"node ../../../apps/sites/sites/node_modules/typescript/bin/tsc --noEmit -p .\"",
           "to": "\"typecheck\": \"node ../../../../apps/sites/sites/node_modules/typescript/bin/tsc --noEmit -p .\""
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/__tests__/screen.test.mjs",
+          "from": "const repo = join(project, \"..\", \"..\", \"..\");",
+          "to": "const repo = join(project, \"..\", \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/README.md",
+          "from": "Infisical `/packages/integrations/shopify`",
+          "to": "Infisical `/apps/shopify-app`"
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/wrangler.jsonc",
+          "from": "Infisical (/packages/integrations/shopify, env",
+          "to": "Infisical (/apps/shopify-app, env"
         }
       ]
     },
@@ -767,6 +782,11 @@
           "file": "apps/ops/tsconfig.json",
           "from": "\"exclude\": [\"node_modules\", \"dist\"]",
           "to": "\"exclude\": [\"node_modules\", \"dist\", \"src/worker\"]"
+        },
+        {
+          "file": "apps/ops/src/functions/__tests__/passkey-cancel.test.ts",
+          "from": "read(`../../../../../packages/figentra/i18n/assets/lang/",
+          "to": "read(`../../../../../../packages/figentra/i18n/assets/lang/"
         }
       ]
     },
@@ -882,6 +902,31 @@
           "file": "apps/oversight/scripts/check-console-rules.mjs",
           "from": "    if (statSync(p).isDirectory()) walk(p);\n",
           "to": "    // src/worker/ is the app's Worker (beside src/ before the apps refine), not a screen: it calls the network by design\n    if (statSync(p).isDirectory()) {\n      if (p !== join(SRC, \"worker\")) walk(p);\n    }\n"
+        },
+        {
+          "file": "apps/oversight/src/functions/__tests__/catalogues.test.ts",
+          "from": "`../../../../../packages/figentra/i18n/assets/lang/",
+          "to": "`../../../../../../packages/figentra/i18n/assets/lang/"
+        },
+        {
+          "file": "apps/oversight/src/functions/__tests__/mode-catalogue.test.ts",
+          "from": "`../../../../../packages/figentra/i18n/assets/lang/",
+          "to": "`../../../../../../packages/figentra/i18n/assets/lang/"
+        },
+        {
+          "file": "apps/oversight/src/functions/__tests__/text-keys.test.ts",
+          "from": "`../../../../../packages/figentra/i18n/assets/lang/",
+          "to": "`../../../../../../packages/figentra/i18n/assets/lang/"
+        },
+        {
+          "file": "apps/oversight/scripts/import-rules.mjs",
+          "from": "export const DEEP = new RegExp(`${QUOTE}${BODY}oversight-api/src/`);",
+          "to": "export const DEEP = new RegExp(`${QUOTE}${BODY}oversight(?:-api|/api)/src/`);"
+        },
+        {
+          "file": "apps/oversight/scripts/import-rules.mjs",
+          "from": "(`../../../packages/…/oversight-api/src/…`)",
+          "to": "(`../../../packages/oversight/api/src/…`, or `…/oversight-api/src/…` by the package name)"
         }
       ]
     },
@@ -1387,6 +1432,226 @@
           "file": "apps/sites/scripts/gen-state-art.mjs",
           "from": "const OUT = join(root, \"src\", \"content\", \"src\", \"content\", \"outage\", \"art.json\");",
           "to": "const OUT = join(root, \"src\", \"content\", \"outage\", \"art.json\");"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-edge.test.mjs",
+          "from": "read(\"../edge/src/functions/owned.function.ts\")",
+          "to": "read(\"../../../workers/platform/edge/src/functions/owned.function.ts\")"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-embed.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-embed.test.mjs",
+          "from": "\"src\", \"assets\", \"src\", \"assets\"",
+          "to": "\"src\", \"assets\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-embed.test.mjs",
+          "from": "SITES,\n      \"..\",\n      \"..\",\n      \"packages\",",
+          "to": "SITES,\n      \"..\",\n      \"..\",\n      \"..\",\n      \"packages\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-image.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-indexnow.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-languages.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-languages.test.mjs",
+          "from": "\"src\", \"assets\", \"src\", \"assets\"",
+          "to": "\"src\", \"assets\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-languages.test.mjs",
+          "from": "SITES, \"..\", \"..\", \"packages\"",
+          "to": "SITES, \"..\", \"..\", \"..\", \"packages\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-languages.test.mjs",
+          "from": "\"domain\", \"src\", f)",
+          "to": "\"domain\", \"src\", \"core\", f)"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-languages.test.mjs",
+          "from": "SITES, \"..\", \"..\", \"packages\",",
+          "to": "SITES, \"..\", \"..\", \"..\", \"packages\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-languages.test.mjs",
+          "from": "SITES,\n      \"..\",\n      \"..\",\n      \"packages\",",
+          "to": "SITES,\n      \"..\",\n      \"..\",\n      \"..\",\n      \"packages\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-ld.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-library.test.mjs",
+          "from": "SITES, \"..\", \"..\", \"packages\"",
+          "to": "SITES, \"..\", \"..\", \"..\", \"packages\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-library.test.mjs",
+          "from": "SITES, \"..\", \"..\", \"packages\",",
+          "to": "SITES, \"..\", \"..\", \"..\", \"packages\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-live.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-live.test.mjs",
+          "from": "read(\"..\", \"..\", \"packages\",",
+          "to": "read(\"..\", \"..\", \"..\", \"packages\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-live.test.mjs",
+          "from": "read(\n    \"..\",\n    \"..\",\n    \"packages\",",
+          "to": "read(\n    \"..\",\n    \"..\",\n    \"..\",\n    \"packages\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-marks.test.mjs",
+          "from": "read(\n    \"..\",\n    \"..\",\n    \"packages\",",
+          "to": "read(\n    \"..\",\n    \"..\",\n    \"..\",\n    \"packages\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-no-site.test.mjs",
+          "from": "\"src\", \"content\", \"src\", \"content\"",
+          "to": "\"src\", \"content\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-outage.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-outage.test.mjs",
+          "from": "\"src\", \"content\", \"src\", \"content\"",
+          "to": "\"src\", \"content\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-preview.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-preview.test.mjs",
+          "from": "read(\"..\", \"console\", \"src\", \"components\", \"website\", \"website-model.ts\")",
+          "to": "read(\"..\", \"..\", \"academorix\", \"console\", \"src\", \"components\", \"website\", \"website-model.ts\")"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-preview.test.mjs",
+          "from": "read(\n      \"..\",\n      \"..\",\n      \"packages\",",
+          "to": "read(\n      \"..\",\n      \"..\",\n      \"..\",\n      \"packages\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-render.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-seo.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-spa.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-state-pages.test.mjs",
+          "from": "\"src\", \"content\", \"src\", \"content\"",
+          "to": "\"src\", \"content\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-v2.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-visibility.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-w3j.test.mjs",
+          "from": "SITES,\n    \"..\",\n    \"..\",\n    \"packages\",",
+          "to": "SITES,\n    \"..\",\n    \"..\",\n    \"..\",\n    \"packages\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-w5.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-words.test.mjs",
+          "from": "\"src\", \"src\", \"app\"",
+          "to": "\"src\", \"app\""
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-words.test.mjs",
+          "from": "\"src\", \"assets\", \"src\", \"assets\"",
+          "to": "\"src\", \"assets\""
+        },
+        {
+          "file": "apps/sites/scripts/dev-api.mjs",
+          "from": "  \"..\",\n  \"..\",\n  \"..\",\n  \"services\",\n  \"comms\",\n  \"marketing\",\n  \"seed\",\n  \"site-words.json\",",
+          "to": "  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"services\",\n  \"academorix\",\n  \"marketing\",\n  \"src\",\n  \"database\",\n  \"seeders\",\n  \"site-words.json\","
+        },
+        {
+          "file": "apps/sites/scripts/fixtures/words.mjs",
+          "from": "  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"services\",\n  \"comms\",\n  \"marketing\",\n  \"seed\",\n  \"site-words.json\",",
+          "to": "  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"..\",\n  \"services\",\n  \"academorix\",\n  \"marketing\",\n  \"src\",\n  \"database\",\n  \"seeders\",\n  \"site-words.json\","
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-edge.test.mjs",
+          "from": "/export \\* from \"\\.\\/\\.open-next\\/worker\\.js\"/",
+          "to": "/export \\* from \"\\.\\.\\/\\.\\.\\/\\.open-next\\/worker\\.js\"/"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-preview.test.mjs",
+          "from": "/import \\{ (?:isConsoleOrigin, )?isPreviewPath, withPreviewHeaders \\} from \"\\.\\.\\/functions\\/preview\\.function\\.ts\"/",
+          "to": "/import \\{\\s*(?:isConsoleOrigin,\\s*)?isPreviewPath,\\s*withPreviewHeaders,?\\s*\\} from \"\\.\\.\\/functions\\/preview\\.function\\.ts\"/"
+        },
+        {
+          "file": "apps/sites/scripts/__tests__/site-preview.test.mjs",
+          "from": "read(\n    \"src\",\n    \"src\",\n    \"app\",",
+          "to": "read(\n    \"src\",\n    \"app\","
+        },
+        {
+          "file": "apps/sites/scripts/worker-smoke.mjs",
+          "from": "        \"..\",\n        \"src\",\n        \"src\",\n        \"app\",",
+          "to": "        \"..\",\n        \"src\",\n        \"app\","
+        },
+        {
+          "file": "apps/sites/scripts/gen-share-fonts.mjs",
+          "from": "const FONTS = join(SITES, \"..\", \"web\", \"assets\", \"og\");",
+          "to": "const FONTS = join(SITES, \"..\", \"..\", \"academorix\", \"landing\", \"src\", \"assets\", \"og\");"
+        },
+        {
+          "file": "apps/sites/scripts/gen-share-fonts.mjs",
+          "from": "const FACES = { Roboto: \"Roboto-Bold.ttf\", Tajawal: \"Tajawal-Bold.ttf\" };",
+          "to": "const FACES = { Roboto: \"roboto-bold.ttf\", Tajawal: \"tajawal-bold.ttf\" };"
+        },
+        {
+          "file": "apps/sites/scripts/gen-share-fonts.mjs",
+          "from": "join(SITES, \"src\", \"src\", \"app\", \"share-image.png\", \"fonts.embedded.ts\")",
+          "to": "join(SITES, \"src\", \"app\", \"share-image.png\", \"fonts.embedded.ts\")"
         }
       ]
     },
@@ -2905,6 +3170,11 @@
           "file": "apps/mobile/src/components/pilot-states/__tests__/schedule.states.test.ts",
           "from": "\"src/app/events/[id].event.tsx\",",
           "to": "\"src/app/events/[id].tsx\","
+        },
+        {
+          "file": "apps/mobile/runway.yaml",
+          "from": "apps/academorix/mobile/src/app.config.ts",
+          "to": "apps/academorix/mobile/app.config.ts"
         }
       ]
     },
@@ -3356,6 +3626,11 @@
           "file": "apps/console/scripts/check-settings-titles.mjs",
           "from": "const root = join(here, \"..\", \"..\", \"..\");",
           "to": "const root = join(here, \"..\", \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/website-matrix.test.mjs",
+          "from": "const ROOT = new URL(\"../../../../\", import.meta.url);",
+          "to": "const ROOT = new URL(\"../../../../../\", import.meta.url);"
         }
       ]
     }

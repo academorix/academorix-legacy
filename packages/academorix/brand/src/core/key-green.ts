@@ -98,13 +98,13 @@ export const KEY_GREEN_COPIES: readonly KeyGreenCopy[] = [
     why: "OG images render without the stylesheet",
   },
   {
-    path: "apps/academorix/mobile/src/app.json",
+    path: "apps/academorix/mobile/app.json",
     mode: "dark",
     pattern: '"backgroundColor": "{hex}"',
     why: "Android adaptive icon background",
   },
   {
-    path: "apps/academorix/mobile/src/app.json",
+    path: "apps/academorix/mobile/app.json",
     mode: "dark",
     pattern: '"color": "{hex}"',
     why: "Android notification accent",

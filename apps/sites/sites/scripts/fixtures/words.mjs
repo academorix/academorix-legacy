@@ -17,10 +17,13 @@ const SEED = join(
   "..",
   "..",
   "..",
+  "..",
   "services",
-  "comms",
+  "academorix",
   "marketing",
-  "seed",
+  "src",
+  "database",
+  "seeders",
   "site-words.json",
 );
 

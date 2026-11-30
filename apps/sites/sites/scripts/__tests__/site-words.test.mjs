@@ -446,7 +446,7 @@ test("the visitor's choice: stored in the browser only, applied before first pai
   );
   assert.match(theme, /visitorThemeSwitchOn\(design\)/);
   // The script is in the head of a page whose control is on, and the page says so.
-  const layout = read("src", "src", "app", "[locale]", "layout.tsx");
+  const layout = read("src", "app", "[locale]", "layout.tsx");
   assert.match(layout, /data-theme-switch=\{switchOn \? "on" : undefined\}/);
   assert.match(layout, /\{switchOn \? \(\s*<head>[\s\S]*<script>\{THEME_SCRIPT\}<\/script>/);
   // The control keeps its choice in localStorage and nowhere else: no cookie, no request.
@@ -506,7 +506,7 @@ test("check-no-copy: the app and its components carry no visible literal, and it
   ])
     assert.equal(existsSync(join(SITES, f)), false, f);
   // The loader and the Worker entry carry none either (the loader asks the site for its words).
-  const loaderCode = read("src", "assets", "src", "assets", "embed", "loader.src.js").replace(
+  const loaderCode = read("src", "assets", "embed", "loader.src.js").replace(
     /\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm,
     "",
   );

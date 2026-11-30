@@ -757,15 +757,7 @@ const previewHeaders = (res) => {
 const publishedStylesheet = () =>
   /const V2_STYLESHEET = "([^"]+)"/.exec(
     readFileSync(
-      join(
-        dirname(fileURLToPath(import.meta.url)),
-        "..",
-        "src",
-        "src",
-        "app",
-        "[locale]",
-        "layout.tsx",
-      ),
+      join(dirname(fileURLToPath(import.meta.url)), "..", "src", "app", "[locale]", "layout.tsx"),
       "utf8",
     ),
   )?.[1] ?? "(no V2_STYLESHEET in src/app/[locale]/layout.tsx)";

@@ -17,7 +17,7 @@ import { APP_LOCALES } from "../locales.function.ts";
 
 const file = (code: string) =>
   new URL(
-    `../../../../../packages/figentra/i18n/assets/lang/${code}/oversight.json`,
+    `../../../../../../packages/figentra/i18n/assets/lang/${code}/oversight.json`,
     import.meta.url,
   );
 const en = JSON.parse(readFileSync(file("en"), "utf8")) as Record<string, string>;

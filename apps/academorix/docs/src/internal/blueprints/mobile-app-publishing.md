@@ -102,7 +102,7 @@ What the repo does show:
 
 ## 2. Project configuration
 
-Source files: `apps/academorix/mobile/src/app.json` (source of truth), `apps/academorix/mobile/src/app.config.ts` (thin wrapper).
+Source files: `apps/academorix/mobile/app.json` (source of truth), `apps/academorix/mobile/app.config.ts` (thin wrapper).
 
 ### 2.1 Identifiers
 

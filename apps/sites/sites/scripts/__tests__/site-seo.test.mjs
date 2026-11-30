@@ -99,7 +99,7 @@ test("staging sites <slug>-sites-staging.academorix.com are never indexed; produ
   );
   // The route closes it without asking the API outside production.
   assert.match(
-    read("src", "src", "app", "robots.ts"),
+    read("src", "app", "robots.ts"),
     /const found = indexable \? await currentSite\(\) : null;/,
   );
   // X-Robots-Tag: noindex on every answer: a page, robots.txt, a redirect from a retiring host, a 404.
@@ -319,7 +319,7 @@ test("share image of a classic site: no generated card, its document stays as it
     new RegExp(SHARE_CARD_PATH.replace(".", "\\.")),
   );
   // The page asks for the card (and the alt) only when the site has a revamp document.
-  const page = read("src", "src", "app", "[locale]", "[[...path]]", "page.tsx");
+  const page = read("src", "app", "[locale]", "[[...path]]", "page.tsx");
   assert.match(page, /const image = found\.v2\s*\?\s*shareImage\(/);
   assert.match(page, /\.\.\.\(found\.v2 \? \{ alt: found\.academy\.name \} : \{\}\)/);
 });
@@ -422,7 +422,7 @@ test("llms.txt leaves out a sport key the registry doesn't know, as the page and
   assert.match(out, /; sports: football\n/);
   // Without the filter the key would show: the route must pass the registry's own check.
   assert.match(llms({ live: withUnknown }), /curling/);
-  const route = read("src", "src", "app", "llms.txt", "route.ts");
+  const route = read("src", "app", "llms.txt", "route.ts");
   assert.match(
     route,
     /import \{ isRegistrySport \} from "@\/src\/functions\/registry-sport\.function";/,
@@ -476,7 +476,7 @@ test("llms.txt names no person and publishes no phone, email or price (A10)", ()
 });
 
 test("the llms.txt route asks for the site by host, like robots.txt", () => {
-  const src = read("src", "src", "app", "llms.txt", "route.ts");
+  const src = read("src", "app", "llms.txt", "route.ts");
   assert.match(src, /currentSite\(\)/);
   assert.equal(/requestHost|searchParams|cookies\(/.test(src), false);
   assert.match(src, /siteOpen\(/);
@@ -499,7 +499,7 @@ test("the generated card is the only user of next/og, so the wasm weight has one
   assert.ok(rel.length > 0);
   for (const p of rel) assert.ok(p.startsWith(join("src", "app", "share-image.png")), p);
   // A card that can't be drawn answers the frame's own PNG, never a 500 or an SVG.
-  const route = read("src", "src", "app", "share-image.png", "route.tsx");
+  const route = read("src", "app", "share-image.png", "route.tsx");
   assert.match(route, /catch \{[\s\S]*Response\.redirect\([\s\S]*DEFAULT_SHARE_IMAGE/);
   assert.equal(/image\/svg/.test(route), false, "crawlers do not read an SVG og:image");
   assert.ok(existsSync(join(SITES, "public", DEFAULT_SHARE_IMAGE)));
@@ -548,8 +548,8 @@ test("generated card colours: the brand ground with readable text, a neutral gro
 });
 
 test("generated card: text and the academy's logo only, fonts embedded and current", () => {
-  const card = read("src", "src", "app", "share-image.png", "card.tsx");
-  const route = read("src", "src", "app", "share-image.png", "route.tsx");
+  const card = read("src", "app", "share-image.png", "card.tsx");
+  const route = read("src", "app", "share-image.png", "route.tsx");
   // The logo is fetched by the route as a checked https address, redirects not followed.
   assert.match(route, /httpsUrl\(found\.academy\.logoUrl\)/);
   assert.match(route, /redirect: "manual"/);
@@ -558,10 +558,7 @@ test("generated card: text and the academy's logo only, fonts embedded and curre
   // The only picture on the card is the logo.
   assert.equal((card.match(/<img/g) ?? []).length, 1);
   // The embedded fonts match the generator (rerun scripts/gen-share-fonts.mjs after a change).
-  assert.equal(
-    read("src", "src", "app", "share-image.png", "fonts.embedded.ts"),
-    renderShareFonts(),
-  );
+  assert.equal(read("src", "app", "share-image.png", "fonts.embedded.ts"), renderShareFonts());
 });
 
 test("icon: favicon, else logo, else the neutral default; both fallbacks ship (L8)", () => {
@@ -576,9 +573,9 @@ test("icon: favicon, else logo, else the neutral default; both fallbacks ship (L
 });
 
 test("routes use the primary host and the environment, never the request host", () => {
-  const page = read("src", "src", "app", "[locale]", "[[...path]]", "page.tsx");
-  const robots = read("src", "src", "app", "robots.ts");
-  const sitemap = read("src", "src", "app", "sitemap.ts");
+  const page = read("src", "app", "[locale]", "[[...path]]", "page.tsx");
+  const robots = read("src", "app", "robots.ts");
+  const sitemap = read("src", "app", "sitemap.ts");
   for (const [name, src] of Object.entries({ page, robots, sitemap })) {
     // The page asks for the request host only to leave a moved host (movedTo); it builds no URL from it.
     if (name !== "page")
@@ -592,7 +589,7 @@ test("routes use the primary host and the environment, never the request host", 
   // primary host of an open site, the domain's strict reader (SEO-T11).
   assert.match(page, /googleVerificationFor\(\{/);
   assert.match(page, /verification: \{ google: googleCode \}/);
-  assert.match(read("src", "src", "app", "[locale]", "layout.tsx"), /themeColor: brand/);
+  assert.match(read("src", "app", "[locale]", "layout.tsx"), /themeColor: brand/);
 });
 
 test("a host under an apex the sites left redirects to the same path on the primary host", () => {
@@ -605,7 +602,7 @@ test("a host under an apex the sites left redirects to the same path on the prim
   assert.equal(movedTo({ ...found, moved: false }, old, "/"), null);
   assert.equal(movedTo(found, null, "/"), null);
   assert.equal(movedTo(found, found.primaryHost, "/"), null);
-  const page = read("src", "src", "app", "[locale]", "[[...path]]", "page.tsx");
+  const page = read("src", "app", "[locale]", "[[...path]]", "page.tsx");
   assert.match(page, /if \(target\) permanentRedirect\(target\)/);
 });
 
@@ -648,6 +645,6 @@ test("Google Search Console verification: the primary host of an open site only 
     null,
   );
   // The page hands it to Next's `verification.google`, which draws the meta tag.
-  const page = read("src", "src", "app", "[locale]", "[[...path]]", "page.tsx");
+  const page = read("src", "app", "[locale]", "[[...path]]", "page.tsx");
   assert.match(page, /verification: \{ google: googleCode \}/);
 });

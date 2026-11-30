@@ -15,10 +15,10 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const FONTS = join(SITES, "..", "web", "assets", "og");
-export const OUT = join(SITES, "src", "src", "app", "share-image.png", "fonts.embedded.ts");
+const FONTS = join(SITES, "..", "..", "academorix", "landing", "src", "assets", "og");
+export const OUT = join(SITES, "src", "app", "share-image.png", "fonts.embedded.ts");
 
-const FACES = { Roboto: "Roboto-Bold.ttf", Tajawal: "Tajawal-Bold.ttf" };
+const FACES = { Roboto: "roboto-bold.ttf", Tajawal: "tajawal-bold.ttf" };
 
 export function render() {
   const lines = Object.entries(FACES).map(

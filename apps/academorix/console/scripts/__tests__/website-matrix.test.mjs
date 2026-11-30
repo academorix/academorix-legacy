@@ -33,7 +33,7 @@ import {
 } from "../../../../e2e/src/__tests__/support/sites-revamp/matrix.ts";
 import { LANGUAGES as EDITOR_LANGUAGES } from "../../src/components/website/languages.ts";
 
-const ROOT = new URL("../../../../", import.meta.url);
+const ROOT = new URL("../../../../../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, ROOT), "utf8");
 const SECTIONS = "apps/sites/sites/src/components/site/sections/";
 const CONSOLE = "apps/academorix/console/src/components/website/";

@@ -169,7 +169,7 @@ npx --yes @shopify/cli@latest app config link
 ### S4. The client id and secret into Infisical (never pasted anywhere else)
 
 1. Dev Dashboard (or Partner Dashboard, **Apps**), the app **Academorix**, **Settings** (or **Client credentials**).
-2. Copy **Client ID** straight into Infisical, project Academorix, folder `/packages/integrations/shopify`, as
+2. Copy **Client ID** straight into Infisical, project Academorix, folder `/apps/shopify-app`, as
    `SHOPIFY_API_KEY`, once for `staging` and once for `prod`.
 3. **Client secret**, **Reveal**, copy into the same folder as `SHOPIFY_API_SECRET`. Close the tab.
 4. Copy both into the Worker (values go from Infisical to `wrangler secret put` through stdin, never printed):
@@ -276,7 +276,7 @@ distribution**, one link per shop; the owner makes each link on request), or use
 - [ ] S1 Partner account with two-step sign-in
 - [ ] S2 development store `academorix-dev`
 - [ ] S3 app created and linked (toml change not committed)
-- [ ] S4 client id + secret in Infisical `/packages/integrations/shopify` (staging, prod); synced to the Worker
+- [ ] S4 client id + secret in Infisical `/apps/shopify-app` (staging, prod); synced to the Worker
 - [ ] S5 App URL set; `app deploy` done
 - [ ] S6 tried on the development store
 - [ ] S7 listing filled

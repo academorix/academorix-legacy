@@ -16,7 +16,7 @@ import { APP_LOCALES, catalogueOverEnglish, type AppLocale } from "../locales.fu
 
 const path = (locale: string) =>
   new URL(
-    `../../../../../packages/figentra/i18n/assets/lang/${locale}/oversight.json`,
+    `../../../../../../packages/figentra/i18n/assets/lang/${locale}/oversight.json`,
     import.meta.url,
   );
 const load = (locale: string) =>

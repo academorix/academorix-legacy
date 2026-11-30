@@ -46,10 +46,13 @@ const SEED_FILE = join(
   "..",
   "..",
   "..",
+  "..",
   "services",
-  "comms",
+  "academorix",
   "marketing",
-  "seed",
+  "src",
+  "database",
+  "seeders",
   "site-words.json",
 );
 // Read again whenever the file changes: the seed grows with the frame's code, and a stand-in that

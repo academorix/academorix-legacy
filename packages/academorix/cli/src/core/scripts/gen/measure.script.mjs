@@ -9,7 +9,7 @@
 // Nothing here fails a build: a number going up or down is information, not an error.
 //
 //   casts        `as never`, `as unknown as`, `as any`, per Encore service, and per workspace
-//                folder of apps/ and packages/ (nearest ancestor with a package.json).
+//                folder of apps/, packages/ and workers/ (nearest ancestor with a package.json).
 //   ceremony     how often the shared call names appear (guard, tenantCaller, requirePermission,
 //                can, idempotent, recordAudit, recordSystemAudit, fromPublicId, withTenant,
 //                coded.*, raw APIError.*, defineEndpoint), per service.
@@ -22,8 +22,8 @@
 //
 // How it counts, so the numbers can be reproduced:
 //  - Source is every `.ts` under services/ that is not a test, `.d.ts`, `.generated.ts`, or in a
-//    `generated/` folder; test lines are the `.test.ts` / `.spec.ts` files. apps/ and packages/
-//    also count `.tsx`. node_modules, dist, build, .next, .expo, encore.gen, .encore and dot
+//    `generated/` folder; test lines are the `.test.ts` / `.spec.ts` files. apps/, packages/ and
+//    workers/ also count `.tsx`. node_modules, dist, build, .next, .expo, encore.gen, .encore and dot
 //    folders are skipped.
 //  - Casts and call names are matched on the source text as written: comments are NOT stripped,
 //    so a mention in a comment counts. A call name is matched as `name(` not preceded by a word
@@ -384,7 +384,7 @@ function serviceResolver(files) {
   return { of, serviceCount: new Set(names.values()).size };
 }
 
-/** Nearest ancestor folder of `path` (inside apps/ or packages/) that holds a package.json. */
+/** Nearest ancestor folder of `path` (inside apps/, packages/ or workers/) that holds a package.json. */
 function workspaceResolver(packageDirs) {
   const set = new Set(packageDirs);
   return (path) => {
@@ -462,7 +462,7 @@ export function buildMeasures({ files, packageDirs = [], inventory = null, actio
         addCounts(target.casts, f.text, CAST_PATTERNS);
         addCounts(target.ceremony, f.text, CEREMONY_PATTERNS);
       }
-    } else if (/^(?:apps|packages)\//.test(f.path)) {
+    } else if (/^(?:apps|packages|workers)\//.test(f.path)) {
       if (isTestFile(f.path)) continue;
       const ws = workspaceOf(f.path);
       if (!ws) continue;
@@ -587,6 +587,8 @@ export function readFiles(repoRoot = root) {
   walk(repoRoot, "services", { tsx: false, out: files, packageDirs: [] });
   walk(repoRoot, "apps", { tsx: true, out: files, packageDirs });
   walk(repoRoot, "packages", { tsx: true, out: files, packageDirs });
+  // the Workers (the edge Worker sat in apps/ until the owner moved it to workers/platform/edge)
+  walk(repoRoot, "workers", { tsx: true, out: files, packageDirs });
   return { files, packageDirs };
 }
 

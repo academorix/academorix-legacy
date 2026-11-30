@@ -21,7 +21,7 @@ registerHooks({
     if (specifier.startsWith("#lib/")) {
       const path = fileURLToPath(
         new URL(
-          `../../../../../../services/platform/service-kit/${specifier.slice(5)}`,
+          `../../../../../../../services/platform/service-kit/${specifier.slice(5)}`,
           import.meta.url,
         ),
       );

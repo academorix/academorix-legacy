@@ -33,7 +33,7 @@ import { readClientText } from "../../cli/src/core/api/functions/encore-client-s
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pkg = resolve(here, "..");
-const src = join(pkg, "src");
+const src = join(pkg, "src", "core");
 
 const CONFIG = {
   /** The generated interface. */
@@ -462,7 +462,7 @@ function emitInterface({ top, table }) {
 function emitFixture({ table }) {
   const L = [
     HEADER,
-    'import { NotAvailableError } from "../core/errors";',
+    'import { NotAvailableError } from "../errors";',
     `import type { ${CONFIG.interfaceName}, ContractMethodName } from "./academorix-client";`,
     "",
     "/*",

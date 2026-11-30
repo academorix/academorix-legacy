@@ -77,6 +77,10 @@ export const THREATS: readonly Threat[] = [
       { module: "security/exfiltration-rules", export: "minimiseChildren" },
       { module: "security/exfiltration-rules", export: "contactDetailsIn" },
       { module: "security/safety-lines", export: "toolRowRefusal" },
+      // ACA-2736: the morning brief's facts are rebuilt from an allow-list (counts, local times,
+      // consented first names) and its text never carries a contact detail.
+      { module: "brief/rules", export: "briefFacts" },
+      { module: "brief/rules", export: "briefTextProblems" },
       // ACA-2746: the counts per grant / link, academy and client, and the five kill switches.
       { module: "policy/limits-rule", export: "takeAiCall" },
       { module: "policy/limits-rule", export: "aiKillVerdict" },
@@ -85,27 +89,24 @@ export const THREATS: readonly Threat[] = [
       { module: "security/tool-output", export: "outputAllowList" },
       { module: "security/tool-output", export: "fieldPathRefusal" },
       { module: "security/tool-output", export: "pickAllowed" },
-      // ACA-2736: the morning brief's facts are rebuilt from an allow-list (counts, local times,
-      // consented first names) and its text never carries a contact detail.
-      { module: "brief/rules", export: "briefFacts" },
-      { module: "brief/rules", export: "briefTextProblems" },
     ],
     tests: [
       "security/exfiltration-rules.test.ts",
       "security/tool-output.test.ts",
       "security/safety-lines.test.ts",
       "security/red-team.test.ts",
+      "brief/rules.test.ts",
+      "brief/brief.test.ts",
       "policy/limits-rule.test.ts",
       "policy/limits-load.test.ts",
       "limits.test.ts",
       "security/generated-tools.test.ts",
       "evals/generated-tools.test.ts",
-      "brief/rules.test.ts",
-      "brief/brief.test.ts",
     ],
     // ACA-2721: each generated tool's output allow-list and the page cap.
     wiredIn: [
       "agent/turn",
+      "brief/runner",
       "mcp/billing-tools",
       "mcp/agent-tools",
       "mcp/legacy",
@@ -113,7 +114,6 @@ export const THREATS: readonly Threat[] = [
       "limits",
       "consent-channels-rule",
       "agent/tools/generated",
-      "brief/runner",
     ],
     nextIn: ["ACA-2731"],
   },
@@ -283,11 +283,11 @@ export const THREATS: readonly Threat[] = [
       "confirm-rule.test.ts",
       "security/red-team.test.ts",
       "mcp.test.ts",
-      "mcp/server.test.ts",
-      "agent/tools/generated.test.ts",
       "../../platform/notifications/whatsapp-interactive.test.ts",
       "approvals/redeem.test.ts",
       "approvals/store.test.ts",
+      "mcp/server.test.ts",
+      "agent/tools/generated.test.ts",
     ],
     wiredIn: [
       "confirmations",
@@ -335,9 +335,9 @@ export const THREATS: readonly Threat[] = [
       { module: "security/safety-lines", export: "argumentLines" },
       { module: "security/safety-lines", export: "toolInputRefusal" },
       { module: "security/exfiltration-rules", export: "minimiseChildren" },
-      { module: "agent/tools/generated", export: "generatedToolRefusal" },
       // ACA-2736: the morning brief names a child only with a current AI yes; the rest are counted.
       { module: "brief/rules", export: "briefChildren" },
+      { module: "agent/tools/generated", export: "generatedToolRefusal" },
       // ACA-2744: only the safety lines' tools can be switched on by role, a ceiling only takes
       // away, and the Assistant's own controls are never a tool (`ai_control`).
       { module: "policy/rules", export: "generatedToolKind" },
@@ -348,9 +348,9 @@ export const THREATS: readonly Threat[] = [
       "security/safety-lines.test.ts",
       "security/red-team.test.ts",
       "agent/tools.test.ts",
+      "brief/rules.test.ts",
       "mcp/catalogue.test.ts",
       "security/generated-tools.test.ts",
-      "brief/rules.test.ts",
     ],
     // ACA-2721: the safety lines again over every generated tool on every use.
     wiredIn: ["brief/facts", "agent/tools/generated", "policy/api"],

@@ -4,11 +4,13 @@ import {
   MCP_AI_OFF,
   MCP_CLIENT_BLOCKED,
   MCP_CONSENT_REQUIRED,
+  MCP_POLICY_OFF,
   MCP_PROTOCOL_VERSION,
   MCP_RATE_LIMITED,
   mcpAdapter,
   mcpToolResult,
   RPC_CODE,
+  rpcTurnOutcome,
   toolOutcome,
   type RpcRequest,
   type ToolInbound,
@@ -18,7 +20,8 @@ import {
 /*
  * ACA-2717 — the MCP adapter translates JSON-RPC to the brain's tool messages and back, and decides
  * nothing: every method maps to one message, every reply to MCP's words and codes, a notification
- * gets no response. The engine's behaviour (gates, tools, approvals) is mcp.test.ts, unchanged.
+ * gets no response. The engines' behaviour (gates, tools, approvals) is the Encore suites of the two
+ * MCP endpoints (mcp/server.test.ts, connectors.test.ts, approvals/outside.test.ts, policy/policy.test.ts).
  */
 
 const rpc = (method: string, extra: Partial<RpcRequest> = {}): RpcRequest => ({
@@ -122,6 +125,7 @@ describe("mcp adapter: render", () => {
       invalid_request: -32600,
       not_signed_in: -32001,
       ai_off: MCP_AI_OFF,
+      policy_off: MCP_POLICY_OFF,
       consent_required: MCP_CONSENT_REQUIRED,
       rate_limited: MCP_RATE_LIMITED,
       client_blocked: MCP_CLIENT_BLOCKED,
@@ -141,11 +145,19 @@ describe("mcp adapter: render", () => {
       {
         jsonrpc: "2.0",
         id: 7,
-        error: { code: -32005, message: "slow down", data: { retryAfter: 12 } },
+        error: { code: -32007, message: "slow down", data: { retryAfter: 12 } },
       },
     ]);
     expect(one({ kind: "refused", reason: "client_blocked", message: "blocked" })).toEqual([
       { jsonrpc: "2.0", id: 7, error: { code: -32006, message: "blocked" } },
+    ]);
+  });
+
+  it("the codes are mcp/protocol.ts's, the same on both MCP endpoints (ACA-2725, ACA-2744)", () => {
+    // Over an allowance moved to -32007 with the OAuth server (-32005 is its server-off there).
+    expect(MCP_RATE_LIMITED).toBe(-32007);
+    expect(one({ kind: "refused", reason: "policy_off", message: "policy" })).toEqual([
+      { jsonrpc: "2.0", id: 7, error: { code: -32008, message: "policy" } },
     ]);
   });
 
@@ -179,5 +191,36 @@ describe("every MCP tool call records its outcome with the channel", () => {
       "refused",
     );
     expect(toolOutcome({ kind: "ping" }, { kind: "pong" })).toBeNull();
+  });
+});
+
+describe("both MCP endpoints record a tool call's outcome from their JSON-RPC response", () => {
+  const call: ToolInbound = { kind: "call_tool", name: "x", args: {} };
+  const ok = (result: unknown) => ({ jsonrpc: "2.0" as const, id: 1, result });
+
+  it("answered, paused on an approval, refused by a tool error or a JSON-RPC error", () => {
+    expect(rpcTurnOutcome(call, ok({ content: [{ type: "text", text: "ok" }] }))).toBe("answered");
+    expect(
+      rpcTurnOutcome(
+        call,
+        ok({
+          content: [{ type: "text", text: "wait" }],
+          structuredContent: { confirmationToken: "t", needsConfirmation: true },
+        }),
+      ),
+    ).toBe("paused");
+    expect(rpcTurnOutcome(call, ok({ content: [], isError: true }))).toBe("refused");
+    expect(
+      rpcTurnOutcome(call, { jsonrpc: "2.0", id: 1, error: { code: -32008, message: "off" } }),
+    ).toBe("refused");
+  });
+
+  it("nothing for other methods or a notification's missing response", () => {
+    expect(rpcTurnOutcome({ kind: "list_tools" }, ok({ tools: [] }))).toBeNull();
+    expect(rpcTurnOutcome(call, null)).toBeNull();
+    // A model's own `needsConfirmation` text is not a structured approval request.
+    expect(
+      rpcTurnOutcome(call, ok({ content: [{ type: "text", text: "needsConfirmation" }] })),
+    ).toBe("answered");
   });
 });

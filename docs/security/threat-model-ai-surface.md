@@ -142,9 +142,11 @@ write their own copy.
   bundle can't send anything (`connect-src 'none'`, `form-action 'none'`, script and style by hash, no domain in
   the frame policy). `agent/tools/generated.ts` (each generated tool's allow-list and the page cap, ACA-2721).
 - **Applied today (limits):** `limits.ts` with both MCP endpoints (`mcp/legacy.ts`, `mcp/server.ts`) and
-  `consent-channels.ts` (the counts and the kill switches, below).
-- **Must apply:** ACA-2731 (channel fallback text through `contactDetailsIn`); ACA-2736 morning brief
-  (`minimiseChildren`).
+  `consent-channels.ts` (the counts and the kill switches, below). The morning brief (ACA-2736,
+  `brief/runner.ts`): its facts are rebuilt by `briefFacts` (counts capped at 50, local times, consented first
+  names; never a surname, payer, amount, note, team, venue, leave kind or record id), and `briefTextProblems`
+  holds a text with a contact detail or over 1,200 characters. On WhatsApp its template's one variable is the date.
+- **Must apply:** ACA-2731 (channel fallback text through `contactDetailsIn`).
 
 #### Limits, quotas and kill switches (ACA-2746)
 
@@ -188,13 +190,6 @@ The five kill switches, top to bottom (the first one off answers, with a fixed c
 
 Over an allowance MCP answers `MCP_RATE_LIMITED` with `data.retryAfter`; a channel answers `rate_limited`
 (`resource_exhausted` when asserted).
-  `security/red-team.test.ts`.
-- **Applied today:** `agent/turn.ts` and `mcp.ts` (page cap and allow-lists). The morning brief (ACA-2736,
-  `brief/runner.ts`): its facts are rebuilt by `briefFacts` (counts capped at 50, local times, consented first
-  names; never a surname, payer, amount, note, team, venue, leave kind or record id), and `briefTextProblems`
-  holds a text with a contact detail or over 1,200 characters. On WhatsApp its template's one variable is the date.
-- **Must apply:** ACA-2746 (counts per grant and link, with `rateVerdict`); ACA-2721; ACA-2725; ACA-2731 (channel
-  fallback text through `contactDetailsIn`).
 
 **The admin's AI activity view (ACA-2745, built behind `ai.policies`, off in production).** Owners and admins read
 the academy's AI facts (grants, channel links, tool calls, approvals, refusals, revokes and AI controls) through
@@ -418,11 +413,9 @@ of these endpoints can become a tool. Tests: `ai-activity-rules.test.ts` and the
 - **Tests:** `security/channel-rules.test.ts`, `confirm-rule.test.ts`, `security/red-team.test.ts`, `mcp.test.ts`,
   `services/platform/notifications/whatsapp-interactive.test.ts`, `approvals/redeem.test.ts`,
   `approvals/store.test.ts`.
-- **Applied today:** `confirmations.ts`; `approvals/redeem.ts` (approval controls, ACA-2724);
-  `approvals/outside-store.ts` (ACA-2723): an approval is taken by one conditional update, an elicitation id by
-  `getAndDelete`, a channel button's id is cleared by the take, and an approval lasts ten minutes, never past its
-  confirmation; `services/platform/notifications/whatsapp-interactive.ts` (each message to the assistant's WhatsApp
-  number once per Meta message id, and only within `REPLAY_WINDOW_MS`).
+- **Applied today:** `confirmations.ts`; `approvals/redeem.ts` (approval controls, ACA-2724); `services/platform/notifications/whatsapp-interactive.ts` (each message to
+  the assistant's WhatsApp number once per Meta message id, and only within `REPLAY_WINDOW_MS`).
+  `approvals/outside-store.ts` (ACA-2723): an approval is taken by one conditional update, an elicitation id by `getAndDelete`, a channel button's id is cleared by the take, and an approval lasts ten minutes, never past its confirmation.
 - **Must apply:** ACA-2717, ACA-2735.
 
 ### TI. Tenant and scope injection
@@ -522,9 +515,10 @@ of these endpoints can become a tool. Tests: `ai-activity-rules.test.ts` and the
   line; attendance is never broken down by athlete or coach; a lead is named by its contact's first name only; no
   write reaches Messages; register_lead never records a consent or a date of birth. `ai.tools.roleSet` and
   `ai.personas.frontdesk` are off in production.
+  The morning brief (`brief/facts.ts`) names a child only through `briefChildren` (a current AI yes and a
+  plain first name, at most 8); every other child is a count, and an athlete under 18 gets no brief.
   The MCP server serves no generated tool: a tool reaches outside assistants only with a connector scope in
   `MCP_AGENT_TOOL_SCOPE` (`mcp/catalogue.ts`), which no generated tool has.
-- **Must apply:** ACA-2719 (manifest: only eligible rows), ACA-2731, ACA-2736.
   The academy's AI policy (ACA-2744) switches generated tools on by role: only names `generatedToolKind` knows (ACA-2721's
   table, each row checked by the safety lines again) can be saved, a save above the organization's ceiling is
   refused (`policyLocks`), and with `ai.policies` on the generated tool gate (`agent/tools/generated-gate.ts`) offers a
@@ -656,17 +650,6 @@ threads (90 days)").
   and the person's yes for it before the settings offer it (`readyChannels`). In-app and email only (CTO 30 Nov, the
   ACA-2736 split): `BRIEF_SENDABLE_CHANNELS` is email, so WhatsApp and Telegram can't be chosen, linked or not, until
   ACA-2735 and ACA-2737 add them after their adapters pass the test track.
-- **Must apply:** ACA-2717 (the adapter calls `applyChannelControl` on every inbound message first, then
-  `channelDelivery`, and stores transcripts as threads with their `channel`), ACA-2718 (links are rows of
-  `assistant_channel_links`: hashed sender, hint, verified, 90 days), ACA-2731, ACA-2733, ACA-2735, ACA-2737, ACA-2738,
-  ACA-2739 (every outbound message; ACA-2735 and ACA-2737 also carry the brief, with `{ brief: true }`), ACA-2744
-  (the admin's channel policies tighten the same ceiling, never loosen it).
-  `security/red-team.test.ts`, `agent/tools.test.ts`.
-- **Applied today:** the catalogue denylist test runs on every CI run. No generated tool is on (`ai.tools.generated`
-  off). The morning brief (`brief/facts.ts`) names a child only through `briefChildren` (a current AI yes and a
-  plain first name, at most 8); every other child is a count, and an athlete under 18 gets no brief.
-- **Must apply:** ACA-2719 (manifest: only eligible rows), ACA-2721, ACA-2722, ACA-2731.
-  the text names, and only when no child is withheld; every extra channel needs a live, verified link, email too.
   The academy's AI policy (ACA-2744, `policy/`, `ai.policies`): the admin's channel choices only take away, read on
   every call (both MCP endpoints on every message, a new connection, a chat app's sends and buttons, the brief's
   options and each run's email), and so do the roles that may connect; the transcript purge keeps the policy's

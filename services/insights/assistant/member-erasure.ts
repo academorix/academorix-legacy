@@ -7,11 +7,11 @@ import { accountErased, type AccountErasedV1 } from "../../platform/identity/eve
 import {
   AiDraftRow,
   AiFeedbackRow,
-  AssistantChannelConsentRow,
-  AssistantChannelLinkRow,
   AssistantApprovalSetRow,
   AssistantBriefRunRow,
   AssistantBriefScheduleRow,
+  AssistantChannelConsentRow,
+  AssistantChannelLinkRow,
   AssistantConnectorGrantRow,
   AssistantSavedGuideRow,
   AssistantMessageRow,
@@ -49,9 +49,9 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
   threads: number;
   workflows: number;
   connectors: number;
-  channels: number;
   approvals: number;
   briefs: number;
+  channels: number;
 }> {
   const orm = await getOrm();
   const tenants = await orm.em
@@ -66,9 +66,9 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
     threads: 0,
     workflows: 0,
     connectors: 0,
-    channels: 0,
     approvals: 0,
     briefs: 0,
+    channels: 0,
   };
   // A link they were confirming (ACA-2718): the pending code goes before any academy is visited.
   await forgetPendingLink(msg.userId);
@@ -87,16 +87,16 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
         await em.nativeDelete(AssistantWorkflowRunRow, { subjectId: msg.userId });
         // Their outside assistant consents (no app keeps a working token).
         out.connectors += await em.nativeDelete(AssistantConnectorGrantRow, { userId: msg.userId });
-        // Their chat channel links and the consent records of their channel switches (ACA-2755).
-        out.channels += await em.nativeDelete(AssistantChannelLinkRow, { userId: msg.userId });
-        await em.nativeDelete(AssistantChannelConsentRow, { userId: msg.userId });
-        // The approvals they were asked for by outside assistants (ACA-2723).
-        await em.nativeDelete(AssistantOutsideApprovalRow, { userId: msg.userId });
         // Their approval controls in chat apps (hashes and, while open, a preview).
         out.approvals += await em.nativeDelete(AssistantApprovalSetRow, { userId: msg.userId });
         // Their morning brief: the schedule (nothing runs for them again) and the run records.
         out.briefs += await em.nativeDelete(AssistantBriefScheduleRow, { userId: msg.userId });
         await em.nativeDelete(AssistantBriefRunRow, { userId: msg.userId });
+        // Their chat channel links and the consent records of their channel switches (ACA-2755).
+        out.channels += await em.nativeDelete(AssistantChannelLinkRow, { userId: msg.userId });
+        await em.nativeDelete(AssistantChannelConsentRow, { userId: msg.userId });
+        // The approvals they were asked for by outside assistants (ACA-2723).
+        await em.nativeDelete(AssistantOutsideApprovalRow, { userId: msg.userId });
         // Their links' routes (ACA-2718): no chat routes to an erased account.
         await pruneRoutes(em, tenantID);
         // Guides they saved stay with the academy (no personal data in them); their name goes.

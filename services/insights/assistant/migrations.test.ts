@@ -19,10 +19,10 @@ const TENANT_TABLES = [
   "assistant_workflow_optins",
   "assistant_workflow_runs",
   "assistant_connector_grants",
-  "assistant_connector_switches",
   "assistant_approval_sets",
   "assistant_brief_schedules",
   "assistant_brief_runs",
+  "assistant_connector_switches",
   "assistant_ai_policies",
   "assistant_saved_guides",
   "assistant_channel_providers",
@@ -59,19 +59,19 @@ describe("assistant migrations", () => {
     });
   });
 
-  it("assistant_channel_routes is global by design (ACA-2718: ids and a hash, code-enforced access): tenant id, no RLS", async () => {
-    const s = await rlsState(await getOrm());
-    expect(s.get("assistant_channel_routes")).toMatchObject({
-      enabled: false,
-      has_tenant_id: true,
-    });
-  });
-
   it("assistant_ai_policy_ceilings is global by design (an organization spans academies, code-enforced access): no tenant, no RLS", async () => {
     const s = await rlsState(await getOrm());
     expect(s.get("assistant_ai_policy_ceilings")).toMatchObject({
       enabled: false,
       has_tenant_id: false,
+    });
+  });
+
+  it("assistant_channel_routes is global by design (ACA-2718: ids and a hash, code-enforced access): tenant id, no RLS", async () => {
+    const s = await rlsState(await getOrm());
+    expect(s.get("assistant_channel_routes")).toMatchObject({
+      enabled: false,
+      has_tenant_id: true,
     });
   });
 

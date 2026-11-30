@@ -14,7 +14,7 @@ import type { TurnSource } from "../security/turn-sources";
  *     → adapter.parse            shapes only: what was said, pressed or answered
  *     → the brain                who: the session (in-app, MCP) or the channel link (a chat channel),
  *                                never the message; then the one agent (chat-agent.ts `agentSession`,
- *                                agent/turn.ts) or the one tool engine (mcp.ts `serveTools`) with the
+ *                                agent/turn.ts) or the tool engine (the MCP endpoints of mcp/) with the
  *                                one set of rules: tools, AI consent, the minors rule, residency,
  *                                redaction (the engine), approvals (confirmations.ts) and audit
  *     → reply parts + approval requests

@@ -26,6 +26,7 @@ import {
 } from "../connectors";
 import { legacyMcpPath, needsGrant, type LegacyPathVerdict } from "../connectors/retirement";
 import { countOutsideCall } from "../channels/metering";
+import { logMcpToolTurn } from "../channels/turn-log";
 import { aiClientBlock, takeAiLimit } from "../limits";
 import { mcpAiClient, type AiClientRef } from "../policy/client-identity-rule";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "../minors";
@@ -202,12 +203,23 @@ async function answerReply(
 /**
  * One JSON-RPC message → its response (null for a notification, or for the host's answer to an
  * elicitation). Product errors from a tool (not found, refused, permission) come back as a tool
- * result with `isError`, as MCP expects.
+ * result with `isError`, as MCP expects. ACA-2717: each tool call is recorded with its channel
+ * (`mcp`) and how it ended (channels/turn-log.ts `logMcpToolTurn`).
  */
 export async function handleMcp(
   a: AuthData,
   input: unknown,
   opts: McpTransport = {},
+): Promise<RpcResponse | null> {
+  const response = await answerMcp(a, input, opts);
+  logMcpToolTurn(input, response);
+  return response;
+}
+
+async function answerMcp(
+  a: AuthData,
+  input: unknown,
+  opts: McpTransport,
 ): Promise<RpcResponse | null> {
   // The host's answer to an elicitation (a JSON-RPC response of its own, never tool input).
   const reply = rpcResponseMessage(input);

@@ -7,6 +7,7 @@ import { profileOf } from "../agent/profile";
 import { outsideStandingOf, type McpOAuthStanding } from "../approvals/outside-rule";
 import { recordAudit } from "../audit-publish";
 import { countOutsideCall } from "../channels/metering";
+import { logMcpToolTurn } from "../channels/turn-log";
 import { aiClientBlock, recordAiClientRefused, takeAiLimit, type AiClientRefusal } from "../limits";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "../minors";
 import { aiPermissionsFor, NOT_PERMITTED } from "../permissions";
@@ -324,6 +325,13 @@ async function callTool(
  * as MCP expects; protocol errors as JSON-RPC errors.
  */
 export async function handleOAuthMcp(s: OAuthSession, msg: RpcRequest): Promise<McpAnswer> {
+  const answer = await answerOAuthMcp(s, msg);
+  // ACA-2717: each tool call is recorded with its channel (`mcp`) and how it ended.
+  logMcpToolTurn(msg, answer.response);
+  return answer;
+}
+
+async function answerOAuthMcp(s: OAuthSession, msg: RpcRequest): Promise<McpAnswer> {
   const id = msg.id ?? null;
   const notification = isNotification(msg);
   try {

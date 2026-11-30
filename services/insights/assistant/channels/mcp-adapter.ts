@@ -1,39 +1,45 @@
+import {
+  INTERNAL_ERROR,
+  INVALID_PARAMS,
+  INVALID_REQUEST,
+  MCP_AI_OFF,
+  MCP_CLIENT_BLOCKED,
+  MCP_CONSENT_REQUIRED,
+  MCP_POLICY_OFF,
+  MCP_PROTOCOL_VERSION,
+  MCP_RATE_LIMITED,
+  MCP_SIGN_IN,
+  METHOD_NOT_FOUND,
+  type RpcRequest,
+  type RpcResponse,
+} from "../mcp/protocol";
 import type { TurnOutcomeWord } from "./brain";
 import type { ChannelAdapter } from "./adapter";
 
 /*
- * ACA-2717 — the MCP adapter (spec 058 E.42, `POST /assistant/mcp`). Pure: JSON-RPC 2.0 in, the
- * brain's tool messages; the tool engine's replies (mcp.ts `serveTools`), JSON-RPC 2.0 out. On MCP
- * the person's own assistant runs the model, so the brain's face here is the tool engine: the same
- * shared billing tools, AI consent, minors rule, residency, AI permissions, connector consent and
- * approvals as every other channel. Nothing in this file decides anything: it names methods, copies
- * the call's name and arguments, and spells the replies in MCP's words and error codes.
+ * ACA-2717 — the MCP adapter (spec 058 E.42). Pure: JSON-RPC 2.0 in, the brain's tool messages;
+ * the tool engine's replies, JSON-RPC 2.0 out. On MCP the person's own assistant runs the model, so
+ * the brain's face here is the tool engine: the same shared billing tools, AI consent, minors rule,
+ * residency, AI permissions, the academy's AI policy, connector consent and approvals as every
+ * other channel. Nothing in this file decides anything: it names methods, copies the call's name
+ * and arguments, and spells the replies in MCP's words and error codes.
+ *
+ * The engines are the two MCP endpoints of `mcp/` (ACA-2725): the session endpoint
+ * (`mcp/legacy.ts` `handleMcp`, `POST /assistant/mcp`) and the OAuth server (`mcp/server.ts`
+ * `handleOAuthMcp`). Both record each tool call with its channel through `rpcTurnOutcome`
+ * (channels/turn-log.ts `logMcpToolTurn`). The codes are `mcp/protocol.ts`'s, one set for both:
+ * over an allowance is -32007 there, since -32005 is the OAuth server's "not available here".
  */
 
-export const MCP_PROTOCOL_VERSION = "2025-06-18";
-/** JSON-RPC error code when Academorix AI is off (platform or academy switch). */
-export const MCP_AI_OFF = -32003;
-/** JSON-RPC error code when consent is required and no live grant matches (`ai.connectors.consent`). */
-export const MCP_CONSENT_REQUIRED = -32004;
-/** JSON-RPC error code over an allowance (ACA-2746); `data.retryAfter` holds the seconds to wait. */
-export const MCP_RATE_LIMITED = -32005;
-/** JSON-RPC error code when an operator blocked this app (kill switch level 5, ACA-2746). */
-export const MCP_CLIENT_BLOCKED = -32006;
-
-export interface RpcRequest {
-  jsonrpc: "2.0";
-  id?: string | number | null;
-  method: string;
-  params?: Record<string, unknown>;
-}
-
-export type RpcResponse =
-  | { jsonrpc: "2.0"; id: string | number | null; result: unknown }
-  | {
-      jsonrpc: "2.0";
-      id: string | number | null;
-      error: { code: number; message: string; data?: { retryAfter: number } };
-    };
+export {
+  MCP_AI_OFF,
+  MCP_CLIENT_BLOCKED,
+  MCP_CONSENT_REQUIRED,
+  MCP_POLICY_OFF,
+  MCP_PROTOCOL_VERSION,
+  MCP_RATE_LIMITED,
+};
+export type { RpcRequest, RpcResponse };
 
 /** What the outside assistant asked for, in the brain's words. */
 export type ToolInbound =
@@ -63,6 +69,8 @@ export type ToolRefusalReason =
   | "invalid_request"
   | "not_signed_in"
   | "ai_off"
+  /** The academy's AI policy has MCP off, or none of the caller's roles may connect (ACA-2744). */
+  | "policy_off"
   | "consent_required"
   | "rate_limited"
   | "client_blocked"
@@ -82,15 +90,16 @@ export type ToolReply =
 
 /** JSON-RPC's code for each refusal. */
 export const RPC_CODE: Readonly<Record<ToolRefusalReason, number>> = {
-  invalid_request: -32600,
-  not_signed_in: -32001,
+  invalid_request: INVALID_REQUEST,
+  not_signed_in: MCP_SIGN_IN,
   ai_off: MCP_AI_OFF,
+  policy_off: MCP_POLICY_OFF,
   consent_required: MCP_CONSENT_REQUIRED,
   rate_limited: MCP_RATE_LIMITED,
   client_blocked: MCP_CLIENT_BLOCKED,
-  invalid_params: -32602,
-  method_not_found: -32601,
-  internal: -32603,
+  invalid_params: INVALID_PARAMS,
+  method_not_found: METHOD_NOT_FOUND,
+  internal: INTERNAL_ERROR,
 };
 
 export const MCP_SERVER_INSTRUCTIONS =
@@ -130,6 +139,24 @@ export function toolOutcome(m: ToolInbound, r: ToolReply): TurnOutcomeWord | nul
   if (r.kind !== "tool_result") return "refused";
   if (r.answer.approval) return "paused";
   return r.answer.isError ? "refused" : "answered";
+}
+
+/**
+ * The turn outcome a tool call settles, read from the JSON-RPC response an MCP endpoint answered
+ * (`mcp/legacy.ts`, `mcp/server.ts`); null for any other method, a notification or no response. A
+ * JSON-RPC error or a tool error is `refused`; a write that waits for the person's approval in
+ * Academorix (`needsConfirmation`, billing-tools.ts `waitingResult`) is `paused`.
+ */
+export function rpcTurnOutcome(
+  m: ToolInbound,
+  response: RpcResponse | null,
+): TurnOutcomeWord | null {
+  if (m.kind !== "call_tool" || !response) return null;
+  if ("error" in response) return "refused";
+  if (field(response.result, "isError") === true) return "refused";
+  return field(field(response.result, "structuredContent"), "needsConfirmation") === true
+    ? "paused"
+    : "answered";
 }
 
 /** The adapter reads the request body (parsed JSON, so `unknown`) field by field and trusts none of it. */

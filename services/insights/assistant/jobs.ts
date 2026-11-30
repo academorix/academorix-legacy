@@ -1,8 +1,8 @@
 import { CronJob } from "encore.dev/cron";
 
-import { purgeChannelLinksDaily } from "./consent-channels";
 import { sweepApprovalSetsHourly } from "./approvals/api";
 import { purgeOldBriefRunsDaily, runMorningBriefsQuarterly } from "./brief/runner";
+import { purgeChannelLinksDaily } from "./consent-channels";
 import { purgeConnectorGrantsDaily } from "./connectors";
 import { purgeOldMatchReportsDaily } from "./match-report-retention";
 import { purgeOldDraftsDaily } from "./drafts";
@@ -85,16 +85,6 @@ export const _connectorGrantExpiry = new CronJob("assistant-connector-expiry", {
 });
 
 /**
- * Chat channel links (consent-channels.ts, ACA-2755): a link stops carrying messages at its expiry
- * (90 days) or when it is revoked; the row is deleted 30 days later.
- */
-export const _channelLinkExpiry = new CronJob("assistant-channel-link-expiry", {
-  title: "Purge chat channel links 30 days after they expired or were revoked",
-  schedule: "44 3 * * *",
-  endpoint: purgeChannelLinksDaily,
-});
-
-/**
  * Approval controls in chat apps (approvals/api.ts, ACA-2724): a set's preview is kept only while
  * the set is open (15 minutes at most); the row is deleted 30 days after it expired.
  */
@@ -102,6 +92,16 @@ export const _approvalSetSweep = new CronJob("assistant-approval-set-sweep", {
   title: "Clear expired AI approval previews and purge approval sets 30 days after expiry",
   every: "1h",
   endpoint: sweepApprovalSetsHourly,
+});
+
+/**
+ * Chat channel links (consent-channels.ts, ACA-2755): a link stops carrying messages at its expiry
+ * (90 days) or when it is revoked; the row is deleted 30 days later.
+ */
+export const _channelLinkExpiry = new CronJob("assistant-channel-link-expiry", {
+  title: "Purge chat channel links 30 days after they expired or were revoked",
+  schedule: "44 3 * * *",
+  endpoint: purgeChannelLinksDaily,
 });
 
 /** Auto story drafts are kept 90 days after they were made (stories/retention.ts). */

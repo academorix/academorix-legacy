@@ -25,7 +25,7 @@ import type { DraftChecks } from "./checks";
  * GLOBAL by design, no tenant column: access is code-enforced in guides-platform.ts), the
  * approval controls of writes previewed in chat apps (25_approval_sets.up.sql), the morning
  * brief's schedules and runs (26_morning_brief.up.sql) and the academy's AI policy with its
- * organization's ceiling (27_ai_policies.up.sql; the ceiling is GLOBAL by design, code-enforced).
+ * organization's ceiling (30_ai_policies.up.sql; the ceiling is GLOBAL by design, code-enforced).
  */
 
 const ts = () => p.datetime().columnType("timestamptz");
@@ -591,7 +591,7 @@ export interface StorySourceRefs {
 }
 
 /**
- * The academy's AI policy (27_ai_policies.up.sql, ACA-2744, policy/): channels, who may connect,
+ * The academy's AI policy (30_ai_policies.up.sql, ACA-2744, policy/): channels, who may connect,
  * generated tools by role, the approval mode, the morning brief and transcript days. No row = the
  * default policy; `version` counts saves.
  */
@@ -612,7 +612,7 @@ export const AssistantAiPolicyRow = defineEntity({
 });
 
 /**
- * An organization's AI ceiling over its academies (27_ai_policies.up.sql; GLOBAL by design, no
+ * An organization's AI ceiling over its academies (30_ai_policies.up.sql; GLOBAL by design, no
  * tenant column: access is code-enforced in policy/api.ts and policy/store.ts).
  */
 export const AssistantAiPolicyCeilingRow = defineEntity({

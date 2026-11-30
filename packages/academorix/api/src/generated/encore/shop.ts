@@ -6,12 +6,107 @@
 /* jshint ignore:start */
 /*jslint-disable*/
 
+import type { commerce } from "./commerce";
+
 export namespace shop {
+    export interface AdminShopStockMovementsRequest {
+        productId?: string
+        scopeId?: string
+        limit?: number
+        cursor?: string
+    }
+
+    export interface AdminShopStockRequest {
+        /**
+         * One node only; absent: every node inside the caller's grants.
+         */
+        scopeId?: string
+
+        productId?: string
+    }
+
+    export interface AdminShopStocktakesRequest {
+        scopeId?: string
+        status?: commerce.ShopStocktakeStatus
+        limit?: number
+        cursor?: string
+    }
+
+    export interface CloseShopStocktakeRequest {
+        /**
+         * The stocktake's version the screen showed; absent: no check.
+         */
+        version?: number
+
+        idempotencyKey: string
+    }
+
+    export interface CloseShopStocktakeRequest {
+        /**
+         * The stocktake's version the screen showed; absent: no check.
+         */
+        version?: number
+
+        idempotencyKey: string
+    }
+
+    /**
+     * What staff record by hand: `received` adds, `adjusted` adds or takes, `counted` sets the shelf.
+     */
+    export type ManualStockReason = "received" | "adjusted" | "counted"
+
+    export interface MoveShopStockRequest {
+        productId: string
+        /**
+         * The size; absent or empty for a product without sizes.
+         */
+        variant?: string | null
+
+        scopeId: string
+        /**
+         * `received` adds, `adjusted` adds (positive) or takes (negative), `counted` sets the shelf.
+         */
+        reason: ManualStockReason
+
+        quantity: number
+        /**
+         * Why (for example "Two shirts damaged in the wash"); kept on the movement, never in the audit.
+         */
+        note?: string | null
+
+        /**
+         * The level's version the screen showed; absent: no check.
+         */
+        version?: number
+
+        idempotencyKey: string
+    }
+
+    export interface OpenShopStocktakeRequest {
+        scopeId: string
+        /**
+         * Why or what (for example "End of term count"); kept on the stocktake, never in the audit.
+         */
+        note?: string | null
+
+        idempotencyKey: string
+    }
+
     export interface PublishShopCollectionRequest {
         /**
          * `true` shows the collection to families, `false` hides it again.
          */
         published: boolean
+
+        idempotencyKey: string
+    }
+
+    export interface RecordShopStocktakeCountsRequest {
+        counts: ShopStocktakeCount[]
+        /**
+         * The stocktake's version the screen showed; absent: no check.
+         */
+        version?: number
 
         idempotencyKey: string
     }
@@ -44,6 +139,41 @@ export namespace shop {
          */
         version?: number
 
+        idempotencyKey: string
+    }
+
+    export interface SetShopStockLowAtRequest {
+        productId: string
+        variant?: string | null
+        scopeId: string
+        /**
+         * Flag the level as running low at or below this many; `null` clears it.
+         */
+        lowAt: number | null
+
+        idempotencyKey: string
+    }
+
+    export interface ShopStocktakeCount {
+        productId: string
+        /**
+         * The size; absent or empty for a product without sizes.
+         */
+        variant?: string | null
+
+        /**
+         * What is on the shelf; null clears an earlier count.
+         */
+        counted: number | null
+    }
+
+    export interface TransferShopStockRequest {
+        productId: string
+        variant?: string | null
+        fromScopeId: string
+        toScopeId: string
+        quantity: number
+        note?: string | null
         idempotencyKey: string
     }
 }

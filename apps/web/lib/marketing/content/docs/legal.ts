@@ -300,7 +300,7 @@ const COOKIES_SOURCE: LegalSource = {
           "academorix.console.consent (local storage): remembers your cookie choices.",
           "academorix.console.theme, academorix.console.locale and academorix.console.digits (local storage): your theme, language and number style.",
           "academorix.console.lastActive and academorix.scope.<workspace> (local storage): the last academy workspace and branch or team you opened.",
-          "academorix.settings.scope, academorix.athletes.views, academorix.console.structure.map, academorix.console.focus:<page> and academorix.console.filter-rail:<page> (local storage): layout choices and saved views.",
+          "academorix.settings.scope, academorix.athletes.views, academorix.console.structure.map and academorix.console.filter-rail:<page> (local storage): layout choices and saved views.",
           "academorix.draft.<form> (local storage): unsaved form drafts, removed when you save or discard them.",
           "academorix.console.lastRoute and academorix.console.assistant.thread (session storage): the last settings page and the assistant conversation in the current tab.",
           "academorix.console.token (local storage): used only in demonstration environments to keep a sample session.",

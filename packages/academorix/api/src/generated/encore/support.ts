@@ -289,9 +289,10 @@ export namespace support {
     }
 
     export interface DraftWrite {
+        subject?: string | null
         body: string
         /**
-         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -299,10 +300,9 @@ export namespace support {
     }
 
     export interface DraftWrite {
-        subject?: string | null
         body: string
         /**
-         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -2438,6 +2438,27 @@ export namespace support {
         aiGenerated: boolean
     }
 
+    export interface TokenRevocationCheckView {
+        flagOn: boolean
+        /**
+         * Whether the authHandler runs the check right now.
+         */
+        enforced: boolean
+
+        pause: {
+            id: string
+            pausedAt: string
+            resumesAt: string
+        } | null
+        /**
+         * The answering instance's stale-while-error reads since it started.
+         */
+        staleReads: {
+            stamps: number
+            session: number
+        }
+    }
+
     /**
      * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
      */
@@ -2512,6 +2533,7 @@ export namespace support {
             this.operatorLiveReleases = this.operatorLiveReleases.bind(this)
             this.operatorNotificationCopy = this.operatorNotificationCopy.bind(this)
             this.operatorNotificationCopyOne = this.operatorNotificationCopyOne.bind(this)
+            this.operatorPauseTokenRevocationCheck = this.operatorPauseTokenRevocationCheck.bind(this)
             this.operatorPayments = this.operatorPayments.bind(this)
             this.operatorProposal = this.operatorProposal.bind(this)
             this.operatorProposals = this.operatorProposals.bind(this)
@@ -2523,6 +2545,7 @@ export namespace support {
             this.operatorRequirement = this.operatorRequirement.bind(this)
             this.operatorRequirementsQueue = this.operatorRequirementsQueue.bind(this)
             this.operatorResolveTicket = this.operatorResolveTicket.bind(this)
+            this.operatorResumeTokenRevocationCheck = this.operatorResumeTokenRevocationCheck.bind(this)
             this.operatorRetryDeadLetter = this.operatorRetryDeadLetter.bind(this)
             this.operatorRoster = this.operatorRoster.bind(this)
             this.operatorStarterPolicies = this.operatorStarterPolicies.bind(this)
@@ -2535,6 +2558,7 @@ export namespace support {
             this.operatorTicket = this.operatorTicket.bind(this)
             this.operatorTicketAiTriage = this.operatorTicketAiTriage.bind(this)
             this.operatorTickets = this.operatorTickets.bind(this)
+            this.operatorTokenRevocationCheck = this.operatorTokenRevocationCheck.bind(this)
             this.operatorTrail = this.operatorTrail.bind(this)
             this.operatorUserFlags = this.operatorUserFlags.bind(this)
             this.operatorVideoRuns = this.operatorVideoRuns.bind(this)
@@ -3703,6 +3727,39 @@ export namespace support {
             return await resp.json() as OperatorCopyDetailWire
         }
 
+        public async operatorPauseTokenRevocationCheck(params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<{
+    pause: {
+        id: string
+        pausedAt: string
+        resumesAt: string
+    }
+    alreadyPaused: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/token-revocation-check/pause`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    pause: {
+        id: string
+        pausedAt: string
+        resumesAt: string
+    }
+    alreadyPaused: boolean
+}
+        }
+
         /**
          * * The ops console's Payments module (ADR-0015 module 4): each customer academy's Stripe Connect
          * * state, Academorix's application fees over 30 days and open disputes — read-only; Academorix
@@ -3882,6 +3939,29 @@ export namespace support {
             return await resp.json() as OperatorTicketWire
         }
 
+        public async operatorResumeTokenRevocationCheck(params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<{
+    resumed: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/token-revocation-check/resume`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    resumed: boolean
+}
+        }
+
         /**
          * Send one dead-lettered delivery again now. Roster `support`, a reason; trail + audit.
          */
@@ -4054,6 +4134,12 @@ export namespace support {
     items: OperatorTicketWire[]
     nextCursor: string | null
 }
+        }
+
+        public async operatorTokenRevocationCheck(): Promise<TokenRevocationCheckView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/token-revocation-check`)
+            return await resp.json() as TokenRevocationCheckView
         }
 
         public async operatorTrail(params: {

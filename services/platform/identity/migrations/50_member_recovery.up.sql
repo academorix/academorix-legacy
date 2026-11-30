@@ -1,7 +1,8 @@
 -- ACA-2768: a member who lost every second factor recovers by themself, after a wait
 -- (member-recovery.ts; the rules and the threat model in member-recovery-rule.ts).
 --
--- Numbered 47 in the one identity sequence of the identity stack on train 22d (ACA-2763): every
+-- Numbered 50 in the one identity sequence of the identity stack on development (ACA-2763 r2:
+-- 42 is wasnt_me_links, 43-44 ai-day1 w4; 47 in s1 on train 22d): every
 -- identity wave's migration renumbered once, in wave order, above train 22d's 41 (51 on the w4 line).
 --
 -- member_recovery_codes: the emailed six-digit code that proves the mailbox, in the browser that

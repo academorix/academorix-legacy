@@ -40,7 +40,7 @@ import {
 
 /*
  * "Reset second step" on Staff detail (ACA-2767; rules and the threat model in
- * staff-factor-reset-rule.ts, migration 46).
+ * staff-factor-reset-rule.ts, migration 49).
  *
  *   POST /identity/staff/:userId/second-step/reset   { reason } + Idempotency-Key
  *

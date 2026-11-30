@@ -1,6 +1,7 @@
 -- ACA-2772: a security email and an audit event for every account change (account-change.ts,
 -- account-events.ts).
--- Numbered 50 in the one identity sequence of the identity stack on train 22d (ACA-2763), renumbered
+-- Numbered 53 in the one identity sequence of the identity stack on development (ACA-2763 r2:
+-- 42 is wasnt_me_links, 43-44 ai-day1 w4; 50 in s1 on train 22d), renumbered
 -- once in wave order above train 22d's 41 (46 on the w7 line).
 --
 -- 1. account_changes: one row per account change already told (security event, audit rows, the

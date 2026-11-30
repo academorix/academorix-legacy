@@ -270,7 +270,7 @@ holds since:
   is in the operator trail.
 
 - **"Reset second step" on the roster takes two operators** (ACA-2707 wave 0; `operator-factor-reset-requests.ts`,
-  `operator-factor-reset-rule.ts`, migration 43; Ops endpoints in `support/operator-factor-reset.ts` and
+  `operator-factor-reset-rule.ts`, migration 46; Ops endpoints in `support/operator-factor-reset.ts` and
   `resetOperatorFactor` in `support/ops-platform.ts`). An operator holding `roster` asks, with a reason and a fresh
   factor of their own (`PUT /support/operator/roster/:userId/reset-factor`; never for themselves, only for someone
   on the roster; asking again returns the pending request). Nothing is cleared by asking. ANOTHER operator holding
@@ -469,8 +469,8 @@ One removal, three ways in (`academy-removal.ts`, rules in `academy-removal-rule
 
 Every way runs the same steps, each a no-op the second time (a retry heals a half-done removal):
 
-1. **Membership** `removed` (or `left`), with `ended_at`, `ended_by`, `end_cause` (migration 44) and `ended_via`
-   (`academy` for the two user-facing ways, `organization` for tenancy's; migration 45). Every membership
+1. **Membership** `removed` (or `left`), with `ended_at`, `ended_by`, `end_cause` (migration 47) and `ended_via`
+   (`academy` for the two user-facing ways, `organization` for tenancy's; migration 48). Every membership
    read filters `status = 'active'`, so from this statement on: the authHandler gives the person no tenant there
    (cookie, bearer, JWT, `X-Tenant-Hint` alike), `switchTenant` answers not_found, and their API keys are refused
    (a key whose creator is no longer an active member is dead). An invite accepted later makes the row active again
@@ -620,7 +620,7 @@ production until the drawer and its staging run; a kept kill switch afterwards).
 - **What it does, in one transaction.** The member's passkeys, authenticator, backup codes and wrong-code lockout go,
   two-step is switched off and every session of the account ends (the core of the operator reset,
   `resetOperatorFactorIn`); the membership gets `factor_reset_at`, `factor_reset_by` and
-  `factor_reset_enrol_until` = now + 7 days (migration 46); `member_factor_reset.done` (ids and counts) is written in
+  `factor_reset_enrol_until` = now + 7 days (migration 49); `member_factor_reset.done` (ids and counts) is written in
   the same transaction. After the commit: the audit line `member.factor_reset` (actor, member, reason, counts) and
   one "factor removed" email per kind to the member, in their language.
 - **The member's next sign-in.** While the account has no factor and the window is open, set-up is the server's
@@ -672,7 +672,7 @@ only, OFF in staging and production until the cancel page every "This wasn't me"
 and the waiting page exist (design-first, ACA-2786 item 2). Without that page the links would be dead, and staging
 holds real pilot accounts, so the entry stays dark there too; staging (with its Playwright run) and then production
 follow once it lands, and the flag stays as a kill switch. Code: `member-recovery.ts`, the devices' notice in
-`member-recovery-notice.ts`, rules and threat model in `member-recovery-rule.ts`, migration 47.
+`member-recovery-notice.ts`, rules and threat model in `member-recovery-rule.ts`, migration 50.
 
 - **Entry.** "Can't use any of these?" on the console's second step, and "I lost my phone or passkey" on "Can't
   sign in?" (board AuthRecovery), open two steps built from the sign-in's own parts (`recovery-steps.tsx`): the
@@ -766,7 +766,7 @@ piece (the CTO's call).
 - **Start.** `POST /identity/tokens/start`, the app's own session token as the bearer. Only a session our app marked
   as its own (`session.client` = `mobile` / `desktop`), never a browser cookie, a support or realm-host session, an
   access JWT or an API key. It answers `{ accessToken, accessExpiresAt, refreshToken, refreshExpiresAt }` and makes the
-  session **refresh-bound** (migration 48, `session.refreshBound`): from then on its session token is refused as a
+  session **refresh-bound** (migration 51, `session.refreshBound`): from then on its session token is refused as a
   bearer, as a cookie (its signed value is a valid cookie) and on every /auth/* route, where the gate judges the
   session Better Auth itself resolves from the request (`session-idle.ts`), so no cookie or bearer shape (a decoy
   cookie, a duplicate, a quoted value, an odd bearer) reads one session at the gate and another at the route. Behind the platform flag
@@ -793,7 +793,7 @@ piece (the CTO's call).
   request; anything else is deleted at once.
 - **Ends.** `POST /identity/tokens/revoke` `{ refreshToken }` (the app's sign-out) ends the family and its session.
   Every other way a session ends (sign out, "sign out everywhere", a password change that signs other devices out, a
-  recovery or reset, an expired session, an erase) ends its families through migration 48's delete trigger
+  recovery or reset, an expired session, an erase) ends its families through migration 51's delete trigger
   (`session_ended`), so no family outlives its session.
 - **Idle expiry by realm.** Members: 24 hours without a request on the web and in the desktop app, 14 days on the
   phone, never longer than the strictest academy session lifetime (`security.session.maxAgeHours`), judged at every
@@ -880,7 +880,7 @@ more, and the operator's step-up audited. The contract: `services/lib/step-up.ts
 - **Rotation.** A step-up (any way) and an academy switch replace the session's token in the same answer: a cookie
   session gets a new HttpOnly session cookie (signed and named as Better Auth does), a bearer app gets `sessionToken`
   in the body, which the API client hands to its token store. A role given or taken (iam `grant-changed`) marks the
-  member's sessions (migration 49, `session.rotateDue`); a marked session is refused everything but
+  member's sessions (migration 52, `session.rotateDue`); a marked session is refused everything but
   `POST /identity/me/session/rotate` (`session_rotation_due`), which the API client calls before sending the request
   again. The old token is refused at once. Never for an API key, an Impersonation Session or a refresh-bound session
   (ACA-2783: its token is already refused; the app's refresh rotates its credential). Each rotation is a
@@ -947,7 +947,7 @@ Every change to how an account is reached, and every sign-in fact worth telling,
 | an operator's step-up | no | no | `step_up.succeeded`, by `step-up.ts` | `step_up.confirmed`, by `step-up.ts` | yes (`operator.step_up`) | `step-up.ts`, `step-up-passkey.ts` (ACA-2769) |
 
 - **Once.** The dispatcher claims each change by a SHA-256 of (the account, the event, the change's
-  own key) in `account_changes` (migration 50) before anything else: a retried Better Auth hook, a
+  own key) in `account_changes` (migration 53) before anything else: a retried Better Auth hook, a
   retried request or a second instance finds it told. The account is in the hash because a change's
   own key can be the clock alone (the lockout window, a try in it, a minute): the same key on another
   account is that account's own change and is told. The mail and the push also carry a key derived from
@@ -1031,7 +1031,7 @@ not_found. The undo link is never behind it, and the history is the existing end
   plugin's change routes (already off). `/change-password` stays and is still told (security-hooks.ts);
   the apps use `POST /identity/me/password`, which also serves passwordless accounts and signs other
   devices out by default.
-- **History rows.** `sign_in_events` (migration 51) gains `method`, `country` (ISO code, a country
+- **History rows.** `sign_in_events` (migration 54) gains `method`, `country` (ISO code, a country
   only) and `outcome` (`succeeded`, `password_failed`, `locked`); a refused try has no session. Kept 90
   days (the daily sweep) and erased with the account. An academy's `audit.view` list shows its members'
   sign-ins only, never their refused tries.
@@ -1074,7 +1074,7 @@ confirm's answer carries the new session cookie (or `sessionToken` for a bearer 
 "Don't ask again on this device" (board `AuthFactor` draws the box, `Account` the list). A trusted-device
 record identity owns replaces Better Auth's own trust cookie: the person sees it, the realm policy controls it,
 and it never counts for a step-up. Code: `trusted-device-rule.ts` (pure rules and the threat model),
-`trusted-device-store.ts` (migration 52, `trusted_devices`), `trusted-device-policy.ts`,
+`trusted-device-store.ts` (migration 55, `trusted_devices`), `trusted-device-policy.ts`,
 `trusted-device-plugin.ts` (the sign-in route), `trusted-devices.ts` (the person's endpoints).
 
 **Routes.**
@@ -1118,7 +1118,7 @@ operator rules still ask); never operators, officials or "always ask" roles, fai
 changes void every device; one value-free answer for every refusal (the days offered are readable only by the holder
 of the account's own challenge); a fresh stolen session cannot mint devices at will (ten minutes after a sign-in with
 the app, once per session, never from a backup code or a step-up, at most ten devices per account); Better Auth's own
-`trustDevice` body flag is cleared before its two-factor routes run and its rows were deleted (migration 52).
+`trustDevice` body flag is cleared before its two-factor routes run and its rows were deleted (migration 55).
 
 **What each route parses.** `/auth/trusted-device/sign-in` is a Better Auth route: JSON and
 `application/x-www-form-urlencoded` bodies reach the same checks (tested through the real auth handler for both); the

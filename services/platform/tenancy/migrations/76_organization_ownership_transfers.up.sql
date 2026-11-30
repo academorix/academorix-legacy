@@ -1,4 +1,5 @@
 -- Organizations: ownership transfers (ACA-2774; tenancy org-ownership-transfer.ts). An owner of an
+-- Numbered 76 (ACA-2763 r2: 74 in s1; above the apps-store re-cut's tenancy 75 in the landing chain).
 -- organization offers it to one of its admins; nothing changes until that person accepts from
 -- their own session. The offer lapses after 7 days (`expires_at`, read from the clock; a later
 -- offer marks it `expired`). One open offer per organization (the partial unique index).

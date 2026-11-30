@@ -15,7 +15,7 @@ import {
 } from "./trusted-device-rule";
 
 /*
- * The trusted-device table (migration 48; ACA-2770, the rules and threat model in
+ * The trusted-device table (migration 55; ACA-2770, the rules and threat model in
  * trusted-device-rule.ts). Every read and write is by a token's HMAC or by the caller's own user id:
  * the table is global by design and code-enforced, like "session". Never logs a token or a hash.
  */
@@ -185,7 +185,7 @@ export async function forgetAllDevices(userUuid: string): Promise<number> {
 /**
  * The same inside the caller's transaction (T6: a password change, an email change, a factor reset or
  * a recovery commits with its devices forgotten, or not at all). Better Auth's own trust rows
- * (`trust-device-…`, value the user id) go too, in case one was left from before migration 48.
+ * (`trust-device-…`, value the user id) go too, in case one was left from before migration 55.
  */
 export async function forgetAllDevicesIn(tx: Transaction, userUuid: string): Promise<number> {
   const ours = await tx.queryRow<{ n: number }>`

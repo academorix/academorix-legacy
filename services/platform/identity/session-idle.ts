@@ -69,7 +69,7 @@ export interface IdleSessionRow extends SessionIdleFacts {
 
 /**
  * Judges a member's session for idleness at `now`: an idle one is deleted (its refresh families end
- * with it, migration 48) and `session.ended_by_policy` is recorded; a live one is marked active (at
+ * with it, migration 51) and `session.ended_by_policy` is recorded; a live one is marked active (at
  * most once a minute). Realm-host and support sessions are left to their own rules.
  */
 export async function judgeSessionIdle(

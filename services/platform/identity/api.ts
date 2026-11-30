@@ -359,7 +359,7 @@ export const addMembership = api(
           existing.personas = [...new Set([...existing.personas, ...req.personas])];
           if (!pending) {
             existing.status = "active";
-            // ACA-2773: a person invited back after a removal starts afresh (migration 44).
+            // ACA-2773: a person invited back after a removal starts afresh (migration 47).
             existing.endedAt = null;
             existing.endedBy = null;
             existing.endCause = null;

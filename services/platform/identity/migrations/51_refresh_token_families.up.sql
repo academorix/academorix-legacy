@@ -3,7 +3,8 @@
 -- refresh spends the token and issues the next one of the same FAMILY (refresh-tokens.ts, rules in
 -- refresh-token-rule.ts).
 --
--- Numbered 48 in the one identity sequence of the identity stack on train 22d (ACA-2763), renumbered
+-- Numbered 51 in the one identity sequence of the identity stack on development (ACA-2763 r2:
+-- 42 is wasnt_me_links, 43-44 ai-day1 w4; 48 in s1 on train 22d), renumbered
 -- once in wave order above train 22d's 41 (44 on the w5 line).
 --
 -- Global by design, like "session" (credentials are not tenant data): every read and write is by the

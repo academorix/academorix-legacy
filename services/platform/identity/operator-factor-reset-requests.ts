@@ -27,7 +27,7 @@ import { recordSecurityEvent, recordSecurityEventIn } from "./security-events-st
 
 /*
  * "Reset second step" on the Ops roster (ACA-2707 wave 0; rules in operator-factor-reset-rule.ts,
- * migration 43). Internal only: the Support Service's Ops endpoints (support/operator-factor-reset.ts
+ * migration 46). Internal only: the Support Service's Ops endpoints (support/operator-factor-reset.ts
  * and `resetOperatorFactor` in support/ops-platform.ts) check the roster capability and the fresh
  * second factor first and pass the acting operator's own facts from their AuthData; identity reads
  * the roster again, checks freshness, self, single approver and the state itself, records every step

@@ -1,6 +1,7 @@
 -- ACA-2773: removing someone ends their access now; leaving an academy; deprovisioning ends sessions.
 --
--- Numbered 44 in the one identity sequence of the identity stack on train 22d (ACA-2763), renumbered
+-- Numbered 47 in the one identity sequence of the identity stack on development (ACA-2763 r2:
+-- 42 is wasnt_me_links, 43-44 ai-day1 w4; 44 in s1 on train 22d), renumbered
 -- once in wave order above train 22d's 41 (49 on the w2 line).
 --
 -- An academy membership now records how it ended. `status` stays free text (active | pending |

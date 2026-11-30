@@ -1,4 +1,5 @@
 -- iam: academy ownership transfers (ACA-2774; services/platform/iam/ownership-transfer.ts).
+-- Numbered 12 (ACA-2763 r2: 9 in s1; above the DSL stack's iam 10 and 11 in the landing chain).
 -- An owner offers the academy to an admin; nothing changes until that person accepts from their own
 -- session. The offer lapses after 7 days (`expires_at`, read from the clock; a later offer marks it
 -- `expired`). One open offer per academy (the partial unique index).

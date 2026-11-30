@@ -1,7 +1,8 @@
 -- ACA-2707 wave 0: "Reset second step" on the Ops roster takes two operators, and an operator may
 -- withdraw their own pending recovery request.
 --
--- Numbered 43 in the one identity sequence of the identity stack on train 22d (ACA-2763), renumbered
+-- Numbered 46 in the one identity sequence of the identity stack on development (ACA-2763 r2:
+-- 42 is wasnt_me_links, 43-44 ai-day1 w4; 43 in s1 on train 22d), renumbered
 -- once in wave order above train 22d's 41 (41 on the wave 0 line).
 --
 -- operator_factor_reset_requests: an operator holding `roster` asks for another roster member's

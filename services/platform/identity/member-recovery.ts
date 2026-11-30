@@ -57,7 +57,7 @@ import { codeHash, sha256, verifyEmailCode, type EmailCodeRow } from "./verify-e
 
 /*
  * Self-serve recovery for a member who lost every second factor (ACA-2768; the rules and the threat
- * model in member-recovery-rule.ts, migration 47). Four public routes, none signed in (the person
+ * model in member-recovery-rule.ts, migration 50). Four public routes, none signed in (the person
  * can't finish signing in, which is the point):
  *
  *   POST /identity/recovery/start    { email, challenge, locale? }  emails a six-digit code to an

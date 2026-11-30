@@ -5,10 +5,12 @@ product: start
 section: choose-your-role
 status: none
 appliesTo: [console]
-updated: 2026-11-20
+updated: 2026-11-30
 sources:
   - "packages/academorix/iam/src/roles.ts"
   - "apps/console/src/components/dashboard/nav-model.ts"
+  - "apps/console/src/components/dashboard/my-profile-view.tsx"
+  - "services/platform/identity/auth.ts"
 permission: console.workspace
 shots:
   - "console-structure"
@@ -18,8 +20,21 @@ assistant: false
 
 <WhoFor roles={["admin"]} />
 
+<RolePath
+  role="admin"
+  steps={[
+    { href: "/academorix/set-up/structure", minutes: 5 },
+    { href: "/academorix/set-up/seasons-and-teams", minutes: 5 },
+    { href: "/academorix/people/athletes", minutes: 5 },
+    { href: "/academorix/people/families", minutes: 4 },
+    { href: "/academorix/enrolment/registrations", minutes: 5 },
+    { href: "/academorix/schedule/sessions", minutes: 5 },
+    { href: "/academorix/communication/announcements-and-messages", minutes: 5 },
+  ]}
+/>
+
 Admins work in the **console**. You can do most of what an owner does, except billing and
-transferring ownership.
+transferring ownership. Your academy may use other words.
 
 <BeforeYouStart>
 
@@ -28,6 +43,19 @@ transferring ownership.
   Owners and admins can't read them (see [Who can see what](/care/overview/who-can-see-what)).
 
 </BeforeYouStart>
+
+## Your first day
+
+- Check your name and role under **My profile**.
+- Add a passkey or two-step verification. Admins must add one, within 14 days by default.
+- Look over your branches, seasons and teams under **Organisations & branches**.
+- Invite the staff who are still missing, from **Staff**.
+
+## Every day
+
+- Work through **Registrations**: confirm, waitlist or offer places.
+- Keep athletes, families and staff up to date.
+- Send announcements, and answer the messages that reach you.
 
 ## Shape the academy
 
@@ -64,6 +92,11 @@ come next. Other roles see the structure read-only.
 and privacy. Owners and admins can change most of them. Every change is recorded in the audit log:
 who changed what, and when. Under **Settings → Security** you can require a passkey or two-step
 verification from more roles.
+
+## Who to ask
+
+- Your academy's owner: billing, your plan and ownership.
+- Academorix support: anything that doesn't work. See [Contact support](/start/contact-support/contact-support).
 
 ## If something doesn't work
 

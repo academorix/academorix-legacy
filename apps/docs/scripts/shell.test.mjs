@@ -108,6 +108,45 @@ test("the home: map and roles from the menu, one lime key to support, no Operato
   assert.match(css, /#nd-notebook-layout:has\(#nd-page\[data-help-home\]\) #nd-sidebar/);
 });
 
+test("the ten role paths: each lists 5 to 8 articles in order, and each step is an article", async () => {
+  const { rolePaths } = await import("../lib/role-path-facts.mjs");
+  const roles = join(app, "content", "docs", "start", "choose-your-role");
+  const paths = rolePaths(roles);
+  // Docs plan section 5: owner, admin, front desk, finance, coach, medical, parent, athlete,
+  // operator and authority, each "Start here" page listing 5 to 8 pages (ACA-2696).
+  const ten = [
+    "owner",
+    "admin",
+    "front-desk",
+    "finance",
+    "coach",
+    "medical",
+    "parent",
+    "athlete",
+    "operator",
+    "authority",
+  ];
+  const menu = JSON.parse(readFileSync(join(roles, "meta.json"), "utf8")).pages;
+  assert.deepEqual(
+    menu.slice(0, 10),
+    ten,
+    "the menu lists the ten roles first, in the plan's order",
+  );
+  for (const role of ten) {
+    const steps = paths[role] ?? [];
+    assert.ok(steps.length >= 5 && steps.length <= 8, `${role}: ${steps.length} pages`);
+    assert.equal(new Set(steps.map((s) => s.href)).size, steps.length, `${role}: a page twice`);
+    for (const { href, minutes } of steps) {
+      assert.ok(minutes >= 1 && minutes <= 15, `${role}: ${href} takes ${minutes} min`);
+      // A step to a missing page would drop out of the path silently (components/mdx.tsx).
+      assert.ok(
+        existsSync(join(app, "content", "docs", `${href.slice(1)}.mdx`)),
+        `${role}: ${href} is no article`,
+      );
+    }
+  }
+});
+
 test("the home's people, role feet and section links follow the HelpV2Home board", async () => {
   const { rolePathSteps, rolePaths } = await import("../lib/role-path-facts.mjs");
   const { parseRolePaths, rolePathFor } = await import("../lib/role-paths.ts");
@@ -126,26 +165,30 @@ test("the home's people, role feet and section links follow the HelpV2Home board
   }
   assert.match(photos, /athlete: "\/people\/athlete-layla-head\.webp"/);
   assert.doesNotMatch(photos, /parent: "\/people\//, "no realistic guardian photo (CTO 29 Nov)");
-  assert.match(picture, /<Pictogram name="guardian" \/>/);
+  assert.match(picture, /<Pictogram name=\{ROLE_PICTOGRAMS\[slug\] \?\? "guardian"\} \/>/);
+  assert.match(photos, /parent: "guardian"/, "the parent keeps the guardian pictogram");
+  // The authority has no face in the cast: the report pictogram. The operator is Academorix staff.
+  assert.match(photos, /authority: "report"/);
+  assert.match(photos, /operator: "\/people\/support-qossai\.webp"/);
   // The support person: the official photo, "<name>, official photo", the verified mark.
   assert.ok(existsSync(join(app, "public", "people", "support-qossai.webp")));
   assert.match(home, /alt=\{words\.supportPhoto\}/);
   assert.match(home, /<CircleCheckFill aria-hidden className="help-verified" \/>/);
   assert.equal(SHELL.en.home.supportPhoto, "Qossai, official photo");
-  // A role tile's foot comes from the role page's own path: the coach's six pages, 26 minutes.
+  // A role tile's foot comes from the role page's own path: the coach's seven pages, 30 minutes.
   const coach = readFileSync(join(roles, "coach.mdx"), "utf8");
   const steps = rolePathSteps(coach);
-  assert.equal(steps.length, 6);
+  assert.equal(steps.length, 7);
   assert.equal(
     steps.reduce((sum, st) => sum + st.minutes, 0),
-    26,
+    30,
   );
   assert.deepEqual(rolePathSteps("No path here."), []);
   // next.config.mjs hands every role page's path to the build; the home reads it, never a file.
   const paths = parseRolePaths(JSON.stringify(rolePaths(roles)));
-  assert.equal(rolePathFor(paths, "coach", "en").length, 6);
+  assert.equal(rolePathFor(paths, "coach", "en").length, 7);
   assert.equal(rolePathFor(paths, "coach", "ar").length, 6, "the Arabic page's own path");
-  assert.deepEqual(rolePathFor(paths, "owner", "en"), [], "no path, no foot");
+  assert.deepEqual(rolePathFor(paths, "staff", "en"), [], "no path, no foot");
   assert.equal(parseRolePaths("not json").size, 0);
   assert.equal(parseRolePaths('{"coach":[{"href":1}]}').size, 0, "malformed steps are dropped");
   assert.doesNotMatch(home, /getText\(|readFileSync/, "the Worker reads no content file");

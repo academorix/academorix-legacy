@@ -23,6 +23,19 @@ const content = join(app, "content", "docs");
 const LANGS = ["en", "ar", "ru"];
 /** Tabs that arrived after the URL move: new addresses, so no redirect row (ACA-2680 item 4). */
 const ADDED_AFTER_MOVE = ["developers"];
+/**
+ * Sections and articles written after the URL move inside a tab that moved (docs phase 1): new
+ * addresses that never had an old one, so no redirect row. A section lists its folder; a page in a
+ * moved section lists its own path (ACA-2696: Start here's Welcome and Your account, and the
+ * Operator and Authority role pages).
+ */
+const ADDED_SECTIONS = ["start/welcome", "start/your-account"];
+const ADDED_ARTICLES = ["/start/choose-your-role/operator", "/start/choose-your-role/authority"];
+/** Whether an article is one written after the move. */
+const addedAfterMove = (path) =>
+  ADDED_AFTER_MOVE.some((tab) => path.startsWith(`/${tab}/`)) ||
+  ADDED_SECTIONS.some((section) => path.startsWith(`/${section}/`)) ||
+  ADDED_ARTICLES.includes(path);
 
 /** Every file under `dir`, relative to it. */
 function files(dir) {
@@ -102,15 +115,18 @@ test("the redirect table moves the 55 articles and 9 section pages that existed 
   for (const [from, to] of Object.entries(MOVED_SECTIONS)) {
     assert.ok(folders.has(to), `${from} → ${to}, which has no page`);
   }
-  // Every article now is the home or a moved one (a new article needs no row; until there is one,
-  // this proves the table covers the whole site).
+  // Every article now is the home, a moved one or one written after the move (listed above): so
+  // the table still covers every address the site had before.
   for (const path of articles)
     assert.ok(
-      path === "/" ||
-        targets.includes(path) ||
-        ADDED_AFTER_MOVE.some((tab) => path.startsWith(`/${tab}/`)),
+      path === "/" || targets.includes(path) || addedAfterMove(path),
       `${path} is in no row of the table`,
     );
+  // A listed new article is a real one, and never an old address the table moves.
+  for (const path of ADDED_ARTICLES) {
+    assert.ok(articles.has(path), `${path} is listed as new but is no article`);
+    assert.ok(!targets.includes(path), `${path} is a moved article, not a new one`);
+  }
 });
 
 test("every old article address lands on its article in one hop, in every language", () => {
@@ -183,13 +199,23 @@ test("the move is done and its folder table agrees with the URL map", () => {
       return parsed;
     };
     assert.deepEqual(meta(".").pages, [...FOLDERS.map((p) => p.slug), ...ADDED_AFTER_MOVE]);
+    // Every moved section and page is still in the menu. Sections and pages written after the move
+    // join it, and the order is the menu's own since (Start here, the role paths' board order).
+    const moved = (pages, isNew) => pages.filter((page) => !isNew(page)).toSorted();
     for (const p of FOLDERS) {
       assert.equal(meta(p.slug).root, true, `${p.slug} is a root folder (a tab)`);
       assert.deepEqual(
-        meta(p.slug).pages,
-        p.sections.map((s) => s.slug),
+        moved(meta(p.slug).pages, (s) => ADDED_SECTIONS.includes(`${p.slug}/${s}`)),
+        p.sections.map((s) => s.slug).toSorted(),
       );
-      for (const s of p.sections) assert.deepEqual(meta(join(p.slug, s.slug)).pages, s.pages);
+      for (const s of p.sections)
+        assert.deepEqual(
+          moved(meta(join(p.slug, s.slug)).pages, (page) =>
+            ADDED_ARTICLES.includes(`/${p.slug}/${s.slug}/${page}`),
+          ),
+          s.pages.toSorted(),
+          `${p.slug}/${s.slug}/${name}`,
+        );
     }
   }
   assert.equal(folderPaths().length, 55);

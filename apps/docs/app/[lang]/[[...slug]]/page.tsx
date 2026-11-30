@@ -130,7 +130,7 @@ export default async function HelpPage({ params }: Props) {
   // An English article standing in on /ar or /ru reads left to right, marked as English.
   const english = fallback ? ({ dir: "ltr", lang: "en" } as const) : {};
 
-  const facts = home ? null : pageFacts(page.data, lang);
+  const facts = home ? null : pageFacts(page.data, lang, slug);
   // The review-pending banner (preview builds only, CTO ruling 29 Nov): a page the production gate
   // holds back (a new or changed Care, Pay or Shop page still `review: pending`) says so on staging.
   const pending =

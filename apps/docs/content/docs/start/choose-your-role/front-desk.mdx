@@ -5,10 +5,11 @@ product: start
 section: choose-your-role
 status: frontDesk
 appliesTo: [console, station]
-updated: 2026-11-26
+updated: 2026-11-30
 sources:
   - "packages/academorix/iam/src/roles.ts"
   - "apps/console/src/components/dashboard/front-desk/reception-view.tsx"
+  - "services/platform/identity/auth.ts"
 permission: reception.use
 shots:
   - "console-reception"
@@ -19,8 +20,20 @@ assistant: false
 
 <WhoFor roles={["frontDesk"]} />
 
+<RolePath
+  role="frontDesk"
+  steps={[
+    { href: "/desk/reception/check-in-and-pickup", minutes: 6 },
+    { href: "/academorix/attendance/registers", minutes: 5 },
+    { href: "/academorix/schedule/bookings-and-credits", minutes: 5 },
+    { href: "/pay/taking-payments/taking-payments", minutes: 6 },
+    { href: "/pay/invoices/invoices", minutes: 5 },
+    { href: "/care/incidents/incidents-and-emergencies", minutes: 4 },
+  ]}
+/>
+
 Front-desk staff work in the **console**, on the **Reception** page. It shows today's arrivals,
-pickups and walk-ins in one place.
+pickups and walk-ins in one place. Your academy may use other words.
 
 <BeforeYouStart>
 
@@ -29,6 +42,19 @@ pickups and walk-ins in one place.
 - Photo ID checks are part of pickup: the collector's name is matched against their ID.
 
 </BeforeYouStart>
+
+## Your first day
+
+- Ask an academy admin for a front-desk role, if the console says your role can't use the front desk.
+- Add a passkey or two-step verification. The front desk must add one, within 14 days by default.
+- Open **Reception**, and read how a pickup is checked before your first handover.
+
+## Every day
+
+- Open **Reception** at the start of the day.
+- Check athletes in as they arrive, one by one or the whole group.
+- Hand a child over only to someone on the pickup list, or with a one-time pickup code.
+- Log every visitor, and give an escort to anyone going where children are.
 
 ## See today at a glance
 
@@ -87,6 +113,12 @@ reception, and the log keeps flagging them until someone is assigned (**Assign e
 Under **Visitors**, or with **Sell day pass** on Reception: choose the venue and the day, add one holder name per
 line, and press **Sell**. Each holder gets a pass for that day, within the venue's capacity for the
 day. The sale is one order, invoiced at once: collect the payment on the order.
+
+## Who to ask
+
+- An academy admin: your role and what Reception lets you do.
+- Your academy's pickup lead: a blocked pickup. They are alerted with the guardians.
+- Academorix support: anything that doesn't work. See [Contact support](/start/contact-support/contact-support).
 
 ## If something doesn't work
 

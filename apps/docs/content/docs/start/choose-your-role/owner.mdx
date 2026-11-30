@@ -5,10 +5,11 @@ product: start
 section: choose-your-role
 status: none
 appliesTo: [console]
-updated: 2026-11-20
+updated: 2026-11-30
 sources:
   - "packages/academorix/iam/src/roles.ts"
   - "apps/console/src/components/onboarding/academy-journey.tsx"
+  - "services/platform/identity/auth.ts"
 permission: none
 shots:
   - "console-structure"
@@ -18,8 +19,21 @@ assistant: true
 
 <WhoFor roles={["owner"]} />
 
+<RolePath
+  role="owner"
+  steps={[
+    { href: "/academorix/set-up/structure", minutes: 5 },
+    { href: "/academorix/set-up/seasons-and-teams", minutes: 5 },
+    { href: "/academorix/people/staff-and-credentials", minutes: 5 },
+    { href: "/academorix/settings-and-roles/roles", minutes: 6 },
+    { href: "/academorix/settings-and-roles/settings", minutes: 6 },
+    { href: "/pay/taking-payments/taking-payments", minutes: 6 },
+    { href: "/care/overview/who-can-see-what", minutes: 5 },
+  ]}
+/>
+
 As the owner you set up the academy in the **console**. Staff work there too; coaches, families
-and athletes use the mobile app.
+and athletes use the mobile app. Your academy may use other words.
 
 <BeforeYouStart>
 
@@ -28,6 +42,19 @@ and athletes use the mobile app.
 - The bank account that receives payouts, if you take card payments.
 
 </BeforeYouStart>
+
+## Your first day
+
+- Sign in with your work email, and add a passkey or two-step verification. Owners must add one, within 14 days by default.
+- Work through the setup checklist: your academy's details, your plan, a first team and the first invitations.
+- Set up your branches, seasons and teams before you invite many people.
+- Invite your staff, and choose a role for each person.
+
+## Every day
+
+- Check new registrations under **Registrations**.
+- Follow invoices and payments under **Finance**.
+- Keep staff access right: new people, changed roles and people who leave.
 
 ## Your academy's address
 
@@ -80,6 +107,11 @@ Billing and your plan, and transferring ownership, are the owner's. Settings cha
 the audit log. If you belong to more than one academy, switch between them from your account menu.
 Safeguarding cases are read only by the academy's designated safeguarding lead rota, so being the
 owner doesn't open them (see [Who can see what](/care/overview/who-can-see-what)).
+
+## Who to ask
+
+- Your academy's admins: the day-to-day running of the academy.
+- Academorix support: your plan, billing, sign-in and anything that doesn't work. See [Contact support](/start/contact-support/contact-support).
 
 ## If something doesn't work
 

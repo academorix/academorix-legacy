@@ -5,7 +5,7 @@ product: start
 section: choose-your-role
 status: medicalRecords
 appliesTo: [console, app]
-updated: 2026-11-26
+updated: 2026-11-30
 sources:
   - "packages/academorix/iam/src/roles.ts"
   - "apps/console/src/components/dashboard/care/medical-view.tsx"
@@ -17,8 +17,19 @@ assistant: false
 
 <WhoFor roles={["medical"]} />
 
+<RolePath
+  role="medical"
+  steps={[
+    { href: "/care/overview/who-can-see-what", minutes: 5 },
+    { href: "/care/incidents/incidents-and-emergencies", minutes: 4 },
+    { href: "/care/consents/consents-and-access-log", minutes: 4 },
+    { href: "/care/safeguarding/raising-a-concern", minutes: 4 },
+    { href: "/academorix/people/athletes", minutes: 5 },
+  ]}
+/>
+
 Medical staff work in the **console**. Medical information is the most sensitive data Academorix
-holds, so each read is recorded and the access is restricted.
+holds, so each read is recorded and the access is restricted. Your academy may use other words.
 
 <BeforeYouStart>
 
@@ -27,6 +38,18 @@ holds, so each read is recorded and the access is restricted.
 - Your academy has switched these features on (see [Who can see what](/care/overview/who-can-see-what)).
 
 </BeforeYouStart>
+
+## Your first day
+
+- Ask your academy for the medical profile permission. Owners and admins don't get it automatically.
+- Check that your academy has switched the medical features on.
+- Read who can see what, so you know what coaches and families see.
+
+## Every day
+
+- Record injuries and clearances. Coaches then see a status word, never a diagnosis.
+- Keep the diagnosis and treatment in clinical notes.
+- Clear athletes through the return-to-play steps after an injury.
 
 ## What you can see
 
@@ -53,6 +76,12 @@ After an injury the athlete returns through the return-to-play steps, and you re
 Each read of a child's medical information is recorded as a viewing, and staff reads appear in the
 family's [access log](/care/consents/consents-and-access-log). The medical card is never included in
 notifications or analytics, and the apps don't keep a copy on the device.
+
+## Who to ask
+
+- Your academy's owner or an admin: your role and the medical profile permission.
+- Your academy's designated safeguarding lead: any safeguarding concern. See [Raising a safeguarding concern](/care/safeguarding/raising-a-concern).
+- Academorix support: anything that doesn't work. See [Contact support](/start/contact-support/contact-support).
 
 ## If something doesn't work
 

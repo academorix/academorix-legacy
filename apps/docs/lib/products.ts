@@ -76,6 +76,30 @@ export function pageStatus(product: string, status: string): PageStatus | null {
 }
 
 /**
+ * The role pages (Start here, Choose your role) that front a product of their own: the role works
+ * only in that product, so its page takes that product's stage for its badge and its search rule
+ * (Help canvas v3 HelpV2Home: the Authority tile says "Beta, by invitation"). The page itself stays
+ * under Start here (`product: start`), as the Start here sidebar lists it.
+ */
+export const ROLE_PAGE_PRODUCTS: Readonly<Record<string, Product>> = {
+  authority: "oversight",
+};
+
+/**
+ * The product a page fronts when its address is such a role page
+ * (`start/choose-your-role/authority` → `oversight`), else `undefined`.
+ *
+ * @param slug - The page's address without the language, as segments.
+ */
+export function frontedProduct(slug: readonly string[] | undefined): Product | undefined {
+  if (!slug || slug.length !== 3 || slug[0] !== "start" || slug[1] !== "choose-your-role") {
+    return undefined;
+  }
+  const role = slug[2] ?? "";
+  return Object.hasOwn(ROLE_PAGE_PRODUCTS, role) ? ROLE_PAGE_PRODUCTS[role] : undefined;
+}
+
+/**
  * Whether a product's pages stay out of search engines. The Help canvas v3 "states" board promises
  * it under the "Beta, by invitation" badge ("These pages are not in search engines"), so every page
  * of a by-invitation product (Oversight), its tab and its sections are `noindex`, left out of the

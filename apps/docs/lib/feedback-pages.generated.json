@@ -105,10 +105,12 @@
     "shop/orders/orders-discounts-and-returns": [],
     "start/choose-your-role/admin": [],
     "start/choose-your-role/athlete": [],
+    "start/choose-your-role/authority": [],
     "start/choose-your-role/coach": [],
     "start/choose-your-role/finance": [],
     "start/choose-your-role/front-desk": [],
     "start/choose-your-role/medical": [],
+    "start/choose-your-role/operator": [],
     "start/choose-your-role/owner": [],
     "start/choose-your-role/parent": [],
     "start/choose-your-role/staff": [],
@@ -122,6 +124,12 @@
     "start/troubleshooting/messages-not-arriving": [],
     "start/troubleshooting/missing-pages-or-data": [],
     "start/troubleshooting/signing-in": [],
+    "start/welcome/academorix-at-a-glance": [],
+    "start/welcome/what-the-badges-mean": [],
+    "start/your-account/change-your-language": [],
+    "start/your-account/delete-your-account": [],
+    "start/your-account/switch-academy-or-profile": [],
+    "start/your-account/your-profile-and-settings": [],
     "studio/boards/boards-drills-and-curricula": []
   }
 }

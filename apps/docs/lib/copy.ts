@@ -19,7 +19,9 @@ export type HelpRole =
   | "staff"
   | "coach"
   | "parent"
-  | "athlete";
+  | "athlete"
+  | "operator"
+  | "authority";
 
 export interface HelpCopy {
   title: string;
@@ -150,6 +152,8 @@ export const COPY: Record<Lang, HelpCopy> = {
         coach: "Coach",
         parent: "Parent",
         athlete: "Athlete",
+        operator: "Operator",
+        authority: "Authority",
       },
       step: "Step",
       videoSoon: "Video coming soon",
@@ -235,6 +239,8 @@ export const COPY: Record<Lang, HelpCopy> = {
         coach: "المدرب",
         parent: "ولي الأمر",
         athlete: "الرياضي",
+        operator: "المشغّل",
+        authority: "الجهة",
       },
       step: "الخطوة",
       videoSoon: "الفيديو قريبًا",
@@ -321,6 +327,8 @@ export const COPY: Record<Lang, HelpCopy> = {
         coach: "Тренер",
         parent: "Родитель",
         athlete: "Спортсмен",
+        operator: "Оператор",
+        authority: "Ведомство",
       },
       step: "Шаг",
       videoSoon: "Видео скоро",

@@ -2,13 +2,15 @@
   "title": "اختر دورك",
   "pages": [
     "owner",
-    "staff",
     "admin",
     "front-desk",
     "finance",
-    "medical",
     "coach",
+    "medical",
     "parent",
-    "athlete"
+    "athlete",
+    "operator",
+    "authority",
+    "staff"
   ]
 }

@@ -21,8 +21,10 @@ export const PRODUCT_ICONS: Record<string, HelpPictogram> = {
  * canvas v3). No sport pictogram: the Help Centre is sport-agnostic.
  */
 export const SECTION_ICONS: Record<string, HelpPictogram> = {
-  "start/choose-your-role": "ui-me",
+  "start/welcome": "programme-academic",
+  "start/choose-your-role": "programme-youth",
   "start/sign-in": "ui-signout",
+  "start/your-account": "ui-me",
   "start/privacy": "ui-lock",
   "start/troubleshooting": "ui-info",
   "start/contact-support": "ui-mail",
@@ -79,6 +81,14 @@ export const PAGE_ICONS: Record<string, HelpPictogram> = {
   "start/choose-your-role/coach": "coach",
   "start/choose-your-role/parent": "guardian",
   "start/choose-your-role/athlete": "athlete",
+  "start/choose-your-role/operator": "ui-sliders",
+  "start/choose-your-role/authority": "report",
+  "start/welcome/academorix-at-a-glance": "programme-academic",
+  "start/welcome/what-the-badges-mean": "ui-ok",
+  "start/your-account/switch-academy-or-profile": "programme-team",
+  "start/your-account/your-profile-and-settings": "ui-me",
+  "start/your-account/change-your-language": "ui-language",
+  "start/your-account/delete-your-account": "ui-bad",
   "academorix/settings-and-roles/roles": "ui-me",
   "start/sign-in/sign-in-and-security": "ui-lock",
   "academorix/set-up/structure": "venue",

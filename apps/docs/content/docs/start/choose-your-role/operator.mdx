@@ -1,0 +1,76 @@
+---
+title: Working as an Academorix operator
+description: "For Academorix's own staff: how you get into Ops, how you sign in and what you look after."
+product: start
+section: choose-your-role
+status: none
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/operator/README.md"
+  - "apps/operator/src/lib/nav.ts"
+  - "services/platform/identity/operator-sign-in.ts"
+  - "services/lib/support-access.ts"
+  - "packages/academorix/api/src/flags.ts"
+permission: none
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["operator"]} />
+
+<RolePath
+  role="operator"
+  steps={[
+    { href: "/start/sign-in/sign-in-and-security", minutes: 4 },
+    { href: "/start/contact-support/support-access", minutes: 4 },
+    { href: "/start/contact-support/contact-support", minutes: 3 },
+    { href: "/start/welcome/what-the-badges-mean", minutes: 3 },
+    { href: "/academorix/settings-and-roles/roles", minutes: 6 },
+    { href: "/start/privacy/where-data-is-stored", minutes: 4 },
+  ]}
+/>
+
+Operators are Academorix's own staff. You work in Ops, a staff console of its own, not inside an
+academy's console. The pages above are the ones academies read, so you know what they see.
+
+<BeforeYouStart>
+
+- A place on the operator roster. Academorix adds you to it: nobody can sign up to Ops.
+- A passkey, or an authenticator app for two-step verification.
+
+</BeforeYouStart>
+
+## Your first day
+
+- Sign in to Ops with your email. Ops has no password: type the six-digit code we email you, or use
+  a passkey.
+- Set up your second factor when Ops asks: an authenticator app or a passkey. Ops refuses an
+  operator without one.
+- Save your backup codes when Ops shows them. They are shown once.
+- Check which capabilities you hold. They are listed at the foot of the Ops sidebar, and they decide
+  what Ops shows you.
+
+## Every day
+
+- Look after academies: their plan, trial, usage and setup.
+- Answer support requests, if your capabilities include support.
+- Turn a module on for one academy when it asks. These are the guides marked "Off until your
+  academy asks".
+- To see inside an academy, request support access. The academy's owners decide, and the access
+  ends when its time is up.
+
+Every change you make in Ops carries a reason and is recorded.
+
+## Who to ask
+
+- A roster admin: your place on the roster and your capabilities.
+- The Academorix colleagues you work with: anything about an academy's plan or support case.
+
+## If something doesn't work
+
+- Ops says you are not on the operator roster: ask a roster admin.
+- Ops asks for a second factor: set it up on that screen, then sign in again with it.
+- The emailed code doesn't work: a code works once, in the browser that asked for it. After five
+  wrong tries, send a new code.

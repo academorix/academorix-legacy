@@ -5,7 +5,7 @@ product: start
 section: choose-your-role
 status: none
 appliesTo: [app]
-updated: 2026-11-26
+updated: 2026-11-30
 sources:
   - "apps/mobile/app/athlete/_layout.tsx"
 permission: none
@@ -16,9 +16,20 @@ assistant: false
 
 <WhoFor roles={["athlete", "parent"]} />
 
+<RolePath
+  role="athlete"
+  steps={[
+    { href: "/app/get-the-app/getting-the-app", minutes: 3 },
+    { href: "/app/athlete/athletes", minutes: 4 },
+    { href: "/academorix/development/progress-goals-and-awards", minutes: 4 },
+    { href: "/app/notifications/notifications", minutes: 3 },
+    { href: "/start/privacy/your-data", minutes: 3 },
+  ]}
+/>
+
 An athlete can have their own login from an age the academy sets (13 by default). Younger athletes
 are followed by their guardians in the family app. An adult athlete manages their own forms,
-RSVPs and invoices.
+RSVPs and invoices. Your academy may use other words.
 
 <BeforeYouStart>
 
@@ -27,6 +38,18 @@ RSVPs and invoices.
   [Using the app as a parent](/start/choose-your-role/parent)).
 
 </BeforeYouStart>
+
+## Your first day
+
+- Sign in to the app with your own login.
+- Choose your avatar under **Me**.
+- Check your sessions under **Schedule**.
+
+## Every day
+
+- Open **Home** for what's next.
+- Follow your skills and awards under **Progress**.
+- Work on your targets under **Goals**, when your academy uses goals.
 
 ## Your tabs
 
@@ -44,6 +67,12 @@ Under **Me** you choose your character avatar from the preset parts. It is never
 
 Guardians still see their child's details and handle consents and payments for athletes who are
 minors.
+
+## Who to ask
+
+- Your coach: your goals and your progress.
+- Your guardians: consents and payments, while you are a minor.
+- Academorix support: sign-in problems and the app itself. See [Contact support](/start/contact-support/contact-support).
 
 ## If something doesn't work
 

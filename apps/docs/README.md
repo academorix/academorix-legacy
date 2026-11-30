@@ -90,7 +90,10 @@ Noor front desk, Yusuf finance, Omar coach, Leila medical), the athlete's 3D hea
 (`_assets/mobile-char-layla-head-256.webp`) and the support person (`_assets/mobile-support-qossai.webp`,
 with the verified mark). The parent tile keeps the brand guardian pictogram (CTO ruling 29 Nov: no
 realistic guardian photo as a profile picture). The branded 404's role pills (HelpNotFound) show the
-same faces at 32 px, from the one table in `lib/role-photos.ts`.
+same faces at 32 px, from the one table in `lib/role-photos.ts`. The Operator role (Academorix's own
+staff) shows the support person; the Authority, whose officials are not in the cast, shows the brand
+report pictogram (`ROLE_PICTOGRAMS`). The Authority's role page takes Oversight's stage for its badge and
+its search rule (`ROLE_PAGE_PRODUCTS` in `lib/products.ts`): "Beta, by invitation", `noindex`.
 
 ## Search, SEO, privacy
 

@@ -2,12 +2,13 @@
  * A role's picture, round: the home's role tiles draw it at 56 px, the 404's role pills at 32 px
  * (Help canvas v3 HelpV2Home and HelpNotFound). One part, so both show the same face for a role.
  */
-import { ROLE_PHOTOS } from "@/lib/role-photos";
+import { ROLE_PHOTOS, ROLE_PICTOGRAMS } from "@/lib/role-photos";
 
 import { Pictogram } from "./pictogram";
 
 /**
- * The role's photo (lib/role-photos.ts), or the brand guardian pictogram for the parent.
+ * The role's photo (lib/role-photos.ts), or its brand pictogram (the guardian for the parent, the
+ * report for the authority).
  * Decorative: the tile's or pill's words name the role.
  *
  * @param slug - The role page's slug (`owner`, `front-desk`, `parent` …).
@@ -24,7 +25,7 @@ export function RolePicture({ slug, size = 56 }: { slug: string; size?: 56 | 32 
       {photo ? (
         <img alt="" decoding="async" height={size} loading="lazy" src={photo} width={size} />
       ) : (
-        <Pictogram name="guardian" />
+        <Pictogram name={ROLE_PICTOGRAMS[slug] ?? "guardian"} />
       )}
     </span>
   );

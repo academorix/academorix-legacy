@@ -1,5 +1,13 @@
 {
   "title": "Start here",
   "root": true,
-  "pages": ["choose-your-role", "sign-in", "privacy", "troubleshooting", "contact-support"]
+  "pages": [
+    "welcome",
+    "choose-your-role",
+    "sign-in",
+    "your-account",
+    "privacy",
+    "troubleshooting",
+    "contact-support"
+  ]
 }

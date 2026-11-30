@@ -10,8 +10,14 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { pageNoindex } from "../lib/page-facts.ts";
-import { keptOutOfSearch, pageStatus, PRODUCT_STAGES } from "../lib/products.ts";
+import { pageFacts, pageNoindex } from "../lib/page-facts.ts";
+import {
+  frontedProduct,
+  keptOutOfSearch,
+  pageStatus,
+  PRODUCT_STAGES,
+  ROLE_PAGE_PRODUCTS,
+} from "../lib/products.ts";
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFileSync(join(app, path), "utf8");
@@ -45,6 +51,38 @@ test("an article, a tab and a section of a by-invitation product are all kept ou
   assert.equal(pageNoindex({ product: "studio" }, ["studio"]), false, "plain Beta is indexed");
   assert.equal(pageNoindex(null, undefined), false, "the home");
   assert.equal(pageNoindex(undefined, []), false);
+});
+
+test("a role page that fronts a product takes its stage: the Authority's is Beta, by invitation", () => {
+  const authority = ["start", "choose-your-role", "authority"];
+  assert.equal(frontedProduct(authority), "oversight");
+  const data = { product: "start", status: "none", permission: "none" };
+  assert.deepEqual(pageFacts(data, "en", authority)?.status, {
+    kind: "invitation",
+    words: "Beta, by invitation",
+  });
+  assert.equal(pageNoindex(data, authority), true, "kept out of search engines like Oversight");
+  // Every other role page, and the same page name elsewhere, stays a Start here page.
+  for (const slug of [
+    ["start", "choose-your-role", "operator"],
+    ["start", "choose-your-role", "owner"],
+    ["start", "sign-in", "authority"],
+    ["start", "choose-your-role"],
+    ["start", "choose-your-role", "authority", "more"],
+    undefined,
+  ]) {
+    assert.equal(frontedProduct(slug), undefined, String(slug));
+    assert.equal(pageNoindex(data, slug), false, String(slug));
+    assert.equal(pageFacts(data, "en", slug)?.status?.kind, "live", String(slug));
+  }
+  // Each fronted product is a real one; an inherited key is never read as a role.
+  for (const product of Object.values(ROLE_PAGE_PRODUCTS)) assert.ok(product in PRODUCT_STAGES);
+  assert.equal(frontedProduct(["start", "choose-your-role", "toString"]), undefined);
+  assert.match(
+    read("app/[lang]/[[...slug]]/page.tsx"),
+    /pageFacts\(page\.data, lang, slug\)/,
+    "the article's badge asks with its address",
+  );
 });
 
 test("the page metadata, the sitemap and the Markdown keep the promise", () => {

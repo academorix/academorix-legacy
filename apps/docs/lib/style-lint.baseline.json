@@ -217,16 +217,14 @@
       "bold-label": 5
     },
     "start/choose-your-role/admin.mdx": {
-      "bold-label": 5,
-      "terminology-line": 1
+      "bold-label": 5
     },
     "start/choose-your-role/athlete.ar.mdx": {
       "bold-label": 3
     },
     "start/choose-your-role/athlete.mdx": {
       "sentence-length": 1,
-      "bold-label": 3,
-      "terminology-line": 1
+      "bold-label": 3
     },
     "start/choose-your-role/athlete.ru.mdx": {
       "bold-label": 3
@@ -237,8 +235,7 @@
     },
     "start/choose-your-role/coach.mdx": {
       "sentence-length": 1,
-      "bold-label": 5,
-      "terminology-line": 1
+      "bold-label": 5
     },
     "start/choose-your-role/coach.ru.mdx": {
       "sentence-length": 1,
@@ -266,8 +263,7 @@
     "start/choose-your-role/front-desk.mdx": {
       "sentence-length": 1,
       "bold-label": 7,
-      "punctuation": 1,
-      "terminology-line": 1
+      "punctuation": 1
     },
     "start/choose-your-role/front-desk.ru.mdx": {
       "sentence-length": 2,
@@ -280,8 +276,7 @@
     },
     "start/choose-your-role/medical.mdx": {
       "sentence-length": 1,
-      "bold-label": 5,
-      "terminology-line": 1
+      "bold-label": 5
     },
     "start/choose-your-role/medical.ru.mdx": {
       "punctuation": 3,
@@ -291,15 +286,13 @@
       "bold-label": 10
     },
     "start/choose-your-role/owner.mdx": {
-      "bold-label": 10,
-      "terminology-line": 1
+      "bold-label": 10
     },
     "start/choose-your-role/parent.ar.mdx": {
       "bold-label": 3
     },
     "start/choose-your-role/parent.mdx": {
-      "bold-label": 4,
-      "terminology-line": 1
+      "bold-label": 4
     },
     "start/choose-your-role/parent.ru.mdx": {
       "bold-label": 4

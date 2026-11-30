@@ -5,10 +5,11 @@ product: start
 section: choose-your-role
 status: none
 appliesTo: [console]
-updated: 2026-11-26
+updated: 2026-11-30
 sources:
   - "packages/academorix/iam/src/roles.ts"
   - "apps/console/src/components/dashboard/finance-ops/overview-view.tsx"
+  - "services/platform/identity/auth.ts"
 permission: finance.manage
 shots:
   - "console-invoices"
@@ -17,6 +18,17 @@ assistant: false
 ---
 
 <WhoFor roles={["finance"]} />
+
+<RolePath
+  role="finance"
+  steps={[
+    { href: "/pay/invoices/invoices", minutes: 5 },
+    { href: "/pay/taking-payments/taking-payments", minutes: 6 },
+    { href: "/pay/refunds/refunds", minutes: 5 },
+    { href: "/pay/memberships/memberships-and-pricing", minutes: 5 },
+    { href: "/academorix/reports/reports-and-exports", minutes: 5 },
+  ]}
+/>
 
 Finance staff work in the **console**, under **Finance**. Families see and pay their invoices in the
 app or from a payment link; you see everything that was billed and received.
@@ -28,6 +40,19 @@ app or from a payment link; you see everything that was billed and received.
   academy goes live, card payments stay in test mode.
 
 </BeforeYouStart>
+
+## Your first day
+
+- Check that you can open **Finance**. If you can't, ask an academy admin to change your role.
+- Add a passkey or two-step verification. Finance staff must add one, within 14 days by default.
+- Ask the owner whether card payments are set up. Until the academy goes live, they stay in test mode.
+
+## Every day
+
+- Check **Finance → Invoices** for invoices that are overdue.
+- Record bank transfers, cheques and cash against their invoices.
+- Approve the refunds that wait for a second member of staff.
+- Answer disputed card payments under **Disputes** before their deadline.
 
 ## Invoices
 
@@ -76,6 +101,12 @@ many people), never the values.
 
 **Finance overview** brings invoices, expenses and payroll together. It can differ from your bank,
 because it follows what is recorded in Academorix, which may not have cleared at the bank yet.
+
+## Who to ask
+
+- Your academy's owner or an admin: card payments and the academy's refund limit.
+- An academy admin: your role and permissions.
+- Academorix support: anything that doesn't work. See [Contact support](/start/contact-support/contact-support).
 
 ## If something doesn't work
 

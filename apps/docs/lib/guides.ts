@@ -66,6 +66,8 @@ export const PRODUCTS: Record<ProductSlug, GuideVisual> = {
  * set new ones.
  */
 export const SECTION_VISUALS: Record<string, GuideVisual> = {
+  "start/welcome": { picture: "onboarding", frame: "picture" },
+  "start/your-account": { picture: "preferences", frame: "console" },
   "start/privacy": { picture: "security", frame: "picture" },
   "start/troubleshooting": { picture: "error", frame: "console" },
   "start/contact-support": { picture: "error", frame: "console" },
@@ -94,6 +96,10 @@ export const GUIDES: Record<string, Partial<GuideVisual>> = {
   "/start/choose-your-role/coach": { picture: "welcome-progress", frame: "phone", clip: "1:00" },
   "/start/choose-your-role/parent": { picture: "welcome-family", frame: "phone" },
   "/start/choose-your-role/athlete": { picture: "goal", frame: "phone" },
+  "/start/choose-your-role/operator": { picture: "staff" },
+  "/start/choose-your-role/authority": { picture: "security", frame: "picture" },
+  "/start/your-account/switch-academy-or-profile": { frame: "phone" },
+  "/start/your-account/delete-your-account": { picture: "security", frame: "phone" },
   "/academorix/settings-and-roles/roles": { picture: "staff", frame: "picture" },
   "/start/sign-in/sign-in-and-security": { picture: "security" },
   "/academorix/set-up/seasons-and-teams": { picture: "team-pennant" },

@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "note": "Rules of `academorix structure packages-products` (ACA-2841, Window B products pass). Data only: the rules live in core/structure/packages-products-plan.function.mjs. A new exception is a reviewed line here.",
+  "homes": {
+    "packages/academorix/ui": "packages/platform/ui",
+    "packages/academorix/web-ui": "packages/platform/web-ui",
+    "packages/figentra/console-kit": "packages/platform/console-kit"
+  },
+  "skipPackages": ["packages/academorix/typescript-config"],
+  "srcKeep": ["config", "contracts", "core", "testing", "__tests__"],
+  "srcEntry": ["^index\\.[jt]sx?$", "^[a-z0-9-]+\\.d\\.ts$"],
+  "rootDirs": [
+    "src",
+    "assets",
+    "scripts",
+    "__tests__",
+    "bin",
+    ".generated",
+    ".eas",
+    "ios",
+    "android",
+    "src-tauri"
+  ],
+  "docFiles": ["README.md", "AGENTS.md", "CHANGELOG.md", "TRANSLATIONS.md", "SPEC.md"],
+  "rootFiles": [
+    "package.json",
+    "turbo.jsonc",
+    "runway.yaml",
+    "wrangler.jsonc",
+    "app.json",
+    "eas.json",
+    "index.html",
+    "next-env.d.ts",
+    "cspell.json",
+    "LICENSE"
+  ],
+  "rootPatterns": [
+    "^tsconfig(?:\\.[a-z0-9-]+)*\\.json$",
+    "^[a-z0-9]+(?:[.-][a-z0-9]+)*\\.config\\.(?:[cm]?[jt]s|jsonc?)$",
+    "^sanity\\.cli\\.[cm]?[jt]s$",
+    "^\\.[A-Za-z0-9][A-Za-z0-9._-]*$"
+  ],
+  "rootDirMap": {
+    "css": "assets/css",
+    "docs": "assets/docs",
+    "spec": "assets/spec",
+    "picture": "assets/picture",
+    "vendor": "assets/vendor",
+    "LICENSES": "assets/LICENSES",
+    "locales": "assets/lang",
+    "definitions": "src/core/definitions"
+  },
+  "overrides": {
+    "packages/academorix/brand": {
+      "LOGO.md": "assets/docs/logo.md"
+    }
+  },
+  "kindFolders": {
+    "actions": "action",
+    "queries": "query",
+    "models": "model",
+    "schemas": "schema",
+    "events": "event",
+    "listeners": "listener",
+    "errors": "error",
+    "constants": "constant",
+    "enums": "enum",
+    "types": "type",
+    "functions": "function",
+    "stores": "store",
+    "services": "service",
+    "seeders": "seeder",
+    "interfaces": "interface",
+    "config": "config",
+    "build": "plugin",
+    "boot": "function"
+  },
+  "unitFiles": [
+    {
+      "file": "CHANGELOG.md",
+      "kind": "changelog"
+    },
+    {
+      "file": "LICENSE",
+      "kind": "license"
+    },
+    {
+      "file": "README.md",
+      "kind": "readme",
+      "only": ["packages/academorix/web-ui", "packages/figentra/console-kit"]
+    },
+    {
+      "file": "tsconfig.json",
+      "kind": "tsconfig",
+      "only": ["packages/academorix/cli"]
+    },
+    {
+      "file": "vitest.config.ts",
+      "kind": "vitest",
+      "only": ["packages/figentra/pdf", "packages/figentra/settings"]
+    }
+  ],
+  "noRewrite": [
+    "docs/",
+    ".generated/structure/",
+    ".generated/product-map.json",
+    ".agents/skills/",
+    ".agents/specs/.retired/",
+    "pnpm-lock.yaml",
+    "packages/academorix/cli/__tests__/fixtures/",
+    "packages/academorix/cli/src/config/structure/codemods/",
+    "packages/academorix/cli/src/config/structure/packages-products.json"
+  ],
+  "fixups": [
+    {
+      "file": "services/tsconfig.json",
+      "find": "\"../packages/figentra/theming/src/*/index.ts\"",
+      "replace": "\"../packages/figentra/theming/src/core/*/index.ts\""
+    },
+    {
+      "file": "services/tsconfig.json",
+      "find": "\"../packages/academorix/brand/*.ts\"",
+      "replace": "\"../packages/academorix/brand/src/core/*.ts\""
+    }
+  ],
+  "dirRenames": {
+    "packages/academorix/cli": {
+      "src/core/commands/events": "src/core/commands/event-catalogue",
+      "src/core/scripts/events": "src/core/scripts/event-catalogue"
+    }
+  }
+}

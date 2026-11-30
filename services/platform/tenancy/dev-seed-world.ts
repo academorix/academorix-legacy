@@ -382,10 +382,10 @@ export async function seedDemoWorld(opts: {
   };
 
   // 5. Athletes with guardians, placement and first membership → athlete-registered. No consents:
-  //    staff never record a guardian's (ACA-2584); each guardian answers themself in 5b.
+  //    staff never record a guardian's (ACA-2584); each guardian answers themself after 5a.
   if (opts.part === "foundation") return out;
   const athleteIds = new Map<string, string>();
-  /** The guardians' own answers for the athletes made on this run (5b records them). */
+  /** The guardians' own answers for the athletes made on this run (recorded after 5a). */
   const answers: OwnConsentAnswer[] = [];
   for (let cursor: string | undefined; ;) {
     const page = await people.listAthletes({ status: "all", limit: 100, cursor }, as);
@@ -486,7 +486,7 @@ export async function seedDemoWorld(opts: {
     }
   }
 
-  // 5b. Each guardian's own consent answers, given by the guardian on their now active link
+  //     Then each guardian's own consent answers, given by the guardian on their now active link
   //     (ACA-2584, CTO ruling FIG-88; dev-seed-consents.ts). Only for athletes made on this run: a
   //     rerun finds the athlete and its answers already there and records nothing again.
   for (const ans of answers) {

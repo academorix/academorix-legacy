@@ -4,8 +4,10 @@
 // Runtime: node
 // Governing contract: apps/academorix/docs/src/internal/standards/repo-layout.md (section 9), ACA-2841 (Window B: stale-path and shim rules)
 import {
+  FROZEN_TEXTS,
   LAYERS,
   OWNER_MOVES,
+  RULED_RENAMES,
   SHARED_PACKAGE_SCOPES,
   TOP_LEVEL_UNITS,
 } from "../../../config/structure/layout-rules.config.mjs";
@@ -19,15 +21,23 @@ export const PATH_REGISTRIES = [
   `${CLI}/src/config/tools-map.config.mjs`,
   `${CLI}/src/config/tools-fixups.config.mjs`,
   `${CLI}/src/config/legacy-scripts.config.mjs`,
-  `${CLI}/src/core/structure/tools-plan.function.mjs`,
-  `${CLI}/src/core/structure/tools-apply.function.mjs`,
-  `${CLI}/src/commands/structure/tools.command.mjs`,
+  `${CLI}/src/core/structure/functions/tools-plan.function.mjs`,
+  `${CLI}/src/core/structure/functions/tools-apply.function.mjs`,
+  `${CLI}/src/core/commands/structure/tools.command.mjs`,
   ".generated/structure/tools.json",
   ".generated/structure/services.json",
   ".generated/structure/services-products.json",
   ".generated/structure/services-resources.before.json",
   ".generated/structure/services-resources.after.json",
+  ".generated/structure/docs.json",
+  ".generated/structure/apps.json",
+  ".generated/structure/packages.json",
+  ".generated/structure/packages-products.json",
 ];
+/** The apps products pass: where each app or worker folder was placed (`apps/console` to `apps/academorix/console`). */
+const APPS_PRODUCTS = `${CLI}/src/config/structure/apps-products.json`;
+/** A commit-pinned citation (`cbc6fc6270:docs/x.md`): a path the docs pass deleted is cited at the commit it was removed after. */
+const PINNED = /^[0-9a-f]{7,40}:/;
 /**
  * Folders whose text is not read for references: the structure toolbox names old paths on purpose (move engines, their plans, fixtures
  * and tests), the product map's record of old folders, the conversion patches, the installed agent skills are third-party text the skills CLI manages (never edited in place), and retired specs are history.
@@ -37,8 +47,10 @@ const NOT_READ = [
   ".agents/specs/.retired/",
   `${CLI}/src/config/structure/`,
   `${CLI}/src/core/structure/`,
-  `${CLI}/src/scripts/structure/`,
-  `${CLI}/src/commands/structure/`,
+  `${CLI}/src/core/scripts/structure/`,
+  `${CLI}/src/core/commands/structure/`,
+  // the command registry repeats each command summary, and the structure commands name the old paths on purpose
+  `${CLI}/src/core/commands/index.mjs`,
   `${CLI}/__tests__/structure/`,
   `${CLI}/__tests__/core/structure/`,
   ".generated/structure/",
@@ -48,6 +60,18 @@ const NOT_READ = [
   `${CLI}/src/config/codemod/`,
   // synthetic service trees whose folders carry the names the services had (a fixture, never a reference)
   `${CLI}/__tests__/ci/encore-affected.test.mjs`,
+  // the Encore client is made by `encore gen client` from the services: its text follows them at the next regeneration, never by hand
+  "packages/academorix/api/src/core/generated/",
+  // fixtures that name the old layout on purpose: synthetic repositories in the old package paths, and the tests of the docs move,
+  // which read the docs plan by its old paths and check that the old root docs/ folder is gone
+  `${CLI}/__tests__/gen/check-backend-closure.test.mjs`,
+  "apps/academorix/docs/__tests__/public-pages.test.mjs",
+  "apps/academorix/docs/__tests__/internal-collection.test.mjs",
+  // the company-name rule names its history scope by the folder paths of the CTO ruling (28 Nov, FIG-88), and its test feeds it those paths
+  "apps/academorix/landing/scripts/company-name-rule.mjs",
+  "apps/academorix/landing/scripts/__tests__/company-name.test.mjs",
+  // its allowlist reasons are the text the m1 transplant record writes, which says where each test lived before the restructure
+  `${CLI}/__tests__/ci/no-chatwoot-in-code.test.mjs`,
 ];
 /** Files whose text is never read for references. */
 const BINARY =
@@ -57,6 +81,9 @@ const MAX_BYTES = 4_000_000;
 /** A reference pinned to a commit (`cbc6fc6270:docs/x.md`) cites the past on purpose. */
 const PIN = /[0-9a-f]{7,40}:$/;
 const TOKEN = /[A-Za-z0-9_.@+\-/~]+/g;
+
+/** Whether a file is a frozen text (an ADR, a policy, a migration: FROZEN_TEXTS); the stale-path rule and its repair never read one. */
+export const isFrozenText = (path) => FROZEN_TEXTS.some((f) => f.re.test(path));
 
 /** Every tracked path and every folder above one. */
 export function pathIndex(files) {
@@ -80,7 +107,9 @@ const json = (read, path) => {
 
 /**
  * Every moved path as `Map(old -> { to, source })`: the window path map (units and files), the tools plan, the services plan, the
- * owner moves, and the product placements of the product map (a unit not yet at `<layer>/<product>/<unit>`). A single-word old path
+ * docs plan (a deleted document is cited at the commit it was removed after), the apps plan (layout and refine moves inside each
+ * app) and its product placements, the packages and packages-products plans, the owner moves, the ruled renames (RULED_RENAMES),
+ * and the product placements of the product map (a unit not yet at `<layer>/<product>/<unit>`). A single-word old path
  * of a derived map is skipped (`tests` is a word, not a path); the owner moves are explicit and trusted.
  */
 export function movedPaths({ read, productOf = new Map() }) {
@@ -112,7 +141,62 @@ export function movedPaths({ read, productOf = new Map() }) {
     for (const pair of r.moves ?? [])
       if (Array.isArray(pair))
         put(`${r.unit}/${pair[0]}`, `${r.unit}/${pair[1]}`, "services products plan");
+  const docs = json(read, ".generated/structure/docs.json");
+  for (const r of docs?.rescues ?? []) put(r.from, r.to, "docs plan");
+  // a collection is a folder: kept ones moved to their home, deleted ones are cited at the commit they were removed after
+  for (const [name, c] of Object.entries(docs?.collections ?? {})) {
+    if (c?.home) put(`docs/${name}`, c.home, "docs plan (collection)");
+    else if (c?.kind === "deleted" && docs.removedAt)
+      put(`docs/${name}`, `${docs.removedAt}:docs/${name}`, "docs plan (deleted collection)");
+  }
+  for (const [from, v] of Object.entries(docs?.files ?? {})) {
+    if (v?.to) put(from, v.to, "docs plan");
+    else if (v?.mergeInto) put(from, v.mergeInto, "docs plan (merged)");
+    else if (v?.delete && docs.removedAt)
+      put(from, `${docs.removedAt}:${from}`, "docs plan (deleted)");
+  }
+  const apps = json(read, ".generated/structure/apps.json");
+  for (const [name, app] of Object.entries(apps?.apps ?? {}))
+    for (const m of [...(app?.moves ?? []), ...(app?.refine ?? [])])
+      put(`apps/${name}/${m.from}`, `apps/${name}/${m.to}`, "apps plan");
+  for (const m of json(read, APPS_PRODUCTS)?.placements ?? [])
+    put(m.from, m.to, "apps products plan");
+  for (const plan of [
+    ".generated/structure/packages.json",
+    ".generated/structure/packages-products.json",
+  ])
+    for (const pkg of Object.values(json(read, plan)?.packages ?? {}))
+      for (const m of pkg?.moves ?? []) put(m.from, m.to, "packages plan");
+  // folders are judged from the plans that move the files of whole units (never the window path map or the docs plan: they move records)
+  const unitPlans = new Set([
+    "apps plan",
+    "packages plan",
+    "services plan",
+    "services products plan",
+    "tools plan",
+  ]);
+  const plans = [...moves.keys()].filter((k) => unitPlans.has(moves.get(k).source));
   for (const m of OWNER_MOVES) put(m.from, m.to, `owner move (${m.note})`, true);
+  for (const m of RULED_RENAMES) put(m.from, m.to, `CTO ruling, 30 Nov (${m.note})`, true);
+  // the docs plan lists every file the root docs/ held: below `docs`, only a path it knew (or a folder above one) is a moved path,
+  // so the docs/ folder of an app (`content/docs/land/x.ts`) or a made-up path in a test is not read as the old root folder
+  if (docs?.files && moves.has("docs")) {
+    const known = new Set();
+    for (const old of [...Object.keys(docs.files), ...(docs.rescues ?? []).map((r) => r.from)])
+      for (let p = old; p.includes("/"); p = p.slice(0, p.lastIndexOf("/"))) known.add(p);
+    moves.get("docs").known = known;
+  }
+  // a folder whose files a plan moved, all into one folder, moved with them (`apps/mobile/app` to `apps/mobile/src/app`)
+  const folders = new Map();
+  for (const from of plans) {
+    const to = moves.get(from).to;
+    if (PINNED.test(to) || !from.includes("/") || !to.includes("/")) continue;
+    const a = from.slice(0, from.lastIndexOf("/"));
+    const b = to.slice(0, to.lastIndexOf("/"));
+    if (a === b) continue;
+    folders.set(a, folders.has(a) && folders.get(a) !== b ? null : b);
+  }
+  for (const [from, to] of folders) if (to && from.includes("/")) put(from, to, "folder of a plan");
   const shared = new Set(SHARED_PACKAGE_SCOPES);
   for (const [id, product] of productOf) {
     const parts = id.split("/");
@@ -139,48 +223,112 @@ function* pathTokens(text) {
   for (const m of text.matchAll(TOKEN)) {
     let token = m[0];
     if (!token.includes("/") && !token.includes(".")) continue;
-    // an absolute path or a fragment after a placeholder (`<member>/tests/e2e`) is not repo-relative; `${{ github.workspace }}/apps/x` is
-    if (token.startsWith("/") && text[m.index - 1] !== "}") continue;
+    // an absolute path or a fragment after a placeholder (`<member>/tests/e2e`, a JS template `${dir}/docs/x`) is not repo-relative;
+    // a GitHub expression `${{ github.workspace }}/apps/x` is
+    if (token.startsWith("/") && text.slice(Math.max(0, m.index - 2), m.index) !== "}}") continue;
+    // a fragment of a brace pattern (`content/{local.ts,docs/*}`) is not a path of its own
+    if (text[m.index - 1] === "{" || text[m.index - 1] === ",") continue;
     const lead = /^(?:\.\/|\/)+/.exec(token)?.[0] ?? "";
     token = token.slice(lead.length);
     const tail = /[./]+$/.exec(token)?.[0] ?? "";
     token = token.slice(0, token.length - tail.length);
     if (!token) continue;
     if (PIN.test(text.slice(Math.max(0, m.index - 41), m.index))) continue;
-    yield { token, lead, tail, at: m.index, length: m[0].length };
+    const glob = text[m.index + m[0].length] === "*";
+    yield { token, lead, tail, glob, at: m.index, length: m[0].length };
   }
 }
 
-/** The first stale prefix of a token (a whole path, or a folder above it), or null. */
-function staleOf(token, stale) {
+/**
+ * The longest stale prefix of a token (the whole path, or the nearest folder above it that moved), or null: a file a plan moved on
+ * its own wins over the folder it sat in. A moved path that is one plain word (the owner move of `docs`) is a path only with a path
+ * below it (`docs/x`) or as a glob (`docs/**`): the word, or the old folder named on its own ("the docs.", "no root docs/ folder"), is prose.
+ */
+function staleOf(token, stale, tail = "", glob = false) {
   let prefix = "";
+  let found = null;
   for (const seg of token.split("/")) {
     prefix = prefix ? `${prefix}/${seg}` : seg;
-    if (stale.has(prefix)) return prefix;
+    if (stale.has(prefix)) found = prefix;
   }
-  return null;
+  if (found === token && !/[./]/.test(found) && !(tail.startsWith("/") && glob)) return null;
+  const known = found === null ? undefined : stale.get(found).known;
+  if (known && found !== token) {
+    let p = token;
+    while (p.length > found.length && !known.has(p)) p = p.slice(0, p.lastIndexOf("/"));
+    if (p.length === found.length) return null;
+  }
+  return found;
+}
+
+/** Whether a token is read from the repository root: a `./` path is relative to its file's folder, so only a root file's `./x` is. */
+const fromRoot = (file, lead) => !lead.startsWith(".") || !file.includes("/");
+
+/**
+ * The placements that moved a folder into a folder of its own (`apps/oversight` to `apps/oversight/oversight`): the old folder still
+ * exists, so a path below it that is gone is followed into the new one.
+ */
+export function nestedPlacements(read) {
+  return (json(read, APPS_PRODUCTS)?.placements ?? []).filter((p) => p.to.startsWith(`${p.from}/`));
+}
+
+/** Where a stale token's path is now, following every move it took (at most eight), or the token when none applies. */
+function follow(token, stale, tail, glob, nested = [], have = new Set()) {
+  let path = token;
+  for (let hops = 0; hops < 8; hops++) {
+    const prefix = staleOf(path, stale, tail, glob);
+    if (prefix !== null) {
+      path = stale.get(prefix).to + path.slice(prefix.length);
+      continue;
+    }
+    const n = have.has(path)
+      ? undefined
+      : nested.find((p) => path.startsWith(`${p.from}/`) && !path.startsWith(`${p.to}/`));
+    if (!n) break;
+    path = n.to + path.slice(n.from.length);
+  }
+  return path;
+}
+
+/** Whether a rewritten path names something real: a tracked file or folder (globs judged by the folder before them), or a pinned citation. */
+function landed(path, have) {
+  if (PINNED.test(path)) return true;
+  const plain = path.split("/");
+  const cut = plain.findIndex((s) => /[*?[\]{}]/.test(s));
+  const head = (cut < 0 ? plain : plain.slice(0, cut)).join("/");
+  return head === "" || have.has(head);
 }
 
 /**
  * stale-path: a tracked text file that names a path a move has taken away. The path must no longer exist (a tracked file or a folder
  * holding one); a reference pinned to a commit (`<sha>:<path>`) is a citation, not a reference. One finding per file and moved path,
- * with the line of its first mention. `skip` are files that are never read (the registries).
+ * with the line of its first mention. `skip` are files that are never read (the registries); a frozen text (isFrozenText) is never read either.
  */
 export function stalePathFindings({ files, read, productOf = new Map(), skip = PATH_REGISTRIES }) {
   if (!read) return [];
   const stale = staleTable({ files, read, productOf });
   if (stale.size === 0) return [];
   const skipSet = new Set(skip);
+  const have = pathIndex(files);
+  const nested = nestedPlacements(read);
   const out = [];
   for (const f of files) {
     if (skipSet.has(f) || BINARY.test(f) || NOT_READ.some((d) => f.startsWith(d))) continue;
+    if (isFrozenText(f)) continue;
     const text = read(f);
     if (typeof text !== "string" || text.length > MAX_BYTES || text.includes("\0")) continue;
     const hits = new Map(); // old path -> { line, count }
     let line = 1;
     let last = 0;
-    for (const { token, at } of pathTokens(text)) {
-      const prefix = staleOf(token, stale);
+    for (const { token, lead, tail, glob, at } of pathTokens(text)) {
+      if (!fromRoot(f, lead)) continue;
+      let prefix = staleOf(token, stale, tail, glob);
+      if (prefix === null && !have.has(token)) {
+        const n = nested.find(
+          (p) => token.startsWith(`${p.from}/`) && !token.startsWith(`${p.to}/`),
+        );
+        if (n && have.has(n.to + token.slice(n.from.length))) prefix = n.from;
+      }
       if (prefix === null) continue;
       const hit = hits.get(prefix);
       if (hit) hit.count += 1;
@@ -189,11 +337,16 @@ export function stalePathFindings({ files, read, productOf = new Map(), skip = P
         hits.set(prefix, { line, count: 1 });
       }
     }
+    const moved = (from) =>
+      stale.get(from) ?? {
+        to: nested.find((p) => p.from === from)?.to,
+        source: "apps products plan (into a folder of its own)",
+      };
     for (const [from, { line: at, count }] of hits)
       out.push({
         rule: "stale-path",
         path: f,
-        message: `line ${at}${count > 1 ? ` (${count} mentions)` : ""}: \`${from}\` moved to \`${stale.get(from).to}\` (${stale.get(from).source})`,
+        message: `line ${at}${count > 1 ? ` (${count} mentions)` : ""}: \`${from}\` moved to \`${moved(from).to}\` (${moved(from).source})`,
       });
   }
   return out;
@@ -201,8 +354,9 @@ export function stalePathFindings({ files, read, productOf = new Map(), skip = P
 
 /**
  * The texts of the tracked files under `under` with every stale reference rewritten to where the path is now (a path that moved twice follows
- * both moves). Pure: returns `[{ path, text }]` for the files that change; the caller writes them. Files the stale-path rule does not read
- * (the registries, the toolbox, installed skills) are never touched.
+ * every move; the longest moved prefix wins). A reference is rewritten only when its new path is in the tree (or is a pinned citation);
+ * any other is left as written for a person. Pure: returns `[{ path, text }]` for the files that change; the caller writes them. Files the stale-path rule does not read
+ * (the registries, the toolbox, installed skills, the frozen texts) are never touched.
  */
 export function repairStaleReferences({
   files,
@@ -213,23 +367,23 @@ export function repairStaleReferences({
 }) {
   const stale = staleTable({ files, read, productOf });
   if (stale.size === 0) return [];
+  const have = pathIndex(files);
+  const nested = nestedPlacements(read);
   const skipSet = new Set(skip);
   const out = [];
   for (const f of files) {
     if (!under.some((d) => f.startsWith(d))) continue;
     if (skipSet.has(f) || BINARY.test(f) || NOT_READ.some((d) => f.startsWith(d))) continue;
+    if (isFrozenText(f)) continue;
     const text = read(f);
     if (typeof text !== "string" || text.length > MAX_BYTES || text.includes("\0")) continue;
     let next = "";
     let cursor = 0;
-    for (const { token, lead, tail, at, length } of pathTokens(text)) {
-      let path = token;
-      for (let hops = 0; hops < 8; hops++) {
-        const prefix = staleOf(path, stale);
-        if (prefix === null) break;
-        path = stale.get(prefix).to + path.slice(prefix.length);
-      }
-      if (path === token) continue;
+    for (const { token, lead, tail, glob, at, length } of pathTokens(text)) {
+      if (!fromRoot(f, lead)) continue;
+      const path = follow(token, stale, tail, glob, nested, have);
+      // a path whose new home is not in the tree is left as written: a person decides (a dead reference, not a move to follow)
+      if (path === token || !landed(path, have)) continue;
       next += text.slice(cursor, at) + lead + path + tail;
       cursor = at + length;
     }

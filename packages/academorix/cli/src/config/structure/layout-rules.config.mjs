@@ -13,13 +13,28 @@ export const SHARED_PACKAGE_SCOPES = ["figentra", "integrations"];
 /** Units that stay at the top of their layer (they belong to no product). */
 export const TOP_LEVEL_UNITS = new Set(["apps/e2e"]);
 
-/** Package docs a unit keeps at its root. */
+/**
+ * The only upper-case doc names (CTO ruling, 30 Nov): every other doc name follows the Stackra template (lowercase
+ * kebab-case, `<name>.<kind>.<ext>`).
+ */
+export const UPPERCASE_DOCS = new Set([
+  "README.md",
+  "AGENTS.md",
+  "CHANGELOG.md",
+  "LICENSE",
+  "SECURITY.md",
+  "CONTRIBUTING.md",
+  "CLAUDE.md",
+]);
+
+/** Package docs a unit keeps at its root (`translations.md`: the docs app's register of translated articles). */
 export const DOC_FILES = new Set([
   "README.md",
   "AGENTS.md",
   "CHANGELOG.md",
-  "TRANSLATIONS.md",
-  "SPEC.md",
+  "SECURITY.md",
+  "CONTRIBUTING.md",
+  "translations.md",
 ]);
 
 /** Tool config files a unit keeps at its root (the tool reads them from there). */
@@ -36,6 +51,7 @@ export const TOOL_CONFIG_FILES = new Set([
   "encore.app", // the services' one Encore app file
   "endpoints.json", // the services' endpoint inventory
   "LICENSE", // packages only: the unit-file rule judges where it may sit
+  "shopify.app.toml", // the Shopify CLI reads it at the app root (CTO ruling, 30 Nov)
 ]);
 
 /** Tool config patterns: tsconfig*.json, `<tool>.config.<ext>` (vite, vitest, next, open-next, postcss, babel, metro, playwright, tsdown, tailwind, app, store …), sanity.cli.ts and every dotfile. */
@@ -123,15 +139,9 @@ export const FILE_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:@[0-9]x)?(?:\.[a-z0-9]+(?:
 /** A service module folder is the settings and table namespace: snake_case, directly under src/modules (and `<module>.settings.ts`). */
 export const SNAKE = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 
-/** File names that keep their conventional case. */
+/** File names that keep their conventional case: the upper-case docs above, and the names a tool requires. */
 export const FILE_ALLOW = new Set([
-  "README.md",
-  "AGENTS.md",
-  "CHANGELOG.md",
-  "TRANSLATIONS.md",
-  "SPEC.md",
-  "CLAUDE.md",
-  "LICENSE",
+  ...UPPERCASE_DOCS,
   "NOTICE",
   "Dockerfile",
   "Makefile",
@@ -199,6 +209,42 @@ export const NAMING_EXEMPT = [
     tool: "native module sources (Swift / Kotlin / Java / Objective-C)",
     re: /\.(?:swift|kt|java|m|mm|h|gradle|podspec|xcprivacy|plist|entitlements|pbxproj)$/,
   },
+  {
+    tool: "Claude Design boards (the canvas tool's own format names them; CTO ruling, 30 Nov)",
+    re: /\.dc\.html$/,
+  },
+  {
+    tool: "frozen legal versions (SHA256SUMS names every file of a version, so a rename moves its hashes; CTO ruling, 30 Nov)",
+    re: /(?:^|\/)policies\/legal\/v\d+(?:\.\d+)*\//,
+  },
+];
+
+/**
+ * Folders a framework or an owner placement puts in one named unit's src/ (the unit's own folder name, whatever its product).
+ * The docs app keeps the internal documents in src/internal (owner rule a, 29 Nov: no root docs/; the public Help Centre build
+ * excludes the collection), so its src/ holds that folder too (CTO ruling, 30 Nov: keep the owner's placement, as a rule).
+ */
+export const SRC_DIRS_BY_UNIT = {
+  docs: { internal: "owner rule (a): the internal documents live in the docs app's src/internal" },
+};
+
+/**
+ * A package.json below a unit's src/ pins a tool install of that unit (the box's eas-cli under the CLI's scripts: the Play
+ * runbook pins its blob ids and paths; CTO ruling, 30 Nov); it is part of that unit, never a unit of its own.
+ */
+export const PINNED_TOOL_INSTALL = /(?:^|\/)src\//;
+
+/**
+ * Frozen texts: records whose words are history, so a reference in them to a path a move has taken away stays as written
+ * (CTO ruling, 30 Nov). The stale-path rule and its repair never read them. Judged by kind and location, never by a file list.
+ */
+export const FROZEN_TEXTS = [
+  { kind: "architecture decision record", re: /(?:^|\/)adr\// },
+  {
+    kind: "policy (legal versions included: their SHA256SUMS pin every byte)",
+    re: /(?:^|\/)policies\//,
+  },
+  { kind: "migration (applied history)", re: /(?:^|\/)migrations\// },
 ];
 
 /** A unit with one of these files at its root is not TypeScript: the layout and naming rules do not read it. */
@@ -255,23 +301,23 @@ export const OWNER_MOVES = [
     note: "owner rule (a): no root docs/; the internal documents live in the docs app",
   },
   {
-    from: "workers/platform/edge",
+    from: "apps/edge",
     to: "workers/platform/edge",
     note: "the edge Worker owns the academorix.com routes; not a UI app",
   },
   {
-    from: "packages/integrations/shopify",
+    from: "apps/shopify-app",
     to: "packages/integrations/shopify",
     note: "integrations: what ships into someone else's platform",
   },
   {
-    from: "packages/integrations/wordpress",
+    from: "apps/wordpress-plugin",
     to: "packages/integrations/wordpress",
     note: "integrations: what ships into someone else's platform",
   },
   {
-    from: "apps/oversight/oversight-mobile",
-    to: "apps/oversight/oversight/oversight-mobile",
+    from: "apps/oversight-mobile",
+    to: "apps/oversight/oversight-mobile",
     note: "owner placement: oversight",
   },
   {
@@ -308,5 +354,113 @@ export const OWNER_MOVES = [
     from: "packages/figentra/console-kit",
     to: "packages/platform/console-kit",
     note: "owner placement: platform",
+  },
+];
+
+/**
+ * Renames the CTO ruled on 30 Nov for the strict check: an upper-case doc name outside UPPERCASE_DOCS takes the Stackra
+ * spelling (lowercase kebab-case), and the edge Worker's test/ folder goes where the Stackra template puts tests and their
+ * fixtures (a __tests__/ folder under src/). The stale-path rule reads them like the owner moves, so every live mention follows.
+ */
+export const RULED_RENAMES = [
+  {
+    from: "apps/academorix/docs/src/internal/integrations/CONNECT-CONTRACT.md",
+    to: "apps/academorix/docs/src/internal/integrations/connect-contract.md",
+    note: "upper-case doc name",
+  },
+  {
+    from: "apps/academorix/docs/src/internal/oversight/BACKEND-BRIEF.md",
+    to: "apps/academorix/docs/src/internal/oversight/backend-brief.md",
+    note: "upper-case doc name",
+  },
+  {
+    from: "apps/academorix/docs/src/internal/oversight/CONFORMANCE-STATUS.md",
+    to: "apps/academorix/docs/src/internal/oversight/conformance-status.md",
+    note: "upper-case doc name",
+  },
+  {
+    from: "apps/academorix/docs/src/internal/oversight/FINAL-PASS-LIST.md",
+    to: "apps/academorix/docs/src/internal/oversight/final-pass-list.md",
+    note: "upper-case doc name",
+  },
+  {
+    from: "apps/academorix/docs/src/internal/oversight/HANDOFF-NOTE.md",
+    to: "apps/academorix/docs/src/internal/oversight/handoff-note.md",
+    note: "upper-case doc name",
+  },
+  {
+    from: "apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-1.md",
+    to: "apps/academorix/docs/src/internal/oversight/inspection-wave-1.md",
+    note: "upper-case doc name",
+  },
+  {
+    from: "apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-3.md",
+    to: "apps/academorix/docs/src/internal/oversight/inspection-wave-3.md",
+    note: "upper-case doc name",
+  },
+  {
+    from: "apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-4.md",
+    to: "apps/academorix/docs/src/internal/oversight/inspection-wave-4.md",
+    note: "upper-case doc name",
+  },
+  {
+    from: "apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-5.md",
+    to: "apps/academorix/docs/src/internal/oversight/inspection-wave-5.md",
+    note: "upper-case doc name",
+  },
+  {
+    from: "apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-6.md",
+    to: "apps/academorix/docs/src/internal/oversight/inspection-wave-6.md",
+    note: "upper-case doc name",
+  },
+  {
+    from: "apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-7.md",
+    to: "apps/academorix/docs/src/internal/oversight/inspection-wave-7.md",
+    note: "upper-case doc name",
+  },
+  {
+    from: "apps/academorix/docs/src/internal/runbooks/OWNER-STEPS-PLUGINS.md",
+    to: "apps/academorix/docs/src/internal/runbooks/owner-steps-plugins.md",
+    note: "upper-case doc name",
+  },
+  {
+    from: "apps/academorix/docs/src/internal/runbooks/TESTING.md",
+    to: "apps/academorix/docs/src/internal/runbooks/testing.md",
+    note: "upper-case doc name",
+  },
+  {
+    from: "apps/academorix/docs/src/internal/specs/ANALYTICS.md",
+    to: "apps/academorix/docs/src/internal/specs/analytics.md",
+    note: "upper-case doc name",
+  },
+  {
+    from: "apps/academorix/docs/src/internal/standards/AI.md",
+    to: "apps/academorix/docs/src/internal/standards/ai.md",
+    note: "upper-case doc name",
+  },
+  {
+    from: "apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md",
+    to: "apps/academorix/docs/src/internal/standards/demo-accounts.md",
+    note: "upper-case doc name",
+  },
+  {
+    from: "apps/academorix/docs/src/internal/standards/EMAILS.md",
+    to: "apps/academorix/docs/src/internal/standards/emails.md",
+    note: "upper-case doc name",
+  },
+  {
+    from: "apps/academorix/docs/src/internal/standards/SHARE-SURFACES.md",
+    to: "apps/academorix/docs/src/internal/standards/share-surfaces.md",
+    note: "upper-case doc name",
+  },
+  {
+    from: "apps/academorix/docs/TRANSLATIONS.md",
+    to: "apps/academorix/docs/translations.md",
+    note: "upper-case doc name",
+  },
+  {
+    from: "workers/platform/edge/test",
+    to: "workers/platform/edge/src/__tests__",
+    note: "Stackra: tests and their fixtures in a __tests__/ folder under src/",
   },
 ];

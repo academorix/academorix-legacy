@@ -13,6 +13,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { posix, resolve } from "node:path";
+import { PATH_REGISTRIES } from "../../../functions/stale-paths.function.mjs";
 
 const escapeRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** A whole-unit move: an app or worker folder to its new folder (`apps/<old>` to `apps/<new>`, to `apps/<product>/<name>`, to `workers/<product>/<name>` or to `packages/<scope>/<name>`). */
@@ -48,6 +49,7 @@ export function skipFile(f) {
   if (home) return skipFile(`docs/${f.slice(home.length)}`);
   if (f === "pnpm-lock.yaml" || GENERATED.has(f)) return true; // the lockfile and the product map are made again
   if (f === APPS_LAYOUT || f === APPS_PRODUCTS) return true; // the fixups and rules of `structure apps` name the old paths on purpose
+  if (PATH_REGISTRIES.includes(f)) return true; // the stale-path registries (the owner moves among them) name the old paths on purpose
   if (f.startsWith("tools/scripts/codemods/") || CODEMOD_FILES.test(f)) return true; // plans, rules and their tests name the old paths on purpose
   if (f.startsWith(".agents/skills/")) return true; // third-party skill texts use `apps/web` as a generic example
   if (ADR_HOME.test(f)) return true; // the architecture decision records are records

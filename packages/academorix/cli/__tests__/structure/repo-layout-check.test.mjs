@@ -133,11 +133,11 @@ test("root folders and loose root files outside the standard are reported, with 
   ]);
   // a root docs/ folder is a finding: every document lives in apps/docs/src/internal (sections 1 and 8)
   assert.deepEqual(of(f, "root-folder"), ["ci", "docs", "tests"]);
-  assert.match(f.find((x) => x.path === "docs").message, /apps\/docs\/src\/internal/);
+  assert.match(f.find((x) => x.path === "docs").message, /apps\/academorix\/docs\/src\/internal/);
   assert.deepEqual(of(f, "root-file").sort(), ["REMAINING-TASKS.md"]);
   assert.match(f.find((x) => x.path === "REMAINING-TASKS.md").message, /Linear is the work list/);
   assert.match(f.find((x) => x.path === "ci").message, /tools\/ci/);
-  assert.match(f.find((x) => x.path === "docs").message, /apps\/docs\/src\/internal/);
+  assert.match(f.find((x) => x.path === "docs").message, /apps\/academorix\/docs\/src\/internal/);
 });
 
 test("the root keep-list holds the tool-required entries and moves everything else", () => {
@@ -276,14 +276,14 @@ test("vitest.config.ts is asked for only from a unit whose scripts call Vitest (
   const asked = (findings) =>
     findings.filter((x) => x.path.endsWith("vitest.config.ts")).map((x) => x.path);
   // node:test, jiti and Playwright units need no Vitest config; a Vitest unit and an unreadable manifest do
-  assert.deepEqual(asked(analyse(files, { readText })), [
+  assert.deepEqual(asked(analyse(files, { read: readText })), [
     "apps/mobile/vitest.config.ts",
     "apps/odd/vitest.config.ts",
   ]);
   // without a reader every unit with tests is asked (the path-only mode)
   assert.equal(asked(analyse(files)).length, 4);
   // a Vitest unit that has the file is clean
-  assert.deepEqual(asked(analyse([...files, "apps/mobile/vitest.config.ts"], { readText })), [
+  assert.deepEqual(asked(analyse([...files, "apps/mobile/vitest.config.ts"], { read: readText })), [
     "apps/odd/vitest.config.ts",
   ]);
 });

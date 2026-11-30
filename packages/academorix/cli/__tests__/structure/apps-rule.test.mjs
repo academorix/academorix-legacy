@@ -174,6 +174,8 @@ test("the files the rule leaves alone", () => {
     "docs/history/launch-2026-10/x.md",
     "docs/specs/051/x.md",
     "docs/runbooks/owner-checklist-2026-10-24.md",
+    // the owner moves of the strict check name the old app folders (apps/edge, apps/shopify-app) on purpose
+    "packages/academorix/cli/src/config/structure/layout-rules.config.mjs",
   ])
     assert.equal(skipFile(f), true, f);
   for (const f of [

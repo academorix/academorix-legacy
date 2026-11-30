@@ -19,8 +19,8 @@ Keep at the root (tools look only there): `README.md`, `LICENSE`, `SECURITY.md`,
 `mise.toml`, the lint and format configs, `.gitleaks*`, `osv-scanner.toml`, `runway.yaml` (when deploy units land), and
 the files a tool reads only at the root: `.mergify.yml` (Mergify), `.easignore` (EAS Build) and `.actrc` (act, local CI).
 
-Moves: `REMAINING-TASKS.md` goes (Linear is the work list; git keeps the history); `policy.yaml` and `policy/licenses.yaml` merge into `runway.yaml`; `policy/cast-baseline.json` moves to `.generated/`;
-the root compiler preset lives with the role presets, as `packages/academorix/typescript-config/base.json`; `renovate.json5` to `.github/renovate.json5` (Renovate reads it there); `.node-version` is deleted (`mise.toml` pins the Node version).
+Moves: `cbc6fc6270:docs/history/REMAINING-TASKS.md` goes (Linear is the work list; git keeps the history); `policy.yaml` and `policy/licenses.yaml` merge into `runway.yaml`; `policy/cast-baseline.json` moves to `.generated/`;
+the root compiler preset lives with the role presets, as `packages/academorix/typescript-config/base.json`; `.github/renovate.json5` to `.github/renovate.json5` (Renovate reads it there); `mise.toml` is deleted (`mise.toml` pins the Node version).
 
 **Root folders:** `apps/`, `services/`, `packages/`, `workers/`, `tools/`, `infra/`, `assets/`, `.agents/`,
 `.claude/`, `.github/`, and the three folders a tool reads only at the root: `.changeset/` (changesets), `patches/`
@@ -47,7 +47,7 @@ A unit's root holds nothing else but its folders (sections 3 to 6): the layout r
 
 ```
 encore.service.ts            the one Encore entry file; stays at the service root
-README.md  AGENTS.md  SPEC.md  CHANGELOG.md                   (the package docs; nothing else at the root but assets/ and src/)
+README.md  AGENTS.md  CHANGELOG.md                   (the package docs; nothing else at the root but assets/ and src/)
 assets/lang/{en,ar}/<module>.json
 assets/seeds/<module>/*.json
 src/service.declaration.ts   generator-managed services only (apps/academorix/docs/src/internal/standards/service-declaration.md)
@@ -113,11 +113,13 @@ __tests__/  scripts/
 
 - **The root keeps only tool config files** (tsconfig*, vite / vitest / next / open-next / postcss / babel / metro /
   playwright / wrangler / tsdown configs, `package.json`, `turbo.jsonc`, `runway.yaml`, `index.html`, `eas.json`, `app.json`,
-  dotfiles), **the package docs** (`README.md`, `AGENTS.md`, `CHANGELOG.md`, `TRANSLATIONS.md`), **`public/`** (Next.js and Vite read
+  dotfiles), **the package docs** (`README.md`, `AGENTS.md`, `CHANGELOG.md`, the docs app's `translations.md`), **`public/`** (Next.js and Vite read
   it from the root), **`__tests__/`** and **`scripts/`**. Everything else is under `src/` (owner rule b): the Next.js and Expo Router
   `app/` is `src/app/`, `content/` is `src/content/`, `assets/` is `src/assets/`, a loose `.d.ts` is in `src/`, and the Cloudflare
   entry is `src/worker/`. The only other root folders are the ones a tool requires there: `src-tauri/` (Tauri), `.eas/` (EAS
   workflows), `.generated/`, `ios/` and `android/` (Expo prebuild), and the Sanity CLI's `migrations/` in `apps/academorix/cms`.
+  The docs app's `src/` also holds `internal/`, the internal documents (owner rule a; CTO ruling 30 Nov: the owner's placement,
+  kept as a rule in `SRC_DIRS_BY_UNIT`). The Shopify app keeps `shopify.app.toml` at its root (the Shopify CLI reads it there).
 - **`src/` holds** `boot/ build/ components/ constants/ functions/ stores/ types/ styles/`, plus `screens/` or `routes/`, `hooks/`,
   `app/`, `content/`, `assets/`, `worker/`, `__tests__/` and the entry files (`main.tsx`, `app.tsx`, `index.ts`, `middleware.ts`,
   `instrumentation.ts`, `*.d.ts`).
@@ -159,6 +161,9 @@ src/main.ts  src/constants/  src/functions/  src/interfaces/  src/types/
 scripts/  runway.yaml  wrangler.jsonc  tsdown.config.ts
 ```
 
+Tests sit in `src/__tests__/`, with the fixtures and helpers they read beside them (the Stackra template: tests in
+`src/**/__tests__/`; CTO ruling 30 Nov). There is no root `test/` folder.
+
 A worker in another language (the Python video worker: a `pyproject.toml` at its root) follows its own language's layout and
 naming; it is still placed under a product (section 11).
 
@@ -170,6 +175,12 @@ naming; it is still placed under a product (section 11).
   licence text; dotfiles; `__tests__/`) pass only through the explicit lists in
   `packages/academorix/cli/src/config/structure/layout-rules.config.mjs`. A new exception is a reviewed line there, with the tool
   that requires it.
+- **Doc names follow the same rule.** The only upper-case names are `README.md`, `AGENTS.md`, `CHANGELOG.md`, `LICENSE`,
+  `SECURITY.md`, `CONTRIBUTING.md` and `CLAUDE.md` (CTO ruling 30 Nov; every other doc name follows the Stackra template). Two
+  kinds keep the names their owner gives them: a Claude Design board (`*.dc.html`, the canvas tool's format) and a frozen legal
+  version (`policies/legal/v<n>/`: its `SHA256SUMS` names every file, so a rename would move its hashes).
+- **A `package.json` below a unit's `src/` pins a tool install of that unit** (the box's `eas-cli` under the CLI's scripts, whose
+  blob ids and paths the Play runbook pins); it is part of the unit, never a unit of its own.
 - **One export per file**, named `<name>.<kind>.ts`. The kinds (the OS list): action, query, model, schema, type,
   enum, error, event, listener, function, constant, config, settings, permissions, entitlement, migration,
   factory, seeder, service, driver, port, policy, plugin, props, store, context, interface, workflow.
@@ -193,7 +204,7 @@ naming; it is still placed under a product (section 11).
 | Internal documents | (moves to `apps/academorix/docs/src/internal/` in the docs wave, owner rule a: no root `docs/`) `docs/` with fixed folders: `adr/`, `standards/`, `runbooks/`, `plans/`, `specs/`, `product/` (design, sales), `policies/` (legal, privacy), `history/` (reviews, audits, trains, old lists). No loose files. One `release/` folder (`releases/` merges into it). |
 | The public help site | `apps/academorix/docs`; its public collection is `src/content/docs` (`source.config.ts` reads it). Internal documents never go there. |
 | Integrations | `packages/integrations/<name>` (`shopify`, `wordpress`): anything shipped into someone else's platform. A shared scope like `packages/figentra`, not one of the 17 products, and never called "plugins" (the product has its own Apps store). The strict layout check accepts the scope. |
-| CI scripts | `ci/scripts` and `tools/ci` merge into `tools/ci/` (stage 1). Workflows stay in `.github/workflows`. When deploy units land, each unit gets its `runway.yaml` plus one root `runway.yaml`, and `ci/` disappears. |
+| CI scripts | `ba83a0d643:ci/scripts` and `tools/ci` merge into `tools/ci/` (stage 1). Workflows stay in `.github/workflows`. When deploy units land, each unit gets its `runway.yaml` plus one root `runway.yaml`, and `ci/` disappears. |
 | Agent setup | `.agents/` is the one home: agents (roles), hooks, rules, skills, specs, `roster.yml`, `models.yaml`. `.claude/` holds only `settings.json` plus generated copies. `.opencode/` is deleted. |
 | The team | Role files for the build in `.agents/agents/` (with `roster.yml`). Characters, personas, bios and social material are company material and live in the Hub at `content/team/`, not in product code. The bot bridge code stays in `tools/bots/` and becomes a package only if apps start importing it. |
 
@@ -215,11 +226,15 @@ on the merged tree. The rules:
 | `product-placement` | a unit not at `<layer>/<product>/<unit>` with a product key of `.generated/product-map.json` (section 11) |
 | `test-location` | a test outside `__tests__/` |
 | `service-database` | a database not in the one form of section 3 |
-| `stale-path` | a tracked file that names a path a move has taken away (code, docs, CI, configs, scripts, agent files); a reference pinned to a commit (`<sha>:<path>`) is a citation and passes |
+| `stale-path` | a tracked file that names a path a move has taken away (code, docs, CI, configs, scripts, agent files); a reference pinned to a commit (`<sha>:<path>`) is a citation and passes; a frozen text (an ADR, a policy, a legal version, a migration) is history and is not read |
 | `shim` | a temporary shim left at an old path: none remains after a move |
 
-The moved paths come from the move plans the structure commands keep (window path map, tools plan, services plan), the owner moves
-in `layout-rules.config.mjs` and the placements of the product map. `pnpm academorix check package-shape` stays as the report of the
+The moved paths come from the move plans the structure commands keep (window path map, tools plan, services plans, docs plan, apps
+plan and its placements, packages plans; a folder whose files a unit plan moved into one folder moved with them), the owner moves and
+the ruled renames in `layout-rules.config.mjs`, and the placements of the product map. The longest moved prefix wins, and a `./` path is
+read from its file's folder. Frozen texts (`FROZEN_TEXTS`: ADRs, policies with the legal versions, migrations) are judged by kind and
+location, never by a file list (CTO ruling 30 Nov). `pnpm academorix structure stale` lists the live references, and `--write` rewrites
+each to where its path is now when that path is in the tree (or is a pinned citation); any other is left for a person. `pnpm academorix check package-shape` stays as the report of the
 unit shape.
 
 New units come from a template, never by hand (`tools/scripts/new-service.mjs` and its siblings). Moves are made

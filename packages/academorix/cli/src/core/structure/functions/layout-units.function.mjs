@@ -8,7 +8,9 @@ import {
   FOREIGN_UNIT_MARKERS,
   FRAMEWORK_ROOT_DIRS,
   FRAMEWORK_ROOT_DIRS_BY_UNIT,
+  PINNED_TOOL_INSTALL,
   SHARED_PACKAGE_SCOPES,
+  SRC_DIRS_BY_UNIT,
   TOOL_CONFIG_FILES,
   TOOL_CONFIG_PATTERNS,
   TOP_LEVEL_UNITS,
@@ -24,7 +26,8 @@ const SHARED_SERVICES_DIRS = new Set(["scripts", "__tests__"]);
  * The units in a list of tracked paths: `[{ path, kind: app|worker|package|service|services, python? }]`.
  * An app or worker sits at `apps/<name>` (not placed yet) or `apps/<product>/<name>` (placed); a package at `packages/<scope>/<name>`
  * (nested packages deeper); a service at `services/<product>/<name>` with an `encore.service.ts`. A package.json deeper inside an app
- * (apps/academorix/console/src-tauri/e2e, packages/integrations/shopify/academorix-app) is part of that app, not a unit of its own. A worker with no package.json
+ * (apps/academorix/console/src-tauri/e2e, packages/integrations/shopify/academorix-app) is part of that app, not a unit of its own, and so is a package.json
+ * below a package's src/ (a pinned tool install, PINNED_TOOL_INSTALL: the CLI's box eas-cli). A worker with no package.json
  * (the Python video worker) is a unit when it has a `runway.yaml` or `pyproject.toml`; it is marked `python: true` and no TypeScript rule reads it.
  */
 export function findUnits(files) {
@@ -44,7 +47,12 @@ export function findUnits(files) {
         if (parts.length === 3) add(dir, kind);
         else if (parts.length === 4 && !set.has(`${layer}/${parts[1]}/package.json`))
           add(dir, kind);
-      } else if (layer === "packages" && parts.length >= 3) add(dir, "package");
+      } else if (
+        layer === "packages" &&
+        parts.length >= 3 &&
+        !PINNED_TOOL_INSTALL.test(parts.slice(3).join("/"))
+      )
+        add(dir, "package");
       else if (f === "services/package.json") add("services", "services");
     } else if (name === "encore.service.ts" && layer === "services") {
       // services/<product>/<name>, or services/<name> (not placed yet); lib and scripts are the shared unit's folders, not services
@@ -149,7 +157,8 @@ const allowedRootFile = (kind, name) => {
 /**
  * layout: what a unit holds at its root and directly in its src/.
  * An app keeps only tool config files, package docs, public/, __tests__/ and scripts/ at its root (owner rule b: everything else is under src/),
- * a service keeps encore.service.ts, docs and assets/, and every unit's src/ holds only the folders of its kind (UNIT_LAYOUT).
+ * a service keeps encore.service.ts, docs and assets/, and every unit's src/ holds only the folders of its kind (UNIT_LAYOUT) plus the
+ * folders SRC_DIRS_BY_UNIT gives that one unit (the docs app's src/internal).
  * One finding per offending entry (a folder counts once, with its file count). Python units are not read.
  */
 export function layoutFindings({ files, units, keys }) {
@@ -199,9 +208,11 @@ export function layoutFindings({ files, units, keys }) {
       }
     }
     if (u.kind === "services") continue;
+    const srcByUnit = SRC_DIRS_BY_UNIT[name] ?? {};
     for (const [entry, info] of src) {
       if (info.dir ? spec.srcDirs.includes(entry) : spec.srcFiles.some((re) => re.test(entry)))
         continue;
+      if (info.dir && Object.hasOwn(srcByUnit, entry)) continue;
       addAt(
         `${u.path}/src`,
         entry,

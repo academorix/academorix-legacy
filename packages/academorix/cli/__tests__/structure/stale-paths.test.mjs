@@ -4,7 +4,9 @@ import { test } from "node:test";
 import { shimPaths } from "../../src/config/tools-map.config.mjs";
 import {
   PATH_REGISTRIES,
+  isFrozenText,
   movedPaths,
+  repairStaleReferences,
   shimFindings,
   stalePathFindings,
 } from "../../src/core/structure/functions/stale-paths.function.mjs";
@@ -23,7 +25,7 @@ test("moved paths: the window path map, the tools plan, the services plan and th
         [
           { from: "ci/scripts", to: "tools/ci" },
           { from: "tests", to: "apps/e2e" },
-          { from: "REMAINING-TASKS.md", to: "cbc6fc6270:docs/history/REMAINING-TASKS.md" },
+          { from: "REMAINING-TASKS.md", to: "docs/history/REMAINING-TASKS.md" },
         ],
         { "apps/web/a.ts": "apps/landing/a.ts" },
       ),
@@ -41,7 +43,7 @@ test("moved paths: the window path map, the tools plan, the services plan and th
   });
   assert.equal(moves.get("ci/scripts").to, "tools/ci");
   assert.equal(moves.get("apps/web/a.ts").source, "window path map");
-  assert.equal(moves.get("REMAINING-TASKS.md").to, "cbc6fc6270:docs/history/REMAINING-TASKS.md");
+  assert.equal(moves.get("REMAINING-TASKS.md").to, "docs/history/REMAINING-TASKS.md");
   assert.equal(moves.get("tools/scripts/x.mjs").source, "tools plan");
   assert.equal(
     moves.get("services/academy/people/api.ts").to,
@@ -103,6 +105,25 @@ test("stale-path: a fragment after a placeholder or an absolute path is not repo
   assert.match(f[0].message, /^line 2:/);
 });
 
+test("stale-path: a moved folder that is one plain word is a path only with a path below it or as a glob", () => {
+  const files = ["README.md", "src/a.test.ts", "apps/academorix/docs/src/internal/standards/ui.md"];
+  const texts = {
+    "README.md":
+      "Answer from the docs. Read docs/standards/ui.md; no root docs/ folder is left.\npaths: [docs/**]\n",
+    "src/a.test.ts": "const key = `${mine}/docs/${id}`;\n",
+  };
+  assert.deepEqual(
+    find(files, texts).map((x) => [x.path, x.message.replace(/ \(owner move.*$/, "")]),
+    [["README.md", "line 1 (2 mentions): `docs` moved to `apps/academorix/docs/src/internal`"]],
+  );
+  assert.deepEqual(repairStaleReferences({ files, read: reader(texts) }), [
+    {
+      path: "README.md",
+      text: "Answer from the docs. Read apps/academorix/docs/src/internal/standards/ui.md; no root docs/ folder is left.\npaths: [apps/academorix/docs/src/internal/**]\n",
+    },
+  ]);
+});
+
 test("stale-path: installed skills and retired specs are not read", () => {
   const files = [
     ".agents/skills/pnpm/SKILL.md",
@@ -137,10 +158,10 @@ test("stale-path: a path that still exists, a longer name and a relative path ar
 });
 
 test("stale-path: a reference pinned to a commit is a citation", () => {
-  const files = ["cbc6fc6270:docs/history/audit.md"];
+  const files = ["docs/history/audit.md"];
   const texts = {
     [PATHMAP]: pathmap([{ from: "ci/scripts", to: "tools/ci" }]),
-    "cbc6fc6270:docs/history/audit.md":
+    "docs/history/audit.md":
       "Read cbc6fc6270:ci/scripts/run.mjs at the old pin.\nBut ci/scripts/run.mjs is stale.\n",
   };
   const f = find(files, texts);
@@ -173,14 +194,8 @@ test("stale-path: the registries, the structure toolbox, binary files and a text
 });
 
 test("stale-path: an owner move is found once its old folder is gone, and the product map names the place", () => {
-  const texts = {
-    "AGENTS.md":
-      "Read apps/academorix/docs/src/internal/standards/ui.md and apps/console/src/main.tsx.\n",
-  };
-  const withDocs = find(
-    ["AGENTS.md", "apps/academorix/docs/src/internal/standards/ui.md", "apps/console/src/main.tsx"],
-    texts,
-  );
+  const texts = { "AGENTS.md": "Read docs/standards/ui.md and apps/console/src/main.tsx.\n" };
+  const withDocs = find(["AGENTS.md", "docs/standards/ui.md", "apps/console/src/main.tsx"], texts);
   assert.deepEqual(withDocs, []);
   const moved = find(
     ["AGENTS.md", "apps/academorix/console/src/main.tsx"],
@@ -190,10 +205,192 @@ test("stale-path: an owner move is found once its old folder is gone, and the pr
   assert.deepEqual(
     moved.map((x) => x.message.replace(/^line \d+: /, "")),
     [
-      "`docs` moved to `apps/docs/src/internal` (owner move (owner rule (a): no root docs/; the internal documents live in the docs app))",
+      "`docs` moved to `apps/academorix/docs/src/internal` (owner move (owner rule (a): no root docs/; the internal documents live in the docs app))",
       "`apps/console` moved to `apps/academorix/console` (product map)",
     ],
   );
+});
+
+test("stale-path: a frozen text (an ADR, a policy or a legal version, a migration) is never read, wherever it sits", () => {
+  const frozen = [
+    "apps/academorix/docs/src/internal/adr/0014-tenant-hint.md",
+    "apps/academorix/docs/src/internal/policies/dpia-stylised-avatars.md",
+    "apps/academorix/docs/src/internal/policies/legal/v1.0/terms.en.md",
+    "services/academorix/people/src/database/migrations/12_people.up.sql",
+    "apps/academorix/cms/migrations/rename-field/index.ts",
+  ];
+  const live = [
+    "apps/academorix/docs/src/internal/runbooks/deploy.md",
+    "apps/academorix/docs/src/internal/standards/adr-guide.md",
+    "packages/academorix/cli/src/core/scripts/gen/policies-index.script.mjs",
+  ];
+  for (const f of frozen) assert.ok(isFrozenText(f), f);
+  for (const f of live) assert.ok(!isFrozenText(f), f);
+  const texts = { [PATHMAP]: pathmap([{ from: "ci/scripts", to: "tools/ci" }]) };
+  for (const f of [...frozen, ...live]) texts[f] = "Run ci/scripts/run.mjs first.\n";
+  assert.deepEqual(
+    find([...frozen, ...live], texts).map((x) => x.path),
+    live,
+  );
+});
+
+test("repair: the live references follow their move, a frozen text and a registry stay as written", () => {
+  const files = [
+    "apps/academorix/docs/src/internal/runbooks/deploy.md",
+    "apps/academorix/docs/src/internal/adr/0001-layout.md",
+    "apps/academorix/docs/src/internal/policies/legal/v2.2/CHANGES.md",
+    "services/academorix/people/src/database/migrations/3_a.up.sql",
+    "tools/ci/run.mjs",
+    PATHMAP,
+  ];
+  const texts = {
+    [PATHMAP]: pathmap([{ from: "ci/scripts", to: "tools/ci" }]),
+    "apps/academorix/docs/src/internal/runbooks/deploy.md":
+      "Run `ci/scripts/run.mjs`, then ci/scripts.\n",
+    "apps/academorix/docs/src/internal/adr/0001-layout.md": "We keep ci/scripts/run.mjs.\n",
+    "apps/academorix/docs/src/internal/policies/legal/v2.2/CHANGES.md": "ci/scripts/run.mjs\n",
+    "services/academorix/people/src/database/migrations/3_a.up.sql": "-- ci/scripts/run.mjs\n",
+  };
+  assert.deepEqual(repairStaleReferences({ files, read: reader(texts) }), [
+    {
+      path: "apps/academorix/docs/src/internal/runbooks/deploy.md",
+      text: "Run `tools/ci/run.mjs`, then tools/ci.\n",
+    },
+  ]);
+});
+
+test("repair: the longest moved prefix wins, a deleted document is cited at its commit, a merged one follows its home", () => {
+  const files = [
+    "README.md",
+    "apps/academorix/docs/src/internal/runbooks/mobile-release.md",
+    "tools/ci/a.mjs",
+  ];
+  const texts = {
+    [PATHMAP]: pathmap([{ from: "ci/scripts", to: "tools/ci" }], {
+      "ci/scripts/old.mjs": "tools/ci/a.mjs",
+    }),
+    ".generated/structure/docs.json": JSON.stringify({
+      removedAt: "cbc6fc6270",
+      files: {
+        "docs/runbooks/mobile-release.md": {
+          to: "apps/academorix/docs/src/internal/runbooks/mobile-release.md",
+        },
+        "docs/history/MOBILE-RELEASE.md": { mergeInto: "docs/runbooks/mobile-release.md" },
+        "docs/plans/kyc.md": { delete: true },
+      },
+    }),
+    "README.md": "See ci/scripts/old.mjs, docs/history/MOBILE-RELEASE.md and docs/plans/kyc.md.\n",
+  };
+  assert.deepEqual(repairStaleReferences({ files, read: reader(texts) }), [
+    {
+      path: "README.md",
+      text: "See tools/ci/a.mjs, apps/academorix/docs/src/internal/runbooks/mobile-release.md and cbc6fc6270:docs/plans/kyc.md.\n",
+    },
+  ]);
+});
+
+test("repair: a ./ path is read from its file's folder, a brace fragment is no path, and a move with no home in the tree is left", () => {
+  const files = [
+    "README.md",
+    "apps/academorix/landing/src/content/index.ts",
+    "apps/academorix/landing/src/content/docs/land.ts",
+    "apps/academorix/docs/src/internal/runbooks/a.md",
+  ];
+  const texts = {
+    "README.md": "Run ./docs/runbooks/a.md, not docs/runbooks/gone.md.\n",
+    "apps/academorix/landing/src/content/index.ts":
+      'export * from "./docs/land";\n// content/{local.ts,docs/*}\n',
+  };
+  assert.deepEqual(repairStaleReferences({ files, read: reader(texts) }), [
+    {
+      path: "README.md",
+      text: "Run ./apps/academorix/docs/src/internal/runbooks/a.md, not docs/runbooks/gone.md.\n",
+    },
+  ]);
+  assert.deepEqual(
+    find(files, texts).map((x) => x.path),
+    ["README.md"],
+  );
+});
+
+test("stale-path: below the old root docs/, only a path the docs plan knew is read; a collection is a folder", () => {
+  const files = [
+    "README.md",
+    "apps/academorix/docs/src/internal/runbooks/a.md",
+    "apps/academorix/landing/src/content/docs/land/ai.ts",
+  ];
+  const texts = {
+    ".generated/structure/docs.json": JSON.stringify({
+      removedAt: "cbc6fc6270",
+      collections: {
+        runbooks: { kind: "internal", home: "apps/academorix/docs/src/internal/runbooks" },
+        plans: { kind: "deleted", home: null },
+      },
+      files: {
+        "docs/runbooks/a.md": { to: "apps/academorix/docs/src/internal/runbooks/a.md" },
+        "docs/plans/p.md": { delete: true },
+      },
+    }),
+    "README.md":
+      "See docs/runbooks/, docs/plans/ and docs/land/ai.ts (the landing's own docs folder).\n",
+  };
+  assert.deepEqual(
+    find(files, texts).map((x) => x.message.replace(/ \(.*$/, "")),
+    [
+      "line 1: `docs/runbooks` moved to `apps/academorix/docs/src/internal/runbooks`",
+      "line 1: `docs/plans` moved to `cbc6fc6270:docs/plans`",
+    ],
+  );
+});
+
+test("moved paths: a folder whose files a plan moved into one folder moved with them; two targets make no folder move", () => {
+  const moves = movedPaths({
+    read: reader({
+      ".generated/structure/apps.json": JSON.stringify({
+        apps: {
+          mobile: {
+            moves: [
+              { from: "app/_layout.tsx", to: "src/app/_layout.tsx" },
+              { from: "app/index.tsx", to: "src/app/index.tsx" },
+              { from: "lib/a.ts", to: "src/functions/a.function.ts" },
+              { from: "lib/b.ts", to: "src/stores/b.store.ts" },
+            ],
+          },
+        },
+      }),
+    }),
+  });
+  assert.equal(moves.get("apps/mobile/app").to, "apps/mobile/src/app");
+  assert.equal(moves.get("apps/mobile/app").source, "folder of a plan");
+  assert.ok(!moves.has("apps/mobile/lib"));
+});
+
+test("repair: a placement into a folder of its own is followed for the paths below the old folder that are gone", () => {
+  const products = "packages/academorix/cli/src/config/structure/apps-products.json";
+  const files = [
+    "README.md",
+    "apps/oversight/oversight/src/functions/backend.ts",
+    "apps/oversight/oversight/package.json",
+  ];
+  const texts = {
+    [products]: JSON.stringify({
+      placements: [{ from: "apps/oversight", to: "apps/oversight/oversight" }],
+    }),
+    "README.md":
+      "Only apps/oversight/src/functions/backend.ts imports it; apps/oversight/src/gone.ts is gone.\n",
+  };
+  assert.deepEqual(
+    find(files, texts).map((x) => x.message),
+    [
+      "line 1: `apps/oversight` moved to `apps/oversight/oversight` (apps products plan (into a folder of its own))",
+    ],
+  );
+  assert.deepEqual(repairStaleReferences({ files, read: reader(texts) }), [
+    {
+      path: "README.md",
+      text: "Only apps/oversight/oversight/src/functions/backend.ts imports it; apps/oversight/src/gone.ts is gone.\n",
+    },
+  ]);
 });
 
 test("stale-path: no reader, no scan", () => {

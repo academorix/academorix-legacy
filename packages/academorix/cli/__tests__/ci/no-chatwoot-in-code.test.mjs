@@ -140,6 +140,10 @@ const ALLOWED = new Map([
     "packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs",
     "the test selection: it lists the test of the settings migration that retires it (retire-chatwoot.test.ts) among the own-service readers",
   ],
+  [
+    "packages/academorix/cli/src/core/structure/functions/stale-paths.function.mjs",
+    "the stale-path rule: its list of fixtures names this sentinel, whose reasons keep the text of the transplant record",
+  ],
 ]);
 
 /** Every code file under `dir`, repo-relative. */

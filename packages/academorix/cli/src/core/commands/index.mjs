@@ -76,6 +76,13 @@ export const commands = [
   },
   {
     group: "structure",
+    name: "stale",
+    summary:
+      "list (or with --write rewrite) every live reference to a path a move has taken away; frozen texts stay as written",
+    load: () => import("./structure/stale.command.mjs"),
+  },
+  {
+    group: "structure",
     name: "services-products",
     summary:
       "plan and apply the services products pass: services/<product>/<service>, the kind suffix, tests in __tests__/",

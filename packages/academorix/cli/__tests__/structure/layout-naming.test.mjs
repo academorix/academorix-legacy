@@ -94,6 +94,57 @@ test("framework-required names pass only through the explicit lists", () => {
   );
 });
 
+test("upper-case doc names: only README, AGENTS, CHANGELOG, LICENSE, SECURITY, CONTRIBUTING and CLAUDE (CTO, 30 Nov)", () => {
+  const ok = [
+    "README.md",
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "CLAUDE.md",
+  ];
+  assert.deepEqual(bad(ok.map((n) => `apps/academorix/docs/src/internal/runbooks/${n}`)), []);
+  assert.deepEqual(
+    bad([
+      "apps/academorix/docs/TRANSLATIONS.md",
+      "apps/academorix/docs/src/internal/runbooks/TESTING.md",
+      "apps/academorix/docs/src/internal/standards/AI.md",
+      "packages/figentra/db/SPEC.md",
+    ]),
+    [
+      "apps/academorix/docs/TRANSLATIONS.md",
+      "apps/academorix/docs/src/internal/runbooks/TESTING.md",
+      "apps/academorix/docs/src/internal/standards/AI.md",
+      "packages/figentra/db/SPEC.md",
+    ],
+  );
+});
+
+test("a Claude Design board and a frozen legal version keep the names their tool and their hashes give them", () => {
+  assert.deepEqual(
+    bad([
+      "apps/academorix/docs/src/internal/product/design/ai-look/CoachReport.dc.html",
+      "apps/academorix/landing/scripts/land-shots-src/boards/LandHero.dc.html",
+      "apps/academorix/docs/src/internal/policies/legal/v1.0/CHANGES.md",
+      "apps/academorix/docs/src/internal/policies/legal/v1.0.1/SHA256SUMS",
+    ]),
+    [],
+  );
+  assert.deepEqual(
+    bad([
+      "apps/academorix/docs/src/internal/product/design/ai-look/CoachReport.html",
+      "apps/academorix/docs/src/internal/policies/legal/CHANGES.md",
+      "apps/academorix/docs/src/internal/policies/SHA256SUMS",
+    ]),
+    [
+      "apps/academorix/docs/src/internal/product/design/ai-look/CoachReport.html",
+      "apps/academorix/docs/src/internal/policies/legal/CHANGES.md",
+      "apps/academorix/docs/src/internal/policies/SHA256SUMS",
+    ],
+  );
+});
+
 test("the same names outside their framework are findings", () => {
   assert.deepEqual(
     bad([

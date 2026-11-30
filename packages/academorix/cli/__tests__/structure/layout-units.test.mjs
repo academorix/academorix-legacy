@@ -96,7 +96,7 @@ test("layout: an app root keeps only tool config, package docs, public/, __tests
         "apps/academorix/console",
         "AGENTS.md",
         "CHANGELOG.md",
-        "TRANSLATIONS.md",
+        "translations.md",
         "turbo.jsonc",
         "tsconfig.json",
         "tsconfig.node.json",
@@ -243,7 +243,7 @@ test("layout: a service keeps encore.service.ts, docs, assets/ and src/{infra,da
       `${svc}/README.md`,
       `${svc}/AGENTS.md`,
       `${svc}/CHANGELOG.md`,
-      `${svc}/SPEC.md`,
+      `${svc}/SECURITY.md`,
       `${svc}/assets/lang/en/attendance.json`,
       `${svc}/src/infra/database.ts`,
       `${svc}/src/database/database.ts`,
@@ -306,6 +306,56 @@ test("layout: a Python unit is not read, and a package.json deeper in an app is 
     ]),
     ["apps/shopify-app/academorix-app"],
   );
+});
+
+test("layout: the docs app keeps the internal documents in src/internal (owner placement, as a rule); no other unit does", () => {
+  assert.deepEqual(
+    layout(
+      app(
+        "apps/academorix/docs",
+        "src/internal/adr/0001-a.md",
+        "src/internal/standards/ui.md",
+        "src/app/page.tsx",
+      ),
+    ),
+    [],
+  );
+  assert.deepEqual(layout(app("apps/academorix/console", "src/internal/a.md")), [
+    "apps/academorix/console/src/internal",
+  ]);
+});
+
+test("layout: shopify.app.toml stays at the Shopify app's root (the Shopify CLI reads it there)", () => {
+  const pkg = "packages/integrations/shopify/academorix-app";
+  assert.deepEqual(
+    layout([
+      `${pkg}/package.json`,
+      `${pkg}/README.md`,
+      `${pkg}/shopify.app.toml`,
+      `${pkg}/src/index.ts`,
+    ]),
+    [],
+  );
+  assert.deepEqual(layout([`${pkg}/package.json`, `${pkg}/README.md`, `${pkg}/shopify.web.toml`]), [
+    `${pkg}/shopify.web.toml`,
+  ]);
+});
+
+test("units: a package.json below a package's src/ pins a tool install of that package, never a unit (the box eas-cli)", () => {
+  const cli = "packages/academorix/cli";
+  const files = [
+    `${cli}/package.json`,
+    `${cli}/README.md`,
+    `${cli}/src/core/scripts/box/eas-cli/package.json`,
+    `${cli}/src/core/scripts/box/eas-cli/package-lock.json`,
+    "packages/integrations/shopify/package.json",
+    "packages/integrations/shopify/academorix-app/package.json",
+  ];
+  assert.deepEqual(
+    findUnits(files).map((u) => u.path),
+    [cli, "packages/integrations/shopify", "packages/integrations/shopify/academorix-app"],
+  );
+  assert.deepEqual(layout(files), []);
 });
 
 test("layout: a folder is one finding with its file count", () => {

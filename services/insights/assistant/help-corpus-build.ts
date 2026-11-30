@@ -123,6 +123,7 @@ export const HELP_ARTICLE_PRIORITY: readonly string[] = [
  */
 export const HELP_CORPUS_LEFT_OUT: Readonly<Record<HelpLocale, readonly string[]>> = {
   en: [
+    "/privacy-and-data/your-data",
     "/troubleshooting/support-access",
     "/privacy-and-data/where-data-is-stored",
     "/privacy-and-data/cookies-and-analytics",

@@ -65,8 +65,8 @@ export const AiUsageRow = defineEntity({
      */
     tier: p.text().nullable(),
     /**
-     * The Assistant's quality mode the call ran in: fast | balanced | smart (migration 14,
-     * ACA-1515); a mode word, never a model. Null when no mode applied or before migration 14.
+     * The Assistant's quality mode the call ran in: fast | balanced | smart (migration 15,
+     * ACA-1515); a mode word, never a model. Null when no mode applied or before migration 15.
      */
     qualityMode: p.text().nullable(),
     /** On a fallback's row: the model the first attempt ran on (migration 12); else null. */

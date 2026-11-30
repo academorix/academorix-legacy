@@ -79,7 +79,7 @@
    "files": 29,
    "source": 8,
    "tests": 7,
-   "lines": 3544,
+   "lines": 3545,
    "database": null,
    "tables": []
   },
@@ -111,7 +111,7 @@
    "files": 394,
    "source": 265,
    "tests": 113,
-   "lines": 78351,
+   "lines": 78613,
    "database": null,
    "tables": []
   },
@@ -205,7 +205,7 @@
    "files": 2932,
    "source": 1026,
    "tests": 140,
-   "lines": 276232,
+   "lines": 276233,
    "database": null,
    "tables": []
   },
@@ -1397,7 +1397,7 @@
    "files": 226,
    "source": 107,
    "tests": 64,
-   "lines": 64017,
+   "lines": 64018,
    "database": "marketing",
    "tables": [
     "audiences",
@@ -2179,7 +2179,7 @@
    "files": 48,
    "source": 23,
    "tests": 18,
-   "lines": 6809,
+   "lines": 6816,
    "database": "settings",
    "tables": [
     "global_history",
@@ -2203,7 +2203,7 @@
    "files": 155,
    "source": 80,
    "tests": 58,
-   "lines": 26353,
+   "lines": 26348,
    "database": "support",
    "tables": [
     "account_grants",
@@ -2236,10 +2236,10 @@
     "os:compliance-privacy"
    ],
    "shell": false,
-   "files": 392,
-   "source": 191,
-   "tests": 129,
-   "lines": 86872,
+   "files": 395,
+   "source": 193,
+   "tests": 130,
+   "lines": 87420,
    "database": "tenancy",
    "tables": [
     "academy_invites",
@@ -2455,7 +2455,7 @@
     "files": 7752,
     "source": 3888,
     "tests": 1554,
-    "lines": 1142103
+    "lines": 1142248
    },
    "care": {
     "files": 476,
@@ -2506,10 +2506,10 @@
     "lines": 0
    },
    "platform": {
-    "files": 4606,
-    "source": 2433,
-    "tests": 1272,
-    "lines": 648826
+    "files": 4609,
+    "source": 2435,
+    "tests": 1273,
+    "lines": 649495
    },
    "shop": {
     "files": 69,
@@ -2527,7 +2527,7 @@
     "files": 742,
     "source": 393,
     "tests": 112,
-    "lines": 135941
+    "lines": 135942
    },
    "studio": {
     "files": 313,
@@ -2562,10 +2562,10 @@
   },
   "labels": {
    "billing": {
-    "files": 732,
-    "source": 356,
-    "tests": 244,
-    "lines": 163140
+    "files": 735,
+    "source": 358,
+    "tests": 245,
+    "lines": 163688
    },
    "notify": {
     "files": 424,
@@ -2598,10 +2598,10 @@
     "lines": 5452
    },
    "os:compliance-privacy": {
-    "files": 348,
-    "source": 168,
-    "tests": 108,
-    "lines": 76844
+    "files": 351,
+    "source": 170,
+    "tests": 109,
+    "lines": 77392
    },
    "os:devices": {
     "files": 70,
@@ -2613,7 +2613,7 @@
     "files": 292,
     "source": 151,
     "tests": 76,
-    "lines": 71172
+    "lines": 71173
    },
    "os:files": {
     "files": 130,
@@ -2637,7 +2637,7 @@
     "files": 226,
     "source": 107,
     "tests": 64,
-    "lines": 64017
+    "lines": 64018
    },
    "os:pricing": {
     "files": 288,
@@ -2661,13 +2661,13 @@
     "files": 138,
     "source": 64,
     "tests": 54,
-    "lines": 23107
+    "lines": 23114
    },
    "os:support-onboarding": {
     "files": 180,
     "source": 96,
     "tests": 63,
-    "lines": 28951
+    "lines": 28946
    },
    "os:tasks-approvals": {
     "files": 59,
@@ -2676,16 +2676,16 @@
     "lines": 9473
    },
    "os:tenancy": {
-    "files": 348,
-    "source": 168,
-    "tests": 108,
-    "lines": 76844
+    "files": 351,
+    "source": 170,
+    "tests": 109,
+    "lines": 77392
    },
    "os:unknown": {
     "files": 13946,
     "source": 7223,
     "tests": 2759,
-    "lines": 2023400
+    "lines": 2023664
    },
    "os:verification": {
     "files": 58,
@@ -2794,16 +2794,16 @@
   },
   "platform": {
    "platform": {
-    "links": 2022,
-    "sites": 3170
+    "links": 2024,
+    "sites": 3173
    },
    "unplaced": {
     "links": 70,
     "sites": 71
    },
    "academorix": {
-    "links": 436,
-    "sites": 500
+    "links": 437,
+    "sites": 501
    },
    "care": {
     "links": 24,
@@ -31660,11 +31660,11 @@
   },
   {
    "path": "services/comms/marketing/site-asks.ts",
-   "line": 554,
+   "line": 555,
    "lines": [
-    554,
-    638,
-    651
+    555,
+    639,
+    652
    ],
    "from": "services/comms/marketing",
    "to": "services/academy/people",
@@ -42955,6 +42955,34 @@
    ],
    "toPaths": [
     "packages/academorix/domain/src/site-v2.ts"
+   ]
+  },
+  {
+   "path": "services/platform/tenancy/staff-photo-notice-gate.ts",
+   "line": 5,
+   "lines": [
+    5
+   ],
+   "from": "services/platform/tenancy",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "billing",
+    "os:tenancy",
+    "os:compliance-privacy"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "staffPhotoNoticeAcknowledged",
+    "staffPhotoRequiresAcknowledgement",
+    "staffPhotoVisible"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/staff-photos.ts"
    ]
   },
   {
@@ -133913,7 +133941,9 @@
     39,
     40,
     41,
-    42
+    42,
+    43,
+    44
    ],
    "from": "services/platform/tenancy",
    "to": "services/platform/tenancy",
@@ -133936,9 +133966,9 @@
     "idempotencyStore",
     "ScopeRow",
     "getOrm",
-    "noticePhotoDecided",
-    "noticePhotoWaiting",
-    "gate"
+    "initialsOnlyOwners",
+    "staffPhotoNoticeReaders",
+    "noticePhotoDecided"
    ],
    "toPaths": [
     "services/platform/tenancy/audit-publish",
@@ -134316,8 +134346,8 @@
    ],
    "linksOut": 391,
    "sitesOut": 632,
-   "linksIn": 1206,
-   "sitesIn": 1392,
+   "linksIn": 1207,
+   "sitesIn": 1393,
    "shellIn": 0,
    "kernelOut": 2343,
    "worst": [
@@ -135096,12 +135126,12 @@
     "services/money/commerce",
     "services/platform/tenancy"
    ],
-   "linksOut": 296,
-   "sitesOut": 710,
+   "linksOut": 297,
+   "sitesOut": 711,
    "linksIn": 296,
    "sitesIn": 500,
    "shellIn": 0,
-   "kernelOut": 720,
+   "kernelOut": 722,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-development.ts:237",
@@ -135231,5 +135261,5 @@
    "text": "`https://api.stripe.com/v1/${path}`,"
   }
  ],
- "testRows": 627
+ "testRows": 629
 }

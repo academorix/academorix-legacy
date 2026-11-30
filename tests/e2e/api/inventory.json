@@ -406987,9 +406987,6 @@
         },
         "streak": {
          "type": "number"
-        },
-        "group": {
-         "type": "string"
         }
        },
        "required": [

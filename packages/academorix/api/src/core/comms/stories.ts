@@ -1,5 +1,5 @@
 /**
- * Auto stories (plan ai-full-scope §17): the approval queue of branded story drafts (services/insights/
+ * Auto stories (plan ai-full-scope §17): the approval queue of branded story drafts (services/academorix/
  * assistant stories/). Match moments, milestones, other sports' results, a coach's training highlight
  * and the Studio drill of the week become drafts; the server checks photo consent for every child
  * (left out, or the photo dropped), names a child only with that consent and never the opponent. A

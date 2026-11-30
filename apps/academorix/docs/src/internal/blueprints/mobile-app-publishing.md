@@ -85,7 +85,7 @@ What the repo does show:
 - Decide up front whether releases run in the cloud (needs a paid plan with enough credits) or through a
   scripted local pipeline. Academorix has neither a settled answer nor the script
   (row 4.35 names `scripts/release-mobile.sh`, which does not exist; the guarded local pipeline that does
-  exist is `packages/academorix/cli/src/scripts/mobile/mobile-release.sh`, run as `pnpm academorix mobile build|submit|release`; its Android submit
+  exist is `packages/academorix/cli/src/core/scripts/mobile/mobile-release.sh`, run as `pnpm academorix mobile build|submit|release`; its Android submit
   needs the Play service account, which is not created yet). Not done in Academorix yet.
 
 ### 1.3 Pitfalls hit
@@ -461,7 +461,7 @@ npx eas-cli@latest metadata:push   # prompts for Apple ID + 2FA; needs Admin or 
 
 Done by hand in App Store Connect, App Privacy, then **Publish**. Academorix keeps the answers in
 `apps/academorix/mobile/src/content/store/app-privacy.md`, derived from the PII table in `AGENTS.md` and from which product
-modules are on in production (`packages/academorix/api/src/flags.ts`, `pilot: true`).
+modules are on in production (`packages/academorix/api/src/core/flags.ts`, `pilot: true`).
 
 Method to copy:
 

@@ -10,7 +10,7 @@
  * and its tests check the three agree.
  *
  * Pure data and pure functions, shared by services, the console, Ops and tests. It is the seed
- * and pinned fallback of the catalogue `services/money/billing` will own (D28); a published
+ * and pinned fallback of the catalogue `services/pay/billing` will own (D28); a published
  * version is never edited — a price change is a new version with an effective date.
  *
  * Money is integer minor units per currency (fils, halalas, cents), authored, never converted at

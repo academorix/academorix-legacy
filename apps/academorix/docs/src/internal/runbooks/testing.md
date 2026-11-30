@@ -4,7 +4,7 @@ How Academorix is verified against the **real backend**. The apps have no fixtur
 mobile app talk only to the API (`APP_ENV` = `development` | `staging` | `production`). The demo data lives in the
 backend's demo world: locally `POST /dev/seed-world` (open, local and the Encore development environment only), and
 on staging the key-protected `POST /ops/seed-demo` (owner decision 2026-10-04 — see `apps/academorix/docs/src/internal/runbooks/staging.md`). Every persona
-and account: `apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md`.
+and account: `apps/academorix/docs/src/internal/standards/demo-accounts.md`.
 
 ## Environments
 
@@ -51,7 +51,7 @@ pnpm --filter @academorix/backend seed:dev
 
 ## Personas
 
-The persona list (names, emails, role grants, surface, what to test) lives in one place: [`apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md`](../standards/DEMO-ACCOUNTS.md), "Sign-in accounts".
+The persona list (names, emails, role grants, surface, what to test) lives in one place: [`apps/academorix/docs/src/internal/standards/demo-accounts.md`](../standards/demo-accounts.md), "Sign-in accounts".
 
 ## Journeys
 
@@ -128,13 +128,13 @@ ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/e2e e2e:platform   # buil
 `platform.spec.ts` (shell, preferences, ⌘K, shortcuts, table page size), `platform-a11y.spec.ts` (axe on ten
 top-level routes × light/dark × LTR/RTL; fails on any critical violation, `A11Y_FAIL_ON_VIOLATION=1` also on serious)
 and `platform-rail.spec.ts` (rail row names + hover tooltips, EN and AR). Local-only auth origins `:4200` / `:4201`
-are trusted by the dev backend (`services/platform/identity/better-auth.ts`, `services/encore.app`) so the preview build can
+are trusted by the dev backend (`services/id/identity/src/modules/identity/services/better-auth.service.ts`, `services/encore.app`) so the preview build can
 sign in. `E2E_CONSOLE_DEV=1` serves `vite dev` on :4201 instead (slow under load). Known gap pinned with
 `test.fail()`: a keyboard-focused rail item shows no tooltip.
 
 ### Pull-request previews (row 14.25, `apps/e2e/src/__tests__/preview`, project `preview`)
 
-A PR's Encore preview environment runs every provider as a fake (`services/lib/provider-mode.ts`): SMS, WhatsApp,
+A PR's Encore preview environment runs every provider as a fake (`services/platform/service-kit/provider-mode.ts`): SMS, WhatsApp,
 email, push and Twilio Verify codes land in the recorded inbox (notifications `test_outbox`), Stripe, Stripe Billing,
 AI and virus scanning answer from their deterministic fakes, Footbar and calendar sync from recorded payloads, and
 every provider webhook verifies against fixed preview signing values. The preview seeds the demo world by itself when
@@ -179,10 +179,10 @@ Local-only endpoints the suites use. Each is guarded by `localDevOnly()` (`packa
 `not_found` on every deployed environment; tenant and user come from `AuthData`, never from input.
 
 The Dev tools drawer's two endpoints — the seed account list (`GET /dev/demo-accounts`) and the seed-only sign-in
-(`POST /auth/dev/seed-sign-in`) — use `testEnvOnly()` (`services/lib/test-env-only.ts`) instead: local, dev, previews
+(`POST /auth/dev/seed-sign-in`) — use `testEnvOnly()` (`services/platform/service-kit/test-env-only.ts`) instead: local, dev, previews
 and staging-gcp / staging-aws, never production; outside a local run each call needs a valid Cloudflare Access token
-(`Cf-Access-Jwt-Assertion`) for the environment's Access apps (`cfAccess.*` in `services/lib/env-config.ts`; unset
-fails closed). The ACA-2189 check (`services/lib/dev-endpoints-local-only.test.ts`) requires every `/dev/` endpoint to
+(`Cf-Access-Jwt-Assertion`) for the environment's Access apps (`cfAccess.*` in `services/platform/service-kit/env-config.ts`; unset
+fails closed). The ACA-2189 check (`services/platform/service-kit/__tests__/dev-endpoints-local-only.test.ts`) requires every `/dev/` endpoint to
 call one of the two guards first.
 
 On staging the console is behind Access and the API is not, so the staging console Worker forwards only `/api/dev/*`
@@ -201,10 +201,10 @@ Where each environment's Access settings come from (CTO, 27 Nov):
 | production | never | never |
 
 - **Team domain**: `academorix.cloudflareaccess.com`, for both the API (`cfAccess.teamDomain` in
-  `services/lib/env-config.ts`) and the console Worker (`CF_ACCESS_TEAM_DOMAIN` in `apps/academorix/console/wrangler.jsonc`).
-- **The API's AUD tags** are config in `services/lib/env-config.ts` (`cfAccess.audiences.*`; empty = fails closed).
+  `services/platform/service-kit/env-config.ts`) and the console Worker (`CF_ACCESS_TEAM_DOMAIN` in `apps/academorix/console/wrangler.jsonc`).
+- **The API's AUD tags** are config in `services/platform/service-kit/env-config.ts` (`cfAccess.audiences.*`; empty = fails closed).
 - **The staging console Worker's AUD** is never in `wrangler.jsonc`: it lives in Infisical `/ci` as `CF_ACCESS_AUD`,
-  per environment, and `packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh` (run by `frontends.yml`) passes it to the staging deploy as
+  per environment, and `packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh` (run by `frontends.yml`) passes it to the staging deploy as
   `--var CF_ACCESS_AUD:<value>`. `--ensure-keys` creates the key as `__unset__`; missing, empty or `__unset__` means no
   AUD, and the Worker then refuses every Dev tools call. staging-aws shares staging's `/ci` but gets no `--var` (its
   hosts are not in that Access app).
@@ -212,7 +212,7 @@ Where each environment's Access settings come from (CTO, 27 Nov):
   from the team's `/cdn-cgi/access/certs`, a valid signature, `iss` = `https://academorix.cloudflareaccess.com`,
   `aud` = the configured AUD, `exp` in the future (plus sane `nbf` / `iat`), and a person or service token. It fails
   closed: no token, a bad token, unset config or an unreachable key endpoint answers `404 not_found` and nothing reaches
-  the API. The API verifies the same token again (`services/lib/cf-access.ts`).
+  the API. The API verifies the same token again (`services/platform/service-kit/cf-access.ts`).
 
 **Owner step** (once, before Dev tools work on staging): set `CF_ACCESS_AUD` in Infisical `/ci` for **staging** =
 `4d0495d8462c3f90da96c761e2d2c4e9b32056fcbf3480144c28e14d100ab668` (the AUD tag of "Academorix console dev routes
@@ -221,14 +221,14 @@ deploy picks it up.
 
 | Hook | Used by |
 | --- | --- |
-| `POST /dev/expire-trial` (`services/platform/tenancy/plans.ts`): ends the caller's academy trial now (status `read_only`) | `journeys/05-trial-expiry` — expiry → read-only → choose plan → writes work |
-| `POST /dev/tenancy/founding-choice` (`services/platform/tenancy/founding-places.ts`): the next self-serve academy an address founds is founding (`founding: true`) or on the standard 15-day trial (`false`), once, whatever founding places remain; the Ops setting is never written | `journeys/01-signup-trial` (both paths), `journeys/05-trial-expiry` and `console/sign-up` (the 15-day trial) |
-| `POST /dev/support/roster` (`services/platform/support/operator.ts`): puts the caller on the operator roster (no TOTP enrolled) | `api/scenarios/support.spec.ts` — operator step-up gate |
+| `POST /dev/expire-trial` (`services/platform/tenancy/src/modules/tenancy/actions/plans.action.ts`): ends the caller's academy trial now (status `read_only`) | `journeys/05-trial-expiry` — expiry → read-only → choose plan → writes work |
+| `POST /dev/tenancy/founding-choice` (`services/platform/tenancy/src/modules/founding/actions/founding-places.action.ts`): the next self-serve academy an address founds is founding (`founding: true`) or on the standard 15-day trial (`false`), once, whatever founding places remain; the Ops setting is never written | `journeys/01-signup-trial` (both paths), `journeys/05-trial-expiry` and `console/sign-up` (the 15-day trial) |
+| `POST /dev/support/roster` (`services/platform/support/src/modules/support/actions/operator.action.ts`): puts the caller on the operator roster (no TOTP enrolled) | `api/scenarios/support.spec.ts` — operator step-up gate |
 
 ## Seed gaps (found while writing the suite)
 
 - Fixed 2026-10-04: admin (Farah), finance (Karim), adult athlete (Maya) and a dedicated DSL / branch manager (Huda)
-  are seeded; every tenant-owned table has demo rows (`services/lib/seed/coverage.test.ts`).
+  are seeded; every tenant-owned table has demo rows (`services/platform/service-kit/seed/__tests__/coverage.test.ts`).
 - Cash payments: the console says the receipt number is optional, but `POST /commerce/admin/invoices/:id/payments`
   rejects an empty reference. The journey fills one; the UI or the API should change.
 - Trial candidates, today's reception arrivals, a session for Lina today and registers are assumed present in the seed

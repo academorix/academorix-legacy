@@ -5,10 +5,10 @@ designer lays it out in the brand kit (`brand-kits/academorix`, outside this rep
 
 | File | What it is | Source of truth it copies |
 | --- | --- | --- |
-| [pricing-sheet.md](pricing-sheet.md) | One-page price list, limits, fees, founding offer | `ACADEMY_PLANS` in `packages/academorix/domain/src/academy-plans.ts`; landing terms in `apps/academorix/landing/src/constants/marketing/content/docs/land/pricing.constant.ts` |
+| [pricing-sheet.md](pricing-sheet.md) | One-page price list, limits, fees, founding offer | `ACADEMY_PLANS` in `packages/academorix/domain/src/core/billing/academy-plans.ts`; landing terms in `apps/academorix/landing/src/constants/marketing/content/docs/land/pricing.constant.ts` |
 | [child-safety-faq.md](child-safety-faq.md) | Questions guardians and academy owners ask about child safety | `apps/academorix/landing/src/constants/marketing/content/docs/safety.ts`; the PII table in `AGENTS.md` |
-| [demo-cheat-sheet.md](demo-cheat-sheet.md) | Who to sign in as, what to show, in what order | `apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md` |
-| [athletes-import-template.csv](athletes-import-template.csv) | Roster template a prospect fills before onboarding | `ATHLETE_IMPORT_TEMPLATE_CSV` in `packages/academorix/domain/src/athlete-drafts.ts` (the console's "Download template"; tested) |
+| [demo-cheat-sheet.md](demo-cheat-sheet.md) | Who to sign in as, what to show, in what order | `apps/academorix/docs/src/internal/standards/demo-accounts.md` |
+| [athletes-import-template.csv](athletes-import-template.csv) | Roster template a prospect fills before onboarding | `ATHLETE_IMPORT_TEMPLATE_CSV` in `packages/academorix/domain/src/core/people/athlete-drafts.ts` (the console's "Download template"; tested) |
 | [case-study-template.md](case-study-template.md) | Interview guide and write-up template for a design-partner academy | — |
 | [whatsapp-clips.md](whatsapp-clips.md) | Short clip scripts and the message a rep sends with each | the product films (row 9.4) |
 

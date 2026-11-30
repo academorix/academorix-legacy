@@ -6,7 +6,7 @@
 "well done U12s" posts go to public Instagram accounts or parent WhatsApp groups that the academy
 doesn't control, where a child's photo can be posted without the guardian's photo consent and
 nobody can take it down. The owner raised an academy community on 2026-10-10 (the retired
-TASKLIST item 5.15, commit `31700694`; open row `REMAINING-TASKS.md` 15.41): an academy-scoped
+TASKLIST item 5.15, commit `31700694`; open row `cbc6fc6270:docs/history/REMAINING-TASKS.md` 15.41): an academy-scoped
 feed, 24-hour stories (match highlights) and live match streaming with live comments and
 reactions, for academy members only.
 
@@ -27,19 +27,19 @@ requirement below (replies, emoji picker, guardian / athlete posting, sharing, f
 
 - No feed, story, post, reaction or stream code exists in `services/`, `packages/` or `apps/`.
 - Photo consent exists per guardian link: `consents.photo` with a consent log
-  (`packages/academorix/domain/src/athletes.ts`, `effectiveConsents()` → `EffectiveConsent`; one
+  (`packages/academorix/domain/src/core/people/athletes.ts`, `effectiveConsents()` → `EffectiveConsent`; one
   guardian refusing wins). Safety already exposes it to coaches as `mediaConsent`
-  (`services/care/safety/coach.ts:174`). A `photo_consent` document kind exists
+  (`services/care/safety/src/modules/session_safety/actions/coach.action.ts:174`). A `photo_consent` document kind exists
   (`athletes.ts:211`).
 - Messaging holds the safeguarding rules for who may talk to whom
-  (`packages/academorix/domain/src/safety/messaging.ts` `checkMessageThread`, guardian copied on
+  (`packages/academorix/domain/src/core/safety/messaging.ts` `checkMessageThread`, guardian copied on
   every staff ↔ under-18 thread, no staff delete, 7 y / 2 y retention) and already has a report
-  path (`services/comms/messaging/api.ts` `reportMessage`, reports classed special /
+  path (`services/academorix/messaging/src/modules/messaging/actions/api.action.ts` `reportMessage`, reports classed special /
   safeguarding, the reporter can't read the case).
 - Files: `services/platform/files` is a private bucket, keys `<tenant>/<file>`, signed URLs only,
   no CDN. It is sized for documents and photos, not video transcoding or streaming.
 - Realtime: `services/platform/live` forwards ids-only `record-changed` notices to **staff**
-  grants only (family grants hear nothing); `services/comms/messaging/stream.ts` streams to thread
+  grants only (family grants hear nothing); `services/academorix/messaging/src/modules/messaging/actions/stream.action.ts` streams to thread
   members. Neither carries content to families at broadcast scale.
 - Notifications: `services/platform/notifications` (inbox, Expo push, delivery log). No community
   kinds.
@@ -53,8 +53,8 @@ stories, comments, reactions, reports and stream sessions (placement in `decisio
 `services/platform/files` (image upload path reused); `services/platform/notifications` (new
 kinds); `services/care/safety` (photo consent read, safeguarding concern hand-off);
 `packages/academorix/domain` (community rules: who may post, who may comment, consent gate,
-retention); `packages/academorix/api` (hooks); `apps/mobile` (feed, stories, live viewer);
-`apps/console` (moderation queue, community settings, go-live); `packages/figentra/i18n`
+retention); `packages/academorix/api` (hooks); `apps/academorix/mobile` (feed, stories, live viewer);
+`apps/academorix/console` (moderation queue, community settings, go-live); `packages/figentra/i18n`
 (en / ar / ru).
 
 **Dependencies:** ADRs for the streaming provider, video storage and the two client dependencies

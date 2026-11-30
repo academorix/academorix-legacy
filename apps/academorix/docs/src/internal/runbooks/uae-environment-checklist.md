@@ -42,7 +42,7 @@ This page is a checklist. It reuses the commands of the existing runbooks and ad
 >    - the status page in eu-west-1 (check results and its own VPC flow logs, no personal data), so it
 >      survives a UAE outage;
 >    - the budgets in us-east-1 (AWS Budgets lives there); they hold the alert email address as subscriber;
->    - Encore's public `brand-assets` bucket (`services/platform/files/bucket.ts`) is served through
+>    - Encore's public `brand-assets` bucket (`services/platform/files/src/modules/files/services/bucket.service.ts`) is served through
 >      CloudFront's global edge (academy logos only; the bucket itself is in me-central-1).
 > 3. **No secret values anywhere.** Values live in Infisical first. The repository's sync scripts copy them
 >    to AWS or Encore through stdin, never printed. This page names secrets; it never shows a value. Never
@@ -981,7 +981,7 @@ production. Order (lead and owner, 18 Nov 2026): **`staging-aws` first; `prod-aw
    on the first deploy, CloudFront included, is created here exactly as for `prod-aws`, at the step-11 sizes.
    What the type does change is the app, not the infrastructure:
    - secret values are kept per type;
-   - `services/lib/env-config.ts` gives a Production-type environment the production values;
+   - `services/platform/service-kit/env-config.ts` gives a Production-type environment the production values;
    - the fake providers are allowed only in Development.
    A Production-type rehearsal would therefore read the production secrets and point a test environment at the
    live providers. So the rehearsal stays Development. It does not prove the production secrets or values;
@@ -1179,11 +1179,11 @@ Run this once after step 13, to prove every link before the ops tools pause (ste
   as today, which also runs its "Provider smoke test (staging)" step. Production's deploy path was proved in
   step 12.
 - **The smoke suite** (`apps/e2e/src/__tests__/smoke`, `apps/academorix/docs/src/internal/standards/release-smoke-checklist.md`) runs from your Mac
-  against **Encore Cloud staging**, with demo-world accounts (`apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md`). No workflow runs it
+  against **Encore Cloud staging**, with demo-world accounts (`apps/academorix/docs/src/internal/standards/demo-accounts.md`). No workflow runs it
   (Gaps, G16).
-- **Production (`prod-aws`): read-only checks only:** `/health` and `packages/academorix/cli/src/scripts/deploy/provider-smoke.script.mjs` (two
+- **Production (`prod-aws`): read-only checks only:** `/health` and `packages/academorix/cli/src/core/scripts/deploy/provider-smoke.script.mjs` (two
   requests, no writes, no credentials). No demo data and no smoke tests touch production.
-- **Runway** (`tools/runway`): report only, it deploys nothing. It is on the branch
+- **Runway** (`packages/academorix/cli/src/core/scripts/runway`): report only, it deploys nothing. It is on the branch
   `backup/feat--deploy-units-2026-11-16`, not on `main` (Gaps, G15); run its lines once it has landed.
 
 **A. Start**
@@ -1244,7 +1244,7 @@ Then, by hand:
   with the equivalence check holding. `last-deployed-sha.mjs` prints one SHA (its stderr says
   `last-deployed` or `fallback`).
 
-**Resetting the runway.** There is no stored state to reset. `packages/academorix/cli/src/scripts/ci/last-deployed-sha.script.mjs` reads GitHub's
+**Resetting the runway.** There is no stored state to reset. `packages/academorix/cli/src/core/scripts/ci/last-deployed-sha.script.mjs` reads GitHub's
 run history each time: the base is the newest completed push run of the workflow on the branch whose
 `deploy …` jobs all succeeded, and only if that SHA is an ancestor of the head; otherwise it uses `--fallback`.
 So the first fully green push deploy of `backend.yml` on `main` after this proof is the new base. Nothing to
@@ -1396,7 +1396,7 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
   `backend.yml` uses the GitHub Environment `production` and `PROD_ENCORE_ENV`. GitHub's required reviewers
   are not available on this plan, so the gate is the `approve-production` issue, not an Environment reviewer.
 - **G4. No way to rehearse `prod-aws` without making it production.** `PROD_ENCORE_ENV=prod-aws` makes it the
-  target of every production deploy; `packages/academorix/cli/src/scripts/deploy/deploy-backend.sh` accepts only `staging` or `prod` (Encore
+  target of every production deploy; `packages/academorix/cli/src/core/scripts/deploy/deploy-backend.sh` accepts only `staging` or `prod` (Encore
   Cloud).
 - **G5. The repository does not document what Encore creates in AWS or how big it is.** Cost (b) rests on
   Encore's public documentation and assumptions. Encore's documented cache default, `cache.m6g.large`, has no
@@ -1425,7 +1425,7 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
   month) if Encore keeps one entry per secret; Encore's docs don't say.
 - **G14. Two stacks are outside me-central-1 by design.** The status page is in eu-west-1 and the budgets in
   us-east-1. Neither holds personal data (tested in `infra/platform/test`).
-- **G15. Runway is not on `main` or the launch branch.** `tools/runway`, `packages/academorix/cli/src/scripts/ci/last-deployed-sha.script.mjs`,
+- **G15. Runway is not on `main` or the launch branch.** `packages/academorix/cli/src/core/scripts/runway`, `packages/academorix/cli/src/core/scripts/ci/last-deployed-sha.script.mjs`,
   `.github/workflows/deploy-plan.yml` and the `runway.yaml` files exist only on
   `backup/feat--deploy-units-2026-11-16`. Runway is report-only (shadow): it plans and explains, it deploys
   nothing, and no workflow uses `last-deployed-sha.mjs` yet.
@@ -1462,7 +1462,7 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
 - **G25. Cloudflare's Free plan limits the sign-in rate limit.** One rule with a 10-second period; the 1-minute,
   10-minute-block rules of `infra-platform.md` §5 need a paid plan.
 - **G26. A new AWS account must be verified by AWS Support before CloudFront works.** Encore creates a CloudFront
-  distribution for the public `brand-assets` bucket (`services/platform/files/bucket.ts`), and a deploy into
+  distribution for the public `brand-assets` bucket (`services/platform/files/src/modules/files/services/bucket.service.ts`), and a deploy into
   393764321955 failed on 17 Nov 2026 with "AccessDenied: Your account must be verified before you can add new
   CloudFront resources … contact AWS Support" (`CreateDistributionWithTags`, 403). Nothing in the code can fix
   it: the owner opens an **Account and billing** case (**Account** → **Other Account Issues**, free on Basic

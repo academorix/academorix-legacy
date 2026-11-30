@@ -49,10 +49,10 @@ a docs page: between 3.0.4 and 3.2.6 the calculated variables changed name (`--c
 
 | Layer | File | What it does today |
 | --- | --- | --- |
-| Brand | `packages/academorix/brand/tokens.css` (generated from the Brand Definition) | brand scales (volt, amber, ink, programme), type, motion, **and every HeroUI role** |
-| Theme | `packages/figentra/theming/css/theme.css` and `css/native.css`, generated from `src/core/semantic.ts` | every HeroUI role again, for web and mobile. It is imported after the brand file, so it wins |
+| Brand | `packages/academorix/brand/assets/css/tokens.css` (generated from the Brand Definition) | brand scales (volt, amber, ink, programme), type, motion, **and every HeroUI role** |
+| Theme | `packages/figentra/theming/assets/css/theme.css` and `css/native.css`, generated from `src/core/semantic.ts` | every HeroUI role again, for web and mobile. It is imported after the brand file, so it wins |
 | App | `apps/academorix/console/src/styles/styles.css` and the others | fonts, the field edge, density, its own variables, and about 52 rules on HeroUI and Pro parts (13 with `!important`). Ops has none of them. Mobile has 4 |
-| Run time | `applyTheme` in `packages/figentra/theming/src/web/apply.ts` | for a branded academy, writes 50 colour variables (every token but `field-background`, which `roles.css` sets as `var(--surface)`) and four font variables inline on `<html>`. Since R1-01 it never writes `--radius`, `--field-radius` or the field fill; it still removes them if an older session left them. Inline beats every stylesheet |
+| Run time | `applyTheme` in `packages/figentra/theming/src/core/web/apply.ts` | for a branded academy, writes 50 colour variables (every token but `field-background`, which `roles.css` sets as `var(--surface)`) and four font variables inline on `<html>`. Since R1-01 it never writes `--radius`, `--field-radius` or the field fill; it still removes them if an older session left them. Inline beats every stylesheet |
 
 The theme layer is already built the HeroUI way: its token names are HeroUI's, it sets the source variables
 and the hover and soft forms it needs for both themes, web and mobile are generated from one definition, and

@@ -5,7 +5,7 @@ import { defineI18n } from "fumadocs-core/i18n";
  * Arabic under /ar (right to left), Russian under /ru; every URL carries its language
  * (next.config.mjs explains why English is prefixed here). An article without an `.ar.mdx` /
  * `.ru.mdx` file shows the English one (`fallbackLanguage`), marked as untranslated and kept
- * out of the sitemap; TRANSLATIONS.md lists what waits for a native translation.
+ * out of the sitemap; translations.md lists what waits for a native translation.
  */
 export const i18n = defineI18n({
   defaultLanguage: "en",

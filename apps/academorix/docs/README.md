@@ -48,7 +48,7 @@ redirect to `/en` instead (`next.config.mjs`).
 
 A translation is a sibling file, `<article>.ar.mdx` / `<article>.ru.mdx`. Without one, the page
 still exists in that language and shows the English article with a notice, left to right, with a
-canonical link to English, `noindex`, and outside the sitemap. `TRANSLATIONS.md` lists what is
+canonical link to English, `noindex`, and outside the sitemap. `translations.md` lists what is
 translated; the test checks it against the files. Section titles are in `meta.ar.json` /
 `meta.ru.json`, the site's own words in `src/constants/copy.constant.ts`.
 

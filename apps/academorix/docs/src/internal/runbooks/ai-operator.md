@@ -6,7 +6,7 @@ draft). Use it with `apps/academorix/docs/src/internal/runbooks/ai-incidents.md`
 Names only; no secret values.
 
 Related: `apps/academorix/docs/src/internal/adr/0038-ai-credits-ledger.md`, `services/platform/ai/README.md` "Credits ledger",
-`apps/academorix/docs/src/internal/standards/AI.md` §4.5.
+`apps/academorix/docs/src/internal/standards/ai.md` §4.5.
 
 ## 1. Who does what
 
@@ -46,7 +46,7 @@ per answer) is the gate; the cost and credit columns are already written on ever
 | "You've used your N AI credits for this month. They reset on 1 December 2026." | The member's own cap | An owner or admin raises that member's cap (Settings → AI → Academy AI credits → Change limit) or the academy's member cap setting |
 | "This academy reached its own AI credit limit for this month…" | The academy's monthly cap | An owner or admin raises it in Settings → AI |
 | "This academy's AI credits for this month are used up… an owner can add credits in Billing." | Plan allowance and top-ups are used up | An owner buys a top-up in Billing; credits also reset on the 1st (00:00 UTC) |
-| "AI provider … is not configured" / "AI model … is not configured: it has no price yet" | A provider secret is missing, or the model id is not in the price table | Owner sets the secret; an engineer adds the model to `services/platform/ai/prices.ts` with a new `priceVersion` |
+| "AI provider … is not configured" / "AI model … is not configured: it has no price yet" | A provider secret is missing, or the model id is not in the price table | Owner sets the secret; an engineer adds the model to `services/platform/ai/src/modules/ai/functions/prices.function.ts` with a new `priceVersion` |
 
 Top-ups never lift a member cap or the academy's own cap. Support never adds credits by hand: there is
 no write path for that, by design.
@@ -99,6 +99,6 @@ Weekly, the prompt owner:
 
 ## 8. Price table changes
 
-`services/platform/ai/prices.ts` holds list prices per model id with a `priceVersion` and the source
+`services/platform/ai/src/modules/ai/functions/prices.function.ts` holds list prices per model id with a `priceVersion` and the source
 date. A change ships as a new version (never edit an old one); rows keep the version they were charged
 with. Owner sign-off: the prices and the 1.1× US multiplier against the provider's published price page.

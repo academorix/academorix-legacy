@@ -2,7 +2,7 @@
 
 Status: draft, 2026-11-12. Scope item 11 in `cbc6fc6270:docs/plans/ai-full-scope-2026-11-11.md` §10. This page
 lists only the answers that **change** when AI features reach the mobile app. Everything else stays as
-written in `apps/mobile/store/APP-PRIVACY.md` (App Store) and `apps/mobile/store/PLAY-CONSOLE.md`
+written in `apps/academorix/mobile/src/content/store/app-privacy.md` (App Store) and `apps/academorix/mobile/src/content/store/play-console.md`
 (Google Play). When the owner accepts this page, copy the rows into those two files in the same change,
 so they stay the one source a person types from.
 
@@ -62,7 +62,7 @@ No new third-party SDK, so the Diagnostics and Identifiers rows stay as they are
 ### 2.4 Permissions (only when dictation ships)
 
 - iOS: `NSSpeechRecognitionUsageDescription` and `NSMicrophoneUsageDescription`, with on-device recognition
-  required. Today `microphonePermission` is `false` in `apps/mobile/app.json`; dictation changes that.
+  required. Today `microphonePermission` is `false` in `apps/academorix/mobile/app.json`; dictation changes that.
 - Suggested purpose string: "Academorix uses the microphone to turn your spoken question into text on this
   device. The recording never leaves your phone."
 
@@ -103,7 +103,7 @@ Google requires apps that generate content with AI to let people report or flag 
 - Unchanged result expected (Everyone / PEGI 3 / 4+, "Users Interact").
 - If the questionnaire asks about AI-generated content (**verify**), answer as in §2.3.
 
-## 4. Review notes (add to `apps/mobile/store.config.json` `apple.review.notes` and Play App access)
+## 4. Review notes (add to `apps/academorix/mobile/store.config.json` `apple.review.notes` and Play App access)
 
 Add one section to the existing notes, in English:
 

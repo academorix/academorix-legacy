@@ -34,7 +34,7 @@ X, WhatsApp and Slack).
 
 ### Before a module flag goes on
 
-Every module flag (`MODULE_FLAGS`, `packages/academorix/api/src/flags.ts`) gets a staging smoke before it
+Every module flag (`MODULE_FLAGS`, `packages/academorix/api/src/core/flags.ts`) gets a staging smoke before it
 is turned on for an academy in production (row 3.18a). The smoke is `apps/e2e/src/__tests__/smoke/modules.spec.ts`:
 as the smoke owner it opens the module's console page (not "module off"; its title, or "no access"
 where the owner is kept out by design, such as safeguarding cases) and fails on any API read the page

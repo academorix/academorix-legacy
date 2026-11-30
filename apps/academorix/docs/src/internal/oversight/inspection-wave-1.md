@@ -5,7 +5,7 @@ of the impact document. Branch `feat/oversight-beta-demo`. Wave 1 is the contrac
 spec and the tests of the spine. **No screen changed** (waves 2 to 5), and every addition is additive: nothing that existed was
 removed, and the older calls keep working.
 
-The spec text is `apps/academorix/docs/src/internal/specs/oversight-api.md` section 12. The package guide is `packages/academorix/oversight-api/AGENTS.md`
+The spec text is `apps/academorix/docs/src/internal/specs/oversight-api.md` section 12. The package guide is `packages/oversight/api/AGENTS.md`
 rule 15. Nothing in this wave was run: the tests are written for the final pass; the checks done are static (oxfmt, both
 typechecks, both lints, `gen:spec` and its check, the i18n check and the package shape).
 
@@ -23,7 +23,7 @@ typechecks, both lints, `gen:spec` and its check, the i18n check and the package
 | The fixture's platform-forms simulation (modules, packs, versions, academy facts) with shapes equal to the proposed platform shapes | `fixture/checklist-packs.ts` |
 | Fixture calls and state | `fixture/{packs,presence,visit-mode,handshake,mystery,spine,spine-data}.ts` |
 | 59 route rows (calls 294 to 353, writes 146 to 186; 307 owned by `oversight`, 44 by `identity`, 2 by `tenancy`), hooks for every call (`react/inspection-spine.ts`), parity inputs, 31 reasons (174 to 205 proposed error codes), text keys, three capabilities, four secrets withheld | route table, `react/`, `http-parity-inputs.ts`, `core/`, `contracts/` |
-| Catalogue words in English and Arabic for the keys the server sends (8,187 to 8,227 keys each) | `packages/figentra/i18n/locales/{en,ar}/oversight.json` |
+| Catalogue words in English and Arabic for the keys the server sends (8,187 to 8,227 keys each) | `packages/figentra/i18n/assets/lang/{en,ar}/oversight.json` |
 | Contract tests and pure-rule tests (written, not run) | `checklist.rules.test.ts`, `contract.inspection-packs.test.ts`, `contract.inspection-presence.test.ts` |
 
 Names that differ from the impact document: `issuePresenceChallenge` (a write may not start with `get`; the registry test refuses it)
@@ -149,7 +149,7 @@ The package's PII table (`AGENTS.md`) has the rows for what the fixture keeps.
 
 ## 8. What the final pass should look at
 
-Run the whole of `packages/academorix/oversight-api` (the three new suites, the parity suite, `contract.spec-drift`, `contract.registry`,
+Run the whole of `packages/oversight/api` (the three new suites, the parity suite, `contract.spec-drift`, `contract.registry`,
 `core.reason-codes`, `react.withheld`, `contract.field`, `contract.quicknote`), the app's `text-keys.test.ts`, and the catalogue and
 package checks. Then read the two readings the tests cannot make: the older field tests (`contract.field.test.ts`, the follow-up that
 closes at 12 met, 1 not met, 2 not seen) against the new close rules, and the parity suite's walk through every new call as a

@@ -5,7 +5,7 @@ Status: **drafted by Claude 2026-10-17, awaiting the owner's decision.** Tick or
 Background: `apps/academorix/docs/src/internal/integrations/identity-verification-kyc-kyb.md` (sections 3, 10 Phase 0, 12, 13);
 vendor questions: `apps/academorix/docs/src/internal/integrations/kyc-kyb-vendor-diligence.md`; architecture: ADR 0012.
 
-The code already ships these proposals as its defaults (`services/platform/verification/domain.ts`,
+The code already ships these proposals as its defaults (`services/platform/verification/src/modules/verification/functions/domain.function.ts`,
 policy version `2026-10-v1`), so nothing is live that the owner has not seen here. Each decision
 below names the constant it changes; any change bumps `POLICY_VERSION` so older cases stay
 explainable.

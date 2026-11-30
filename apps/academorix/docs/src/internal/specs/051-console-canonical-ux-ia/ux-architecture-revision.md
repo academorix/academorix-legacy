@@ -1048,7 +1048,7 @@ This is substantially cleaner than mixing Development, Studio, medical, safeguar
 
 # 31. Implementation Priority
 
-Open work for these phases lives only in `REMAINING-TASKS.md`: Development / performance IA, assessments, goals and skills 12.29;
+Open work for these phases lives only in `cbc6fc6270:docs/history/REMAINING-TASKS.md`: Development / performance IA, assessments, goals and skills 12.29;
 injury lifecycle 12.5; activity 12.28; OCR 12.13; journeys 12.14; Studio AI 12.12; AI insights, scouting and predictive
 development 2.22 (AI engine M0–M6). The list below is the priority order, not a task list.
 

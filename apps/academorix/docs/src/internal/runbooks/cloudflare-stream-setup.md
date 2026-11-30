@@ -13,7 +13,7 @@ in-region. Posts, photos and comments stay in the UAE backend either way
 > **Warning: do not set a real `CloudflareStream` value in production yet.** The secret is
 > platform-wide, not per academy. A valid value turns community video on for **every academy
 > whose community is ready** and **stores that academy's children's video outside the UAE** on
-> Cloudflare's network. Since 2026-11-15 the registry (`services/comms/community/video/registry.ts`)
+> Cloudflare's network. Since 2026-11-15 the registry (`services/community/community/src/modules/live/services/registry.service.ts`)
 > also needs the platform flag `community.video.available` (off in every environment, platform only,
 > not tenant-overridable): with the flag off a valid secret still leaves video off, and video already
 > stored can always be deleted. Turn the flag on only with the owner's written decision on residency
@@ -38,7 +38,7 @@ deploys**. Where video should stay off, the value is the single word `off`.
    Use `off`, not an empty value: the sync below skips a secret that is empty when you name it.
 3. Sync it (section 5).
 
-Video stays off until a full value replaces `off` (`services/comms/community/video/registry.ts`).
+Video stays off until a full value replaces `off` (`services/community/community/src/modules/live/services/registry.service.ts`).
 
 ## 1. Turn Stream on for the account
 
@@ -79,7 +79,7 @@ From the repository root, on a Mac (it uses `pbcopy`; on Linux `wl-copy`):
 pnpm academorix secrets cloudflare-stream-setup
 ```
 
-What it does (`packages/academorix/cli/src/scripts/secrets/cloudflare-stream-setup.sh`):
+What it does (`packages/academorix/cli/src/core/scripts/secrets/cloudflare-stream-setup.sh`):
 
 1. Checks that `curl`, `jq` and a clipboard tool are installed.
 2. Asks for the **account id** (checks it is 32 hex characters) and the **customer code** (letters
@@ -100,7 +100,7 @@ Run it once per environment. Each run creates a new signing key at Cloudflare.
 1. Infisical → project Academorix → the environment → `/services/backend`.
 2. Open `CloudflareStream` (it exists from section 0) → replace `off` with the clipboard → Save.
 3. Copy something else straight away, so the value leaves your clipboard.
-4. Sync that one secret to Encore (`packages/academorix/cli/src/scripts/secrets/sync-to-encore.sh`; staging must be
+4. Sync that one secret to Encore (`packages/academorix/cli/src/core/scripts/secrets/sync-to-encore.sh`; staging must be
    targeted by environment, `apps/academorix/docs/src/internal/runbooks/integrations-and-secrets.md`):
 
    ```bash
@@ -119,7 +119,7 @@ Run it once per environment. Each run creates a new signing key at Cloudflare.
    For `staging-aws` and `prod-aws`, keep the value `off` unless Cloudflare has confirmed in
    writing that Stream video can be kept in the UAE (data residency, above). Two things to watch:
    - `staging-aws` is a development-type environment and `prod-aws` a production-type one
-     (`services/lib/env-config.ts`). `dev dev` sets the value for every development-type
+     (`services/platform/service-kit/env-config.ts`). `dev dev` sets the value for every development-type
      environment and `prod prod` for every production-type one, so without its own value
      `staging-aws` takes the development value and `prod-aws` the production value. A
      per-environment value (`env=`) outranks the per-type one, so always run the `env=staging-aws`
@@ -141,7 +141,7 @@ be kept in the UAE.
 
 ## 6. Real-account smoke test
 
-There is **no script** for this in the repository. `services/comms/community/video/cloudflare.test.ts`
+There is **no script** for this in the repository. `services/community/community/src/modules/video/__tests__/cloudflare.test.ts`
 tests the adapter with an injected `fetch`, never a real account, and ADR 0034 records that no
 call has yet reached a real Cloudflare account. So the first run is by hand, in a **development
 cloud environment**:
@@ -149,7 +149,7 @@ cloud environment**:
 - the `community` module is **on in staging and off in production** (owner decision 2026-11-15:
   production waits for the owner's signature on the community privacy assessment, CD-9). Any cloud
   environment that is not production reads as staging for flags (`selectEnvName` in
-  `services/lib/env-config.ts`, `flagEnv` in `services/platform/config/store.ts`). A Platform
+  `services/platform/service-kit/env-config.ts`, `flagEnv` in `services/platform/config/src/modules/flags/services/store.service.ts`). A Platform
   Operator switches it on for a production test academy only, once the academy has the moderation
   contact and safeguarding lead below;
 - with a valid `CloudflareStream` value AND the platform flag `community.video.available` on, the

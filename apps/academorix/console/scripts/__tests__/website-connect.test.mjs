@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Connecting a WordPress plugin or a Shopify app, the console's side (wave 10; boards
- * EmbedWordPress, EmbedShopify, EmbedUsage; apps/academorix/docs/src/internal/integrations/CONNECT-CONTRACT.md): the approval
+ * EmbedWordPress, EmbedShopify, EmbedUsage; apps/academorix/docs/src/internal/integrations/connect-contract.md): the approval
  * address a sign-in may return to, the page's states, and which cards each screen draws.
  * Part of `pnpm test`.
  */

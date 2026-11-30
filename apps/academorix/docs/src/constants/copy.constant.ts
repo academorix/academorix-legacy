@@ -6,7 +6,7 @@ import type { Lang } from "../functions/i18n.function";
  * The help centre's own interface words (the articles are MDX under content/docs). Arabic and
  * Russian reuse the product catalogs' wording where it exists (packages/figentra/i18n/assets/lang:
  * `support.help.centre`, `console.notFound.title`, `support.help.contact` …); the rest wait for a
- * native review (TRANSLATIONS.md, "Interface").
+ * native review (translations.md, "Interface").
  */
 /** Who an article is for (the role chip at the top of each article). */
 export type HelpRole =

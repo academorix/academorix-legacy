@@ -27,7 +27,7 @@ process environment.
 
 **GitHub**
 
-1. In the repo: `packages/academorix/cli/src/scripts/bots/register.sh github`. Keep the terminal open.
+1. In the repo: `packages/academorix/cli/src/core/scripts/bots/register.sh github`. Keep the terminal open.
 2. Open <http://localhost:8787/> and click **Create Academorix Bot**. On GitHub, confirm **Create GitHub App**.
 3. The terminal prints `stored FIGBOT_ACADEMORIX_GH_APP_ID`, `…_GH_PRIVATE_KEY` and an install link. Open it →
    **Only select repositories** → pick the product's repos → **Install**. The terminal prints
@@ -41,7 +41,7 @@ process environment.
    | `retail-os-bot` | `retail-os` |
    | `legal-os-bot` | `legal-os` |
 
-   Installed later or the wait timed out? `packages/academorix/cli/src/scripts/bots/register.sh github-install <product>`.
+   Installed later or the wait timed out? `packages/academorix/cli/src/core/scripts/bots/register.sh github-install <product>`.
 
 **Slack**
 
@@ -53,15 +53,15 @@ process environment.
 
 **Linear**
 
-1. Linear → Settings → API → OAuth applications → **New**; fill the fields from `packages/academorix/cli/src/scripts/bots/linear-app.md`.
-2. `packages/academorix/cli/src/scripts/bots/register.sh linear`; enter the client ID and secret when asked (the secret isn't stored).
+1. Linear → Settings → API → OAuth applications → **New**; fill the fields from `packages/academorix/cli/src/core/scripts/bots/linear-app.md`.
+2. `packages/academorix/cli/src/core/scripts/bots/register.sh linear`; enter the client ID and secret when asked (the secret isn't stored).
 3. Open the printed URL → **Authorize**. The terminal prints `stored FIGBOT_LINEAR_TOKEN`.
 
-Check: `packages/academorix/cli/src/scripts/bots/figbot status` shows every name as `set`.
+Check: `packages/academorix/cli/src/core/scripts/bots/figbot status` shows every name as `set`.
 
 ## How agents use figbot
 
-`packages/academorix/cli/src/scripts/bots/figbot` (the owner can also copy it to `~/.local/bin/figbot`). Run it from inside an
+`packages/academorix/cli/src/core/scripts/bots/figbot` (the owner can also copy it to `~/.local/bin/figbot`). Run it from inside an
 academorix checkout or worktree (it finds `.infisical.json` in the main checkout), or set `FIGBOT_ROOT`.
 
 ```sh

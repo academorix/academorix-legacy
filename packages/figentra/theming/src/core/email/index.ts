@@ -1,6 +1,6 @@
 /*
  * @academorix/theming/email — the academy palette for email, as hex (email clients don't
- * understand oklch). Light only: emails are light-only (apps/academorix/docs/src/internal/standards/EMAILS.md). The header band is the
+ * understand oklch). Light only: emails are light-only (apps/academorix/docs/src/internal/standards/emails.md). The header band is the
  * academy primary at ≤ 0.35 L (the dark band rule) with white text when that passes AA; when it
  * can't, the band stays the baseline night. The "Powered by" footer keeps the platform's own
  * colours and is not part of this palette (4.3, 4.4).

@@ -72,7 +72,7 @@ for 1.4):
 Sign-in codes, pickup codes and alerts all rely on SMS.
 
 1. Confirm an SMS provider is configured on production-gcp. The provider secrets are Encore secrets set by a human (for
-   example `UnifonicAppSid`, `TwilioAccountSid`; see `services/platform/notifications/sms-config.ts`): check they are **set**
+   example `UnifonicAppSid`, `TwilioAccountSid`; see `services/platform/notifications/src/modules/notifications/services/sms-config.service.ts`): check they are **set**
    with the owner's secrets tooling (`pnpm academorix secrets check-secrets <env>` prints names and format, never
    values). Record "set / not set" only.
 2. Send one real test message to a **staff** number the owner controls (for example the sign-in code).
@@ -95,7 +95,7 @@ real child). For each consent kind, in **English and Arabic**, read the text the
 word, with the approved text from 0.4:
 
 `photo`, `video`, `medical_sharing`, `data_sharing`, `marketing`, `ai`, `video_analysis`, `leaderboard_name`,
-`skills_challenges` (`packages/academorix/domain/src/safety/consent.ts`).
+`skills_challenges` (`packages/academorix/domain/src/core/safety/consent.ts`).
 
 The kinds `ai`, `video_analysis` and `skills_challenges` carry a **wording version** (`CONSENT_TEXT_VERSIONS`); record the
 version the app shows for each. A text that is a seed, a default or a placeholder, or a language that falls back to the
@@ -113,7 +113,7 @@ Production has no virus scanner, so every upload there is refused. Before the im
 ## 7. No file is stuck in `scanning` (CTO addition)
 
 Files stored before ACA-2192 may sit in `scanning` and are never served. This is the internal endpoint
-`POST /internal/files/scan-refuse-stuck` (`services/platform/files/scan.ts`; it is not exposed to the internet, so the
+`POST /internal/files/scan-refuse-stuck` (`services/platform/files/src/modules/files/actions/scan.action.ts`; it is not exposed to the internet, so the
 owner calls it by whatever route he uses for internal endpoints on production-gcp: **this page does not know that route**;
 write it here once it is agreed).
 

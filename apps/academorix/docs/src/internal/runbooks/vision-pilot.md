@@ -9,7 +9,7 @@ Owner rulings this runbook follows (28 Nov 2026): stored data stays in Qatar (Do
 the production GPU stays off globally; the GPU switch stays off until the Doha blur pass is in; **no
 real children's footage anywhere: synthetic media only** until the owner says otherwise in writing.
 
-Code: `services/coaching/video-analysis` (`runner-choice.ts`, `access.ts` `runnerChoice`, `runner.ts`
+Code: `services/vision/video-analysis` (`runner-choice.ts`, `access.ts` `runnerChoice`, `runner.ts`
 `runnerFor`); proven on the fake providers by `pilot-cpu-doha.test.ts`.
 
 ## 1. Before the first academy (once per environment)
@@ -18,7 +18,7 @@ Each of these is global and is set by a Platform Operator, never for one academy
 
 | Step | What | Who decides |
 | --- | --- | --- |
-| 1 | The Doha CPU job is wired in the environment (`services/lib/env-config.ts`, `apps/academorix/docs/src/internal/runbooks/gcp-vision.md`), with `VideoWorkerCallbackSecret` set and the Video Analytics allowance registered | CTO (infra) |
+| 1 | The Doha CPU job is wired in the environment (`services/platform/service-kit/env-config.ts`, `apps/academorix/docs/src/internal/runbooks/gcp-vision.md`), with `VideoWorkerCallbackSecret` set and the Video Analytics allowance registered | CTO (infra) |
 | 2 | The owner has signed the video DPIA, sections 1 to 17, for the CPU path (`apps/academorix/docs/src/internal/policies/dpia-video-analysis.md`); the Doha-only consent text version is live (DPIA 17.7 item 6) | Owner, counsel |
 | 3 | `video.storage.provider` = `"gcs"` (global): the Doha bucket. In production only academies with `video.analysis` on can upload, so in practice only the pilot academy | Operator, after step 2 |
 | 4 | `video.privacy.assessmentSigned` = on (global). It records the owner's signature: no academy can override it | Operator, after step 2 |

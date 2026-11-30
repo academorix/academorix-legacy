@@ -25,7 +25,7 @@ Copy into every spec 054 PR body. Tick each item or write why it doesn't apply.
 
 **UI**
 
-- [ ] HeroUI Native + Uniwind tokens; light and dark; `en`, `ar` (RTL) and `ru` strings in `packages/figentra/i18n/locales`
+- [ ] HeroUI Native + Uniwind tokens; light and dark; `en`, `ar` (RTL) and `ru` strings in `packages/figentra/i18n/assets/lang`
 - [ ] iPhone and iPad (portrait, landscape, Split View ⅓) from the width class, never the device type
 - [ ] Accessible label on every pressable; state shown with icon + word, never colour alone (pickup "Don't release")
 - [ ] Haptic on confirmations; native stack headers; `formSheet` for flows; pull-to-refresh on lists

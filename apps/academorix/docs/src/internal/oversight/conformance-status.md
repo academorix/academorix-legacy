@@ -30,7 +30,7 @@ MISSING 23, N-A 32. What is left is listed at the end of this file.
 | R10 tenant and scope from the session | DEVIATION-INTENTIONAL | OK on our side; BACKEND for `AuthData` | ADR 0057 (the authority principal, Accepted, on the sign-in session's branch) and our ADRs 0060 to 0066; `AuthData` itself changes on that branch |
 | R11 one UI | OK with deviations | OK | `ui.md` 5h |
 
-## 1b. `apps/oversight/AGENTS.md`
+## 1b. `apps/oversight/oversight/AGENTS.md`
 
 | Item | Was | Now | Evidence |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ MISSING 23, N-A 32. What is left is listed at the end of this file.
 | 12b demo and production are one flag | (new) | OK | `lib/mode.ts`, three layers of proof, `check-no-fixtures --dist` |
 | "Known gaps" hold open work | DEVIATION-ACCIDENTAL | OK | REMAINING-TASKS rows 21.1 to 21.12 carry the open work; the app guide's last section now says how the beta behaves (rewritten in this run); the spec's sections 6 and 10.9 are rewritten to current state |
 
-## 1c. `packages/academorix/oversight-api/AGENTS.md`
+## 1c. `packages/oversight/api/AGENTS.md`
 
 | Item | Was | Now | Evidence |
 | --- | --- | --- | --- |
@@ -92,7 +92,7 @@ MISSING 23, N-A 32. What is left is listed at the end of this file.
 | Avatars | DEVIATION-ACCIDENTAL | OPEN (S) | `person-avatar.tsx` is still a local copy; import the set from the brand package when the athlete-character branch lands |
 | Maps, copy, colour not alone, AI mark | OK | OK | |
 | Accessibility: axe in CI | DEVIATION-ACCIDENTAL | OK for the scan; BUILD LANE for CI | `tests/a11y/` (routes in en and ar, light and dark); no Playwright project in CI yet |
-| Perf budget | DEVIATION-ACCIDENTAL | OK, not run | `ci/scripts/oversight-bundle-budget.*`; English is its own chunk; the fixture is absent from a production build |
+| Perf budget | DEVIATION-ACCIDENTAL | OK, not run | `packages/academorix/cli/src/core/scripts/check/oversight-bundle-budget.script.mjs` with `packages/academorix/cli/src/config/check/oversight-bundle-budget.json`; English is its own chunk; the fixture is absent from a production build |
 | `ui.md` section 2 stack table row | MISSING | OPEN (S) | no Oversight row |
 | `ui.md` section 7 lint list | DEVIATION-ACCIDENTAL | OK | the app's `lint` now runs info icons, toggles, notices, platform and ai-mark checks |
 

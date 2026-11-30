@@ -1,13 +1,13 @@
 # Spec 051 — Gap audit: the canonical plan vs the console today
 
-Audited on 2026-10-08 against `apps/console/src` (302 `.tsx` files, about 195 routes in
+Audited on 2026-10-08 against `apps/academorix/console/src` (302 `.tsx` files, about 195 routes in
 `app/router.tsx`), `packages/{iam,i18n,forms,theming,settings}` and `services/{identity,settings}`.
 The Phase 1 rows that changed since were re-checked against the tree on 2026-11-18 (rows 1.1, 2, 3.2 sidebar toggle,
 4–9, 12–14, 17, 82–84, 88, 97, 99–100; the other rows were not re-read; the sections below keep their own dates).
 This file also replaces the 14 October gap snapshot, which is removed. Source plan: [plan.md](plan.md).
 Status: ✅ meets the plan · 🟡 partial · ❌ missing.
 
-Open work is tracked in `REMAINING-TASKS.md` section 12 (rows 12.26–12.36), 15.40 and 15.57–15.60,
+Open work is tracked in `cbc6fc6270:docs/history/REMAINING-TASKS.md` section 12 (rows 12.26–12.36), 15.40 and 15.57–15.60,
 not here; this file records what was found and where it stands.
 
 The console is further along than the plan assumed on 8 October. The 18-section IA, HeroUI-first
@@ -26,7 +26,7 @@ breadcrumbs, user preferences and the command center are in place. What is left 
 | 3.2 | Mobile sheet, active highlight, nested nav, keyboard | ✅ | `shell.tsx` (`Sheet` below 900 px), HeroUI Pro `Sidebar` | — |
 | 3.2 | Collapsed-rail tooltips | 🟡 | HeroUI Pro rail | Needs a check that every rail item has a tooltip and an accessible name. |
 | 4 | Header: menu, breadcrumb, ⌘K, language, notifications, help, account | 🟡 | `shell.tsx` header; `HeaderBreadcrumb` (group › page from the nav tree, `header-breadcrumb`, wide screens only) | Language lives in the Preferences view of the account drawer (`platform/account-drawer.tsx`), not in the header; the phone nav sheet header also carries it (row 12.35). Phones show the page title without breadcrumbs. |
-| 5 | Preferences: appearance, density, sidebar, language, digits, date, time, timezone | ✅ | `platform/preferences-model.ts` (`density`, `sidebar`, `dateFormat`, `timeFormat`, `timezone`, auto-close, single-key shortcuts), each a settings user key (`appearance.density`, `appearance.sidebar`, `locale.dateFormat`, `locale.timeFormat`, `locale.timezone`); `dashboard/datetime.ts` applies the date, time and zone choices; appearance and `appearance.locale` / `appearance.digits` stay in `services/platform/identity` | One Preferences view in the account drawer (`platform/preferences-view.tsx`). |
+| 5 | Preferences: appearance, density, sidebar, language, digits, date, time, timezone | ✅ | `platform/preferences-model.ts` (`density`, `sidebar`, `dateFormat`, `timeFormat`, `timezone`, auto-close, single-key shortcuts), each a settings user key (`appearance.density`, `appearance.sidebar`, `locale.dateFormat`, `locale.timeFormat`, `locale.timezone`); `dashboard/datetime.ts` applies the date, time and zone choices; appearance and `appearance.locale` / `appearance.digits` stay in `services/id/identity` | One Preferences view in the account drawer (`platform/preferences-view.tsx`). |
 | 6 | Command center: navigation, entity search, recents, commands, create, settings, help, shortcuts | ✅ | `platform/command-center/` (`registry.ts` groups page · create · navigate · settings · action · help; `recents.ts`; `query.ts` `@kind` narrowing of entity search; `shortcuts-sheet.tsx`) | Entity search landed with row 12.26. |
 | 7 | Dashboard Studio (widget registry, layout persistence) | 🟡 | `dashboard/studio/dashboard-studio.tsx`; Overview and `coach-dashboard.tsx` | Slice landed (row 12.27, #413, #495); the tracker row holds what is left. |
 | 8 | Standard page layout | 🟡 | `layout/page-shell.tsx`; **two page-header primitives**: `PageHeader` in `dashboard/ui.tsx` (30 files use it) and `ResourcePageHeader` in `crud/page-header.tsx` (36 files) | Two headers still drift apart. KPI groups exist on several pages (row 12.35); the audit log's needs an aggregate endpoint. |
@@ -38,15 +38,15 @@ breadcrumbs, user preferences and the command center are in place. What is left 
 | 17 | Import: Upload → Map → Validate → Confirm → Complete | 🟡 | One drawer, `platform/import-drawer.tsx`, used by athletes (`athletes/import-flow.tsx`), guardians, staff, teams, schedule history and opening balances | The reusable stepper exists (row 12.28 slice); the tracker row holds what is left. |
 | 18 | Forms: definition → schema → renderer → server errors | ✅ | `packages/figentra/forms` (`define-form`, `errors`, web renderer), `crud/resource-form.tsx` | — |
 | 82 | Toasts: semantic variants, duration policy, actions | ✅ | `platform/notify.ts`, the one helper over HeroUI's toast queue (success / info 4 s, warning 6 s, danger until dismissed; `notify.apiError`) | `check-platform.mjs` flags a `toast` import outside it. |
-| 83 | Contextual empty states (what, why, what to do) | ✅ | `platform/empty-state.tsx` `EmptyState` (122 files); `ResourceTable` `empty` and no-match with a hint | `EmptyNote` is gone from `apps/console/src`. |
+| 83 | Contextual empty states (what, why, what to do) | ✅ | `platform/empty-state.tsx` `EmptyState` (122 files); `ResourceTable` `empty` and no-match with a hint | `EmptyNote` is gone from `apps/academorix/console/src`. |
 | 84 | Error categories: validation, permission, network, conflict, server, not found, expired, integration | ✅ | `platform/errors.ts` (`classifyError`: conflict, expired, integration and the rest), `platform/error-state.tsx` | — |
 | 85 | Responsive: sheet nav, mobile filters, card lists, sticky actions | ✅ | Sheet nav, card list in `ResourceTable`, bottom-sheet drawers | — |
 | 88 | Routes mirror the IA (`/people/athletes`, `/academy/seasons` …) | ✅ | Canonical domain prefixes in `app/router.tsx`; the old flat paths redirect (`lib/legacy-routes.ts`, kept one release) | Design decision D1. |
 | 91 | Permissions `domain.resource.action` | 🟡 | `packages/figentra/iam/src/academorix/permissions.ts`: `resource.action` (`athletes.view`) | See design decision D2. |
 | 92 | Permission-aware nav; hidden ≠ empty; flags constrain nav | ✅ | `availableIn`, `lib/modules.ts` `pathEnabled`, `route-gate.tsx`, `ComingSoonPage` | — |
 | 95 | UI → domain API → client → backend; no stray fetch | ✅ | `@academorix/api/react` hooks, Refine data provider | — |
-| 97 | Route-level splitting, Studio isolated | 🟡 | Studio routes are lazy | A bundle budget exists (`ci/scripts/console-bundle-budget.mjs`, `pnpm academorix check console-budget`). |
-| 99–100 | Definition of done and review checklist | ✅ | `.claude/agents/*.md` (§98, §99), `apps/academorix/docs/src/internal/standards/console-pr-checklist.md` (§100), `apps/console/scripts/check-platform.mjs` (lint) | The Phase 1 gate sign-off is still open (REMAINING-TASKS 15.40). |
+| 97 | Route-level splitting, Studio isolated | 🟡 | Studio routes are lazy | A bundle budget exists (`packages/academorix/cli/src/core/scripts/check/console-bundle-budget.script.mjs`, `pnpm academorix check console-budget`). |
+| 99–100 | Definition of done and review checklist | ✅ | `.claude/agents/*.md` (§98, §99), `apps/academorix/docs/src/internal/standards/console-pr-checklist.md` (§100), `apps/academorix/console/scripts/check-platform.mjs` (lint) | The Phase 1 gate sign-off is still open (REMAINING-TASKS 15.40). |
 
 ## Phases 2–6 (status per domain, detail work deferred to the phase)
 
@@ -67,7 +67,7 @@ breadcrumbs, user preferences and the command center are in place. What is left 
 
 ## Coach Studio against plan §70–77 (task 3.1, audited 2026-10-18)
 
-Code read: `apps/console/src/components/studio/*`, `packages/academorix/domain/src/studio/*`.
+Code read: `apps/academorix/console/src/components/studio/*`, `packages/academorix/domain/src/studio/*`.
 
 | Plan § | Capability | Status | Where it lives today | Gap |
 | --- | --- | --- | --- | --- |
@@ -91,7 +91,7 @@ item 4 is filed (REMAINING-TASKS 15.60).
 
 ## Mobile parity for the domains of phases 2–5 (task 6.5, reviewed 2026-10-23)
 
-Method: every `@academorix/api/react` hook the console uses but `apps/mobile` doesn't, read per
+Method: every `@academorix/api/react` hook the console uses but `apps/academorix/mobile` doesn't, read per
 domain and sorted into "a phone persona needs it" (a gap, filed as a row) or "desk work, console
 only" (no row). Personas: family, athlete, coach, staff (spec 054 staff mode), front desk.
 

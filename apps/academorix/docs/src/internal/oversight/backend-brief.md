@@ -7,13 +7,13 @@ what already exists to build against, and what is still open. Nothing here was r
 
 Read with: `apps/academorix/docs/src/internal/specs/oversight-api.md` (the contract, sections 1 to 11), `apps/academorix/docs/src/internal/specs/oversight-error-codes.md`,
 ADRs 0060 to 0066 (Oversight's, all Proposed), ADRs 0056 and 0057 (the sign-in session's, Accepted, branch
-`claude/signin-realms-48f164`), `apps/academorix/docs/src/internal/policies/dpia-oversight.md`, `packages/academorix/oversight-api/AGENTS.md`,
-`apps/oversight/README.md` ("The authority host", "Production mode").
+`claude/signin-realms-48f164`), `apps/academorix/docs/src/internal/policies/dpia-oversight.md`, `packages/oversight/api/AGENTS.md`,
+`apps/oversight/oversight/README.md` ("The authority host", "Production mode").
 
 ## 1. Purpose
 
 The Oversight web app is finished on the front end. Every screen reads and writes through the hooks of
-`@academorix/oversight-api/react`; nothing calls `fetch`; only `apps/oversight/src/lib/backend.ts` imports an adapter.
+`@academorix/oversight-api/react`; nothing calls `fetch`; only `apps/oversight/oversight/src/functions/backend.function.ts` imports an adapter.
 When the real API exists, **only the adapter is swapped** (`VITE_OVERSIGHT_DATA=http`, or the per-domain switch
 `VITE_OVERSIGHT_DATA_<DOMAIN>`): no screen, hook or contract type changes. The backend's job is therefore to answer the
 contract exactly. The proof is the parity suite (section 5), run against `services/oversight`.
@@ -41,7 +41,7 @@ These are decisions, not questions.
 3. **No visit-pack call exists.** The inspector's pack is `getVisitChecklist` per visit (the app keeps it on the device).
 4. **WebAuthn sign-off is a documented seam.** `closeVisit` carries no sign-off assurance, so the inspector's sign-off is a
    button; the presence proof (Face ID or passkey assertion) is a mobile-app matter. When the call exists the assertion
-   travels in the `close` item's payload (`apps/oversight/src/lib/outbox-send.ts`, `writeFor`).
+   travels in the `close` item's payload (`apps/oversight/oversight/src/functions/outbox-send.function.ts`, `writeFor`).
 5. **Writes are never queued offline in the app shell.** A write fails at once with "No connection. Nothing was saved."
    and the person presses again with the form's own intent key. The inspector app is the one exception and has its own
    outbox (the device is the client's: the server never knows what waits on a phone; every item is replay-safe by its own
@@ -110,7 +110,7 @@ are **not** in it.
 
 | Asset | Where | Use |
 | --- | --- | --- |
-| The contract | `packages/academorix/oversight-api/src/contracts/*` (`OversightApi`) | request and response types; `Count`, `Rate`, `BandedCount`, `Page<T>` |
+| The contract | `packages/oversight/api/src/contracts/*` (`OversightApi`) | request and response types; `Count`, `Rate`, `BandedCount`, `Page<T>` |
 | The route table | `src/http/routes.ts` (`OVERSIGHT_ROUTES`, 354 `RouteSpec`s) | verb, path, where each field travels, level, who, step-up, idempotent, `success`, `async`, `governed`, `service`, `providerSide`. The source of truth (ADR 0062) |
 | Generated OpenAPI 3.1 | `apps/academorix/docs/src/internal/specs/oversight-api.openapi.json` | review artefact; `x-oversight` carries level, who, step-up, idempotent, async, governed |
 | Generated JSON Schemas | `src/http/schemas.generated.json` | one schema per input and output |
@@ -153,10 +153,10 @@ branch `claude/signin-realms-48f164`, and from ADRs 0060 to 0066 (ours, Proposed
   never visible to page script. A realm session never mints a JWT. Policy per realm (methods, second factor, idle 30 min,
   absolute 12 h, step-up window 10 min) is applied by the auth handler.
 - Step-up is `POST /identity/me/step-up { code }` (a second-factor code), reason `reauth_required` mapped to the platform's
-  `step_up_required` (`permission_denied`, 403, the 10 minute window of `services/lib/step-up.ts`). The sign-in session's
+  `step_up_required` (`permission_denied`, 403, the 10 minute window of `services/platform/service-kit/step-up.ts`). The sign-in session's
   codes: `realm_second_factor_required`, `principal_not_allowed`, `authority_principal_required`.
 - **CORS and proxy.** The browser calls only its own origin: `/api/*` on the authority's host is the same-origin proxy of the
-  authority-host Worker (`apps/oversight/worker/proxy.ts`). It forwards to `API_ORIGIN` with one `Authorization: Bearer`
+  authority-host Worker (`apps/oversight/oversight/src/worker/proxy.ts`). It forwards to `API_ORIGIN` with one `Authorization: Bearer`
   and no cookie, origin, referer or client address, never returns `Set-Cookie`, allows only the paths of
   `OVERSIGHT_ROUTES` (`/oversight|academy|portal|register|authority/*` and a handful of identity paths) and refuses a
   write whose `Origin` is not the host's own or that lacks `X-Oversight-Request: 1` (the CSRF rule lives in the Worker).
@@ -299,7 +299,7 @@ Found while finishing the web app; each is a fact the front end cannot fix.
   the sixteen presence cases, visit mode and time accounting, "+ Add", handshake, mystery visits, close and review, the pack
   builder and four-eyes publish (`OVERSIGHT-INSPECTION-IMPACT.md` waves 1 to 8 and 10). The inspector app on the web
   works with the contract as it is.
-- **The Oversight mobile app** (`apps/oversight-mobile`, milestones M0 to M5; plan `OVERSIGHT-MOBILE-PLAN.md`). The web
+- **The Oversight mobile app** (`apps/oversight/oversight-mobile`, milestones M0 to M5; plan `OVERSIGHT-MOBILE-PLAN.md`). The web
   inspector app is installable and works offline; the phone app, Face ID presence proof and native attestation are not
   started.
 - **Translations**: only English and Arabic exist (8,227 keys each). The other thirteen of the fifteen languages show
@@ -307,7 +307,7 @@ Found while finishing the web app; each is a fact the front end cannot fix.
   native speaker (row 21.9).
 - Real map tiles in the authority's region, crests as signed files, the DPIA's sign-off, a deployed Worker (it was run under
   Node and with `wrangler deploy --dry-run`, not under `wrangler dev` or on Cloudflare), CI and deploy wiring (the build
-  lane's, see `apps/academorix/docs/src/internal/oversight/HANDOFF-NOTE.md`).
+  lane's, see `apps/academorix/docs/src/internal/oversight/handoff-note.md`).
 
 ## 12. What only the server can do (the real-use gate, 18 Nov 2026)
 
@@ -315,7 +315,7 @@ The demo adapter cannot make these true; each is a requirement for `services/ove
 the fixture already does it. No authority uses Oversight with real data until the lead has closed the gate in writing.
 
 - **Device proof and attestation.** A stamp's signature, the device's key and its attestation are self-reported in the
-  demo (the demo's simulated proof is installed only in a demo build, `apps/oversight/src/demo/device-proofs.ts`). The
+  demo (the demo's simulated proof is installed only in a demo build, `apps/oversight/oversight/src/functions/demo/device-proofs.function.ts`). The
   server verifies the platform attestation (App Attest, Play Integrity, or a WebAuthn attestation statement) when a device is
   bound, stores the verified result (never "ok" for a missing one), and checks each stamp's assertion against the bound
   public key. The presence lock may be switched on only when this exists (`VisitRules.deviceProof` is `device`, the
@@ -327,7 +327,7 @@ the fixture already does it. No authority uses Oversight with real data until th
   binds the receipt to the findings it covers (their ids and a hash), accepts it only for a visit that has left the site or
   is being closed, and records the assurance the academy's sign-in really gave.
 - **Encryption of the inspector's offline queue.** Built on the app side (27 Nov, one outbox): the phone keeps the unsent
-  items, notes, photos, visit packs and the day only in the encrypted device vault (`apps/oversight/src/lib/outbox-vault.ts`
+  items, notes, photos, visit packs and the day only in the encrypted device vault (`apps/oversight/oversight/src/functions/outbox-vault.function.ts`
   over `@academorix/oversight-api/device-vault`, AES-256-GCM per entry under `getInspectorDeviceKey`); the IndexedDB queue
   is gone. Another official's sealed items stay at most 14 days (`FOREIGN_UNSENT_MAX_DAYS`, assumed). The design: The server gives each signed-in official a data key for the
   session (wrapped with the passkey's PRF output or held by the server and sent on sign-in), the app seals each row and

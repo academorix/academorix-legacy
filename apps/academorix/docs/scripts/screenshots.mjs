@@ -5,7 +5,7 @@
  *   box-secrets -- pnpm --filter @academorix/docs screenshots [console-structure …]
  *
  * Opens the preview console (CONSOLE_URL, default http://localhost:3200; the API on :4900 must
- * be up), signs in as each shot's demo person (apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md) with the preview password
+ * be up), signs in as each shot's demo person (apps/academorix/docs/src/internal/standards/demo-accounts.md) with the preview password
  * from the environment (PREVIEW_DEMO_PASSWORD, handed in by `box-secrets`; it is never printed or
  * written), and captures every shot of src/constants/shots.catalogue.json in en and ar, light and dark, into
  * public/shots/<lang>/<mode>/<id>.png. Then it rewrites src/constants/shots.generated.json, the list of

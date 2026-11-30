@@ -10,7 +10,7 @@ Background and decisions: `cbc6fc6270:docs/plans/encore-generator-study-2026-11.
 The scripts' own tests are `packages/academorix/cli/__tests__/gen/gen-service.test.mjs`.
 
 Status on development (27 Nov 2026): 16 services are declared in `service.declaration.ts` and generated. Twelve came
-with the conversion bundle (`tools/scripts/codemods/conversions/`, replayed with `codemods/replay-conversion.mjs`,
+with the conversion bundle (`packages/academorix/cli/src/config/codemod/codemods/conversions/`, replayed with `codemods/replay-conversion.mjs`,
 ACA-1573 and ACA-1729): `academorix/attendance`, `desk/front-desk`, `academorix/structure` (the pilot), `care/documents`,
 `academorix/wearables` and the seven platform services `forms`, `ocr`, `onboarding`, `person-registry`, `verification`,
 `wallet` and `webhooks`; `competitions/competition`, `venue/facilities`, `academorix/development` and `academorix/reports` were
@@ -224,7 +224,7 @@ pnpm academorix codemod replay-conversion --write pay/wallet     # a subset
 pnpm academorix codemod replay-conversion --export --from <branch> --since <base-sha>   # re-cut the bundle
 ```
 
-It needs the generator and the kit (`services/platform/service-kit/kit`) already on the base and a clean `services/`. The bundle is `tools/scripts/codemods/conversions/` (one patch per service, `_lib.patch`, `conversions.json`).
+It needs the generator and the kit (`services/platform/service-kit/kit`) already on the base and a clean `services/`. The bundle is `packages/academorix/cli/src/config/codemod/codemods/conversions/` (one patch per service, `_lib.patch`, `conversions.json`).
 Exit 0 means: nothing needs a hand merge, a second regeneration changed no file, `gen-service --all --check` is clean. The sections of this README that describe the generator describe the committed code
 at `3501a36bd` (the new-service shapes of section 6 included). Lane-test results of the 12 services: see the lane's hand-over, not repeated here.
 

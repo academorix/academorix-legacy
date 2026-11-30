@@ -17,7 +17,7 @@ ticket, file or message.
 | Landing Worker | `formHandler("demo")`: 16 KB cap, 10 a minute per hashed network, honeypot, `demoSchema`, 5 an hour per address, then `deliver` | `apps/academorix/landing/src/functions/forms/handler.function.ts` |
 | Email | Resend (`ResendApiKey` on the Worker) to the team inbox (`LEADS_TO`, default hello@academorix.com), "Demo request" with the 8-hex reference; after the answer, `lead-acknowledged` to the visitor | `apps/academorix/landing/src/functions/forms/deliver.function.ts`, `acknowledge.ts` |
 | Answer | Every `200` carries `ref` (the first 8 hex of the request id). The done state and the acknowledgement show the same one. A honeypot hit gets a random one | `handler.ts`, `scripts/forms-reference.test.mjs` |
-| Backend fallback | Only when Resend failed or the key is unset in production: `POST {ACADEMORIX_API_URL}/public/marketing/website-leads` with the edge proof (`EDGE_WORKER_SHARED_SECRET`); the row is retried by cron, deleted once emailed, purged at 30 days. The answer is `200 { ok: true, ref, delivered: false }` | `services/comms/marketing` |
+| Backend fallback | Only when Resend failed or the key is unset in production: `POST {ACADEMORIX_API_URL}/public/marketing/website-leads` with the edge proof (`EDGE_WORKER_SHARED_SECRET`); the row is retried by cron, deleted once emailed, purged at 30 days. The answer is `200 { ok: true, ref, delivered: false }` | `services/academorix/marketing` |
 | CRM | Off unless `CRM_HANDOFF` (landing) and `marketing.crm.twenty` (API) are both on | `apps/academorix/docs/src/internal/runbooks/ops-integrations-uae.md` |
 
 If the page shows no form: the Sanity copy of `page.demo` has the old `demoBooking` shape. The shape guard
@@ -70,7 +70,7 @@ staging).
 ## 4. Pick a time: owed to the backend lane
 
 The design's step 2 (pick a 30-minute time) and step 3 (booked, change, cancel) need our own scheduler in
-`services/comms/marketing`, behind `marketing.demo.scheduler` (off in production, on in staging):
+`services/academorix/marketing`, behind `marketing.demo.scheduler` (off in production, on in staging):
 
 - Migration: `demo_availability` (hosts, weekly hours in Asia/Dubai, 30-minute slot, 15-minute buffer,
   24 h notice, 21-day window, days off) and `demo_bookings` (lead ref, host, `starts_at` UTC, visitor time

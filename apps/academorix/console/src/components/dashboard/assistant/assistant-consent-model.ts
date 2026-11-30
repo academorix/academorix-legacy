@@ -5,7 +5,7 @@ import type { AiPermissionPreset } from "@academorix/domain";
  * without a browser.
  *
  * The choice is the person's `ai.permissions` preset: the server reads it on every turn and only
- * ever narrows what the academy's ceiling and the person's role allow (services/insights/
+ * ever narrows what the academy's ceiling and the person's role allow (services/academorix/
  * assistant/permissions.ts, `aiPermissionsFor`). The answer is recorded on the server too, in the
  * user-scope setting `ai.consent.answeredAt`, so the question is asked once per person on every
  * device and survives a reload.

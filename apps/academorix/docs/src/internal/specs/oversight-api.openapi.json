@@ -123,7 +123,7 @@
   },
   {
    "name": "service:identity",
-   "description": "Owned by services/platform/identity (the sign-in session): authority members, invitations, single sign-on, step-up, the sessions of the realm. Not implemented by services/oversight."
+   "description": "Owned by services/id/identity (the sign-in session): authority members, invitations, single sign-on, step-up, the sessions of the realm. Not implemented by services/oversight."
   },
   {
    "name": "service:tenancy",

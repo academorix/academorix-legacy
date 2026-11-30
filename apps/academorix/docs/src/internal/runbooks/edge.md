@@ -269,7 +269,7 @@ zone (ACA-2032). If that precedence ever flipped, traffic would skip the edge, i
 Access check and the edge proof. On 23 Nov the four staging hosts were found attached twice, as
 Custom Domains of their app Workers and as routes of `academorix-edge-staging`.
 
-**The check** (`packages/academorix/cli/src/scripts/deploy/edge-domain-check.script.mjs`) fails when an owned host is also a Custom
+**The check** (`packages/academorix/cli/src/core/scripts/deploy/edge-domain-check.script.mjs`) fails when an owned host is also a Custom
 Domain of another Worker, has a second route on it (any path, including a no-Worker exclusion), or
 has its owned route pointing at another Worker. The catch-alls (`*.academorix.com/*`, `*/*`) are
 never counted: a more specific route always wins over them, and they are the table's fallbacks.
@@ -404,20 +404,20 @@ fallback). Production bindings: CONSOLE, WEB, DOCS, OPS, SITES, PITCH. No OVERSI
 
 ### Staging host matrix (ACA-2088 step 2, box 2 browser runner)
 
-`workers/platform/edge/test/host-matrix.json` lists every staging host with its app, the statuses it may answer and the
+`workers/platform/edge/src/__tests__/host-matrix.json` lists every staging host with its app, the statuses it may answer and the
 security headers that app sets (each with the file that sets it: CSP / `frame-ancestors`, HSTS,
-`X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`). `workers/platform/edge/test/browser/<host>.json` is the
+`X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`). `workers/platform/edge/src/__tests__/browser/<host>.json` is the
 runner's spec for each host (format: the header of `/work/browser-runner/run-job.mjs`); it looks at the
 page, signs in nowhere and uses no account. **Staging only; never run against production.** After the
 staging edge is deployed, on box 2 (at most two jobs at once):
 
 ```sh
-ssh build@academorix-box2 /work/browser-runner/browser-job submit workers/platform/edge/test/browser/<host>.json
+ssh build@academorix-box2 /work/browser-runner/browser-job submit workers/platform/edge/src/__tests__/browser/<host>.json
 ssh build@academorix-box2 /work/browser-runner/browser-job wait <id>
 ```
 
 The runner reads text and selectors, not response headers, so the headers are checked by
-`node workers/platform/edge/test/staging-headers.mjs` (plain GETs of the same hosts; it refuses a non-staging host):
+`node workers/platform/edge/src/__tests__/staging-headers.mjs` (plain GETs of the same hosts; it refuses a non-staging host):
 it checks the status, `X-Academorix-Edge` (the app the matrix names; none for `staging.ops`, which Access
 answers first) and every listed header. `apps/academorix/landing` sets no site-wide security header today and Ops sets only
 `Referrer-Policy: no-referrer`, so the matrix requires none of the others there.
@@ -430,12 +430,12 @@ answers first) and every listed header. `apps/academorix/landing` sets no site-w
 | Table, routes it can own, fallbacks | `workers/platform/edge/src/functions/table.function.ts` |
 | Owned routes per environment | `workers/platform/edge/src/functions/owned.function.ts` |
 | Worker, branded 404 page | `workers/platform/edge/src/main.ts`, `workers/platform/edge/src/functions/state-page.function.ts`, `workers/platform/edge/src/functions/state-art.function.ts`, `workers/platform/edge/wrangler.jsonc` (declared routes) |
-| Staging host matrix, runner specs, header probe | `workers/platform/edge/test/` |
-| Tests | `apps/edge/src/*.test.ts` (`edge`, `edge-router`, `declared-routes`, `host-matrix`), `packages/academorix/cli/__tests__/ci/edge-scripts.test.mjs` |
-| Route takeover and hand-back | `packages/academorix/cli/src/scripts/deploy/cf-edge-routes.script.mjs` |
-| Latency and error check | `packages/academorix/cli/src/scripts/deploy/edge-host-check.script.mjs` |
-| One host, one owner check (static and live) | `packages/academorix/cli/src/scripts/deploy/edge-domain-check.script.mjs`, `workers/platform/edge/src/functions/detach.function.ts`, `packages/academorix/cli/__tests__/deploy/edge-domain-check.test.mjs` |
-| ACA-2032 host check | `packages/academorix/cli/src/scripts/deploy/cf-host-routes.script.mjs` |
+| Staging host matrix, runner specs, header probe | `workers/platform/edge/src/__tests__/` |
+| Tests | `workers/platform/edge/src/*.test.ts` (`edge`, `edge-router`, `declared-routes`, `host-matrix`), `packages/academorix/cli/__tests__/ci/edge-scripts.test.mjs` |
+| Route takeover and hand-back | `packages/academorix/cli/src/core/scripts/deploy/cf-edge-routes.script.mjs` |
+| Latency and error check | `packages/academorix/cli/src/core/scripts/deploy/edge-host-check.script.mjs` |
+| One host, one owner check (static and live) | `packages/academorix/cli/src/core/scripts/deploy/edge-domain-check.script.mjs`, `workers/platform/edge/src/functions/detach.function.ts`, `packages/academorix/cli/__tests__/deploy/edge-domain-check.test.mjs` |
+| ACA-2032 host check | `packages/academorix/cli/src/core/scripts/deploy/cf-host-routes.script.mjs` |
 | Pre-deploy check: every bound Worker exists | `packages/academorix/cli/src/core/scripts/deploy/cf-edge-bindings.mjs`, `packages/academorix/cli/__tests__/ci/edge-bindings.test.mjs` |
 
 ## The API edge: WebSockets and `/config/bootstrap` caching (row 6.6)
@@ -473,10 +473,10 @@ custom-domain zone, where we cannot add Cache Rules.
 3. Run `edge-check.mjs`: the cache line should read `MISS -> HIT`.
 
 Why it is safe: the handler reads no cookie, bearer or AuthData, and sends `Vary: Accept-Encoding`
-only (`services/platform/config/api.ts`). Every other path stays `DYNAMIC` because only this rule
+only (`services/platform/config/src/modules/config/actions/api.action.ts`). Every other path stays `DYNAMIC` because only this rule
 makes anything eligible. `/me/config` is `private, no-store` and never matches the rule.
 
-Trade-off to know: once cached, the per-IP bootstrap rate limit (`services/lib/rate-limit.ts`) only
+Trade-off to know: once cached, the per-IP bootstrap rate limit (`services/platform/service-kit/rate-limit.ts`) only
 sees cache misses — that is the point (it shields the origin), not a gap. A release-policy change
 reaches clients within 60 s plus the cache TTL; purge the URL prefix in Cloudflare for an urgent
 forced update.

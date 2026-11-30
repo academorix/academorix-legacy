@@ -2,7 +2,7 @@
 
 Where a coach's recorded match is stored when it is uploaded from the browser (up to 8 GB; a 3 GB
 match is 48 parts of 64 MiB; `files.size_bytes` is a 64-bit column since the files service's
-migration 9). Code: `services/platform/files/video-storage.ts`
+migration 9). Code: `services/platform/files/src/modules/video/services/video-storage.service.ts`
 (`S3MultipartVideoStorage`), `s3-multipart.ts`, `video-bucket.ts`. Design: ADR 0041; the GPU worker
 reads the video through presigned links, never with credentials (ADR 0045).
 
@@ -15,7 +15,7 @@ yours only after you have signed the video privacy assessment** (`apps/academori
 ## The Doha bucket (GCS, ADR 0073): the path to use
 
 Children's match video stays in **GCP me-central1 (Doha)** (ADR 0073, CTO ruling 27 Nov). The store
-is `GcsResumableVideoStorage` (`services/platform/files/gcs-video.ts`), chosen by
+is `GcsResumableVideoStorage` (`services/platform/files/src/modules/files/functions/gcs-video.function.ts`), chosen by
 `video.storage.provider` = `gcs`. The S3 bucket described further down (ADR 0045) is **superseded**:
 it stays refused everywhere and is kept only in the deletion sweep until a later step removes it.
 Do not create the AWS bucket or its IAM user.
@@ -226,7 +226,7 @@ Names are global in AWS; use for example `academorix-video-staging` and `academo
 
 ## 4. Fill `VIDEO_BUCKET_BY_ENV_NAME` (a code change, by infrastructure)
 
-In `services/platform/files/video-bucket.ts` add one line per environment, keyed by the Encore
+In `services/platform/files/src/modules/video/services/video-bucket.service.ts` add one line per environment, keyed by the Encore
 environment **name** exactly as `SCAN_BUCKET_BY_ENV_NAME` is in `scan.ts`:
 
 ```ts

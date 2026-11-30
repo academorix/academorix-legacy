@@ -34,7 +34,7 @@ export const BINDINGS: Readonly<Record<AppKey, string>> = {
  * attaches no route for their hosts, and a request that still reaches the edge for one is answered
  * with the branded 404 (src/index.ts `bindingOf`). Bringing one back, once its Worker is deployed, is
  * one change: its binding in workers/platform/edge/wrangler.jsonc, its route in src/owned.ts, its matrix row and
- * browser spec in workers/platform/edge/test, and its name out of this list. src/edge.test.ts pins all of it.
+ * browser spec in workers/platform/edge/src/__tests__, and its name out of this list. src/edge.test.ts pins all of it.
  */
 export const PENDING_WORKERS: Readonly<Record<EdgeEnv, readonly AppKey[]>> = {
   production: [],

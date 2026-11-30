@@ -1,6 +1,6 @@
 # 052 — Athlete & family invites (plan)
 
-Tracker: TASKLIST 4.2 / L.22, 4.3, 4.6, BL 2.4. Owner: `services/academy/people` (+ `services/platform/onboarding`).
+Tracker: TASKLIST 4.2 / L.22, 4.3, 4.6, BL 2.4. Owner: `services/academorix/people` (+ `services/academorix/onboarding`).
 Supersedes the 4.1 pending-membership gate as the _only_ guard: identity's membership still has to be
 active (a verified address), and now the guardian link itself has to be `active` too.
 
@@ -22,7 +22,7 @@ child explicitly, and must be able to say "This isn't me".
 | `active`               | Claimed (invite accepted) or confirmed (address verified).                                | yes           |
 | `suspended`            | Staff paused the link (custody dispute, mistaken link). Reactivate restores it.           | none          |
 
-Rules (`services/academy/people/core.ts`):
+Rules (`services/academorix/people/src/modules/athletes/services/core.service.ts`):
 
 - A new link made by staff (create flow, quick-add, guardian upsert, CSV import) is `pending_claim` —
   unless the same guardian already holds an `active` link in this academy (a sibling of a claimed
@@ -52,7 +52,7 @@ tenant part only picks which academy's RLS-bound table is searched.
 `family_invite_inbox` is global by design (ids only: invite, tenant, user) so a signed-in invitee with
 no membership yet can list and accept their invites across academies (`GET /people/invites/mine`).
 
-## Endpoints (`services/academy/people/invites.ts`)
+## Endpoints (`services/academorix/people/src/modules/family_invites/actions/invites.action.ts`)
 
 | Endpoint                                   | Who                                  | Notes                                                                                                          |
 | ------------------------------------------ | ------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
@@ -84,7 +84,7 @@ Every write takes `Idempotency-Key`, is audited (ids and counts, never the token
 
 ## Onboarding (BL 2.4)
 
-`services/platform/onboarding` subscribes to iam `grant-changed` (`given`): the subject's personal journey run
+`services/academorix/onboarding` subscribes to iam `grant-changed` (`given`): the subject's personal journey run
 is created `not_started` (idempotent: one run per user + journey; replay creates no second run).
 
 ## Tests

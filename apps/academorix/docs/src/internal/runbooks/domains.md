@@ -26,7 +26,7 @@ record, then it is changed in the Cloudflare dashboard (or API) and ticked off b
   `apps/academorix/console/wrangler.jsonc`. `console.` serves the console; `app.` stays attached only so the Worker can
   301 it to the same path and query on `console.` (`apps/academorix/console/src/worker/hosts.ts`). Do not detach `app.`:
   old emails, bookmarks, installed desktop builds and providers' return URLs still arrive there.
-- The backend sends invitations to `console.` and reset links to `auth.` (`services/lib/env-config.ts`);
+- The backend sends invitations to `console.` and reset links to `auth.` (`services/platform/service-kit/env-config.ts`);
   production's session cookie is `Domain=academorix.com` (`sessionCookieDomain`), shared by every host.
   Deploy the console Worker **before** the backend, so `console.` already serves when the first email names it.
 - Passkeys use the registrable domain as the relying-party id (`academorix.com`), so no one re-enrols.
@@ -47,14 +47,14 @@ record, then it is changed in the Cloudflare dashboard (or API) and ticked off b
    | `AAAA` | `tenants` | `100::` | proxied |
 
    Academies point their CNAME at `tenants.academorix.com` (`CUSTOM_DOMAIN_TARGET` in
-   `services/lib/env-config.ts`).
+   `services/platform/service-kit/env-config.ts`).
 3. Route custom hostnames to the console Worker: in Workers Routes add `*/*` → `academorix-console`
    only after confirming no other proxied host on the zone needs to bypass it (a route on `*/*`
    matches every proxied hostname that has no more specific route or Custom Domain).
 4. Create an API token scoped to **Zone → SSL and Certificates → Edit** on `academorix.com` only and
    set it: `encore secret set --type production CloudflareApiToken` (value never in a file or chat).
 5. Put the zone id (not a secret) in `CLOUDFLARE_ZONE_ID.production` in
-   `services/lib/env-config.ts`.
+   `services/platform/service-kit/env-config.ts`.
 
 Until 4 and 5 are done, academies can add and DNS-verify a domain, and it waits at
 "DNS verified" (no certificate is ordered).

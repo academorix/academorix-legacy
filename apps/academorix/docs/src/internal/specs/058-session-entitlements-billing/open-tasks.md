@@ -13,7 +13,7 @@ on 27 Nov run on the box-green gate; nothing here was run by hand.
   2. **E.12** the last credit: 50 runs, exactly one of two racing bookings wins each time (`c6dca71ab0`); each run also proves the unit is never
      spent twice (`a516390699`).
   3. **E.30** the CSV: the session report parts (utilisation, roll-forward, sessions) export as CSV (`a6fab99a44`).
-  4. **E.33** `services/inventory.json` no longer exists; its successor is `tests/e2e/api/inventory.json` (`pnpm academorix api inventory`), regenerated with
+  4. **E.33** `services/inventory.json` no longer exists; its successor is `apps/e2e/src/__tests__/api/inventory.json` (`pnpm academorix api inventory`), regenerated with
      the entitlement, report and payout endpoints (`32a5c216a2`).
   5. **E.8 and E.35 to E.39** read against the task text; the missing tests were added in `a516390699` (E.8 defaults, E.37 bookings inside a
      pause, E.38 upgrade now / downgrade next cycle, E.39 the waitlist offer's funding hold). E.35 promotion codes on packs: `79718dc176`.
@@ -45,17 +45,17 @@ on 27 Nov run on the box-green gate; nothing here was run by hand.
 | E.20 | permissions `pricing.manage`, `entitlements.view/adjust/exception`, `extras.decide`, `attendance.correct` | DONE | `0c3d3d3195` | `commerce/kit.tsx`, `routes-session-units.ts`, iam `catalog-coverage.test.ts` |
 | E.21 | guest / tourist athletes | DONE | `441877518b` | `people/guests.ts`, migration `14_guest_visits.up.sql` |
 | E.22 | PAYG modes (online, on arrival, post-attendance; `payg.unpaid`) | DONE | `295382a1c3` | `booking-policy.ts`, `entitlements/payg.ts`, `scheduling/booking-billing.test.ts` |
-| E.23 | mobile wallet per child (sessions this cycle, lots, reservations with deadlines, unit history) | DONE | `5387f6302d` | `apps/mobile/components/commerce/session-units.tsx` (`ReservationRow` with the cancel deadline) |
-| E.24 | booking `formSheet` ("Paid from ...", override, deadline, release or forfeit) | DONE | `c4e661123a` | `apps/mobile/components/event/session-booking-panel.tsx` |
-| E.25 | mobile catalogue, pack purchase through `pay-split.tsx`, extra-authorisation sheet | DONE | `385f2c58fb` | `apps/mobile/app/packs.tsx`, `pay-split.tsx`, `extras/[id].tsx` |
-| E.26 | console Settings > Pricing + Booking policies | DONE | `ccb964df4b` | `apps/console/src/components/dashboard/commerce/pricing-settings.tsx` |
+| E.23 | mobile wallet per child (sessions this cycle, lots, reservations with deadlines, unit history) | DONE | `5387f6302d` | `apps/academorix/mobile/src/components/commerce/session-units.tsx` (`ReservationRow` with the cancel deadline) |
+| E.24 | booking `formSheet` ("Paid from ...", override, deadline, release or forfeit) | DONE | `c4e661123a` | `apps/academorix/mobile/src/components/event/session-booking-panel.tsx` |
+| E.25 | mobile catalogue, pack purchase through `pay-split.tsx`, extra-authorisation sheet | DONE | `385f2c58fb` | `apps/academorix/mobile/src/app/packs.tsx`, `pay-split.tsx`, `extras/[id].tsx` |
+| E.26 | console Settings > Pricing + Booking policies | DONE | `ccb964df4b` | `apps/academorix/console/src/components/dashboard/commerce/pricing-settings.tsx` |
 | E.27 | Finance > Entitlements per player + Adjust drawer | DONE | `ccb964df4b` | `.../commerce/entitlements-view.tsx` |
 | E.28 | Finance > Exceptions queue (bulk approve -> invoice / waive / adjust) | DONE | `ccb964df4b` | `.../commerce/exceptions-view.tsx`, `consumption.ts` |
 | E.29 | notification intents (booking, low balance, expiring credits, renewal, extras) | DONE | `4cb1fa0d3a` | `domain/.../entitlement-notices.ts`, `gap-intents.ts` |
 | E.30 | reports + finance tiles + CSV | DONE | `c4e661123a`, `a6fab99a44`, `3f7682944b` | tiles + report: `session-reports.tsx`, `sessionReport`; CSV: `report-csv.ts`, `sessionReportCsvExport`, `report-csv.test.ts`, `reports.test.ts` |
 | E.31 | offline reconciliation (two devices -> one exception, no double consumption) | DONE | `170d1b6abc` | `attendance/api.ts` `offlineConflict`, `stale-mark.test.ts`, migration 42 |
-| E.32 | `ac-map.md` AC-01..AC-15 to tests + a staging e2e (book, attend, correct, refund) | DONE | `939d42d979` | `ac-map.md`, `tests/e2e/journeys/09-session-entitlements.spec.ts` |
-| E.33 | READMEs / AGENTS / backend-events standard / API inventory | DONE | `7748ded5b8`, `32a5c216a2` | `backend-events.md`, commerce README + AGENTS, scheduling README; `tests/e2e/api/inventory.json` (successor of `services/inventory.json`) lists the entitlement endpoints |
+| E.32 | `ac-map.md` AC-01..AC-15 to tests + a staging e2e (book, attend, correct, refund) | DONE | `939d42d979` | `ac-map.md`, `apps/e2e/src/__tests__/journeys/09-session-entitlements.spec.ts` |
+| E.33 | READMEs / AGENTS / backend-events standard / API inventory | DONE | `7748ded5b8`, `32a5c216a2` | `backend-events.md`, commerce README + AGENTS, scheduling README; `apps/e2e/src/__tests__/api/inventory.json` (successor of `services/inventory.json`) lists the entitlement endpoints |
 | E.34 | optional consolidated family invoice + sibling rule | DONE | `c4e661123a` | migration `28_family_invoices.up.sql`, `domain/.../family-pricing.ts`, `family.test.ts` |
 | E.35 | promotions on packs / PAYG / sessions, locked on the booking's funding | DONE | `c4e661123a`, `79718dc176` | migration 29; `promotions.test.ts` (PAYG price locked on the funding, redeemed once, per-family limit; packs); `family-pricing.test.ts` |
 | E.36 | make-up credit lots by policy | DONE | `2ede8dbd51` | `entitlement-lifecycle.ts`; `consumption.test.ts` (excused absence, academy cancel make-up vs release) |

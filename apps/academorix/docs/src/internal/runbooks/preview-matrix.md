@@ -1,7 +1,7 @@
 # Preview test matrix (backlog 11.8)
 
 Run before every release that touches `apps/academorix/landing`, the console shell or a share route (inventory:
-`apps/academorix/docs/src/internal/standards/SHARE-SURFACES.md`).
+`apps/academorix/docs/src/internal/standards/share-surfaces.md`).
 
 ## 1. Automated OG fetch (staging, then prod)
 

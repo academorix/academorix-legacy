@@ -1424,7 +1424,7 @@
       "delete": true
     },
     "docs/integrations/CONNECT-CONTRACT.md": {
-      "to": "apps/academorix/docs/src/internal/integrations/CONNECT-CONTRACT.md"
+      "to": "apps/academorix/docs/src/internal/integrations/connect-contract.md"
     },
     "docs/integrations/kyc-kyb-vendor-diligence.md": {
       "to": "apps/academorix/docs/src/internal/integrations/kyc-kyb-vendor-diligence.md"
@@ -1433,34 +1433,34 @@
       "to": "apps/academorix/docs/src/internal/integrations/uae-pass-onboarding.md"
     },
     "docs/oversight/BACKEND-BRIEF.md": {
-      "to": "apps/academorix/docs/src/internal/oversight/BACKEND-BRIEF.md"
+      "to": "apps/academorix/docs/src/internal/oversight/backend-brief.md"
     },
     "docs/oversight/CONFORMANCE-STATUS.md": {
-      "to": "apps/academorix/docs/src/internal/oversight/CONFORMANCE-STATUS.md"
+      "to": "apps/academorix/docs/src/internal/oversight/conformance-status.md"
     },
     "docs/oversight/FINAL-PASS-LIST.md": {
-      "to": "apps/academorix/docs/src/internal/oversight/FINAL-PASS-LIST.md"
+      "to": "apps/academorix/docs/src/internal/oversight/final-pass-list.md"
     },
     "docs/oversight/HANDOFF-NOTE.md": {
-      "to": "apps/academorix/docs/src/internal/oversight/HANDOFF-NOTE.md"
+      "to": "apps/academorix/docs/src/internal/oversight/handoff-note.md"
     },
     "docs/oversight/INSPECTION-WAVE-1.md": {
-      "to": "apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-1.md"
+      "to": "apps/academorix/docs/src/internal/oversight/inspection-wave-1.md"
     },
     "docs/oversight/INSPECTION-WAVE-3.md": {
-      "to": "apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-3.md"
+      "to": "apps/academorix/docs/src/internal/oversight/inspection-wave-3.md"
     },
     "docs/oversight/INSPECTION-WAVE-4.md": {
-      "to": "apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-4.md"
+      "to": "apps/academorix/docs/src/internal/oversight/inspection-wave-4.md"
     },
     "docs/oversight/INSPECTION-WAVE-5.md": {
-      "to": "apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-5.md"
+      "to": "apps/academorix/docs/src/internal/oversight/inspection-wave-5.md"
     },
     "docs/oversight/INSPECTION-WAVE-6.md": {
-      "to": "apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-6.md"
+      "to": "apps/academorix/docs/src/internal/oversight/inspection-wave-6.md"
     },
     "docs/oversight/INSPECTION-WAVE-7.md": {
-      "to": "apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-7.md"
+      "to": "apps/academorix/docs/src/internal/oversight/inspection-wave-7.md"
     },
     "docs/plans/aca-2132-ai-provider-default-2026-11-24.md": {
       "delete": true
@@ -2216,10 +2216,10 @@
       "mergeInto": "docs/blueprints/mobile-app-publishing.md"
     },
     "docs/runbooks/OWNER-STEPS-PLUGINS.md": {
-      "to": "apps/academorix/docs/src/internal/runbooks/OWNER-STEPS-PLUGINS.md"
+      "to": "apps/academorix/docs/src/internal/runbooks/owner-steps-plugins.md"
     },
     "docs/runbooks/TESTING.md": {
-      "to": "apps/academorix/docs/src/internal/runbooks/TESTING.md"
+      "to": "apps/academorix/docs/src/internal/runbooks/testing.md"
     },
     "docs/runbooks/ai-incidents.md": {
       "to": "apps/academorix/docs/src/internal/runbooks/ai-incidents.md"
@@ -2474,7 +2474,7 @@
       "to": "apps/academorix/docs/src/internal/specs/059-showcase/requirements.md"
     },
     "docs/specs/ANALYTICS.md": {
-      "to": "apps/academorix/docs/src/internal/specs/ANALYTICS.md"
+      "to": "apps/academorix/docs/src/internal/specs/analytics.md"
     },
     "docs/specs/oversight-api.md": {
       "to": "apps/academorix/docs/src/internal/specs/oversight-api.md"
@@ -2486,16 +2486,16 @@
       "to": "apps/academorix/docs/src/internal/specs/oversight-error-codes.md"
     },
     "docs/standards/AI.md": {
-      "to": "apps/academorix/docs/src/internal/standards/AI.md"
+      "to": "apps/academorix/docs/src/internal/standards/ai.md"
     },
     "docs/standards/DEMO-ACCOUNTS.md": {
-      "to": "apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md"
+      "to": "apps/academorix/docs/src/internal/standards/demo-accounts.md"
     },
     "docs/standards/EMAILS.md": {
-      "to": "apps/academorix/docs/src/internal/standards/EMAILS.md"
+      "to": "apps/academorix/docs/src/internal/standards/emails.md"
     },
     "docs/standards/SHARE-SURFACES.md": {
-      "to": "apps/academorix/docs/src/internal/standards/SHARE-SURFACES.md"
+      "to": "apps/academorix/docs/src/internal/standards/share-surfaces.md"
     },
     "docs/standards/addons.md": {
       "to": "apps/academorix/docs/src/internal/standards/addons.md"

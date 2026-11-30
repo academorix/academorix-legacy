@@ -555,7 +555,7 @@ beta behaves today, so a reader is not surprised.
   More) is a question for the design lane. The app is installable (`public/manifest.webmanifest`, `public/sw.js`: the app shell
   and its hashed files only, never an API or sign-in answer, a write, another host or a signed link; registered by a
   production build only, `lib/pwa.ts`). (21.4)
-- **The checklist by answer type** (inspection spine, wave 3; `apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-3.md`). A visit's items are the
+- **The checklist by answer type** (inspection spine, wave 3; `apps/academorix/docs/src/internal/oversight/inspection-wave-3.md`). A visit's items are the
   pack the visit pinned (`useVisitPackView`: the server's `getVisitPack`, or the one the sync kept on the device beside the
   checklist, `META.visitPack`), not the older four-answer rows; with no pack (not read yet, refused, an official who may not read it)
   the screens fall back to the older rows, so a visit is never hidden. Each of the 17 answer types has ONE control, found by its
@@ -586,7 +586,7 @@ beta behaves today, so a reader is not surprised.
   (`components/checklist/severity-pick.tsx`); only a raise is sent, with `packVersionId`, and the reason is written under the
   finding's own words (`composeWhat`) because the contract has no field for it yet. The ten owner answers are assumed
   (`INSPECTION_ASSUMPTIONS`): nothing on these screens says they are final.
-- **The presence lock and the sixteen ways through** (inspection spine, wave 4; `apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-4.md`).
+- **The presence lock and the sixteen ways through** (inspection spine, wave 4; `apps/academorix/docs/src/internal/oversight/inspection-wave-4.md`).
   With the authority's lock off (`VisitRules.presenceLock`, off until an administrator turns it on, Settings, Visits) the Start is
   the plain arrival it was. With it on (`components/presence/start-visit.tsx`, in the tablet's and the phone's visit) the visit starts
   at the place: "Check my place" reads the position ONCE (`lib/device-place.ts`: never watched, never kept, a refusal says why
@@ -620,7 +620,7 @@ beta behaves today, so a reader is not surprised.
   exceptions": the exceptions counted by kind (`getVisitExceptionCounts`) and the starts off site. Not built: an evidence or a close
   stamp with no signal (the pack's challenges are of purpose `start` only), the ways through with no signal (they are live calls),
   a way to decline a start approval (the contract has none).
-- **The handshake with the academy** (inspection spine, wave 6; `apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-6.md`). A confirmation, never a
+- **The handshake with the academy** (inspection spine, wave 6; `apps/academorix/docs/src/internal/oversight/inspection-wave-6.md`). A confirmation, never a
   key: a refusal or a skip is recorded ("not confirmed by the academy") and the visit goes on; never for a mystery visit
   (`lib/handshake.ts` `offerOf`). The inspector's card (`components/handshake/inspector-handshake.tsx`, `HandshakeCard`, on the
   visit before the start and inside the sign-off for the close) opens a sheet (inline in the sign-off) that makes the seed

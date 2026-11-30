@@ -4,7 +4,7 @@
 
 Spec 053 has five parts:
 
-1. **Content model.** `packages/academorix/domain/src/walkthroughs/` holds the types, `defineStories()`
+1. **Content model.** `packages/academorix/domain/src/core/walkthroughs/` holds the types, `defineStories()`
    and the pure functions `isStoryDue` and `pickStory`. It contains no product value. Each
    app defines its own Story Catalogue.
 2. **Console player.** A Story Dialog (HeroUI `Modal`) built on a carousel core extracted
@@ -14,7 +14,7 @@ Spec 053 has five parts:
 3. **Mobile player.** A full-screen story route with progress bars, auto-advance, hold to
    pause, tap and swipe navigation and Skip. It is triggered on the first focus of each
    persona tab and from Settings → Tours.
-4. **Seen state.** Two user-scope settings keys in `services/platform/identity/settings.ts`
+4. **Seen state.** Two user-scope settings keys in `services/id/identity/src/modules/identity/functions/settings.function.ts`
    (`tours.seen` json, `tours.autoplay` boolean). They are read and written through the
    existing Settings Service, with a local per-user store as the offline fallback. No new
    service.
@@ -48,7 +48,7 @@ flowchart LR
     F[walkthroughs/define.ts\ndefineStories]
     S[walkthroughs/select.ts\nisStoryDue · pickStory · mergeSeen\nSTORY_INTERVAL_MS]
   end
-  subgraph apps/console
+  subgraph apps/academorix/console
     CC[walkthroughs/stories.ts\nconsole catalogue] --> F
     CI[components/platform/story-illustration.tsx\nlazy UI snippets]
     CT[platform/page-title.tsx\nStoryInfoButton]
@@ -62,7 +62,7 @@ flowchart LR
     CR --> CD
     CD -- Learn more --> HP
   end
-  subgraph apps/mobile
+  subgraph apps/academorix/mobile
     MC[walkthroughs/stories.ts\nmobile catalogue] --> F
     MI[walkthroughs/story-art.ts\nbrand set drawing per slide]
     MS[app/story/[id].tsx\nStory Screen]
@@ -91,35 +91,35 @@ flowchart LR
 ### Where each thing lives
 
 ```text
-packages/academorix/domain/src/walkthroughs/
+packages/academorix/domain/src/core/walkthroughs/
   model.ts         Story, Slide, StoryCta, IllustrationRef, SeenRecord, ToursValue, Viewer
   define.ts        defineStories<Surface, Role, Module, Key, Route>(defs, { roleOrder, routes })
   select.ts        isStoryDue, pickStory, mergeSeen, STORY_INTERVAL_MS (5_000)
   select.test.ts   properties P1–P6 (fast-check)
   index.ts         re-exported from packages/academorix/domain/src/index.ts
-apps/console/src/walkthroughs/
+apps/academorix/console/src/components/walkthroughs/
   stories.ts       the console catalogue (18 sections + variants)
   actions.ts       registered CTA actions (open a create drawer, open the command center…)
   use-section-story.ts   first-visit trigger + "is anything else open" guard
-apps/console/src/components/platform/
+apps/academorix/console/src/components/platform/
   story-carousel.tsx     APG core extracted from auth/carousel.tsx (index, timer, live region, RTL)
   story-dialog.tsx       Modal + progress + controls + CTA + Learn more
   story-illustration.tsx the slide's UI snippet (lazy chunk, sample counts only)
   story-info-button.tsx  rendered by page-title.tsx
-apps/console/src/components/help/help-panel.tsx   HelpPanelProvider + useHelpPanel()
-apps/mobile/walkthroughs/
+apps/academorix/console/src/components/help/help-panel.tsx   HelpPanelProvider + useHelpPanel()
+4ac8364c97:apps/mobile/walkthroughs/
   stories.ts       the mobile catalogue (per persona tab)
   story-art.ts     brand set drawing per slide: Illustration Ref → BrandIllustrationName
   actions.ts       registered CTA actions
   use-tab-story.ts trigger used by each tab's _layout.tsx
-apps/mobile/app/story/[id].tsx                     Story Screen (fullScreenModal)
-apps/mobile/components/story/{progress-bars,story-slide}.tsx
-apps/mobile/components/notifications/push-primer.tsx   the one primer
-apps/mobile/lib/tours-store.ts                     local Seen Records per user (SecureStore)
-packages/academorix/api/src/react/tours.ts                    hooks
-services/platform/identity/settings.ts                      tours.seen, tours.autoplay
+apps/academorix/mobile/src/app/story/[id].tsx                     Story Screen (fullScreenModal)
+apps/academorix/mobile/src/components/story/{progress-bars,story-slide}.tsx
+apps/academorix/mobile/src/components/notifications/push-primer.tsx   the one primer
+apps/academorix/mobile/src/functions/tours-store.function.ts                     local Seen Records per user (SecureStore)
+packages/academorix/api/src/core/react/tours.ts                    hooks
+services/id/identity/src/modules/identity/functions/settings.function.ts                      tours.seen, tours.autoplay
 packages/figentra/analytics/src/core/events.ts              new events
-packages/figentra/i18n/locales/{en,ar,ru}.json              story.*, tours.*, push.primer.*
+packages/figentra/i18n/assets/lang/{en,ar,ru}.json              story.*, tours.*, push.primer.*
 ```
 
 `@academorix/domain` is chosen over a new `packages/walkthroughs` because it already holds
@@ -128,7 +128,7 @@ spec 051 D3). `package-steward` reviews the new module. Decision O2 records the 
 
 ## Components
 
-### Content model (`packages/academorix/domain/src/walkthroughs/model.ts`)
+### Content model (`packages/academorix/domain/src/core/walkthroughs/model.ts`)
 
 ```ts
 /** A string id the app resolves to a lazily loaded illustration — never a URL. */
@@ -376,7 +376,7 @@ Variant has its own `story_id`, so role reach is visible without a person proper
 ## Data Model
 
 There are no new tables, migrations or services. There are two settings definitions in
-`services/platform/identity/settings.ts`:
+`services/id/identity/src/modules/identity/functions/settings.function.ts`:
 
 ```ts
 "tours.autoplay": {
@@ -408,7 +408,7 @@ plus an `Idempotency-Key`. Reset uses `DELETE /settings/values?scope=user&key=to
 The read is folded into the client's existing user-settings fetch, so navigation adds no
 extra request (Requirement 12.4).
 
-**Why settings and not `services/platform/onboarding`:**
+**Why settings and not `services/academorix/onboarding`:**
 
 - Seen state is a per-person preference that has to follow the person across devices. That
   is exactly what user scope is for (spec 051 D4 precedent).
@@ -416,14 +416,14 @@ extra request (Requirement 12.4).
   coded ids.
 - The settings service already provides ETags, idempotency, optimistic concurrency and
   history.
-- `services/platform/onboarding` stores journey runs per tenant. Adding a table there would need RLS
+- `services/academorix/onboarding` stores journey runs per tenant. Adding a table there would need RLS
   and an isolation test for a value with no tenant meaning.
 
 **The cost:** each write appends a history row and a `setting.changed` audit event. A
 person writes about 25 records in a lifetime, so the volume is small. Decision O5 asks
 whether to exempt these keys from audit instead.
 
-**Local store** (`apps/mobile/lib/tours-store.ts`, console `localStorage
+**Local store** (`apps/academorix/mobile/src/functions/tours-store.function.ts`, console `localStorage
 academorix.console.tours.<usr_…>`) holds a `ToursValue` and a `dirty` flag. On sign-out it is
 cleared by the existing per-user clean-up lists: mobile `lib/session.tsx` sign-out and
 console `console-session.tsx`.
@@ -506,15 +506,15 @@ console `console-session.tsx`.
 
 | Level | What | Where |
 | --- | --- | --- |
-| Unit / property | `defineStories`, `pickStory`, `isStoryDue`, `isStoryAvailable`, `mergeSeen` (fast-check, P1–P7) | `packages/academorix/domain/src/walkthroughs/select.test.ts` |
-| Unit | catalogue validity per app (every CTA href is a known route, every module key exists, every illustration id resolves) | `apps/console/src/walkthroughs/stories.test.ts`, `apps/mobile/walkthroughs/stories.test.ts` |
+| Unit / property | `defineStories`, `pickStory`, `isStoryDue`, `isStoryAvailable`, `mergeSeen` (fast-check, P1–P7) | `packages/academorix/domain/src/core/walkthroughs/__tests__/select.test.ts` |
+| Unit | catalogue validity per app (every CTA href is a known route, every module key exists, every illustration id resolves) | `apps/academorix/console/src/components/walkthroughs/__tests__/stories.test.ts`, `apps/academorix/mobile/src/components/walkthroughs/__tests__/stories.test.ts` |
 | Unit | i18n parity for `story.*`, `tours.*`, `push.primer.*` (P8) | existing `packages/figentra/i18n` check |
-| Unit | `requestPermission` call sites (P9) | `apps/mobile/lib/push.test.ts` |
+| Unit | `requestPermission` call sites (P9) | `apps/academorix/mobile/src/functions/__tests__/push.test.ts` |
 | Unit | analytics catalogue PII check (P10) | existing `packages/figentra/analytics` catalogue test |
 | Unit | auth carousel unchanged after the extraction | existing `auth/carousel` tests |
-| Service | `tours.seen` validator; user-scope write and read; conflict on a stale `expectedVersion` | `services/platform/settings/settings.test.ts` (definitions are loaded there) |
-| e2e console | first visit opens the dialog once; Skip records; reload doesn't re-open; info button replays; Learn more opens help; module off → no story; coach doesn't get Finance; RTL keyboard mirror | `tests/e2e/console/walkthroughs.spec.ts` |
-| e2e mobile | J-story: family first Home → story → hold → swipe → CTA; second sign-in on another device → not shown; Settings → Replay | `apps/mobile/.maestro/journeys/story-family.yaml`, `story-coach.yaml` |
+| Service | `tours.seen` validator; user-scope write and read; conflict on a stale `expectedVersion` | `services/platform/settings/src/modules/settings/__tests__/settings.test.ts` (definitions are loaded there) |
+| e2e console | first visit opens the dialog once; Skip records; reload doesn't re-open; info button replays; Learn more opens help; module off → no story; coach doesn't get Finance; RTL keyboard mirror | `apps/e2e/src/__tests__/console/walkthroughs.spec.ts` |
+| e2e mobile | J-story: family first Home → story → hold → swipe → CTA; second sign-in on another device → not shown; Settings → Replay | `apps/academorix/mobile/__tests__/maestro/journeys/story-family.yaml`, `story-coach.yaml` |
 | Accessibility | axe on the dialog (light, dark, `ar`); VoiceOver and TalkBack pass on the Story Screen; XXL type; contrast of bars | `accessibility-reviewer`; spec 050 Device Checklist group "Stories" |
 | Performance | console `bundle-size` budget (+3 kB initial); mobile open time and fps on an iPhone 12 class device | CI `bundle-size`; Human device check |
 

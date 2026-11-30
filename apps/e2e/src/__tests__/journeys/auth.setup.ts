@@ -66,7 +66,7 @@ setup("the backend is up and seeded", async () => {
   expect(
     emails,
     `no demo accounts at ${API_URL}: start \`encore run\` and load the seed ` +
-      "(`ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/backend seed:dev`) — apps/academorix/docs/src/internal/runbooks/TESTING.md",
+      "(`ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/backend seed:dev`) — apps/academorix/docs/src/internal/runbooks/testing.md",
   ).toEqual(expect.arrayContaining(Object.values(staff).map((p) => p.email)));
 });
 

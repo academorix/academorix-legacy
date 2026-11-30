@@ -77,7 +77,7 @@ describe("assistant chat prompt", () => {
   });
 });
 
-describe("message text never reaches the model (owner decision 8, apps/academorix/docs/src/internal/standards/AI.md §2.3)", () => {
+describe("message text never reaches the model (owner decision 8, apps/academorix/docs/src/internal/standards/ai.md §2.3)", () => {
   it("a thread on screen adds no facts, so the prompt builder gets the question alone", async () => {
     // Resolves without calling messaging (an unknown id would otherwise be refused).
     const ctx = await chatContext("thread", "thr_does_not_exist");

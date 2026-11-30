@@ -107,7 +107,7 @@ in a different repository (`stackra/pro`), and none of them is a component kit.
 Not named by the owner, but it sits beside Stackra UI and matters most for this revamp.
 
 `@stackra/tokens` 0.32.0, MIT: a theme schema, a default theme, and renderers for HeroUI web CSS and Uniwind
-native CSS. Our own brand file says so in its first lines: `packages/academorix/brand/tokens.css` was "rendered
+native CSS. Our own brand file says so in its first lines: `packages/academorix/brand/assets/css/tokens.css` was "rendered
 verbatim by @stackra/tokens renderStylesheet()" on 2026-09-29, by an older version.
 
 The current version has grown the exact thing the radius plan needs. In
@@ -124,7 +124,7 @@ Its comment states the same problem the owner raised: "a search field, a button 
 it drew three different corners".
 
 **Recommendation: borrow the code**, by copy, into `packages/figentra/theming` in PR R1-01. Copy the selector
-lists and the reasoning, not the package. Record it in `packages/figentra/theming/LICENSES/NOTICE`, which
+lists and the reasoning, not the package. Record it in `packages/figentra/theming/assets/LICENSES/NOTICE`, which
 already lists vendored HeroUI material. Do not add `@stackra/tokens` as a dependency: it brings four more
 Stackra packages and a second theme schema beside `semantic.ts`.
 
@@ -207,7 +207,7 @@ field equal to base.
 ### `brand-kits/`: the generated kits
 
 The Academorix kit (`brand-kits/academorix`) is where the product's brand files came from. The design canvas
-uses the same kit (`heroui/web.css`, `shared/kit.css`). `packages/academorix/brand/tokens.css` is that kit's
+uses the same kit (`heroui/web.css`, `shared/kit.css`). `packages/academorix/brand/assets/css/tokens.css` is that kit's
 `heroui/web.css`, apart from formatting. This was checked with a diff.
 
 ### Three risks found

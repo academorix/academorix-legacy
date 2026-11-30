@@ -10,7 +10,7 @@ The rules these boards draw are in `apps/academorix/docs/src/internal/standards/
 (added with these boards, rule 11). Where a board and ui.md disagree, ui.md wins and the board is redrawn.
 
 These are design previews, not product code: names, prices, times and numbers are made up. Every word is live
-text; nothing is written into a picture. Colours are the theme tokens of `packages/figentra/theming/css/theme.css`
+text; nothing is written into a picture. Colours are the theme tokens of `packages/figentra/theming/assets/css/theme.css`
 (Paper and Night), and the stylesheet gives every interactive class its rest, hover, pressed, focus-visible,
 selected or open and disabled states. No board carries notes: what each one shows is listed here.
 

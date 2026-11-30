@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "academorix/runway.v2.schema.json",
   "title": "runway.yaml, version 2: what one deployable unit needs",
-  "description": "One file beside every deployable unit. WHAT the unit is and needs, never HOW: no wrangler, cdk, eas or encore command here (they live in a driver). Secrets by NAME only. Version 1 facts (commands, scripts, workflow names) sit in `legacy` until the unit is switched. Read by tools/runway. Design: cbc6fc6270:docs/plans/runway-standard-design-2026-11-17.md.",
+  "description": "One file beside every deployable unit. WHAT the unit is and needs, never HOW: no wrangler, cdk, eas or encore command here (they live in a driver). Secrets by NAME only. Version 1 facts (commands, scripts, workflow names) sit in `legacy` until the unit is switched. Read by packages/academorix/cli/src/core/scripts/runway. Design: cbc6fc6270:docs/plans/runway-standard-design-2026-11-17.md.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "unit", "kind", "owner", "paths", "ci", "environments"],

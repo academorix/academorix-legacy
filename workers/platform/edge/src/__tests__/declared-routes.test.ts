@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { parseJsonc } from "../../test/jsonc.ts";
+import { parseJsonc } from "./jsonc.ts";
 import { OWNED } from "../functions/owned.function.ts";
 import {
   EDGE_ENVS,

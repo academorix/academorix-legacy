@@ -3,7 +3,7 @@ import { ACADEMORIX_BRAND, type EmailBrand } from "./brand";
 import { FRAME_CSS } from "./frame";
 
 /*
- * Light and dark, in every client (apps/academorix/docs/src/internal/standards/EMAILS.md "Light and dark"). The inline styles are the
+ * Light and dark, in every client (apps/academorix/docs/src/internal/standards/emails.md "Light and dark"). The inline styles are the
  * light scheme. This sheet is the dark scheme: it declares both schemes and restyles the hooked
  * elements under `prefers-color-scheme: dark` (Apple Mail, iOS Mail and the other clients that
  * honour it) and under Outlook.com / Outlook mobile's `[data-ogsc]` (text) and `[data-ogsb]`

@@ -7,7 +7,7 @@
  *
  * It lives in this package for the same reason as `illustration-set.test.ts`: the brand package
  * has no test runner of its own and this one already depends on it. The contrast pairs are gated
- * in `packages/figentra/theming/test/__tests__/status-contrast.test.ts`.
+ * in `packages/figentra/theming/__tests__/status-contrast.test.ts`.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

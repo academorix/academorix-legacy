@@ -8,7 +8,7 @@
 # Large titles in Barlow (Latin-only) render broken Arabic glyphs (K4, task 3.2) — caught by the
 # j6-* screenshot baselines, not by an assertion.
 #
-# Strings (packages/figentra/i18n/locales): Settings row "Settings" (literal in me-screen.tsx);
+# Strings (packages/figentra/i18n/assets/lang): Settings row "Settings" (literal in me-screen.tsx);
 # language row a11y "{language}, {current|not selected}" (mobile.settings.languageRow);
 # common.restart.now "Restart now" / "إعادة التشغيل الآن"; tabs mobile.tab.home "الرئيسية",
 # mobile.tab.me "حسابي"; header mobile.header.settings "الإعدادات".

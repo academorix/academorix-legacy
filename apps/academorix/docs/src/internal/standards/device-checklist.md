@@ -48,9 +48,9 @@ Rows: airplane mode and poor network (Network Link Conditioner): cached screens,
 | Calendar | Event, Add to calendar | permission prompt, event added and visible in Calendar |
 | Face ID | Settings, Security | prompt on enable; app locks after 30 s in background; unlocks on foreground |
 
-## Physical-only checks from `apps/academorix/docs/src/internal/runbooks/TESTING.md`
+## Physical-only checks from `apps/academorix/docs/src/internal/runbooks/testing.md`
 
-Run the physical-device items listed in `apps/academorix/docs/src/internal/runbooks/TESTING.md` and record them here with the same columns.
+Run the physical-device items listed in `apps/academorix/docs/src/internal/runbooks/testing.md` and record them here with the same columns.
 
 ## Sign-off
 

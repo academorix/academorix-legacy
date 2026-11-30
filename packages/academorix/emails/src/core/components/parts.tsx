@@ -9,7 +9,7 @@ import { DARK_HOOK } from "./dark-mode";
 import { FRAME, TITLE_SIZE } from "./frame";
 
 /*
- * Body parts of the one email design (apps/academorix/docs/src/internal/standards/EMAILS.md "The design"): a bold italic heading, short
+ * Body parts of the one email design (apps/academorix/docs/src/internal/standards/emails.md "The design"): a bold italic heading, short
  * 16px copy, one full-width button with small print under it, a who row, numbered steps, a
  * summary block for facts and a quiet note. Every template is built from these; no template
  * sets its own type sizes or colours for body copy. The who row, the steps and the summary are

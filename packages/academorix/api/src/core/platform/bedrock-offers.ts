@@ -83,7 +83,7 @@ export type BedrockAdapter = (typeof BEDROCK_ADAPTERS)[number];
 /**
  * What a model takes in. Only text and images exist in this build: no Bedrock video or audio
  * (Idris r2 addendum). Amazon Nova through its EU inference profiles (Converse + IAM) is recorded as
- * a later option for video and audio behind an owner IAM decision (apps/academorix/docs/src/internal/standards/AI.md), never here.
+ * a later option for video and audio behind an owner IAM decision (apps/academorix/docs/src/internal/standards/ai.md), never here.
  */
 export type BedrockModality = "text" | "image";
 

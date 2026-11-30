@@ -65,7 +65,7 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | `TurnstileSecretKey` | the Turnstile secret key marketing uses to verify a visitor's challenge answer | unset outside local runs: no challenge answer passes, so every form is refused |
 | `EdgeWorkerSharedSecret` | proof our own Workers (landing `apps/academorix/landing`, academy sites `apps/sites/sites`, console custom-host) send in `X-Academorix-Edge-Proof` so the API trusts the visitor IP they forward in `X-Forwarded-For`; the same value is the Worker secret `EDGE_WORKER_SHARED_SECRET` on each of those Workers (`pnpm academorix secrets sync-edge-secret <staging\|prod>` after `sync-to-encore.sh`) | empty or 32+ random characters only (shorter counts as unset); unset (interim, safe): no forwarded IP is trusted; requests from any Worker share one per-IP counter at 50 times the normal allowance (`WORKER_EGRESS_FACTOR`), so real traffic is not refused while per-tenant, per-email and global limits stay; rotate API and all three Workers together |
 | `OpsBootstrapOperators` | the first Ops operators (ACA-2142): one to five email addresses, comma separated, of people who already have a VERIFIED Academorix account. The cron `ops-bootstrap` (`services/platform/support/src/modules/support_access/actions/ops-bootstrap.action.ts`) adds them once, only while the operator roster is empty and has never been used, with `roster` + `support` and a 7-day window to enrol a second factor; it replaces the old no-caller route. Set it in each environment with `encore secret set --type <env> OpsBootstrapOperators` (Infisical `/services/backend` first); never anywhere else. Leave it set or clear it afterwards: it can never apply again |
-| `OpsClaimSecret` | the key the Ops Worker (`apps/academorix/ops/src/worker`) signs `X-Academorix-Ops-Claim` with after it verified the Cloudflare Access token; the API grants operator authority only to a request with a valid claim for the session's own user (`services/platform/identity/ops-claim.ts`, ACA-2141). The Worker holds the same value as its secret `OPS_CLAIM_SECRET` (`packages/academorix/cli/src/scripts/secrets/sync-to-worker.sh <env> <wrangler-env> operator`). One value, or two separated by a comma while one is rotated. Generate with `openssl rand -base64 32`; set in Infisical (`/services/backend` and `/apps/operator`) first. Staging and production only (a missing value there means nobody is an operator: fails closed) |
+| `OpsClaimSecret` | the key the Ops Worker (`apps/academorix/ops/src/worker`) signs `X-Academorix-Ops-Claim` with after it verified the Cloudflare Access token; the API grants operator authority only to a request with a valid claim for the session's own user (`services/id/identity/src/modules/identity/services/ops-claim.service.ts`, ACA-2141). The Worker holds the same value as its secret `OPS_CLAIM_SECRET` (`packages/academorix/cli/src/core/scripts/secrets/sync-to-worker.sh <env> <wrangler-env> operator`). One value, or two separated by a comma while one is rotated. Generate with `openssl rand -base64 32`; set in Infisical (`/services/backend` and `/apps/operator`) first. Staging and production only (a missing value there means nobody is an operator: fails closed) |
 | `FootbarWebhookPathToken` | secret path segment of the Footbar webhook URL | update the URL in Footbar too |
 | `SanityOpsToken` | the website service's content bridge (Ops > Website > Pages, Structure, Redirects) reads and publishes the site's pages in Sanity with it. An **Editor**-role API token for project `8h1qe8ww`, dataset `production`, named `Academorix Ops`: sanity.io/manage -> the project -> API -> Tokens -> Add API token. Put the value in Infisical first (`/services/backend`), then `pnpm academorix secrets sync-to-encore <infisical-env> <encore-types> SanityOpsToken`. Never set it directly with `encore secret set`; the value is set only by the owner, never in a file | unset: the Pages, Structure and Redirects screens answer "the content engine is not set up" (503 `website_content_unavailable`); the public site and the other Website screens are unaffected. Rotate: create a new token, update Infisical, sync, revoke the old one in Sanity |
 | `SeedKey` | guards the demo/seed endpoints | — |
@@ -142,7 +142,7 @@ Set in staging and prod; **not** in local/development (by design).
 
 Why: with SES in the UAE region, all email is sent from inside the UAE (owner decision 2026-11-14; the only
 data leaving the UAE is card payments and AI processing). Resend stays the default in every environment until
-you do the steps below and flip the switch. Code: `services/platform/notifications/providers/ses.ts`,
+you do the steps below and flip the switch. Code: `services/platform/notifications/src/modules/providers/services/ses.service.ts`,
 `ses-webhook.ts`. **Before anything: open the SES console and check that your chosen region is in the region
 list. This change assumes nothing about it.** `email.ses.region` defaults to `me-central-1`; if SES is not
 offered there, stop and ask which region to use. Never pick one without deciding the data question.
@@ -179,7 +179,7 @@ offered there, stop and ask which region to use. Never pick one without deciding
    value as "SES off"; the sync skips empty values, so use `off`). Then sync:
    `pnpm academorix secrets sync-to-encore staging env=staging-aws SesAccessKeyId SesSecretAccessKey`
    (production: `prod env=prod-aws`; the argument shapes are in `cloudflare-stream-setup.md` section 5).
-7. **The switch (the only one).** In `services/lib/env-config.ts` each of these has ONE line per Encore
+7. **The switch (the only one).** In `services/platform/service-kit/env-config.ts` each of these has ONE line per Encore
    environment name, so the AWS environments move on their own, apart from Encore Cloud's `staging` /
    `production` (dev and previews follow `staging`). Per environment, set:
    - `EMAIL_PROVIDER` → `"ses"` (default `"resend"`);
@@ -238,7 +238,7 @@ Staging uses **test mode** keys, prod **live mode** keys — never mix.
    - `{API}/webhooks/stripe/billing` — Figentra billing the academy (customer.subscription.*, invoice.*) →
      `StripeBillingWebhookSecret` (staging + prod only). Also subscribe it to `checkout.session.completed`,
      `payment_method.attached` and `customer.updated` (the billing-country guard, row 20.17).
-   The exact event lists are in `services/money/commerce/webhook.ts` and `services/platform/tenancy/billing.ts`.
+   The exact event lists are in `services/pay/commerce/src/modules/commerce/actions/webhook.action.ts` and `services/platform/tenancy/src/modules/billing/actions/billing.action.ts`.
 4. Verify: `stripe trigger payment_intent.succeeded` against staging (Stripe CLI), and a test checkout with card
    `4242 4242 4242 4242`.
 
@@ -247,7 +247,7 @@ Academorix stamps `price_book` (`high` | `low`) and `billing_country` as metadat
 Subscription (Checkout takes `payment_intent_data` in payment mode only, so the invoice PaymentIntent does not carry
 it). A mismatching card is also moved to the higher book by the billing webhook; this rule is the second net.
 1. Stripe Dashboard → Radar → Lists → **Add list**: name `low_tier_countries`, type Country, values `EG`, `MA`, `TN`, `DZ`, `IQ`, `PK`
-   (the countries mapped to the `low` book in `PRICE_BOOK_MARKETS`, `packages/academorix/domain/src/price-books.ts`;
+   (the countries mapped to the `low` book in `PRICE_BOOK_MARKETS`, `packages/academorix/domain/src/core/billing/price-books.ts`;
    keep the list in step with it).
 2. Radar → Rules → **Add rule** (block):
    `Block if ::price_book:: = 'low' and :card_country: not in @low_tier_countries`
@@ -269,7 +269,7 @@ developer.apple.com → Identifiers → **Services ID** (web sign-in) → enable
 `api.academorix.com`, `staging.api.academorix.com`, return URLs `{API}/auth/callback/apple`. Keys → create a
 **Sign in with Apple key** (.p8, download once — store it in Infisical, not a file in the repo). Set its PEM contents
 as `AppleSignInPrivateKey`, its key id as `AppleSignInKeyId` and the team id as `AppleTeamId`: identity then mints the
-client-secret JWT itself (`services/platform/identity/apple-client-secret.ts`, 150-day expiry, re-minted on every
+client-secret JWT itself (`services/id/identity/src/modules/identity/functions/apple-client-secret.function.ts`, 150-day expiry, re-minted on every
 deploy), so nothing expires by hand. A hand-made `AppleClientSecret` JWT (max 6 months) is used only while those three
 are unset. Required by App Review whenever Google sign-in is offered on iOS.
 
@@ -290,7 +290,7 @@ Google verification before going beyond 100 test users).
 | Name | Where to get it | Callback / webhook | Notes |
 | --- | --- | --- | --- |
 | `FootbarClientSecret` | Footbar partner portal (OAuth app) | redirect `{API}/integrations/footbar/callback`; webhook `{API}/integrations/footbar/webhook/<FootbarWebhookPathToken>` | guardian consent required before connecting |
-| `CloudflareStream` | Cloudflare dashboard → Stream (API token with Stream: Edit, a signing key, the customer code); built by `packages/academorix/cli/src/scripts/secrets/cloudflare-stream-setup.sh` | none; clips upload straight to Cloudflare and playback is signed by the backend | community video (spec 055, ADR 0034). Empty or `off` = video off. Must exist in every environment before the community code deploys. Owner checklist, sync commands and the real-account smoke test: `apps/academorix/docs/src/internal/runbooks/cloudflare-stream-setup.md` |
+| `CloudflareStream` | Cloudflare dashboard → Stream (API token with Stream: Edit, a signing key, the customer code); built by `packages/academorix/cli/src/core/scripts/secrets/cloudflare-stream-setup.sh` | none; clips upload straight to Cloudflare and playback is signed by the backend | community video (spec 055, ADR 0034). Empty or `off` = video off. Must exist in every environment before the community code deploys. Owner checklist, sync commands and the real-account smoke test: `apps/academorix/docs/src/internal/runbooks/cloudflare-stream-setup.md` |
 | Buffer API key (per academy, **not** an Encore secret) | the academy's own Buffer account → publish.buffer.com/settings/api → API key | none; `POST https://api.buffer.com` (GraphQL) | community sharing to social channels (spec 055 CD-22). Each academy's owner or admin pastes its own key in Console → Settings → Privacy → Community (`community.externalPublishing.buffer.token`, write-only settings secret sealed under the academy data key; never returned, logged or audited). Off unless `community.externalPublishing` is on. Text only. Local development and tests use the fake publisher and never reach Buffer |
 | `UaePassClientId` / `UaePassClientSecret` | UAE PASS onboarding team — staging pair after the SPA (16.1), production pair after the Go-Live form (16.8) | redirect `{API}/auth/oauth2/callback/uaepass` | staging pair in `--env staging` only, production pair in `--type production` only; either unset = provider off. Checklist: `apps/academorix/docs/src/internal/integrations/uae-pass-onboarding.md` §5 |
 | `IntercomIdentitySecret` | Intercom → Settings → Security → Messenger → Identity verification secret | — | signs `intercom_user_jwt`. **`IntercomToken` is a duplicate set on 2026-10-13 — delete it** after confirming nothing reads it (`git grep IntercomToken` → none) |
@@ -339,7 +339,7 @@ and reach Encore through `sync-to-encore.sh`, as for every secret here.
 Owner decision 2026-11-12: exactly two providers. The Claude API through the plain Vercel AI SDK
 (`@ai-sdk/anthropic`, no AI Gateway), and Z.ai GLM-5 (`zai.glm-5`) on Amazon Bedrock in eu-north-1
 through the Converse API (`@ai-sdk/amazon-bedrock`, the key sent as the bearer token). The backend
-reads both only through `readAppSecret()` (`services/platform/ai/config.ts`). **An empty value
+reads both only through `readAppSecret()` (`services/platform/ai/src/modules/ai/services/config.service.ts`). **An empty value
 means that provider is off**: calls answer "not configured" and Settings → AI names the secret.
 
 **Where the values come from**
@@ -363,7 +363,7 @@ means that provider is off**: calls answer "not configured" and Settings → AI 
 **Where they are stored:** Infisical, project `academorix-legacy`, folder `/services/backend`,
 environments `dev`, `staging` and `prod` — the exact names above, one value per environment.
 
-**How they reach Encore:** the owner runs `packages/academorix/cli/src/scripts/secrets/sync-to-encore.sh <env> ...` (per
+**How they reach Encore:** the owner runs `packages/academorix/cli/src/core/scripts/secrets/sync-to-encore.sh <env> ...` (per
 the project secrets standard; see the top of this runbook). No `encore secret set` by hand.
 
 **Switching providers (operator flags, global, read per call — no deploy):**
@@ -405,6 +405,6 @@ verify bulk-set values), 18.3 (provider ids and secrets) and 0.3 (deploy).
 - **Per-environment doctor:** `pnpm academorix secrets doctor --type development --env staging` compares the
   declared `secret("…")` names with `encore secret list` (names and set marks only) and exits 1 on any declared secret
   without a value there; it also lists stored names no service declares.
-- **Provider smoke test:** after each staging rollout, `backend.yml` runs `packages/academorix/cli/src/scripts/deploy/provider-smoke.script.mjs`: the API
+- **Provider smoke test:** after each staging rollout, `backend.yml` runs `packages/academorix/cli/src/core/scripts/deploy/provider-smoke.script.mjs`: the API
   answers, and every sign-in provider in the `SMOKE_PROVIDERS` repo variable (e.g. `google,apple`) is enabled.
 - **Apple client secret:** minted in code from the .p8 key (see Apple above).

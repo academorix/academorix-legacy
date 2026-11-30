@@ -99,7 +99,7 @@ export const CONSENT_CENTER_LABELS: Record<
     description:
       "Photos or video of your child may appear on the academy's website and social channels.",
   },
-  // C9 (owner decision; apps/academorix/docs/src/internal/standards/AI.md "Per-child AI consent"): opt-in, no decision = no. Without a
+  // C9 (owner decision; apps/academorix/docs/src/internal/standards/ai.md "Per-child AI consent"): opt-in, no decision = no. Without a
   // yes, Academorix AI runs without this child's data (or says the guardian hasn't allowed it).
   // The text lists everything any AI capability sends about the child (assistant context.ts,
   // Studio AI) and says who reads the result: coaches, and families directly in the app.

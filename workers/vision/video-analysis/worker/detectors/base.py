@@ -2,7 +2,7 @@
 
 A real detector (RF-DETR Medium / Large, RT-DETRv2 or YOLOX, all Apache-2.0) plugs in behind this
 interface after the video DPIA and the licence decision; until then only ``FakeDetector`` exists.
-Ultralytics code or weights are never used here (AGPL-3.0; ``packages/academorix/cli/src/scripts/check/check-ai-deps.script.mjs``).
+Ultralytics code or weights are never used here (AGPL-3.0; ``packages/academorix/cli/src/core/scripts/check/check-ai-deps.script.mjs``).
 
 A detection carries what the next stages need and nothing else: class, score, box in pixels and
 the mean kit colour inside the box (for team clustering). Never a face, a crop or an embedding.

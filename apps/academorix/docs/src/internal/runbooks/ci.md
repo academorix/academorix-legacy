@@ -46,12 +46,12 @@ The demo seed coverage job (`encore test (seed)`, hours, never gating) runs on p
 
 The `changes` job runs `pnpm academorix ci encore-affected --github-output` on GitHub's merge commit, so the change
 set is `HEAD^1..HEAD`: exactly what the tested tree changes on its base. It is read with
-`git -c core.quotePath=false diff -z` (`packages/academorix/cli/src/scripts/ci/changed-files.script.mjs`), so a non-ASCII name is not turned into a
+`git -c core.quotePath=false diff -z` (`packages/academorix/cli/src/core/scripts/ci/changed-files.script.mjs`), so a non-ASCII name is not turned into a
 quoted string that matches nothing; any path outside plain printable ASCII (or with a space, quote or backslash)
 runs the full suite. (`lefthook.yml` installs no pre-push hook, so nothing in CI or in a hook calls `planEncoreTests` any more.)
 
-**Full suite** when any of these changed (shared foundations every test stands on): `services/lib/**`,
-`services/scripts/**` (test runner, shard packing, weights), `services/platform/identity/auth.ts` (the one
+**Full suite** when any of these changed (shared foundations every test stands on): `services/platform/service-kit/**`,
+`services/scripts/**` (test runner, shard packing, weights), `services/id/identity/src/modules/identity/services/auth.service.ts` (the one
 authHandler / Gateway: every authenticated endpoint runs behind it, and no import or client call leads to it),
 a file at the root of `services/` (`encore.app`,
 `package.json`, `tsconfig.json`, `vite.config.ts` …; not `endpoints.json`), a workspace
@@ -68,7 +68,7 @@ scripts themselves.
    AI sensitive endpoints, commerce financial tags, tenancy domain-connect, review-run and erasure-services
    scans, support ops jobs, config sentinel, consent and video-consent text, help corpus, the lib secret /
    error-code / provider-mode / env-config scans) run on any backend change;
-3. **data read at run time outside `services/`** (`READS`): a change under `packages/figentra/i18n/locales/`,
+3. **data read at run time outside `services/`** (`READS`): a change under `packages/figentra/i18n/assets/lang/`,
    `apps/academorix/docs/src/internal/domain-connect/`, `apps/e2e/src/__tests__/preview/support/`, `apps/academorix/landing/lib/marketing/` (the public help corpus),
    `apps/` or `packages/` runs the tests that read it, even with no backend change. A guard test fails when a
    test starts reading the file system beyond its folder without being listed;
@@ -94,7 +94,7 @@ A break that only shows three calls away is caught by the full suite on the push
 cancelled) and again on the pull request into `main`.
 
 **One job per service (ACA-2356 step 3, CI speed).** An affected selection runs as one parallel job per service:
-the planner (`testMatrix` in `packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs`) groups the selected files by the nearest folder holding an
+the planner (`testMatrix` in `packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs`) groups the selected files by the nearest folder holding an
 `encore.service.ts` (a file outside every service, such as `lib/…`, by its top folder), so a new service gets a job of
 its own with nothing to edit. A service past ~5 minutes of measured tests is split into parts (`part` = Vitest
 `--shard=k/m` over that service's files only). Services under a minute of measured tests (`MIN_SERVICE_MS`: the
@@ -107,12 +107,12 @@ the duration shards below instead. The full suite is unchanged. Measured on this
 
 **Shards.** One shard per ~5 minutes of measured test time (`SHARD_TARGET_MS`, weights in
 `services/scripts/test-weights.json`; an unknown file counts as the median), at least one, at most 9 and the
-number of files. Every shard packs the same list by duration and takes its share (`services/vite.config.ts`
+number of files. Every shard packs the same list by duration and takes its share (`services/vitest.config.ts`
 `DurationSequencer`), so shards never overlap or miss a file. Affected shards are named
 `encore test affected (n/N)`; full-suite shards `encore test (n/9)`. Runners (ACA-2112): shards 1–7 on
 `vars.CI_TEST_RUNNER` (our machines: 7 runners online, so one wave), shards 8–9 on GitHub-hosted `ubuntu-latest`;
 the planner writes each shard's runner into the matrix (`SELF_HOSTED_SHARDS`, `HOSTED_SHARDS` in
-`packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs`). Change those two numbers when the online runner count changes. Step outputs are written as
+`packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs`). Change those two numbers when the online runner count changes. Step outputs are written as
 `name<<delimiter` blocks and a value with a control character is refused.
 
 **Reading a run.** The `backend changes` job's summary shows the mode, the reason and the file list. Reproduce
@@ -150,7 +150,7 @@ catalogue `locales/en/oversight.json`) and `notCatalogueCalls` (folders that cal
 catalogue, each with its reason). A new app or package that calls `t()` against these locales is added to `keyDirs` in
 the same change.
 
-**Routine, on any piece that touches `apps/*/src`, `apps/academorix/mobile` or the locale files (`packages/figentra/i18n/locales`):**
+**Routine, on any piece that touches `apps/*/src`, `apps/academorix/mobile` or the locale files (`packages/figentra/i18n/assets/lang`):**
 run `pnpm academorix check i18n` in an INSTALLED worktree (it needs `@formatjs/icu-messageformat-parser`; in an uninstalled one it
 stops with `ERR_MODULE_NOT_FOUND`, which is "not run", not "passed"), and read its exit status directly:
 
@@ -369,7 +369,7 @@ commits or pushes:** read the list, then commit the files by path as `chore: reg
 The heavy generators (`client`, `contract`, `hooks`, `inventory`) run through `box-heavy` on the build box (it
 queues; `--no-heavy-wrap` turns that off). The authored locale files (`en.json`, `ar.json`, `ru.json`, the beta
 languages) are not generated: a conflict in them is resolved by a person, then `i18n` checks the result. The
-registry lives in `packages/academorix/cli/src/scripts/merge/regen-landing.script.mjs`; its test fails when a generator points at a script, a
+registry lives in `packages/academorix/cli/src/core/scripts/merge/regen-landing.script.mjs`; its test fails when a generator points at a script, a
 package script or a generated file that no longer exists, so add a new generator there when you add one to the repo.
 Exit code: 1 when a check fails or the lockfile is stale.
 
@@ -414,14 +414,14 @@ Production never changes without the owner's explicit yes. The repository is pri
 GitHub Environment "required reviewers" (that needs GitHub Enterprise), so a job with
 `environment: production` would otherwise run unattended. Instead, every production deploy job `needs:` a
 job named `approve-production` that calls `.github/workflows/approve-production.yml`. That workflow opens
-an issue and waits for an approver's comment. Its logic and tests are `packages/academorix/cli/src/scripts/ci/production-approval.script.mjs`
+an issue and waits for an approver's comment. Its logic and tests are `packages/academorix/cli/src/core/scripts/ci/production-approval.script.mjs`
 and `packages/academorix/cli/__tests__/ci/production-approval.test.mjs`.
 
 ### What is gated
 
 | Workflow | Production path | Gated job(s) |
 | --- | --- | --- |
-| `backend.yml` | Run workflow, `env` = `prod` (also `packages/academorix/cli/src/scripts/deploy/rollback-backend.sh prod <sha>`) | `deploy` |
+| `backend.yml` | Run workflow, `env` = `prod` (also `packages/academorix/cli/src/core/scripts/deploy/rollback-backend.sh prod <sha>`) | `deploy` |
 | `frontends.yml` | Run workflow, `env` = `prod` (any `target`) | `deploy` |
 | `release.yml` | Run workflow on `main` with `mobile` ticked (EAS Build + Submit, production profile) | `mobile-build` |
 | `desktop-release.yml` | Push a `desktop-v*` tag, or Run workflow with `channel` = `production` | `build`, `publish` |

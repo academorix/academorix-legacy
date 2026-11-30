@@ -9,7 +9,7 @@
  *   - verifyScope: whether ci.yml's verify may run `turbo --affected` (a pull request into
  *     integrate/** whose every non-note change sits inside a workspace tree) or must run everything
  *     (a pull request into main; a change turbo can't map to a workspace, such as tools/**,
- *     .github/**, ci/**, docs/** data or a root manifest, which turbo would count as affecting nothing).
+ *     .github/**, ci/**, apps/academorix/docs/src/internal/** data or a root manifest, which turbo would count as affecting nothing).
  *   - writeGithubOutputs: GITHUB_OUTPUT lines in the heredoc form, refusing control characters.
  *
  * `node packages/academorix/cli/bin/academorix.mjs ci changed-files verify-scope --base-ref <ref> [--base <rev>] [--head <rev>]

@@ -4,7 +4,7 @@
  * ACA-964 (COM-6): the native-review packs for the community word lists.
  *
  * Reads the built-in lists from the code (`COMMUNITY_BUILT_IN_TERMS` in
- * packages/academorix/domain/src/community/filter.ts), runs every test sentence through the real
+ * packages/academorix/domain/src/core/community/filter.ts), runs every test sentence through the real
  * filter (`screenCommunityText`), and writes one pack per language:
  *
  *   pack-<lang>.md    the pack a native reader gets (instructions + both tables)
@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..", "..", "..", "..", "..");
-const SRC = join(root, "packages/academorix/domain/src/community/filter.ts");
+const SRC = join(root, "packages/academorix/domain/src/core/community/filter.ts");
 const { COMMUNITY_BUILT_IN_TERMS, screenCommunityText, normaliseCommunityText } = await import(SRC);
 
 // ---------------------------------------------------------------------------------------------
@@ -658,7 +658,7 @@ for (const lang of ["en", "ar", "ru"]) {
 | Who reviews | A native ${NAMES[lang]} speaker who knows how children and parents write online${lang === "ar" ? " (Gulf usage first; Levantine and Egyptian forms welcome)" : ""}. Sent by Qossai. |
 | What we need back | This file or \`terms-${lang}.csv\` + \`tests-${lang}.csv\` with the two reviewer columns filled in. |
 | By when | TO SET |
-| Issue | ACA-964 (COM-6). Code: \`packages/academorix/domain/src/community/filter.ts\` (decision CD-23). |
+| Issue | ACA-964 (COM-6). Code: \`packages/academorix/domain/src/core/community/filter.ts\` (decision CD-23). |
 
 ## What this list does
 

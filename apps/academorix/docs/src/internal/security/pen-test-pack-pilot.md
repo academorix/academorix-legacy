@@ -25,7 +25,7 @@ the audit log, F-06 "on duty" medical reads) are fixed, not only patched in the 
 | --- | --- | --- |
 | API | `https://staging.api.academorix.com` | Encore gateway, every service; REST and the streaming endpoints |
 | Console (staff web app) | `https://staging.console.academorix.com` | Owner, admin, finance, front desk, coach, medical, DSL personas |
-| Family app (mobile) | Staging build of `apps/mobile`, iOS (TestFlight) and Android (internal track or APK) | Guardian, adult athlete, coach personas; same API |
+| Family app (mobile) | Staging build of `apps/academorix/mobile`, iOS (TestFlight) and Android (internal track or APK) | Guardian, adult athlete, coach personas; same API |
 | Sign-in | `/auth/*` on the staging API (Better Auth) | Magic link, email code, passkey, second factor, invites |
 | Marketing site | `https://staging.academorix.com` | Only the sign-up hand-off and lead forms; no content testing |
 

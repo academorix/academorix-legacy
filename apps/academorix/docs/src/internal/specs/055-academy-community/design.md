@@ -15,10 +15,10 @@ document wins and the requirement number is named:
 ## 1. Shape
 
 ```
-apps/mobile, apps/console
+apps/academorix/mobile, apps/academorix/console
         │  hooks from @academorix/api/react (community.tsx)
         ▼
-services/comms/community ── safety.relations / careContext   (who is whose child, which teams)
+services/community/community ── safety.relations / careContext   (who is whose child, which teams)
         │                 ── people.athlete-updated (topic)   (photo consent, date of birth → `athlete_facts`)
         │                 ── files.attachFiles / ownedFileUrl  (photos: scan, EXIF-free variant, signed URL)
         │                 ── notifications.emitIntents        (fixed, name-free previews)
@@ -34,7 +34,7 @@ All rules that decide **who may see, post, comment, react, share, report or mode
 `@academorix/domain` (`src/community/`), as pure functions with unit tests. The service loads
 facts (grants, relations, consent, settings) and asks the domain; it never re-derives a rule.
 
-## 2. Data model (`services/comms/community/migrations/1_community.up.sql`)
+## 2. Data model (`services/community/community/src/database/migrations/1_community.up.sql`)
 
 Every table below carries `tenant_id uuid NOT NULL`, the tenant index, RLS ENABLE + FORCE, the
 tenant policy on `app.tenant_id` and the migration-bypass policy (template: `@academorix/db`
@@ -109,7 +109,7 @@ There is **no private reply and no direct message** anywhere in this service.
 | Guardians see comments on their child's posts | visibility rule 2. |
 | DSL oversight, logged | `community.oversee`, `record.viewed` audit per read; on the support Stripping List. |
 | Report, block, moderation contact everywhere | every post, comment, story and live session wire carries `canReport`; `communityHome` carries the contact and the rules. |
-| Filter hook | `screenCommunityText` (academy blocked words + a built-in list; `packages/academorix/domain/src/community/filter.ts`) behind the `CommunityTextFilter` type, which the service can chain to a provider; a match holds the item. |
+| Filter hook | `screenCommunityText` (academy blocked words + a built-in list; `packages/academorix/domain/src/core/community/filter.ts`) behind the `CommunityTextFilter` type, which the service can chain to a provider; a match holds the item. |
 | No automated image moderation | there is no image-moderation provider and no hook for one (the filter above is text only). Photos rely on photo consent, the files virus scan and human moderation (reports, the queue, the DSL). |
 | Rate limits | per member per window: posts, comments, reactions, reports (`cache.ts` counters). |
 | No child's name or media in push, analytics, logs | fixed notification sentences; audit and logs carry ids and counts; analytics events carry enums only. |
@@ -132,7 +132,7 @@ store; a retry finds the session already live and answers without the key).
 Tenant, user and scope come from the session. The audience is named by scope path or team id and
 checked against the caller's grants. Lists are cursor-paginated (`limit` ≤ 50).
 
-Client contract: `packages/academorix/api/src/community.ts`; routes
+Client contract: `packages/academorix/api/src/core/comms/community.ts`; routes
 `http/routes-community.ts`; hooks `react/community.tsx`.
 
 ## 7. Settings (`settings-definitions.ts`, spec 049)
@@ -152,7 +152,7 @@ fixed sentences; `data` carries ids only.
 
 ## 9. Video: clips, live and replay
 
-`services/comms/community/video/provider.ts` defines `VideoProvider`:
+`services/community/community/src/modules/live/functions/provider.function.ts` defines `VideoProvider`:
 
 ```ts
 createUpload(input)  → { assetRef, uploadUrl }             // direct upload from the device
@@ -214,12 +214,12 @@ The snapshot is re-read on every reconnect, so a revoked grant stops frames with
 
 ## 11. Clients
 
-Mobile (`apps/mobile`): a Community tab (feed with the story tray on top), story viewer,
+Mobile (`apps/academorix/mobile`): a Community tab (feed with the story tray on top), story viewer,
 composer (`formSheet`), post detail, comment sheet with replies, reaction bar + emoji picker,
 report / block / hide menu, rules gate, moderation list for staff, live list and viewer. HeroUI
 Native / Native Pro, Uniwind tokens, `ListScreen`, haptics on confirmations, en / ar / ru, RTL.
 
-Console (`apps/console`): Community page (feed + composer), moderation queue (`ResourceTable`,
+Console (`apps/academorix/console`): Community page (feed + composer), moderation queue (`ResourceTable`,
 approve / remove / escalate), settings rows (settings registry), live sessions list. HeroUI v3 /
 Pro, platform primitives.
 
@@ -233,11 +233,11 @@ live and clips left off).
 
 ## 13. Tests
 
-Domain (`packages/academorix/domain/src/community/*.test.ts`): visibility, posting, hold,
+Domain (`packages/academorix/domain/src/core/community/*.test.ts`): visibility, posting, hold,
 consent gate, comments and replies, reactions, share-never-wider, report threshold, retention
 dates, name masking, notification text.
 
-Service (`services/comms/community/*.test.ts`, Encore + Postgres): `isolation.test.ts` (tenant B
+Service (`services/community/community/*.test.ts`, Encore + Postgres): `isolation.test.ts` (tenant B
 on tenant A: list, get, write, RLS fail-closed, ORM guard), `migrations.test.ts`,
 `community.test.ts` (audience rules, safeguards, moderation, stories expiry),
 `consent.test.ts` (withdrawal holds posts), `erasure.test.ts` (tenant + account),

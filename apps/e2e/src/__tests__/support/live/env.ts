@@ -1,6 +1,6 @@
 /*
  * Environment for the live journeys (apps/e2e/src/__tests__/journeys). They run against a REAL backend, so
- * nothing here is baked in: URLs and the demo password come from the shell. See apps/academorix/docs/src/internal/runbooks/TESTING.md.
+ * nothing here is baked in: URLs and the demo password come from the shell. See apps/academorix/docs/src/internal/runbooks/testing.md.
  *
  *   E2E_CONSOLE_URL          the console under test        default http://localhost:3200
  *   E2E_API_URL              the Encore API origin         default http://localhost:4000

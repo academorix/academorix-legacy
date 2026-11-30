@@ -7,7 +7,7 @@ goes from "plumbed" to "offered", and how a new one (a sixteenth) is added.
 
 ## A language already in the list: add its words
 
-1. Put the translated catalogue at `packages/figentra/i18n/locales/<code>/oversight.json`, flat keys,
+1. Put the translated catalogue at `packages/figentra/i18n/assets/lang/<code>/oversight.json`, flat keys,
    the same shape as `en/oversight.json`. It may hold any part of English's keys. A key it lacks shows
    English.
 2. `pnpm --filter @academorix/i18n oversight:coverage` regenerates
@@ -35,7 +35,7 @@ goes from "plumbed" to "offered", and how a new one (a sixteenth) is added.
 4. A new script needs a face: vendor its WOFF2 in `apps/oversight/oversight/public/fonts/files`, declare it in
    `public/fonts/kit-scripts.css`, name its source and licence in `public/fonts/README.md`, and give the
    language its stack, display weight and line height in `src/styles-languages.css`.
-5. The authority's profile lists the code in `languages` (`packages/academorix/oversight-api`
+5. The authority's profile lists the code in `languages` (`packages/oversight/api`
    `fixture/authorities.ts`); report editions and the notice to academies follow that list.
 6. Add the language's name to the catalogue as `oversight.language.<code>` in `en` and `ar`.
 

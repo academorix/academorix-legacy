@@ -5,9 +5,9 @@
 Spec 050 turns "test every piece of the mobile app on phone and tablet" into three artefacts and
 one pipeline:
 
-1. **Route inventory** — the 102 routes of `apps/mobile/app`, by persona, with the hooks each
+1. **Route inventory** — the 102 routes of `apps/academorix/mobile/src/app`, by persona, with the hooks each
    reads and writes, its module flag, the states its code handles and its deep link. Generated
-   from the source by `apps/mobile/scripts/check-route-inventory.mjs` (task 1.1) so it cannot
+   from the source by `apps/academorix/mobile/scripts/check-route-inventory.mjs` (task 1.1) so it cannot
    drift.
 2. **Test matrix** — every route × device class × locale × theme × text size × VoiceOver, each
    cell `A` (automated), `A¹` (automated "Coming soon" redirect only, the module is off in
@@ -15,12 +15,12 @@ one pipeline:
 3. **Fix list** — every known defect as a requirement (Requirements 10–19) and a task with
    acceptance criteria and its verifying test.
 4. **Pipeline** — Maestro journeys + screenshot baselines + Playwright API contract specs,
-   running on EAS simulators (`apps/mobile/.eas/workflows/e2e.yml`) with a GitHub `macos-15`
+   running on EAS simulators (`apps/academorix/mobile/.eas/workflows/e2e.yml`) with a GitHub `macos-15`
    fallback, gating `production.yml`.
 
-The design keeps the existing conventions: flows in `apps/mobile/.maestro/journeys/`, shared
-steps in `apps/mobile/.maestro/subflows/`, the password only from `-e DEMO_PASSWORD`, the real
-backend only (`apps/academorix/docs/src/internal/runbooks/TESTING.md`).
+The design keeps the existing conventions: flows in `apps/academorix/mobile/__tests__/maestro/journeys/`, shared
+steps in `apps/academorix/mobile/__tests__/maestro/subflows/`, the password only from `-e DEMO_PASSWORD`, the real
+backend only (`apps/academorix/docs/src/internal/runbooks/testing.md`).
 
 ## Applicable Standards
 
@@ -28,7 +28,7 @@ backend only (`apps/academorix/docs/src/internal/runbooks/TESTING.md`).
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `AGENTS.md` rules 1, 5, 6, 7, 10                    | hooks only, persona is presentation, accessible labels, native feel, tenant from session                 |
 | `.agents/rules/secrets.md`                          | no password, key or token in a flow, baseline, log or CI variable — `DEMO_PASSWORD` from Infisical `/ci` |
-| WCAG 2.2 AA (`apps/academorix/docs/src/internal/runbooks/TESTING.md` "What a pass means") | contrast, labels, focus order, no colour-only signal                                                     |
+| WCAG 2.2 AA (`apps/academorix/docs/src/internal/runbooks/testing.md` "What a pass means") | contrast, labels, focus order, no colour-only signal                                                     |
 | App Store Review Guidelines 5.1.1(v), 4.8, 2.1      | account deletion, Sign in with Apple parity, complete app (no dead ends)                                 |
 | `apps/academorix/docs/src/internal/runbooks/mobile-release.md`                            | EAS profiles, environments, AASA                                                                         |
 
@@ -43,7 +43,7 @@ automated only as "this deep link lands on Coming soon", **M** manual on the Dev
 ```mermaid
 flowchart LR
   subgraph Source
-    R[apps/mobile/app routes] --> INV[check-route-inventory.mjs]
+    R[apps/academorix/mobile/src/app routes] --> INV[check-route-inventory.mjs]
     L[packages/figentra/i18n catalogues] --> I18N[check-i18n-literals.mjs]
   end
   subgraph Backend
@@ -52,7 +52,7 @@ flowchart LR
   subgraph Suites
     MAE[Maestro journeys J1–J6, E1–E4, sweep] --> SHOT[screenshots]
     SHOT --> CMP[compare-screenshots.mjs vs baselines]
-    PW[tests/e2e/mobile-contract Playwright] --> ENC
+    PW[apps/e2e/src/__tests__/mobile-contract Playwright] --> ENC
     MAE --> ENC
   end
   subgraph CI
@@ -400,7 +400,7 @@ for layout/locale/theme; VoiceOver and Split View remain manual by nature.
 **Layout** (existing convention, extended):
 
 ```
-apps/mobile/.maestro/
+apps/academorix/mobile/__tests__/maestro/
   config.yaml                      flows: journeys/*.yaml (fixture-era top-level flows removed, task 7.1)
   subflows/
     launch-live.yaml               clean launch, connect dev client to Metro (existing)
@@ -470,7 +470,7 @@ translated label (`mobile.tab.*`), which is why J6 asserts the Arabic tab labels
 
 ### Screenshot assertions
 
-Maestro `takeScreenshot` writes PNGs; `apps/mobile/scripts/compare-screenshots.mjs` (task 9.1)
+Maestro `takeScreenshot` writes PNGs; `apps/academorix/mobile/scripts/compare-screenshots.mjs` (task 9.1)
 compares each against `baselines/<device>/<locale>/<theme>/<name>.png` with `pixelmatch`
 (threshold 0.1, fail above 1 % of unmasked pixels). Masks per screen (status bar, countdowns,
 "in 12 min", avatars) live in `baselines/masks.json`. Baselines are created by a human-reviewed
@@ -478,7 +478,7 @@ run (`--update`), never by CI. The run uploads `screenshots/` and `diffs/` as ar
 
 ### API contract specs
 
-`tests/e2e/mobile-contract/` (Playwright project `mobile-contract`, no browser): for each Persona
+`apps/e2e/src/__tests__/mobile-contract/` (Playwright project `mobile-contract`, no browser): for each Persona
 Account, sign in through `POST /dev/sign-in` (local) or password (staging), then call the
 endpoint behind each pilot route's read hooks (map generated from the inventory + the
 `packages/academorix/api` route table `packages/academorix/api/src/http/routes-*.ts`) and assert: status 200, the
@@ -489,13 +489,13 @@ athlete, Khalid's other invoice ids from another family, a pickup overview of a 
 
 ### CI
 
-**EAS (primary)** — `apps/mobile/.eas/workflows/e2e.yml`:
+**EAS (primary)** — `apps/academorix/mobile/.eas/workflows/e2e.yml`:
 
 ```yaml
 name: Mobile e2e
 on:
-  pull_request: { branches: ["main"], paths: ["apps/mobile/**", "packages/**"] }
-  push: { branches: ["main"], paths: ["apps/mobile/**", "packages/**"] }
+  pull_request: { branches: ["main"], paths: ["apps/academorix/mobile/**", "packages/**"] }
+  push: { branches: ["main"], paths: ["apps/academorix/mobile/**", "packages/**"] }
   workflow_dispatch: {}
 jobs:
   build_sim:
@@ -528,7 +528,7 @@ assume field names beyond `build_id` and `flow_path`.
 `maestro test`, compare screenshots, upload artefacts. Used when EAS concurrency or the
 `maestro` job type is unavailable.
 
-**Local** — unchanged from `apps/academorix/docs/src/internal/runbooks/TESTING.md`: iPhone 17 Pro simulator, Metro `:8082`,
+**Local** — unchanged from `apps/academorix/docs/src/internal/runbooks/testing.md`: iPhone 17 Pro simulator, Metro `:8082`,
 `sign-in-live.yaml`. The iPad run uses a second booted simulator that no other session uses.
 
 ### Known issues: root causes and fixes
@@ -536,17 +536,17 @@ assume field names beyond `build_id` and `flow_path`.
 | #   | Issue                                             | Evidence                                                                                                                                                                                                                                                                                                                                                                                              | Fix (task)                                  |
 | --- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
 | K1  | **Sign-out leaks the previous user's data**       | `lib/session.tsx` `signOut`: `qc.clear()` runs while persona stacks are mounted (observers refetch), push device stays registered to the old user, per-academy scope keys (`lib/tenancy.tsx`), pending files (`lib/media.ts`), card tiers, assistant notice and analytics identity survive                                                                                                            | reproduce in J5 first (7.7), then 14.1–14.4 |
-| K2  | **Account deletion missing** (App Store 5.1.1(v)) | `grep -ri "delete.*account" apps/mobile` → nothing                                                                                                                                                                                                                                                                                                                                                    | 15.1–15.4                                   |
+| K2  | **Account deletion missing** (App Store 5.1.1(v)) | `grep -ri "delete.*account" apps/academorix/mobile` → nothing                                                                                                                                                                                                                                                                                                                                                    | 15.1–15.4                                   |
 | K3  | **Arabic RTL flip needs a manual restart**        | `lib/i18n.tsx` `reloadApp`: `Updates.reloadAsync()` is a no-op when expo-updates has no update URL (local Release builds, `e2e` profile), so the "Close and reopen" fallback shows                                                                                                                                                                                                                    | 3.1                                         |
 | K4  | **Arabic glyphs break in large titles**           | `components/tab-stack.tsx` large title = `BarlowCondensed_800ExtraBold_Italic` (Latin only) + uppercase; `Eyebrow` `tracking-wider` splits joined letters                                                                                                                                                                                                                                             | 3.2                                         |
 | K5  | **Untranslated strings**                          | 40 / 261 `.tsx` files call `t()`; literal English in `QueryState`, `commerce/shortcuts.tsx`, `front-desk-entry.tsx`, `safety/*`, `me-screen.tsx`, alerts                                                                                                                                                                                                                                              | 3.3–3.6                                     |
-| K6  | **Russian locale missing**                        | `packages/figentra/i18n/definitions/index.ts` lists `en`, `ar`, pseudo only                                                                                                                                                                                                                                                                                                                                    | 3.7, 3.8                                    |
+| K6  | **Russian locale missing**                        | `packages/figentra/i18n/src/core/definitions/index.ts` lists `en`, `ar`, pseudo only                                                                                                                                                                                                                                                                                                                                    | 3.7, 3.8                                    |
 | K7  | **iPad sign-in stretched**                        | sign-in form spans the full width on `medium`/`expanded`; tablet Auth Frame PR in flight                                                                                                                                                                                                                                                                                                              | 2.1 (land + verify)                         |
 | K8  | **iPad tab bar centred across Split View**        | NativeTabs already pass `sidebarAdaptable`; the floating bar centres on the screen, not the window, in Split View; `app.json` `orientation: portrait` also limits iPad multitasking                                                                                                                                                                                                                   | 2.2, 2.3                                    |
 | K9  | **Notes tab is an empty placeholder**             | `app/coach/(notes)/notes.tsx` renders a static `<Empty>`                                                                                                                                                                                                                                                                                                                                              | 13.2                                        |
 | K10 | **Entry points to disabled modules**              | Wallet / Orders / Help requests rows unconditional (`components/commerce/shortcuts.tsx`, financeOps off); "Who viewed my child's data" unconditional (`app/safety/index.tsx`, `/safety/access` mapped to `pickup` not `accessLog`); Front desk gated by `useCan` only (`front-desk-entry.tsx`, frontDesk off); Award card gated by server `can.awardSpecial` only (`enrollment-card.tsx`, awards off) | 13.1, 13.3                                  |
 | K11 | **Pay button with card payments off**             | `app/invoices/[id].tsx` renders "Pay …" for every payable invoice; `pay-split` then says "Card payments aren't set up"                                                                                                                                                                                                                                                                                | 13.4                                        |
-| K12 | **Seed gaps**                                     | `services/platform/tenancy/dev-seed-world.ts:266` first name fallback "Guardian"; `:399` "Today's session"; athletes not eligible; no card ratings; empty progress                                                                                                                                                                                                                                             | 4.1–4.4                                     |
+| K12 | **Seed gaps**                                     | `services/platform/tenancy/src/database/seeders/dev-seed-world.seeder.ts:266` first name fallback "Guardian"; `:399` "Today's session"; athletes not eligible; no card ratings; empty progress                                                                                                                                                                                                                                             | 4.1–4.4                                     |
 | K13 | **Offline queue not built**                       | BACKLOG 4.10; banner says "You're offline" even when only the API is down (BACKLOG 0.5)                                                                                                                                                                                                                                                                                                               | 16.1–16.3                                   |
 | K14 | **Push not end to end**                           | BACKLOG 4.4; no unregister on sign-out (K1); deep-link routing untested                                                                                                                                                                                                                                                                                                                               | 16.4–16.6, 14.2                             |
 | K15 | **Biometric lock untested, no privacy cover**     | `lib/biometrics.tsx` exists; no app-switcher cover                                                                                                                                                                                                                                                                                                                                                    | 16.7, 16.10                                 |
@@ -558,7 +558,7 @@ assume field names beyond `build_id` and `flow_path`.
 
 ## Data Model
 
-No new tables. Seed changes only (`services/platform/tenancy/dev-seed-world.ts`, `services/lib/seed`).
+No new tables. Seed changes only (`services/platform/tenancy/src/database/seeders/dev-seed-world.seeder.ts`, `services/platform/service-kit/seed`).
 Account deletion adds a deletion request state on the identity side (task 15.1 decides: Better
 Auth `deleteUser` with a 30-day grace, the person registry row anonymised, tenant data handled
 by each owner's retention rules — messages 7y/2y, ledger kept).
@@ -566,7 +566,7 @@ by each owner's retention rules — messages 7y/2y, ledger kept).
 ## Correctness Properties
 
 1. **Inventory completeness** — the set of routes in the inventory equals the set of screen files
-   under `apps/mobile/app`. _Validates: 1.1, 1.3_
+   under `apps/academorix/mobile/src/app`. _Validates: 1.1, 1.3_
 2. **Width, not device** — for every width w, `breakpointFor(w)` decides the layout; a 13" iPad
    in ⅓ Split View renders the compact layout. _Validates: 2.2, 2.6_
 3. **Direction after one restart** — after `setLocale(ar)` and one automatic restart,
@@ -628,12 +628,12 @@ by each owner's retention rules — messages 7y/2y, ledger kept).
 
 | Level    | Tool                                    | What                                                                                                                          | Where                                     |
 | -------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Unit     | vitest (`apps/mobile/vitest.config.ts`) | `lib/layout`, `lib/modules` entry gating, session sign-out clears (mock SecureStore, push), Pay-button predicate, i18n parity | `apps/mobile/lib/*.test.ts`               |
-| Static   | node scripts in `verify.yml`            | route inventory drift, literal-string scan, catalogue parity                                                                  | `apps/mobile/scripts/`                    |
-| Contract | Playwright (no browser)                 | data each screen needs, isolation negatives                                                                                   | `tests/e2e/mobile-contract/`              |
-| Journey  | Maestro                                 | J1–J6, E1–E4, Coming-soon sweep, screenshot tour                                                                              | `apps/mobile/.maestro/journeys/`          |
-| Visual   | pixelmatch                              | baselines per device/locale/theme                                                                                             | `apps/mobile/.maestro/baselines/`         |
-| Manual   | Device Checklist                        | Split View, VoiceOver, XXL, Face ID, push, camera, Apple Pay, real iPad                                                       | design § Manual matrix, `apps/academorix/docs/src/internal/runbooks/TESTING.md` |
+| Unit     | vitest (`apps/academorix/mobile/vitest.config.ts`) | `lib/layout`, `lib/modules` entry gating, session sign-out clears (mock SecureStore, push), Pay-button predicate, i18n parity | `4ac8364c97:apps/mobile/lib/*.test.ts`               |
+| Static   | node scripts in `verify.yml`            | route inventory drift, literal-string scan, catalogue parity                                                                  | `apps/academorix/mobile/scripts/`                    |
+| Contract | Playwright (no browser)                 | data each screen needs, isolation negatives                                                                                   | `apps/e2e/src/__tests__/mobile-contract/`              |
+| Journey  | Maestro                                 | J1–J6, E1–E4, Coming-soon sweep, screenshot tour                                                                              | `apps/academorix/mobile/__tests__/maestro/journeys/`          |
+| Visual   | pixelmatch                              | baselines per device/locale/theme                                                                                             | `apps/academorix/mobile/__tests__/maestro/baselines/`         |
+| Manual   | Device Checklist                        | Split View, VoiceOver, XXL, Face ID, push, camera, Apple Pay, real iPad                                                       | design § Manual matrix, `apps/academorix/docs/src/internal/runbooks/testing.md` |
 
 ### Manual matrix (Device Checklist groups)
 
@@ -643,7 +643,7 @@ by each owner's retention rules — messages 7y/2y, ledger kept).
 | M2 VoiceOver                           | iPhone + iPad          | sign-in, each tab, register, pay sheet, pickup code, settings; rotor headings; sheets announced | human                      |
 | M3 XXL + Bold Text + Increase Contrast | iPhone                 | each tab, invoice, register, settings                                                           | human                      |
 | M4 Arabic + Russian read-through       | iPhone + iPad          | every `A` route screenshot reviewed by a reader of the language                                 | human (owner / translator) |
-| M5 Face ID, push, camera, Apple Pay    | iPhone (TestFlight)    | `apps/academorix/docs/src/internal/runbooks/TESTING.md` § Physical-device-only checks                                                 | human                      |
+| M5 Face ID, push, camera, Apple Pay    | iPhone (TestFlight)    | `apps/academorix/docs/src/internal/runbooks/testing.md` § Physical-device-only checks                                                 | human                      |
 | M6 Offline                             | iPhone (airplane mode) | register + RSVP offline, reconnect, conflict                                                    | human (task 17.4)          |
 
 ### Out of scope for automated testing

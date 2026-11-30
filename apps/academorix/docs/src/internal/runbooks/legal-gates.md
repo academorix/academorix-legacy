@@ -7,7 +7,7 @@ child digital safety decree-law 26/2025; technical item T04). Nothing is deleted
 off. Names and settings only; no secret values.
 
 Related: `apps/academorix/docs/src/internal/policies/tenant-erasure.md`, `apps/academorix/docs/src/internal/runbooks/privacy-lead.md`,
-`packages/academorix/domain/src/legal-gates.ts` (the rules), `services/lib/legal-gate.ts` (the
+`packages/academorix/domain/src/core/platform/legal-gates.ts` (the rules), `services/platform/service-kit/legal-gate.ts` (the
 reader every service uses).
 
 ## 1. The settings

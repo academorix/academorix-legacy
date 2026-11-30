@@ -56,8 +56,8 @@ In dependency order. A step only depends on steps above it.
 
 | # | Action | Where | Time | Umbrella / issue |
 | --- | --- | --- | --- | --- |
-| 16 | Fill the review contact `apple.review.phone` in `apps/mobile/store.config.json`, or send the number to Claude | repo | 2 min | ACA-519 / ACA-279 |
-| 17 | Listing push (needs 16): Primary Language English (U.S.) + add Arabic, then `npx eas-cli@latest metadata:lint && npx eas-cli@latest metadata:push` | App Store Connect → App Information; `apps/mobile` | 15 min | ACA-519 / ACA-281 + ACA-282 |
+| 16 | Fill the review contact `apple.review.phone` in `apps/academorix/mobile/store.config.json`, or send the number to Claude | repo | 2 min | ACA-519 / ACA-279 |
+| 17 | Listing push (needs 16): Primary Language English (U.S.) + add Arabic, then `npx eas-cli@latest metadata:lint && npx eas-cli@latest metadata:push` | App Store Connect → App Information; `apps/academorix/mobile` | 15 min | ACA-519 / ACA-281 + ACA-282 |
 | 18 | Pricing and Availability: Free, no IAP; UAE, KSA, Qatar, Kuwait, Oman; pre-orders off | App Store Connect | 5 min | ACA-519 / ACA-285 |
 | 19 | Families: Sentry "Prevent Storing of IP Addresses" ON; Play Target audience 13+ | sentry.io → project → Security & Privacy; Play → App content | 10 min | ACA-520 / ACA-202 |
 | 20 | Copy the App signing and upload key SHA-256 (public) and send them to Claude, so `assetlinks.json` stops returning 404 | Play → Test and release → App integrity | 5 min | ACA-520 / ACA-370 |
@@ -66,18 +66,18 @@ In dependency order. A step only depends on steps above it.
 
 | # | Action | Where | Time | Umbrella / issue |
 | --- | --- | --- | --- | --- |
-| 21 | Review account (after round 4 PR #756 merges and you deploy production): run `packages/academorix/cli/src/scripts/deploy/seed-env.sh prod review` (uses `SeedKey`), watch the review-run card on ops Health, then put the `DemoAccountPassword` value in ASC App Review and Play App access | your shell; App Store Connect; Play → App content → App access | 20 min | ACA-519 / ACA-467 + ACA-516 |
-| 22 | Store screenshots (after the staging seed is green): export `EMAIL_SARA`, `EMAIL_LINA`, `DEMO_PASSWORD` in your shell only, run `apps/mobile/scripts/store-screenshots-all.sh`, upload the App Store sizes (en-US, ar-SA) | your shell; App Store Connect | 45 min | ACA-519 / ACA-501 |
+| 21 | Review account (after round 4 PR #756 merges and you deploy production): run `packages/academorix/cli/src/core/scripts/deploy/seed-env.sh prod review` (uses `SeedKey`), watch the review-run card on ops Health, then put the `DemoAccountPassword` value in ASC App Review and Play App access | your shell; App Store Connect; Play → App content → App access | 20 min | ACA-519 / ACA-467 + ACA-516 |
+| 22 | Store screenshots (after the staging seed is green): export `EMAIL_SARA`, `EMAIL_LINA`, `DEMO_PASSWORD` in your shell only, run `apps/academorix/mobile/scripts/store-screenshots-all.sh`, upload the App Store sizes (en-US, ar-SA) | your shell; App Store Connect | 45 min | ACA-519 / ACA-501 |
 
 ### 5. Rebuild, check on device, submit
 
 | # | Action | Where | Time | Umbrella / issue |
 | --- | --- | --- | --- | --- |
-| 23 | Rebuild from main at or after `8eac7fbc` (needs 5, 6, 15): `npx eas-cli build --profile production --platform all`, or the local `scripts/release-mobile.sh` | `apps/mobile` | 1 h | ACA-519 / ACA-288 |
-| 24 | Play (needs 22, 23): upload the Play screenshots `apps/mobile/store/screenshots/play/{en,ar}`, fill Data safety from `apps/mobile/store/PLAY-CONSOLE.md`, upload the rebuilt .aab to Internal testing | Play Console | 45 min | ACA-520 / ACA-496 |
+| 23 | Rebuild from main at or after `8eac7fbc` (needs 5, 6, 15): `npx eas-cli build --profile production --platform all`, or the local `scripts/release-mobile.sh` | `apps/academorix/mobile` | 1 h | ACA-519 / ACA-288 |
+| 24 | Play (needs 22, 23): upload the Play screenshots `4ac8364c97:apps/mobile/store/screenshots/play/{en,ar}`, fill Data safety from `apps/academorix/mobile/src/content/store/play-console.md`, upload the rebuilt .aab to Internal testing | Play Console | 45 min | ACA-520 / ACA-496 |
 | 25 | Account deletion check on a real iPhone with a throwaway account: Me → Settings → Delete account → type DELETE; sign-in must stop | iPhone, rebuilt build | 5 min | ACA-519 / ACA-278 |
 | 26 | Device QA with the rebuilt build: each persona, VoiceOver per tab, largest Dynamic Type, Arabic + restart, Face ID re-auth; send defects to Claude | iPhone (+ Android) | 60 min | ACA-519 / ACA-75 |
-| 27 | Submit (needs 1, 17, 18, 21, 24–26): `npx eas-cli submit -p ios --latest` → Add for Review → Submit; `npx eas-cli submit -p android --latest` → Internal → promote to Production | `apps/mobile`; App Store Connect; Play Console | 30 min + review | ACA-519 / ACA-288 |
+| 27 | Submit (needs 1, 17, 18, 21, 24–26): `npx eas-cli submit -p ios --latest` → Add for Review → Submit; `npx eas-cli submit -p android --latest` → Internal → promote to Production | `apps/academorix/mobile`; App Store Connect; Play Console | 30 min + review | ACA-519 / ACA-288 |
 
 ### 6. Go-live acceptance and sign-off
 
@@ -86,7 +86,7 @@ In dependency order. A step only depends on steps above it.
 | 28 | Custom-domain live check: in production Settings → Domains add a domain you own, add the DNS records, confirm it reaches Live with a certificate | console (prod); your registrar | 15 min | ACA-527 / ACA-343 + ACA-222 |
 | 29 | Console click-through QA at desktop + 375 px (+ 5 pages in Arabic), or reply "agents may run Playwright on staging" and export the smoke account in the ci-box shell | staging.console.academorix.com | 45 min | ACA-527 / ACA-46 |
 | 30 | Monitoring (recommend YES): Better Stack alerts after 2 failed checks from 2 regions, prod by email + phone, you on call for launch week, add the 3 staging monitors | betterstack.com | 20 min | ACA-527 / ACA-8 |
-| 31 | Pilot agreement: confirm clauses 4.1 / 4.3 / 4.6 in `docs/legal/pilot-agreement.md`, then countersign with each pilot academy | repo; each academy | 30 min per academy | ACA-522 / ACA-12 |
+| 31 | Pilot agreement: confirm clauses 4.1 / 4.3 / 4.6 in `apps/academorix/docs/src/internal/policies/legal/pilot-agreement.md`, then countersign with each pilot academy | repo; each academy | 30 min per academy | ACA-522 / ACA-12 |
 | 32 | Release sign-off, last: confirm backups / PITR in `apps/academorix/docs/src/internal/release/v1.0.0.md`, sign go / no-go in `apps/academorix/docs/src/internal/standards/release-smoke-checklist.md`, tag `v1.0.0` at the prod sha (or reply "agent may tag v1.0.0 at <sha>") | repo | 30 min | ACA-527 / ACA-356 |
 
 ### 7. Marketing launch (2 Nov)
@@ -97,7 +97,7 @@ In dependency order. A step only depends on steps above it.
 | 34 | Decision (recommend YES = cancel): drop the separate persona films; the launch reels cover the row | reply yes/no | 1 min | ACA-525 / ACA-117 |
 | 35 | Restore the brand-kits deck repo (figentra/brand-kits or `~/Projects/brand-kits`) so an agent can build deck v3 and the sales deck | GitHub / your Mac | 10 min | ACA-525 / ACA-114 + ACA-116 |
 | 36 | Send the sales rep's name, phone and WhatsApp number for the collateral | reply to Claude | 5 min | ACA-525 / ACA-118 |
-| 37 | Business facts (legal name, CR, VAT, IBAN, address, phone, socials) into `docs/legal/company-facts.md` | repo | 20 min | ACA-525 / ACA-119 |
+| 37 | Business facts (legal name, CR, VAT, IBAN, address, phone, socials) into `apps/academorix/docs/src/internal/policies/legal/company-facts.md` | repo | 20 min | ACA-525 / ACA-119 |
 | 38 | Sales: 3 design-partner academies, 2 field reps, 2 tournaments, 3 Instagram posts a week, KPI tracking | field | ongoing | ACA-525 / ACA-122 |
 
 ## POST-LAUNCH

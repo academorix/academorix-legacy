@@ -1,11 +1,11 @@
 # Spec 057 — App icons, branding everywhere, persona settings, first-run audit (owner brief, 2026-10-11)
 
-Status: **draft for owner review**. Target: **v1.1** (after the 1.0 release). Tasks: `REMAINING-TASKS.md` rows 15.19–15.21, 15.51, 15.52 (V.n ids)
+Status: **draft for owner review**. Target: **v1.1** (after the 1.0 release). Tasks: `cbc6fc6270:docs/history/REMAINING-TASKS.md` rows 15.19–15.21, 15.51, 15.52 (V.n ids)
 (V.1 …). Library decision: `apps/academorix/docs/src/internal/adr/0002-alternate-app-icons.md`.
 
 The brief is based on the code on `main` as of 2026-10-11. It builds on spec 042 (Member
-Config, `services/platform/config`), 043 (theming, `services/platform/tenancy/theme.ts`, `@academorix/theming`),
-044 (auth frame), 045 (onboarding journeys, `services/platform/onboarding`), 049 (settings framework,
+Config, `services/platform/config`), 043 (theming, `services/platform/tenancy/src/modules/theme/actions/theme.action.ts`, `@academorix/theming`),
+044 (auth frame), 045 (onboarding journeys, `services/academorix/onboarding`), 049 (settings framework,
 `services/platform/settings`), 053 (walkthrough stories), 054 (mobile staff mode) and 056 (UX standard).
 Spec 056's rule holds here as well: reuse → configure → compose; one primitive per interaction;
 no placeholder controls.
@@ -42,7 +42,7 @@ written with `enforced: true` on a `lockable` key, which blocks overrides at eve
 
 ### 3.1 What exists
 
-- `apps/mobile/app.json`: one icon, `./assets/brand/icon.png`, used for both `icon` and
+- `apps/academorix/mobile/app.json`: one icon, `./assets/brand/icon.png`, used for both `icon` and
   `ios.icon` (a string, so there are no iOS 18 dark or tinted appearances). Android has
   `adaptiveIcon` with `foregroundImage`, `monochromeImage` (Android 13 themed icons) and
   `backgroundColor #B5FF56`.
@@ -118,17 +118,17 @@ Library SDK 57 compatibility is unproven until V.2.
 
 ### 4.1 What exists
 
-- **Source:** `services/platform/tenancy/theme.ts`, `GET/PATCH /tenancy/theme`. It stores the Tenant
+- **Source:** `services/platform/tenancy/src/modules/theme/actions/theme.action.ts`, `GET/PATCH /tenancy/theme`. It stores the Tenant
   Theme Input: logo pair, primary, accent, radius, font, `defaultMode`, `allowUserMode`.
   `themeWire()` already serves "summaries for email". The comments carry two seams:
   `INTEGRATION(042)` (gate on the `branding` entitlement) and `INTEGRATION(049)` (becomes key
   `branding.theme`).
-- **Entitlement:** `academyBranding` in `packages/academorix/api/src/flags.ts`. Every plan has it (owner
+- **Entitlement:** `academyBranding` in `packages/academorix/api/src/core/flags.ts`. Every plan has it (owner
   decision 2026-10-04).
 - **Email:** `@academorix/emails` has one frame (`components/layout.tsx`).
   - Academy mail (`academy: { name, logoUrl, palette }`) shows the academy crest and name in
     the band and ends "Powered by Academorix". `palette` comes from
-    `services/lib/academy-email-palette.ts` and is contrast-safe.
+    `packages/figentra/backend-kit/src/core/academy-email-palette.ts` and is contrast-safe.
   - Academorix mail (`academy: null`) covers verify-email, magic-link, reset-password,
     new-sign-in, account-exists, password-breached and trial-reminder.
   - Every template has EN + AR, and AR is RTL. The frame is light-only, and
@@ -136,9 +136,9 @@ Library SDK 57 compatibility is unproven until V.2.
   - **From:** always `Academorix <notifications@academorix.com>` (`EMAIL_FROM`). The only
     exception is marketing, which uses `fromWithName(academy name | marketing.emailFromName)`.
     `marketing.emailReplyTo` exists for marketing only.
-  - `apps/academorix/docs/src/internal/standards/EMAILS.md` "Open" lists DMARC, Resend webhooks, a per-academy reply-to and the Arabic
+  - `apps/academorix/docs/src/internal/standards/emails.md` "Open" lists DMARC, Resend webhooks, a per-academy reply-to and the Arabic
     review.
-- **Console sign-in:** `apps/console/src/lib/auth-branding.ts` reads the workspace hint (from
+- **Console sign-in:** `apps/academorix/console/src/functions/auth-branding.function.ts` reads the workspace hint (from
   the subdomain or `?workspace=`). It shows the logo, name and colour from the bootstrap
   `academy` hint, or from the browser's own memory of academies until 042 lands. Then
   `sign-in.tsx` feeds the theme before the console opens.
@@ -584,7 +584,7 @@ primers in context → profile completion → persona step → home checklist + 
 ## 7. Cross-cutting rules
 
 - Screens use hooks from `@academorix/api/react` only. Tenant and scope come from the session.
-- Every string lives in `packages/figentra/i18n/locales/{en,ar,ru}.json` (AR reviewed by a native
+- Every string lives in `packages/figentra/i18n/assets/lang/{en,ar,ru}.json` (AR reviewed by a native
   speaker).
 - Every new pressable has an accessible label. Colour is never the only signal (the selected
   icon variant shows a check plus text).

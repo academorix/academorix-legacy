@@ -1,5 +1,5 @@
 # Runway root file: what the whole project needs. One file per unit says what that unit needs.
-# Purpose: policy as data for tools/runway (check, plan, shadow): accounts and which environment may use
+# Purpose: policy as data for packages/academorix/cli/src/core/scripts/runway (check, plan, shadow): accounts and which environment may use
 #          which, regions and the data rules, the Infisical project and folders, the kind-to-driver map,
 #          the shared tools and the bought services. It changes no deploy: workflows and scripts still run
 #          every real deploy until the switches (cbc6fc6270:docs/plans/runway-standard-design-2026-11-17.md, step 5).

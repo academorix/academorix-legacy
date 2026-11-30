@@ -16,7 +16,7 @@ apps/academorix/docs/src/internal/  adr/, standards/, runbooks/, specs/, policie
 ```
 
 Until Wave B merges, packages are still flat (`packages/<name>`); the family of each is fixed by
-`packages/academorix/cli/src/scripts/structure/package-families.script.mjs`.
+`packages/academorix/cli/src/core/scripts/structure/package-families.script.mjs`.
 
 ## Rules
 
@@ -28,7 +28,7 @@ Until Wave B merges, packages are still flat (`packages/<name>`); the family of 
 - One `exports` map; runtime subpaths are `./react`, `./native`, `./node`, `./testing`.
 - Packages declare config schema and defaults; apps and services inject values. Packages never read
   `process.env`.
-- Moves are scripted (`packages/academorix/cli/src/scripts/structure/codemods/move.script.mjs`), never hand edits, and are proven by typecheck, tests,
+- Moves are scripted (`packages/academorix/cli/src/core/scripts/structure/codemods/move.script.mjs`), never hand edits, and are proven by typecheck, tests,
   an identical generated client and an unchanged API inventory.
 - No structural moves in launch week.
 
@@ -37,7 +37,7 @@ Until Wave B merges, packages are still flat (`packages/<name>`); the family of 
 - `pnpm academorix check package-shape` - package shape and family rules.
 - `pnpm academorix test structure` - self-check of the family rules.
 - `pnpm academorix structure inventory` - regenerates `apps/academorix/docs/src/internal/standards/structure-inventory.md` (read-only scan).
-- `pnpm academorix check repo` - every repository check in one findings list (`packages/academorix/cli/src/core/check/findings.function.mjs`);
+- `pnpm academorix check repo` - every repository check in one findings list (`packages/academorix/cli/src/core/check/functions/findings.function.mjs`);
   `--format json` for agents and CI. New checks are report-only until the build lane makes them block.
 - `pnpm academorix api catalogue` / `api:catalogue:check` - the action catalogue `apps/academorix/docs/src/internal/api/actions.json` (ADR 0050).
 - `pnpm academorix api compat` - wire differences since `apps/academorix/docs/src/internal/api/baseline/release.json`, or `--base <ref>`.

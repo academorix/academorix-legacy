@@ -1,7 +1,7 @@
 import type { Lang } from "@/src/functions/i18n.function";
 
 /**
- * The Academorix wordmark (packages/academorix/brand/LOGO.md): the brand's own artwork, the light
+ * The Academorix wordmark (packages/academorix/brand/assets/docs/logo.md): the brand's own artwork, the light
  * file on Paper and the dark one on Night; the Arabic wordmark on /ar. Never the academy colour.
  */
 export function Logo({ lang, label }: { lang: Lang; label: string }) {

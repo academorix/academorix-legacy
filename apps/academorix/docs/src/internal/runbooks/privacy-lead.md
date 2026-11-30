@@ -5,7 +5,7 @@ Lead; assess whether a Data Protection Officer is mandatory before launch; appoi
 No DPO is named today. Legal gate L07 asks for the DPO threshold and independence, the Privacy
 Lead's designation, and DPIAs for child, medical and AI processing before they are enabled.
 
-Related: `apps/academorix/docs/src/internal/runbooks/legal-gates.md`, `packages/academorix/domain/src/legal-gates.ts`
+Related: `apps/academorix/docs/src/internal/runbooks/legal-gates.md`, `packages/academorix/domain/src/core/platform/legal-gates.ts`
 (`privacyLeadContact`).
 
 ## 1. The settings

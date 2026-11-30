@@ -302,7 +302,7 @@
     "any": 0
    }
   },
-  "services/insights": {
+  "services/academorix": {
    "never": 92,
    "unknownAs": 4,
    "any": 0,
@@ -322,7 +322,7 @@
     "any": 0
    }
   },
-  "services/money": {
+  "services/pay": {
    "never": 404,
    "unknownAs": 9,
    "any": 0,

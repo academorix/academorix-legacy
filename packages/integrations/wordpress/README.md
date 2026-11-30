@@ -68,7 +68,7 @@ API answers a stopped key with 404 and no date); the same warnings sit inside ev
 
 ## Where the zip comes from
 
-Install from wordpress.org once listed (owner steps in `apps/academorix/docs/src/internal/runbooks/OWNER-STEPS-PLUGINS.md`), or upload the zip from the
+Install from wordpress.org once listed (owner steps in `apps/academorix/docs/src/internal/runbooks/owner-steps-plugins.md`), or upload the zip from the
 Academorix site's downloads page (Plugins, Add Plugin, Upload Plugin). Hosting the zip there is not built:
 `build.sh` makes it and its SHA-256.
 

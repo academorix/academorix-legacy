@@ -17,7 +17,7 @@ packages/figentra/i18n/assets/lang/*.json merge=json-keys
 packages/figentra/i18n/assets/lang/**/*.json merge=json-keys
 # Generated files: never hand-merged. The driver keeps ours; `pnpm academorix merge regen` writes the real result.
 packages/academorix/api/src/core/generated/** merge=generated linguist-generated
-apps/e2e/api/inventory.json merge=generated linguist-generated
+apps/e2e/src/__tests__/api/inventory.json merge=generated linguist-generated
 apps/academorix/docs/src/internal/api/*.json merge=generated linguist-generated
 apps/academorix/docs/src/internal/specs/oversight-api.openapi.json merge=generated linguist-generated
 packages/oversight/api/src/core/http/schemas.generated.json merge=generated linguist-generated

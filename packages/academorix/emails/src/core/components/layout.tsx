@@ -142,7 +142,7 @@ const BAR_DROPS = [6, 0, 10, 3] as const;
 const BAR = { width: 9, height: 28 } as const;
 
 /**
- * The one frame every Academorix email uses (apps/academorix/docs/src/internal/standards/EMAILS.md "The design", apps/academorix/docs/src/internal/standards/ui.md
+ * The one frame every Academorix email uses (apps/academorix/docs/src/internal/standards/emails.md "The design", apps/academorix/docs/src/internal/standards/ui.md
  * 5g.12 "Email"): one surface that holds, top to bottom,
  *
  *   - a compact header: the sender's mark and name in one row (the academy's crest on its tile and

@@ -19,7 +19,7 @@ on:
       - services/**
       - packages/**
       - apps/**
-      - docs/**
+      - apps/academorix/docs/src/internal/**
       - tests/**
       - package.json
       - pnpm-lock.yaml

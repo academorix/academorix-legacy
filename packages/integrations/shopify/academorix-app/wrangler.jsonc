@@ -10,7 +10,7 @@
 // names whichever one is missing (GET /health shows the names, never a value).
 //
 // One public variable: ACADEMORIX_API_URL, the API of the environment this Worker belongs to
-// (apps/academorix/docs/src/internal/integrations/CONNECT-CONTRACT.md, "Addresses"). A shop is connected to ONE environment's
+// (apps/academorix/docs/src/internal/integrations/connect-contract.md, "Addresses"). A shop is connected to ONE environment's
 // academies: the production app talks to production, the UAE staging app to the UAE staging API.
 {
   "$schema": "node_modules/wrangler/config-schema.json",

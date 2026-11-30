@@ -9,7 +9,7 @@ import { purgeOldDraftsDaily } from "../modules/drafts/actions/drafts.action";
 import { purgeOldWorkflowRunsDaily } from "../modules/workflows/actions/api.action";
 import { runCoachBriefDaily, runFamilyWeekly } from "../modules/workflows/actions/runner.action";
 
-/** AI drafts are kept 90 days (apps/academorix/docs/src/internal/standards/AI.md §2.10); their feedback goes with them. */
+/** AI drafts are kept 90 days (apps/academorix/docs/src/internal/standards/ai.md §2.10); their feedback goes with them. */
 export const _draftRetention = new CronJob("assistant-draft-retention", {
   title: "Purge AI drafts older than 90 days",
   schedule: "45 3 * * *",

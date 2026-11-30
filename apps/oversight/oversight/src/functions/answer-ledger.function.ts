@@ -10,7 +10,7 @@ import { valueWithoutWords, type OutboxItem } from "./outbox.function.ts";
 /*
  * The device's record of the answers an inspector gave, as pure functions (no React, no storage: the node
  * test runs this file as it is). The contract keeps every change of an answer on the server but has no read
- * for it yet (a gap, `apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-3.md`): so the app keeps what THIS device did, beside the
+ * for it yet (a gap, `apps/academorix/docs/src/internal/oversight/inspection-wave-3.md`): so the app keeps what THIS device did, beside the
  * visit's pack, and draws an item's history from it: who, when, what changed, and what an amendment after
  * the close said. When the contract gains the read, this file's `HistoryEntry` is what the read maps onto and
  * only the source changes.

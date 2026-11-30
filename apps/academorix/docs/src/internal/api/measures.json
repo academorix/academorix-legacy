@@ -101,12 +101,12 @@
     "asNever": 0,
     "asUnknownAs": 0
    },
-   "packages/academorix/ui": {
+   "packages/platform/ui": {
     "asAny": 0,
     "asNever": 0,
     "asUnknownAs": 0
    },
-   "packages/academorix/web-ui": {
+   "packages/platform/web-ui": {
     "asAny": 0,
     "asNever": 0,
     "asUnknownAs": 0
@@ -131,7 +131,7 @@
     "asNever": 0,
     "asUnknownAs": 0
    },
-   "packages/figentra/console-kit": {
+   "packages/platform/console-kit": {
     "asAny": 0,
     "asNever": 0,
     "asUnknownAs": 0

@@ -40,7 +40,7 @@ twelve languages follow when translation resumes.
 
 ## The handshake
 
-The same flow as the WordPress plugin (`apps/academorix/docs/src/internal/integrations/CONNECT-CONTRACT.md`, addresses 1 to 4):
+The same flow as the WordPress plugin (`apps/academorix/docs/src/internal/integrations/connect-contract.md`, addresses 1 to 4):
 
 1. The page asks `POST <api>/sites/connect/requests` (public, no credentials) for a code for the shop address.
    The code is 32 random bytes, single use, 10 minutes.

@@ -1,7 +1,7 @@
 # Demo cheat sheet
 
 A 20-minute walkthrough of the demo academy for a prospect. Accounts and data:
-`apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md`. The password is in Infisical (`DemoAccountPassword`) — never write it on
+`apps/academorix/docs/src/internal/standards/demo-accounts.md`. The password is in Infisical (`DemoAccountPassword`) — never write it on
 this sheet, in a chat or on a slide. The demo world is fictional; say so at the start.
 
 **Before the call:** open the console (`staging.console.academorix.com`) in one browser profile and

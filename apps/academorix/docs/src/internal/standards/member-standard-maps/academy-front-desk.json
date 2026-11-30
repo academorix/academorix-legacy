@@ -7,7 +7,7 @@
   "modules": [
     {
       "name": "reception",
-      "summary": "The reception desk: the board of sessions with arrivals, desk check-in and pickup verification (relayed to safety), walk-in lookup, the unattended check-in station with its lookup limits (these endpoint files stay at the service root because apps/console's kiosk test reads them by path), the day's totals, the desk's settings (frontDesk.* and reception.checkin.requireCode), the desk day and permission helpers, demo-data endpoints and the service's entity definitions.",
+      "summary": "The reception desk: the board of sessions with arrivals, desk check-in and pickup verification (relayed to safety), walk-in lookup, the unattended check-in station with its lookup limits (these endpoint files stay at the service root because apps/academorix/console's kiosk test reads them by path), the day's totals, the desk's settings (frontDesk.* and reception.checkin.requireCode), the desk day and permission helpers, demo-data endpoints and the service's entity definitions.",
       "pii": [
         "Walk-in candidates",
         "Shared-desk device list",

@@ -7,7 +7,7 @@ is an outside processor:
 | --- | --- | --- | --- |
 | Chatwoot | `https://support.academorix.com` | support chat for console staff and (with consent) guardians in the app | `services/platform/support/src/modules/support_chat/queries/chatwoot.query.ts`, `apps/academorix/console/src/functions/chatwoot.function.ts`, `apps/academorix/mobile/src/app/help/chat.tsx` |
 | GlitchTip | `https://errors.academorix.com` | crash and error reports (Sentry-compatible) | DSNs only: `apps/academorix/docs/src/internal/runbooks/glitchtip-errors.md` |
-| Twenty | `https://crm.academorix.com` | demo and DPA requests from the website, as a Person + Opportunity | `services/comms/marketing/crm-twenty.ts`, `apps/academorix/landing/src/functions/forms/persist.function.ts` |
+| Twenty | `https://crm.academorix.com` | demo and DPA requests from the website, as a Person + Opportunity | `services/academorix/marketing/src/modules/website_leads/actions/crm-twenty.action.ts`, `apps/academorix/landing/src/functions/forms/persist.function.ts` |
 
 **Nothing changes until you set the values below.** The chat provider is `none`, the CRM flag is
 off, the landing's `CRM_HANDOFF` is unset, and the DSNs are the ones you have today. Values are
@@ -47,7 +47,7 @@ member's identity.
 ## 0. Before this PR's next backend deploy (5 minutes)
 
 Encore will not provision an environment while a declared secret has no value there
-(`packages/academorix/cli/src/scripts/secrets/sync-to-encore.sh` syncs empty values for that reason). So create the three
+(`packages/academorix/cli/src/core/scripts/secrets/sync-to-encore.sh` syncs empty values for that reason). So create the three
 backend names now, **empty is fine** (empty = that tool stays off):
 
 1. https://eu.infisical.com → project **academorix-legacy** → Secrets → environment **Development** →
@@ -139,7 +139,7 @@ Twenty never changes that Person: the new request's details go on the new Opport
    `pnpm academorix secrets check-secrets staging --live` → `LIVE TwentyApiKey 200`.
 3. The edge proof must be set (it already is if the rate-limit step of the owner checklist is done):
    `EdgeWorkerSharedSecret` in Encore for that environment and the same value as the landing
-   Worker's `EDGE_WORKER_SHARED_SECRET` (`packages/academorix/cli/src/scripts/secrets/sync-edge-secret.sh`).
+   Worker's `EDGE_WORKER_SHARED_SECRET` (`packages/academorix/cli/src/core/scripts/secrets/sync-edge-secret.sh`).
 4. After the next backend deploy: that environment's operator app → **Flags** →
    `marketing.crm.twenty` → global override **on**, with a reason.
 5. Landing: Infisical `/ci` → that environment → `CRM_HANDOFF` = `on` → deploy the landing

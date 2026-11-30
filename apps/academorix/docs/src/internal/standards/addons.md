@@ -55,8 +55,8 @@ Price, plan inclusion and `launchState` are in the catalogue only. Do not repeat
 
 1. **The core never imports your add-on.** If a core file needs to know about it, add a registry or an event
    to the core and register from the add-on.
-2. **Import only public contracts:** a core module's `.` export, `services/lib`, a core topic from its
-   owner's `events.ts`, a core internal endpoint through `~encore/clients`, `services/lib/contracts/`.
+2. **Import only public contracts:** a core module's `.` export, `services/platform/service-kit`, a core topic from its
+   owner's `events.ts`, a core internal endpoint through `~encore/clients`, `services/platform/service-kit/contracts/`.
 3. **Never import another add-on.** A shared concept becomes a contract or a core module first.
 4. **Your tables live in your service**, RLS ENABLE + FORCE on every tenant-owned table. Read no other
    service's database.
@@ -64,7 +64,7 @@ Price, plan inclusion and `launchState` are in the catalogue only. Do not repeat
    not a check.
 6. **Skip academies that do not have the add-on** in subscriptions and cron jobs. Say in the manifest whether
    a minimal read model is kept for them.
-7. **Sell through commerce.** Money a family pays goes through `services/money/commerce` (orders, invoices,
+7. **Sell through commerce.** Money a family pays goes through `services/pay/commerce` (orders, invoices,
    the ledger). Never keep a balance or take a payment in the add-on.
 8. **"Coming" comes from `launchState`.** While it is not `live`: endpoints answer "not available", the tile
    reads "Coming", no price is shown. Never hard-code a coming-soon list.

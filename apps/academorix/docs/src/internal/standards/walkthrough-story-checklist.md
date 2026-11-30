@@ -11,7 +11,7 @@ each item or write why it doesn't apply. Console PRs also include
 - [ ] It has 3–4 slides. Titles are ≤ 40 characters and bodies ≤ 140, in the second person, with sport words only through `terminology()` placeholders.
 - [ ] The last slide names one real first action. The CTA is a known route or a registered action with `available(viewer)`.
 - [ ] `version` is bumped only when the owner wants the story re-shown. A copy fix doesn't bump it.
-- [ ] Every key exists in `packages/figentra/i18n/locales/{en,ar,ru}.json`, and `ar` and `ru` are reviewed before the flag is on in production.
+- [ ] Every key exists in `packages/figentra/i18n/assets/lang/{en,ar,ru}.json`, and `ar` and `ru` are reviewed before the flag is on in production.
 - [ ] The illustration is our own (a UI snippet with sample props, or a render of the seeded demo screens). No stock photo, no real data, no personal name other than the seeded demo names. It is lazy-loaded and has light and dark variants.
 
 **Gating**

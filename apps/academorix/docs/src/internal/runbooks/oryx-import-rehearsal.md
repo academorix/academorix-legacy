@@ -9,7 +9,7 @@ The source of the data on the day is **the owner's export (he knows where)**; th
 
 ## 1. What was rehearsed
 
-`services/academy/people/oryx-rehearsal.test.ts` (run it with `lane-test academy/people oryx-rehearsal`). It builds a
+`services/academorix/people/src/__tests__/oryx-rehearsal.test.ts` (run it with `lane-test academy/people oryx-rehearsal`). It builds a
 fresh fake academy and drives the real importers in the order of the day with Oryx-shaped data: 40 players in 28
 families (12 sibling pairs), 60 guardians (28 first, 28 second, 4 third), 6 teams, 3 coaches, one-word names, no
 gender column, `example.test` addresses, amounts in two decimals.

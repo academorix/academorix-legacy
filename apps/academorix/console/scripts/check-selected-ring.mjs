@@ -222,7 +222,7 @@ const TYPE_WEIGHT =
   /^type-(display-xl|display|title|h[1-3]|label|body-lg|body|small|data|caption)$/;
 const typeWeight = (role) => (/^(?:display|title|h[1-3]|label)/.test(role) ? 600 : 400);
 const HEAVY_WEIGHT = 600;
-/** The shared components that draw their own chosen weight (packages/figentra/theming/css). */
+/** The shared components that draw their own chosen weight (packages/figentra/theming/assets/css). */
 const SHARED_WEIGHT_TAGS = new Set(["Tabs.Tab", "Segment.Item", "ToggleButton"]);
 /**
  * The strong weight on the words inside a chosen `group`: a descendant class keyed to the group's

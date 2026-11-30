@@ -13,12 +13,12 @@ checks in CI fail on it.
 
 Generated (never hand-merged; the `generated` merge driver keeps ours):
 
-- `packages/academorix/api/src/generated/**`: the Encore client, the contract client, fixtures, hooks, query keys,
+- `packages/academorix/api/src/core/generated/**`: the Encore client, the contract client, fixtures, hooks, query keys,
   `settings.ts`
 - `apps/e2e/src/__tests__/api/inventory.json`, `apps/academorix/docs/src/internal/api/*.json` (actions, events, measures, add-ons)
-- `apps/academorix/docs/src/internal/specs/oversight-api.openapi.json`, `packages/academorix/oversight-api/src/http/schemas.generated.json`
-- `packages/figentra/i18n/locales/oversight-coverage.json`
-- `apps/academorix/docs/src/internal/privacy/field-classes.json`, `packages/academorix/domain/src/generated/**` (the id types, the guide manifest)
+- `apps/academorix/docs/src/internal/specs/oversight-api.openapi.json`, `packages/oversight/api/src/core/http/schemas.generated.json`
+- `packages/figentra/i18n/assets/lang/oversight-coverage.json`
+- `apps/academorix/docs/src/internal/privacy/field-classes.json`, `packages/academorix/domain/src/core/generated/**` (the id types, the guide manifest)
 
 ## Setup, once per clone
 
@@ -29,7 +29,7 @@ pnpm academorix merge drivers
 It registers two merge drivers in the clone's git config; `.gitattributes` names the files each one handles. Without
 the setup git falls back to its own line merge for those files.
 
-- `json-keys` (`packages/academorix/cli/src/scripts/merge/json-merge.script.mjs`): every `package.json` and the locale catalogues. A three-way merge by
+- `json-keys` (`packages/academorix/cli/src/core/scripts/merge/json-merge.script.mjs`): every `package.json` and the locale catalogues. A three-way merge by
   key: a key changed on one side takes that side's value, the same change on both sides is kept once, and only a key
   that both sides changed differently (or one deleted and the other changed) is a conflict. Nested objects (the
   `scripts` and dependency maps) merge key by key; arrays are whole values. A key only one side added goes right

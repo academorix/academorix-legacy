@@ -1,10 +1,10 @@
 {
-  "unit": "apps/docs",
+  "unit": "apps/academorix/docs",
   "reviewed": {
     "by": "lane lead (apps are proved by typecheck and the unit tests; no agent review)",
     "on": "2026-11-17"
   },
-  "note": "Moves the help centre's TypeScript lib and components into three modules. Stays at the app root because a framework, CI or the worker entry reads it there: app/ (Next router), styles/ (CSS with relative @source paths), content/, public/, custom-worker.mjs, next.config.mjs, lib/edge.mjs and lib/article-ids.mjs (loaded by next.config.mjs, the worker and the scripts outside the TypeScript graph), components/brand-illustration.tsx (named by ci/scripts/illustration-allowlist.json).",
+  "note": "Moves the help centre's TypeScript lib and components into three modules. Stays at the app root because a framework, CI or the worker entry reads it there: app/ (Next router), styles/ (CSS with relative @source paths), content/, public/, custom-worker.mjs, next.config.mjs, lib/edge.mjs and lib/article-ids.mjs (loaded by next.config.mjs, the worker and the scripts outside the TypeScript graph), components/brand-illustration.tsx (named by packages/academorix/cli/src/config/check/illustration-allowlist.json).",
   "aliases": [
     {
       "prefix": "@/",
@@ -164,7 +164,7 @@
     "source.config.ts",
     "next-env.d.ts",
     "wrangler.jsonc",
-    "TRANSLATIONS.md",
+    "translations.md",
     "scripts/check-worker-entry.mjs",
     "scripts/worker-smoke.mjs",
     "lib/shots.catalogue.json",

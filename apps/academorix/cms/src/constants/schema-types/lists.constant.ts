@@ -200,7 +200,7 @@ export const HELP_CATEGORIES = [
   { title: "Safe pickup", value: "safety" },
 ];
 
-/** `SpotName` — brand illustrations the About page may show (packages/academorix/brand/illustrations.ts). */
+/** `SpotName` — brand illustrations the About page may show (packages/academorix/brand/src/core/illustrations.ts). */
 export const SPOT_ILLUSTRATIONS = [
   { title: "Onboarding (stopwatch)", value: "onboarding" },
   { title: "Attendance", value: "attendance" },

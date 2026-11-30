@@ -1,4 +1,4 @@
-// Shared helpers of the driver dry-runs (tools/runway/src/drivers/*.mjs). Imported by the drivers and by explain.mjs; not run by hand.
+// Shared helpers of the driver dry-runs (packages/academorix/cli/src/core/runway/src/drivers/*.mjs). Imported by the drivers and by explain.mjs; not run by hand.
 //
 // A driver describes what it would run as STEPS: { command, evidence: [{ file, text, what }] }.
 //   - `command` is the printed string, built from a TEMPLATE (the text as the workflow or script writes it, with its own

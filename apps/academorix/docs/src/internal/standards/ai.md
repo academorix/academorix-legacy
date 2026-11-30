@@ -1,11 +1,11 @@
 # Academorix AI plan — the Academorix Engine
 
 Status: **engine built 2026-10-11** — `services/platform/ai` (os tier) + capabilities in
-`services/insights/assistant`, see `apps/academorix/docs/src/internal/adr/0007-ai-engine.md` for what shipped and what of this plan is
+`services/academorix/assistant`, see `apps/academorix/docs/src/internal/adr/0007-ai-engine.md` for what shipped and what of this plan is
 still open (citation verifier, check pass, per-athlete AI consent, drafts table, family batch).
 The rest of this document is the original plan, written 2026-09-29. As of that 2026-09-29 snapshot every AI
 surface in the product was "coming soon" (later built, see the status above and `apps/academorix/docs/src/internal/adr/0054`): the console assistant panel recorded interest through `assistantInterest`
-(`packages/academorix/api/src/assistant.ts`), the mobile ✨ cards described what they would do, and the
+(`packages/academorix/api/src/core/insights/assistant.ts`), the mobile ✨ cards described what they would do, and the
 landing's `/ai` page (`apps/academorix/landing/src/constants/marketing/content/docs/ai.constant.ts`) described the engine in
 eight phases. This document says how to build it, what it costs, how to price it, and what
 the owner has to decide first.
@@ -197,7 +197,7 @@ all.
 #### Out of scope for v1 (explicitly)
 
 - **Message summarise and translate** (the family ✨ in `apps/academorix/mobile/src/app/messages/[id].tsx`).
-  Message bodies are safeguarding evidence (`services/comms/messaging`, 7-year retention for minors).
+  Message bodies are safeguarding evidence (`services/academorix/messaging`, 7-year retention for minors).
   Sending them to a model needs its own DPIA and decision. Keep this "coming soon" and out of
   the metered plan until then.
 - An athlete-facing assistant, which means minors talking to a model directly. The landing's
@@ -228,7 +228,7 @@ It owns:
 
 The plan put the pure pipeline in a package, `packages/ai` (`@academorix/ai`): prompt templates, the
 filter, the citation verifier, the check rubric and eval fixtures. That package was not built: the engine
-lives in `services/platform/ai` and the capabilities in `services/insights/assistant` (ADR 0007).
+lives in `services/platform/ai` and the capabilities in `services/academorix/assistant` (ADR 0007).
 
 ```text
 console / mobile ── stream ──► ai.generate (auth: true)
@@ -266,7 +266,7 @@ console / mobile ── stream ──► ai.generate (auth: true)
   mints a scoped, audited `AuthData` for the approving coach). The draft is therefore limited to
   what the approver can see.
 - **Endpoints needed.** The `AnalyticsApi` and attendance reads are mapped to
-  `services/insights/reports` (`packages/academorix/api/src/http/routes-engage.ts`; see
+  `services/academorix/reports` (`packages/academorix/api/src/core/http/routes-engage.ts`; see
   `ANALYTICS.md`, "Phase 2 — endpoints needed"). Each builder lists any other endpoint it needs;
   §8.2 has the list.
 
@@ -431,7 +431,7 @@ API notes, which matter because the current models changed:
 **Built (2026-11-12, plan 2026-11-11 items 7 and 8; routing and caching on from launch (2026-11-14); help answers and the workflows on in staging, production waits for the signature):**
 
 - **Model routing** (`ai.routing.smallModel`, global, on from launch): a product marks a short task
-  `tier: "small"` on `ai.generate` / `ai.step`; the engine (`services/platform/ai/routing.ts`)
+  `tier: "small"` on `ai.generate` / `ai.step`; the engine (`services/platform/ai/src/modules/ai/functions/routing.function.ts`)
   runs it on `ai.anthropic.smallModel` (`claude-haiku-5-5`) only while the flag is on; otherwise
   the main model, exactly as before. On Bedrock the model tiers (ACA-2616) apply instead: the
   capability → tier map in `routing.ts` (`TIER_MAP`) picks deep / main / fast and the tier flags
@@ -446,7 +446,7 @@ API notes, which matter because the current models changed:
   size).
 - **Help answers** (`ai.helpDocs`, tenant-overridable, on in staging; production waits for the owner's signature on the AI addendum): a how-to question (local EN / AR / RU
   guess, no model call) carries the public in-product help of the person's language
-  (`services/insights/assistant/generated/help-corpus.ts`, generated from the `help.page.*` /
+  (`services/academorix/assistant/src/modules/assistant/generated/help-corpus.ts`, generated from the `help.page.*` /
   `help.field.*` catalog keys and the Help Centre's MDX articles in `apps/academorix/docs/src/content/docs`, the
   single source of help.academorix.com; special-category lines left out) as the engine's `cachedContext`
   system block, labelled as reference text.
@@ -532,7 +532,7 @@ Whatever the choice:
   summaries.
 
 - **Chat protocol v2 (2026-11-12, `ai.agent`)**: the console / mobile chat runs a tool-calling agent
-  (`services/insights/assistant/chat-agent.ts`). The socket stays open for the question: `step`
+  (`services/academorix/assistant/src/modules/chat/services/chat-agent.service.ts`). The socket stays open for the question: `step`
   frames show progress (tool names only), `ask` frames carry the question picker, `approval` frames
   the server-built approval card, and the answer text is still sent once, after the checks, then
   resolved `blocks` and `done` (with the `ai_drafts` id for thumbs up / down). A paused question is
@@ -745,7 +745,7 @@ What §4.1–§4.4 proposed is now built as an integer credits ledger, off by de
 
 - **Unit.** One credit = US$0.01 (10,000 micro-US$) of provider cost at list price, after the 1.1×
   US inference multiplier. A question's credits = its cost ÷ 10,000, rounded to the nearest, at
-  least 1 once anything was answered. Prices per model id live in `services/platform/ai/prices.ts`
+  least 1 once anything was answered. Prices per model id live in `services/platform/ai/src/modules/ai/functions/prices.function.ts`
   (micro-US$ per million input / output / cache-read / cache-write tokens, per server tool use, a
   `gpuSecondMicros` placeholder for video), versioned (`priceVersion` + source date) and stamped on
   every row. A model that is not in the table cannot run.
@@ -779,7 +779,7 @@ What §4.1–§4.4 proposed is now built as an integer credits ledger, off by de
 ### 5.1 Eval sets (golden cases from fixture data)
 
 The eval cases are built from the existing fixture worlds (`packages/academorix/api/src/fixtures/*`,
-`services/platform/tenancy/dev-seed-world.ts`). They contain no real child data.
+`services/platform/tenancy/src/database/seeders/dev-seed-world.seeder.ts`). They contain no real child data.
 
 | Assistant         | Cases (v1)        | What each case pins                                                                                                                                                           |
 | ----------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -799,7 +799,7 @@ Scoring:
 The evals run in CI on prompt or model changes (a nightly job with a budget), not on every
 commit.
 
-**Built (2026-11-12, plan item 10): the rule evals.** `services/insights/assistant/evals/`:
+**Built (2026-11-12, plan item 10): the rule evals.** `services/academorix/assistant/src/modules/assistant/evals/`:
 golden cases in `cases/*.json` (prompt, scripted model steps, the person's presses, expected
 properties) run by a pure harness against the fake model with the real rules (minors gate, local
 health / safeguarding answer, instructions per language, the loop core, output checks, approval
@@ -1019,14 +1019,14 @@ That is **about 22 engineer-weeks** in total, with M2 reachable about 8 weeks af
 ### 8.2 Backend endpoints still on fixtures (blocking)
 
 - **Attendance, per team and athlete** (`attendanceAnalytics`, `athleteAttendance`): done —
-  served by `services/insights/reports` and mapped in `routes-engage.ts` / `routes-care.ts`;
+  served by `services/academorix/reports` and mapped in `routes-engage.ts` / `routes-care.ts`;
   `reports` is on.
 - **Coach today / RSVPs** (`coachToday`), rosters, and sessions: confirm HTTP mapping.
 - **Development:** goals, test results, personal bests, and the card read.
   `/internal/reports/goals` is proposed in `ANALYTICS.md`.
 - **Competition:** results, form, and minutes.
 - **Wearables:** `teamLoad` / `eventLoad`, filtered by consent.
-- **`AnalyticsApi`:** done — all methods mapped (`services/insights/reports/analytics.ts`,
+- **`AnalyticsApi`:** done — all methods mapped (`services/academorix/reports/src/modules/analytics/actions/analytics.action.ts`,
   `developmentStats` via development). Still open: the Phase-2 data they lack (payment attempts,
   message read times, goal achieved dates).
 - **Consent read per athlete:** needs a new `ai_processing` consent type.
@@ -1097,21 +1097,21 @@ until a later ADR replaces it; the drafts in `apps/academorix/docs/src/internal/
 | Time series | Postgres; TimescaleDB only if volume needs it. | Per-player series from video and wearables. |
 
 Flags for the work that builds on these (on from launch since the 2026-11-14 owner decision in staging and production, except `ai.engine` and the flags the AI addendum section 3 covers (staging only until the owner signs), `studio.layout.v2` (staging only until the v1/v2 board-parity check, ACA-1439), `ai.credits.tokenPriced`, `ai.publicHelp`, the billing packs, and the video family in production; registered
-in `packages/academorix/api/src/flags.ts`): `video.analysis`, `video.analysis.runner` ("fake" until the
+in `packages/academorix/api/src/core/flags.ts`): `video.analysis`, `video.analysis.runner` ("fake" until the
 video DPIA and ADR 0042 are signed off) and `ai.video.summaries`.
 
-`packages/academorix/cli/src/scripts/check/check-ai-deps.script.mjs` (in the backend lint; self-test `pnpm academorix test check`) fails the build
+`packages/academorix/cli/src/core/scripts/check/check-ai-deps.script.mjs` (in the backend lint; self-test `pnpm academorix test check`) fails the build
 when any `package.json` or the video worker's Python manifest names LangChain / LangGraph, a Kafka
 client, a graph database driver, vLLM, Ultralytics or BoxMOT (both AGPL-3.0).
 
 ### 10.1 Video analysis, phase 5a as built (fake runner only)
 
-- `services/coaching/video-analysis` owns matches, jobs, identities, events and per-player
+- `services/vision/video-analysis` owns matches, jobs, identities, events and per-player
   metrics (RLS ENABLE + FORCE, no frames or video in the database). The coach of the fixture's team
   uploads the recorded match to a private `match_video` file slot (signed single-use part URLs;
   never downloadable; purged after 30 days).
 - The job runs through `runner.ts`: `LocalFakeRunner` returns the shared fixture result (the Python
-  worker's fake pipeline output, `packages/academorix/domain/src/video/fixtures/result-v1.json`);
+  worker's fake pipeline output, `packages/academorix/domain/src/core/video/fixtures/result-v1.json`);
   `BatchRunner` refuses until the video DPIA is signed. Results are validated against the strict
   `VideoResultV1` (zod in the domain, pydantic in `workers/vision/video-analysis`).
 - Identity: shirt number plus the coach's confirmation, only for athletes with the `video_analysis`
@@ -1145,7 +1145,7 @@ is the only Bedrock credential, so no new secret exists.
 ### 11.1 Switching (operator flags, global, read per call — no deploy)
 
 The provider a call runs on is decided by one pure function, `resolveProvider`
-(`services/platform/ai/provider-policy.ts`, tested): **`ai.provider.bedrock` off → the Claude API**,
+(`services/platform/ai/src/modules/provider/functions/provider-policy.function.ts`, tested): **`ai.provider.bedrock` off → the Claude API**,
 whatever anything else says. Otherwise: an operator's per-capability override
 (`ai.provider.byCapability`, JSON, e.g. `{"assistant.web":"anthropic"}`), else the academy's
 explicit choice in Settings → AI, else the platform default (`ai.provider.default`,
@@ -1159,7 +1159,7 @@ choice: an academy that saved "anthropic" stays on the Claude API whatever the p
 says (never moved to Bedrock without choosing it).
 
 Bedrock runs **an allow-list** (AI-D7, ACA-1383; `BEDROCK_OFFERS` in
-`packages/academorix/api/src/bedrock-offers.ts`, used by `services/platform/ai/bedrock-policy.ts`):
+`packages/academorix/api/src/core/platform/bedrock-offers.ts`, used by `services/platform/ai/src/modules/ai/functions/bedrock-policy.function.ts`):
 one entry per model per Region, each Region in the EU, the US or the UAE (`BEDROCK_REGION_AREA`).
 It is the one source: the flags' formats in `flags.ts` (`BEDROCK_MODEL_ID`, the
 `ai.bedrock.region` enum) are derived from it. The tier flags `ai.model.deep` / `.main` / `.fast`
@@ -1177,7 +1177,7 @@ a new price table with its regional price, and the entry. Pointing `ai.bedrock.r
 eu-north-1 changes the processing location: the public sub-processor text and the DPIA name it
 first (owner step).
 
-**The AI route gate (ACA-2616 r3, `services/platform/ai/bedrock-route-gate.ts`).** An offer only
+**The AI route gate (ACA-2616 r3, `services/platform/ai/src/modules/ai/functions/bedrock-route-gate.function.ts`).** An offer only
 makes a Region possible; where Academorix AI may actually process follows the legal version in force
 (`LEGAL_VERSION`, @academorix/domain), as data: `LEGAL_AI_ROUTES` maps a full legal version
 (major.minor.patch) to the providers and places its approved text names. Legal v1.0 and v1.0.1:
@@ -1228,7 +1228,7 @@ under the current rules.
 
 A one-shot call (`ai.generate`) or a stream (`ai.stream`, only before its first delta) whose
 provider fails with a **timeout, an overload (HTTP 529 / `overloaded_error`) or a server error
-(5xx)** runs **once** more on the other provider (`services/platform/ai/fallback.ts`, pure and
+(5xx)** runs **once** more on the other provider (`services/platform/ai/src/modules/ai/functions/fallback.function.ts`, pure and
 tested; `fallbackFor` in `api.ts`). Nothing else moves a call: not a refusal, a rate limit (429),
 a rejected key, no credit, a model the account can't use, a malformed request, a network error
 that is not a timeout or a call the caller stopped; and a fallback's own failure is final. The AI
@@ -1259,7 +1259,7 @@ needs web search, so a web step never moves to a provider without it.
 
 Owner decision (19 Nov 2026): an academy may bring its own key, self-serve, stored like the SMS
 credentials, with every guard unchanged. Settings → AI → "Your own Claude API key"
-(`services/platform/ai/academy-key.ts`; the rules in `academy-keys.ts`):
+(`services/platform/ai/src/modules/ai/actions/academy-key.action.ts`; the rules in `academy-keys.ts`):
 
 - **Sealed like the SMS credentials.** One settings `secret` key per provider
   (`ai.academyKey.anthropic`), sealed by the settings service under the academy data key, readable
@@ -1301,7 +1301,7 @@ credentials, with every guard unchanged. Settings → AI → "Your own Claude AP
 
 ### 11.3 Prices
 
-Price version `2026-11-12.1` (`services/platform/ai/prices.ts`): GLM-5 in eu-north-1, On-Demand,
+Price version `2026-11-12.1` (`services/platform/ai/src/modules/ai/functions/prices.function.ts`): GLM-5 in eu-north-1, On-Demand,
 **US$1.20 per million input tokens, US$3.84 per million output tokens** (no cache prices; no geo
 multiplier). Source: <https://aws.amazon.com/bedrock/pricing/> (Z AI › GLM 5, "Europe
 (Stockholm)"), read 2026-11-12. A model or Region missing from the table can't run while
@@ -1322,8 +1322,8 @@ uncached part at the input price and each cached token once, at its cache price.
 The system prompts, the minors gate, the local answer to health / safeguarding questions (no model
 call), redaction, the per-child consent split, the output checks, the turn budget and the kill
 switch (`ai.engine`) all run **before** the provider call, in the product or the engine, whichever
-provider it is. Tests prove it on both: `services/platform/ai/bedrock.test.ts` (the real Bedrock
-SDK over a Converse-shaped fake, `services/lib/ai/bedrock-converse-fake.ts`) and the eval harness,
+provider it is. Tests prove it on both: `services/platform/ai/src/__tests__/bedrock.test.ts` (the real Bedrock
+SDK over a Converse-shaped fake, `services/platform/service-kit/ai/bedrock-converse-fake.ts`) and the eval harness,
 which now runs every golden case on the Bedrock path too (`evals.test.ts`). GLM-5's tool calls
 arrive as Converse `toolUse` blocks, which the SDK maps to the same AI SDK tool calls.
 

@@ -5,10 +5,10 @@
 **Problem:** Academy staff who are not coaches can't use the mobile app at all. Today an owner,
 admin, branch manager, front-desk clerk, finance or medical person signs in on a phone and is
 signed out again with "This account uses the Academorix web dashboard"
-(`apps/mobile/lib/session.tsx` `load()` → `isConsoleOnly` / `refuseOnMobile`,
+(`apps/academorix/mobile/src/components/session/session.tsx` `load()` → `isConsoleOnly` / `refuseOnMobile`,
 `packages/figentra/identity/src/core/policy.ts`). Their daily work away from a desk includes approving a
 refund, seeing an alert, checking a child in at the door or taking a cash payment. All of it means
-finding a laptop. The owner approved a small staff mode on 2026-10-10 (the retired TASKLIST §4b (git history; open rows are in `REMAINING-TASKS.md` section 15),
+finding a laptop. The owner approved a small staff mode on 2026-10-10 (the retired TASKLIST §4b (git history; open rows are in `cbc6fc6270:docs/history/REMAINING-TASKS.md` section 15),
 item 5.7): a few tasks per role on the phone, and an "Open in console" deep link for everything
 else.
 
@@ -24,12 +24,12 @@ new push kinds, backend gaps across five services and a console deep-link contra
 
 **Current behaviour:**
 
-- Personas: `Persona = "coach" | "family" | "athlete"` (`packages/academorix/domain/src/people.ts:30`).
-  `me.personas` comes from `identity.memberships.personas` (`text[]`, `services/platform/identity/entities.ts:31`,
-  `services/platform/identity/me.ts`). Staff invites and academy sign-up add a membership with
-  `personas: []` (`services/platform/iam/invites.ts:388`, `services/platform/tenancy/signup.ts:205`), so every
+- Personas: `Persona = "coach" | "family" | "athlete"` (`packages/academorix/domain/src/core/people/people.ts:30`).
+  `me.personas` comes from `identity.memberships.personas` (`text[]`, `services/id/identity/src/database/entities/entities.ts:31`,
+  `services/id/identity/src/modules/identity/actions/me.action.ts`). Staff invites and academy sign-up add a membership with
+  `personas: []` (`services/platform/iam/src/modules/staff_invites/actions/invites.action.ts:388`, `services/platform/tenancy/src/modules/tenancy/actions/signup.action.ts:205`), so every
   non-coach staff account is console-only. `me.consoleRole` is set from the grants
-  (`consoleRoleOf`, `services/platform/identity/me.ts:64`).
+  (`consoleRoleOf`, `services/id/identity/src/modules/identity/actions/me.action.ts:64`).
 - Persona choice: `load()` picks the remembered persona (SecureStore `academorix.persona`), or
   falls back to `personas[0]`. `app/index.tsx` redirects to `PERSONAS[persona].root`, and
   `app/switch-profile.tsx` switches between `me.personas`.
@@ -48,36 +48,36 @@ new push kinds, backend gaps across five services and a console deep-link contra
   check in, `useReceptionBoard` + `useDeskCheckIn`). The desk pickup hook `useDeskVerifyPickup`
   exists, but no mobile screen uses it. The coach gate uses `useVerifyPickup` with
   `components/safety/qr-scanner.tsx` (expo-camera, pickup QR or a 6-digit code).
-- Console link: `apps/mobile/lib/console-url.ts` `consoleUrl(path)` (origin
+- Console link: `apps/academorix/mobile/src/functions/console-url.function.ts` `consoleUrl(path)` (origin
   `console.academorix.com` / `staging.console.academorix.com` / `localhost:3200`). It has one
   caller (`components/onboarding/onboarding-cards.tsx`) and no workspace hint. The console reads a
   workspace hint (`?workspace=<slug>` or `<slug>.academorix.app`) only on sign-in and in
-  `config-gate.tsx` (`apps/console/src/lib/workspace-host.ts`), never for a signed-in session.
-- Module flags (`packages/academorix/api/src/flags.ts`): `frontDesk`, `expenses`, `medicalRecords` (clearance
+  `config-gate.tsx` (`apps/academorix/console/src/functions/workspace-host.function.ts`), never for a signed-in session.
+- Module flags (`packages/academorix/api/src/core/flags.ts`): `frontDesk`, `expenses`, `medicalRecords` (clearance
   writes), `messages` and `reports` are `pilot: false` (off in staging and production).
   `incidents`, `pickup`, `payments`, `invoices`, `athletes`, `emergency` and `medical` (status)
   are `pilot: true`.
-- Push: `apps/mobile/lib/push.ts` (expo-notifications adapter). The server sends through Expo
-  push (`services/platform/notifications/channels.ts:166`). The notification kinds
-  (`packages/academorix/domain/src/notifications.ts`) have no staff work-queue kind: there's nothing for
+- Push: `apps/academorix/mobile/src/functions/push.function.ts` (expo-notifications adapter). The server sends through Expo
+  push (`services/platform/notifications/src/modules/notifications/services/channels.service.ts:166`). The notification kinds
+  (`packages/academorix/domain/src/core/comms/notifications.ts`) have no staff work-queue kind: there's nothing for
   approval requested, expense submitted, registration submitted or clearance due.
 - Offline: spec 050 tasks 16.1–16.3 plan a mutation queue for attendance and RSVP (not built,
   BACKLOG 4.10). `expo-sqlite` isn't a dependency. `deskCheckIn` is idempotent on
   `Idempotency-Key` (cache store, 24 h) and also skips arrivals already recorded per
-  (event, stage, athlete) (`services/academy/front-desk/reception.ts:210`). It stamps `recordedAt` with
+  (event, stage, athlete) (`services/desk/front-desk/src/modules/front_desk/actions/reception.action.ts:210`). It stamps `recordedAt` with
   server time and accepts no client observation time.
 - Layout: `app.json` `"orientation": "portrait"`, `"supportsTablet": true`. Width classes and
   master/detail live in `lib/layout.ts` and `components/ui/adaptive.tsx`.
-- Special-category reads already use `gcTime: 0` (`packages/academorix/api/src/react/medical.tsx:71`,
+- Special-category reads already use `gcTime: 0` (`packages/academorix/api/src/core/react/medical.tsx:71`,
   `safety.tsx:130`).
 
-**Repository topology:** `apps/mobile` (persona, session, tabs, screens, push, offline queue),
+**Repository topology:** `apps/academorix/mobile` (persona, session, tabs, screens, push, offline queue),
 `packages/academorix/domain` (`Persona`, notification kinds), `packages/figentra/identity` (`isConsoleOnly`),
 `packages/figentra/iam` (role keys, `STAFF_MODE_ROLE_KEYS`), `packages/academorix/api` (hooks, HTTP routes),
-`packages/figentra/analytics` (catalogue), `services/platform/identity` (`me` persona derivation),
-`services/academy/front-desk` (check-in observation time, scan, attention counts), `services/platform/notifications`
-(staff kinds, routing), `services/money/finance`, `services/care/medical`, `services/money/commerce`,
-`services/care/safety` (emit staff intents), `apps/console` (signed-in workspace hint, deep-link
+`packages/figentra/analytics` (catalogue), `services/id/identity` (`me` persona derivation),
+`services/desk/front-desk` (check-in observation time, scan, attention counts), `services/platform/notifications`
+(staff kinds, routing), `services/pay/finance`, `services/care/medical`, `services/pay/commerce`,
+`services/care/safety` (emit staff intents), `apps/academorix/console` (signed-in workspace hint, deep-link
 landing), `packages/figentra/i18n` (strings in en, ar and ru).
 
 **Dependencies:** spec 050 (route inventory, session isolation 12.x, push unregister 14.2,
@@ -100,14 +100,14 @@ engine: a mutation queue only); `.agents/rules/secrets.md` (no key or token in a
 
 | Source | What it established |
 | --- | --- |
-| `apps/mobile/lib/session.tsx`, `lib/persona.ts`, `app/index.tsx`, `app/switch-profile.tsx` | persona choice and the console-only refusal |
-| `packages/figentra/identity/src/core/policy.ts`, `services/platform/identity/me.ts` | `isConsoleOnly`, `consoleRole`, where `personas` come from |
+| `apps/academorix/mobile/src/components/session/session.tsx`, `lib/persona.ts`, `app/index.tsx`, `app/switch-profile.tsx` | persona choice and the console-only refusal |
+| `packages/figentra/identity/src/core/policy.ts`, `services/id/identity/src/modules/identity/actions/me.action.ts` | `isConsoleOnly`, `consoleRole`, where `personas` come from |
 | `packages/figentra/iam/src/academorix/roles.ts` | role bundles, `CONSOLE_ROLE_KEYS`, `STAFF_ROLE_KEYS` |
 | `packages/academorix/api/src/react/*.tsx`, `packages/academorix/api/src/http/routes*.ts` | the hooks and endpoints each task needs (design.md § Screen inventory) |
-| `services/academy/front-desk/reception.ts`, `services/money/finance/present.ts`, `services/care/medical/api.ts`, `services/money/commerce/api-admin.ts` | server flags, idempotency, desk payment methods |
-| `packages/academorix/api/src/flags.ts` | which modules are off in staging and production |
-| `packages/academorix/domain/src/notifications.ts`, `services/platform/notifications/channels.ts` | notification kinds, Expo push |
-| `apps/console/src/app/router.tsx`, `apps/console/src/lib/workspace-host.ts`, `apps/academorix/docs/src/internal/runbooks/staging.md` | console paths, workspace hint, origins |
+| `services/desk/front-desk/src/modules/front_desk/actions/reception.action.ts`, `services/pay/finance/src/modules/finance/services/present.service.ts`, `services/care/medical/src/modules/medical/actions/api.action.ts`, `services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts` | server flags, idempotency, desk payment methods |
+| `packages/academorix/api/src/core/flags.ts` | which modules are off in staging and production |
+| `packages/academorix/domain/src/core/comms/notifications.ts`, `services/platform/notifications/src/modules/notifications/services/channels.service.ts` | notification kinds, Expo push |
+| `apps/academorix/console/src/app/router.tsx`, `apps/academorix/console/src/functions/workspace-host.function.ts`, `apps/academorix/docs/src/internal/runbooks/staging.md` | console paths, workspace hint, origins |
 | `apps/academorix/docs/src/internal/specs/050-mobile-e2e/*` | queue, push routing, biometric lock, tablet work this spec builds on |
 
 ## Introduction
@@ -274,7 +274,7 @@ console at the same place, so that I'm not hunting for it.
 #### Acceptance Criteria
 
 1. THE `consoleLink(target)` helper SHALL map every Console Target kind to its console path and append `?workspace=<active academy slug>`.
-2. THE console path map SHALL be checked in CI against `apps/console/src/app/router.tsx` (and the spec 051 D1 redirects), failing when a target path doesn't resolve.
+2. THE console path map SHALL be checked in CI against `apps/academorix/console/src/app/router.tsx` (and the spec 051 D1 redirects), failing when a target path doesn't resolve.
 3. WHEN a signed-in console session opens a URL whose Workspace Hint names another academy the person belongs to, THE Console SHALL ask "Switch to <academy>?" and switch through `identity.switchTenant`; IF the person isn't a member, THEN THE Console SHALL ignore the hint and open the path in the current academy, without saying whether the academy exists.
 4. WHEN signed out, THE Console SHALL keep the target path through sign-in and land on it.
 5. THE Mobile App SHALL open console links per decisions.md OD-4 (one-time handoff token, plain link as fallback), and SHALL never put a token in a URL's path or query, nor a name or any personal data anywhere in the URL; the handoff token travels only in the fragment.

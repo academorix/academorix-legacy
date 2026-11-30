@@ -17,7 +17,7 @@ workspace and retired hosts, and the Worker names (each app's `wrangler.jsonc`) 
 
 Which workflow runs on which event, and the gates, are in `apps/academorix/docs/src/internal/runbooks/ci.md` section 1 (deploys: the
 paragraph "Deploys"); which push updates which environment, including the Workers
-(`packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh`), is `apps/academorix/docs/src/internal/runbooks/review-loop.md` section 3. Production runs wait for the
+(`packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh`), is `apps/academorix/docs/src/internal/runbooks/review-loop.md` section 3. Production runs wait for the
 owner (`apps/academorix/docs/src/internal/runbooks/ci.md` "Production approval").
 
 Staging build values (public, not secrets), for a hand build: landing `NEXT_PUBLIC_SITE_URL=https://staging.academorix.com`,
@@ -26,14 +26,14 @@ Staging build values (public, not secrets), for a hand build: landing `NEXT_PUBL
 `VITE_APP_ENV=staging`, `VITE_API_URL` = the staging API. Production uses `https://academorix.com` (landing),
 `https://app.academorix.com` (console) and `https://api.academorix.com`. `deploy-frontends.sh` sets all of these itself.
 
-Backend non-secret configuration lives in `services/lib/env-config.ts`, not in Encore:
+Backend non-secret configuration lives in `services/platform/service-kit/env-config.ts`, not in Encore:
 `apps/academorix/docs/src/internal/runbooks/review-loop.md` section 1, "Backend configuration is in code".
 
 ### Local CI (`pnpm academorix ci local`, act)
 
 When GitHub Actions can't run (minutes, billing), the same checks run on a laptop.
 
-**`pnpm academorix ci local`** (`packages/academorix/cli/src/scripts/ci/ci-local.script.mjs`) runs the checks of `.github/workflows/*.yml`
+**`pnpm academorix ci local`** (`packages/academorix/cli/src/core/scripts/ci/ci-local.script.mjs`) runs the checks of `.github/workflows/*.yml`
 natively, in CI's order, printing **PASS / FAIL / SKIP** per step and a summary with timings; it
 exits 1 if any step failed. It needs **no secret**: it assumes `pnpm install` already ran here (the
 paid packages need `HEROUI_AUTH_TOKEN` / `UNIWIND_AUTH_TOKEN` only at install time). The console
@@ -53,7 +53,7 @@ it is never printed or written to a file.
 | `e2e-landing` *(heavy)* | `pnpm academorix e2e landing` (`next build` + `next start` on **:4100**) | port 4100 free |
 | `lighthouse` *(heavy)* | web build + `lhci autorun` (`next start` :4100); the report stays in `.cache/ci-local/lhci` (CI uploads to temporary public storage) | port 4100 free |
 | `e2e-console` *(heavy)* | `encore run` on **:4000** + `POST /dev/seed`, then `pnpm academorix e2e console` and the axe scan `--project=console console/a11y.spec.ts` (verify › E2E Console, Accessibility Audit; Console Accessibility Audit) | Encore CLI, Docker, ports 4000 + 4200 free |
-| `api-e2e` *(heavy)* | `api-inventory.mjs --check`, then `packages/academorix/cli/src/scripts/api/api-e2e.sh` (starts `encore run` on :4000, seeds, runs the generated API sweeps) (api-e2e.yml) | Encore CLI, Docker, port 4000 free |
+| `api-e2e` *(heavy)* | `api-inventory.mjs --check`, then `packages/academorix/cli/src/core/scripts/api/api-e2e.sh` (starts `encore run` on :4000, seeds, runs the generated API sweeps) (api-e2e.yml) | Encore CLI, Docker, port 4000 free |
 | `a11y-lint` | `<img>` without `alt` in `apps/academorix/console/src` (warns, like the workflow) | — |
 
 ```bash
@@ -152,7 +152,7 @@ touch Cloudflare, Encore Cloud, Sanity and EAS for real, so locally they are dry
 
 The backend, console, landing, ops console, mobile builds, CMS and Stripe per environment are in
 `apps/academorix/docs/src/internal/runbooks/review-loop.md` section 1 (the table and "Also per environment"). Config sources:
-`services/encore.app`, `services/lib/env-config.ts`, each app's `wrangler.jsonc`, `apps/academorix/mobile/eas.json`,
+`services/encore.app`, `services/platform/service-kit/env-config.ts`, each app's `wrangler.jsonc`, `apps/academorix/mobile/eas.json`,
 `.github/workflows/`.
 
 ## Secrets
@@ -184,7 +184,7 @@ otherwise, so a workflow is green before the vault is wired.
   tables refuse deletion by design; their old rows stay under deleted tenant ids, unreachable. For a byte-clean
   database use `seed-env.sh local --reset` (`encore db reset --all`) locally, or reset the Encore environment's
   databases from the Encore Cloud dashboard.
-- **Production is refused in code, always** — except the App Store review academy (below): the seed policy (`services/lib/seed/policy.ts`), every private seed /
+- **Production is refused in code, always** — except the App Store review academy (below): the seed policy (`services/platform/service-kit/seed/policy.ts`), every private seed /
   wipe endpoint (`purgeAll` re-checks the environment itself), and the ops trigger, whatever key is presented. Tests
   prove it (`lib/seed/policy.test.ts`, `lib/seed/purge-all.test.ts`, `tenancy/demo-ops.test.ts`).
 
@@ -204,15 +204,15 @@ How it loads: tenancy's seed (tenants, trees, accounts, memberships, grants, tea
 service's own seed called through `~encore/clients` (private `expose: false` endpoints in each service's
 `demo-data.ts` / `dev-seed*.ts`, and the area seeds `tenancy/demo-world-*.ts`), so the read models are built by the
 same events as in production. The run ends with a row count of every tenant-owned table (`demoCoverage` in each
-service); `services/lib/seed/coverage.test.ts` fails if any is empty.
+service); `services/platform/service-kit/seed/__tests__/coverage.test.ts` fails if any is empty.
 
 **Run it** (a human): `pnpm academorix deploy seed-env <local|dev|preview|staging> [--reset] [--pr <n>]`
-(`packages/academorix/cli/src/scripts/deploy/seed-staging.sh` = `seed-env.sh staging`). `local` uses `encore db reset --all` for `--reset` and the
+(`packages/academorix/cli/src/core/scripts/deploy/seed-staging.sh` = `seed-env.sh staging`). `local` uses `encore db reset --all` for `--reset` and the
 open `POST /dev/seed-world`; the cloud environments use the ops trigger with that environment's `SeedKey` from
 Infisical (`/services/backend`; dev and previews read the `dev` values, staging `staging`), passed on curl's stdin —
 never echoed, never on a command line. `--reset` asks you to type the environment's name.
 
-**Accounts:** `apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md`. The password of every demo account is the Infisical secret
+**Accounts:** `apps/academorix/docs/src/internal/standards/demo-accounts.md`. The password of every demo account is the Infisical secret
 `DemoAccountPassword`; identity sets it (`identity/demo-accounts.ts`) and never logs, returns or stores it in a file.
 Rotate: change it in Infisical, sync to Encore, run the seed again (the run resets the demo accounts' passwords).
 Outside production no email to a demo-world address (`elite.academy`, `example.com`) is handed to Resend.
@@ -229,7 +229,7 @@ Add both to Infisical `/services/backend` (`dev`, `staging`, `prod`) and run
 `pnpm academorix secrets sync-to-encore dev local,dev,pr`, `… staging <encore-type>` and `… prod prod`
 **before** the deploy that introduces them.
 
-**Determinism:** names, structure, amounts and dates come from `services/lib/seed/demo-world.ts` (a fixed-seed
+**Determinism:** names, structure, amounts and dates come from `services/platform/service-kit/seed/demo-world.ts` (a fixed-seed
 PRNG; dates relative to the day of the run) and the area seeds, so every environment shows the same academies,
 people, teams, sessions and money on the same relative days. Database ids are minted by the owning services
 (UUIDv7) and differ between environments and after each reset — address demo records by slug, email or name, never
@@ -313,7 +313,7 @@ until the top-up is run again; the base `seed` does not run it.
 
 The **one** seed production allows: `POST /ops/seed-demo` with body `{ "mode": "review" }` creates or refreshes
 exactly one academy, **Academorix Demo Academy** (slug `review`, `tenants.is_demo = true`), with the sign-in accounts
-`review@academorix.com` (guardian) and `review-coach@academorix.com` (coach) — see `apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md`. Same
+`review@academorix.com` (guardian) and `review-coach@academorix.com` (coach) — see `apps/academorix/docs/src/internal/standards/demo-accounts.md`. Same
 guards as above (rate limit, `X-Seed-Key` = production's `SeedKey`, `Idempotency-Key`); in production every other
 mode, `/ops/reset-demo` and the open `/dev/*` endpoints stay `not_found` with any key (`tenancy/demo-ops.test.ts`).
 
@@ -385,7 +385,7 @@ for a human to fill. The manual equivalent for the console is below.
 **Worker smoke run (landing and academy websites).** Between the build and the deploy the script
 runs `pnpm --filter @academorix/landing smoke:cf` / `@academorix/sites smoke:cf`: the built Worker is
 started under local workerd (`wrangler dev`, no network, nothing deployed), a few pages are
-fetched, and the deploy stops if one does not answer (`packages/academorix/cli/src/scripts/deploy/worker-smoke.script.mjs`). To check
+fetched, and the deploy stops if one does not answer (`packages/academorix/cli/src/core/scripts/deploy/worker-smoke.script.mjs`). To check
 by hand before a release: `build:cf`, then `smoke:cf`, for each app. `SKIP_WORKER_SMOKE=1` skips
 it when the runner cannot start workerd; then do the hand check on a machine that can.
 
@@ -413,7 +413,7 @@ DNS 1.1.1.1 / 8.8.8.8 fixed it.
 
 - Backend: health endpoint answers, sign-up creates an academy, `encore test` green on the commit.
 - Demo world: `pnpm academorix deploy seed-env staging` ends with `coverage: N/N`; sign in as a few personas from
-  `apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md` (owner, coach, guardian) in the console and the app.
+  `apps/academorix/docs/src/internal/standards/demo-accounts.md` (owner, coach, guardian) in the console and the app.
 - Console and landing load, no console errors, Arabic and RTL toggles work, no fixture calls in the network log.
 - The console journey in `apps/academorix/docs/src/internal/standards/release-smoke-checklist.md` passes end to end (sign-up to pickup and notification).
 - Mobile preview build installs and signs in against the staging API.

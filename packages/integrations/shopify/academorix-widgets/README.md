@@ -76,7 +76,7 @@ Two ways, and a shop can use either:
 1. **One click (the Academorix app).** `packages/integrations/shopify/academorix-app/` is a small embedded app (a
    Cloudflare Worker, no database, no scopes). The merchant opens **Apps, Academorix** in Shopify admin,
    presses **Connect to Academorix**, an admin of the academy says yes in the console (the handshake of
-   `apps/academorix/docs/src/internal/integrations/CONNECT-CONTRACT.md`), and the approved site address and publishable key are stored in
+   `apps/academorix/docs/src/internal/integrations/connect-contract.md`), and the approved site address and publishable key are stored in
    one metafield on the app's own installation. The blocks read it, so nothing is pasted. **Leave** and
    uninstalling tell Academorix the shop left.
 2. **By hand (the fallback, unchanged).** Copy the key and the site address from the widget set-up and
@@ -122,7 +122,7 @@ console's names and are updated when the console's own fifteen languages land.
 ## Owner steps
 
 Creating the Partner account and the app, linking the CLI, the App Store listing and its review are in
-`apps/academorix/docs/src/internal/runbooks/OWNER-STEPS-PLUGINS.md` (Shopify heading) in the owner's notes. No client id, secret or token is ever
+`apps/academorix/docs/src/internal/runbooks/owner-steps-plugins.md` (Shopify heading) in the owner's notes. No client id, secret or token is ever
 written into this repository.
 
 ## What changes for `academorix.site`

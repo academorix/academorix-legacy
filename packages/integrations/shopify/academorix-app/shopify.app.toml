@@ -11,7 +11,7 @@
 #     (Shopify managed installation and token exchange), so the redirect address is never used,
 #     but Shopify wants one listed.
 #
-# See README.md in this folder and apps/academorix/docs/src/internal/runbooks/OWNER-STEPS-PLUGINS.md in the owner's notes.
+# See README.md in this folder and apps/academorix/docs/src/internal/runbooks/owner-steps-plugins.md in the owner's notes.
 
 client_id = "REPLACE_WITH_CLIENT_ID_FROM_app_config_link"
 name = "Academorix"

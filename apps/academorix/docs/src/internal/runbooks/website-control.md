@@ -1,7 +1,7 @@
 # Website control from Ops — owner runbook
 
 What this covers: the Ops > Website section (promotions, status chips, providers, the price catalogue, pages,
-structure, redirects, activity, fallbacks). The service is `services/platform/website` (its `README.md` and
+structure, redirects, activity, fallbacks). The service is `services/sites/website` (its `README.md` and
 `AGENTS.md` have the rules). Values of secrets are never written here: names only.
 
 ## 1. Who can do what (the roster capability)
@@ -56,7 +56,7 @@ those screens say "the content engine is not set up"; the public site and the ot
 
 `billing.catalogue.fromRecord` is ON in staging and production (OFF in development) since ACA-1543, and billing
 reads the stored catalogue: plan prices (AED, SAR, USD of the Gulf book), founding offers and the trial length
-(`services/platform/website/README.md`, "Billing reads the stored catalogue"). Until an operator imports and
+(`services/sites/website/README.md`, "Billing reads the stored catalogue"). Until an operator imports and
 schedules a version nothing changes: the code is charged. Rules for operators:
 
 - A price change is dated: first of a month, 00:00 Dubai, at least 30 days away, approved by a second operator.

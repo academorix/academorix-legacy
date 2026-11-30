@@ -5,7 +5,7 @@ through OpenNext, like the landing). Production is **help.academorix.com**, stag
 **staging.help.academorix.com**. App details: `apps/academorix/docs/README.md`.
 
 Agents build, test and open PRs; deploys run from CI (`.github/workflows/frontends.yml` →
-`packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh <env> docs`). Production runs only behind the `production`
+`packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh <env> docs`). Production runs only behind the `production`
 GitHub Environment approval. Nothing below needs a secret value from an agent.
 
 ## What the Help Centre needs in Cloudflare
@@ -33,7 +33,7 @@ own answers a plain "Nothing here" page from the console Worker (`apps/academori
    named `help`, `docs` or `staging.help`. A Worker Custom Domain creates its own record and fails when one
    exists. The wildcard `*` record for workspace hosts does not get in the way: an explicit Custom
    Domain wins over the console's `*.academorix.com/*` route (`apps/academorix/docs/src/internal/runbooks/domains.md` §1), and
-   `help` is a reserved academy slug (`packages/academorix/domain/src/signup.ts`).
+   `help` is a reserved academy slug (`packages/academorix/domain/src/core/platform/signup.ts`).
 2. **CI token.** The `CLOUDFLARE_API_TOKEN` in the GitHub Environments `staging` and `production`
    is the one that already deploys the landing and the ops console (it created
    `staging.ops.academorix.com`). It needs *Workers Scripts: Edit* on the account and *Workers
@@ -69,7 +69,7 @@ own answers a plain "Nothing here" page from the console Worker (`apps/academori
    (verified by DNS) → **Sitemaps** → add `https://help.academorix.com/sitemap.xml`. Same in Bing
    Webmaster Tools.
 7. **Uptime (optional).** Better Stack → add an HTTP monitor for `https://help.academorix.com/`.
-8. **Translations.** `apps/academorix/docs/TRANSLATIONS.md` lists every article waiting for a native Arabic
+8. **Translations.** `apps/academorix/docs/translations.md` lists every article waiting for a native Arabic
    and Russian translation, and the interface words waiting for a native review.
 
 ## Manual deploy (Actions down)

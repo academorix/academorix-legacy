@@ -214,7 +214,7 @@ export interface WidgetKeysWire {
   canManage: boolean;
 }
 
-// --- connect: the plugin and the app (boards EmbedWordPress, EmbedShopify; apps/academorix/docs/src/internal/integrations/CONNECT-CONTRACT.md) ---
+// --- connect: the plugin and the app (boards EmbedWordPress, EmbedShopify; apps/academorix/docs/src/internal/integrations/connect-contract.md) ---
 
 export type WidgetConnectPlatform = "wordpress" | "shopify";
 export const WIDGET_CONNECT_PLATFORMS: readonly WidgetConnectPlatform[] = ["wordpress", "shopify"];

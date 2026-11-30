@@ -34,7 +34,7 @@
         ".actrc": "act settings for running workflows locally (apps/academorix/docs/src/internal/runbooks/staging.md, Local CI)",
         ".easignore": "Expo EAS build upload ignore list (apps/academorix/mobile releases)",
         "infra": "infrastructure outside Encore: AWS CDK (infra/platform) and Google Cloud Terraform (infra/gcp-app, infra/gcp-modules, infra/gcp-bootstrap.sh)",
-        "runway.yaml": "the deploy description of the whole project: accounts, regions, shared tools (tools/runway reads it)",
+        "runway.yaml": "the deploy description of the whole project: accounts, regions, shared tools (packages/academorix/cli/src/core/scripts/runway reads it)",
         "tools": "repository scripts and tooling (tools/scripts, tools/ci)"
       }
     }

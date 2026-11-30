@@ -7,7 +7,7 @@ the one-time bootstrap per project (§3) and the production approval per release
 
 The first resource is **academorix-scan**: ClamAV (clamd) on Cloud Run that scans uploads in the
 environment's own care-files bucket, in the same project and region (piece 1, the backend provider,
-is `services/platform/files/scan-gcp.ts`).
+is `services/platform/files/src/modules/files/services/scan-gcp.service.ts`).
 
 ## 1. Layout
 
@@ -208,7 +208,7 @@ check still fails the plan.
 
 ## 6. Turning scanning on (a one-line follow-up piece)
 
-`services/platform/files/scan-gcp.ts`, `GCP_SCANNER_BY_ENV_NAME`: replace the placeholder
+`services/platform/files/src/modules/files/services/scan-gcp.service.ts`, `GCP_SCANNER_BY_ENV_NAME`: replace the placeholder
 `<STAGING_SCANNER_URL>` with the staging `scan_url` exactly as `terraform output -raw scan_url` prints
 it (no trailing slash: it is also the ID token's audience), then, after the production apply and the
 staging proof, `<PRODUCTION_SCANNER_URL>` with the production one. A placeholder, or anything
@@ -277,7 +277,7 @@ $800 a month in a working month ($986 at the ceiling); the owner says yes per ap
 
 Why it matters: a request that runs longer than the gateway limit is cut with a 5xx while the work
 goes on, so a long fan-out must never sit inside a request. The emergency alert hand-off therefore
-runs in a job (`services/care/safety/emergency-handoff.ts`), and a request only stores it and answers.
+runs in a job (`services/care/safety/src/modules/emergency/listeners/emergency-handoff.listener.ts`), and a request only stores it and answers.
 
 What the repository says (config and docs read, nothing changed, no cloud command run):
 

@@ -10,10 +10,10 @@ Cloudflare dashboard and ticks it off.
 
 | Requirement | Where |
 | --- | --- |
-| One-click unsubscribe (RFC 8058): `List-Unsubscribe: <https://…>` + `List-Unsubscribe-Post: List-Unsubscribe=One-Click` on every marketing email | `services/platform/notifications/core.ts` (campaigns, spec 048) and `lead-messages.ts` (CRM lead mail); test `emails.test.ts` |
-| The one-click target accepts a bodyless `POST` and unsubscribes at once; `GET` only shows a confirm button (link scanners never unsubscribe) | `services/comms/marketing/api-consent.ts` `unsubscribe`, `services/academy/people/crm/lead-unsubscribe.ts` |
-| Visible unsubscribe link in the body | `packages/academorix/emails/src/emails/marketing-campaign.tsx` |
-| Bounces and complaints suppress the address | Resend webhook → `services/platform/notifications/email-webhooks.ts` |
+| One-click unsubscribe (RFC 8058): `List-Unsubscribe: <https://…>` + `List-Unsubscribe-Post: List-Unsubscribe=One-Click` on every marketing email | `services/platform/notifications/src/modules/notifications/services/core.service.ts` (campaigns, spec 048) and `lead-messages.ts` (CRM lead mail); test `emails.test.ts` |
+| The one-click target accepts a bodyless `POST` and unsubscribes at once; `GET` only shows a confirm button (link scanners never unsubscribe) | `services/academorix/marketing/src/modules/consent/actions/api-consent.action.ts` `unsubscribe`, `services/academorix/people/src/modules/crm/actions/lead-unsubscribe.action.ts` |
+| Visible unsubscribe link in the body | `packages/academorix/emails/src/core/emails/marketing-campaign.tsx` |
+| Bounces and complaints suppress the address | Resend webhook → `services/platform/notifications/src/modules/notifications/actions/email-webhooks.action.ts` |
 | BIMI logo, SVG Tiny Portable/Secure, square, solid background | `apps/academorix/landing/public/brand/bimi.svg` → `https://academorix.com/brand/bimi.svg`; guardrail `apps/academorix/landing/scripts/__tests__/bimi-logo.test.mjs` |
 
 Transactional mail (receipts, reminders, sign-in) carries no `List-Unsubscribe`, as the rules allow.

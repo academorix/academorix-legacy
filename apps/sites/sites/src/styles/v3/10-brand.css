@@ -1,5 +1,5 @@
 /* Brand layer for the academy sites (sites revamp, 14 Nov 2026). Vendored from the design canvas's
-   brand.css, which is the Academorix brand kit's HeroUI theme (packages/academorix/brand/tokens.css)
+   brand.css, which is the Academorix brand kit's HeroUI theme (packages/academorix/brand/assets/css/tokens.css)
    plus its shared component layer. Only the parts public pages and widgets use. Change a token in the
    brand package first; this copy follows. Scope: `.ax` is the <html> of every site page and widget. */
 

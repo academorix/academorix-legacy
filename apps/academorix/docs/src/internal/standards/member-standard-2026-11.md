@@ -40,7 +40,7 @@ client, a family or a deploy sees changes**. It is a move and a rename, never a 
 | `stackra.manifest.json`, `stackra.config.ts` per unit | **different:** not created (the Stackra programming model is not adopted) |
 | `runway.yaml` per unit | **(v2) different, owned by another lane:** `runway.yaml` exists beside each app and worker and once at `services/`, written by `deploy-units` as a reduced subset under our own schema. This lane never creates, edits or regenerates it; the unit check only counts it (`figentra.yaml` until it lands). Units without one (packages) and individual services are not a fault |
 | `Stackra file contract:` header prefix | **(v2) different:** ours is `Academorix file contract:`, same four fields in the same order (the prefix is frozen at Stackra by ADR 0007) |
-| `@stackra/typescript-config/<role>` presets | **(v2) different:** our own role presets in `tools/typescript-config/`. Stackra's set another custom condition, legacy decorators and stricter flags and would change what typecheck sees. Proof per unit: `tsc --showConfig` identical before and after |
+| `@stackra/typescript-config/<role>` presets | **(v2) different:** our own role presets in `packages/academorix/typescript-config/`. Stackra's set another custom condition, legacy decorators and stricter flags and would change what typecheck sees. Proof per unit: `tsc --showConfig` identical before and after |
 | a `package.json` per service | **open, pilot decides:** the backend is one Encore app with one `services/package.json`; default is to keep one. The unit check shows it as `pending` |
 | migrations inside each module (`database/migrations`) | **different:** one database per service, so one folder, `src/database/migrations` (pilot proves Encore accepts the path; if not, `migrations/` stays at the service root) |
 | HeroUI Pro refused in units | **different:** kept in console and mobile (owner's licence) |
@@ -103,9 +103,9 @@ framework owns stays where the framework reads it (for example the Expo Router `
 framework supports it), and a route file stays thin: it imports its screen from a module. Feature module names match the service
 module names where they are the same thing.
 
-- `apps/console` moves **inside the console revamp lane** (it is rebuilding the shell now): that lane takes this section as its
+- `apps/academorix/console` moves **inside the console revamp lane** (it is rebuilding the shell now): that lane takes this section as its
   layout, so no file moves twice.
-- `apps/mobile`, `apps/web`, `apps/sites`, `apps/operator`, `apps/docs`, `apps/studio`, `apps/pitch`: after the services.
+- `apps/academorix/mobile`, `apps/web`, `apps/sites`, `apps/operator`, `apps/academorix/docs`, `apps/studio`, `apps/academorix/pitch`: after the services.
 
 **Worker** (`workers/<worker>`): root `AGENTS.md README.md CHANGELOG.md package.json tsconfig.json turbo.jsonc`, its runtime's
 config file, the deploy file, tests config, and `src/` in the same module shape where it has more than one concern.
@@ -157,14 +157,14 @@ copied to the Mac (`~/Projects/figentra/.store/`), and the branch tip is tagged 
 Owner's instruction of 17 Nov: never sit blocked; for an open decision take the lane's own recommendation, record it, keep going.
 
 1. **Silent guards are fixed first.** The tools that look for files by their old names (`guard-queries`: `api*.ts`; `field-classes`: root `entities.ts`; `rls-audit`
-   and `restore-check`: root `db.ts`; `event-catalogue`: a sibling `domain.ts`; `ci/scripts/encore-affected.mjs`: `x.test.ts` beside `x.ts`) would pass silently after a move.
+   and `restore-check`: root `db.ts`; `event-catalogue`: a sibling `domain.ts`; `packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs`: `x.test.ts` beside `x.ts`) would pass silently after a move.
    Tools with no stated owner are made content-driven with a pinned baseline by this lane; tools owned by another lane are not touched, that lane gets the exact fix, and
    until it lands each service move is proved with this lane's own content-driven counts before and after.
 2. **Encore resource files stay literal at the service root** (section 3, `cache.ts` row).
 3. **No service moves before the generator decision of `encore-gen` lands.** Scripts and reviewed module maps are prepared so a wave runs the moment it does.
 4. **Services taken by `encore-gen`'s kit pilot are not moved by this lane:** `academy/structure` (done), `platform/wallet`, `platform/forms`.
-5. **Other lanes' files are not touched:** `apps/console` (console-revamp), the deploy files (deploy-units), the catalogue / measure / field-classes tools (platform-foundations),
-   `ci/scripts/*` and the workflows (build lane). A service file that another lane's code reads by path keeps its path, or a thin re-export stays, until that lane moves.
+5. **Other lanes' files are not touched:** `apps/academorix/console` (console-revamp), the deploy files (deploy-units), the catalogue / measure / field-classes tools (platform-foundations),
+   `ba83a0d643:ci/scripts/*` and the workflows (build lane). A service file that another lane's code reads by path keeps its path, or a thin re-export stays, until that lane moves.
 6. **A file that declares endpoints moves whole.** The move script does not split one file into one endpoint per file: that layout comes from `encore-gen`'s generated
    actions (it rewrote `academy/structure`'s handlers), and splitting first would be redone. Such a file goes to `actions/` when it holds writes and to `queries/` when it
    holds only GET reads. The unit check's kind-suffix rule is met either way.
@@ -172,8 +172,8 @@ Owner's instruction of 17 Nov: never sit blocked; for an open decision take the 
    Reviewed maps keep every migration file.
 8. **Reviewed module maps live in `apps/academorix/docs/src/internal/standards/member-standard-maps/<domain>-<service>.json`** (proposed by `pnpm units:propose-map`, corrected by one agent, read by a second who
    sets `reviewed`), not in 45 service READMEs while other lanes work in them; `pnpm units:move` reads either place.
-9. **Apps, workers and packages other lanes work in are not moved.** Running now: `console-revamp` (`apps/console`), `landing-revamp` (`apps/web`), `mobile-revamp`
-   (`apps/mobile`), `sites-revamp` (`apps/sites`), `oversight` (`apps/oversight`), `platform-foundations` (`packages/*`). Their root files are done (step 3); moving code
-   inside them waits for each lane to finish or to say so. `apps/docs`, `apps/operator`, `apps/studio`, `apps/pitch` and `workers/video-analysis` have no lane running; their code
+9. **Apps, workers and packages other lanes work in are not moved.** Running now: `console-revamp` (`apps/academorix/console`), `landing-revamp` (`apps/web`), `mobile-revamp`
+   (`apps/academorix/mobile`), `sites-revamp` (`apps/sites`), `oversight` (`apps/oversight`), `platform-foundations` (`packages/*`). Their root files are done (step 3); moving code
+   inside them waits for each lane to finish or to say so. `apps/academorix/docs`, `apps/operator`, `apps/studio`, `apps/academorix/pitch` and `workers/vision/video-analysis` have no lane running; their code
    moves (step 6) follow the services, because the framework layouts (Next, Vite, Sanity) and 31 tests that read paths need their own maps.
 

@@ -12,7 +12,7 @@ import { useTick } from "@/hooks/use-tick";
 import { durationParts, liveModeOf, PAUSE_REASONS } from "@/functions/visit-mode.function";
 
 /*
- * Where the visit stands, from Start to Close (apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-5.md, wave 5 piece 1): a chip
+ * Where the visit stands, from Start to Close (apps/academorix/docs/src/internal/oversight/inspection-wave-5.md, wave 5 piece 1): a chip
  * (on site or paused), the time on site, and Pause with its reason or Resume. The time is taken by the app, never
  * typed: the server's count when it was last asked, plus the time since while the visit is active, with a pause or a
  * resume still waiting on this phone laid over it (`liveModeOf`), so a press stops or starts the clock at once, with

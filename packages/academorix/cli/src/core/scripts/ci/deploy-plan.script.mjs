@@ -26,7 +26,7 @@
 //     unchanged: [unit keys], fanOut: { today: [units], plan: [units] } | null, notes: [] }
 //
 // Version 2 units (runway.yaml `version: 2`, cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md section 5):
-//   - triggers are DERIVED (own folders, workspace dependency closure, paths.extra: packages/academorix/cli/src/core/runway/src/derive.function.mjs),
+//   - triggers are DERIVED (own folders, workspace dependency closure, paths.extra: packages/academorix/cli/src/core/runway/src/functions/derive.function.mjs),
 //     not read from paths.triggers; `today`, `via` and fan-out come from `legacy.deploy`;
 //   - the unit entry gains version, runtime, driver (the root file's `drivers` map), stages ([{ stage, command }],
 //     `pnpm --filter <package> <script>` from the root file's `stages` map; `checks` and `build` carry the same

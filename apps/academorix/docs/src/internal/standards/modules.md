@@ -67,7 +67,7 @@ services/<group>/<service>/
 9. **Events are versioned.** The topic and its payload interface with a literal `version` stay in the
    service's `events.ts`; the payload type may be re-exported from the module's contracts. Follow
    [event-versioning.md](event-versioning.md) and add the row to [backend-events.md](backend-events.md).
-10. **Moves are scripted** (`packages/academorix/cli/src/scripts/structure/codemods/move.script.mjs`) and proven: typecheck, tests, an identical
+10. **Moves are scripted** (`packages/academorix/cli/src/core/scripts/structure/codemods/move.script.mjs`) and proven: typecheck, tests, an identical
     generated client, an unchanged API inventory.
 11. **`@academorix/domain` keeps re-exporting** what moved out of it. Do not rewrite importers as part of a
     move.
@@ -75,7 +75,7 @@ services/<group>/<service>/
 ## The endpoint declaration (ADR 0050 as amended, ADR 0051 change 2)
 
 The owner chose the Academorix generator (option B, 17 Nov 2026): an exposed endpoint is declared once, in its own
-file, and `packages/academorix/cli/src/scripts/gen/gen-service.script.mjs` writes the literal Encore code from it, so the steps run in one order
+file, and `packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs` writes the literal Encore code from it, so the steps run in one order
 everywhere. One action per `actions/<name>.action.ts`, one query per `queries/<name>.query.ts`, beside the service's
 `service.declaration.ts` (the format: `cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md`, encore-gen lane):
 
@@ -98,15 +98,15 @@ export const setFacilitySettings = defineAction({
 
 Literals only: the generator and the catalogue read the file as text and never run it. The generated wrapper in
 `api.ts` runs, in this order: the permission, the app gate when `meta.app` is set (`assertApp` in
-`services/lib/app-gate.ts`, answered from the academy's plan), the input schema when `meta.input` names one
-(`validateInput` in `services/lib/kit/validate-input.ts`, the same zod schema the form uses), `prepare`, the
+`services/platform/service-kit/app-gate.ts`, answered from the academy's plan), the input schema when `meta.input` names one
+(`validateInput` in `services/platform/service-kit/kit/validate-input.ts`, the same zod schema the form uses), `prepare`, the
 idempotent replay, one tenant transaction around the handler, the audit line (only when the handler returns one),
 and after the commit one live notice per changed record when `meta.live` is true (`meta.liveResource` when the
 notice's word differs from the hooks' `resource`). A handler is a plain function `(ctx, req, prepared)` that returns
 `{ out, audit, live? }`; it imports nothing from `encore.dev` and cannot record another audit action than the
 declared one.
 
-`meta` (`services/lib/kit/action-meta.ts`) is also what the catalogue (`apps/academorix/docs/src/internal/api/actions.json`) and the AI tool table
+`meta` (`services/platform/service-kit/kit/action-meta.ts`) is also what the catalogue (`apps/academorix/docs/src/internal/api/actions.json`) and the AI tool table
 read: `risk` (L0 to L4, from `packages/figentra/iam/src/academorix/permission-risk.ts`), `actors`, `app`, `input`,
 `resource`, `invalidates`, `live`, `sensitive`, and `tool` (always `default: false`; tools are switched on by the
 owner, never by a declaration).
@@ -137,7 +137,7 @@ for what is outside the service: the publisher, the clock, other services, provi
 
 ## Checklist for a new or converted module
 
-- [ ] Package scaffolded with `packages/academorix/cli/src/scripts/new/new-package.script.mjs`; `pnpm academorix check package-shape` reports nothing new.
+- [ ] Package scaffolded with `packages/academorix/cli/src/core/scripts/new/new-package.script.mjs`; `pnpm academorix check package-shape` reports nothing new.
 - [ ] `src/index.ts` holds re-exports only; `./node` and `./testing` are separate exports.
 - [ ] The service resolves the module and its `./node` through `services/tsconfig.json`, and the backend
       starts (`encore run --browser=never`).

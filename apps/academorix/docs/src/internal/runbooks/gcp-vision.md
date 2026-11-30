@@ -135,7 +135,7 @@ signed read path.
   reads back the registry's digest; then `images-pr` (GITHUB_TOKEN with `contents: write` and
   `pull-requests: write`, no Google access) opens or updates the pull request from `bot/vision-images-staging`
   that sets `worker_image` and `gpu_worker_image` in `envs/staging.tfvars` to `<repository>@sha256:<digest>`,
-  those two lines only (`packages/academorix/cli/src/scripts/ci/vision-image-pin.script.mjs`). It runs from `refs/heads/main` only: the gate
+  those two lines only (`packages/academorix/cli/src/core/scripts/ci/vision-image-pin.script.mjs`). It runs from `refs/heads/main` only: the gate
   gives the deploy identity, the only one with `artifactregistry.admin` on the two vision repositories, to a
   job of this workflow on `main` in an Environment, and refuses the token exchange from any other ref. A pull
   request opened by GITHUB_TOKEN starts no workflow; the commit that switches the jobs on (section 5) runs

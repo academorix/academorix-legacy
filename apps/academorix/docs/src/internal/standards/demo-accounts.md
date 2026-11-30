@@ -1,6 +1,6 @@
 # Demo accounts
 
-The people of the demo world (`services/lib/seed/demo-accounts.ts`, `services/lib/seed/demo-world.ts`), for
+The people of the demo world (`services/platform/service-kit/seed/demo-accounts.ts`, `services/platform/service-kit/seed/demo-world.ts`), for
 testing every role end to end by hand and by E2E agents.
 
 | Where | How it gets there | Password |
@@ -51,14 +51,14 @@ The `staff-session` contract scenario signs in as Hessa.
 
 | Persona | Who | Why | How to test |
 | --- | --- | --- | --- |
-| Junior athlete (under 13) | Adam Al Mansoori (9, U10 Boys, captain, mild asthma on his medical card) | the default autonomy policy (`packages/academorix/domain/src/safety/autonomy.ts`): under 13 an account is guardian-managed, no own login | sign in as Sara or Khalid; as Omar (his head coach) for registers and the on-duty medical card |
+| Junior athlete (under 13) | Adam Al Mansoori (9, U10 Boys, captain, mild asthma on his medical card) | the default autonomy policy (`packages/academorix/domain/src/core/safety/autonomy.ts`): under 13 an account is guardian-managed, no own login | sign in as Sara or Khalid; as Omar (his head coach) for registers and the on-duty medical card |
 | Other guardians | `parent.<team>_<n>@example.com` (generated, one per squad athlete), Nadia Rahman | passwordless background people (`example.com` is reserved, never deliverable) | they appear in rosters, invoices, messages and the CRM |
 | Platform operator | — | not modelled: `AuthData` has no platform-operator flag yet; operator-only actions (the staging test academy) run from Encore's API explorer | — |
 
 ## What the demo world contains
 
 Every tenant-owned table of every service holds rows for the demo academies — the coverage test
-(`services/lib/seed/coverage.test.ts`) fails otherwise, and every staging run reports
+(`services/platform/service-kit/seed/__tests__/coverage.test.ts`) fails otherwise, and every staging run reports
 `coverage: N/N tenant-owned tables have rows`. In outline: the scope trees, seasons, teams, staff, ~42 athletes
 with guardians, households, consents and memberships; past and upcoming sessions, a recurring series, today's
 sessions with registers and desk arrivals, past registers, fixtures and a league table; assessments, goals, player
@@ -69,14 +69,14 @@ credentials (one lapsed), safeguarding cases; medical cards, profiles, clearance
 notification inbox, preferences and delivery log; CRM leads; audit events; calendar feeds; wearables (sandbox, no
 provider tokens); saved reports and digests.
 
-What the app screens show for Elite (the records area, `services/platform/tenancy/demo-world-records.ts`, and the
+What the app screens show for Elite (the records area, `services/platform/tenancy/src/database/seeders/demo-world-records.seeder.ts`, and the
 coverage test's `assertPopulated`):
 
 - **Eligibility** — every placed athlete holds a verified proof of identity (birth certificate, passport or Emirates
   ID), a medical form and a pre-participation clearance, each document with a real file: a small, watermarked,
-  fictional PDF (`services/lib/seed/demo-pdf.ts`; samples in `services/lib/seed/assets/documents/`) uploaded through
+  fictional PDF (`services/platform/service-kit/seed/demo-pdf.ts`; samples in `services/platform/service-kit/seed/assets/documents/`) uploaded through
   the files service like the apps do, so "View file" opens a signed URL. Three athletes stay **Not eligible** on
-  purpose (`DEMO_ELIGIBILITY_GAPS` in `services/lib/seed/demo-world.ts`): Omar Rossi (U10, medical form expired),
+  purpose (`DEMO_ELIGIBILITY_GAPS` in `services/platform/service-kit/seed/demo-world.ts`): Omar Rossi (U10, medical form expired),
   Zara Youssef (U12 Girls, no proof of identity), Noah Kapoor (swim, clearance expired). A few medical forms wait in
   the front desk's verification queue.
 - **Sessions** — real titles ("U10 Boys Training", "U12 Girls vs Al Wasl Juniors", "Advanced Swim Squad · Dubai Junior
@@ -87,8 +87,8 @@ coverage test's `assertPopulated`):
 - **Player cards** — two assessments per athlete (start of term, this month) spread over the tiers, two testing
   sessions per squad, a goal for everyone; a code-of-conduct waiver most families signed (Sara still has it to sign);
   membership invoices mostly paid, some overdue; an in-app inbox for every guardian and coach.
-- **Portraits** — when generated portraits exist under `services/lib/seed/assets/portraits/{athletes,staff,guardians}/<slug>.jpg`
-  (slugs: `services/lib/seed/portraits.ts`), athletes get card photos (with `-cutout.png`) and pickup people photos;
+- **Portraits** — when generated portraits exist under `services/platform/service-kit/seed/assets/portraits/{athletes,staff,guardians}/<slug>.jpg`
+  (slugs: `services/platform/service-kit/seed/portraits.ts`), athletes get card photos (with `-cutout.png`) and pickup people photos;
   missing files are skipped. Staff avatars have no write path yet.
 
 Services added after the demo world was first loaded (the Elite community, one analysed match, Academorix's website promotions) are filled
@@ -102,7 +102,7 @@ change on every reset; address records by slug, email or name.
 ## App Store review academy (production)
 
 The one fictional academy production holds, for Apple / Google app review: **Academorix Demo Academy**, slug
-`review`, flagged `tenants.is_demo` (`services/lib/seed/review-world.ts`, `services/platform/tenancy/review-run.ts`). A small
+`review`, flagged `tenants.is_demo` (`services/platform/service-kit/seed/review-world.ts`, `services/platform/tenancy/src/modules/tenancy/actions/review-run.action.ts`). A small
 slice of the demo world: three teams (U10 Boys, U12 Girls, Advanced Swim Squad), about a dozen athletes with their
 guardians and memberships, three coaches, this week's sessions plus registers on past sessions, membership invoices
 with a transfer payment, a kit invoice paid at the desk and an open camp deposit, a consent form waiting for

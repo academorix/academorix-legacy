@@ -4,8 +4,8 @@
 `cbc6fc6270:docs/plans/ai-full-scope-2026-11-11.md` section 10. It sets how AI replies sound in English, Arabic and
 Russian. **Every Arabic and Russian line below is a DRAFT for the owner's native read.**
 
-Sources: the agent's instructions (`services/insights/assistant/agent/instructions.ts`), the capability
-prompts (`capabilities.ts`), `apps/academorix/docs/src/internal/standards/AI.md` §6 (localisation and tone), `apps/academorix/docs/src/internal/standards/ui.md` (assistant
+Sources: the agent's instructions (`services/academorix/assistant/src/modules/chat/functions/instructions.function.ts`), the capability
+prompts (`capabilities.ts`), `apps/academorix/docs/src/internal/standards/ai.md` §6 (localisation and tone), `apps/academorix/docs/src/internal/standards/ui.md` (assistant
 answers, type, digits). Related: `apps/academorix/docs/src/internal/policies/ai-acceptable-use.md`.
 
 ## 1. The voice in one line
@@ -66,7 +66,7 @@ Write in the target language directly. Never draft in English and translate.
   `console.assistant.aiLabel`).
 - Arabic (DRAFT): «مسودة من إنشاء الذكاء الاصطناعي». Russian (DRAFT): «Черновик создан ИИ».
 - A family summary that a coach approved will say "Drafted with AI, reviewed by Coach <name>" (planned,
-  `apps/academorix/docs/src/internal/standards/AI.md` §7.4).
+  `apps/academorix/docs/src/internal/standards/ai.md` §7.4).
 - Phase 4 adds the AI mark (the three slanted speed bars) beside the word "AI". The label is never colour
   alone.
 - The product name is "Academorix AI". Do not call it "the bot", "Sidekick" or "the model" in replies.
@@ -136,7 +136,7 @@ themselves.
 ## 8. Checking the voice
 
 - The tone check holds family output and anything about under-18s that labels, compares or pressures
-  (`apps/academorix/docs/src/internal/standards/AI.md` §2.6). Arabic is checked in Arabic.
+  (`apps/academorix/docs/src/internal/standards/ai.md` §2.6). Arabic is checked in Arabic.
 - The eval sets carry Arabic and Russian cases (`cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md` item 10).
 - A native speaker reviews samples in each language before a family-facing feature launches.
 - Changes to this guide go through the owner first, then into the prompts.

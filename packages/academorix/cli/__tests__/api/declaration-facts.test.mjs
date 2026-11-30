@@ -1,6 +1,6 @@
 // node --test packages/academorix/cli/__tests__/api/declaration-facts.test.mjs
 //
-// declaration-facts.mjs is an adapter over encore-gen's readService (tools/scripts/lib/gen-service/
+// declaration-facts.mjs is an adapter over encore-gen's readService (packages/academorix/cli/src/core/gen/
 // read-service.mjs). These tests cover the adapter: the endpoint shape the catalogue uses, the
 // usable / problems rules, what a refused service looks like, and that it agrees with readService.
 import assert from "node:assert/strict";

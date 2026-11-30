@@ -1,10 +1,10 @@
 # Oversight API (contract for `services/oversight`)
 
 Status: contract, demo adapter and HTTP adapter exist; the backend does not. This file is the backend's brief
-(the plan, order and effort are `apps/academorix/docs/src/internal/oversight/BACKEND-BRIEF.md`). It grows with the Oversight web app
+(the plan, order and effort are `apps/academorix/docs/src/internal/oversight/backend-brief.md`). It grows with the Oversight web app
 (`apps/oversight`).
 
-- Contract: `packages/academorix/oversight-api/src/contracts/*` (`OversightApi`).
+- Contract: `packages/oversight/api/src/contracts/*` (`OversightApi`).
 - Demo adapter: `@academorix/oversight-api/fixture` (sample world, behaves like the server).
 - HTTP adapter: `@academorix/oversight-api/http` (built from the route table and tested against the mock server;
   never run against a real server, because `services/oversight` does not exist). What it must send and what the
@@ -12,7 +12,7 @@ Status: contract, demo adapter and HTTP adapter exist; the backend does not. Thi
   `apps/academorix/docs/src/internal/specs/oversight-api.openapi.json` are generated.
 - Mock server: `@academorix/oversight-api/http/mock-server` (`createMockServer`, `createMockFetch`): the fixture
   answering the HTTP form of every call, for the adapter's tests (section 7.9).
-- Contract tests: `packages/academorix/oversight-api/src/contract.test.ts`, written against
+- Contract tests: `packages/oversight/api/src/core/fixture/__tests__/contract.test.ts`, written against
   `OversightApi`. They run on the fixture adapter today; add the HTTP adapter to `ADAPTERS` when the
   service exists, pointed at an environment seeded with the same sample world.
 - Screens use only the hooks of `@academorix/oversight-api/react`.
@@ -190,7 +190,7 @@ everything under it.
 ## 4. Endpoints
 
 The route tables of this section are **generated** from the route table of the package
-(`packages/academorix/oversight-api/src/http/routes.ts`, `OVERSIGHT_ROUTES`), which is the source of truth:
+(`packages/oversight/api/src/core/http/routes.ts`, `OVERSIGHT_ROUTES`), which is the source of truth:
 the HTTP adapter, the mock server, `services/oversight` and `apps/academorix/docs/src/internal/specs/oversight-api.openapi.json` all read
 it, and `src/contract.spec-drift.test.ts` fails when any of them differs. Do not edit a table here: change the
 route (or its `note`, which carries the prose of a row), run `pnpm --filter @academorix/oversight-api gen:spec`
@@ -1234,7 +1234,7 @@ Export jobs are section 8.2; the routes are:
 ### The generated parts
 
 Three files are made from `OVERSIGHT_ROUTES` and the TypeScript types of `src/contracts/`, by
-`packages/academorix/oversight-api/scripts/gen-spec.ts` (run it with
+`packages/oversight/api/scripts/gen-spec.ts` (run it with
 `pnpm --filter @academorix/oversight-api gen:spec`; `gen:spec:check` only checks):
 
 - the tables between `<!-- gen:routes:start <key> -->` and `<!-- gen:routes:end -->` in this file (one per
@@ -1243,7 +1243,7 @@ Three files are made from `OVERSIGHT_ROUTES` and the TypeScript types of `src/co
   name), its path, query and header parameters, the request body, the success and error responses of
   section 7.2 (including `202` for a governed write and `409` for a stale revision), the two cookie
   security schemes and `x-oversight` (level, who, step-up, idempotent, async, governed);
-- `packages/academorix/oversight-api/src/http/schemas.generated.json`: JSON Schema 2020-12 of every call's
+- `packages/oversight/api/src/core/http/schemas.generated.json`: JSON Schema 2020-12 of every call's
   input and output, derived by the TypeScript compiler API from `OversightCalls` (a union is `anyOf`, a
   union of literals an `enum`, a branded id a string, `LocalizedText` an object with a required `en`,
   `Page<T>` an object with `items`, `nextCursor?` and `total`).
@@ -1658,7 +1658,7 @@ What the demo adapter plays and what the backend must add:
 
 ## 6. What the contract does not specify yet
 
-Open work is tracked only in `REMAINING-TASKS.md` section 21 (Oversight); this section describes what the contract does not
+Open work is tracked only in `cbc6fc6270:docs/history/REMAINING-TASKS.md` section 21 (Oversight); this section describes what the contract does not
 specify. Every domain of section 4 is specified and has a screen.
 
 - **The inspection spine** has its contract, route rows and fixture since wave 1 (section 12); what is not specified: the
@@ -1666,7 +1666,7 @@ specify. Every domain of section 4 is specified and has a screen.
   visits, exceptions and time on site, a second approver through the approvals engine for an amendment, a mystery plan, a rebind
   and a start approval (they take a step-up and are not held for a second person), the academy's own rotating licence display,
   the alert row an immediate danger raises, and the real delivery of codes and alerts (A14). The platform asks A1 to A14 are in
-  `apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-1.md` and `apps/academorix/docs/src/internal/oversight/BACKEND-BRIEF.md` section 8.
+  `apps/academorix/docs/src/internal/oversight/inspection-wave-1.md` and `apps/academorix/docs/src/internal/oversight/backend-brief.md` section 8.
 - **The inspector's sign-off has an assurance** (`closeVisit` `receipt`, `handPhone`, `stampId`) but the older screen still sends
   `signature`; the screens move in waves 2 to 5.
 - **Per-figure reads** for the overview and the wall: one call each today, so one failing figure fails the call.
@@ -1703,7 +1703,7 @@ repeated here. The client side is `src/core/errors.ts` (`apiErrorFromWire`, `net
 
 A success is `200` (or `201` for a created record) with the call's result as the body, no envelope.
 A failure is **the platform's own error**: Encore's error JSON, exactly what every other service of
-Academorix answers (`services/lib/errors.ts`), so a client of either product reads one shape:
+Academorix answers (`services/platform/service-kit/errors.ts`), so a client of either product reads one shape:
 
 ```json
 { "code": "invalid_argument",
@@ -1974,7 +1974,7 @@ date the invitation set (Settings, "Sign-in and directory": at most `outside.max
 
 A person who proved who they are again within the window (**10 minutes**, the authority's `SignInPolicy.stepUp.minutes`) is `elevated`. These calls
 need it and answer `403 permission_denied`, reason `reauth_required` (the platform's own step-up code,
-`step_up_required`, `services/lib/step-up.ts`), with `details.fields: [{ field: "purpose", message }]`, **after** the session and the section checks and **before** the call's own
+`step_up_required`, `services/platform/service-kit/step-up.ts`), with `details.fields: [{ field: "purpose", message }]`, **after** the session and the section checks and **before** the call's own
 rules, while the session is `standard`. The table is `OVERSIGHT_STEP_UP`.
 
 | Purpose | Calls | Asked when |
@@ -2046,7 +2046,7 @@ answers `unknown_host` too where it has a step to say it.
 
 ### 7.9 The route table, the generated files and the mock server
 
-`packages/academorix/oversight-api/src/http/routes.ts` (`OVERSIGHT_ROUTES`) has one `RouteSpec` per call and is the
+`packages/oversight/api/src/core/http/routes.ts` (`OVERSIGHT_ROUTES`) has one `RouteSpec` per call and is the
 source of truth for how the call travels. The HTTP adapter builds its request from it, the service's handlers
 mirror it, the section 4 tables and the OpenAPI file are generated from it, and `src/contract.spec-drift.test.ts`
 fails when it disagrees with the contract or a generated file is stale (`gen:spec`, section 4).
@@ -2101,7 +2101,7 @@ on a route that lists it. The transport adds `X-Request-Id`, `Accept-Language` a
 | Bytes | not calls: `uploadBytes` and `fetchDownload` (`src/core/transfer.ts`) speak to the signed URL of the object store with `XMLHttpRequest` (progress and abort of a `PUT` in a browser) or `fetch`, parts and resume included, and send only the ticket's headers |
 | `strict` | refuses an input field the route has no place for (on in tests and in development) instead of dropping it |
 
-Configuration of the app (`apps/oversight/src/lib/backend.ts`, read when the app is built):
+Configuration of the app (`apps/oversight/oversight/src/functions/backend.function.ts`, read when the app is built):
 
 | Variable | Meaning |
 | --- | --- |
@@ -2674,7 +2674,7 @@ of sign-in. It was run against the sign-in session's own Encore instance (`http:
 dev seed and passkey-free dev sign-in at `/dev/seed-authority` and `/dev/sign-in`) through the Worker, with the
 `oversight` service answered by the package's mock server in the page (`VITE_OVERSIGHT_MOCK_SERVICES=oversight`:
 `services/oversight` does not exist). What ran live and what ran against a stand-in is listed in
-`apps/oversight/README.md` ("Tests"). Differences between what this contract assumed and what that instance
+`apps/oversight/oversight/README.md` ("Tests"). Differences between what this contract assumed and what that instance
 does, each read into the contract by `src/http/identity-wire.ts` (or answered by the Worker) and covered by a
 test:
 
@@ -2700,7 +2700,7 @@ so the session read is where the step-up sheet opens; the API's context call str
 ### 11.2 Assumed, missing or open
 
 - **The sign-in host's invitation page.** The Worker's `/auth/invitation?token=` sends the invited person to
-  `<auth host>/authority-invitation?token=&return=<host>`. That page does not exist (apps/console has none): it
+  `<auth host>/authority-invitation?token=&return=<host>`. That page does not exist (apps/academorix/console has none): it
   must sign the person in or up on the sign-in host, add a passkey, `POST /authority/invitations/accept`, then
   send the browser to `https://<return>/auth/start`. Until it exists the invitation page's Continue ends on a
   404 there. The three non-open states (`expired`, `used`, `unknown`) need nothing from it.
@@ -2733,7 +2733,7 @@ the owner. Contract files `src/contracts/visit-kinds.ts`, `checklist-packs.ts`, 
 `mystery.ts`; pure rules `@academorix/oversight-api/checklist` (`src/checklist/`, shared with `services/oversight` like the privacy
 module); fixture `src/fixture/checklist-packs.ts` (the platform forms engine's checklist kind, simulated with the proposed shapes),
 `packs.ts`, `presence.ts`, `visit-mode.ts`, `handshake.ts`, `mystery.ts`, state in `spine-data.ts`. Every call is additive: nothing
-that existed was removed, and the older calls keep working (the list is `apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-1.md`).
+that existed was removed, and the older calls keep working (the list is `apps/academorix/docs/src/internal/oversight/inspection-wave-1.md`).
 
 ### 12.1 The ten owner questions: answers assumed, owner to confirm
 
@@ -2866,7 +2866,7 @@ of licensing) and `can.decideClosures` (the licensing officer's closure decision
   exceptions by kind, zeros included, over the caller's reach, with the start stamps off site; it feeds the reports' "visit exceptions"
   view and the inbox's kinds. `VISIT_RULES_LIMITS` gives the range of every number of the rules for visits (`saveVisitRules` refuses one
   outside it at its field). Pre-issued challenges (`VisitPack.challenges`) are for a `start` stamp only: an evidence or close stamp with
-  no signal needs a challenge per purpose (open item in `apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-4.md`).
+  no signal needs a challenge per purpose (open item in `apps/academorix/docs/src/internal/oversight/inspection-wave-4.md`).
 
 ### 12.4 Visit mode, time, incidents, rules and reviews
 

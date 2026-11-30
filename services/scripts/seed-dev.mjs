@@ -11,7 +11,7 @@
 //
 // The password is read from your shell and sent to your local backend only; it is never stored
 // in the repo. Without it, demo accounts are passwordless (sign in with a magic link or
-// POST /dev/sign-in). Accounts and what to test with each: apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md.
+// POST /dev/sign-in). Accounts and what to test with each: apps/academorix/docs/src/internal/standards/demo-accounts.md.
 const base = process.env.ACADEMORIX_API_URL ?? "http://localhost:4000";
 const demoPassword = process.env.ACADEMORIX_DEMO_PASSWORD || undefined;
 const reset = process.argv.includes("--reset");

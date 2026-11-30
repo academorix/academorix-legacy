@@ -11,7 +11,7 @@ Academorix for Shopify: two packages of their own under one app folder. `academo
    installation, which Shopify removes with the installation.
 2. **The theme extension reads nothing of the shop** (orders, customers, products, cookies or storage) and holds
    no secret; it prints the elements the Academorix loader expects.
-3. **Brand tokens are copied, not invented:** the screen's tokens come from `packages/figentra/theming/css/theme.css`
+3. **Brand tokens are copied, not invented:** the screen's tokens come from `packages/figentra/theming/assets/css/theme.css`
    and a test fails on drift; fonts are bundled with their licences.
 4. **The Content Security Policy is exact** (`academorix-app/src/core/page.ts`): this Worker's files, Shopify's
    App Bridge, calls to this Worker and the Academorix API, framing by Shopify admin. Widening it needs a test.

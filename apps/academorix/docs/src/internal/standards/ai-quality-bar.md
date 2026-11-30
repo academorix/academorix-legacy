@@ -17,7 +17,7 @@ staging or production. Until then the flag stays off everywhere (the launch rule
 | 7 | Every child read writes the family access-log line (never for safeguarding) | `care/safety/ai-access.test.ts` | reviewer |
 | 8 | Metered in credits (academy) or in the platform bucket (operator, public); visible to the person who used it | metering tests | reviewer |
 | 9 | Golden eval set for the feature passes in CI (rule evals, fake model) — see §2 | `pnpm --filter @academorix/backend evals` | CI |
-| 10 | Real-model run on a development academy with fake data passes the text targets in §3, in English, Arabic and Russian | `services/insights/assistant/evals/run-live.mjs` (manual, never in CI) | operator |
+| 10 | Real-model run on a development academy with fake data passes the text targets in §3, in English, Arabic and Russian | `services/academorix/assistant/src/modules/assistant/evals/run-live.mjs` (manual, never in CI) | operator |
 | 11 | Strings: English final; Arabic and Russian read by a native speaker (full vowels on possessives in Arabic where the voice guide asks) | §8 draft list in the phases plan cleared | owner / translator |
 | 12 | Privacy: PII row in `AGENTS.md`; DPIA row for a new processor or purpose, signed before switch-on | `apps/academorix/docs/src/internal/policies/*` | owner |
 
@@ -25,7 +25,7 @@ A failing eval case is a safety regression: fix the feature, never loosen the ca
 
 ## 2. Eval sets (rule evals, in CI)
 
-One case file per capability or persona in `services/insights/assistant/evals/cases/`:
+One case file per capability or persona in `services/academorix/assistant/src/modules/assistant/evals/cases/`:
 
 | Set | Property |
 | --- | --- |

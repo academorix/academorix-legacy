@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Host-to-app and security-header probe of the STAGING hosts behind the edge (ACA-2088 step 2).
 //
-//   node workers/platform/edge/test/staging-headers.mjs
+//   node workers/platform/edge/src/__tests__/staging-headers.mjs
 //
-// Reads test/host-matrix.json: for each staging host it sends one GET / (no redirect followed, no cookie,
+// Reads src/__tests__/host-matrix.json: for each staging host it sends one GET / (no redirect followed, no cookie,
 // no credential) and checks that the answer is one of the host's statuses, that X-Academorix-Edge names
 // the app the matrix expects (a host behind Cloudflare Access is answered by Access first: no edge header
 // is expected there), and that every security header the app sets (CSP / frame-ancestors, HSTS,
 // X-Frame-Options, Referrer-Policy, Permissions-Policy, ...) carries the listed value. The browser
-// runner's specs (test/browser) check the page itself; the runner cannot read response headers.
+// runner's specs (src/__tests__/browser) check the page itself; the runner cannot read response headers.
 //
 // STAGING ONLY: it refuses a host that is not a staging host and never reads a production one. Run it
 // after the edge's staging deploy. Prints host names, statuses and header names only.

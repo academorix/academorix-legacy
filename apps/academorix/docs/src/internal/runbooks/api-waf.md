@@ -2,7 +2,7 @@
 
 `api.academorix.com` and `staging.api.academorix.com` are the Encore gateway (ADR-0014 §1). Cloudflare
 sits in front only as DNS + WAF (the "Cloudflare only for DNS/static/WAF" rule) — no Worker in the API path.
-The rules are code: `packages/academorix/cli/src/scripts/api/api-waf.script.mjs` (tests in `api-waf.test.mjs`), reviewed in PRs and
+The rules are code: `packages/academorix/cli/src/core/scripts/api/api-waf.script.mjs` (tests in `api-waf.test.mjs`), reviewed in PRs and
 applied by a human.
 
 ## What the rules do
@@ -10,7 +10,7 @@ applied by a human.
 | Phase | Rule | Why |
 | --- | --- | --- |
 | Custom rules | Block any method other than GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS | The API serves nothing else |
-| Rate limiting | 300 requests / 10 s per IP per Cloudflare data centre → blocked for 10 s; webhooks excluded | Volumetric floor; the per-endpoint limits stay in `services/lib/rate-limit.ts` and identity's auth limits |
+| Rate limiting | 300 requests / 10 s per IP per Cloudflare data centre → blocked for 10 s; webhooks excluded | Volumetric floor; the per-endpoint limits stay in `services/platform/service-kit/rate-limit.ts` and identity's auth limits |
 | Managed rules (Pro plan only) | Cloudflare Managed Ruleset + OWASP core, webhooks skipped | Known exploit signatures |
 
 Webhook paths (anything containing `/webhook`: Stripe, Resend, Didit, SMS, WhatsApp, Footbar) skip the
@@ -51,7 +51,7 @@ Only rules whose `ref` starts with `academorix-api-waf-<env>-` are touched; ever
 - **Client IP.** X-Forwarded-For's first hop is client-supplied. Encore Cloud's own ingress is a
   Cloudflare Worker (`cf-worker: encr.app` on staging traces), so every deployed request, proxied or
   straight to the origin, carries a Cloudflare-set `CF-Connecting-IP`; `clientIpFrom`
-  (`services/lib/rate-limit.ts`) keys limits on it and uses the first forwarded hop only without it
+  (`services/platform/service-kit/rate-limit.ts`) keys limits on it and uses the first forwarded hop only without it
   (`encore run`, tests) or for a Worker subrequest (row 7.9).
 - **Streaming.** Encore streaming endpoints use WebSockets; Cloudflare proxies them, but confirm with row 6.6.
 - **Rollback.** Switch the DNS record back to *DNS only*; the rules then match nothing.

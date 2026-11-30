@@ -1,8 +1,8 @@
 # Oversight error codes: the platform catalogue
 
 Status: REGISTERED (ACA-842, 26 Nov 2026). The 216 codes below (213 from reasons and the three family defaults) are
-`OVERSIGHT_ERROR_CODES` in `packages/academorix/domain/src/error-codes-oversight.ts`, spread into `ERROR_CODES`. The
-source is `packages/academorix/oversight-api/src/core/reason-codes.ts` (`OVERSIGHT_REASON_CODES`);
+`OVERSIGHT_ERROR_CODES` in `packages/academorix/domain/src/core/errors/error-codes-oversight.error.ts`, spread into `ERROR_CODES`. The
+source is `packages/oversight/api/src/core/reason-codes.ts` (`OVERSIGHT_REASON_CODES`);
 `core.reason-codes.test.ts` fails when this file, that table and the catalogue disagree.
 
 ## Why
@@ -16,8 +16,8 @@ An Oversight refusal now travels in the platform's own wire shape (Encore's erro
                "requestId": "7f0e..." } }
 ```
 
-The stable code rides in `details.fields[{ field: "code" }]` (`ERROR_CODE_FIELD`, `services/lib/errors.ts`
-`withCode`), as `coded.*` writes it. `services/lib/error-codes-coverage.test.ts` fails a 4xx whose code is not in
+The stable code rides in `details.fields[{ field: "code" }]` (`ERROR_CODE_FIELD`, `services/platform/service-kit/errors.ts`
+`withCode`), as `coded.*` writes it. `services/platform/service-kit/__tests__/error-codes-coverage.test.ts` fails a 4xx whose code is not in
 `ERROR_CODES`, so every code below must be registered before `services/oversight` throws it. The Oversight
 screens still switch on a `reason` word (`same_approver`); the client turns the code back into that word
 (`reasonOfCode`), so neither side needs a second vocabulary.
@@ -28,7 +28,7 @@ other service's codes do.
 
 ## Where they go
 
-1. The file `packages/academorix/domain/src/error-codes-oversight.ts` exporting `OVERSIGHT_ERROR_CODES` (every code of the
+1. The file `packages/academorix/domain/src/core/errors/error-codes-oversight.error.ts` exporting `OVERSIGHT_ERROR_CODES` (every code of the
    two tables below, sorted), spread into `ERROR_CODES` in `error-codes.ts` beside the other service lists.
 2. `services/oversight` throws them with `coded.*(code, message)` (the family is the Encore code of the `coded` helper:
    `failedPrecondition`, `permissionDenied`, ...). Statuses are Encore's: `failed_precondition` is 400, `aborted` 409 (a
@@ -45,13 +45,13 @@ other service's codes do.
 | `principal_not_allowed` | `principal_not_allowed` |
 | `authority_principal_required` | `authority_principal_required` |
 
-The last three are the sign-in session's own codes (branch `claude/signin-realms-48f164`, `services/lib/principal-guard.ts` and
+The last three are the sign-in session's own codes (branch `claude/signin-realms-48f164`, `services/platform/service-kit/principal-guard.ts` and
 `authz.ts`; `ERROR_CODE_FIELD` is the platform's constant, `"code"`): `realm_second_factor_required` is a
 `failed_precondition` (the authority requires a second factor and the session has none yet: only personal endpoints
 answer until a step-up), and the other two are non-leaking `not_found`s (an authority session on a non-authority endpoint;
 a non-official on an Oversight endpoint). They are in the catalogue (`error-codes-platform.ts`).
 
-`reauth_required` moves from `failed_precondition` to the platform's `permission_denied` (`services/lib/step-up.ts`
+`reauth_required` moves from `failed_precondition` to the platform's `permission_denied` (`services/platform/service-kit/step-up.ts`
 `requireFreshSecondFactor`, the same ten-minute window as spec 7.8.5).
 
 ## A code for a refusal with no reason

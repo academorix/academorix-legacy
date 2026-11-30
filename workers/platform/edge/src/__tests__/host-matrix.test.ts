@@ -1,5 +1,5 @@
-// ACA-2088 step 2: the host-to-app matrix for the box 2 browser runner. test/host-matrix.json lists every
-// staging host with its app and the security headers that app sets; test/browser/<host>.json is the
+// ACA-2088 step 2: the host-to-app matrix for the box 2 browser runner. src/__tests__/host-matrix.json lists every
+// staging host with its app and the security headers that app sets; src/__tests__/browser/<host>.json is the
 // runner's spec for the host (/work/browser-runner/run-job.mjs). This file keeps the matrix, the staging
 // table and the apps' own header files in step, and keeps the specs inside what the runner reads and
 // what it may touch (staging hosts, no account, no secret). Pure: reads files (node --test).
@@ -23,7 +23,7 @@ interface Entry {
   headers: { name: string; value: string; source: string }[];
 }
 const matrix: { env: string; hosts: Entry[] } = JSON.parse(
-  readFileSync(join(edgeDir, "test", "host-matrix.json"), "utf8"),
+  readFileSync(join(edgeDir, "src", "__tests__", "host-matrix.json"), "utf8"),
 );
 
 test("the matrix is a staging matrix, and every staging host of the table is in it, with its app", () => {
@@ -107,8 +107,8 @@ test("a host behind Cloudflare Access expects no edge or app header, any other h
   }
 });
 
-test("each host has a browser-runner spec under test/browser, in the runner's own format", () => {
-  const dir = join(edgeDir, "test", "browser");
+test("each host has a browser-runner spec under src/__tests__/browser, in the runner's own format", () => {
+  const dir = join(edgeDir, "src", "__tests__", "browser");
   const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
   assert.deepEqual(
     new Set(files),
@@ -154,7 +154,7 @@ test("each host has a browser-runner spec under test/browser, in the runner's ow
 });
 
 test("the header probe is staging-only and reads the same matrix", () => {
-  const script = readFileSync(join(edgeDir, "test", "staging-headers.mjs"), "utf8");
+  const script = readFileSync(join(edgeDir, "src", "__tests__", "staging-headers.mjs"), "utf8");
   assert.match(script, /host-matrix\.json/);
   assert.match(script, /not a staging host; refusing/);
   // It never sends a credential.

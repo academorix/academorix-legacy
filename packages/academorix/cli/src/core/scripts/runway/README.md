@@ -1,4 +1,4 @@
-# tools/runway
+# packages/academorix/cli/src/core/scripts/runway
 
 The one tool CI is meant to call (`plan`, `check`, `shadow`, `secrets-check`, later `build` and `deploy` through drivers). It reads the
 root `runway.yaml` (what the whole project needs) and the `runway.yaml` beside every deployable unit, and works out what changed and what

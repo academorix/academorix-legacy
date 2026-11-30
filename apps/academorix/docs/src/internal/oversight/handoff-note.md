@@ -14,7 +14,7 @@ do (section 10 and `FINAL-PASS-LIST.md`).
 | After it | only documents under `apps/academorix/docs/src/internal/oversight/` and the doc, ADR and REMAINING-TASKS edits of this note's run, plus any static fix the final check needed. `git log b995086c9..HEAD` lists them |
 | Base | merge-base with `build/integrate-2026-11-15`: `8397ea33e` (15 Nov). 348 commits since; `git diff --name-only 8397ea33e HEAD` lists 982 files, all under the paths below |
 | App | `apps/oversight` |
-| Contract package | `packages/academorix/oversight-api` (`@academorix/oversight-api`) |
+| Contract package | `packages/oversight/api` (`@academorix/oversight-api`) |
 
 **The PR must be squashed.** Intermediate commits do not compile at every step: shared wiring (the route table, the
 catalogue, `text-keys.ts`, the app shell) lands early in a wave and the screens that use it follow, and one commit
@@ -30,7 +30,7 @@ BLOCK fixed and re-verified; six checks passed. Commit messages follow the base'
 sentence-case). The app's node tests need `@academorix/domain` and `@academorix/oversight-api` built first. The branch is about 150
 commits over the base and MUST BE SQUASHED on merge (intermediate commits do not all compile). Nothing under `services/` is touched.
 
-## 2. Files outside `apps/oversight` and `packages/academorix/oversight-api`
+## 2. Files outside `apps/oversight` and `packages/oversight/api`
 
 From `git diff --name-only $(git merge-base HEAD build/integrate-2026-11-15) HEAD`:
 
@@ -38,11 +38,11 @@ From `git diff --name-only $(git merge-base HEAD build/integrate-2026-11-15) HEA
 | --- | --- |
 | `.oxfmtrc.json` | two ignore lines: `**/*.generated.json` and `apps/academorix/docs/src/internal/specs/oversight-api.openapi.json` (generated files) |
 | `AGENTS.md` (root) | the approved exception sentence in rule 1 (Oversight's own contract package, ADR 0060; ADR numbers 0060 to 0066 are Oversight's) and one PII row for Oversight data |
-| `REMAINING-TASKS.md` | section 21, rows 21.1 to 21.12 (the build lane's rows 21.4, 21.7 and 21.11 name its work) |
+| `cbc6fc6270:docs/history/REMAINING-TASKS.md` | section 21, rows 21.1 to 21.12 (the build lane's rows 21.4, 21.7 and 21.11 name its work) |
 | `pnpm-lock.yaml` | importer blocks, see section 3 |
-| `ci/scripts/illustration-allowlist.json` | five Oversight files listed (the AI mark, map thumbnails, the powered-by mark, the verified mark, the demo sign-in's drawing of areas) |
-| `ci/scripts/query-keys-baseline.json` | `packages/academorix/oversight-api/src/react/hooks.ts: 4` (the app itself is `0 baselined files` in the check's output) |
-| `ci/scripts/oversight-bundle-budget.json`, `.mjs`, `.test.mjs` | the bundle budget of the app (first load 655,360 B gzip, total 2,097,152, largest chunk 524,288), its script and its test |
+| `packages/academorix/cli/src/config/check/illustration-allowlist.json` | five Oversight files listed (the AI mark, map thumbnails, the powered-by mark, the verified mark, the demo sign-in's drawing of areas) |
+| `.generated/query-keys-baseline.json` | `packages/oversight/api/src/core/react/hooks.ts: 4` (the app itself is `0 baselined files` in the check's output) |
+| `packages/academorix/cli/src/config/check/oversight-bundle-budget.json`, `.mjs`, `.test.mjs` | the bundle budget of the app (first load 655,360 B gzip, total 2,097,152, largest chunk 524,288), its script and its test |
 | `apps/academorix/docs/src/internal/adr/0060` to `0066` and `apps/academorix/docs/src/internal/adr/README.md` | seven ADRs, all Proposed, and the index lines |
 | `apps/academorix/docs/src/internal/policies/dpia-oversight.md` | the privacy assessment, DRAFT (the owner and the DPO sign it; row 21.12) |
 | `apps/academorix/docs/src/internal/specs/oversight-api.md`, `oversight-api.openapi.json`, `oversight-error-codes.md` | the contract's spec (generated parts via `gen:spec`), the OpenAPI file and the error code proposals |
@@ -52,7 +52,7 @@ From `git diff --name-only $(git merge-base HEAD build/integrate-2026-11-15) HEA
 | `packages/figentra/i18n/**` | the Oversight catalogues `locales/{en,ar}/oversight.json` (8,227 keys each), `oversight-coverage.json` (generated), `scripts/oversight-catalogs{,-lib}.mjs`, a Gregorian-only dates option (`gregorianOnly`, `src/core/format.ts`, `i18n.ts`, `react/context.tsx`), pseudo-locales `en-XA` and `ar-XB`, `languages-15.test.ts`, `package.json` exports and scripts (`check` now also runs `oversight-catalogs.mjs --check`), README lines |
 | `apps/academorix/docs/src/internal/oversight/*` | this folder (new in this run): `BACKEND-BRIEF.md`, `HANDOFF-NOTE.md`, `FINAL-PASS-LIST.md`, `CONFORMANCE-STATUS.md` |
 
-Not touched, by rule: `.github`, `services`, `apps/console` (read only), `apps/mobile`, `apps/web`, `frontends.yml`,
+Not touched, by rule: `.github`, `services`, `apps/academorix/console` (read only), `apps/academorix/mobile`, `apps/web`, `frontends.yml`,
 `deploy-frontends.sh`.
 
 ## 3. Lockfile importer blocks changed
@@ -62,31 +62,31 @@ Not touched, by rule: `.github`, `services`, `apps/console` (read only), `apps/m
 `@fontsource/barlow`, `@fontsource/barlow-condensed`, `@fontsource/geist`, `@gravity-ui/icons`, `@heroui-pro/react`,
 `@heroui/react`, `@heroui/styles` (the three from the catalog), `@tanstack/react-query`, `@types/geojson`, `clsx`, `maplibre-gl`,
 `react`, `react-dom`, `react-router`, `recharts`; dev dependencies `@tailwindcss/vite`, `@types/node`, `@types/react`,
-`@types/react-dom`, `@vitejs/plugin-react`, `tailwindcss`, `typescript`, `vite`, `wrangler`. `packages/academorix/oversight-api`:
+`@types/react-dom`, `@vitejs/plugin-react`, `tailwindcss`, `typescript`, `vite`, `wrangler`. `packages/oversight/api`:
 its one workspace dependency `@academorix/domain`; dev dependencies `@tanstack/react-query`, `@types/node`, `@types/react`,
-`react`, `tsdown`, `typescript` (6.0), `vitest`. No dependency was added in the finishing run. `postinstall` of the app runs `tools/scripts/heroui-pro-install.mjs @heroui-pro/react`, which skips
+`react`, `tsdown`, `typescript` (6.0), `vitest`. No dependency was added in the finishing run. `postinstall` of the app runs `packages/academorix/cli/src/core/scripts/deploy/heroui-pro-install.script.mjs @heroui-pro/react`, which skips
 itself without `HEROUI_AUTH_TOKEN` or a macOS keyring (the HeroUI Pro payload is then absent: see section 9).
 
 ## 4. `.oxfmtrc.json` ignore lines
 
 `**/*.generated.json` and `apps/academorix/docs/src/internal/specs/oversight-api.openapi.json`. The generated files are
-`packages/academorix/oversight-api/src/http/schemas.generated.json` and the OpenAPI file. Both are written by
+`packages/oversight/api/src/core/http/schemas.generated.json` and the OpenAPI file. Both are written by
 `pnpm --filter @academorix/oversight-api gen:spec` and checked by `gen:spec:check`.
 
-## 5. What `ci/scripts` holds, and the wiring the build lane must add
+## 5. What `ba83a0d643:ci/scripts` holds, and the wiring the build lane must add
 
-Additions (all under `ci/scripts/`): the bundle budget (`oversight-bundle-budget.{json,mjs}` and its test), one entry in
+Additions (all under `ba83a0d643:ci/scripts/`): the bundle budget (`oversight-bundle-budget.{json,mjs}` and its test), one entry in
 `illustration-allowlist.json` per drawn mark, one line in `query-keys-baseline.json`. The app's `build` script runs the
 budget itself (`vite build && node scripts/check-no-fixtures.mjs --dist && node ../../ci/scripts/oversight-bundle-budget.mjs`);
 `--report` prints the table.
 
-To wire (do not edit in this branch). Also listed in `apps/oversight/README.md` "What the build lane must wire for production":
+To wire (do not edit in this branch). Also listed in `apps/oversight/oversight/README.md` "What the build lane must wire for production":
 
-1. `.github/workflows/frontends.yml`: path filter `apps/oversight/**`, `packages/academorix/oversight-api/**`,
-   `packages/figentra/i18n/locales/*/oversight.json`, `ci/scripts/oversight-*`; jobs for the checks of section 8; a build in
+1. `.github/workflows/frontends.yml`: path filter `apps/oversight/**`, `packages/oversight/api/**`,
+   `packages/figentra/i18n/assets/lang/*/oversight.json`, `ba83a0d643:ci/scripts/oversight-*`; jobs for the checks of section 8; a build in
    each mode (`VITE_OVERSIGHT_MODE=demo` and `=production`, `OVERSIGHT_BUILD_ID` from `GITHUB_SHA`); the bundle budget; the
-   accessibility scan (`apps/oversight/tests/a11y/run.mjs`) and the authority-host journeys (`tests/e2e-auth/run.mjs`, mock mode).
-2. `tools/scripts/deploy-frontends.sh` (and `rollback-frontends.sh`): a target `oversight` beside `operator`: build in the
+   accessibility scan (`apps/oversight/oversight/__tests__/a11y/run.mjs`) and the authority-host journeys (`tests/e2e-auth/run.mjs`, mock mode).
+2. `packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh` (and `rollback-frontends.sh`): a target `oversight` beside `operator`: build in the
    environment's mode, then `wrangler deploy --env <name> --var BUILD_ID:<commit short id>`. `--env demo` is a `demo` mode
    build on `oversight-demo.academorix.com` (a Worker Custom Domain); `dev` and `staging` and `production` are `production` mode
    builds. Never deploy a build made with a `VITE_OVERSIGHT_MOCK*` flag (`check-no-fixtures --dist` fails one).
@@ -96,7 +96,7 @@ To wire (do not edit in this branch). Also listed in `apps/oversight/README.md` 
    Worker; the realm registry holds the same hosts), `apps/academorix/docs/src/internal/runbooks/domains.md` line and the ADR 0014 host map.
 5. The server halves owed: the Worker's portal-host hand-off, the sign-in host's `/authority-invitation` page, the portal session
    mapping in the HTTP adapter, `GET /public/sign-in/context` carrying `indexing`, `OBJECT_STORE_ORIGIN` once the object store has a
-   host, a passkey step-up endpoint. `apps/academorix/docs/src/internal/oversight/BACKEND-BRIEF.md` section 10 lists every open gap.
+   host, a passkey step-up endpoint. `apps/academorix/docs/src/internal/oversight/backend-brief.md` section 10 lists every open gap.
 
 ## 6. Environment variables and bindings (names only, no value is a secret)
 
@@ -114,7 +114,7 @@ app naming the variable, never the value):
 Never set in a deployment: `VITE_OVERSIGHT_DATA`, `VITE_OVERSIGHT_DATA_<DOMAIN>` (25 per-domain switches, demo builds only),
 `VITE_OVERSIGHT_MOCK`, `VITE_OVERSIGHT_MOCK_SERVICES`, `VITE_OVERSIGHT_ALL_LOCALES`.
 
-Worker bindings (`apps/oversight/wrangler.jsonc` `vars`): `API_ORIGIN` (required), `AUTH_ORIGIN` (required), `ENVIRONMENT`
+Worker bindings (`apps/oversight/oversight/wrangler.jsonc` `vars`): `API_ORIGIN` (required), `AUTH_ORIGIN` (required), `ENVIRONMENT`
 (`local`, `demo`, `staging`, `production`; `demo` is never indexed and never asks the API about a host), `BUILD_ID`,
 `MAP_TILE_ORIGINS` (default CARTO's two origins), `OBJECT_STORE_ORIGIN` (unset), and the optional secret binding name
 `EDGE_WORKER_SHARED_SECRET` (the owner sets the value through Infisical first, then the repository's sync scripts; never a direct
@@ -169,25 +169,25 @@ check, typecheck of both packages, lint of both, `gen:spec:check`, `pnpm --filte
 
 | What | Command |
 | --- | --- |
-| Format | `pnpm exec oxfmt -c .oxfmtrc.json --check <paths>` (apps/oversight, packages/academorix/oversight-api, docs) |
+| Format | `pnpm exec oxfmt -c .oxfmtrc.json --check <paths>` (apps/oversight, packages/oversight/api, docs) |
 | Typecheck, contract package | `pnpm --filter @academorix/oversight-api typecheck` |
 | Typecheck, app | `pnpm --filter @academorix/oversight typecheck`. **On a box without the HeroUI Pro payload** (no `HEROUI_AUTH_TOKEN`, no macOS keyring: `node_modules/@heroui-pro/react/dist` holds only `postinstall`) this reports about 80 errors that exist without the package (`Cannot find module '@heroui-pro/react/...'`, the implicit-any callback parameters that follow, and `Cannot find namespace 'GeoJSON'`). Filter them: `pnpm --filter @academorix/oversight typecheck 2>&1 \| grep "error TS" \| grep -v "heroui-pro\|TS7006\|TS7031\|GeoJSON"` must print nothing. With the payload installed the plain command must pass |
 | Lint, app | `pnpm --filter @academorix/oversight lint` (oxlint, then the check scripts: no-fixtures, strings, pressables, pickers, info icons, toggles, notices, platform, cursors, ai mark, rtl, query keys, illustrations) |
 | Lint, package | `pnpm --filter @academorix/oversight-api lint` (oxlint, rtl, query keys). Both lints exit 0 on the head with oxlint warnings only (about 218 in the app, mostly `no-unstable-nested-components` and effect rules; about 162 in the package, mostly `no-conditional-expect` in tests); none is an error |
 | Spec | `pnpm --filter @academorix/oversight-api gen:spec` after a contract change, then `gen:spec:check` |
 | i18n | `pnpm --filter @academorix/i18n check` (includes the Oversight catalogues and the coverage file); `pnpm --filter @academorix/i18n oversight:coverage` rewrites the coverage file |
-| Package shape | `node tools/scripts/check-package-shape.mjs packages/academorix/oversight-api --strict` |
+| Package shape | `node packages/academorix/cli/src/core/scripts/structure/check-package-shape.script.mjs packages/oversight/api --strict` |
 | Contract tests | `pnpm --filter @academorix/oversight-api test` (vitest; 102 test files; one privacy test in `contract.test.ts` can time out at 5 s under load: raise its timeout, it passes alone) |
 | App tests | `pnpm --filter @academorix/oversight test` (node test runner over `src/lib/*.test.ts` and `worker/*.test.ts`) |
-| Bundle budget test | `node --test ci/scripts/oversight-bundle-budget.test.mjs` |
+| Bundle budget test | `node --test packages/academorix/cli/__tests__/check/oversight-bundle-budget.test.mjs` |
 | Builds | `pnpm --filter @academorix/oversight build` (demo) and `VITE_OVERSIGHT_MODE=production pnpm --filter @academorix/oversight build`; each ends with `check-no-fixtures --dist` and the bundle budget |
-| Accessibility scan | `node apps/oversight/tests/a11y/run.mjs` against a dev or preview server (`tests/a11y/README.md`); one browser at a time |
-| Authority-host journeys | `node apps/oversight/tests/e2e-auth/run.mjs --mode mock --dist <hybrid build>` (runs anywhere); `--mode live` needs the sign-in session's Encore instance and signs the inspector out of every other device: a local database only |
+| Accessibility scan | `node apps/oversight/oversight/__tests__/a11y/run.mjs` against a dev or preview server (`tests/a11y/README.md`); one browser at a time |
+| Authority-host journeys | `node apps/oversight/oversight/__tests__/e2e-auth/run.mjs --mode mock --dist <hybrid build>` (runs anywhere); `--mode live` needs the sign-in session's Encore instance and signs the inspector out of every other device: a local database only |
 | Parity against a real server | the contract tests with the HTTP adapter added to `ADAPTERS`, and `http.parity.test.ts` pointed at `services/oversight` (`PARITY_REPORT=1`) |
 
 ## 10. The final pass
 
-`apps/academorix/docs/src/internal/oversight/FINAL-PASS-LIST.md` gathers every "not seen in a browser" item and every gap from the agents' notes and
+`apps/academorix/docs/src/internal/oversight/final-pass-list.md` gathers every "not seen in a browser" item and every gap from the agents' notes and
 commit messages, grouped by screen, with what to look at in English, Arabic, light, dark, phone and tablet. The owner's method:
 one pass at the end of the web work: browser look in en and ar, light, dark, phone, tablet; axe; e2e (mock and live); both
 builds; the tests listed above (everything written in this run for pure logic is **written and not run**); one independent

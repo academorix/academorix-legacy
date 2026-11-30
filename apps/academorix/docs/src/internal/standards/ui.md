@@ -397,14 +397,14 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
 | Surface | Components | Styling | Never |
 | --- | --- | --- | --- |
 | Console + desktop (`apps/academorix/console`, `apps/academorix/ops`) | Console: base components from `@stackra/ui` (see "Base components" below), the rest `@heroui/react` v3 + `@heroui-pro/react`, wrapped by `components/platform/*`; Ops: `@heroui/react` v3 + `@heroui-pro/react` | Tailwind v4, tokens from `styles.css` / brand `tokens.css` (+ `stackra-bridge.css` in the console) | another UI kit, raw `<table>`/HeroUI `Table` for lists, inline styles for colour, Stackra's own theme (`@stackra/tokens/themes/*`) |
-| Shared console parts (`packages/figentra/console-kit`, `@academorix/console-kit`) | the product-neutral parts every web console uses (console, Oversight, Ops): the list order for record pagers and the media queries today, then the table, filter, header and state parts as they move one at a time (ACA-1292); an app keeps only a thin wrapper for routing or its own API | HeroUI v3 + HeroUI Pro, tokens from `@academorix/theming`; text through props or `@academorix/i18n` keys | Refine or routing, `@academorix/domain` / `@academorix/api`, product words, a second copy of a kit part in an app |
-| Academorix parts of the console and Ops (`packages/academorix/web-ui`, `@academorix/web-ui`) | the parts both apps draw, written once: the lockup today, then the auth frame, boot splash, tone chip, password and code fields and the Ops parts that do a console part's job, one per commit (ACA-1252; list in its `AGENTS.md`) | HeroUI v3 + HeroUI Pro, `@academorix/brand` tokens; the console's behaviour kept, a prop added where Ops needs one | `@stackra/ui`, a local twin left in either app |
+| Shared console parts (`packages/platform/console-kit`, `@academorix/console-kit`) | the product-neutral parts every web console uses (console, Oversight, Ops): the list order for record pagers and the media queries today, then the table, filter, header and state parts as they move one at a time (ACA-1292); an app keeps only a thin wrapper for routing or its own API | HeroUI v3 + HeroUI Pro, tokens from `@academorix/theming`; text through props or `@academorix/i18n` keys | Refine or routing, `@academorix/domain` / `@academorix/api`, product words, a second copy of a kit part in an app |
+| Academorix parts of the console and Ops (`packages/platform/web-ui`, `@academorix/web-ui`) | the parts both apps draw, written once: the lockup today, then the auth frame, boot splash, tone chip, password and code fields and the Ops parts that do a console part's job, one per commit (ACA-1252; list in its `AGENTS.md`) | HeroUI v3 + HeroUI Pro, `@academorix/brand` tokens; the console's behaviour kept, a prop added where Ops needs one | `@stackra/ui`, a local twin left in either app |
 | Landing (`apps/academorix/landing`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
 | Academy sites (`apps/sites/sites`, the v3 renderer, `<slug>.academorix.com`) | none: library-free, server-rendered plain markup (page weight, no extra hydration; CTO 27 Nov 2026, ACA-972 closed as superseded) | the look comes from `@academorix/theming/site`: its tokens and compound CSS (`css/site/*.css`, imported in place by `styles/v3` and inlined by `scripts/build-css.mjs`; ACA-989, ACA-991), which is how the sites meet rule 11 ("brand package and theming tokens only") | HeroUI or HeroUI Pro, Tailwind, any other UI kit or client component library, a sites-local copy of a part the theming package has |
 | Help Centre (`apps/academorix/docs`, help.academorix.com) | Fumadocs UI (layout, search, sidebar, callouts, cards) + MDX articles | every `--color-fd-*` mapped to brand `tokens.css` + theming `theme.css` in `styles/globals.css`; brand fonts from `@fontsource`; brand wordmark and illustration set | Fumadocs' own colour presets (`neutral.css` …), hex values, another icon or illustration set, analytics or cookies |
 | Mobile (`apps/academorix/mobile`) | `heroui-native` + `heroui-native-pro` | Uniwind, tokens from `global.css` / brand `native.css` | web components, hard-coded colours, custom pickers when Pro has one |
 | Screen embedded in Shopify's admin (`packages/integrations/shopify/academorix-app`) | Shopify's own kit (Polaris web components with App Bridge), never a hand-made set (written exception, section 5j) | Shopify's own tokens; our words come from the catalogue | HeroUI or our tokens redrawing Shopify's parts, a hand-made button or card |
-| Email + PDF | `@academorix/emails`, `packages/figentra/pdf` | `@academorix/theming/email` hex palette, brand fonts; email in a light and a dark scheme (`apps/academorix/docs/src/internal/standards/EMAILS.md` "Light and dark"), one surface on phones (5g.12 "Email") | live web fonts in email, a colour without a scheme hook, text on a locked (gradient) ground, a text colour on a brand ground that is not picked by contrast, a card inside a band, a dark block in the light scheme |
+| Email + PDF | `@academorix/emails`, `packages/figentra/pdf` | `@academorix/theming/email` hex palette, brand fonts; email in a light and a dark scheme (`apps/academorix/docs/src/internal/standards/emails.md` "Light and dark"), one surface on phones (5g.12 "Email") | live web fonts in email, a colour without a scheme hook, text on a locked (gradient) ground, a text colour on a brand ground that is not picked by contrast, a card inside a band, a dark block in the light scheme |
 
 ### Help centre visuals
 
@@ -497,7 +497,7 @@ Emoji picker (community reactions): built from HeroUI components (search field +
 - **Readable accent.** Volt (`--accent`) is a fill with `accent-foreground` on it; on a light surface it is 1.2:1, so it
   is never text, an icon, a border or a ring there. Use `text-mark` / `border-mark` / `ring-mark` (the readable accent,
   AA-gated), `text-link` for links and `text-warning-text` for amber text. Fields carry a 1px edge in both modes
-  (`packages/figentra/theming/css/roles.css`, gated by the theming package's `field-contrast.test.ts`). The `status-contrast` test gates every pair.
+  (`packages/figentra/theming/assets/css/roles.css`, gated by the theming package's `field-contrast.test.ts`). The `status-contrast` test gates every pair.
 - **Navigation.** Pressing a group in the sidebar only opens or closes it (accordion, one open); only a page navigates.
   The collapsed rail opens a flyout of links. Language is shown in its own script, never as a flag (a flag is a country).
 - **Brand identity.** Volt accent on Paper (light) / Night (dark), Graphite/Chalk text, Amber for signal.
@@ -572,7 +572,7 @@ Emoji picker (community reactions): built from HeroUI components (search field +
   A sport's drawing and the drawing of where it is played come from `sport(key).illustration` in
   `@academorix/domain` (`sport-*`, `surface-*`), never from comparing a sport key. Academorix AI has its
   own subjects (`ai-sidekick`, `ai-credits`, `ai-paused`): the mark is a plain ball with three speed
-  bars, in the brand lime like every drawing. `packages/academorix/cli/src/scripts/check/check-illustrations.script.mjs` (part of each app's
+  bars, in the brand lime like every drawing. `packages/academorix/cli/src/core/scripts/check/check-illustrations.script.mjs` (part of each app's
   `lint`; `pnpm academorix check illustrations` for the shared packages' `src`, run by CI with the `tools/ci`
   tests) fails when a file writes its own `<svg>` (or `<svg/>`), makes one with `createElement("svg")`,
   imports a `.svg` file or imports `react-native-svg` (any deep path) unless
@@ -643,7 +643,7 @@ Emoji picker (community reactions): built from HeroUI components (search field +
      | `needsApproval` | "Needs your approval" | hand | Amber |
      | `paused` | "Paused · 150 credits used" (credits ran out) | pause | Amber |
      | `notAllowed` | "Not allowed for this child" (consent off, the minors rule) | lock | muted |
-  8. **Contrast pairs** (gated in `packages/figentra/theming/test/status-contrast.test.ts`):
+  8. **Contrast pairs** (gated in `packages/figentra/theming/__tests__/status-contrast.test.ts`):
 
      | Pair | Light (Paper) | Dark (Night) | Needs |
      | --- | --- | --- | --- |
@@ -914,7 +914,7 @@ flow that replaces its page (paid, booked).
 - **MUST** No new art: only drawings already in the set. Where the set has no subject, the state takes
   the nearest drawing from the table below and the CTO decides before any new subject is drawn
   (section 4, "Illustrations": a new subject goes into the set first, never into a screen).
-- **MUST** `packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs`, part of each app's `lint`, fails when a state
+- **MUST** `packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs`, part of each app's `lint`, fails when a state
   page is used without an illustration, when a state page component can render without one, and when a
   route-level state (a `not-found`, `error` or `global-error` file, an Expo `+not-found` route, an
   exported `ErrorBoundary`, a router `errorElement`) renders neither a state page nor an illustration.
@@ -1141,7 +1141,7 @@ passes its own words and the choice (`value`, `onChange`); it never draws its ow
 
 ### Shared parts (owner feedback, 19 Nov 2026)
 
-One set of parts for the landing AND the console, in `packages/academorix/ui` (`@academorix/ui/web`, styles
+One set of parts for the landing AND the console, in `packages/platform/ui` (`@academorix/ui/web`, styles
 `@academorix/ui/parts.css`, imported after the HeroUI styles and the theming layer). Fix a cause here, never page
 by page. The words always come from the app.
 
@@ -1398,7 +1398,7 @@ outside the assistant never renders these.
 ### Sources in AI answers (ACA-1399)
 
 Every AI text a person reads that states something about the academy's records (an Assistant answer, a brief,
-a summary, a draft) shows where each line came from (`apps/academorix/docs/src/internal/standards/AI.md` §2.6: every claim cites a record, verified
+a summary, a draft) shows where each line came from (`apps/academorix/docs/src/internal/standards/ai.md` §2.6: every claim cites a record, verified
 mechanically). Boards: `apps/academorix/docs/src/internal/product/design/ai-sources` (console and phone, Paper and Night, English and Arabic).
 
 - **Numbers come from the server.** The answer's items carry their citations; the client numbers the sources
@@ -1433,7 +1433,7 @@ mechanically). Boards: `apps/academorix/docs/src/internal/product/design/ai-sour
   before you use it.", in Arabic "بلا مصدر، تحقّق من هذا السطر قبل أن تستخدمه." Its press shows one sentence:
   "Academorix AI wrote this line without a record behind it. Check it before you use it." An answer with such a
   line says how many above its Sources list ("1 line has no source. Check it before you use it."). It appears
-  only to staff and adult athletes; a draft that goes to a family is held instead of marked (`apps/academorix/docs/src/internal/standards/AI.md` §2.6).
+  only to staff and adult athletes; a draft that goes to a family is held instead of marked (`apps/academorix/docs/src/internal/standards/ai.md` §2.6).
 - **Privacy.** A source never names a medical or safeguarding record (`assistant.test.ts`), the preview shows
   only what the reader may open, and a record the reader can no longer open shows "No longer available" with no
   way in.
@@ -1821,7 +1821,7 @@ screen is a ground with surfaces on it, in that order, in light and dark.
 8. **Dark mode.** The surface is the raised dark tone with the same single edge, and the ground and the surface
    differ by a visible step in both modes.
 
-**The measured step** (baseline theme; `packages/figentra/theming/test/surface-ladder.test.ts` holds these as
+**The measured step** (baseline theme; `packages/figentra/theming/__tests__/surface-ladder.test.ts` holds these as
 floors, and a theme change that lowers one must be argued here first):
 
 | Mode | Ground (`background`) | Surface | Step in lightness | Contrast ground to surface | Edge (`border`) on the surface | Hairline (`separator`) on the surface |
@@ -1840,7 +1840,7 @@ console and Ops after the C look, `controls.css` and `controls-rows.css`, so the
 hairline rows, and the tinted rows. The landing's frames (`apps/academorix/landing/src/styles/land.css`) follow item 5: no grey tray,
 the address bar on the surface, the stage a surface with one edge. HeroUI Native (the phone) draws the same ladder
 with its own tokens: `surface` on `background`, one `border`, no shadow. The phone's tokens
-(`packages/figentra/theming/css/native.css`) carry the same lightness values, measured by mobile-revamp: ground to
+(`packages/figentra/theming/assets/css/native.css`) carry the same lightness values, measured by mobile-revamp: ground to
 surface 0.015 (1.04:1) in light and 0.070 (1.13:1) in dark; the edge (`--color-border`) on the surface 1.48:1 in
 light and 1.83:1 in dark (light edge on the ground 1.42:1); the chosen and pressed row tint (`--color-accent-soft`,
 oklch 0.95 0.08 130 in light, 0.30 0.07 130 in dark) is 1.13:1 against the light surface. On the phone the edge
@@ -2324,7 +2324,7 @@ stylesheet writes `backdrop-blur` or `backdrop-filter` itself.
   no class of their own. A glass part draws no other text colour (text on its own solid fill, such as
   `bg-accent text-accent-foreground`, is not on the glass); a new one gets its `--glass-*` token here first.
   Danger is never colour alone: the row or alert keeps its words and its icon. Held by
-  `packages/figentra/theming/test/glass.test.ts`.
+  `packages/figentra/theming/__tests__/glass.test.ts`.
 - The landing keeps its tone-aware recipe (`--ld-glass-*`, `styles/land/glass.css`, `data-tone` light / dark /
   media; "The landing's top stack" below): the same rule, tuned per section tone.
 - A phone frame's drawn iOS 26 chrome (the liquid glass tab bar and its buttons, "Frames") is the platform's
@@ -2332,7 +2332,7 @@ stylesheet writes `backdrop-blur` or `backdrop-filter` itself.
   transparency). A product picture that shows the app's own glass bar draws it with `@apply glass`.
 - **BLOCK** A review blocks glass on any surface outside the MUST list, and any `backdrop-blur` /
   `backdrop-filter` written outside the shared utility, the landing's `glass.css`, the scrim and a phone
-  frame's drawn iOS chrome. `packages/academorix/cli/src/scripts/check/check-glass.script.mjs` (`pnpm academorix check glass`) fails the build on one.
+  frame's drawn iOS chrome. `packages/academorix/cli/src/core/scripts/check/check-glass.script.mjs` (`pnpm academorix check glass`) fails the build on one.
 
 A landing demo's chips, labels and play bar over a drawn or filmed frame (a canvas, a video) are not glass
 either: a scrim dense enough to read (`--aisv-scrim`, Ink at 84 %), never `backdrop-filter`. A blur over a
@@ -3125,7 +3125,7 @@ Plain words and voice: section 6. These are the formats.
 - **Dates and times.** 5g.6. **Money.** 5g.6.
 - **Plurals.** **MUST** Every count goes through the i18n plural rules (`pluralCategory`; Arabic has six forms,
   Russian three); never "item(s)" and never a sentence glued from pieces.
-- **Translation.** **MUST** Every string is in `packages/figentra/i18n/locales/{en,ar,ru}.json`; nothing is written
+- **Translation.** **MUST** Every string is in `packages/figentra/i18n/assets/lang/{en,ar,ru}.json`; nothing is written
   into a screen. Layouts leave room for text 30 % longer than English.
 - **Right to left.** **MUST** Logical properties only (`ms-`, `pe-`, `start-`, `text-start` …); physical only with an
   `rtl-physical:` reason (console-conventions "RTL rules"). Mixed content is isolated: phone numbers, emails, URLs,
@@ -3278,7 +3278,7 @@ budget.
 **Desktop app.** Section 4 "First-run welcome" and "Desktop shell feel".
 
 **Email** (owner, 26 Nov: "too much wrapping and containers on the mobile"; the frame is
-`packages/academorix/emails/src/components/layout.tsx`, the detail is `apps/academorix/docs/src/internal/standards/EMAILS.md` "The design").
+`packages/academorix/emails/src/core/components/layout.tsx`, the detail is `apps/academorix/docs/src/internal/standards/emails.md` "The design").
 
 - **MUST** One surface, one frame. Below 600 px the message is one surface edge to edge: no page gutter, no
   card on a band, no inset box around the message, body padding 20 px. From 600 px it is one centred card, at
@@ -3383,7 +3383,7 @@ or leaves campaigns without numbers. Owner decision, 23 Nov 2026 ("ok"), ACA-214
 **Decision.** Two kinds of link, never mixed.
 
 1. **Public, non-secret links go through our short-link engine** (Marketing → Short links,
-   `services/comms/marketing/short-links.ts`, served at `go.academorix.com/l/<code>`; a printed QR from
+   `services/academorix/marketing/src/modules/short_links/actions/short-links.action.ts`, served at `go.academorix.com/l/<code>`; a printed QR from
    `POST /notifications/short-links` with channel `qr` is served at `go.academorix.com/<code>`). They are signed,
    can expire and be revoked, carry the house UTM set at creation, have a QR code and count scans. A scan records
    only (link, UTC day) +1, so the count never names a person; anything more (landing analytics, ad pixels) follows
@@ -3416,11 +3416,11 @@ or leaves campaigns without numbers. Owner decision, 23 Nov 2026 ("ok"), ACA-214
 
 **Checks.**
 
-- `packages/academorix/cli/src/scripts/check/check-links.script.mjs` (`pnpm academorix check links`, in CI's repository checks): fails on an outside-shortener domain
+- `packages/academorix/cli/src/core/scripts/check/check-links.script.mjs` (`pnpm academorix check links`, in CI's repository checks): fails on an outside-shortener domain
   in any code or template under `apps/`, `packages/`, `services/` and `workers/`, and on a tracking parameter or
   click / open tracking on a transactional or auth surface (`services/` outside marketing, the emails package, the
   identity package). A real exception goes in its `ALLOW` list with the reason.
-- `services/platform/notifications/short-links.test.ts`: a message link or a secure code redirects and records no scan.
+- `services/platform/notifications/src/modules/notifications/__tests__/short-links.test.ts`: a message link or a secure code redirects and records no scan.
 - `packages/academorix/cli/__tests__/ci/one-time-links-inventory.test.mjs`: no public GET spends a one-time link.
 
 ## 5h. Oversight (`apps/oversight/oversight`)
@@ -3539,12 +3539,12 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
   (no standalone info icon outside the inline help primitive), `check-pickers.mjs` (no raw select,
   console and operator) and `check-cursors.mjs` (no click handler or hand cursor on a plain element;
   console, operator and web).
-- Shared lints, part of each app's `lint`: `packages/academorix/cli/src/scripts/check/check-rtl.script.mjs` (physical classes, unmirrored directional
-  icons; web, console and every package), `packages/academorix/cli/src/scripts/check/check-illustrations.script.mjs` (no hand-drawn `<svg>` outside the
-  allow-list), `packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs` (every full-page state draws a brand illustration
+- Shared lints, part of each app's `lint`: `packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs` (physical classes, unmirrored directional
+  icons; web, console and every package), `packages/academorix/cli/src/core/scripts/check/check-illustrations.script.mjs` (no hand-drawn `<svg>` outside the
+  allow-list), `packages/academorix/cli/src/core/scripts/check/check-state-illustrations.script.mjs` (every full-page state draws a brand illustration
   through the app's state page; console, Ops, mobile, landing, academy sites), `scripts/check-ai-mark.mjs` (no stock sparkle on AI; console and mobile), the corner-class ratchet
   (5e "Radius roles"), and the mobile `check-console-paths`.
-- Repository check in CI: `packages/academorix/cli/src/scripts/check/check-links.script.mjs` (`pnpm academorix check links`; no outside shortener, no tracking on a
+- Repository check in CI: `packages/academorix/cli/src/core/scripts/check/check-links.script.mjs` (`pnpm academorix check links`; no outside shortener, no tracking on a
   transactional or auth link, 5g.16).
 - Tests: `status-contrast` (every colour pair, both themes, academies), `field-contrast` (field edges, in the theming package), the
   density token test, the axe `a11y` and `a11y-rtl` Playwright projects, the RTL e2e specs at 1440 and 375.

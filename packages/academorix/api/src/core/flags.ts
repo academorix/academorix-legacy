@@ -821,7 +821,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Platform-wide kill switch for Academorix AI (apps/academorix/docs/src/internal/standards/AI.md §2.12, AI phase 0): with it off, the
+   * Platform-wide kill switch for Academorix AI (apps/academorix/docs/src/internal/standards/ai.md §2.12, AI phase 0): with it off, the
    * engine (`services/platform/ai`) refuses every call before any provider is contacted, for
    * every academy, whatever its own Settings → AI switch says. On by default in development and
    * staging (which covers `staging-aws` and previews), and ON in production from day 1 (owner

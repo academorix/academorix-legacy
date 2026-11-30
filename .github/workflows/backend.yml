@@ -78,7 +78,7 @@ on:
       - services/**
       - packages/**
       - apps/**
-      - docs/**
+      - apps/academorix/docs/src/internal/**
       - tests/**
       - packages/academorix/cli/src/config/ci/machine-faults.json
       - packages/academorix/typescript-config/base.json

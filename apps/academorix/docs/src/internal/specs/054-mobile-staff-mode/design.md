@@ -42,20 +42,20 @@ Terms are defined in requirements.md § Glossary.
 
 | # | Question | Decision | Why |
 | --- | --- | --- | --- |
-| D1 | How does a staff member get a mobile persona? | `services/platform/identity/me.ts` appends `"staff"` to `personas` when `a.grants` holds a role in `STAFF_MODE_ROLE_KEYS` (new, `packages/figentra/iam/src/academorix/roles.ts`: owner, admin, branch_manager, front_desk, finance, medical) for the active tenant. It is never written to `memberships.personas`. `isConsoleOnly` stays "no personas", so `dsl` and `viewer`-only accounts are still refused. | Derived from grants, so revoking a role removes the view on the next `me`. No migration and no stale flag. The membership column stays what it is today: family, athlete and coach relationships. |
-| D2 | One `staff` persona or one per role? | **One** persona, `staff`. The layout inside it comes from the **Workspace Profile**, the set of `manager` / `desk` / `back_office` derived from `me.grants[].role` by `workspaceProfiles(me)` in `apps/mobile/lib/staff.ts`. A person with several profiles gets the union of tabs. | The persona switcher stays short (a coach-parent-manager sees three entries, not five). The profile is presentation; actions are server-checked (D4). |
+| D1 | How does a staff member get a mobile persona? | `services/id/identity/src/modules/identity/actions/me.action.ts` appends `"staff"` to `personas` when `a.grants` holds a role in `STAFF_MODE_ROLE_KEYS` (new, `packages/figentra/iam/src/academorix/roles.ts`: owner, admin, branch_manager, front_desk, finance, medical) for the active tenant. It is never written to `memberships.personas`. `isConsoleOnly` stays "no personas", so `dsl` and `viewer`-only accounts are still refused. | Derived from grants, so revoking a role removes the view on the next `me`. No migration and no stale flag. The membership column stays what it is today: family, athlete and coach relationships. |
+| D2 | One `staff` persona or one per role? | **One** persona, `staff`. The layout inside it comes from the **Workspace Profile**, the set of `manager` / `desk` / `back_office` derived from `me.grants[].role` by `workspaceProfiles(me)` in `apps/academorix/mobile/src/functions/staff.function.ts`. A person with several profiles gets the union of tabs. | The persona switcher stays short (a coach-parent-manager sees three entries, not five). The profile is presentation; actions are server-checked (D4). |
 | D3 | Tabs per profile | `Today` (all) · `Desk` (desk) · `Inbox` (all) · `Athletes` (manager, desk; back_office only with `medical.clearance.manage`) · `Me` (all). Managers reach check-in and take payment from Today quick actions, which open the same Desk screens. | The owner's list per role, without giving managers a door screen they rarely need as a tab. |
-| D4 | Who decides an action is allowed? | The server, through the flags it already returns: reception board `canCheckIn` and `can.takePayment`, approval `can.decide` / `can.blocker`, expense `canApprove` / `canApproveLarge` / blocker (`services/money/finance/present.ts:190`), medical `canManageClearances` (`services/care/medical/api.ts:493`). `useCan(permission)` only hides **entry points**. | AGENTS.md rule 5. |
+| D4 | Who decides an action is allowed? | The server, through the flags it already returns: reception board `canCheckIn` and `can.takePayment`, approval `can.decide` / `can.blocker`, expense `canApprove` / `canApproveLarge` / blocker (`services/pay/finance/src/modules/finance/services/present.service.ts:190`), medical `canManageClearances` (`services/care/medical/src/modules/medical/actions/api.action.ts:493`). `useCan(permission)` only hides **entry points**. | AGENTS.md rule 5. |
 | D5 | Today's counts | Wave 1 composes existing reads: `useFrontDeskToday` (sessions, expected, checked in, picked up, payments due), `useOwnerSnapshot` (arrears, attendance, each with an `href`), `useApprovals` (count), `useAdminIncidents` (open count), `useNotificationCounts`. Wave 3 replaces them with one counts-only read `GET /front-desk/attention` (B1) if p95 of the composed screen is over 800 ms on staging. | Ships on endpoints that exist. The aggregate is a measured optimisation, not a guess. |
 | D6 | Inbox shape | One screen, three segments: **Needs action** (approvals + submitted expenses, oldest first, SLA badge from `ApprovalKindInfo.slaHours`), **Alerts** (notifications of categories `safeguarding`, `staff`, `account` + `useMyEmergencyAlerts`), **Messages** (existing `app/messages`, module `messages`). Approve and reject are swipe actions plus buttons on the detail sheet. | One badge to watch. Messages reuse the shared routes. |
 | D7 | Athlete lookup | `useAdminAthletePage({ q, cursor, limit: 20 })` → `GET /people/athletes?q=` (cursor, `athletes.view`), result rows → a staff athlete sheet: name, photo, teams, today's session state, guardians (call / message), status chips, `medical.status` words. Everything else → "Open in console" (`athlete`). | The endpoint exists and is paged. Spec 051 2.4's global search can replace it later without a screen change. |
-| D8 | Desk check-in offline | `apps/mobile/lib/offline-queue.ts` (spec 050 16.2) is generalised to named lanes; the `desk.checkIn` lane persists `{ key, eventId, athleteIds[], stage, observedAt, tenantId, userId }` in `expo-sqlite` (new dep). Replay is FIFO per lane on reconnect and on app foreground, with backoff 2 s → 60 s. `deskCheckIn` gains `observedAt` (B2). Server refusals go to Conflicts (spec 050 16.3 screen, extended). The board for today is persisted as the TanStack query cache for `frontDeskKeys.board()` only, through `@tanstack/query-async-storage-persister` over the same SQLite file, with `maxAge` = end of the academy's local day. | A mutation queue, not a sync engine (R16). The server already dedupes on the key and on (event, stage, athlete), so replay after a cache eviction still records once. |
+| D8 | Desk check-in offline | `apps/academorix/mobile/src/functions/offline-queue.function.ts` (spec 050 16.2) is generalised to named lanes; the `desk.checkIn` lane persists `{ key, eventId, athleteIds[], stage, observedAt, tenantId, userId }` in `expo-sqlite` (new dep). Replay is FIFO per lane on reconnect and on app foreground, with backoff 2 s → 60 s. `deskCheckIn` gains `observedAt` (B2). Server refusals go to Conflicts (spec 050 16.3 screen, extended). The board for today is persisted as the TanStack query cache for `frontDeskKeys.board()` only, through `@tanstack/query-async-storage-persister` over the same SQLite file, with `maxAge` = end of the academy's local day. | A mutation queue, not a sync engine (R16). The server already dedupes on the key and on (event, stage, athlete), so replay after a cache eviction still records once. |
 | D9 | What never queues | Pickup verification, payments, registration, approvals, clearances. Each shows "You're offline. Try again when connected" and stays disabled. | Pickup must check single-use codes and blocked people live. Money and identity writes must be confirmed while the person is in front of you. |
 | D10 | Pickup at the desk | New `app/staff/desk/pickup.tsx`: the `QrScanner` (as is), then `useDeskVerifyPickup` → result sheet. `ok` shows the authorised person's name + photo (storage ref) + the child, and a "Released" haptic. `blocked` is a full-screen danger state with icon + text "Don't release — call <academy> safeguarding lead" (no colour-only signal), and safety's own alert fires server-side. `unknown` lets the clerk describe the person (`presented.kind = "unknown"`). | Reuses the coach gate scanner and the desk endpoint that already exists. |
 | D11 | Check-in Pass (scan to check in) | Wave 3, behind OD-8. The family / athlete app shows a QR containing a signed, 10-minute token from `POST /front-desk/passes/check-in` (B3). The desk posts the token to `POST /front-desk/check-in/scan` (B3), which resolves the athlete, finds the sessions they're rostered on within ±60 min and either checks in (one) or returns the choice (several). The QR carries no athlete id and no name. | A printed athlete id would let anyone check a child in. A signed, short-lived token can't be forged or replayed after the day. |
-| D12 | Console handoff | `apps/mobile/lib/console-url.ts` gains `consoleLink(target: ConsoleTarget)`, `ConsoleTarget` = `{ kind: "athlete" \| "invoice" \| "order" \| "expense" \| "incident" \| "registration" \| "approval" \| "event" \| "medical" \| "family" \| "refund" \| "transfer"; id }` mapped in `CONSOLE_PATHS` (below), plus `?workspace=<slug>` from the active tenant's membership. `apps/mobile/scripts/check-console-paths.mjs` resolves every pattern against `apps/console/src/app/router.tsx`. The console gets `useWorkspaceHintSwitch()` in the signed-in shell (B7). The mobile app opens the link in the system browser by default (OD-4). | One map, checked in CI, so a console route move (spec 051 D1) can't break the phone silently. |
+| D12 | Console handoff | `apps/academorix/mobile/src/functions/console-url.function.ts` gains `consoleLink(target: ConsoleTarget)`, `ConsoleTarget` = `{ kind: "athlete" \| "invoice" \| "order" \| "expense" \| "incident" \| "registration" \| "approval" \| "event" \| "medical" \| "family" \| "refund" \| "transfer"; id }` mapped in `CONSOLE_PATHS` (below), plus `?workspace=<slug>` from the active tenant's membership. `apps/academorix/mobile/scripts/check-console-paths.mjs` resolves every pattern against `apps/academorix/console/src/app/router.tsx`. The console gets `useWorkspaceHintSwitch()` in the signed-in shell (B7). The mobile app opens the link in the system browser by default (OD-4). | One map, checked in CI, so a console route move (spec 051 D1) can't break the phone silently. |
 | D13 | Shared desk iPad | When OD-7 says yes: Settings → "This is a shared desk device" (staff persona only) shortens the biometric relock to the OD-7 idle time, hides Me → personal screens behind a re-auth, and makes sign-out the default end-of-shift action. It is stored on the device only. | Front desks share one iPad. The lock has to protect pickup photos and guardian phone numbers between shifts. |
-| D14 | Payments | Desk payment records money taken outside the app: `cash` or `card_terminal` with a terminal reference (`services/money/commerce/api-admin.ts:484`). No card is entered in the app. Card-present on the phone (Tap to Pay on iPhone / Stripe Terminal) is OD-6, a later spec. | Keeps App Store review simple (3.1.3(e)) and keeps PCI scope out of the app. |
+| D14 | Payments | Desk payment records money taken outside the app: `cash` or `card_terminal` with a terminal reference (`services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:484`). No card is entered in the app. Card-present on the phone (Tap to Pay on iPhone / Stripe Terminal) is OD-6, a later spec. | Keeps App Store review simple (3.1.3(e)) and keeps PCI scope out of the app. |
 
 ## Scope rule
 
@@ -69,7 +69,7 @@ imports, Studio and safeguarding cases stay in the console.
 
 ```mermaid
 flowchart LR
-  subgraph Mobile["apps/mobile"]
+  subgraph Mobile["apps/academorix/mobile"]
     S[session.tsx<br/>persona: staff] --> T["/staff tab set<br/>Today · Desk · Inbox · Athletes · Me"]
     T --> H["@academorix/api/react hooks"]
     T --> Q["offline-queue.ts<br/>lane desk.checkIn (expo-sqlite)"]
@@ -90,7 +90,7 @@ flowchart LR
   H --> I & FD & FI & MD & CM & SF & PE & N
   FD & FI & SF & PE & MD -- intents --> N
   N -- push (no child names) --> P
-  L --> C["apps/console<br/>useWorkspaceHintSwitch"]
+  L --> C["apps/academorix/console<br/>useWorkspaceHintSwitch"]
 ```
 
 ### Persona flow
@@ -134,35 +134,35 @@ sequenceDiagram
 ### File map
 
 ```text
-packages/academorix/domain/src/people.ts                Persona += "staff"
-packages/academorix/domain/src/notifications.ts         category "staff" + kinds (B5)
+packages/academorix/domain/src/core/people/people.ts                Persona += "staff"
+packages/academorix/domain/src/core/comms/notifications.ts         category "staff" + kinds (B5)
 packages/figentra/iam/src/academorix/roles.ts         STAFF_MODE_ROLE_KEYS
 packages/figentra/identity/src/core/policy.ts         (unchanged rule; tests for staff)
 packages/figentra/analytics/src/core/events.ts        staff events, persona enum += staff
-services/platform/identity/me.ts                      staffPersona(grants) (D1)
-apps/mobile/lib/persona.ts                   PERSONAS.staff → /staff
-apps/mobile/lib/staff.ts                     workspaceProfiles(me), staffTabs(profiles, can, modules)
-apps/mobile/lib/console-url.ts               ConsoleTarget, CONSOLE_PATHS, consoleLink()
-apps/mobile/lib/offline-queue.ts             lanes (spec 050 16.2, generalised), desk.checkIn lane
-apps/mobile/app/staff/_layout.tsx            NativeTabs (sidebarAdaptable)
-apps/mobile/app/staff/(today)/index.tsx      Today
-apps/mobile/app/staff/(desk)/index.tsx       Desk board (master/detail on expanded)
-apps/mobile/app/staff/(desk)/[eventId].tsx   session roster check-in (compact push)
-apps/mobile/app/staff/desk/pickup.tsx        pickup scanner + result (formSheet / fullScreen)
-apps/mobile/app/staff/desk/walk-in.tsx       walk-in lookup
-apps/mobile/app/staff/pay/index.tsx          take payment (formSheet)
-apps/mobile/app/staff/register.tsx           register athlete (formSheet, stepper)
-apps/mobile/app/staff/(inbox)/index.tsx      Inbox (segments)
-apps/mobile/app/staff/(inbox)/approval/[id].tsx   approval detail sheet
-apps/mobile/app/staff/(inbox)/expense/[id].tsx    expense detail sheet
-apps/mobile/app/staff/(athletes)/index.tsx   lookup
-apps/mobile/app/staff/(athletes)/[id].tsx    staff athlete sheet
-apps/mobile/app/staff/incidents/index.tsx    admin incident list
-apps/mobile/app/staff/clearance/[athleteId].tsx  record clearance (medical)
-apps/mobile/app/staff/(me)/index.tsx         Me (profile, persona switch, shared-device, tours)
-apps/mobile/components/staff/*               OpenInConsoleRow, CountRow, DecisionBar, PendingChip
-apps/mobile/scripts/check-console-paths.mjs  D12 CI check
-apps/console/src/lib/workspace-hint-switch.tsx   B7
+services/id/identity/src/modules/identity/actions/me.action.ts                      staffPersona(grants) (D1)
+apps/academorix/mobile/src/functions/persona.function.ts                   PERSONAS.staff → /staff
+apps/academorix/mobile/src/functions/staff.function.ts                     workspaceProfiles(me), staffTabs(profiles, can, modules)
+apps/academorix/mobile/src/functions/console-url.function.ts               ConsoleTarget, CONSOLE_PATHS, consoleLink()
+apps/academorix/mobile/src/functions/offline-queue.function.ts       lanes (spec 050 16.2, generalised), desk.checkIn lane
+apps/academorix/mobile/src/app/staff/_layout.tsx            NativeTabs (sidebarAdaptable)
+apps/academorix/mobile/src/app/staff/(today)/index.tsx      Today
+apps/academorix/mobile/src/app/staff/(desk)/index.tsx       Desk board (master/detail on expanded)
+apps/academorix/mobile/src/app/staff/(desk)/[eventId].tsx   session roster check-in (compact push)
+apps/academorix/mobile/src/app/staff/desk/pickup.tsx        pickup scanner + result (formSheet / fullScreen)
+apps/academorix/mobile/src/app/staff/desk/walk-in.tsx       walk-in lookup
+apps/academorix/mobile/src/app/staff/pay/index.tsx          take payment (formSheet)
+apps/academorix/mobile/src/app/staff/register.tsx           register athlete (formSheet, stepper)
+apps/academorix/mobile/src/app/staff/(inbox)/index.tsx      Inbox (segments)
+apps/academorix/mobile/src/app/staff/(inbox)/approval/[id].tsx   approval detail sheet
+apps/academorix/mobile/src/app/staff/(inbox)/expense/[id].tsx    expense detail sheet
+apps/academorix/mobile/src/app/staff/(athletes)/index.tsx   lookup
+apps/academorix/mobile/src/app/staff/(athletes)/[id].tsx    staff athlete sheet
+apps/academorix/mobile/src/app/staff/incidents/index.tsx    admin incident list
+apps/academorix/mobile/src/app/staff/clearance/[athleteId].tsx  record clearance (medical)
+apps/academorix/mobile/src/app/staff/(me)/index.tsx         Me (profile, persona switch, shared-device, tours)
+apps/academorix/mobile/src/components/staff/*             OpenInConsoleRow, CountRow, DecisionBar, PendingChip
+apps/academorix/mobile/scripts/check-console-paths.mjs  D12 CI check
+apps/academorix/console/src/components/workspace-hint-switch/workspace-hint-switch.tsx   B7
 ```
 
 ### Screen inventory
@@ -202,7 +202,7 @@ Status: **E** the endpoint and hook exist and are wired (`packages/academorix/ap
 
 ### Console path map (`CONSOLE_PATHS`)
 
-Today's console paths (`apps/console/src/app/router.tsx`). Spec 051 D1 moves domains to canonical
+Today's console paths (`apps/academorix/console/src/app/router.tsx`). Spec 051 D1 moves domains to canonical
 prefixes with redirects, so the map is checked in CI (D12) and updated in the same PR as a move.
 
 | Target kind | Console path |
@@ -256,7 +256,7 @@ the check fails and the task adds one (console-builder) or points to the list wi
 ### Push (Requirement 10)
 
 - B5 adds `staff: { approval_requested: { approvalId, kind }, expense_submitted: { expenseId }, registration_submitted: { registrationId }, clearance_due: { athleteId, clearanceId }, incident_reported_staff: { incidentId } }`.
-  Payload ids are opaque public ids. Templates in `services/platform/notifications/templates.ts` use
+  Payload ids are opaque public ids. Templates in `services/platform/notifications/src/modules/notifications/functions/templates.function.ts` use
   kind-only copy ("A refund is waiting for your decision", "An incident was reported at
   <branch label>").
 - Recipients are resolved by the emitting service from grants with the permission in the record's
@@ -321,8 +321,8 @@ events.
 | B4 | Payer search + invoice payer filter | commerce | `GET /commerce/admin/payers?q=&cursor=&limit=` (paged, name / phone last 4) · `GET /commerce/admin/invoices?payerId=&status=open` | Req 8.1 |
 | B5 | `staff` notification category + emitters | notifications (domain), front-desk (approval requested), finance (expense submitted), people (registration submitted), medical (clearance due cron), safety (incident reported to `safety.manage`) | kinds in § Push; kind-only templates; preferences row | Req 10 |
 | B6 | `gcTime: 0` on `useIncident` / `useAdminIncidents` detail | packages/academorix/api | hook option, test | Req 11.1 |
-| B7 | Console honours the workspace hint for a signed-in session | apps/console | `useWorkspaceHintSwitch()` in the shell: hint slug ≠ active → membership check → confirm → `switchTenant` → strip the param; non-member → ignore silently | Req 9.3 |
-| B8 | Console record routes the map points at | apps/console | invoice and refund open their drawer from `?invoice=` / `?refund=`; approvals `?id=` and schedule `?event=` open the record | Req 9.2 |
+| B7 | Console honours the workspace hint for a signed-in session | apps/academorix/console | `useWorkspaceHintSwitch()` in the shell: hint slug ≠ active → membership check → confirm → `switchTenant` → strip the param; non-member → ignore silently | Req 9.3 |
+| B8 | Console record routes the map points at | apps/academorix/console | invoice and refund open their drawer from `?invoice=` / `?refund=`; approvals `?id=` and schedule `?event=` open the record | Req 9.2 |
 | B9 | Owner deletion refusal message | identity | "transfer ownership first" reason + console target | App Store (13) |
 
 Every new endpoint follows `http-conventions.md`: typed, `auth: true`, `Idempotency-Key` on
@@ -382,10 +382,10 @@ SQLite queue is on the device only.
   sign-out with a pending queue warns.
 - **Device checklist** (human): physical iPad at a desk with Wi-Fi toggled, camera scan in
   real light, a push on a locked phone showing no child name, the shared-device relock.
-- **Seed**: add front-desk, finance and medical demo staff to `services/platform/tenancy/dev-seed-world.ts`
-  and `apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md` (no passwords in the file).
+- **Seed**: add front-desk, finance and medical demo staff to `services/platform/tenancy/src/database/seeders/dev-seed-world.seeder.ts`
+  and `apps/academorix/docs/src/internal/standards/demo-accounts.md` (no passwords in the file).
 
 ## Open Questions
 
 See [decisions.md](decisions.md). Implementation of each wave waits on the decisions listed in
-its `REMAINING-TASKS.md` row (15.10, 15.12, 15.50).
+its `cbc6fc6270:docs/history/REMAINING-TASKS.md` row (15.10, 15.12, 15.50).

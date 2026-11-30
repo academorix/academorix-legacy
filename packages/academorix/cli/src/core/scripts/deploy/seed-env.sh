@@ -39,7 +39,7 @@
 #          line, never in a file. In CI the key comes from the job's SEED_KEY secret instead (same
 #          rules). The run is queued; the script follows it and prints the coverage.
 #
-# Demo accounts and what to test: apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md. Their password is the
+# Demo accounts and what to test: apps/academorix/docs/src/internal/standards/demo-accounts.md. Their password is the
 # DemoAccountPassword secret in Infisical — this script never reads it.
 set -euo pipefail
 set +x

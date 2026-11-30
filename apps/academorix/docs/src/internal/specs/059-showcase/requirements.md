@@ -36,11 +36,11 @@ take-down must reach the output, not only the source.
   R1-99 ("Showcase: no service and no renderer (Remotion on our own workers in the UAE, by the
   owner's earlier word)"); the owner's 16 Nov answers say Showcase is built before launch.
 - The only Showcase code is the brand lockup ("Showcase by Academorix",
-  `apps/mobile/components/ui/lockups.ts`) on the mobile player card share picture
+  `apps/academorix/mobile/src/components/ui/lockups.ts`) on the mobile player card share picture
   (`share-card-picture.tsx`). That share card is **out of scope**: it keeps its own rules
   (`cardShareDecision`, `publicShareName`).
 - **Media library (ACA-893, branch `feat/tri1-files-media-2026-11-26`, not on `development` yet):**
-  `services/platform/files/media-library.ts` lists only `community_media`, `goal_photo` and
+  `services/platform/files/src/modules/files/actions/media-library.action.ts` lists only `community_media`, `goal_photo` and
   `staff_official_photo` files that are attached, clean and derived, each read through its owner
   service's own consent check (`communityMediaShown`, `goalPhotosShown`, `staffPhotosShown`). It
   signs only the 256 / 1024 px EXIF-free derived copies (5 minutes, private bucket). A take-down
@@ -51,7 +51,7 @@ take-down must reach the output, not only the source.
   the source reaches the copy. The console `MediaPicker` is the one picker for every upload slot.
   Rule in `services/platform/files/AGENTS.md`: "Never add a purpose to the library without a
   ruling."
-- **Consent:** the Consent Centre (`packages/academorix/domain/src/safety/consent.ts`) holds
+- **Consent:** the Consent Centre (`packages/academorix/domain/src/core/safety/consent.ts`) holds
   `photo`, `video` and `marketing` per child, opt-in (no decision = no). `canShowInMedia(athlete,
   entries, media, purpose)` already combines them: photo or video consent, plus marketing consent
   for a marketing purpose. People's every-guardian photo consent (`effectiveConsents`, one guardian
@@ -64,16 +64,16 @@ take-down must reach the output, not only the source.
   photoreal, and is deleted with the provider copy on withdrawal. The add-on page says the
   stylised figure appears "on the card, Coach Studio boards and the family app. Never on the
   website".
-- **Website News:** the academy website has no News section yet (`services/platform/website`,
-  `services/comms/marketing`); the add-on page promises it as the second place a piece can go.
+- **Website News:** the academy website has no News section yet (`services/sites/website`,
+  `services/academorix/marketing`); the add-on page promises it as the second place a piece can go.
 
 **Repository topology (expected; `design.md` confirms after SC-1):** a Showcase service (placement
 `decisions.md` SC-11, with an ADR); `services/platform/files` (a new `showcase_output` purpose and
 the library read); `services/care/safety` (consent read and the `safety.consent-changed` topic);
-`services/comms/community` (publishing to the community through its own gates);
-`services/platform/website` / `services/comms/marketing` (News, only after SC-6);
+`services/community/community` (publishing to the community through its own gates);
+`services/sites/website` / `services/academorix/marketing` (News, only after SC-6);
 `packages/academorix/domain` (the Showcase rules as pure functions); `packages/academorix/api`
-(hooks); `apps/console` (`d/showcase/`); the render worker (SC-1); `packages/figentra/i18n`.
+(hooks); `apps/academorix/console` (`d/showcase/`); the render worker (SC-1); `packages/figentra/i18n`.
 
 **Dependencies:** ACA-893 (media library and `MediaPicker`) landed on `development`; the owner's
 renderer decision (SC-1); the `Production*` boards from the design lane (Opus or Fable, never

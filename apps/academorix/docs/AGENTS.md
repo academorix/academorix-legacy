@@ -11,7 +11,7 @@ internal documents, `source.config.ts` builds only `src/content/docs/`, and `scr
 `pnpm build` when one of them reaches the output. Never link a public article to one.
 
 - Write for the current product only: check the code, the i18n catalogs and the specs before stating anything.
-- Every article is listed in its folder's `meta.json`; a translation is a sibling file and `TRANSLATIONS.md`
+- Every article is listed in its folder's `meta.json`; a translation is a sibling file and `translations.md`
   says which exist (the tests check both).
 - These articles feed the assistant's help corpus: after a change, regenerate it
   (`pnpm --filter @academorix/backend help-corpus:gen`) and commit it. `assistant: false` keeps a mostly

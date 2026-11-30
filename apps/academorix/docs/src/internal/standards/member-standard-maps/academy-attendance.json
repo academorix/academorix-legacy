@@ -4,7 +4,7 @@
     "by": "lane lead only (no second agent was available)",
     "on": "2026-11-17"
   },
-  "note": "Draft by tools/scripts/propose-map.mjs, corrected by the lane lead; re-cut 18 Nov for the checked-in endpoint (venue step 04): checked-in.ts declares an endpoint and stays at the root for the typed client, its pure rule and both tests move. The wave tool's proofs (generator check, byte-identical typed client, lint) are the gate; purposes are generic. ",
+  "note": "Draft by packages/academorix/cli/src/core/scripts/structure/propose-map.script.mjs, corrected by the lane lead; re-cut 18 Nov for the checked-in endpoint (venue step 04): checked-in.ts declares an endpoint and stays at the root for the typed client, its pure rule and both tests move. The wave tool's proofs (generator check, byte-identical typed client, lint) are the gate; purposes are generic. ",
   "moves": [
     {
       "from": "checked-in-rule.ts",

@@ -32,7 +32,7 @@ budget"). A question costs one credit and one per-user rate-limit hit (its first
 counts toward the academy's hourly limit and gets its own `ai_usage` row (`turn_id`, `step`, cache
 tokens). Closing the stream early (Stop) meters the step `aborted`, never a credit.
 
-Provider fallback (AI-D9, `fallback.ts`, apps/academorix/docs/src/internal/standards/AI.md §11.1a): `ai.generate`, and `ai.stream` before
+Provider fallback (AI-D9, `fallback.ts`, apps/academorix/docs/src/internal/standards/ai.md §11.1a): `ai.generate`, and `ai.stream` before
 its first delta, run once more on the other provider when the first fails with a timeout, an
 overload (529) or a 5xx, only while both providers are allowed and never onto a provider the
 academy turned down, through the same checks as the first pick (`pickFor`). The failed attempt is
@@ -118,7 +118,7 @@ message, `unavailable` when the provider fails.
 
 ## Secrets and config
 
-- Two providers (owner decision 2026-11-12, `apps/academorix/docs/src/internal/standards/AI.md` §11): the Claude API (`AnthropicApiKey`,
+- Two providers (owner decision 2026-11-12, `apps/academorix/docs/src/internal/standards/ai.md` §11): the Claude API (`AnthropicApiKey`,
   `@ai-sdk/anthropic`, no AI Gateway) and Amazon Bedrock with Z.ai GLM-5 only in eu-north-1 only
   (`BedrockApiKey` as the bearer token, `@ai-sdk/amazon-bedrock/mantle`: the OpenAI-compatible Chat
   Completions API on the `bedrock-mantle.eu-north-1.api.aws` endpoint). Values live in

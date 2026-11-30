@@ -287,7 +287,8 @@ export function runCheck({ root = process.cwd(), rules, today = new Date() } = {
     }
     const v = version === 2 ? 2 : 1;
     const problems = validate(u.doc, schemas[v]);
-    for (const p of problems) error("R1", u.file, `${p} (see tools/ci/schemas/${schemaFile[v]})`);
+    for (const p of problems)
+      error("R1", u.file, `${p} (see packages/academorix/cli/src/config/runway/${schemaFile[v]})`);
     if (problems.length) continue;
     if (v === 1 && rootFile)
       warn(
@@ -579,7 +580,7 @@ export function runCheck({ root = process.cwd(), rules, today = new Date() } = {
         warn("R12", u.file, `paths.triggers "${t}" matches no file; fix or remove it`);
   }
 
-  // R0, A1 to A6, D1 to D4, M1, P1, T1, T2 (packages/academorix/cli/src/core/runway/src/rules.function.mjs).
+  // R0, A1 to A6, D1 to D4, M1, P1, T1, T2 (packages/academorix/cli/src/core/runway/src/functions/rules.function.mjs).
   const more = runRules({ root: abs, units: loaded, rootFile, today });
   errors.push(...more.errors);
   warnings.push(...more.warnings);

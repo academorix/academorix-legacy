@@ -14,7 +14,7 @@ verified reply-to (spec 057).
   in region **eu-west-1** (Ireland), the same region as `academorix.com`. The owner added the DNS
   records; no agent changes DNS.
 - **In code:** staging and production both send academy mail from `mail.academorix.com`.
-- **Data residency record:** `packages/academorix/domain/src/data-regions.ts`
+- **Data residency record:** `packages/academorix/domain/src/core/platform/data-regions.ts`
   (`processors.resend`: `location` `us`, `sendsFrom` `eu-west-1`), pinned by a test in
   `data-regions.test.ts`. The region of a Resend domain only chooses where mail is **sent from**.
   Resend keeps account data, "including email metadata, logs, and API records", in the **United
@@ -27,7 +27,7 @@ verified reply-to (spec 057).
 `mail.academorix.com` has no inbox (no MX for receiving). Academy mail therefore always carries a
 Reply-To: the academy's verified reply-to address where one exists (spec 057), else
 `notifications@academorix.com` on the root. No DNS change is needed. Code: `replyToFor` in
-`services/platform/notifications/providers/email.ts`.
+`services/platform/notifications/src/modules/providers/functions/email.function.ts`.
 
 ## What sends from where
 
@@ -38,10 +38,10 @@ Reply-To: the academy's verified reply-to address where one exists (spec 057), e
 
 ## Where the setting lives
 
-`services/lib/env-config.ts`: `EMAIL_ACADEMY_DOMAIN`, one line per environment (read as
+`services/platform/service-kit/env-config.ts`: `EMAIL_ACADEMY_DOMAIN`, one line per environment (read as
 `envConfig().email.from.academy`). The local part (`notifications`) and the root domain are the
 constants next to it. Every sender reads this config; a guard test
-(`services/lib/mail-sender-guard.test.ts`) fails on a hard-coded sender anywhere else.
+(`services/platform/service-kit/__tests__/mail-sender-guard.test.ts`) fails on a hard-coded sender anywhere else.
 
 **Roll back, one line:** in `EMAIL_ACADEMY_DOMAIN`, set the environment's value to
 `EMAIL_ACCOUNT_DOMAIN` (the root) and deploy. Nothing else changes.

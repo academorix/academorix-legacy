@@ -19,7 +19,7 @@
 //   { version, unit, env, kind, driver, account, commands: [], notes: [], equivalentTo: [{ file, what }],
 //     equivalence: { ok, problems: [] } }
 //
-// Driver modules (tools/runway/src/drivers/<name>.mjs: wrangler, encore, eas, cdk, none) export
+// Driver modules (packages/academorix/cli/src/core/runway/src/drivers/<name>.mjs: wrangler, encore, eas, cdk, none) export
 //   explain({ unit, doc, env, root, rootDoc, options }) -> { driver, commands, notes, equivalentTo }
 //   verifyEquivalence({ root, unit, doc, env, options }) -> { ok, problems }
 // Exports `runExplain` (no printing) and `renderText` / `renderJson` for the tests.

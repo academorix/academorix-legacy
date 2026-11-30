@@ -1,10 +1,10 @@
 # Spec 051 — Workflow
 
-How a spec 051 task (a row in `REMAINING-TASKS.md` (`cbc6fc6270:docs/history/REMAINING-TASKS.md`): 12.26–12.36, 15.40) goes from open to committed. It follows
+How a spec 051 task (a row in `cbc6fc6270:docs/history/REMAINING-TASKS.md` (`cbc6fc6270:docs/history/REMAINING-TASKS.md`): 12.26–12.36, 15.40) goes from open to committed. It follows
 [ADR-0001](../../adr/0001-delegation-to-opencode.md) (the law; the older `docs/delegation.md` no longer exists).
 
 ```text
-task (REMAINING-TASKS.md row)
+task (cbc6fc6270:docs/history/REMAINING-TASKS.md row)
   │  Claude: is the design closed? (design.md names every file and decision)
   │     no  → write the decision into design.md first
   ▼
@@ -28,10 +28,10 @@ owner?
 
 | Agent | Use for | Never |
 | --- | --- | --- |
-| `console-builder` | `apps/console` screens and platform primitives | services, mobile, deps |
+| `console-builder` | `apps/academorix/console` screens and platform primitives | services, mobile, deps |
 | `service-builder` | an Encore service change (`services/<name>`) with tests | UI, migrations not in the brief |
-| `mobile-builder` | `apps/mobile` (Expo, HeroUI Native, Uniwind) | console, services |
-| `test-engineer` | Playwright (`tests/e2e`), `encore test`, isolation tests | product code beyond test ids |
+| `mobile-builder` | `apps/academorix/mobile` (Expo, HeroUI Native, Uniwind) | console, services |
+| `test-engineer` | Playwright (`apps/e2e`), `encore test`, isolation tests | product code beyond test ids |
 | `platform-reviewer` | the checklist pass on a diff, report only | editing files |
 
 Source files are `.claude/agents/<name>.md`. `pnpm academorix agents sync` writes the opencode twins, and
@@ -72,4 +72,4 @@ reads the BLOCKs, removes out-of-scope edits, runs `pnpm verify`, and commits ex
 
 At the end of a phase: `pnpm verify`; `pnpm --filter @academorix/e2e test -- console`; screenshots
 in light, dark, RTL and phone; [console-pr-checklist.md](../../standards/console-pr-checklist.md) ticked in the PR body; the human signs
-off; and the gate's row is deleted from `REMAINING-TASKS.md`.
+off; and the gate's row is deleted from `cbc6fc6270:docs/history/REMAINING-TASKS.md`.

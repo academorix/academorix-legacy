@@ -500,7 +500,7 @@ Even then, keep a SaaS provider available as a step-up or fallback option for hi
 
 ## 10. Delivery roadmap
 
-Status and open work live only in `REMAINING-TASKS.md` rows 17.1, 17.4–17.7 (and 16.x for UAE PASS); the phases below are the
+Status and open work live only in `cbc6fc6270:docs/history/REMAINING-TASKS.md` rows 17.1, 17.4–17.7 (and 16.x for UAE PASS); the phases below are the
 design sequence the rows follow.
 
 ### Phase 0 — Requirements and vendor due diligence (1–2 weeks, estimate)

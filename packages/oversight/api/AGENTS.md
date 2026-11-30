@@ -116,7 +116,7 @@ Read `README.md` and `apps/academorix/docs/src/internal/specs/oversight-api.md` 
    worlds on purpose is scrubbed in `http.parity.test.ts` (`unrandom`) or its entry's `scrub`.
 
 15. **The inspection spine is additive and its answers are assumptions.** Checklist packs, typed answers, the proof of presence,
-   visit mode, the handshake and mystery visits (`apps/academorix/docs/src/internal/specs/oversight-api.md` section 12, `apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-1.md`)
+   visit mode, the handshake and mystery visits (`apps/academorix/docs/src/internal/specs/oversight-api.md` section 12, `apps/academorix/docs/src/internal/oversight/inspection-wave-1.md`)
    keep the older calls working (`answerChecklistItem`, `startVisit`, `recordFinding`, `closeVisit`, `planInspection` and
    `InspectionKind` take only additive fields). The pure rules (the nine kinds, assembling a pack, what an answer means, the
    stamp's verdict, the handshake code, time accounting) are `src/core/checklist/` (`@academorix/oversight-api/checklist`): never copy a
@@ -124,7 +124,7 @@ Read `README.md` and `apps/academorix/docs/src/internal/specs/oversight-api.md` 
    as "assumed, owner to confirm"; flipping one is changing that constant or one fixture rule, never a shape. A mystery visit is in
    no list of visits and no academy-side call before the reveal; no spine call takes or returns a child (counts are of adults or
    equipment, an incident is kinds and roles, a worry about a child takes no text), and a biometric is never sent or stored.
-   Wave 4 (`apps/academorix/docs/src/internal/oversight/INSPECTION-WAVE-4.md`): a bound device is read only within reach (`fixture/presence-reach.ts`
+   Wave 4 (`apps/academorix/docs/src/internal/oversight/inspection-wave-4.md`): a bound device is read only within reach (`fixture/presence-reach.ts`
    `officialInReach`; an authority-wide `listBoundDevices` lists the officials whose reach meets the caller's, and `approveRebind`
    of one outside it is `not_found`), `getVisitExceptionCounts` counts exceptions by kind, `VisitException.detail` carries
    `proposalId` and the asked-for `reason`, and `VISIT_RULES_LIMITS` is the range of every number of `VisitRules`.

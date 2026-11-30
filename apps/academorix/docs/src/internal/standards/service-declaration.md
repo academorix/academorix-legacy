@@ -1,7 +1,7 @@
 # Service declaration and generated files
 
 Status: in force on the `encore-gen` branch (ADR 0050, amended 17 Nov 2026). Source of truth for the generator
-`packages/academorix/cli/src/scripts/gen/gen-service.script.mjs`; the full specification is `cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md`.
+`packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs`; the full specification is `cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md`.
 
 ## What a service declares
 
@@ -68,7 +68,7 @@ entity; unknown option; duplicate route; a tenant or scope field in a request; a
 handler; an unknown type name; erasure mode; a changed keyspace pattern or migrations path), G13 to G19 (file kinds, names, keys,
 order, mixed formats), G20 (a hand-written `src/infra/cache.ts` that holds more than the idempotency keyspace), G21 to G24 (topic files, versions, workflows, presets)
 and G25 (`edgeProof: true` without `export const edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret")` in `src/infra/secrets.ts`). One line for each, the flags
-(`--adopt`, `--out`, `--root`, `--unsplit`), the codemod and the proof gate: `packages/academorix/cli/src/scripts/gen/README-gen-service.md`.
+(`--adopt`, `--out`, `--root`, `--unsplit`), the codemod and the proof gate: `packages/academorix/cli/src/core/scripts/gen/readme-gen-service.md`.
 
 ## Files the generator writes: the services layout
 
@@ -96,7 +96,7 @@ holds the entry file only. Every generated file carries the header
 
 The hand-written files a generated file imports by a fixed name sit at fixed places too: the module gate (`src/modules/<m>/functions/gate.ts`),
 the no-store middleware (`.../functions/no-store.ts`), the workflow engine (`.../functions/workflows.function.ts`) and the service's
-secrets (`src/infra/secrets.ts`, where `edgeProof` finds `edgeWorkerSharedSecret`: G25). Generated files import `services/lib` as `#lib/…`.
+secrets (`src/infra/secrets.ts`, where `edgeProof` finds `edgeWorkerSharedSecret`: G25). Generated files import `services/platform/service-kit` as `#lib/…`.
 
 Also fixed, by Encore's rules (the typed client names a type by the directory that declares it, so moving a file that declares an
 endpoint-signature type changes the client): `src/service.declaration.ts`, `src/database/entities/entities.ts` (the generator reads it),
@@ -115,7 +115,7 @@ A row is written only for an endpoint that names `meta.resource` (the registry i
 declaration stay hand-written and keep their place; a declared service's rows replace its old ones where they were. The
 generator REFUSES to write while a declared service would lose a committed row (its endpoint names no `meta.resource`): it names
 the rows, and nothing is written. So before the first `--registry` run after a conversion, declare `meta.resource` (and, for a
-write, `meta.invalidates`: `packages/academorix/cli/src/scripts/api/endpoint-registry.script.mjs` rejects a registered write with no invalidation) on every endpoint
+write, `meta.invalidates`: `packages/academorix/cli/src/core/scripts/api/endpoint-registry.script.mjs` rejects a registered write with no invalidation) on every endpoint
 that has a row today.
 
 ## The gate for any change to a converted service

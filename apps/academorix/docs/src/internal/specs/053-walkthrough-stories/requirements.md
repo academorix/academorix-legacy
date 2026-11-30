@@ -23,7 +23,7 @@ three languages, and an accessibility gate.
 
 **Current behaviour:**
 
-- **Console sign-in carousel.** It lives in `apps/console/src/components/auth/carousel.tsx`
+- **Console sign-in carousel.** It lives in `apps/academorix/console/src/components/auth/carousel.tsx`
   (`Carousel`, `SLIDE_INTERVAL_MS = 7_000`, `shouldAutoAdvance`) and
   `components/auth/slides.tsx` (the Slide Registry). Each `Slide` is `{ id, title, body,
   Visual }`, with i18n keys typed as `AcademorixMessageKey`. The carousel follows the WAI-ARIA
@@ -38,9 +38,9 @@ three languages, and an accessibility gate.
   Teams, Enrollment, Schedule, Attendance, Coach Studio, Development, Health & safeguarding,
   Competition, Finance, Commerce, Front desk, Communication, Marketing, Reports & exports,
   Settings.
-- **Route to module.** `apps/console/src/lib/modules.ts` maps a route to a module through
-  `moduleForPath` and `pathEnabled`, using `MODULE_FLAGS` in `packages/academorix/api/src/flags.ts`.
-  The app's equivalent is `apps/mobile/lib/modules.ts`. The member payload `/me/config`
+- **Route to module.** `apps/academorix/console/src/functions/modules.function.ts` maps a route to a module through
+  `moduleForPath` and `pathEnabled`, using `MODULE_FLAGS` in `packages/academorix/api/src/core/flags.ts`.
+  The app's equivalent is `apps/academorix/mobile/src/functions/modules.function.ts`. The member payload `/me/config`
   (`MemberConfig.modules.enabled`) is the plan's modules ∩ effective flags.
 - **Who may open a console path.** `canOpenConsolePath(holds, path)` in
   `packages/figentra/iam/src/academorix/console-areas.ts` decides from the caller's server-granted
@@ -50,7 +50,7 @@ three languages, and an accessibility gate.
   articles for the current route (`useHelpForRoute`). Its open state is local to the
   component, so nothing else can open it. TASKLIST 3.9 ("page help drawer on every page") is
   open.
-- **Mobile tabs.** The tab sets are NativeTabs in `apps/mobile/app/{coach,family,athlete}/_layout.tsx`:
+- **Mobile tabs.** The tab sets are NativeTabs in `apps/academorix/mobile/src/app/{coach,family,athlete}/_layout.tsx`:
   - coach: `Today · Roster · Plans · Me`. Plans is hidden when `studio` is off. A hidden
     `Notes` tab also exists.
   - family: `Home · Schedule · Progress · Payments · Family`. Payments is hidden when
@@ -59,7 +59,7 @@ three languages, and an accessibility gate.
 
   TASKLIST 5.3 names "Home, Schedule, Athletes, Messages, Me", which is not a tab set that
   exists (decision O1).
-- **Push primer.** One already exists. `apps/mobile/app/notifications/push.tsx` is the primer
+- **Push primer.** One already exists. `apps/academorix/mobile/src/app/notifications/push.tsx` is the primer
   sheet. `components/notifications/push-primer-card.tsx` is the inbox banner. The onboarding
   notifications step is `app/onboarding.tsx` `turnOn()`. `lib/push.ts` provides
   `push.requestPermission()`, `primerDismissedRecently()` (14 days) and `dismissPrimer()`. The
@@ -67,15 +67,15 @@ three languages, and an accessibility gate.
   "open Settings" path once iOS has answered `denied`. The primer is not offered at a moment
   of value after onboarding.
 - **Settings framework (spec 049).** Definitions files use `defineSettings(module, {...})`,
-  for example `services/platform/identity/settings.ts`, which owns `appearance.locale` (user scope)
+  for example `services/id/identity/src/modules/identity/functions/settings.function.ts`, which owns `appearance.locale` (user scope)
   and, per spec 051 D4, the console preference keys. User values are written with
   `PUT /settings/values { scope: "user", key, value, expectedVersion }` and read with
   `GET /settings/effective/:key?scope=user`, both with an ETag. Clients use
   `useEffectiveSettings` and `useSaveSetting` in `@academorix/api/react`. The `json` type is
-  supported (`services/comms/marketing/settings.ts`). User values are global per person unless
+  supported (`services/academorix/marketing/src/modules/campaigns/services/settings.service.ts`). User values are global per person unless
   `perTenantUser: true`. Every write appends a history row and one `setting.changed` audit
   event.
-- **Onboarding (spec 045).** `services/platform/onboarding` runs the personal and academy journeys and
+- **Onboarding (spec 045).** `services/academorix/onboarding` runs the personal and academy journeys and
   auto-opens a run before the home screen. A tour must never stack on top of it.
 - **Analytics.** The catalogue is `packages/figentra/analytics/src/core/events.ts`
   (`defineEvents`, `p.enum`, `p.label`, `p.number`, `p.boolean`, `p.path`). `PII_KEY_PATTERN`
@@ -86,9 +86,9 @@ three languages, and an accessibility gate.
 
 **Repository topology:** `packages/academorix/domain` (content model, factory, pure selection),
 `packages/figentra/analytics` (catalogue), `packages/academorix/api` (hooks), `packages/figentra/i18n` (en/ar/ru copy),
-`services/platform/identity` (settings definitions), `apps/console` (definitions, dialog, title
-button, help-panel provider, preferences), `apps/mobile` (definitions, player route, tab
-triggers, settings row, primer), `tests/e2e/console`, `apps/mobile/.maestro`.
+`services/id/identity` (settings definitions), `apps/academorix/console` (definitions, dialog, title
+button, help-panel provider, preferences), `apps/academorix/mobile` (definitions, player route, tab
+triggers, settings row, primer), `apps/e2e/src/__tests__/console`, `apps/academorix/mobile/__tests__/maestro`.
 
 **Dependencies:** HeroUI v3 and HeroUI Pro (`Modal`, `Button`, `Sheet`); `motion/react`
 (already in the console); HeroUI Native, Uniwind, `react-native-reanimated` 4.5,
@@ -115,16 +115,16 @@ module), the owner (copy review, decisions O1–O8), translators (ar, ru).
 
 | Source | What it established |
 | --- | --- |
-| the retired TASKLIST §4b (git history; open rows are in `REMAINING-TASKS.md` section 15) | owner-approved scope 5.1–5.6, 5.9 |
-| `apps/console/src/components/auth/{carousel,slides,tip-line}.tsx` | carousel pattern, interval, snippet visuals |
-| `apps/console/src/components/platform/page-title.tsx`, `dashboard/nav.ts` | one title row, 18 sections |
-| `apps/console/src/components/help/help-panel.tsx` | help panel, local open state |
-| `apps/console/src/lib/modules.ts`, `apps/mobile/lib/modules.ts`, `packages/academorix/api/src/flags.ts`, `packages/academorix/api/src/config.ts` | module gating, `MemberConfig.modules.enabled` |
+| the retired TASKLIST §4b (git history; open rows are in `cbc6fc6270:docs/history/REMAINING-TASKS.md` section 15) | owner-approved scope 5.1–5.6, 5.9 |
+| `apps/academorix/console/src/components/auth/{carousel,slides,tip-line}.tsx` | carousel pattern, interval, snippet visuals |
+| `apps/academorix/console/src/components/platform/page-title.tsx`, `dashboard/nav.ts` | one title row, 18 sections |
+| `apps/academorix/console/src/components/help/help-panel.tsx` | help panel, local open state |
+| `apps/academorix/console/src/functions/modules.function.ts`, `apps/academorix/mobile/src/functions/modules.function.ts`, `packages/academorix/api/src/core/flags.ts`, `packages/academorix/api/src/core/config.ts` | module gating, `MemberConfig.modules.enabled` |
 | `packages/figentra/iam/src/academorix/{console-areas,roles}.ts` | `canOpenConsolePath`, role keys |
-| `apps/mobile/app/{coach,family,athlete}/_layout.tsx` and tab screens | real tab sets and their content |
-| `apps/mobile/lib/push.ts`, `app/notifications/push.tsx`, `components/notifications/push-primer-card.tsx`, `app/onboarding.tsx` | existing primer |
-| `services/platform/identity/settings.ts`, `services/platform/settings/README.md`, `packages/figentra/settings/src/define.ts` | user-scope keys, `json` type, writes, audit |
-| `services/platform/onboarding/README.md` | journeys that auto-open first |
+| `apps/academorix/mobile/src/app/{coach,family,athlete}/_layout.tsx` and tab screens | real tab sets and their content |
+| `apps/academorix/mobile/src/functions/push.function.ts`, `app/notifications/push.tsx`, `components/notifications/push-primer-card.tsx`, `app/onboarding.tsx` | existing primer |
+| `services/id/identity/src/modules/identity/functions/settings.function.ts`, `services/platform/settings/README.md`, `packages/figentra/settings/src/core/define.ts` | user-scope keys, `json` type, writes, audit |
+| `services/academorix/onboarding/README.md` | journeys that auto-open first |
 | `packages/figentra/analytics/src/core/{events,catalog}.ts` | catalogue rules, PII key pattern |
 | `apps/academorix/docs/src/internal/specs/050-mobile-e2e`, `apps/academorix/docs/src/internal/specs/051-console-canonical-ux-ia` | format, session isolation, D3/D4/D12 |
 
@@ -163,12 +163,12 @@ tenant-authored stories, and coach-marks or spotlight tours over live UI.
 | Slide | One page of a Story: title key, body key, Illustration Ref, optional CTA. |
 | Surface | Where a Story belongs: a console section (`console:<navEntryId>`, for example `console:schedule`) or a mobile tab (`mobile:<persona>:<tab>`, for example `mobile:family:payments`). |
 | Variant | A Story targeted at a subset of roles or personas for the same Surface (for example `console.overview.coach`). |
-| Story Catalogue | One app's list of Story definitions, made with `defineStories()`: `apps/console/src/walkthroughs/stories.ts` or `apps/mobile/walkthroughs/stories.ts`. |
+| Story Catalogue | One app's list of Story definitions, made with `defineStories()`: `apps/academorix/console/src/components/walkthroughs/stories.ts` or `apps/academorix/mobile/src/components/walkthroughs/stories.ts`. |
 | Illustration Ref | A string id that the app resolves to a lazily loaded illustration component or image. It is never a URL and never a screenshot of real data. |
 | CTA | A slide's optional call to action: a real route (`{ kind: "route", href }`) or a registered app action (`{ kind: "action", id }`). |
 | Story Player | The console Story Dialog or the mobile Story Screen. |
 | Seen Record | Per person and per Story: the highest version seen, the outcome (`completed` · `skipped`) and the time. |
-| Tours Key | The user-scope settings key `tours.seen` (json) that holds Seen Records. Defined in `services/platform/identity/settings.ts`. |
+| Tours Key | The user-scope settings key `tours.seen` (json) that holds Seen Records. Defined in `services/id/identity/src/modules/identity/functions/settings.function.ts`. |
 | Autoplay | Whether due Stories open by themselves. User-scope key `tours.autoplay` (boolean, default `true`). |
 | Due | A Story is Due for a viewer when its Surface is reached, its module is enabled, the viewer is in its audience, Autoplay is on, and no Seen Record has a version ≥ the Story's version. |
 | Push Primer | The value-first screen shown before the operating system's notification permission prompt. |
@@ -183,11 +183,11 @@ place per app, so that adding or changing a story never touches a player.
 
 #### Acceptance Criteria
 
-1. THE domain package SHALL export `defineStories()`, the `Story`, `Slide`, `StoryCta` and `IllustrationRef` types, and the pure functions `isStoryDue()` and `pickStory()` from `packages/academorix/domain/src/walkthroughs/`, with no product literal (role, module, surface or locale value) in the package. Types are inferred from the app's definition.
+1. THE domain package SHALL export `defineStories()`, the `Story`, `Slide`, `StoryCta` and `IllustrationRef` types, and the pure functions `isStoryDue()` and `pickStory()` from `packages/academorix/domain/src/core/walkthroughs/`, with no product literal (role, module, surface or locale value) in the package. Types are inferred from the app's definition.
 2. EACH Story SHALL declare `id` (stable, dot-separated, used as the analytics `story_id`), `surface`, `version` (positive integer), `module` (a module key, or `null` for always-on surfaces), `audience` (role keys or personas; empty means everyone who can open the Surface), and 1–5 `slides`.
 3. EACH Slide SHALL declare a `title` and a `body` as i18n message keys, an `illustration` Illustration Ref, and an optional `cta`.
 4. `defineStories()` SHALL fail at definition time (app start and unit test) on a duplicate id, an empty or over-long slide list, a version below 1, a CTA route that is not a known route of that app, or two Stories with the same Surface and the same audience.
-5. THE console Story Catalogue SHALL live in `apps/console/src/walkthroughs/` and THE mobile Story Catalogue in `apps/mobile/walkthroughs/`. Neither SHALL import the other or any shared React component.
+5. THE console Story Catalogue SHALL live in `apps/academorix/console/src/components/walkthroughs/` and THE mobile Story Catalogue in `4ac8364c97:apps/mobile/walkthroughs/`. Neither SHALL import the other or any shared React component.
 6. WHEN a Story's content changes in a way the owner wants re-shown, THE Content Author SHALL bump `version`. A change of copy only (typo, translation) SHALL NOT bump it.
 7. THE i18n check SHALL fail when any title, body or CTA key of any Story is missing from `en`, `ar` or `ru`.
 
@@ -272,7 +272,7 @@ live, so that we don't run another service for a list of ids.
 
 #### Acceptance Criteria
 
-1. THE Tours Key and the Autoplay key SHALL be declared in `services/platform/identity/settings.ts`, beside `appearance.locale`, and regenerated with `pnpm --filter @academorix/backend settings:gen`. No new Encore service, table or migration is added.
+1. THE Tours Key and the Autoplay key SHALL be declared in `services/id/identity/src/modules/identity/functions/settings.function.ts`, beside `appearance.locale`, and regenerated with `pnpm --filter @academorix/backend settings:gen`. No new Encore service, table or migration is added.
 2. THE `@academorix/api/react` package SHALL expose `useTours()` (merged Seen Records plus Autoplay), `useMarkStorySeen()` (merge, write and retry, with idempotency) and `useResetTours()` (clear all or one Story). Screens use only these.
 3. THE Tours Key value SHALL hold only Story ids, versions, outcomes and timestamps. No free text, no personal data, no tenant or record ids.
 
@@ -328,7 +328,7 @@ stories to work as well for me as for anyone.
 5. IN Arabic, THE players SHALL lay out right to left, mirror the controls, the gestures and the illustration composition, and use the Arabic heading font without letter-spacing (spec 050 Requirement 3).
 6. THE players SHALL follow dynamic type (mobile) and browser zoom to 200 % (console) without clipping. The body scrolls inside the slide when it does not fit, which pauses auto-advance.
 7. Illustrations SHALL be decorative (`aria-hidden`, `inert` on the web; `importantForAccessibility="no-hide-descendants"` and `accessibilityElementsHidden` on native). The slide's text carries the meaning.
-8. All Story copy SHALL be in `packages/figentra/i18n/locales/{en,ar,ru}.json`, and the `ar` and `ru` strings SHALL be translated and reviewed before the Story is enabled in production.
+8. All Story copy SHALL be in `packages/figentra/i18n/assets/lang/{en,ar,ru}.json`, and the `ar` and `ru` strings SHALL be translated and reviewed before the Story is enabled in production.
 
 ### Requirement 12: Stay fast
 
@@ -355,4 +355,4 @@ new member hits an unexplained area.
 3. EACH Story SHALL have 3–4 slides. The last slide SHALL name one real first action and, where the viewer can do it, offer it as the CTA.
 4. THE copy SHALL be drafted in English from the real features, reviewed by the owner, then translated to `ar` and `ru` (TASKLIST 5.6: G → Y).
 5. Illustrations SHALL be drawn from our own screens rendered with sample props. Never a stock photo, never real data, never a personal name other than the seeded demo names.
-6. THE stories SHALL ship behind the `walkthroughs` flag in `FLAG_CATALOGUE` (`packages/academorix/api/src/flags.ts`), on in development and off in staging and production until decision O8's condition is met.
+6. THE stories SHALL ship behind the `walkthroughs` flag in `FLAG_CATALOGUE` (`packages/academorix/api/src/core/flags.ts`), on in development and off in staging and production until decision O8's condition is met.

@@ -5,9 +5,9 @@ sees it and where it is placed. A metric that is not in this file is not shown a
 
 - **Phase 1** — this catalog, the console analytics kit, role dashboards (owner/admin, branch
   manager, front desk, coach, finance, medical) and list-page KPI strips. Served by the typed,
-  fixture-backed `AnalyticsApi` (`packages/academorix/api/src/analytics.ts`), derived from Reports internals.
-- **Phase 2** — rebuild Reports on the same definitions; give `services/insights/reports` the endpoints
-  the phase-1 methods need and map them in `packages/academorix/api/src/http/routes.ts`.
+  fixture-backed `AnalyticsApi` (`packages/academorix/api/src/core/insights/analytics.ts`), derived from Reports internals.
+- **Phase 2** — rebuild Reports on the same definitions; give `services/academorix/reports` the endpoints
+  the phase-1 methods need and map them in `packages/academorix/api/src/core/http/routes.ts`.
 - **Phase 3** — restrained stats in the mobile apps (family, coach, athlete).
 
 ## Legend
@@ -309,21 +309,21 @@ manager, front desk, coach, finance, medical; list strips built on all ten list 
 
 ## Existing endpoints today
 
-**`ReportsApi`** (`packages/academorix/api/src/reports.ts`, fixture adapter in the generated fixture client, `packages/academorix/api/src/generated/fixture-client.ts`):
+**`ReportsApi`** (`packages/academorix/api/src/core/insights/reports.ts`, fixture adapter in the generated fixture client, `packages/academorix/api/src/core/generated/fixture-client.ts`):
 `reportCatalog`, `attendanceAnalytics` (summary, previous, trend, groups, risk, table),
 `athleteAttendance` (summary, streaks, trend, risk, sessions), `runReport` (7 report keys),
 `exportReport` (CSV, audited), `savedReports` / `saveReport` / `removeSavedReport`,
 `reportRecipients`, `reportSchedules` / `saveReportSchedule` / `previewReportDigest`,
 `ownerSnapshot` (attendance 30d + delta + at-risk, collections, arrears, capacity).
 
-**`AnalyticsApi`** (`packages/academorix/api/src/analytics.ts`, phase 1, fixture only): `analyticsOverview`,
+**`AnalyticsApi`** (`packages/academorix/api/src/core/insights/analytics.ts`, phase 1, fixture only): `analyticsOverview`,
 `attendanceStats`, `financeStats`, `enrollmentStats`, `developmentStats`, `frontDeskToday`.
 
 **Other summary reads:** `adminOverview` (kpis, 8-week attendance, 6-month revenue, athletes by
 sport), `coachToday` (registers due, pending RSVPs), `family` (child attendance rate, open
 invoices), wearables `teamLoad` / `eventLoad` / `footbarIntegration`.
 
-**`services/insights/reports`** (Encore, own read models fed by `attendance-submitted`,
+**`services/academorix/reports`** (Encore, own read models fed by `attendance-submitted`,
 `session-changed`, `invoice-changed`, `athlete-registered`, `enrollment-changed`,
 `scope-changed`): `GET /reports/catalog`, `GET /reports/attendance`,
 `GET /reports/athletes/:athleteId/attendance`, `POST /reports/run`, `POST /reports/export`,
@@ -334,24 +334,24 @@ invoices), wearables `teamLoad` / `eventLoad` / `footbarIntegration`.
 
 **`http/routes.ts`:** `reports` is in `DEFAULT_HTTP_SERVICES`. The `AnalyticsApi` methods are
 mapped in `http/routes-engage.ts`: `analyticsOverview`, `attendanceStats`, `financeStats` and
-`enrollmentStats` call `services/insights/reports/analytics.ts`, and `developmentStats` composes
+`enrollmentStats` call `services/academorix/reports/src/modules/analytics/actions/analytics.action.ts`, and `developmentStats` composes
 development's goals overview. `attendanceAnalytics` (routes-engage.ts) and `athleteAttendance`
 (routes-care.ts) are mapped too. The Phase-2 capture (payment attempts, message read times, delivery outcomes, app sessions,
 announcement reads, goal settled dates) is listed below.
 
 ## Phase 2 — endpoints needed
 
-Status (2026-10-24): these endpoints exist on `services/insights/reports` (`analytics.ts`) and are mapped in `packages/academorix/api/src/http/routes-engage.ts`; the fixture adapter (the generated fixture client, `packages/academorix/api/src/generated/fixture-client.ts`) now serves only fixture mode and tests. The service reads the owning services through `/internal/reports/*`. The table keeps the design notes; payment attempts (2.20) and goal achieved / missed dates (2.20) are now captured; message read times, delivery outcomes, app sessions and announcement reads (2.20) are captured too and surface on `engagementStats`:
+Status (2026-10-24): these endpoints exist on `services/academorix/reports` (`analytics.ts`) and are mapped in `packages/academorix/api/src/core/http/routes-engage.ts`; the fixture adapter (the generated fixture client, `packages/academorix/api/src/core/generated/fixture-client.ts`) now serves only fixture mode and tests. The service reads the owning services through `/internal/reports/*`. The table keeps the design notes; payment attempts (2.20) and goal achieved / missed dates (2.20) are now captured; message read times, delivery outcomes, app sessions and announcement reads (2.20) are captured too and surface on `engagementStats`:
 
 | Contract method (`AnalyticsApi`) | Proposed endpoint                                          | Reads from                                                                                                | Notes                                                                                                                                                                                                                   |
 | -------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `analyticsOverview(q)`           | `GET /reports/analytics/overview?branchScopeId=`           | registers + sessions (attendance), enrolments (people), ledger + invoices (commerce/finance), leads (CRM) | Money fields null without `reports.finance`. The per-branch rows come from the same read, grouped by branch.                                                                                                            |
 | `attendanceStats(q)`             | `GET /reports/analytics/attendance?branchScopeId=&teamId=` | registers, sessions, staff assignments                                                                    | Coaches: their own teams only (from grants, never from `teamId`).                                                                                                                                                       |
-| `financeStats(q)`                | `GET /reports/analytics/finance?branchScopeId=`            | invoices, the ledger (refund txns)                                                                        | `reports.finance`. The **card-payment success rate** (`cardSuccessRate`) comes from `payment_attempts` stored by `services/money/commerce` from `payment_intent.succeeded` / `.payment_failed` and fed to reports as `payment-attempt-recorded`; on-time payment stays beside it. |
+| `financeStats(q)`                | `GET /reports/analytics/finance?branchScopeId=`            | invoices, the ledger (refund txns)                                                                        | `reports.finance`. The **card-payment success rate** (`cardSuccessRate`) comes from `payment_attempts` stored by `services/pay/commerce` from `payment_intent.succeeded` / `.payment_failed` and fed to reports as `payment-attempt-recorded`; on-time payment stays beside it. |
 | `enrollmentStats(q)`             | `GET /reports/analytics/enrollment?branchScopeId=`         | leads (+ `/internal/reports/leads`), enrolments                                                           | Also needs the CRM's own permission.                                                                                                                                                                                    |
-| `developmentStats(q)`            | `GET /reports/analytics/development?teamId=`               | `services/coaching/development` goals (+ assessments)                                                              | Needs an `/internal/reports/goals` read on development. Goals keep `achievedAt` and `missedAt`; `teamGoals` returns the settled counts for the last 30 days and the 30 before, which feed the previous value of "achieved" and "missed".                                                      |
-| `engagementStats()` | `GET /reports/analytics/engagement` | `services/comms/messaging`, `services/platform/notifications`, `services/platform/activity`, `services/academy/people` (guardian links) through `/internal/*/reports/*` | `reports.view`. Counts and medians only, never a body, title, name or id. A source that is down answers null for its figures; the rest still shows. |
-| `frontDeskToday()`               | `GET /front-desk/today` on `services/academy/front-desk`           | reception board, invoices due                                                                             | Better owned by front-desk than by reports. It is one call that composes the board's totals and the invoices due today.                                                                                                 |
+| `developmentStats(q)`            | `GET /reports/analytics/development?teamId=`               | `services/academorix/development` goals (+ assessments)                                                              | Needs an `/internal/reports/goals` read on development. Goals keep `achievedAt` and `missedAt`; `teamGoals` returns the settled counts for the last 30 days and the 30 before, which feed the previous value of "achieved" and "missed".                                                      |
+| `engagementStats()` | `GET /reports/analytics/engagement` | `services/academorix/messaging`, `services/platform/notifications`, `services/platform/activity`, `services/academorix/people` (guardian links) through `/internal/*/reports/*` | `reports.view`. Counts and medians only, never a body, title, name or id. A source that is down answers null for its figures; the rest still shows. |
+| `frontDeskToday()`               | `GET /front-desk/today` on `services/desk/front-desk`           | reception board, invoices due                                                                             | Better owned by front-desk than by reports. It is one call that composes the board's totals and the invoices due today.                                                                                                 |
 
 Map the existing ones as well, as `ready` routes (the `reports` service is switched off until its read models are complete): `reportCatalog` → `GET /reports/catalog`, `attendanceAnalytics` → `GET /reports/attendance`, `athleteAttendance` → `GET /reports/athletes/:athleteId/attendance`, `runReport` → `POST /reports/run`, `exportReport` → `POST /reports/export`, `ownerSnapshot` → `GET /reports/snapshot`, saved reports, recipients, schedules and digest preview.
 
@@ -371,7 +371,7 @@ The owner's scope rule for branch managers also needs a grant change. In fixture
 
 1. **Derived at read time.** Every figure comes from the owning module's records through the
    pure functions in `@academorix/domain` (`reports/*` and friends). No copied reporting store;
-   `services/insights/reports` read models are rebuilt from owners' events. A corrected register or a
+   `services/academorix/reports` read models are rebuilt from owners' events. A corrected register or a
    refund corrects every figure.
 2. **Money** is integer minor units, formatted only with `formatMoney` in the tenant currency.
 3. **Tenant and scope come from the session** (`AuthData`), never from query input.

@@ -2,7 +2,7 @@
 
 How the owner sees work quickly while agents keep building, and where to leave feedback. Owner
 direction 2026-11-13. The code: `.github/workflows/previews.yml`, `frontends.yml`, `backend.yml`,
-`packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh`, `packages/academorix/cli/src/scripts/deploy/seed-env.sh`, `services/lib/env-config.ts`
+`packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh`, `packages/academorix/cli/src/core/scripts/deploy/seed-env.sh`, `services/platform/service-kit/env-config.ts`
 (host sets) and each app's `wrangler.jsonc`.
 
 ## 1. Which URL shows what
@@ -30,13 +30,13 @@ Mobile:
 Also per environment (carried over from the former staging guide, `apps/academorix/docs/src/internal/runbooks/staging.md`):
 
 - **Cloudflare Workers.** The Worker names, routes and `env.*` blocks (`staging`, `staging-aws`, `dev`, `preview`) are in each app's `wrangler.jsonc` (`apps/academorix/landing`, `apps/academorix/console`, `apps/sites/sites`, `apps/academorix/ops`, `apps/academorix/docs`, `apps/oversight/oversight`); they are the one list, so none is copied here. All sit in the Cloudflare account `Academorix`, whose id each `wrangler.jsonc` carries.
-- **CMS.** One Sanity project, `8h1qe8ww`, dataset `production`, shared by staging and production (`packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh` writes it into every landing build). The Studio is `https://academorix.sanity.studio` (`apps/academorix/cms/sanity.cli.ts`). The older guide also named `https://academorix-staging.sanity.studio`, deployed only when `SANITY_DEPLOY_TOKEN` exists in Infisical `/ci`; nothing in the repository or a workflow names that host or deploys it, so confirm it before relying on it.
+- **CMS.** One Sanity project, `8h1qe8ww`, dataset `production`, shared by staging and production (`packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh` writes it into every landing build). The Studio is `https://academorix.sanity.studio` (`apps/academorix/cms/sanity.cli.ts`). The older guide also named `https://academorix-staging.sanity.studio`, deployed only when `SANITY_DEPLOY_TOKEN` exists in Infisical `/ci`; nothing in the repository or a workflow names that host or deploys it, so confirm it before relying on it.
 - **Stripe.** Test-mode keys on every non-production environment; live keys only once Connect is approved (owner policy, `cbc6fc6270:docs/history/REMAINING-TASKS.md` 1.13 and 2.2).
-- **Backend configuration is in code, not in Encore.** Encore Cloud sets no arbitrary process env vars, so every per-environment, non-secret value (console and site origins, cookie domain, sign-in and calendar client ids, Footbar client id) lives in `services/lib/env-config.ts`, selected by `appMeta().environment`; only secrets go through `encore secret set` (a human sets them, `apps/academorix/docs/src/internal/runbooks/staging.md` "Secrets"). Still to provide there: the Google, Microsoft and Apple sign-in client ids, the Google and Microsoft calendar client ids (empty = provider off) and the production Footbar client id. Every UAE environment, `staging` included, is the UAE cell (`regionFor` in the same file; ADR 0046).
-- **Hosts that are not environment hosts.** Academy workspaces are `<slug>.academorix.com` (ADR 0014, `apps/academorix/docs/src/internal/runbooks/domains.md` §1; staging has none and uses `?workspace=<slug>`). The production landing's `www.academorix.com` is attached to the same Worker and redirects to the apex (`apps/academorix/landing/wrangler.jsonc`, `apps/academorix/landing/next.config.mjs`). `*.academorix.app` is kept only as a trusted origin and a CORS entry (`services/encore.app`, `packages/figentra/identity/src/server/index.ts`) while old links point there; `cal.academorix.app` serves calendar feeds (`FEED_BASE_URL` in `services/academy/scheduling/feeds.ts`); `releases.academorix.app` is the desktop updater endpoint (`apps/academorix/console/README.md`). Whether to retire `.app` is the open item `cbc6fc6270:docs/history/REMAINING-TASKS.md` 3.14.
-- **Retired hosts.** `staging-app.academorix.com` and `api-staging.academorix.com` (owner decision 2026-10-03). `app.academorix.com` is not retired: it is the production console (`services/lib/env-config.ts`, `apps/academorix/console/wrangler.jsonc`), and `console.academorix.com` only redirects to it.
+- **Backend configuration is in code, not in Encore.** Encore Cloud sets no arbitrary process env vars, so every per-environment, non-secret value (console and site origins, cookie domain, sign-in and calendar client ids, Footbar client id) lives in `services/platform/service-kit/env-config.ts`, selected by `appMeta().environment`; only secrets go through `encore secret set` (a human sets them, `apps/academorix/docs/src/internal/runbooks/staging.md` "Secrets"). Still to provide there: the Google, Microsoft and Apple sign-in client ids, the Google and Microsoft calendar client ids (empty = provider off) and the production Footbar client id. Every UAE environment, `staging` included, is the UAE cell (`regionFor` in the same file; ADR 0046).
+- **Hosts that are not environment hosts.** Academy workspaces are `<slug>.academorix.com` (ADR 0014, `apps/academorix/docs/src/internal/runbooks/domains.md` §1; staging has none and uses `?workspace=<slug>`). The production landing's `www.academorix.com` is attached to the same Worker and redirects to the apex (`apps/academorix/landing/wrangler.jsonc`, `apps/academorix/landing/next.config.mjs`). `*.academorix.app` is kept only as a trusted origin and a CORS entry (`services/encore.app`, `packages/figentra/identity/src/core/server/index.ts`) while old links point there; `cal.academorix.app` serves calendar feeds (`FEED_BASE_URL` in `services/academorix/scheduling/src/modules/scheduling/actions/feeds.action.ts`); `releases.academorix.app` is the desktop updater endpoint (`apps/academorix/console/README.md`). Whether to retire `.app` is the open item `cbc6fc6270:docs/history/REMAINING-TASKS.md` 3.14.
+- **Retired hosts.** `staging-app.academorix.com` and `api-staging.academorix.com` (owner decision 2026-10-03). `app.academorix.com` is not retired: it is the production console (`services/platform/service-kit/env-config.ts`, `apps/academorix/console/wrangler.jsonc`), and `console.academorix.com` only redirects to it.
 
-Demo sign-in on every non-production environment: the accounts in `apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md` (owner
+Demo sign-in on every non-production environment: the accounts in `apps/academorix/docs/src/internal/standards/demo-accounts.md` (owner
 `reem@elite.academy`, coach + parent `omar@elite.academy`, …). The password is `DemoAccountPassword` in
 Infisical (`/services/backend` of that environment's values); it is never written in a PR, a comment
 or a file.
@@ -73,7 +73,7 @@ main ─▶ production: workflow_dispatch env=prod, approved by the owner (uncha
   trusts exactly that environment's console (env-config `trustedOrigins`), never `*.workers.dev`.
 - **Safe by default.** The Encore environment named `staging` and its Workers keep exactly today's
   hosts, cookie, passkey RP id, mail links and CORS entries (pinned by tests in
-  `services/lib/env-config.test.ts` and `services/platform/identity/trusted-origins.test.ts`). Dev
+  `services/platform/service-kit/__tests__/env-config.test.ts` and `services/id/identity/src/__tests__/trusted-origins.test.ts`). Dev
   deploys only to the environment named in `DEV_ENCORE_ENV` and refuses `staging`; with the variable
   unset the dev jobs skip with a notice. `main` moves to `staging-aws` only when the owner sets
   `STAGING_ENCORE_ENV=staging-aws`.
@@ -87,7 +87,7 @@ main ─▶ production: workflow_dispatch env=prod, approved by the owner (uncha
 - Nothing new in CI creates DNS: the staging-aws Workers use **zone routes**, dev and previews use
   workers.dev only. DNS records are made by the owner by hand (§4.1).
 - The dev seed is queued after each dev rollout (`seed-env.sh dev --no-wait`, idempotent, one run at a
-  time). A preview seeds itself at start (`services/platform/tenancy/preview-seed.ts`).
+  time). A preview seeds itself at start (`services/platform/tenancy/src/modules/tenancy/actions/preview-seed.action.ts`).
 - Preview cleanup when a PR closes: the comment says the links are retired, and the EAS branch
   `pr-<N>` is deleted. Encore deletes the `pr<N>` environment itself; Cloudflare keeps only the newest
   1000 version aliases per Worker, so old `pr-<N>` aliases age out on their own.
@@ -141,7 +141,7 @@ SSL/TLS mode: **Full (strict)**.
 Add to the token the deploys use (dev, preview and staging values): **Zone → Workers Routes → Edit**
 and **Zone → Zone → Read** on `academorix.online` (the `staging` values only: staging-aws deploys); account **Workers Scripts → Edit**, **Workers KV
 Storage → Edit**, **D1 → Edit** (the landing's page cache on dev and previews is created on first
-deploy by `packages/academorix/cli/src/scripts/deploy/cf-cache-bindings.script.mjs`). Optional: Workers & Pages → `academorix-*-preview`
+deploy by `packages/academorix/cli/src/core/scripts/deploy/cf-cache-bindings.script.mjs`). Optional: Workers & Pages → `academorix-*-preview`
 and `academorix-*-dev` → Settings → Domains & Routes → enable **Cloudflare Access** on workers.dev and
 preview URLs, so only the team can open them.
 
@@ -176,7 +176,7 @@ Run workflow. It runs in the `staging` GitHub Environment, uses its `SEED_KEY` s
 environment's `SeedKey`, set by a human) and targets the Encore environment named by `STAGING_ENCORE_ENV`,
 which can only be `staging-gcp` or `staging-aws` (CTO ruling, 24 Nov: plain `staging`, the old Encore Cloud
 environment awaiting deletion, is not seeded; the guard step refuses every other name and an unset variable, and
-the server's seed policy, `services/lib/seed/policy.ts`, refuses production again by name: `prod`, `prod-aws`,
+the server's seed policy, `services/platform/service-kit/seed/policy.ts`, refuses production again by name: `prod`, `prod-aws`,
 `production`, `production-gcp`). Fictional data only. A plain run seeds the demo world
 (idempotent). **Reset** is off by default: it wipes every row of every app table, real sign-ups included, and
 needs the environment's name typed in `confirm`. The run takes about half an hour and prints the coverage.
@@ -201,7 +201,7 @@ Add these alongside the existing staging entries (keep the old ones until the cu
 In Infisical `/apps/academorix/mobile` (`staging` values) set `EXPO_PUBLIC_API_URL=https://api.academorix.online`
 (and, if set there, `EXPO_PUBLIC_CONSOLE_URL=https://app.academorix.online`,
 `EXPO_PUBLIC_SITE_URL=https://academorix.online`), then sync to EAS
-(`bash .claude/worktrees/sync-to-eas.sh staging --split`: an owner-side script outside git; `packages/academorix/cli/src/scripts/secrets/sync-to-eas.sh` no longer exists). New `preview` / `staging` builds and updates
+(`bash .claude/worktrees/sync-to-eas.sh staging --split`: an owner-side script outside git; `packages/academorix/cli/src/core/scripts/secrets/sync-to-eas.sh` no longer exists). New `preview` / `staging` builds and updates
 then use the UAE staging API. The app's built-in defaults still name today's staging hosts, so set
 all three.
 

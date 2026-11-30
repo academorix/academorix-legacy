@@ -2,7 +2,7 @@
 
 The generators of the platform foundations work (plan: `cbc6fc6270:docs/plans/platform-foundations-2026-11-16.md`) and the
 encore-gen generator. Every one is deterministic, writes a "generated, do not edit" header, has `--check` and a test,
-and its output is committed. Every check is report-only through `packages/academorix/cli/src/core/check/findings.function.mjs` unless it says
+and its output is committed. Every check is report-only through `packages/academorix/cli/src/core/check/functions/findings.function.mjs` unless it says
 otherwise; `pnpm academorix check repo` runs them all and never blocks.
 
 **Not on the base yet.** This runbook is written for the whole platform foundations work. Some commands and files it
@@ -38,9 +38,9 @@ A later generator reads an earlier one's output, so after a change to services r
 | `pnpm academorix gen measures` | `apps/academorix/docs/src/internal/api/measures.json`: handler size, ceremony, casts, duplication; fails on unmeasured handlers | `pnpm academorix gen measures --check` |
 | `pnpm academorix gen field-classes` | `apps/academorix/docs/src/internal/privacy/field-classes.json` from each service's `field-classes.ts`; a floor of services | `pnpm academorix gen field-classes --check` |
 | `pnpm academorix gen addon-facts` | `apps/academorix/docs/src/internal/api/addons.json`: facts of each add-on's services | `pnpm academorix gen addon-facts --check` |
-| `pnpm ai:tool-table` (later) | `services/insights/assistant/agent/tools/generated-table.ts` (empty: no row declares a tool; flag `ai.tools.generated` off) | `pnpm ai:tool-table:check` |
-| `pnpm academorix gen legal` | `apps/academorix/landing/src/constants/marketing/content/docs/legal-v1.generated.ts` and `ar/legal-v1.generated.ts` from `apps/academorix/docs/src/internal/policies/legal/v<CURRENT>`; the check also proves every version's SHA256SUMS and that the frozen v1.0 renders byte for byte what production served (every train, `packages/academorix/cli/src/scripts/ci/full-checks.sh`) | `pnpm academorix gen legal --check` |
-| `pnpm academorix gen id-types` | `packages/academorix/domain/src/generated/id-types.ts` | `pnpm academorix gen id-types --check` |
+| `pnpm ai:tool-table` (later) | `generated-table.ts` in the assistant service (`services/academorix/assistant`) (empty: no row declares a tool; flag `ai.tools.generated` off) | `pnpm ai:tool-table:check` |
+| `pnpm academorix gen legal` | `apps/academorix/landing/src/constants/marketing/content/docs/legal-v1.generated.ts` and `ar/legal-v1.generated.ts` from `apps/academorix/docs/src/internal/policies/legal/v<CURRENT>`; the check also proves every version's SHA256SUMS and that the frozen v1.0 renders byte for byte what production served (every train, `packages/academorix/cli/src/core/scripts/ci/full-checks.sh`) | `pnpm academorix gen legal --check` |
+| `pnpm academorix gen id-types` | `packages/academorix/domain/src/core/generated/id-types.ts` | `pnpm academorix gen id-types --check` |
 | `pnpm gen:contract-part` (later) | the generated contract parts of `@academorix/api` and their route tables, from the catalogue plus `tools/scripts/data/contract-parts/<domain>.json` | `pnpm gen:contract-part:check` |
 | `pnpm academorix agents sync` | `.claude/agents` and `.opencode/agent` from `.agents/agents` | `pnpm academorix agents check` |
 | `pnpm academorix gen service <service>` (encore-gen) | a declared service's `api.ts`, `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`, `support-recorder.ts`, `erasure.ts` and the generated topics, subscriptions and cron | `--all --check`; `--surface` prints what Encore reads |
@@ -61,4 +61,4 @@ A later generator reads an earlier one's output, so after a change to services r
 
 `addon-manifest`, `agents-sync`, `ai-tool-table`, `api-catalogue`, `boundaries`, `events-catalogue`,
 `field-classes`, `measures`, `service-shape`, the cast baseline and flag expiry, among others: the list is `CHECKS` in
-`packages/academorix/cli/src/scripts/check/repo-check.script.mjs`. None blocks; the build lane decides when one does.
+`packages/academorix/cli/src/core/scripts/check/repo-check.script.mjs`. None blocks; the build lane decides when one does.

@@ -7,7 +7,7 @@
 | Who reviews | A native Arabic speaker who knows how children and parents write online (Gulf usage first; Levantine and Egyptian forms welcome). Sent by Qossai. |
 | What we need back | This file or `terms-ar.csv` + `tests-ar.csv` with the two reviewer columns filled in. |
 | By when | TO SET |
-| Issue | ACA-964 (COM-6). Code: `packages/academorix/domain/src/community/filter.ts` (decision CD-23). |
+| Issue | ACA-964 (COM-6). Code: `packages/academorix/domain/src/core/community/filter.ts` (decision CD-23). |
 
 ## What this list does
 

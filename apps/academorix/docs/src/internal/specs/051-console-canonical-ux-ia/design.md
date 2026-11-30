@@ -10,8 +10,8 @@ may cite a section here. It may not reopen a decision; a change goes here first.
 | --- | --- | --- | --- |
 | D1 | Canonical routes (`/people/athletes`) vs today's flat ones (`/athletes`) | **Phase 1 keeps today's URLs.** Phase 2 moves each domain to its canonical prefix (§88) in one task, with `<Navigate replace>` redirects from every old path, kept for one release. The nav registry (`nav.ts`) stays the only place a path is written. Breadcrumbs, ⌘K and `lib/modules.ts` read it. | Moving 195 routes, 24 e2e specs and email deep links in one go breaks bookmarks and tests together. Doing it per domain keeps each change small enough to review. |
 | D2 | Permission keys `domain.resource.action` (§91) | **Keep `resource.action`** from `@academorix/iam` (`athletes.view`). The domain is the nav group the resource sits in (`console-areas.ts`). No rename. | The keys are persisted in grants, roles and audit rows. The plan says "conceptually", and a rename would need a data migration for no behaviour gain. |
-| D3 | New packages (`packages/ui`, `tables`, `drawers` …, §86) | **No new packages in Phase 1.** Platform primitives live in `apps/console/src/components/platform/` (new folder), re-exported from `components/platform/index.ts`. A primitive moves to a package only when a second app (`apps/studio`, `apps/web`) needs it, through an ADR (`docs-adr` skill). | Each package needs build, lint and catalog wiring, and only the console uses these. §86 itself says "the exact package boundaries can evolve". |
-| D4 | Where preferences live (§5) | **Settings user-scope keys** (spec 049) owned by `services/platform/identity/settings.ts`, alongside `appearance.locale` and `appearance.digits`: `appearance.density` (`comfortable`·`compact`·`dense`, default `comfortable`), `appearance.sidebar` (`expanded`·`collapsed`·`auto`, default `auto`), `locale.dateFormat` (`locale`·`dmy`·`mdy`·`ymd`, default `locale`), `locale.timeFormat` (`locale`·`h12`·`h24`, default `locale`), `locale.timezone` (IANA id or `academy`, default `academy`). Mode, preset and text size stay in `appearance.ts` (INTEGRATION(049) unchanged). The console caches values in localStorage (`academorix.console.prefs`) so the first paint doesn't wait on the network. | One store per person, so it follows them across devices. The tenant can lock a key (`lockable`), the same way digits works. |
+| D3 | New packages (`packages/ui`, `tables`, `drawers` …, §86) | **No new packages in Phase 1.** Platform primitives live in `apps/academorix/console/src/components/platform/` (new folder), re-exported from `components/platform/index.ts`. A primitive moves to a package only when a second app (`apps/studio`, `apps/web`) needs it, through an ADR (`docs-adr` skill). | Each package needs build, lint and catalog wiring, and only the console uses these. §86 itself says "the exact package boundaries can evolve". |
+| D4 | Where preferences live (§5) | **Settings user-scope keys** (spec 049) owned by `services/id/identity/src/modules/identity/functions/settings.function.ts`, alongside `appearance.locale` and `appearance.digits`: `appearance.density` (`comfortable`·`compact`·`dense`, default `comfortable`), `appearance.sidebar` (`expanded`·`collapsed`·`auto`, default `auto`), `locale.dateFormat` (`locale`·`dmy`·`mdy`·`ymd`, default `locale`), `locale.timeFormat` (`locale`·`h12`·`h24`, default `locale`), `locale.timezone` (IANA id or `academy`, default `academy`). Mode, preset and text size stay in `appearance.ts` (INTEGRATION(049) unchanged). The console caches values in localStorage (`academorix.console.prefs`) so the first paint doesn't wait on the network. | One store per person, so it follows them across devices. The tenant can lock a key (`lockable`), the same way digits works. |
 | D5 | Language control | **Header icon button** (`LanguageMenu`) between Help and Notifications on ≥ 640 px. Below that it's the first row of the nav sheet. It's removed from the account menu. Digits move to the Preferences dialog. | Plan §4 "important rule". |
 | D6 | Breadcrumbs | `Breadcrumbs` (HeroUI) in the header on ≥ 1024 px: `Group › Item › Record`. Group and item come from `currentNavItem` and `groupOf`. A page adds the record crumb through `usePageCrumb(label)` from `PageShell`. Phones keep the title-only header. | One source (nav.ts). Pages never hand-build trails. |
 | D7 | Command center scope in Phase 1 | Navigation (existing), **Recent** (last 8 routes from `rememberRoute`, stored per user), **Create** (nav items gain an optional `create?: { href; label; permission }`), **Commands** (toggle theme, density, sidebar, open preferences, sign out), **Help** and a **Shortcuts** sheet (`?`), all shown with `Kbd`. **Entity search is Phase 2.** It needs a `search` read model, and nothing server-side exists yet. The group is defined now and stays empty, so the layout doesn't move when it arrives. | Everything except entity search uses data the console already has. |
@@ -21,8 +21,8 @@ may cite a section here. It may not reopen a decision; a change goes here first.
 | D11 | Toasts (§82) | `notify` in `components/platform/notify.ts`, over the HeroUI `toast`: `notify.success · info · warning · danger(message, { description?, action? })`. Durations are fixed: success and info 4 s, warning 6 s, danger stays until dismissed. `notify.apiError(err)` maps `ApiError` the same way `ErrorState` does, and `aborted` offers "Reload". The Refine provider calls `notify`. Call sites migrate in Phase 2 (GLM codemod). | Same appearance and timing everywhere (AGENTS.md rule 4). |
 | D12 | One page header | *Revised after the audit:* `crud/page-header.tsx` `ResourcePageHeader` (list pages: count, module chip, the one primary action, sticky) and `ui.tsx` `PageHeader` (document pages) do different jobs, so both stay. They share one `PageTitle` row (title, description, actions), so typography and spacing can't drift. `PageShell` uses the same row. A new `KpiGroup` (HeroUI Pro `KPI`) sits under either. | §8 asks for one layout: one title row, two densities of chrome. |
 | D13 | Sidebar (§3.2) | `appearance.sidebar` drives it: `expanded` always open, `collapsed` always rail, `auto` (default) keeps today's behaviour (rail in Settings and Focus, open elsewhere). `Sidebar.Provider onOpenChange` writes the preference, and the toggle shortcut is `⌘B` / `Ctrl+B`. The rail shows a tooltip and `aria-label` on every item. | It's a user preference, not a page setting. |
-| D14 | Density (§14) | `data-density="comfortable|compact|dense"` on `<html>`. Density tokens in `apps/console/src/styles.css` (`--row-h`, `--cell-px`, `--control-h`, `--gap`) are consumed by `ResourceTable`, `ResourceForm`, the drawers and the nav. HeroUI `size` maps: comfortable → `md`, compact and dense → `sm`. | One switch, applied everywhere. |
-| D15 | Governance (§98–100) | `.claude/agents/*.md` encode §98 and the §99 definition of done. `apps/academorix/docs/src/internal/standards/console-pr-checklist.md` is §100 as a copyable list that every console PR body includes. `apps/console/scripts/check-platform.mjs` (lint) fails when a route file imports `@heroui/react` `Table` directly, a hex colour appears outside `styles.css` and charts, or `toast` is imported outside `platform/notify.ts`. It starts in warn mode with an allow-list of today's offenders that shrinks to zero by the end of Phase 2. | Rules an agent can't read get broken. A check in `lint` keeps them in place. |
+| D14 | Density (§14) | `data-density="comfortable|compact|dense"` on `<html>`. Density tokens in `apps/academorix/console/src/styles/styles.css` (`--row-h`, `--cell-px`, `--control-h`, `--gap`) are consumed by `ResourceTable`, `ResourceForm`, the drawers and the nav. HeroUI `size` maps: comfortable → `md`, compact and dense → `sm`. | One switch, applied everywhere. |
+| D15 | Governance (§98–100) | `.claude/agents/*.md` encode §98 and the §99 definition of done. `apps/academorix/docs/src/internal/standards/console-pr-checklist.md` is §100 as a copyable list that every console PR body includes. `apps/academorix/console/scripts/check-platform.mjs` (lint) fails when a route file imports `@heroui/react` `Table` directly, a hex colour appears outside `styles.css` and charts, or `toast` is imported outside `platform/notify.ts`. It starts in warn mode with an allow-list of today's offenders that shrinks to zero by the end of Phase 2. | Rules an agent can't read get broken. A check in `lint` keeps them in place. |
 
 ### Added during Phase 1
 
@@ -34,7 +34,7 @@ may cite a section here. It may not reopen a decision; a change goes here first.
 ## Phase 1 file map
 
 ```text
-apps/console/src/components/platform/        new: the Academrix primitives (D3)
+apps/academorix/console/src/components/platform/        new: the Academrix primitives (D3)
   index.ts                                   re-exports
   preferences.tsx                            PreferencesProvider, usePreferences (D4, D13, D14)
   preferences-dialog.tsx                     the one Preferences surface (D4)
@@ -46,17 +46,17 @@ apps/console/src/components/platform/        new: the Academrix primitives (D3)
   empty-state.tsx  error-state.tsx           (D10)
   notify.ts                                  (D11)
   kpi-group.tsx                              (D12)
-apps/console/src/components/dashboard/
+apps/academorix/console/src/components/dashboard/
   shell.tsx                                  consumes the above; palette code moves out
   nav.ts                                     NavItem.create?, NavItem.kind (D7, §2 classification)
   crud/resource-table.tsx                    D8
   crud/page-header.tsx, ui.tsx               D12
   refine/notification-provider.tsx           calls notify (D11)
-apps/console/src/styles.css                  density tokens (D14)
-apps/console/scripts/check-platform.mjs      D15 (+ lint script)
-services/platform/identity/settings.ts                new user keys (D4) → pnpm academorix gen settings
-packages/figentra/i18n/locales/{en,ar,ru}.json        every new string
-tests/e2e/console/platform.spec.ts           Phase 1 e2e (prefs, language, crumbs, ⌘K, table)
+apps/academorix/console/src/styles/styles.css                  density tokens (D14)
+apps/academorix/console/scripts/check-platform.mjs      D15 (+ lint script)
+services/id/identity/src/modules/identity/functions/settings.function.ts                new user keys (D4) → pnpm academorix gen settings
+packages/figentra/i18n/assets/lang/{en,ar,ru}.json        every new string
+apps/e2e/src/__tests__/console/platform.spec.ts           Phase 1 e2e (prefs, language, crumbs, ⌘K, table)
 ```
 
 ## Nav classification (§2)

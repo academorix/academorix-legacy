@@ -10,5 +10,5 @@ Plain how-to guides for the Oryx pilot, written against today's console and phon
 - Academy staff are handed these files. Oryx fills the `[Oryx to fill: …]` placeholders before
   they go out.
 - These are the English source copies. The Arabic versions follow after Qossai's review.
-- They are **not** the public Help Centre (help.academorix.com, `apps/docs`). Nothing here is
+- They are **not** the public Help Centre (help.academorix.com, `apps/academorix/docs`). Nothing here is
   published there or read by the assistant.

@@ -41,7 +41,7 @@ Trust boundaries:
 
 | Control | Evidence |
 | --- | --- |
-| One authHandler. The tenant is re-checked against an **active** membership on every request. | `services/platform/identity/auth.ts:282-287`, `membership-store.ts:35-43` |
+| One authHandler. The tenant is re-checked against an **active** membership on every request. | `services/id/identity/src/modules/identity/services/auth.service.ts:282-287`, `membership-store.ts:35-43` |
 | `X-Tenant-Hint` is used only when the caller is an active member of that tenant. It never moves an API key or a support session. | `auth.ts:275-281` |
 | `switchTenant` checks membership, and an academy-scope impersonation stays in its academy. It writes only a live session of this user (`expiresAt > now()`). | `api.ts:142-207` (`:165-183`) |
 | A realm-bound session ends by policy (age, idle, sign-in method), and its JWT is refused. | `auth.ts:107`, `auth.ts:169-193` |
@@ -50,8 +50,8 @@ Trust boundaries:
 | A password reset revokes all sessions. The reset link opens only on the sign-in host or the exact ops origin. | `better-auth.ts:261`, `better-auth.ts:176-186` |
 | Sign-up is invite-only on every route (`user.create.before`). A magic link to an unknown address sends nothing. | `better-auth.ts:309-316`, `better-auth.ts:466` |
 | Ops sign-in link: the token is in the URL **fragment** and is redeemed only by POST with a browser challenge, so scanners cannot use it. | `operator-sign-in.ts:141`, `:470-473` |
-| Family invite: the `/join/<token>` page never resolves the token. The preview is a read-only GET. Accepting is an authenticated PUT bound to `guardianUserId`. | `apps/web/components/join/join-route.tsx:14-16`, `services/academy/people/invites.ts:470-506`, `:558-591` |
-| Staff invite: `/invite/accept?token=` accepts only when the user presses the button (`POST /iam/invites/accept`). | `apps/console/src/routes/auth-status.tsx:99-164`, `services/platform/iam/invites.ts:508` |
+| Family invite: the `/join/<token>` page never resolves the token. The preview is a read-only GET. Accepting is an authenticated PUT bound to `guardianUserId`. | `apps/academorix/landing/src/components/join/join-route.tsx:14-16`, `services/academorix/people/src/modules/family_invites/actions/invites.action.ts:470-506`, `:558-591` |
+| Staff invite: `/invite/accept?token=` accepts only when the user presses the button (`POST /iam/invites/accept`). | `apps/academorix/console/src/routes/auth-status.tsx:99-164`, `services/platform/iam/src/modules/staff_invites/actions/invites.action.ts:508` |
 | A pending membership (unverified email) is inert. | `identity/api.ts:241-284` |
 
 ### STRIDE
@@ -81,7 +81,7 @@ Auth 1.7.25 (`pnpm-workspace.yaml:105`), that endpoint:
 So a corporate mail scanner (Defender Safe Links, Mimecast, Proofpoint) or a chat link preview that fetches the URL:
 
 - **uses up the link**, and the family or staff member then sees "invalid token";
-- **is itself handed a session cookie** for the account, valid for 30 days (`packages/figentra/identity/src/server/index.ts:105`).
+- **is itself handed a session cookie** for the account, valid for 30 days (`packages/figentra/identity/src/core/server/index.ts:105`).
 
 Staff invitees "verify by signing in with a magic link" (`identity/api.ts:318-323`), so this breaks invite onboarding
 as well as sign-in.
@@ -90,7 +90,7 @@ The email-verification link has the same shape. It is a GET with `autoSignInAfte
 (`better-auth.ts:296-304`): a scanner opening it receives a session, although the link is not single-use.
 
 The app path (`/auth/magic?token=` page, then the app's own verify) is not affected (`magic-link-route.tsx:75-86`,
-`apps/mobile/app/magic-link.tsx:32`). The family `/join` link and the staff `/invite/accept` link are not affected.
+`apps/academorix/mobile/src/app/magic-link.tsx:32`). The family `/join` link and the staff `/invite/accept` link are not affected.
 
 **F-08 (MEDIUM): JWTs outlive revocation.** The JWT path:
 
@@ -134,14 +134,14 @@ Trust boundaries:
 
 | Control | Evidence |
 | --- | --- |
-| Mime allowlist (PDF and images; audio for voice notes only; SVG only as a logo behind a flag, sanitised and re-checked). Size cap of 10 MB. | `packages/academorix/domain/src/documents/files.ts:44-50`, `:91-122`; `api.ts:345-363`; `upload.ts:62-75`; `api.ts:491-509` |
+| Mime allowlist (PDF and images; audio for voice notes only; SVG only as a logo behind a flag, sanitised and re-checked). Size cap of 10 MB. | `packages/academorix/domain/src/core/documents/files.ts:44-50`, `:91-122`; `api.ts:345-363`; `upload.ts:62-75`; `api.ts:491-509` |
 | The upload token is 32 random bytes, single use, bound to one object key and a `pending` row. | `upload.ts:27-31`, `:44-61`, `:77` |
 | A completed upload becomes `scanning` and is queued in the same transaction. | `api.ts:511-515` |
 | **Fail-closed:** no scanner, a scanner error or an unknown answer leaves the file `scanning`, never `clean`. The sweep alerts after 15 minutes. | `scan.ts:113-120`, `:159-160`, `:362-375`, `:483-495`; `scan-gcp.ts:74-79`, `:114`, `:125-131` |
 | `unscannable` counts as quarantine, and an infected object is removed. | `scan.ts:279-301` |
 | A download needs `mayRead` **and** `clean`. The signed URL lives 5 minutes. | `api.ts:615-660` (`:638-646`, `:652`) |
 | Safeguarding evidence is sealed from its uploader once it is attached to a case. Medical media needs `medical.profile.read`. | `api.ts:589-613`, `:580-583` |
-| Fakes (the EICAR-only scanner) are refused outside `encore test` and previews. | `services/lib/provider-mode.ts:40-47`, `:63-65`; `scan.ts:184-196` |
+| Fakes (the EICAR-only scanner) are refused outside `encore test` and previews. | `services/platform/service-kit/provider-mode.ts:40-47`, `:63-65`; `scan.ts:184-196` |
 
 ### STRIDE
 
@@ -203,7 +203,7 @@ Trust boundaries:
 | Access decision: guardian, adult self, medical staff (restricted `medical.profile.read`), coach within ±30 min of a session. **D6**: without the `medicalSharing` consent, the coach sees the emergency part only. | `api.ts:128-174` (`:173`), `api.ts:464-467` |
 | Nobody without any basis learns that the athlete exists. | `api.ts:441-447` |
 | Every read is audited (`record.viewed`). A non-guardian content read reaches the family's access log. | `api.ts:361-400` |
-| Client: the profile and card are read with `gcTime: 0`, no retry, no refetch on focus, never persisted. | `packages/academorix/api/src/react/medical.tsx:35-50`, `react/safety.tsx:134-138`, `endpoint-registry.ts:144` |
+| Client: the profile and card are read with `gcTime: 0`, no retry, no refetch on focus, never persisted. | `packages/academorix/api/src/core/react/medical.tsx:35-50`, `react/safety.tsx:134-138`, `endpoint-registry.ts:144` |
 | The roster hides the injury label (a diagnosis) from non-clinical viewers. | `api.ts:278-281` |
 | Saves are optimistic-locked, so a stale save never drops an allergy. | `api.ts:514-549` |
 
@@ -238,7 +238,7 @@ the on-duty staff from the session's assignment.
 **F-11 (LOW):** the client-supplied `reason` query string becomes the reason shown in the family's access log, with no
 length or wording control (`api.ts:369`, `:392`). A coach can label their own read "Guardian request".
 
-**F-16 (LOW, docs mismatch):** `packages/figentra/db/src/rls.ts:11-16` says application code never sets
+**F-16 (LOW, docs mismatch):** `packages/figentra/db/src/core/rls/rls.ts:11-16` says application code never sets
 `app.bypass_rls` apart from two functions. It is set in 18 application places, including medical
 `lifecycle.ts:40`, which reads tenant ids only. This is not exploitable as written, but the documented invariant is
 false and reviewers rely on it.
@@ -271,7 +271,7 @@ Trust boundaries:
 | `canRead` = DSL (restricted `safeguarding.cases.read`, never held by owner or admin), the assignee, or added readers. **The raiser is not a reader.** | `console.ts:158-168`, `:218-223`; `roles.ts:252-264` |
 | Evidence is attached with `readers: []`, so it is sealed from the uploader. It is signed only through `caseEvidenceUrl` for readers, and each read is logged. | `coach.ts:1137-1138`; `files/api.ts:600-603`; `console.ts:292-329` |
 | Notifications say "a case was raised / updated" and the case id, with no child, reference or detail. | `case-notices.ts:3-14`, `:24-44`; `coach.ts:1140-1148` |
-| Safeguarding reads are hidden from the family's access log. | `console.ts:920-925`; `packages/figentra/audit/src/access-log.ts:81` |
+| Safeguarding reads are hidden from the family's access log. | `console.ts:920-925`; `packages/figentra/audit/src/core/log/access-log.ts:81` |
 | The rota is kept in step with grants. | `internal.ts:390-415`, `wiring.ts:79-86` |
 | `audit.reveal_special` is DSL-only and restricted. | `permissions.ts:52-56`, `roles.ts:260` |
 
@@ -299,7 +299,7 @@ Trust boundaries:
 Updates write the same target plus status, assignee and reader-count changes (`console.ts:422-445`).
 
 The redaction masks only the diff values and the reason. The **target, actor and action stay visible**
-(`packages/figentra/audit/src/redaction.ts:80-112`). Two reads expose them:
+(`packages/figentra/audit/src/core/privacy/redaction.ts:80-112`). Two reads expose them:
 
 - `GET /audit/log` to every `audit.view` holder, including owner and admin (`audit/api.ts:63-130`);
 - **`GET /audit/history/athlete/:id` to anyone holding `athletes.view` unconditionally.** That is the branch_manager,
@@ -313,7 +313,7 @@ sees who reported a case (`core.ts:286-290`). The code's own comment, "No child 
 
 ---
 
-## 5. Payments (`services/money/commerce`)
+## 5. Payments (`services/pay/commerce`)
 
 ### Data flows and trust boundaries
 
@@ -343,7 +343,7 @@ Trust boundaries:
 | An unmatched succeeded payment is retried, then raised to staff. Excess money becomes wallet credit, never lost. | `webhook.ts:249-265`, `:300-330` |
 | Refund amount ≤ refundable. Four eyes: the decider differs from the requester. `issueRefund` checks the order's scope. | `refunds.ts:248-249`, `:875-899`; `api-admin.ts:748-751` |
 | Pay link: 256-bit token, only the hash stored, 14-day lifetime, one answer for every failure. | `pay-links.ts:22-35` |
-| Money is in integer minor units (no float parsing found in commerce). Thresholds are checked with `isSafeInteger`. | grep of `services/money/commerce`; `api-admin.ts:2242` |
+| Money is in integer minor units (no float parsing found in commerce). Thresholds are checked with `isSafeInteger`. | grep of `services/pay/commerce`; `api-admin.ts:2242` |
 
 ### STRIDE
 
@@ -380,21 +380,21 @@ customer". It is internal only (front-desk).
 
 | ID | Surface | Title | Sev | Evidence | Suggested fix | Staging check (later) |
 | --- | --- | --- | --- | --- | --- | --- |
-| **F-01** | Sign-in | Web magic link (and verification link) is used up by a plain GET, and the fetcher gets a 30-day session, so mail scanners and previewers burn the link and hold a live session | **HIGH** | `services/platform/identity/better-auth.ts:118`, `:458-473`, `:296-304`; better-auth 1.7.25 `plugins/magic-link/index.mjs:131-132`, `:168`, `:200`; `pnpm-workspace.yaml:105` | Point the email at a console page that shows "Sign in" and verifies by POST (or by fragment and POST, as Ops does in `operator-sign-in.ts:141`, `:470`). Turn off verification auto-sign-in for GET. | Request a web magic link. `curl -s -o /dev/null -D- '<link>'` (no cookie jar), then open the link in a browser: expect the browser to still sign in, and the curl response to set **no** session cookie. Repeat with the verification email. |
-| **F-02** | Safeguarding | Case existence, subject child, reference and reporter are visible in the audit log (`audit.view`) and in the athlete's record history (any unconditional `athletes.view`: front desk, finance, viewer, branch manager, medical) | **HIGH** | `services/care/safety/coach.ts:1157-1172`; `console.ts:422-445`; `services/platform/audit/api.ts:156-197` (`:187`), `:63-130`; `packages/figentra/audit/src/redaction.ts:80-112`; `packages/figentra/iam/src/academorix/roles.ts:37`, `:97`, `:138`, `:313`, `:331` | Leave `safeguarding_case` events out of `auditLog` and `recordHistory` unless the caller holds `safeguarding.cases.read`, and drop `target.athleteId`, actor name and `summary` from these events. | Raise a concern as a coach on athlete X. Then, as front desk, call `GET /audit/history/athlete/X`, and as owner, call `GET /audit/log?targetType=safeguarding_case`: expect no case event, no reporter, no reference. |
-| F-03 | Payments | Refund approval and paid-out are not scope-checked: a branch-scoped refunder can act on another branch's refund | MEDIUM | `services/money/commerce/api-admin.ts:785`, `:796`, `:821`, `:831`; `packages/figentra/iam/src/core/iam.ts:176`; compare `api-admin.ts:748-751` | Load the refund, then `staff(a, "invoices.refund", refund.scopePath)` (same in paid-out). | Two branches. Finance scoped to A decides a refund requested in B: expect `not_found`. |
-| F-05 | Files | No virus scanner on `production-gcp` or `staging-gcp`, so every upload stays `scanning` and is never downloadable (ACA-2192). Fail-closed but blocks pilot documents | MEDIUM | `services/platform/files/scan-gcp.ts:44-47`; `scan.ts:204-211` | Deploy the ACA-2103 clamd scanner and fill `GCP_SCANNER_BY_ENV_NAME`. Never mark files clean by hand. | Upload a PDF and an EICAR file. Expect `clean` and `infected` within 15 minutes, no overdue alert, and EICAR never downloadable. |
-| F-06 | Medical | "On duty" = any coach of the team for any session of that team, not the staff assigned to the session | MEDIUM | `services/care/medical/api.ts:141-159` | Fill `onDutyUserIds` from the session's assigned staff (scheduling) and check the caller against it. | Coach B on the team, not assigned to tonight's session: open athlete's card 10 min before it, expect `none`. |
-| F-08 | Sign-in | JWT ignores sign-out, password-reset revocation and the academy's `maxAgeHours` until it expires (15 min default) | MEDIUM | `services/platform/identity/auth.ts:102-120`, `:141`; `jwks.ts:56-60`; `better-auth.ts:435-451` | Check that the `sid` session is live (cached a few seconds) and apply `sessionTooOld` on the JWT path, or set a short explicit `expirationTime`. | Mint a JWT, sign out, call `GET /identity/me` with the JWT: expect 401 within the agreed window. |
-| F-09 | Payments | Webhook applies the Stripe amount without comparing its currency with the invoice's | LOW | `services/money/commerce/webhook.ts:277`, `:306` | Ignore and alert when `obj.currency.toUpperCase() !== inv.currency`. | Replay a signed test event with another currency: expect `ignored` and an alert. |
-| F-10 | Medical | Roster and team-status reads (clinical columns for medics) are cached on the client. The roster's clinical read is audited once, not per athlete | LOW | `packages/academorix/api/src/generated/hooks/medical.ts:24-25`, `:36-37`; `generated/query-keys.ts:820-826`; `services/care/medical/api.ts:1142-1165` | Mark both specs `sensitive: true`. Audit each athlete shown with clinical columns. | In the console, open the medical roster, navigate away, inspect React Query devtools: expect no cached roster. |
-| F-11 | Medical | Client-chosen `reason` is written into the family's access log | LOW | `services/care/medical/api.ts:369`, `:392` | Use a fixed list of reasons (or cap the length and prefix "Stated reason:"). | `GET /medical/cards/X?reason=Guardian%20request` as coach: inspect the family access log text. |
-| F-12 | Files | The `staging` and `prod` env names scan in `eu-west-1`, so special-category files could leave the UAE | LOW | `services/platform/files/scan.ts:93-98` | Confirm no UAE tenant is on those environments, or move the bucket. | List which environment hosts the pilot tenant; check the scan bucket's region. |
-| F-13 | Sign-in | Magic-link tokens stored in plain text | LOW | better-auth `magic-link/index.mjs:42`; `services/platform/identity/better-auth.ts:458-473` | `magicLink({ storeToken: "hashed", … })`. | `SELECT value FROM verification` on staging after a request: expect a hash. |
-| F-14 | Sign-in | The Better Auth `dash` plugin shares auth data with a third party where `BetterAuthApiKey` is set | LOW | `services/platform/identity/better-auth.ts:512-514` | Leave the secret unset in UAE environments until the data region is confirmed and listed as a sub-processor. | `encore secret list` on prod and staging: confirm `BetterAuthApiKey` is unset. |
-| F-15 | Files | Declared MIME type trusted; the bytes are never sniffed | LOW | `services/platform/files/upload.ts:62-65`, `:76` | Check the magic bytes against the declared type in `storeUpload`. | Upload an HTML file declared as `image/png`: expect 415. |
-| F-16 | Medical / all | The `rls.ts` invariant ("app code never sets `app.bypass_rls`") is false in 18 places, medical `lifecycle.ts:40` among them | LOW | `packages/figentra/db/src/rls.ts:11-16`; `services/care/medical/lifecycle.ts:40` | Move these reads to `SECURITY DEFINER` functions returning ids, as `people_tenants_of_user()` does, and add a lint rule. | n/a (code) |
-| F-17 | Payments | The internal walk-in payer adopts any proposed user id | LOW | `services/money/commerce/walk-in.ts:47-70` | Accept `proposedUserId` only when it has no identity user and no membership. | n/a (internal) |
+| **F-01** | Sign-in | Web magic link (and verification link) is used up by a plain GET, and the fetcher gets a 30-day session, so mail scanners and previewers burn the link and hold a live session | **HIGH** | `services/id/identity/src/modules/identity/services/better-auth.service.ts:118`, `:458-473`, `:296-304`; better-auth 1.7.25 `plugins/magic-link/index.mjs:131-132`, `:168`, `:200`; `pnpm-workspace.yaml:105` | Point the email at a console page that shows "Sign in" and verifies by POST (or by fragment and POST, as Ops does in `operator-sign-in.ts:141`, `:470`). Turn off verification auto-sign-in for GET. | Request a web magic link. `curl -s -o /dev/null -D- '<link>'` (no cookie jar), then open the link in a browser: expect the browser to still sign in, and the curl response to set **no** session cookie. Repeat with the verification email. |
+| **F-02** | Safeguarding | Case existence, subject child, reference and reporter are visible in the audit log (`audit.view`) and in the athlete's record history (any unconditional `athletes.view`: front desk, finance, viewer, branch manager, medical) | **HIGH** | `services/care/safety/src/modules/session_safety/actions/coach.action.ts:1157-1172`; `console.ts:422-445`; `services/platform/audit/src/modules/audit/actions/api.action.ts:156-197` (`:187`), `:63-130`; `packages/figentra/audit/src/core/privacy/redaction.ts:80-112`; `packages/figentra/iam/src/academorix/roles.ts:37`, `:97`, `:138`, `:313`, `:331` | Leave `safeguarding_case` events out of `auditLog` and `recordHistory` unless the caller holds `safeguarding.cases.read`, and drop `target.athleteId`, actor name and `summary` from these events. | Raise a concern as a coach on athlete X. Then, as front desk, call `GET /audit/history/athlete/X`, and as owner, call `GET /audit/log?targetType=safeguarding_case`: expect no case event, no reporter, no reference. |
+| F-03 | Payments | Refund approval and paid-out are not scope-checked: a branch-scoped refunder can act on another branch's refund | MEDIUM | `services/pay/commerce/src/modules/commerce/actions/api-admin.action.ts:785`, `:796`, `:821`, `:831`; `packages/figentra/iam/src/core/iam.ts:176`; compare `api-admin.ts:748-751` | Load the refund, then `staff(a, "invoices.refund", refund.scopePath)` (same in paid-out). | Two branches. Finance scoped to A decides a refund requested in B: expect `not_found`. |
+| F-05 | Files | No virus scanner on `production-gcp` or `staging-gcp`, so every upload stays `scanning` and is never downloadable (ACA-2192). Fail-closed but blocks pilot documents | MEDIUM | `services/platform/files/src/modules/files/services/scan-gcp.service.ts:44-47`; `scan.ts:204-211` | Deploy the ACA-2103 clamd scanner and fill `GCP_SCANNER_BY_ENV_NAME`. Never mark files clean by hand. | Upload a PDF and an EICAR file. Expect `clean` and `infected` within 15 minutes, no overdue alert, and EICAR never downloadable. |
+| F-06 | Medical | "On duty" = any coach of the team for any session of that team, not the staff assigned to the session | MEDIUM | `services/care/medical/src/modules/medical/actions/api.action.ts:141-159` | Fill `onDutyUserIds` from the session's assigned staff (scheduling) and check the caller against it. | Coach B on the team, not assigned to tonight's session: open athlete's card 10 min before it, expect `none`. |
+| F-08 | Sign-in | JWT ignores sign-out, password-reset revocation and the academy's `maxAgeHours` until it expires (15 min default) | MEDIUM | `services/id/identity/src/modules/identity/services/auth.service.ts:102-120`, `:141`; `jwks.ts:56-60`; `better-auth.ts:435-451` | Check that the `sid` session is live (cached a few seconds) and apply `sessionTooOld` on the JWT path, or set a short explicit `expirationTime`. | Mint a JWT, sign out, call `GET /identity/me` with the JWT: expect 401 within the agreed window. |
+| F-09 | Payments | Webhook applies the Stripe amount without comparing its currency with the invoice's | LOW | `services/pay/commerce/src/modules/commerce/actions/webhook.action.ts:277`, `:306` | Ignore and alert when `obj.currency.toUpperCase() !== inv.currency`. | Replay a signed test event with another currency: expect `ignored` and an alert. |
+| F-10 | Medical | Roster and team-status reads (clinical columns for medics) are cached on the client. The roster's clinical read is audited once, not per athlete | LOW | `packages/academorix/api/src/core/generated/hooks/medical.ts:24-25`, `:36-37`; `generated/query-keys.ts:820-826`; `services/care/medical/src/modules/medical/actions/api.action.ts:1142-1165` | Mark both specs `sensitive: true`. Audit each athlete shown with clinical columns. | In the console, open the medical roster, navigate away, inspect React Query devtools: expect no cached roster. |
+| F-11 | Medical | Client-chosen `reason` is written into the family's access log | LOW | `services/care/medical/src/modules/medical/actions/api.action.ts:369`, `:392` | Use a fixed list of reasons (or cap the length and prefix "Stated reason:"). | `GET /medical/cards/X?reason=Guardian%20request` as coach: inspect the family access log text. |
+| F-12 | Files | The `staging` and `prod` env names scan in `eu-west-1`, so special-category files could leave the UAE | LOW | `services/platform/files/src/modules/files/actions/scan.action.ts:93-98` | Confirm no UAE tenant is on those environments, or move the bucket. | List which environment hosts the pilot tenant; check the scan bucket's region. |
+| F-13 | Sign-in | Magic-link tokens stored in plain text | LOW | better-auth `magic-link/index.mjs:42`; `services/id/identity/src/modules/identity/services/better-auth.service.ts:458-473` | `magicLink({ storeToken: "hashed", … })`. | `SELECT value FROM verification` on staging after a request: expect a hash. |
+| F-14 | Sign-in | The Better Auth `dash` plugin shares auth data with a third party where `BetterAuthApiKey` is set | LOW | `services/id/identity/src/modules/identity/services/better-auth.service.ts:512-514` | Leave the secret unset in UAE environments until the data region is confirmed and listed as a sub-processor. | `encore secret list` on prod and staging: confirm `BetterAuthApiKey` is unset. |
+| F-15 | Files | Declared MIME type trusted; the bytes are never sniffed | LOW | `services/platform/files/src/modules/files/actions/upload.action.ts:62-65`, `:76` | Check the magic bytes against the declared type in `storeUpload`. | Upload an HTML file declared as `image/png`: expect 415. |
+| F-16 | Medical / all | The `rls.ts` invariant ("app code never sets `app.bypass_rls`") is false in 18 places, medical `lifecycle.ts:40` among them | LOW | `packages/figentra/db/src/core/rls/rls.ts:11-16`; `services/care/medical/src/modules/medical/actions/lifecycle.action.ts:40` | Move these reads to `SECURITY DEFINER` functions returning ids, as `people_tenants_of_user()` does, and add a lint rule. | n/a (code) |
+| F-17 | Payments | The internal walk-in payer adopts any proposed user id | LOW | `services/pay/commerce/src/modules/commerce/actions/walk-in.action.ts:47-70` | Accept `proposedUserId` only when it has no identity user and no membership. | n/a (internal) |
 
 (The IDs F-04 and F-07 are not used. Items that were checked and found controlled are in the per-surface tables above.)
 

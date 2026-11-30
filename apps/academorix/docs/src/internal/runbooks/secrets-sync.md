@@ -126,12 +126,12 @@ workflow's `job_workflow_ref`, and put its id in a variable of its own.
 CTO ruling (Idris, 25 Nov 2026): yes, and production gets its own Encore login, separate from staging. Built on
 branch `chore/secrets-sync-e2e-2026-11-25`; **installed only after the 25 Nov production release.**
 
-- `packages/academorix/cli/src/scripts/box/academorix-deploy`: box 1's tool (in git since 25 Nov, byte for byte as installed, then this change).
+- `packages/academorix/cli/src/core/scripts/box/academorix-deploy`: box 1's tool (in git since 25 Nov, byte for byte as installed, then this change).
   A rollout to `staging-gcp` reads the login from Infisical `staging:/box/deploy`, a rollout to `production-gcp`
   from `prod:/box/deploy`. It logs `LOGIN infisical <env>:/box/deploy` (names only). For one release a staging
   rollout without the identity falls back to the old `/etc/academorix-deploy/encore-staging.env` (logged
   `LOGIN old-key-file`); production never does and refuses instead.
-- `packages/academorix/cli/src/scripts/box/encore-login`: logs in with the box's own Infisical identity, reads `ENCORE_CLIENT_ID` and
+- `packages/academorix/cli/src/core/scripts/box/encore-login`: logs in with the box's own Infisical identity, reads `ENCORE_CLIENT_ID` and
   `ENCORE_CLIENT_SECRET` from `<env>:/box/deploy`, and runs the rollout with only those two in its environment
   (`packages/academorix/cli/__tests__/box/encore-login.test.mjs`, fake values).
 
@@ -154,8 +154,8 @@ branch `chore/secrets-sync-e2e-2026-11-25`; **installed only after the 25 Nov pr
 
 ```bash
 sudo cp /usr/local/bin/academorix-deploy /usr/local/lib/academorix-deploy/academorix-deploy.before-infisical
-sudo install -m 0755 packages/academorix/cli/src/scripts/box/encore-login /usr/local/lib/academorix-deploy/encore-login
-sudo install -m 0755 packages/academorix/cli/src/scripts/box/academorix-deploy /usr/local/bin/academorix-deploy
+sudo install -m 0755 packages/academorix/cli/src/core/scripts/box/encore-login /usr/local/lib/academorix-deploy/encore-login
+sudo install -m 0755 packages/academorix/cli/src/core/scripts/box/academorix-deploy /usr/local/bin/academorix-deploy
 sudo -u academorix-deploy /usr/local/bin/academorix-deploy staging <main sha> --dry-run   # "login: infisical staging:/box/deploy"
 # The login and the rollout run with PATH=/usr/local/bin:/usr/bin:/bin; the dry run stops before that, so check the
 # three tools are there (three paths printed; a missing one would fail the rollout closed):

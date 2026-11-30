@@ -1,6 +1,6 @@
 # The production GPU image: the EU Cloud Run GPU job built from Dockerfile.gpu (ADR 0073 addendum;
 # history: AWS Batch, ADR 0045, superseded). Pinned; Apache-2.0 / MIT / BSD only
-# (packages/academorix/cli/src/scripts/check/check-ai-deps.script.mjs refuses ultralytics, BoxMOT and the rest). Installed only inside the
+# (packages/academorix/cli/src/core/scripts/check/check-ai-deps.script.mjs refuses ultralytics, BoxMOT and the rest). Installed only inside the
 # Dockerfile's build stage, never on this machine or in CI's test job. ffmpeg comes from apt, not pip.
 # The detector pins match the real pipeline's local venv (ADR 0042) so the GPU image runs the same
 # model code that was measured on the developer machine.

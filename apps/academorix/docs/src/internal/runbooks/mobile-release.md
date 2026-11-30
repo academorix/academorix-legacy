@@ -227,7 +227,7 @@ Source of truth: `apps/academorix/mobile/src/content/store.config.json` (EAS Met
   **Demo account for store review (row 19.3), who does what.**
   - *What it is:* the one fictional production academy, **Academorix Demo Academy** (slug `review`, flagged
     `tenants.is_demo`), made by `POST /ops/seed-demo` with `{ "mode": "review" }` (steps and guards:
-    `apps/academorix/docs/src/internal/runbooks/staging.md` "App Store review academy (production)"; accounts and contents: `apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md`).
+    `apps/academorix/docs/src/internal/runbooks/staging.md` "App Store review academy (production)"; accounts and contents: `apps/academorix/docs/src/internal/standards/demo-accounts.md`).
     The guardian is `review@academorix.com` (Sara Al Mansoori: two children, sessions this week, paid and open
     invoices, a form to sign, two pickup people); the coach is `review-coach@academorix.com`. Billing crons,
     campaigns and the trial sweep skip it and no mail goes to its other people.

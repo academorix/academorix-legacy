@@ -93,7 +93,7 @@ regexes = [
   '''^\s*key: "img_abcdefgh1234",\s*$''',
   # widgets-model.test.mjs:65, site-widget-keys.test.ts:12, site-embed.test.mjs:190: the test widget publishable key
   '''^\s*const KEY = "pk_live_ae1_7Gq2Hc9LmR4tVx8Nd3Wp6Kb1Ys5Fj0Ta";\s*$''',
-  # packages/academorix/domain/src/__tests__/site-news.test.ts:26, 58, 192: made-up image ids
+  # packages/academorix/domain/src/core/site/__tests__/site-news.test.ts:26, 58, 192: made-up image ids
   '''^\s*key: "img_abcdefgh12",\s*$''',
   '''^\s*images: \[\{ key: "img_abcdefgh12", alt: \{ en: "Swimmers practising starts" \}, people: "none" \}\],\s*$''',
   # apps/sites/sites/scripts/__tests__/site-image.test.mjs:32 and 50: made-up image and staff ids

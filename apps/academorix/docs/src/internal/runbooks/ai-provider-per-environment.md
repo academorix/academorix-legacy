@@ -11,7 +11,7 @@ Related: `apps/academorix/docs/src/internal/runbooks/ai-operator.md` (credits, p
 
 ## 1. What the code decides on its own
 
-`services/platform/ai/provider-policy.ts` `environmentDefaultProvider()` reads the Encore
+`services/platform/ai/src/modules/provider/functions/provider-policy.function.ts` `environmentDefaultProvider()` reads the Encore
 environment name while `ai.provider.default` is unset (blank):
 
 | Encore environment | Default provider | Second |

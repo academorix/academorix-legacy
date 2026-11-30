@@ -3,7 +3,7 @@
 //   - Arabic and Russian section files list the same pages as the English ones
 //   - every internal link lands on an article (and a named heading, when it has an anchor)
 //   - every in-app help id (services/platform/support/src/modules/support/functions/help-articles.function.ts) lands on an article
-//   - TRANSLATIONS.md lists every article with its real Arabic / Russian state
+//   - translations.md lists every article with its real Arabic / Russian state
 //   - every <Screenshot id> / <Video still> names a shot in src/constants/shots.catalogue.json, and every
 //     capture the manifest lists has its file in public/shots (en and ar, light and dark)
 //   - the assistant's help corpus is current with these articles (single source, see README)
@@ -142,11 +142,11 @@ test("every in-app help id lands on an article (and its heading)", () => {
   }
 });
 
-test("TRANSLATIONS.md lists every article with its real Arabic and Russian state", () => {
-  const doc = readFileSync(join(app, "TRANSLATIONS.md"), "utf8");
+test("translations.md lists every article with its real Arabic and Russian state", () => {
+  const doc = readFileSync(join(app, "translations.md"), "utf8");
   for (const f of english) {
     const row = doc.split("\n").find((l) => l.includes(`\`${f}\``));
-    assert.ok(row, `TRANSLATIONS.md has no row for ${f}`);
+    assert.ok(row, `translations.md has no row for ${f}`);
     const cells = row.split("|").map((c) => c.trim());
     for (const [lang, cell] of [
       ["ar", cells[3]],
@@ -156,7 +156,7 @@ test("TRANSLATIONS.md lists every article with its real Arabic and Russian state
       assert.equal(
         cell?.startsWith("translated"),
         translated,
-        `TRANSLATIONS.md: ${f} ${lang} says "${cell}" but the file ${translated ? "exists" : "does not exist"}`,
+        `translations.md: ${f} ${lang} says "${cell}" but the file ${translated ? "exists" : "does not exist"}`,
       );
     }
   }

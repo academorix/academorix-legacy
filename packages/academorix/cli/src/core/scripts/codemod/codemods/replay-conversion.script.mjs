@@ -2,7 +2,7 @@
 // Replay the generator conversion of the services on ANY base, with one command and a clean check.
 //
 //   node packages/academorix/cli/bin/academorix.mjs codemod replay-conversion [--write | --check] [--ref <base>] [service ...]
-//       the conversions come from the COMMITTED bundle: tools/scripts/codemods/conversions/ (one patch per service
+//       the conversions come from the COMMITTED bundle: packages/academorix/cli/src/config/codemod/codemods/conversions/ (one patch per service
 //       plus conversions.json: the list of ids and the parent commit the patches were cut from);
 //   node packages/academorix/cli/bin/academorix.mjs codemod replay-conversion --from <branch|sha> [--since <sha>] [--write | --check] ...
 //       the conversions come straight from the diff `--since..--from` of the lane's branch;

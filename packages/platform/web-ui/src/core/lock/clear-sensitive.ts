@@ -4,7 +4,7 @@ import type { QueryClient } from "@tanstack/react-query";
  * While the page is locked nothing of it is behind the lock screen (ui.md "Lock screen"): the
  * routes unmount, and the cached answers of sensitive reads go too. A read is sensitive when the
  * endpoint registry made it so (`gcTime: 0` and `meta.persist: false`: medical, safeguarding,
- * pickup photos and the like; packages/academorix/api/src/endpoint-registry.ts). In-flight reads
+ * pickup photos and the like; packages/academorix/api/src/core/endpoint-registry.ts). In-flight reads
  * of them are cancelled first, so none lands in the cache after it was cleared. Everything else
  * stays, so the page comes back at once after unlocking.
  */

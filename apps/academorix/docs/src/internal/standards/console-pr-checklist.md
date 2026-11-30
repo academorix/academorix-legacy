@@ -30,5 +30,5 @@ Copy into every console PR body. Tick each item or write why it doesn't apply.
 - [ ] Hooks from `@academorix/api/react` only; writes through `use*` mutations; no `fetch`
 - [ ] Validation and server errors shown at field and form level; `notify.apiError` for failures
 - [ ] Pagination, search and filter state survive reload where useful (URL or table memory)
-- [ ] Every string in `packages/figentra/i18n/locales/{en,ar,ru}.json`; money via `formatMoney`; `pnpm academorix check i18n` exits 0 (read the exit status, see `apps/academorix/docs/src/internal/runbooks/ci.md` §3)
+- [ ] Every string in `packages/figentra/i18n/assets/lang/{en,ar,ru}.json`; money via `formatMoney`; `pnpm academorix check i18n` exits 0 (read the exit status, see `apps/academorix/docs/src/internal/runbooks/ci.md` §3)
 - [ ] Tests: e2e smoke for the route; unit tests for pure logic

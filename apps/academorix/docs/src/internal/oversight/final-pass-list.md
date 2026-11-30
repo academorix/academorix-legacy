@@ -3,7 +3,7 @@
 Written on 17 Nov 2026. Method (owner): everything was built with static checks only (format, typecheck, lint scripts, i18n
 check, spec drift check). **No screen below was seen in a browser after it was written**, and no test of this run was
 executed. This list is the one pass at the end of the web work. Sources: the agents' commit messages since 16 Nov 20:30
-("not seen in a browser", "tests written, not run", "static checks only"), `apps/oversight/AGENTS.md`, the hand-over's
+("not seen in a browser", "tests written, not run", "static checks only"), `apps/oversight/oversight/AGENTS.md`, the hand-over's
 "untested visually" list and the gaps recorded in the contract package.
 
 The matrix for every screen: **English and Arabic** (right to left: logical edges, mirrored arrows, Latin digits, no
@@ -149,7 +149,7 @@ write failure, `worker/headers.test.ts`, `worker/worker.test.ts`), and 23 files 
 members, approvals on lists, document links, export figures, call desk, deliveries, directory, field, files, quick notes,
 reports, the adapter, the parity inputs, platform identity, calls, live and withheld). The privacy test in
 `contract.test.ts` that can time out at 5 s under load: raise its timeout. Also run `node --test
-ci/scripts/oversight-bundle-budget.test.mjs`, both builds, the a11y scan (the route list gained `/approvals`, `/calls`,
+packages/academorix/cli/__tests__/check/oversight-bundle-budget.test.mjs`, both builds, the a11y scan (the route list gained `/approvals`, `/calls`,
 `/academies/applications`, `/reports?view=runs` and `/?settings=approvals` in this run, never run) and the authority-host journeys
 (mock, then live).
 

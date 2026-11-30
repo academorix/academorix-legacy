@@ -2,7 +2,7 @@
 
 ## Intake
 
-**Problem:** The mobile app (`apps/mobile`, 102 screen routes under three persona tab sets) has
+**Problem:** The mobile app (`apps/academorix/mobile`, 102 screen routes under three persona tab sets) has
 four Maestro journeys, three fixture-era smoke flows that can no longer sign in, zero `testID`s,
 and no tablet, RTL, Russian, dark-mode or dynamic-type coverage. The owner's device pass found
 defects that no test would have caught: Arabic needs a restart to flip and its large titles break
@@ -23,7 +23,7 @@ fix list that spans the app, the seed, `apps/web` (AASA) and the release workflo
 
 **Current behaviour:**
 
-- Routes: `apps/mobile/app` holds 122 files: 102 screens, 19 `_layout.tsx`, `+native-intent.tsx`.
+- Routes: `apps/academorix/mobile/src/app` holds 122 files: 102 screens, 19 `_layout.tsx`, `+native-intent.tsx`.
   Tab sets: coach `Today · Roster · Plans · Notes · Me`, family `Home · Schedule · Progress ·
 Payments · Family`, athlete `Home · Schedule · Progress · Goals · Me`, all `NativeTabs` with
   `sidebarAdaptable` (`app/{coach,family,athlete}/_layout.tsx`). 31 routes are native formSheets
@@ -31,17 +31,17 @@ Payments · Family`, athlete `Home · Schedule · Progress · Goals · Me`, all 
 - Personas: `coach`, `family`, `athlete` (`lib/persona.ts`). Console-only staff (owner, finance,
   medical, DSL) are refused on mobile (`lib/session.tsx` `isConsoleOnly`). Front desk is a coach
   holding `reception.checkin` (`components/front-desk/front-desk-entry.tsx`).
-- Module flags: `MODULE_FLAGS` (`packages/academorix/api/src/flags.ts`), mapped by `lib/modules.ts`;
+- Module flags: `MODULE_FLAGS` (`packages/academorix/api/src/core/flags.ts`), mapped by `lib/modules.ts`;
   28 of the 102 routes belong to a module that is off in staging and production
   (`studio`, `globalIds`, `financeOps`, `competition`, `performance`, `wearables`,
   `frontDesk`, `messages`, `medicalRecords`, `raiseConcern`). An off route redirects to
   `app/coming-soon.tsx`; entries are supposed to be hidden but several are not (Requirement 10).
-- Tests: `apps/mobile/.maestro/journeys/` (4 flows: `parent-pay-invoice`,
+- Tests: `apps/academorix/mobile/__tests__/maestro/journeys/` (4 flows: `parent-pay-invoice`,
   `coach-attendance-message`, `athlete-profile`, `sign-out`) on the real local backend with
-  `-e DEMO_PASSWORD`; `apps/mobile/.maestro/{family,coach,athlete,complete-qa}.yaml` and
+  `-e DEMO_PASSWORD`; `apps/academorix/mobile/__tests__/maestro/{family,coach,athlete,complete-qa}.yaml` and
   `subflows/{launch,sign-in}.yaml` target a fixture list that no longer exists. The shared
   `subflows/sign-out.yaml` taps "Me", which the family tab set does not have (its tab is "Family"),
-  so `journeys/sign-out.yaml` (Sara, a parent) cannot pass. `grep -r testID apps/mobile` → 0.
+  so `journeys/sign-out.yaml` (Sara, a parent) cannot pass. `grep -r testID apps/academorix/mobile` → 0.
 - i18n: `packages/figentra/i18n` has `en`, `ar` and the QA pseudo-locales `en-XA`, `ar-XB`; no `ru`.
   Only 40 of 261 `.tsx` files under `app/` and `components/` call `t()`; `QueryState`'s "Couldn't
   load" / "Try again" / "Not available yet" are literal English (`components/ui/screen.tsx`).
@@ -60,24 +60,24 @@ Payments · Family`, athlete `Home · Schedule · Progress · Goals · Me`, all 
   screens are still mounted.
 - Lists: 0 `FlatList` / `FlashList` in the app; every list is `ScrollView` + `.map()`
   (`cbc6fc6270:docs/history/MOBILE-UI-AUDIT.md` row 19).
-- Missing features found: no account deletion anywhere in `apps/mobile`; onboarding links
+- Missing features found: no account deletion anywhere in `apps/academorix/mobile`; onboarding links
   `/security/passkeys` and `/security/two-factor`, which are not routes (BACKLOG 4.1); the offline
   queue is not built (BACKLOG 4.10); AASA / `assetlinks.json` are not served (BACKLOG 4.3).
-- Seed: `services/platform/tenancy/dev-seed-world.ts` falls back to the first name "Guardian" (line 266)
+- Seed: `services/platform/tenancy/src/database/seeders/dev-seed-world.seeder.ts` falls back to the first name "Guardian" (line 266)
   and titles a session "Today's session" (line 399); athletes are not eligible, ratings and
   progress are empty in the owner's device pass.
-- CI: EAS workflows `apps/mobile/.eas/workflows/{preview,staging,production}.yml` build and ship;
+- CI: EAS workflows `apps/academorix/mobile/.eas/workflows/{preview,staging,production}.yml` build and ship;
   none runs a test. GitHub workflows (`.github/workflows/`) have no macOS job.
 
-**Repository topology:** `apps/mobile` (screens, `.maestro`, `.eas/workflows`, `lib/session.tsx`,
+**Repository topology:** `apps/academorix/mobile` (screens, `.maestro`, `.eas/workflows`, `lib/session.tsx`,
 `lib/i18n.tsx`), `packages/figentra/i18n` (catalogues, a `ru` locale), `packages/academorix/api` (flags, hooks),
-`services/platform/tenancy/dev-seed-world.ts` and `services/lib/seed` (seed), `services/platform/identity`
+`services/platform/tenancy/src/database/seeders/dev-seed-world.seeder.ts` and `services/platform/service-kit/seed` (seed), `services/id/identity`
 (account deletion endpoint), `services/platform/notifications` (push device delete), `apps/web`
-(`/.well-known` files), `tests/e2e` (API contract specs), `.github/workflows` (macOS runner).
+(`/.well-known` files), `apps/e2e` (API contract specs), `.github/workflows` (macOS runner).
 
 **Dependencies:** Maestro CLI ≥ 1.39 (local + EAS `maestro` job type); EAS Workflows
 (`type: build` with `ios.simulator`, `type: maestro`); Expo SDK 57, `expo-router` NativeTabs;
-`@shopify/flash-list` (new); Playwright for API contract specs (`tests/e2e`).
+`@shopify/flash-list` (new); Playwright for API contract specs (`apps/e2e`).
 
 **Ownership:** `test-engineer` (matrix, suites), `accessibility-reviewer` (VoiceOver, dynamic
 type, RTL), `release-operations` (EAS / GitHub CI), the owner (device checks on a physical iPad and
@@ -86,22 +86,22 @@ iPhone, Russian translation sign-off, account-deletion policy).
 **Constraints:** `AGENTS.md` rules 1–10 (hooks only, sport-agnostic, money in minor units,
 persona is presentation, light + dark, accessible labels, tenant from session);
 `.agents/rules/secrets.md` (no password, key or token in a flow, a fixture or a log — Maestro
-reads `-e DEMO_PASSWORD`); `apps/academorix/docs/src/internal/runbooks/TESTING.md` (real backend, no fixture mode); no simulator is
+reads `-e DEMO_PASSWORD`); `apps/academorix/docs/src/internal/runbooks/testing.md` (real backend, no fixture mode); no simulator is
 assumed free during authoring — flows are written, not run, by this spec's first wave.
 
 **Sources:**
 
 | Source                                                                                                                                                                                       | What it established                                  |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `apps/mobile/app/**` (walked), `app/_layout.tsx`                                                                                                                                             | 102 routes, guards, 31 sheets/modals                 |
-| `apps/mobile/lib/modules.ts`, `packages/academorix/api/src/flags.ts`                                                                                                                                    | route → module, pilot set                            |
-| `apps/mobile/lib/session.tsx`, `lib/tenancy.tsx`, `lib/push.ts`, `lib/media.ts`                                                                                                              | sign-out clears and does not clear                   |
-| `apps/mobile/lib/i18n.tsx`, `packages/figentra/i18n/definitions/index.ts`                                                                                                                             | locales, restart flow, no `ru`                       |
-| `apps/mobile/components/tab-stack.tsx`, `components/ui/typography.tsx`                                                                                                                       | Latin heading font, tracking                         |
-| `apps/mobile/components/commerce/shortcuts.tsx`, `components/front-desk/front-desk-entry.tsx`, `app/safety/index.tsx`, `components/player-card/enrollment-card.tsx`, `app/invoices/[id].tsx` | unguarded entries, Pay button                        |
-| `apps/mobile/.maestro/**`, `apps/academorix/docs/src/internal/runbooks/TESTING.md`                                                                                                                                                 | current flows, prerequisites, persona accounts       |
-| `REMAINING-TASKS.md` section 4, `cbc6fc6270:docs/history/MOBILE-UI-AUDIT.md`, `apps/academorix/docs/src/internal/runbooks/mobile-release.md`                                                                                                                    | open mobile items, list virtualisation, EAS profiles |
-| `services/platform/tenancy/dev-seed-world.ts`                                                                                                                                                         | seed fallbacks                                       |
+| `apps/academorix/mobile/src/app/**` (walked), `app/_layout.tsx`                                                                                                                                             | 102 routes, guards, 31 sheets/modals                 |
+| `apps/academorix/mobile/src/functions/modules.function.ts`, `packages/academorix/api/src/core/flags.ts`                                                                                                                                    | route → module, pilot set                            |
+| `apps/academorix/mobile/src/components/session/session.tsx`, `lib/tenancy.tsx`, `lib/push.ts`, `lib/media.ts`                                                                                                              | sign-out clears and does not clear                   |
+| `apps/academorix/mobile/src/components/i18n/i18n.tsx`, `packages/figentra/i18n/src/core/definitions/index.ts`                                                                                                                             | locales, restart flow, no `ru`                       |
+| `apps/academorix/mobile/src/components/tab-stack/tab-stack.tsx`, `components/ui/typography.tsx`                                                                                                                       | Latin heading font, tracking                         |
+| `apps/academorix/mobile/src/components/commerce/shortcuts.tsx`, `components/front-desk/front-desk-entry.tsx`, `app/safety/index.tsx`, `components/player-card/enrollment-card.tsx`, `app/invoices/[id].tsx` | unguarded entries, Pay button                        |
+| `apps/academorix/mobile/__tests__/maestro/**`, `apps/academorix/docs/src/internal/runbooks/testing.md`                                                                                                                                                 | current flows, prerequisites, persona accounts       |
+| `cbc6fc6270:docs/history/REMAINING-TASKS.md` section 4, `cbc6fc6270:docs/history/MOBILE-UI-AUDIT.md`, `apps/academorix/docs/src/internal/runbooks/mobile-release.md`                                                                                                                    | open mobile items, list virtualisation, EAS profiles |
+| `services/platform/tenancy/src/database/seeders/dev-seed-world.seeder.ts`                                                                                                                                                         | seed fallbacks                                       |
 
 ## Introduction
 
@@ -129,9 +129,9 @@ Maestro flows, screenshot assertions, API contract specs, CI; the fixes listed i
 10–19; the seed data the journeys need.
 
 **Out of scope:** Android device coverage beyond a smoke run on one emulator (a later spec);
-console and landing tests (`tests/e2e` projects already cover them); building the modules that
+console and landing tests (`apps/e2e` projects already cover them); building the modules that
 are off (studio, wallet, messages …) — this spec only makes their entry points honest; Apple Pay
-and real cards (physical-device checklist in `apps/academorix/docs/src/internal/runbooks/TESTING.md`).
+and real cards (physical-device checklist in `apps/academorix/docs/src/internal/runbooks/testing.md`).
 
 **Measurable success:** the six top journeys pass on iPhone 17 Pro and iPad Pro 13" simulators in
 `en` and `ar` in CI (criterion 6.1, 9.2); the inventory check reports 0 routes missing from the
@@ -142,7 +142,7 @@ inventory (criterion 1.3); the sign-out isolation flow passes across three perso
 
 | Term                | Definition                                                                                                                                                                                                 |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Route               | One file under `apps/mobile/app` that renders a screen (not `_layout.tsx`, not `+native-intent.tsx`).                                                                                                      |
+| Route               | One file under `apps/academorix/mobile/src/app` that renders a screen (not `_layout.tsx`, not `+native-intent.tsx`).                                                                                                      |
 | Route Inventory     | The table in design.md § "Route inventory" listing every Route with persona, purpose, read hooks, module, write hooks, states and deep link.                                                               |
 | Device Class        | One of: Phone S (iPhone 6.1", e.g. iPhone 17), Phone L (iPhone 6.9", e.g. iPhone 17 Pro Max), Tablet M (iPad 11"), Tablet L (iPad 13"); each in portrait or landscape; tablets also in Split View ½ and ⅓. |
 | Width Class         | `compact` (< 600 pt), `medium` (600–899), `expanded` (≥ 900), from `lib/layout.ts`.                                                                                                                        |
@@ -150,14 +150,14 @@ inventory (criterion 1.3); the sign-out isolation flow passes across three perso
 | Text Size           | `default` or `XXL` (iOS Accessibility Extra Extra Extra Large, the largest accessibility size).                                                                                                            |
 | Matrix Cell         | One combination of Route × Device Class × Locale × Theme × Text Size × Screen Reader, marked `auto`, `manual` or `n/a`.                                                                                    |
 | Journey             | A Maestro flow that signs in as a seeded Persona Account, performs a task and signs out.                                                                                                                   |
-| Persona Account     | A seeded person from `apps/academorix/docs/src/internal/standards/DEMO-ACCOUNTS.md`: Lina Park (coach), Omar Haddad (coach + parent), Sara Al Mansoori and Khalid Al Mansoori (guardians), Zain Rahman (athlete, 15), Maya Khoury (athlete, 19).  |
-| Seeded Backend      | Local `encore run` after `pnpm --filter @academorix/backend seed:dev`, or staging after `packages/academorix/cli/src/scripts/deploy/seed-env.sh staging`.                                                                               |
-| Screenshot Baseline | A reviewed PNG per Journey step × Device Class × Locale × Theme stored under `apps/mobile/.maestro/baselines/`.                                                                                            |
-| Contract Spec       | A Playwright API test in `tests/e2e/mobile-contract/` that calls the endpoint behind a screen's hooks as a Persona Account and checks the response shape and the data the screen needs.                    |
+| Persona Account     | A seeded person from `apps/academorix/docs/src/internal/standards/demo-accounts.md`: Lina Park (coach), Omar Haddad (coach + parent), Sara Al Mansoori and Khalid Al Mansoori (guardians), Zain Rahman (athlete, 15), Maya Khoury (athlete, 19).  |
+| Seeded Backend      | Local `encore run` after `pnpm --filter @academorix/backend seed:dev`, or staging after `packages/academorix/cli/src/core/scripts/deploy/seed-env.sh staging`.                                                                               |
+| Screenshot Baseline | A reviewed PNG per Journey step × Device Class × Locale × Theme stored under `apps/academorix/mobile/__tests__/maestro/baselines/`.                                                                                            |
+| Contract Spec       | A Playwright API test in `apps/e2e/src/__tests__/mobile-contract/` that calls the endpoint behind a screen's hooks as a Persona Account and checks the response shape and the data the screen needs.                    |
 | Disabled Module     | A module whose `MODULE_FLAGS` entry has `pilot: false`, in a staging or production build.                                                                                                                  |
 | Entry Point         | A tab, row, button or link that navigates to a Route.                                                                                                                                                      |
 | Session Isolation   | After sign-out and a different person's sign-in, no data, setting or device registration of the previous person is visible or active.                                                                      |
-| Device Checklist    | The manual checks in design.md § "Manual matrix" plus `apps/academorix/docs/src/internal/runbooks/TESTING.md` § "Physical-device-only checks".                                                                                                   |
+| Device Checklist    | The manual checks in design.md § "Manual matrix" plus `apps/academorix/docs/src/internal/runbooks/testing.md` § "Physical-device-only checks".                                                                                                   |
 
 ## Requirements
 
@@ -170,7 +170,7 @@ so that I know what "test every piece" means and when it is done.
 
 1. THE Route Inventory SHALL list every Route with its persona group, purpose, read hooks, module flag, write hooks, states handled in code and deep link.
 2. THE Route Inventory SHALL mark every Route that belongs to a Disabled Module and every Route presented as a sheet or modal.
-3. WHEN a Route is added, renamed or removed under `apps/mobile/app`, THE inventory check (`apps/mobile/scripts/check-route-inventory.mjs`) SHALL fail CI until the Route Inventory is updated.
+3. WHEN a Route is added, renamed or removed under `apps/academorix/mobile/src/app`, THE inventory check (`apps/academorix/mobile/scripts/check-route-inventory.mjs`) SHALL fail CI until the Route Inventory is updated.
 4. THE Route Inventory SHALL group Routes by persona: entry and auth, coach, coach and staff, family, athlete, shared.
 
 ### Requirement 2: Work on every device class
@@ -197,7 +197,7 @@ laid out for it, so that I do not meet English or broken text.
 1. THE Mobile App SHALL offer `en`, `ar` and `ru` in Settings and in the onboarding language step.
 2. WHEN a member switches between a left-to-right and a right-to-left Locale, THE Mobile App SHALL show the new layout direction after one automatic restart without requiring the member to quit the app manually.
 3. WHILE the Locale is `ar`, THE Mobile App SHALL render every heading, large title and eyebrow in a font that has Arabic glyphs and with letter spacing 0.
-4. THE Mobile App SHALL take every user-visible string, accessibility label and alert text from the `packages/figentra/i18n` catalogues; THE i18n check SHALL report 0 literal user-visible strings under `apps/mobile/app` and `apps/mobile/components`.
+4. THE Mobile App SHALL take every user-visible string, accessibility label and alert text from the `packages/figentra/i18n` catalogues; THE i18n check SHALL report 0 literal user-visible strings under `apps/academorix/mobile/src/app` and `4ac8364c97:apps/mobile/components`.
 5. THE `ar` and `ru` catalogues SHALL have a value for every key in `en`.
 6. WHILE the Locale is `ar`, THE Mobile App SHALL mirror navigation chevrons, the tab order and progress fills, and SHALL keep numbers, money and codes left-to-right.
 7. WHILE the Locale is `ru`, THE Mobile App SHALL fit labels up to 40 % longer than English without truncating buttons or tab labels.
@@ -236,7 +236,7 @@ regression is caught before a release.
 1. THE Journey suite SHALL include at least: family home → RSVP → schedule → payments → invoice; family safety → pickup code issue → cancel; coach today → attendance submit → session safety → verify pickup; athlete home → progress → goals; multi-user sign-out isolation; Arabic switch and RTL check.
 2. EVERY Journey SHALL sign in as a Persona Account with the password read from `-e DEMO_PASSWORD`, and SHALL sign out at its end.
 3. THE Journey suite SHALL sign in through the account list on development and through typed email (`-e EMAIL`) on staging.
-4. THE fixture-era flows (`apps/mobile/.maestro/{family,coach,athlete,complete-qa}.yaml`, `subflows/launch.yaml`, `subflows/sign-in.yaml`) SHALL be removed or ported, and THE sign-out subflow SHALL work for every persona tab set.
+4. THE fixture-era flows (`apps/academorix/mobile/__tests__/maestro/{family,coach,athlete,complete-qa}.yaml`, `subflows/launch.yaml`, `subflows/sign-in.yaml`) SHALL be removed or ported, and THE sign-out subflow SHALL work for every persona tab set.
 5. EVERY Journey SHALL tap and assert by `testID` where one exists, and by translated text only where no `testID` exists.
 6. IF a Journey's prerequisite seed data is missing, THEN THE Journey SHALL fail at its first step with a message naming the missing data.
 
@@ -269,8 +269,8 @@ before every production release, so that a red suite blocks shipping.
 
 #### Acceptance Criteria
 
-1. THE EAS workflow `apps/mobile/.eas/workflows/e2e.yml` SHALL build an iOS simulator binary of the `e2e` profile and run the Journey suite on an iPhone and an iPad simulator.
-2. THE `e2e` workflow SHALL run on pull requests touching `apps/mobile/**` (smoke tag) and on pushes to `main` and before `production.yml` (full suite in `en` and `ar`).
+1. THE EAS workflow `apps/academorix/mobile/.eas/workflows/e2e.yml` SHALL build an iOS simulator binary of the `e2e` profile and run the Journey suite on an iPhone and an iPad simulator.
+2. THE `e2e` workflow SHALL run on pull requests touching `apps/academorix/mobile/**` (smoke tag) and on pushes to `main` and before `production.yml` (full suite in `en` and `ar`).
 3. WHERE the EAS `maestro` job is unavailable, THE GitHub workflow `.github/workflows/mobile-e2e.yml` SHALL run the same suite on a `macos-15` runner.
 4. THE CI run SHALL obtain the demo password from the CI secret store (Infisical `/ci` via OIDC or an EAS secret) and SHALL never print it.
 

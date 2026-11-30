@@ -4,7 +4,7 @@ Row 3.15 of `cbc6fc6270:docs/history/REMAINING-TASKS.md`. An academy sets its th
 
 ## How it works
 
-- Save: `PATCH /tenancy/theme` (`services/platform/tenancy/theme.ts`, `checkedTheme`). Needs `settings.tenant.edit` and the `academyBranding` entitlement. `theme: null` resets to the Academorix baseline.
+- Save: `PATCH /tenancy/theme` (`services/platform/tenancy/src/modules/theme/actions/theme.action.ts`, `checkedTheme`). Needs `settings.tenant.edit` and the `academyBranding` entitlement. `theme: null` resets to the Academorix baseline.
 - Refusal: an accent that cannot hold contrast is refused, never moved (`packages/figentra/theming/src/core/accent-gate.ts`). The error carries `details.findings` (code `CONTRAST_UNRESOLVABLE`, the ratio needed and reached).
 - Paint: `apps/academorix/console/src/components/theme/theme.tsx` (`applyTheme`) sets CSS variables and `data-academy-*` attributes on the root element. `clearAcademyBrand` resets them at sign-out.
 - Status colours (`--danger`, `--success`, `--warning`) never follow the academy.

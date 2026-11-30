@@ -764,6 +764,26 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * The from-18 rule for the Footbar data-sharing consent (ACA-2674;
+   * `services/coaching/wearables/src/modules/wearables/access/consent-giver.policy.ts`). With it on,
+   * `connectFootbar` records the "Share Footbar data with <academy>" consent only from the person
+   * the athlete's age says decides: the athlete themself from 18 (`wearables_adult_athlete_decides`
+   * for anyone else), a guardian under 18 (`wearables_guardian_decides` for staff, coaches or the
+   * child); an adult athlete may then connect and disconnect their own Footbar, and the connection
+   * view's `canConnect` / `blockedReason` say who decides. Off, or a store that cannot be read, and
+   * everything stays as before: whoever holds `wearables.connect` records it. On in development
+   * and staging; OFF in production (HIGH: consent, FIG-88 ship-first rule) until its staging run,
+   * then a Platform Operator turns it on. Global only.
+   */
+  "wearables.footbarConsentFromEighteen": {
+    label: "Footbar consent: from 18 only the athlete gives it",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in
    * every environment from launch (owner decision 2026-11-14); a Platform Operator can turn it off
    * for one academy. With it off, boards open single-editor.

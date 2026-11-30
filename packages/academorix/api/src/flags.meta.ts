@@ -326,6 +326,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "the safeguarding minimum of document types and incident kinds, and the server refusing a switched-off type (ACA-2708): on in development and staging, off in production until its staging run; then on for good and removed",
     removal: "services/care/safety/README.md (Incident kinds and the safeguarding minimum)",
   },
+  "wearables.footbarConsentFromEighteen": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason:
+      "the from-18 rule for the Footbar data-sharing consent (ACA-2674): on in development and staging, off in production until its staging run; then on for good and removed",
+    removal: "services/coaching/wearables/README.md (Who gives the Footbar consent)",
+  },
   "collaboration.liveBoards": {
     owner: "coaching",
     permanent: true,

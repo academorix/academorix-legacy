@@ -167,6 +167,7 @@ export const MODULE_SERVER_GATES = {
     gate: "server",
     paths: [
       "academy/people/crm/leads.ts",
+      "academy/people/crm/registration-kit.ts",
       "academy/people/crm/registrations.ts",
       "academy/people/crm/search.ts",
       "academy/people/crm/waitlist.ts",

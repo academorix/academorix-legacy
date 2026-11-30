@@ -69,6 +69,7 @@ accepted the current version, `AI_NOTICE_VERSION = "2026-11-13.1"` (was `"2026-1
 text below; `packages/academorix/domain/src/assistant.ts`). **Any change to these texts needs a
 version bump.** An academy that accepted an older version reads as off until an owner or admin
 accepts the new one; Settings → AI says the notice changed (`noticeOutdated`, decision D3).
+The current version is `2026-11-30.1` (see the A9 block "model-neutral"; the lines below are the earlier record).
 
 **English**
 
@@ -274,6 +275,48 @@ three "processed in the United States" lines in the same change (Arabic and Russ
   нужные факты обрабатываются за пределами ОАЭ субобработчиками Academorix: Anthropic (Claude API) в
   США или Amazon Bedrock (AWS, модель GLM-5) в ЕС (Швеция), если Academorix перейдёт на него. Данные не
   используются для обучения моделей ИИ.
+
+**A1, the "To whom" line, model-neutral (ACA-2872 r6, 2026-11-30; HELD for owner sign-off)**
+
+The three lines above are the record of the 2026-11-13 wording. The text in code before this change
+was the 2026-11-23.1 wording (ACA-2125: hosted on Google Cloud in Doha, Qatar, not "stored in the
+UAE"). It still said "running the GLM-5 model" and "if Academorix switches to it", both stale:
+production runs on Amazon Bedrock since 2026-11-26 (ACA-2391) with several model tiers. The new
+text names no model and has no "switches to" clause, so it stays true however the model tiers
+change. Every processor, place, hosting and no-training statement is word for word the same; only
+the model clause changed. A model is never named in the notice: a change of model is not a change
+of processor, place or purpose.
+
+**Version.** `AI_NOTICE_VERSION` moves from `2026-11-23.1` to `2026-11-30.1`, one bump
+(`packages/academorix/domain/src/assistant.ts`). Addendum decision D3 applies: every academy whose
+stored `ai.noticeAccepted` is not `2026-11-30.1` reads as AI off until an owner or admin accepts the
+new notice in Settings → AI (`noticeOutdated`). `AI_CONSENT_TEXT_VERSION` (the guardians' consent
+ledger, `2026-11-23.1`) is not changed: this change touches the academy notice only.
+
+- English (old, in code until this change): To whom: your data is hosted on Google Cloud in Doha,
+  Qatar. To answer a request, the facts it needs are processed outside Qatar by Academorix's
+  sub-processors: Anthropic (the Claude API) in the United States, or Amazon Bedrock (AWS, running
+  the GLM-5 model) in the EU (Sweden), if Academorix switches to it. It is not used to train AI
+  models.
+- English (new): To whom: your data is hosted on Google Cloud in Doha, Qatar. To answer a request,
+  the facts it needs are processed outside Qatar by Academorix's sub-processors: Anthropic (the
+  Claude API) in the United States, or Amazon Bedrock (AWS) in the EU (Sweden). It is not used to
+  train AI models.
+- Arabic (new, DRAFT for native read): إلى من: تُستضاف بياناتك على Google Cloud في الدوحة، قطر.
+  وللإجابة عن الطلب، تُعالَج الحقائق التي يحتاجها خارج قطر لدى معالجين فرعيين لـ Academorix:
+  Anthropic (واجهة Claude البرمجية) في الولايات المتحدة، أو Amazon Bedrock (من AWS) في الاتحاد
+  الأوروبي (السويد). ولا تُستخدم لتدريب نماذج الذكاء الاصطناعي.
+- Russian (new, DRAFT for native read): Кому: ваши данные размещены в Google Cloud в Дохе, Катар.
+  Чтобы ответить на запрос, нужные факты обрабатываются за пределами Катара субобработчиками
+  Academorix: Anthropic (Claude API) в США или Amazon Bedrock (AWS) в ЕС (Швеция). Данные не
+  используются для обучения моделей ИИ.
+
+Only `console.assistant.notice.to` changes, in `en.json`, `ar.json` and `ru.json`: the three
+catalogues that carry it. The twelve newer languages keep it out and fall back to English until a
+native reader translates a hosting text (ACA-2125, `data-hosting-claims.test.ts`). Not changed here
+(same stale clause, separate decisions): the guardian and adult-athlete consent descriptions
+(`mobile.safety.consentKind.ai.description` and `.descriptionSelf`, A2 and A2a below),
+`docs/policies/sub-processors.md` and the DPIA addendum.
 
 **A2, the guardian's description**
 

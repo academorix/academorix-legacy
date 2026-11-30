@@ -186,6 +186,10 @@ export namespace crm {
         reason?: string
     }
 
+    export interface RetryRegistrationKitPutBackRequest {
+        idempotencyKey: string
+    }
+
     export interface SendOfferRequest {
         idempotencyKey: string
         expiresAt?: string

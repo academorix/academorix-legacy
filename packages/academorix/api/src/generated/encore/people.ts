@@ -1343,6 +1343,17 @@ export namespace people {
         reversedAt: string | null
     }
 
+    /**
+     * The answer of the registration kit put-back retry (ACA-1912 follow-up, 30 Nov): how many of the
+     * registration's dead-lettered put-back rows this call put back on the relay's queue (0 when asked
+     * again), and how many of its rows are queued or retrying now. Ids and counts only.
+     */
+    export interface RegistrationKitPutBackRetryWire {
+        registrationId: string
+        requeued: number
+        open: number
+    }
+
     export interface RegistrationOptionsWire {
         academyName: string
         programmes: {
@@ -1979,6 +1990,7 @@ export namespace people {
             this.requestTransfer = this.requestTransfer.bind(this)
             this.resendFamilyInvite = this.resendFamilyInvite.bind(this)
             this.respondOffer = this.respondOffer.bind(this)
+            this.retryRegistrationKitPutBack = this.retryRegistrationKitPutBack.bind(this)
             this.revokeFamilyInvite = this.revokeFamilyInvite.bind(this)
             this.runWaitlist = this.runWaitlist.bind(this)
             this.saveAthleteAvatar = this.saveAthleteAvatar.bind(this)
@@ -3323,6 +3335,22 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/offers/${encodeURIComponent(offerId)}/respond`, JSON.stringify(body), {headers})
             return await resp.json() as OfferViewWire
+        }
+
+        /**
+         * `POST /people/registrations/:id/kit/put-backs/retry`: put the registration's dead-lettered kit
+         * put-backs back on the relay's queue. Academy admins (`workflows.manage` on the registration's
+         * scope); audited; idempotent.
+         */
+        public async retryRegistrationKitPutBack(id: string, params: crm.RetryRegistrationKitPutBackRequest): Promise<RegistrationKitPutBackRetryWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/registrations/${encodeURIComponent(id)}/kit/put-backs/retry`, undefined, {headers})
+            return await resp.json() as RegistrationKitPutBackRetryWire
         }
 
         /**

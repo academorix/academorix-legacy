@@ -916,6 +916,17 @@ export namespace support {
     }
 
     /**
+     * The answer of an operator's kit put-back retry (ACA-1912 follow-up): how many of the
+     * registration's dead-lettered put-backs went back on people's queue (0 when asked again) and how
+     * many of its put-backs are queued or retrying now. Ids and counts only.
+     */
+    export interface OperatorKitPutBackRetryWire {
+        registrationId: string
+        requeued: number
+        open: number
+    }
+
+    /**
      * An academy that signed up and has not become a paying customer (the ops console's Leads).
      */
     export interface OperatorLeadWire {
@@ -2047,6 +2058,7 @@ export namespace support {
             this.operatorRequirementsQueue = this.operatorRequirementsQueue.bind(this)
             this.operatorResolveTicket = this.operatorResolveTicket.bind(this)
             this.operatorRetryDeadLetter = this.operatorRetryDeadLetter.bind(this)
+            this.operatorRetryKitPutBack = this.operatorRetryKitPutBack.bind(this)
             this.operatorRoster = this.operatorRoster.bind(this)
             this.operatorStarterPolicies = this.operatorStarterPolicies.bind(this)
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
@@ -3024,6 +3036,31 @@ export namespace support {
     id: string
     status: string
 }
+        }
+
+        /**
+         * Put one registration's dead-lettered kit put-backs back on people's relay queue (ACA-1912).
+         * Roster `support`, a reason; trail always, the academy's audit entry when a row was re-queued.
+         * Idempotent: the key replays the first answer, and a registration with nothing dead-lettered
+         * re-queues nothing.
+         */
+        public async operatorRetryKitPutBack(registrationId: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<OperatorKitPutBackRetryWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/jobs/kit-put-backs/${encodeURIComponent(registrationId)}/retry`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorKitPutBackRetryWire
         }
 
         public async operatorRoster(): Promise<{

@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 48,
-  "sourceFiles": 2147,
-  "sourceLines": 444547,
-  "testFiles": 1265,
-  "testLines": 284045,
-  "endpoints": 2494
+  "sourceFiles": 2148,
+  "sourceLines": 445084,
+  "testFiles": 1268,
+  "testLines": 284919,
+  "endpoints": 2497
  },
  "casts": {
   "services": {
@@ -200,20 +200,20 @@
  },
  "ceremony": {
   "apiError": 406,
-  "can": 433,
-  "coded": 4206,
+  "can": 434,
+  "coded": 4209,
   "defineEndpoint": 0,
-  "fromPublicId": 1740,
-  "guard": 2131,
-  "idempotent": 653,
-  "recordAudit": 568,
+  "fromPublicId": 1745,
+  "guard": 2134,
+  "idempotent": 655,
+  "recordAudit": 570,
   "recordSystemAudit": 79,
   "requirePermission": 350,
-  "tenantCaller": 1106,
-  "withTenant": 1780
+  "tenantCaller": 1107,
+  "withTenant": 1784
  },
  "handlers": {
-  "endpoints": 2494,
+  "endpoints": 2497,
   "unmeasured": 2,
   "median": 32,
   "p90": 88,
@@ -231,8 +231,8 @@
    },
    {
     "key": "people.decideRegistration",
-    "lines": 314,
-    "source": "services/academy/people/crm/registrations.ts:717"
+    "lines": 320,
+    "source": "services/academy/people/crm/registrations.ts:718"
    },
    {
     "key": "competition.importPastMatches",
@@ -509,8 +509,8 @@
    }
   },
   "commerce": {
-   "sourceLines": 42100,
-   "testLines": 24858,
+   "sourceLines": 42108,
+   "testLines": 25037,
    "casts": {
     "asAny": 1,
     "asNever": 309,
@@ -1118,8 +1118,8 @@
    }
   },
   "people": {
-   "sourceLines": 21152,
-   "testLines": 11861,
+   "sourceLines": 21597,
+   "testLines": 12519,
    "casts": {
     "asAny": 1,
     "asNever": 419,
@@ -1127,23 +1127,23 @@
    },
    "ceremony": {
     "apiError": 14,
-    "can": 74,
-    "coded": 248,
+    "can": 75,
+    "coded": 251,
     "defineEndpoint": 0,
-    "fromPublicId": 115,
-    "guard": 131,
-    "idempotent": 63,
-    "recordAudit": 56,
+    "fromPublicId": 120,
+    "guard": 133,
+    "idempotent": 64,
+    "recordAudit": 57,
     "recordSystemAudit": 10,
     "requirePermission": 40,
-    "tenantCaller": 111,
-    "withTenant": 167
+    "tenantCaller": 112,
+    "withTenant": 171
    },
    "handlers": {
-    "endpoints": 136,
+    "endpoints": 138,
     "median": 51,
     "p90": 104,
-    "max": 314
+    "max": 320
    }
   },
   "person-registry": {
@@ -1466,8 +1466,8 @@
    }
   },
   "support": {
-   "sourceLines": 12752,
-   "testLines": 6679,
+   "sourceLines": 12836,
+   "testLines": 6716,
    "casts": {
     "asAny": 0,
     "asNever": 118,
@@ -1479,16 +1479,16 @@
     "coded": 99,
     "defineEndpoint": 0,
     "fromPublicId": 14,
-    "guard": 122,
-    "idempotent": 39,
-    "recordAudit": 17,
+    "guard": 123,
+    "idempotent": 40,
+    "recordAudit": 18,
     "recordSystemAudit": 1,
     "requirePermission": 2,
     "tenantCaller": 83,
     "withTenant": 23
    },
    "handlers": {
-    "endpoints": 118,
+    "endpoints": 119,
     "median": 31,
     "p90": 58,
     "max": 160

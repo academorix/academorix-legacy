@@ -192,6 +192,9 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/academy/facilities", "/venue"],
     anyOf: ["facilities.view"],
   },
+  // The Vision home (ACA-2830): camera health, the next recorded sessions and "Add a stream". Its overview reads need
+  // `cameras.view` (owners, admins, branch managers); whether cameras are switched on is the server's answer.
+  { id: "vision", what: "Vision", paths: ["/vision"], anyOf: ["cameras.view"] },
   {
     id: "staff",
     what: "staff",

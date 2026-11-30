@@ -34,6 +34,7 @@ import { clearToursStore } from "./tours-store";
 import { resetPerUserState } from "./session-reset";
 import { dropPendingAppIcon } from "./app-icon";
 import { secureKV } from "./appearance";
+import { forgetCameraCredential } from "./camera-phone";
 import { wipeDeskBoard } from "./desk-board-device";
 import { forgetRequestKeys } from "./request-keys";
 import { wipeOfflineQueue } from "./queue-device";
@@ -141,6 +142,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         wipeDeskBoard,
         dropPendingAppIcon: () => dropPendingAppIcon(secureKV),
         forgetRequestKeys,
+        forgetCameraCredential,
       }),
     [qc],
   );

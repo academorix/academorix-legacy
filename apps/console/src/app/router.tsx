@@ -253,6 +253,15 @@ const VenueLive = named(
   () => import("@/components/dashboard/venue/live/venue-live-view"),
   "VenueLiveView",
 );
+const VenueCameras = named(
+  () => import("@/components/dashboard/venue/cameras/venue-cameras-view"),
+  "VenueCamerasView",
+);
+// The Vision home's camera part (ACA-2830, board VisionAddStream): behind venue.cameras.available + venue.cameras.
+const VisionHome = named(
+  () => import("@/components/dashboard/vision/vision-home-view"),
+  "VisionHomeView",
+);
 const VenueWall = named(
   () => import("@/components/dashboard/venue/wall/venue-wall-view"),
   "VenueWallView",
@@ -1288,6 +1297,15 @@ export const routes: RouteObject[] = [
             element: page("console.facilities.hire.title", <HireSettings />),
           },
           { path: "venue", element: page("nav.item.venue", <VenueLive />) },
+          // Venue cameras and the venue recorder (ACA-2832): behind venue.cameras.available + venue.cameras.
+          {
+            path: "venue/cameras",
+            element: page("nav.item.venue-cameras", <VenueCameras />, "list"),
+          },
+          {
+            path: "vision",
+            element: page("console.visionHome.title", <VisionHome />, "list"),
+          },
           {
             path: "academy/facilities/venue-bench",
             element: page("nav.item.venue-bench", <VenueBench />),

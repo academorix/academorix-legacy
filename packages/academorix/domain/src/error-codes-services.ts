@@ -1162,4 +1162,6 @@ export const SERVICE_ERROR_CODES = [
   "video_batch_runner_refused",
   // marketing (ACA-2584, CTO ruling FIG-88): an opt-in is never recorded by staff
   "marketing_staff_cannot_record_opt_in",
+  // video analysis: a session's recording is being filed as the match's video (Cameras 2, ACA-2831)
+  "video_match_session_copy_under_way",
 ] as const;

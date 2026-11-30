@@ -26,7 +26,9 @@ export type VideoTrackRole = (typeof VIDEO_TRACK_ROLES)[number];
 
 /**
  * Event kinds the rule-based events stage emits (rules first; learned models later, ADR 0041).
- * `goal` and `save` are guesses a coach confirms before they count (goals-saves.ts, G-10).
+ * `goal` and `save` are guesses a coach confirms before they count (goals-saves.ts, G-10);
+ * `press` and `set_piece` are heuristic guesses too, capped below the family floor and listed for
+ * a coach's check (match-data.ts, ACA-2829).
  */
 export const VIDEO_EVENT_KINDS = [
   "sprint",
@@ -36,6 +38,7 @@ export const VIDEO_EVENT_KINDS = [
   "press",
   "goal",
   "save",
+  "set_piece",
 ] as const;
 export type VideoEventKind = (typeof VIDEO_EVENT_KINDS)[number];
 
@@ -70,6 +73,57 @@ export const VIDEO_PLAYER_STATS_METRICS: readonly VideoMetricKey[] = [
   "involvements",
 ];
 
+/**
+ * Match data (`video.analysis.matchData`, ACA-2829). Every name below is closed: the sport's words
+ * come from the apps' catalogs, never from this file.
+ *
+ * - a set piece's type; which of them the pipeline looks for is the sport's (`sportMatchData(key)`);
+ * - what happened to a pass (`complete` / `incomplete`) or to a set piece (`retained` / `lost` /
+ *   `shot`), by the rule that follows the ball after it;
+ * - where a pass went relative to the taking team's attacking direction.
+ */
+export const VIDEO_SET_PIECE_TYPES = [
+  "corner",
+  "free_kick",
+  "throw_in",
+  "penalty",
+  "goal_kick",
+  "kick_off",
+] as const;
+export type VideoSetPieceType = (typeof VIDEO_SET_PIECE_TYPES)[number];
+
+export const VIDEO_EVENT_OUTCOMES = ["complete", "incomplete", "retained", "lost", "shot"] as const;
+export type VideoEventOutcome = (typeof VIDEO_EVENT_OUTCOMES)[number];
+/** The outcomes a pass can have; the others belong to a set piece. */
+export const VIDEO_PASS_OUTCOMES: readonly VideoEventOutcome[] = ["complete", "incomplete"];
+
+export const VIDEO_PASS_DIRECTIONS = ["forward", "backward", "lateral"] as const;
+export type VideoPassDirection = (typeof VIDEO_PASS_DIRECTIONS)[number];
+
+/** A match holds at most this many periods (halves, quarters, sets); 0 in a metric means the whole match. */
+export const VIDEO_MAX_PERIODS = 8;
+export const VIDEO_PERIOD_SOURCES = ["spec", "detected"] as const;
+
+/**
+ * The per-player numbers kept per period (and for the whole match, period 0). They are the
+ * pipeline's own analytics data: separate from `VIDEO_METRICS`, which are the numbers a coach
+ * approves into development, so nothing here ever becomes a reading or reaches a family on its
+ * own.
+ */
+export const VIDEO_PERIOD_METRICS = [
+  "distance_m",
+  "high_speed_distance_m",
+  "top_speed_mps",
+  "sprints",
+  "passes",
+  "shots",
+  "minutes_on_pitch",
+  "involvements",
+  "passes_received",
+  "presses",
+] as const;
+export type VideoPeriodMetricKey = (typeof VIDEO_PERIOD_METRICS)[number];
+
 /** Heat map grid bounds (cells across the pitch length x across its width). */
 export const VIDEO_HEATMAP_MAX_COLS = 24;
 export const VIDEO_HEATMAP_MAX_ROWS = 16;
@@ -90,15 +144,113 @@ export const VideoTrackV1 = z.strictObject({
 });
 export type VideoTrackV1 = z.output<typeof VideoTrackV1>;
 
-export const VideoEventV1 = z.strictObject({
-  kind: z.enum(VIDEO_EVENT_KINDS),
-  tMs: z.number().check(z.int(), z.gte(0)),
-  trackId: z.nullable(trackId),
-  xM: metres,
-  yM: metres,
+/**
+ * One event. The first six fields are the original v1 event. The rest are match data
+ * (`video.analysis.matchData`), all optional and absent from results made without it:
+ *
+ * - `side`: the acting track's team side (home / away / unknown), so a figure can be split us
+ *   against them; the service turns it into ours / theirs. An opponent's event stays anonymous (no
+ *   track is kept for it at ingest);
+ * - `period`: the half / quarter the event falls in (1-based), from `periods`;
+ * - a pass: `receiverTrackId` (a team-mate; never an opponent: an incomplete pass has none),
+ *   `endXM` / `endYM` (where the ball went), `direction` against the team's attacking direction,
+ *   `outcome` complete / incomplete;
+ * - a set piece: `setPiece` (its type) and `outcome` retained / lost / shot;
+ * - a press: `pressers` (how many players closed the ball carrier down);
+ * - `detailConfidence`: the confidence of the match-data fields above (the event's own
+ *   `confidence` is for the event itself), never higher than `confidence`.
+ */
+export const VideoEventV1 = z
+  .strictObject({
+    kind: z.enum(VIDEO_EVENT_KINDS),
+    tMs: z.number().check(z.int(), z.gte(0)),
+    trackId: z.nullable(trackId),
+    xM: metres,
+    yM: metres,
+    confidence,
+    side: z.optional(z.enum(VIDEO_TEAM_SIDES)),
+    period: z.optional(z.number().check(z.int(), z.gte(1), z.lte(VIDEO_MAX_PERIODS))),
+    receiverTrackId: z.optional(trackId),
+    endXM: z.optional(metres),
+    endYM: z.optional(metres),
+    direction: z.optional(z.enum(VIDEO_PASS_DIRECTIONS)),
+    outcome: z.optional(z.enum(VIDEO_EVENT_OUTCOMES)),
+    setPiece: z.optional(z.enum(VIDEO_SET_PIECE_TYPES)),
+    pressers: z.optional(z.number().check(z.int(), z.gte(1), z.lte(11))),
+    detailConfidence: z.optional(confidence),
+  })
+  .check(
+    z.superRefine((e, ctx) => {
+      const bad = (message: string, path: string) =>
+        ctx.addIssue({ code: "custom", message, path: [path] });
+      const pass = e.kind === "pass";
+      if (!pass && e.receiverTrackId !== undefined)
+        bad("only a pass has a receiver", "receiverTrackId");
+      if (!pass && e.direction !== undefined) bad("only a pass has a direction", "direction");
+      if (!pass && (e.endXM !== undefined || e.endYM !== undefined))
+        bad("only a pass has an end point", "endXM");
+      if ((e.endXM === undefined) !== (e.endYM === undefined))
+        bad("an end point is both endXM and endYM, or neither", "endXM");
+      if (e.outcome !== undefined) {
+        const passOutcome = VIDEO_PASS_OUTCOMES.includes(e.outcome);
+        if (pass && !passOutcome) bad("a pass is complete or incomplete", "outcome");
+        else if (e.kind === "set_piece" && passOutcome)
+          bad("a set piece is retained, lost or shot", "outcome");
+        else if (!pass && e.kind !== "set_piece")
+          bad("only a pass or a set piece has an outcome", "outcome");
+      }
+      if (e.kind === "set_piece" && e.setPiece === undefined)
+        bad("a set piece names its type", "setPiece");
+      if (e.kind !== "set_piece" && e.setPiece !== undefined)
+        bad("only a set piece has a type", "setPiece");
+      if (e.kind !== "press" && e.pressers !== undefined)
+        bad("only a press has pressers", "pressers");
+      if (e.receiverTrackId !== undefined && e.outcome === "incomplete")
+        bad(
+          "an incomplete pass has no receiver (the other side stays anonymous)",
+          "receiverTrackId",
+        );
+      if (e.receiverTrackId !== undefined && e.receiverTrackId === e.trackId)
+        bad("a pass is not to its own passer", "receiverTrackId");
+      if (e.detailConfidence !== undefined && e.detailConfidence > e.confidence)
+        bad("the detail is never more certain than the event", "detailConfidence");
+    }),
+  );
+export type VideoEventV1 = z.output<typeof VideoEventV1>;
+
+/**
+ * A stretch of the video (a half, a quarter): where it starts and ends in video time. `source`
+ * says whether the job was told (a coach's marks) or the worker found the break by itself; a
+ * detected one carries the confidence of that finding and waits for a coach to confirm.
+ */
+export const VideoPeriodV1 = z
+  .strictObject({
+    index: z.number().check(z.int(), z.gte(1), z.lte(VIDEO_MAX_PERIODS)),
+    startMs: z.number().check(z.int(), z.gte(0)),
+    endMs: z.number().check(z.int(), z.gte(1)),
+    source: z.enum(VIDEO_PERIOD_SOURCES),
+    confidence,
+  })
+  .check(
+    z.superRefine((p, ctx) => {
+      if (p.endMs <= p.startMs)
+        ctx.addIssue({ code: "custom", message: "a period ends after it starts", path: ["endMs"] });
+    }),
+  );
+export type VideoPeriodV1 = z.output<typeof VideoPeriodV1>;
+
+/**
+ * One per-player number for one period (`period` 1..n) or the whole match (`period` 0), with its
+ * confidence. Our side's tracks only once stored.
+ */
+export const VideoPeriodMetricV1 = z.strictObject({
+  trackId,
+  period: z.number().check(z.int(), z.gte(0), z.lte(VIDEO_MAX_PERIODS)),
+  metric: z.enum(VIDEO_PERIOD_METRICS),
+  value: z.number().check(z.gte(0), z.lte(100_000)),
   confidence,
 });
-export type VideoEventV1 = z.output<typeof VideoEventV1>;
+export type VideoPeriodMetricV1 = z.output<typeof VideoPeriodMetricV1>;
 
 export const VideoPlayerMetricV1 = z.strictObject({
   trackId,
@@ -188,6 +340,10 @@ export const VideoResultV1 = z
     heatmaps: z.optional(z.array(VideoHeatmapV1).check(z.maxLength(80))),
     /** Sampled positions per track and the ball (`video.studioMoment`); absent unless asked for. */
     paths: z.optional(z.array(VideoPathV1).check(z.maxLength(81))),
+    /** Halves / quarters (`video.analysis.matchData`); absent unless asked for. */
+    periods: z.optional(z.array(VideoPeriodV1).check(z.maxLength(VIDEO_MAX_PERIODS))),
+    /** Per-player numbers per period and for the whole match (`video.analysis.matchData`). */
+    periodMetrics: z.optional(z.array(VideoPeriodMetricV1).check(z.maxLength(6_000))),
   })
   .check(
     z.superRefine((r, ctx) => {
@@ -254,6 +410,81 @@ export const VideoResultV1 = z
             message: "event after the end of the video",
             path: ["events"],
           });
+      const sideOf = new Map(r.tracks.map((t) => [t.trackId, t.teamSide]));
+      const periods = r.periods ?? [];
+      let previousEnd = 0;
+      periods.forEach((p, i) => {
+        if (p.index !== i + 1)
+          ctx.addIssue({
+            code: "custom",
+            message: "periods are numbered 1, 2, 3 in order",
+            path: ["periods", i],
+          });
+        if (p.startMs < previousEnd)
+          ctx.addIssue({
+            code: "custom",
+            message: "periods do not overlap",
+            path: ["periods", i],
+          });
+        if (p.endMs > r.durationS * 1000)
+          ctx.addIssue({
+            code: "custom",
+            message: "a period runs past the end of the video",
+            path: ["periods", i],
+          });
+        previousEnd = p.endMs;
+      });
+      for (const e of r.events) {
+        if (e.period !== undefined && e.period > periods.length)
+          ctx.addIssue({
+            code: "custom",
+            message: `event names unknown period ${e.period}`,
+            path: ["events"],
+          });
+        if (e.receiverTrackId !== undefined) {
+          if (!ids.has(e.receiverTrackId))
+            ctx.addIssue({
+              code: "custom",
+              message: `pass names unknown receiver ${e.receiverTrackId}`,
+              path: ["events"],
+            });
+          else if (e.trackId !== null && sideOf.get(e.receiverTrackId) !== sideOf.get(e.trackId))
+            ctx.addIssue({
+              code: "custom",
+              message: "a pass is received by a team-mate",
+              path: ["events"],
+            });
+        }
+        if (e.side !== undefined && e.trackId !== null && sideOf.get(e.trackId) !== e.side)
+          ctx.addIssue({
+            code: "custom",
+            message: "an event's side is its track's side",
+            path: ["events"],
+          });
+      }
+      const seen = new Set<string>();
+      for (const m of r.periodMetrics ?? []) {
+        if (!ids.has(m.trackId))
+          ctx.addIssue({
+            code: "custom",
+            message: `period metric names unknown track ${m.trackId}`,
+            path: ["periodMetrics"],
+          });
+        if (m.period > periods.length)
+          ctx.addIssue({
+            code: "custom",
+            message: `period metric names unknown period ${m.period}`,
+            path: ["periodMetrics"],
+          });
+        const key = `${m.trackId}|${m.period}|${m.metric}`;
+        if (seen.has(key))
+          ctx.addIssue({
+            code: "custom",
+            message: `duplicate period metric ${key}`,
+            path: ["periodMetrics"],
+          });
+        seen.add(key);
+      }
     }),
   );
 export type VideoResultV1 = z.output<typeof VideoResultV1>;

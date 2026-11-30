@@ -1599,6 +1599,28 @@ export const CAPABILITY_FLAGS = {
     "Video: player stats (minutes, involvements, heat map)",
     true,
   ),
+  /**
+   * Match data from video for the Vision analytics (ACA-2829): a pass's receiver and end point, every
+   * event's side (ours / theirs) and half, pressing, set pieces, the numbers per half and the pass
+   * network, plus a coach's tags and clip playlists. Off: the worker is not asked for any of it, a
+   * result's match data is dropped at ingest, and the match-data, periods, tags and playlists
+   * endpoints answer not_found. Off in production until the Vision pilot's real runner.
+   */
+  "video.analysis.matchData": onInStagingOnly(
+    "Video: match data (pass receivers, sides, halves, press, set pieces, tags)",
+    true,
+  ),
+  /**
+   * The Vision data platform (ACA-2834, ADR 0080): the tracking file per match (Parquet, kept with
+   * the raw video, minimised to consented players at approval), recompute from it on the Doha CPU
+   * job, the aggregate and edges tables, and text-only search. Off: no tracking file is kept, no
+   * tracking job starts, nothing is aggregated or indexed, and the analytics, recompute and search
+   * endpoints answer not_found. Off in production until the Vision pilot's real runner.
+   */
+  "video.analysis.dataPlatform": onInStagingOnly(
+    "Video: data platform (tracking store, recompute, aggregates, search)",
+    true,
+  ),
   /*
    * --- AI scope wave 2, video core (slice w2-studio-moment-ask). Both off everywhere.
    */
@@ -1822,6 +1844,41 @@ export const CAPABILITY_FLAGS = {
    */
   "community.video.available": {
     label: "Community: video (Cloudflare Stream) is available",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Venue cameras (ACA-2830 / ACA-2832), the academy's Ops switch: cameras at its venues (a camera that sends its own
+   * stream, or a venue recorder's RTSP cameras) may connect and record booked sessions that have recording switched on,
+   * behind the automatic consent gate; a recorder may pair. Off in every environment; an operator turns it on for one
+   * academy (owner, 28 Nov: live venue at 100% behind Ops switches). Never per member. Needs
+   * `venue.cameras.available` too.
+   */
+  "venue.cameras": offEverywhere(
+    "Venue: cameras, streams and recorders (academy Ops switch)",
+    true,
+  ),
+  /**
+   * The coach live view (ACA-2833, ADR 0081), the academy's switch: coaches of a session's team may watch a venue
+   * camera live (about a second behind: from the venue recorder over the venue network, or WebRTC playback from the
+   * streaming provider) while the session is armed by the consent gate. Never families, never public. Off in every
+   * environment and in no all-on list; an operator turns it on per academy. Never per member. Needs
+   * `venue.cameras.available` and `venue.cameras` too.
+   */
+  "venue.cameras.liveView": offEverywhere(
+    "Venue: coach live view of the cameras (academy switch)",
+    true,
+  ),
+  /**
+   * Venue cameras, the platform kill switch: off stops every camera and recorder of every academy at once (no arm
+   * lease is given, nothing new records, uploads wait) whatever the academy switches say. Off in every environment;
+   * platform only.
+   */
+  "venue.cameras.available": {
+    label: "Venue: cameras are available on the platform (kill switch)",
     kind: "capability",
     type: "boolean",
     default: { development: false, staging: false, production: false },

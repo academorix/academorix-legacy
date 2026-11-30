@@ -1,0 +1,7 @@
+{
+  "periods": null,
+  "expectedPeriods": 2,
+  "setPieces": ["corner", "free_kick", "throw_in", "penalty", "goal_kick", "kick_off"],
+  "setPieceGeometry": { "penaltyMarkM": 11, "goalAreaDepthM": 5.5, "goalAreaHalfWidthM": 9.16 },
+  "press": { "radiusM": 5, "minS": 1.5, "minPressers": 2 }
+}

@@ -437,6 +437,27 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   },
   "facilities.book": { group: "Facilities", label: "Hold and hire out facilities" },
   "facilities.book_public": { group: "Facilities", label: "Book a lane or court in the app" },
+  // Venue cameras (ACA-2830 / ACA-2832): owners / admins through "*"; a branch manager sees camera health only.
+  "cameras.view": {
+    group: "Facilities",
+    label: "See the venue's cameras and recorders, their state and the sessions they record",
+  },
+  "cameras.manage": {
+    group: "Facilities",
+    label:
+      "Pair a venue recorder or a phone, add a camera that sends its own stream and see its key once, rename or remove a camera, unpair a recorder and switch recording on for a session",
+    description:
+      "A pairing code works for 10 minutes and once, for one venue. A stream key is shown once; a new key stops the old one at once. Recording still needs the automatic consent gate: it arms only when every checked-in athlete has a filming consent.",
+  },
+  // The coach live view (ACA-2833, ADR 0081; DPIA section 9: coaches only, never families, never public).
+  // Restricted: "*" never reaches it, so an owner or admin watches only with a coach grant on that team.
+  "cameras.live.view": {
+    group: "Facilities",
+    label: "Watch a venue camera live, about a second behind, during their own team's session",
+    description:
+      "Only while the session is armed: recording switched on and every checked-in athlete with a filming consent. Coaches of the team only; never families or the public, and never sent as a link.",
+    restricted: true,
+  },
 
   // --- Planner by Academorix: plans for a new venue or a change (services/academy/planner) ----
   // Owners / admins through "*"; a branch manager is given `planning.view` only (reads plans).

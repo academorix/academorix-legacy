@@ -408,9 +408,11 @@
     "auth.realm.authority.product",
     "console.billing.ledger.meter.sms",
     "ops.incidents.area.api",
-    "ops.incidents.area.ops"
+    "ops.incidents.area.ops",
+    "console.venueCameras.add.chain.academorix"
   ],
   "allowIdenticalWhy": {
+    "console.venueCameras.add.chain.academorix": "brand name: Academorix, the product name on the camera chain option (precedent ops.requirements.requester.academorix)",
     "console.care.safety.kit.consentKind.ai": "brand mark: \"Academorix AI\" is the product's AI mark and name (docs/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
     "mobile.safety.consentKind.ai.label": "brand mark: \"Academorix AI\" is the product's AI mark and name (docs/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
     "setting.ai.enabled": "brand mark: \"Academorix AI\" is the product's AI mark and name (docs/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",

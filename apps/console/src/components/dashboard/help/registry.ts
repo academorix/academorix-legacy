@@ -196,6 +196,7 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
     "/workforce/templates",
     ["workforce-tasks", "workforce-checklists", "workforce-rota"],
   ],
+  vision: ["/vision", ["venue", "consents", "fixtures"]],
 };
 
 /** Console routes the Related tab links to (page routes plus two settings pages). */

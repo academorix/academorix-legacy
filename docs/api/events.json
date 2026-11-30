@@ -3,8 +3,8 @@
  "version": 1,
  "totals": {
   "topics": 133,
-  "subscriptions": 295,
-  "cronJobs": 129,
+  "subscriptions": 299,
+  "cronJobs": 134,
   "services": 49
  },
  "topics": [
@@ -374,6 +374,11 @@
      "name": "commerce-correct-attendance",
      "service": "commerce",
      "source": "services/money/commerce/entitlements/consumption.ts"
+    },
+    {
+     "name": "facilities-stream-gate-correction",
+     "service": "facilities",
+     "source": "services/academy/facilities/stream-events.ts"
     }
    ]
   },
@@ -431,6 +436,11 @@
      "name": "commerce-consume-attendance",
      "service": "commerce",
      "source": "services/money/commerce/entitlements/consumption.ts"
+    },
+    {
+     "name": "facilities-stream-gate-mark",
+     "service": "facilities",
+     "source": "services/academy/facilities/stream-events.ts"
     }
    ]
   },
@@ -835,6 +845,11 @@
      "name": "development-consent-centre-photo",
      "service": "development",
      "source": "services/coaching/development/subscriptions.ts"
+    },
+    {
+     "name": "facilities-stream-gate-consent",
+     "service": "facilities",
+     "source": "services/academy/facilities/stream-events.ts"
     },
     {
      "name": "marketing-boost-consent",
@@ -1815,7 +1830,13 @@
    "supersedes": null,
    "webhookEvents": [],
    "source": "services/academy/attendance/events.ts",
-   "subscriptions": []
+   "subscriptions": [
+    {
+     "name": "facilities-stream-gate-check-in",
+     "service": "facilities",
+     "source": "services/academy/facilities/stream-events.ts"
+    }
+   ]
   },
   {
    "topic": "membership-suspended",
@@ -3593,6 +3614,34 @@
    "source": "services/academy/facilities/cron.ts"
   },
   {
+   "name": "facilities-recorder-retention",
+   "service": "facilities",
+   "schedule": "40 3 * * *",
+   "every": null,
+   "source": "services/academy/facilities/cron.ts"
+  },
+  {
+   "name": "facilities-session-videos",
+   "service": "facilities",
+   "schedule": "*/5 * * * *",
+   "every": null,
+   "source": "services/academy/facilities/cron.ts"
+  },
+  {
+   "name": "facilities-stream-gate",
+   "service": "facilities",
+   "schedule": "* * * * *",
+   "every": null,
+   "source": "services/academy/facilities/cron.ts"
+  },
+  {
+   "name": "facilities-stream-retention",
+   "service": "facilities",
+   "schedule": "50 3 * * *",
+   "every": null,
+   "source": "services/academy/facilities/cron.ts"
+  },
+  {
    "name": "files-export-purge",
    "service": "files",
    "schedule": null,
@@ -4221,6 +4270,13 @@
    "schedule": "15 3 * * *",
    "every": null,
    "source": "services/coaching/video-analysis/internal.ts"
+  },
+  {
+   "name": "video-tracking-tick",
+   "service": "video-analysis",
+   "schedule": null,
+   "every": "10m",
+   "source": "services/coaching/video-analysis/platform-internal.ts"
   },
   {
    "name": "video-trial-retention",

@@ -481,6 +481,10 @@ export const purgeMatchVideo = api(
      * retention rule for a match that never stored its video. A younger file is never touched.
      */
     startedBefore?: string;
+    /**
+     * Only this file of the owner (a session's copy that lost to a coach's upload, ACA-2831): the upload stays.
+     */
+    fileId?: string;
   }): Promise<{ removed: number; fileIds: string[] }> =>
     guard(async () => {
       fromPublicId("tenant", req.tenantId);
@@ -501,22 +505,29 @@ export const purgeMatchVideo = api(
       // remove their parts, then delete the rows and record any part whose delete still failed
       // for the cleanup sweep (C-12); parts are never left with nothing to find them by. If the
       // real bucket fails, the rows stay and the next run retries.
+      if (req.fileId !== undefined) fromPublicId("file", req.fileId);
       const tenant = { tenantID: req.tenantId };
       const orm = await getOrm();
       const rows = await withTenant(orm, tenant, async (em) =>
         (
           await em.find(
             FileRow,
-            started
-              ? { ownerId: req.ownerId, purpose: MATCH_VIDEO_PURPOSE, createdAt: { $lt: started } }
-              : before
+            req.fileId !== undefined
+              ? { id: req.fileId, ownerId: req.ownerId, purpose: MATCH_VIDEO_PURPOSE }
+              : started
                 ? {
                     ownerId: req.ownerId,
                     purpose: MATCH_VIDEO_PURPOSE,
-                    status: "pending",
-                    createdAt: { $lt: before },
+                    createdAt: { $lt: started },
                   }
-                : { ownerId: req.ownerId, purpose: MATCH_VIDEO_PURPOSE },
+                : before
+                  ? {
+                      ownerId: req.ownerId,
+                      purpose: MATCH_VIDEO_PURPOSE,
+                      status: "pending",
+                      createdAt: { $lt: before },
+                    }
+                  : { ownerId: req.ownerId, purpose: MATCH_VIDEO_PURPOSE },
           )
         ).map(objectRef),
       );

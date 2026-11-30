@@ -66,6 +66,7 @@ afterEach(() => {
   dispatchHooks.afterAttempt = () => {};
   dispatchHooks.providerCall = () => {};
   dispatchHooks.stage = () => {};
+  dispatchHooks.group = () => {};
   overrideEmailSender(null);
   vi.restoreAllMocks();
 });
@@ -267,10 +268,17 @@ describe("1,200-recipient emergency hand-off (ACA-2249)", () => {
     // Where each call's time goes (ACA-2249, test-only stage timings), in ms summed over the calls.
     // The chunk stages run one after another (`other` is the hand-off's time outside them); the
     // reads, publishes and claim run alongside; the per-send stages are summed over the sends that
-    // run at once, so they can add up to more than the time they took.
+    // run at once, so they can add up to more than the time they took (a grouped push send reports
+    // its mark and send transaction once per group).
     const stages: Record<string, number> = {};
     dispatchHooks.stage = (stage, ms) => {
       stages[stage] = (stages[stage] ?? 0) + ms;
+    };
+    // Grouped push sends (w2): how many, and how many rows each took on average.
+    const groups = { count: 0, rows: 0 };
+    dispatchHooks.group = (rows) => {
+      groups.count += 1;
+      groups.rows += rows;
     };
     let calls = 0;
     const t0 = performance.now();
@@ -320,6 +328,10 @@ describe("1,200-recipient emergency hand-off (ACA-2249)", () => {
         slotWait: ms("slotWait"),
         mark: ms("mark"),
         sendTx: ms("sendTx"),
+      },
+      groups: {
+        count: groups.count,
+        avgSize: groups.count ? Math.round((groups.rows / groups.count) * 10) / 10 : 0,
       },
     };
     // Proof numbers for box 2's isolated run: stated bounds, asserted.

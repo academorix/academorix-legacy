@@ -49,10 +49,10 @@ import { envConfig } from "../../lib/env-config";
 import { authAs } from "../../lib/synthetic-auth";
 import type { DispatchLane } from "./dispatch-request";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
-import { NO_PUSH_DEVICE, sendEmail, sendPush, type SendOutcome } from "./channels";
+import { NO_PUSH_DEVICE, sendEmail, sendPush, sendPushBatch, type SendOutcome } from "./channels";
 import { emailHash, emailSuppressed } from "./suppressions";
 import { textSuppressed } from "./text-suppressions";
-import { ERASED, linkContact, recipientErased } from "./contact-members";
+import { ERASED, erasedRecipients, linkContact, recipientErased } from "./contact-members";
 import {
   deliveryUpdated,
   emergencyDeliveryFailed,
@@ -83,6 +83,7 @@ import {
   PushDeviceRow,
   type DeliveryE,
   type NotificationE,
+  type PushDeviceE,
 } from "./entities";
 import { announce, memberChange } from "../../lib/realtime/changes";
 import { batchScope, mapLimit } from "./batch-reads";
@@ -90,6 +91,7 @@ import { recordChanged } from "../live/events";
 import { getOrm, ORM_POOL_MAX } from "./orm";
 import {
   DISPATCH_CONCURRENCY_KEY,
+  isBackpressure,
   noteAnswer,
   paceFor,
   PROVIDER_RATE_DEFAULTS,
@@ -100,6 +102,7 @@ import {
   type ProviderKey,
 } from "./rate-limits";
 import { driveFallbacks, startFallbackIn, registerFallbackHops } from "./workflows";
+import { groupAnswer, planSendUnits, settleGroupFailure } from "./push-batch";
 
 /*
  * The pipeline: intent → shouldDeliver(recipient's preferences) → one inbox row (deduped on
@@ -1841,6 +1844,21 @@ async function limited<T extends { status: string; error?: string }>(
   return out;
 }
 
+/**
+ * A recipient's copy context (2.47): their language and digits, the academy's name and zone, read
+ * only when a render asks for it. One send's, and each row's of a grouped push send.
+ */
+const recipientContext = (tenantId: string, userId: string) => async () => {
+  const academy = await academyOf(tenantId);
+  const c = await emailRecipient(tenantId, userId, academy).catch(() => null);
+  return {
+    locale: c?.locale ?? emailLocale(academy.defaultLocale),
+    academyName: academy.name,
+    timeZone: await academyZone(tenantId),
+    digits: c?.digits ?? ("latn" as const),
+  };
+};
+
 async function attemptOn(
   channel: string,
   em: EntityManager,
@@ -1850,16 +1868,7 @@ async function attemptOn(
   now: Date,
 ): Promise<SendOutcome> {
   // 2.47: the recipient's language + academy name, looked up only when an override exists.
-  const context = async () => {
-    const academy = await academyOf(tenantId);
-    const c = await emailRecipient(tenantId, dl.recipientUserId, academy).catch(() => null);
-    return {
-      locale: c?.locale ?? emailLocale(academy.defaultLocale),
-      academyName: academy.name,
-      timeZone: await academyZone(tenantId),
-      digits: c?.digits ?? ("latn" as const),
-    };
-  };
+  const context = recipientContext(tenantId, dl.recipientUserId);
   if (channel === "push") {
     const devices = await em.find(PushDeviceRow, {
       userId: dl.recipientUserId as never,
@@ -2598,10 +2607,19 @@ export async function dispatchDue(tenantId: string, opts: DispatchOptions = {}):
       tenantId,
       claimed.filter((c) => c.channel === "push").map((c) => c.recipientUserId),
     );
-    const sent = await mapLimit(claimed, concurrency, (c) =>
-      sendClaimed(tenantId, c, now, fallbacks),
+    // A group's push rows go together (ACA-2249, w2): one mark, one send transaction and one Expo
+    // request per 100 messages for up to `PUSH_GROUP_MAX` rows, urgent and other rows apart; every
+    // other row, and every row of a lane or a single notification, is sent on its own as before.
+    const units = planSendUnits(claimed, {
+      grouped: Boolean(group),
+      urgentMax: URGENT_MAX_PRIORITY,
+    });
+    const sent = await mapLimit(units, concurrency, async (u) =>
+      u.kind === "one"
+        ? Number(await sendClaimed(tenantId, u.row, now, fallbacks))
+        : sendPushGroup(tenantId, u.rows, now),
     );
-    n += sent.filter(Boolean).length;
+    n += sent.reduce((sum, k) => sum + k, 0);
   }
   // Park each new run on its receipt now, so the 10 minutes count from the send.
   if (fallbacks.length) await driveFallbacks(fallbacks);
@@ -2626,6 +2644,8 @@ export const dispatchHooks = {
    * tests.
    */
   stage: (_stage: DispatchStage, _ms: number): void => {},
+  /** Test-only (ACA-2249, w2): a grouped push send of this many rows reached its send. A number only. */
+  group: (_rows: number): void => {},
 };
 
 /**
@@ -2636,6 +2656,7 @@ export const dispatchHooks = {
  * batch reads), `claim`, `readsWait` (a claim waiting for the reads). Per send, summed over sends
  * that run at once: `pacingWait` (the provider's token), `slotWait`, `mark` (the provider-call
  * mark), `sendTx` (the send's transaction), and inside it for a push `render` and `providerSend`.
+ * A grouped push send (`sendPushGroup`) reports each of these once for its whole group.
  */
 export type DispatchStage =
   | "prepare"
@@ -2850,6 +2871,217 @@ async function sendClaimed(
 }
 
 /**
+ * Send a group of claimed push rows together and commit their outcomes (ACA-2249, w2): what
+ * `sendClaimed` does for one row, for up to `PUSH_GROUP_MAX` rows in ONE mark transaction, ONE
+ * send transaction and one Expo request per 100 messages. The emergency hand-off sent 1,200 pushes
+ * as 1,200 marks and 1,200 send transactions, ten at a time (about 150 ms a push on a loaded box);
+ * now each hand-off call is one of each.
+ *
+ *   - The provider's tokens first, one per row, holding no slot and no connection, as each send
+ *     takes its own (so the provider's pace is unchanged); then ONE send slot, urgent when the
+ *     group is (a group never mixes urgent and other rows: `planSendUnits`).
+ *   - ONE committed provider-call mark for every row still this claim's (`markProviderCalls`),
+ *     before the send's transaction locks them; a row taken back since the claim is left out.
+ *   - ONE transaction: the rows locked (id order), each checked as `sendClaimed` checks one (still
+ *     `sending`, the member not erased, the notice there and not a lost placeholder), the pushes
+ *     rendered and sent together (`sendPushBatch`: each row's outcome from its own Expo tickets,
+ *     `sent` only when its own message was accepted), the same idempotency key per row (the
+ *     delivery id), every outcome applied through the domain's transition and committed at once.
+ *
+ * A failure part-way leaves each row as `settleGroupFailure` says: before the provider call, back
+ * to its claimed-from status with its mark cleared (the next run sends it, once); from the call
+ * on, `sending` with its mark, the state the reaper already decides. Returns how many rows were
+ * attempted.
+ */
+async function sendPushGroup(
+  tenantId: string,
+  rows: readonly Claimed[],
+  now: Date,
+): Promise<number> {
+  const marked = new Set<string>();
+  let markCommitted = false;
+  let reached = false;
+  try {
+    await Promise.all(rows.map((r) => dispatchHooks.beforeSend(r.id)));
+    // One token per push, as each push took its own (ACA-2242 read-6: before the slot).
+    await timed("pacingWait", async () => {
+      const rate = paceFor("expo", await dispatchPaceEntries());
+      await Promise.all(rows.map(() => takeToken("expo", rate)));
+    });
+    const asked = performance.now();
+    const urgent = rows.some((r) => r.priority <= URGENT_MAX_PRIORITY);
+    return await withSendSlot(urgent, async () => {
+      dispatchHooks.stage("slotWait", performance.now() - asked);
+      const ids = await timed("mark", () =>
+        markProviderCalls(
+          tenantId,
+          rows.map((r) => r.id),
+          now,
+        ),
+      );
+      markCommitted = true;
+      for (const id of ids) marked.add(id);
+      if (!marked.size) return 0;
+      dispatchHooks.group(marked.size);
+      const sendStarted = performance.now();
+      let afterCommit = null as (() => Promise<void>) | null;
+      const attempted = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+        // Locked for the send (ACA-2211), in id order: a member erasure waits for it.
+        const locked = await em.find(
+          DeliveryRow,
+          { id: { $in: [...marked] } },
+          {
+            lockMode: LockMode.PESSIMISTIC_WRITE,
+            orderBy: { id: "asc" },
+          },
+        );
+        const byId = new Map(locked.map((d) => [String(d.id), d]));
+        // In the claim's order (urgent first, then the fan-out's recipient order).
+        const live = rows.flatMap((claim) => {
+          const dl = byId.get(claim.id);
+          return dl && dl.status === "sending" ? [{ claim, dl }] : [];
+        });
+        if (!live.length) return 0;
+        const users = [...new Set(live.map((x) => String(x.dl.recipientUserId)))];
+        const erased = await erasedRecipients(em, users);
+        const notes = new Map(
+          (
+            await em.find(NotificationRow, {
+              id: { $in: [...new Set(live.map((x) => String(x.dl.notificationId)))] },
+            })
+          ).map((n) => [String(n.id), n]),
+        );
+        const devicesOf = new Map<string, PushDeviceE[]>();
+        for (const d of await em.find(PushDeviceRow, {
+          userId: { $in: users },
+          revokedAt: null,
+        })) {
+          const mine = devicesOf.get(String(d.userId));
+          if (mine) mine.push(d);
+          else devicesOf.set(String(d.userId), [d]);
+        }
+        const sending: {
+          dl: DeliveryE;
+          note: NotificationE;
+          devices: PushDeviceE[];
+          input: Parameters<typeof sendPushBatch>[0][number] | null;
+          out: SendOutcome | null;
+        }[] = [];
+        for (const { claim, dl } of live) {
+          if (erased.has(String(dl.recipientUserId))) {
+            applyOutcome(dl, { status: "skipped", error: ERASED }, now);
+            dl.claimedUntil = null;
+            dl.providerCallAt = null; // the provider is not called
+            continue;
+          }
+          const note = notes.get(String(dl.notificationId));
+          if (!note || isLostPlaceholder(note)) {
+            // Nothing to send: the row goes back unchanged, its mark cleared (nothing was called).
+            dl.status = claim.prior;
+            dl.claimedUntil = null;
+            dl.providerCallAt = null;
+            continue;
+          }
+          sending.push({
+            dl,
+            note,
+            devices: devicesOf.get(String(dl.recipientUserId)) ?? [],
+            input: null,
+            out: null,
+          });
+        }
+        if (sending.length) reached = true; // `sending` → each outcome is the domain's transition
+        // Each push's words and label, as `attemptOn` makes them (one connection: one at a time).
+        await timed("render", async () => {
+          for (const s of sending)
+            try {
+              const userId = String(s.dl.recipientUserId);
+              const copy = await channelText(
+                em,
+                s.note,
+                "push",
+                recipientContext(tenantId, userId),
+                tenantId,
+              );
+              s.input = {
+                // One key per recipient × channel: the delivery id (the same on a re-send, ACA-2242).
+                idempotencyKey: s.dl.id,
+                tokens: s.devices.map((x) => x.token),
+                title: copy.title,
+                academyLabel: s.devices.length ? await pushLabel(tenantId, userId) : null,
+                platforms: Object.fromEntries(s.devices.map((x) => [x.token, x.platform])),
+                body: copy.body,
+                data: pushData(tenantId, s.note),
+                inbox: { tenantId, userId },
+              };
+            } catch (e) {
+              s.out = { status: "failed", error: errName(e) };
+            }
+        });
+        const going = sending.filter((s) => s.input);
+        for (const s of going)
+          if (s.devices.length) dispatchHooks.providerCall(s.dl.id, "push", s.dl.id);
+        const outs = going.length
+          ? await timed("providerSend", () => sendPushBatch(going.map((s) => s.input!)))
+          : [];
+        const answer = groupAnswer(outs, isBackpressure);
+        if (answer) noteAnswer("expo", answer);
+        going.forEach((s, k) => {
+          const raw = outs[k]!;
+          for (const x of s.devices) if (raw.deadTokens.includes(x.token)) x.revokedAt = now;
+          try {
+            s.out = dispatchHooks.outcome(s.dl.id, raw);
+          } catch (e) {
+            s.out = { status: "failed", error: errName(e) };
+          }
+        });
+        for (const s of sending) {
+          const out = s.out!;
+          dispatchHooks.afterAttempt(s.dl.id, out.status);
+          applyOutcome(s.dl, out, now);
+          s.dl.claimedUntil = null;
+          // As `sendClaimed`: an emergency push already re-sent once by the reaper is final.
+          if (s.dl.resentAt && (s.dl.status as string) === "failed") s.dl.nextRetryAt = null;
+          await publishDelivery(
+            tenantId,
+            s.dl,
+            s.note,
+            out.status,
+            out.status === "sent" ? null : out.error,
+            now,
+          );
+        }
+        await em.flush();
+        afterCommit = takeAfterSend(em);
+        return sending.length;
+      }).finally(() => dispatchHooks.stage("sendTx", performance.now() - sendStarted));
+      // Committed and the connection given back: now what the sends handed on (ACA-2272).
+      if (afterCommit) await afterCommit();
+      return attempted;
+    });
+  } catch (e) {
+    const { release, leftSending } = settleGroupFailure(rows, marked, { markCommitted, reached });
+    // Nothing was attempted: each claim goes back to the status it was claimed from, so the next
+    // cycle sends it instead of the reaper failing it.
+    for (const r of release) await releaseClaim(tenantId, r.id, r.prior, r.unmark);
+    if (release.length)
+      warn("delivery claims released before the send", {
+        deliveries: release.length,
+        error: errName(e),
+      });
+    // The outcomes could not be committed: the rows stay `sending` (not re-sent); the reaper
+    // decides. Ids and a count only, never the message text (it can echo SQL).
+    if (leftSending.length)
+      warn("delivery outcomes not recorded; left sending", {
+        deliveries: leftSending.length,
+        deliveryIds: leftSending.slice(0, 50),
+        error: errName(e),
+      });
+    return 0;
+  }
+}
+
+/**
  * Give one claimed delivery back to the status it was claimed from, when nothing was attempted.
  * Conditional on `sending`, so it never undoes an outcome; a failure here leaves the row to the
  * reaper.
@@ -2968,6 +3200,34 @@ async function markProviderCall(tenantId: string, deliveryId: string, now: Date)
     ),
   );
   return rows.length > 0;
+}
+
+/**
+ * `markProviderCall` for a group of claimed deliveries in ONE statement and transaction (ACA-2249,
+ * w2, the grouped push send): each row still `sending` with no mark (this claim's) is marked; the
+ * ids returned are the ones marked. A row missing from them was taken back since the claim (its
+ * lease ran out and another run released or re-claimed it), so this run must not send it.
+ */
+async function markProviderCalls(
+  tenantId: string,
+  deliveryIds: readonly string[],
+  now: Date,
+): Promise<string[]> {
+  if (!deliveryIds.length) return [];
+  const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ id: string }[]>(
+      `UPDATE deliveries SET provider_call_at = ?::timestamptz
+        WHERE tenant_id = ?::uuid AND id = ANY(?::uuid[]) AND status = 'sending'
+          AND provider_call_at IS NULL
+        RETURNING id::text AS id`,
+      [
+        now.toISOString(),
+        fromPublicId("tenant", tenantId),
+        `{${deliveryIds.map((id) => fromPublicId("delivery", id)).join(",")}}`,
+      ],
+    ),
+  );
+  return rows.map((r) => toPublicId("delivery", r.id));
 }
 
 /**

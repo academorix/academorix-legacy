@@ -144,6 +144,30 @@ export namespace facilities {
         kind?: string
     }
 
+    /**
+     * A camera in the Vision home's health table.
+     */
+    export interface CameraHealthWire {
+        cameraId: string
+        name: string
+        venueId: string
+        venueName: string
+        spaceName: string
+        connection: string
+        recorderName: string | null
+        recorderOnline: boolean | null
+        state: "recording" | "connected" | "offline" | "idle" | "unreachable"
+        since: string | null
+        now: {
+            teamName: string | null
+            endsAt: string
+        } | null
+        next: {
+            teamName: string | null
+            startsAt: string
+        } | null
+    }
+
     export interface CameraLastRecordingWire {
         sessionId: string
         teamName: string | null
@@ -164,6 +188,56 @@ export namespace facilities {
         startsAt: string
         endsAt: string
         recordingOn: boolean
+    }
+
+    /**
+     * The Vision home's camera part (board VisionAddStream): figures, health, the next recorded sessions.
+     */
+    export interface CamerasOverviewWire {
+        /**
+         * The server's answer: may the caller add a stream (owners and admins, `cameras.manage`).
+         */
+        canAdd: boolean
+
+        /**
+         * Whether a camera that streams itself or a phone can be added here (a streaming provider exists).
+         */
+        streamsAvailable: boolean
+
+        cameras: number
+        recordingNow: number
+        nextRecording: {
+            startsAt: string
+            teamName: string | null
+            spaceName: string
+        } | null
+        footageMinutesThisMonth: number
+        resetsAt: string
+        offline: {
+            cameraId: string
+            name: string
+            since: string | null
+            teamName: string | null
+            /**
+             * Other cameras recording the same session now.
+             */
+            stillRecording: string[]
+        }[]
+        health: CameraHealthWire[]
+        venuesWithoutCamera: {
+            venueId: string
+            name: string
+        }[]
+        nextSessions: NextRecordedSessionWire[]
+        /**
+         * Athletes of the academy with a current video analysis consent, of all athletes (the empty state's card).
+         */
+        analysisConsent: {
+            withConsent: number
+            athletes: number
+        } | null
+
+        checkedAt: string
     }
 
     export interface CreateHireExtraRequest {
@@ -670,6 +744,20 @@ export namespace facilities {
         ways: LiveViewWayWire[]
     }
 
+    export interface NewPhoneCodeWire {
+        code: string
+        venueName: string
+        codeId: string
+        venueId: string
+        state: PairingCodeState
+        expiresAt: string
+        secondsLeft: number
+        /**
+         * The phone camera it made, once paired.
+         */
+        cameraId: string | null
+    }
+
     /**
      * A new code: the only answer that ever carries the code itself ("K7M-4Q9"), shown once.
      */
@@ -687,10 +775,92 @@ export namespace facilities {
         recorderId: string | null
     }
 
+    /**
+     * A recorded session coming up, with how many on its roster may be filmed.
+     */
+    export interface NextRecordedSessionWire {
+        sessionId: string
+        teamName: string | null
+        startsAt: string
+        spaceName: string
+        cameras: {
+            name: string
+            connection: string
+        }[]
+        withConsent: number | null
+        athletes: number | null
+        /**
+         * A camera that would record it is offline now.
+         */
+        cameraOffline: boolean
+    }
+
+    /**
+     * Where a pairing code stands, as the console's "Pair a recorder" steps show it.
+     */
+    export type PairingCodeState = "waiting" | "paired" | "expired" | "cancelled"
+
     export interface PeakWindowWire {
         weekdays: number[]
         from: string
         to: string
+    }
+
+    export interface PhoneCodeWire {
+        codeId: string
+        venueId: string
+        state: PairingCodeState
+        expiresAt: string
+        secondsLeft: number
+        /**
+         * The phone camera it made, once paired.
+         */
+        cameraId: string | null
+    }
+
+    /**
+     * A phone's pairing answer: the only one that carries its credential.
+     */
+    export interface PhonePairWire {
+        cameraId: string
+        credential: string
+        venueName: string
+        pollSeconds: number
+    }
+
+    /**
+     * What a phone shows under its Record button (a word, never a name; counts only).
+     */
+    export type PhoneRecordState = "not_added" | "no_session" | "ready" | "held" | "recording"
+
+    /**
+     * What the phone shows: its camera, the session now and the line under Record (words and counts only).
+     */
+    export interface PhoneStateWire {
+        cameraId: string
+        cameraName: string
+        venueName: string
+        spaceName: string | null
+        state: PhoneRecordState
+        hold: RecordingHold | null
+        session: {
+            sessionId: string
+            teamName: string | null
+            endsAt: string
+        } | null
+        pollSeconds: number
+        /**
+         * Only while the phone records: where it sends its picture. Never stored on the phone.
+         */
+        ingest: {
+            rtmps: {
+                url: string
+                key: string
+            } | null
+            srt: {
+                url: string
+            } | null
+        } | null
     }
 
     export interface PricingWire {
@@ -932,6 +1102,11 @@ export namespace facilities {
         version: number
     }
 
+    /**
+     * Why recording is held (never a name; counts only).
+     */
+    export type RecordingHold = "switched_off" | "no_session" | "recording_off" | "nobody_checked_in" | "consent_missing" | "unknown"
+
     export interface ReplaceHireQuoteRequest {
         idempotencyKey: string
         /**
@@ -1103,6 +1278,57 @@ export namespace facilities {
         leadMaxDays: number
     }
 
+    /**
+     * A camera that streams itself, as the setup dialog and the list see it (never its key).
+     */
+    export interface StreamCameraWire {
+        id: string
+        name: string
+        venueId: string
+        /**
+         * Null only for a phone not named yet.
+         */
+        spaceId: string | null
+
+        connection: "own_stream" | "phone"
+        setup: StreamSetupState
+        draftUntil: string | null
+        /**
+         * The provider's last answer; null when it could not say.
+         */
+        connected: boolean | null
+
+        firstPictureAt: string | null
+        /**
+         * The key's last four characters, once it was shown.
+         */
+        keyTail: string | null
+
+        keyShownAt: string | null
+        version: number
+    }
+
+    /**
+     * The one-time view of a camera's addresses and key (`cameras.manage`; shown once, never stored by Academorix).
+     */
+    export interface StreamKeyWire {
+        cameraId: string
+        rtmps: {
+            url: string
+            key: string
+        } | null
+        srt: {
+            url: string
+        } | null
+        keyTail: string
+        shownAt: string
+    }
+
+    /**
+     * Where a camera that streams itself stands in its setup (board: "Waiting for the first picture").
+     */
+    export type StreamSetupState = "waiting" | "picture" | "added" | "expired"
+
     export interface SwitchHireExtraRequest {
         idempotencyKey: string
         /**
@@ -1177,6 +1403,12 @@ export namespace facilities {
         now: CameraSessionLineWire | null
         next: CameraSessionLineWire | null
         lastRecording: CameraLastRecordingWire | null
+        /**
+         * How much of the pitch the camera sees (0 to 1) from its pitch marks (ACA-2831), or null when its pitch is not
+         * marked. The list says "sees 78% of the pitch" for a camera that sees part of it.
+         */
+        pitchShare: number | null
+
         version: number
     }
 
@@ -1422,18 +1654,23 @@ export namespace facilities {
             this.baseClient = baseClient
             this.addFacilityBlock = this.addFacilityBlock.bind(this)
             this.addRecorderCameras = this.addRecorderCameras.bind(this)
+            this.addStreamCamera = this.addStreamCamera.bind(this)
             this.announceRecording = this.announceRecording.bind(this)
             this.bookFacility = this.bookFacility.bind(this)
             this.bookableFacilities = this.bookableFacilities.bind(this)
+            this.camerasOverview = this.camerasOverview.bind(this)
             this.cancelFacilityBooking = this.cancelFacilityBooking.bind(this)
             this.cancelFacilityHireSeries = this.cancelFacilityHireSeries.bind(this)
             this.cancelMyFacilityBooking = this.cancelMyFacilityBooking.bind(this)
+            this.cancelPhoneCode = this.cancelPhoneCode.bind(this)
             this.cancelRecorderCode = this.cancelRecorderCode.bind(this)
             this.createFacilityBooking = this.createFacilityBooking.bind(this)
             this.createFacilityHireSeries = this.createFacilityHireSeries.bind(this)
             this.createHireExtra = this.createHireExtra.bind(this)
             this.createHireQuote = this.createHireQuote.bind(this)
+            this.createPhoneCode = this.createPhoneCode.bind(this)
             this.createRecorderCode = this.createRecorderCode.bind(this)
+            this.createStreamCamera = this.createStreamCamera.bind(this)
             this.draftVenueFromText = this.draftVenueFromText.bind(this)
             this.endLiveView = this.endLiveView.bind(this)
             this.facilities = this.facilities.bind(this)
@@ -1449,7 +1686,11 @@ export namespace facilities {
             this.liveViewCameras = this.liveViewCameras.bind(this)
             this.myFacilityBookings = this.myFacilityBookings.bind(this)
             this.openLiveView = this.openLiveView.bind(this)
+            this.pairPhone = this.pairPhone.bind(this)
             this.pairRecorder = this.pairRecorder.bind(this)
+            this.phoneCode = this.phoneCode.bind(this)
+            this.phoneRecord = this.phoneRecord.bind(this)
+            this.phoneState = this.phoneState.bind(this)
             this.previewFacilityBooking = this.previewFacilityBooking.bind(this)
             this.previewFacilityHireSeries = this.previewFacilityHireSeries.bind(this)
             this.publishVenue = this.publishVenue.bind(this)
@@ -1470,7 +1711,9 @@ export namespace facilities {
             this.setHireTermsOff = this.setHireTermsOff.bind(this)
             this.setSessionRecording = this.setSessionRecording.bind(this)
             this.settleFacilityDeposit = this.settleFacilityDeposit.bind(this)
+            this.showStreamKey = this.showStreamKey.bind(this)
             this.skipFacilityHireOccurrence = this.skipFacilityHireOccurrence.bind(this)
+            this.streamCamera = this.streamCamera.bind(this)
             this.subdivideFacility = this.subdivideFacility.bind(this)
             this.unpairRecorder = this.unpairRecorder.bind(this)
             this.updateFacility = this.updateFacility.bind(this)
@@ -1536,6 +1779,22 @@ export namespace facilities {
         spaceId: string
     }[]
 }
+        }
+
+        /**
+         * "Add the camera": a draft becomes one of the venue's cameras, with its name and the space it watches. A camera
+         * that sends its own stream needs its first picture first (the board's "Waiting for the first picture"); a phone is
+         * added once paired (it sends a picture only while it records).
+         */
+        public async addStreamCamera(cameraId: string, params: {
+    idempotencyKey: string
+    version: number
+    name: string
+    spaceId: string
+}): Promise<StreamCameraWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/cameras/${encodeURIComponent(cameraId)}/stream/add`, JSON.stringify(params))
+            return await resp.json() as StreamCameraWire
         }
 
         /**
@@ -1630,6 +1889,12 @@ export namespace facilities {
 }
         }
 
+        public async camerasOverview(): Promise<CamerasOverviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/cameras/overview`)
+            return await resp.json() as CamerasOverviewWire
+        }
+
         /**
          * Cancel a booking (a paid hire is refunded from its order first). `facilities.book`.
          */
@@ -1698,6 +1963,17 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/my-bookings/${encodeURIComponent(bookingId)}/cancel`, undefined, {headers})
             return await resp.json() as BookingViewWire
+        }
+
+        /**
+         * Cancel a waiting phone code (the dialog's Cancel, or closing it): the phone can no longer use it.
+         */
+        public async cancelPhoneCode(codeId: string, params: {
+    idempotencyKey: string
+}): Promise<PhoneCodeWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/phone-codes/${encodeURIComponent(codeId)}/cancel`, JSON.stringify(params))
+            return await resp.json() as PhoneCodeWire
         }
 
         /**
@@ -1808,6 +2084,19 @@ export namespace facilities {
         }
 
         /**
+         * Make a one-time code that pairs a phone with one venue ("Use a phone", step 2). It works for 10 minutes, once, for
+         * this venue only; a newer code cancels the older one. The code is in this answer (and the 24-hour replay record,
+         * useless after its 10 minutes); the database keeps only its SHA-256 until it is used or runs out.
+         */
+        public async createPhoneCode(venueId: string, params: {
+    idempotencyKey: string
+}): Promise<NewPhoneCodeWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/venues/${encodeURIComponent(venueId)}/phone-codes`, JSON.stringify(params))
+            return await resp.json() as NewPhoneCodeWire
+        }
+
+        /**
          * Make a one-time pairing code for one venue ("Pair a recorder" step 2). It works for 10 minutes, once, and only
          * for this venue; a newer code for the venue cancels the older one ("Get a new code"). The code itself is in this
          * answer (and the request's 24-hour replay record, keyed by academy, person and request key, which is useless once
@@ -1819,6 +2108,21 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/venues/${encodeURIComponent(venueId)}/recorder-codes`, JSON.stringify(params))
             return await resp.json() as NewRecorderCodeWire
+        }
+
+        /**
+         * Start a camera that sends its own stream ("Get the address and key"): a draft camera watching a space of the venue
+         * and its own live input at the provider, switched on and not recording. The key is not in this answer:
+         * `showStreamKey` shows it once. Nothing records until "Add the camera", a session with recording on and the gate.
+         */
+        public async createStreamCamera(venueId: string, params: {
+    idempotencyKey: string
+    name: string
+    spaceId: string
+}): Promise<StreamCameraWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/venues/${encodeURIComponent(venueId)}/stream-cameras`, JSON.stringify(params))
+            return await resp.json() as StreamCameraWire
         }
 
         public async draftVenueFromText(venueId: string, params: DraftVenueFromTextRequest): Promise<VenueDraftWire> {
@@ -2187,6 +2491,21 @@ export namespace facilities {
         }
 
         /**
+         * Pair a phone with the venue its code was made for: a phone camera (a draft until it is named in the console) with
+         * its own live input at the provider. The code works once and only until it runs out; any wrong, used, cancelled or
+         * expired code gets the same answer. Rate-limited per network and across the platform. The credential is in this
+         * answer only.
+         */
+        public async pairPhone(params: {
+    code: string
+    name?: string
+}): Promise<PhonePairWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/phone/pair`, JSON.stringify(params))
+            return await resp.json() as PhonePairWire
+        }
+
+        /**
          * Pair a box with the venue its code was made for. The code works once (its key is deleted in the same transaction
          * that stores the new credential) and only until it runs out; any wrong, used, cancelled or expired code gets the
          * same answer. Rate-limited per network and across the platform. The credential is in this answer only.
@@ -2199,6 +2518,57 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/recorder/pair`, JSON.stringify(params))
             return await resp.json() as RecorderPairWire
+        }
+
+        /**
+         * Where a phone code stands ("Waiting for the phone", paired, run out, cancelled). Never the code itself.
+         */
+        public async phoneCode(codeId: string): Promise<PhoneCodeWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/phone-codes/${encodeURIComponent(codeId)}`)
+            return await resp.json() as PhoneCodeWire
+        }
+
+        /**
+         * A coach presses Record (`on: true`) or Stop (`on: false`) on the phone. Record works only for the session running
+         * in the camera's space now with recording switched on; the consent gate then decides at once whether it records.
+         * Stop ends the recording at once. Each press is audited (ids and the answer only).
+         */
+        public async phoneRecord(params: {
+    credential?: string
+    on: boolean
+}): Promise<PhoneStateWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "x-camera-credential": params.credential,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                on: params.on,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/phone/record`, JSON.stringify(body), {headers})
+            return await resp.json() as PhoneStateWire
+        }
+
+        /**
+         * The phone asks what to show (every `pollSeconds`). While it records, the answer also says where to send its
+         * picture; once the gate stops it (a consent withdrawn, an athlete without consent checked in, the session over),
+         * the answer has no address and the phone stops sending.
+         */
+        public async phoneState(params: {
+    credential?: string
+}): Promise<PhoneStateWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "x-camera-credential": params.credential,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/phone/state`, undefined, {headers})
+            return await resp.json() as PhoneStateWire
         }
 
         /**
@@ -2503,6 +2873,21 @@ export namespace facilities {
         }
 
         /**
+         * Show a camera's addresses and key (board: "Put these two into the camera"), `cameras.manage` at the camera's scope.
+         * The first time it shows the key the camera already has; after that only `replace: true` works, which makes a new
+         * key (the old one stops working at once, and a recording in progress stops). The answer is never stored, logged or
+         * replayed: the same request key again is refused. Rate-limited per camera.
+         */
+        public async showStreamKey(cameraId: string, params: {
+    idempotencyKey: string
+    replace: boolean
+}): Promise<StreamKeyWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/cameras/${encodeURIComponent(cameraId)}/stream-key`, JSON.stringify(params))
+            return await resp.json() as StreamKeyWire
+        }
+
+        /**
          * Skip one occurrence of a recurring hire (the rest stand). A paid occurrence is refunded from
          * its order first; the occurrence carrying an unpaid deposit can't be skipped on its own.
          * `facilities.book`.
@@ -2524,6 +2909,16 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/series/${encodeURIComponent(seriesId)}/occurrences/${encodeURIComponent(bookingId)}/skip`, JSON.stringify(body), {headers})
             return await resp.json() as HireSeriesViewWire
+        }
+
+        /**
+         * A streaming camera's setup state: waiting for the first picture, picture arrived, added, or run out. While it is a
+         * draft the provider is asked whether a picture arrives, so the dialog's "Add the camera" lights up. Never the key.
+         */
+        public async streamCamera(cameraId: string): Promise<StreamCameraWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/cameras/${encodeURIComponent(cameraId)}/stream`)
+            return await resp.json() as StreamCameraWire
         }
 
         /**

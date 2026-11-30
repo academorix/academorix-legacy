@@ -1,9 +1,15 @@
 import type { RecorderView, VenueCameraState, VenueCameraView } from "@academorix/api";
+import { pitchSharePercent, seesWholePitch } from "@academorix/domain";
 
 /*
  * The Cameras page's pure helpers (ACA-2832; board VenueCameras): the chip a camera's state shows (icon + word,
  * never colour alone), which notice the page leads with, and the order cameras are listed in. No React, no i18n
  * calls: the view turns the keys into words. Tested beside (camera-words.test.ts).
+ *
+ * How much of the pitch a camera sees (ACA-2831, board VenueCameras "sees 78% of the pitch"): the server's share from
+ * the camera's pitch marks, worded only when the camera sees part of it (`pitchPart`), and in the offline notice when
+ * the session is left recorded by one other camera ("… is recorded from Pitch 1 north only, which sees 78% of the
+ * pitch").
  */
 
 export type ChipTone = "default" | "accent" | "success" | "warning" | "danger";
@@ -61,10 +67,30 @@ export function stateLine(c: VenueCameraView): StateLine {
   return { key: "nothing" };
 }
 
+/** The percent of the pitch a camera sees when it sees only part of it; null when it sees all of it or is not marked. */
+export function pitchPart(share: number | null): number | null {
+  if (share === null || !Number.isFinite(share) || seesWholePitch(share)) return null;
+  return pitchSharePercent(share);
+}
+
+/** The one other camera still recording a session an offline camera left (name, and the part it sees). */
+export interface CoverCamera {
+  name: string;
+  /** null: it sees the whole pitch, or its pitch is not marked. */
+  percent: number | null;
+}
+
 /** What the page leads with: an offline recorder first (danger), else the first camera offline in a session. */
 export type LeadNotice =
   | { kind: "recorder"; recorder: RecorderView; since: string | null }
-  | { kind: "camera"; camera: VenueCameraView; since: string | null; team: string | null }
+  | {
+      kind: "camera";
+      camera: VenueCameraView;
+      since: string | null;
+      team: string | null;
+      /** The session is now recorded from this one camera only (it watches the same space). */
+      cover: CoverCamera | null;
+    }
   | null;
 
 export function leadNotice(
@@ -75,9 +101,25 @@ export function leadNotice(
   const down = recorders.find((r) => !r.online && used.has(r.id));
   if (down) return { kind: "recorder", recorder: down, since: down.lastSeenAt };
   const off = cameras.find((c) => c.state === "offline");
-  if (off)
-    return { kind: "camera", camera: off, since: off.since, team: off.now?.teamName ?? null };
-  return null;
+  if (!off) return null;
+  const session = off.now?.sessionId ?? null;
+  const covering = session
+    ? cameras.filter(
+        (c) =>
+          c.id !== off.id &&
+          c.spaceId === off.spaceId &&
+          c.state === "recording" &&
+          c.now?.sessionId === session,
+      )
+    : [];
+  const only = covering.length === 1 ? covering[0] : undefined;
+  return {
+    kind: "camera",
+    camera: off,
+    since: off.since,
+    team: off.now?.teamName ?? null,
+    cover: only ? { name: only.name, percent: pitchPart(only.pitchShare) } : null,
+  };
 }
 
 const RANK: Record<VenueCameraState, number> = {

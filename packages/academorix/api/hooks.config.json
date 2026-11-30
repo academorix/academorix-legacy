@@ -353,7 +353,14 @@
       }
     },
     "cameras": {
-      "resources": ["venueCameras", "recorderCodes", "liveViews"],
+      "resources": [
+        "venueCameras",
+        "recorderCodes",
+        "liveViews",
+        "streamCameras",
+        "phoneCodes",
+        "camerasOverview"
+      ],
       "legacyInvalidates": ["audit"],
       "endpoints": {
         "facilities.venueCameras": {
@@ -398,6 +405,53 @@
         },
         "facilities.setSessionRecording": {
           "hooks": [{ "name": "useSetSessionRecordingMutation", "call": "setSessionRecording" }]
+        },
+        "facilities.createStreamCamera": {
+          "hooks": [{ "name": "useCreateStreamCameraMutation", "call": "createStreamCamera" }]
+        },
+        "facilities.streamCamera": {
+          "hooks": [
+            {
+              "name": "useStreamCamera",
+              "call": "streamCamera",
+              "nullable": true,
+              "gate": true,
+              "pollWhile": { "module": "src/cameras.ts", "name": "streamCameraWaiting", "ms": 3000 }
+            }
+          ]
+        },
+        "facilities.showStreamKey": {
+          "hooks": [{ "name": "useShowStreamKeyMutation", "call": "showStreamKey" }]
+        },
+        "facilities.addStreamCamera": {
+          "hooks": [{ "name": "useAddStreamCameraMutation", "call": "addStreamCamera" }]
+        },
+        "facilities.createPhoneCode": {
+          "hooks": [{ "name": "useCreatePhoneCodeMutation", "call": "createPhoneCode" }]
+        },
+        "facilities.phoneCode": {
+          "hooks": [
+            {
+              "name": "usePhoneCode",
+              "call": "phoneCode",
+              "nullable": true,
+              "gate": true,
+              "pollWhile": { "module": "src/cameras.ts", "name": "phoneCodeWaiting", "ms": 2000 }
+            }
+          ]
+        },
+        "facilities.cancelPhoneCode": {
+          "hooks": [{ "name": "useCancelPhoneCodeMutation", "call": "cancelPhoneCode" }]
+        },
+        "facilities.camerasOverview": {
+          "hooks": [
+            {
+              "name": "useCamerasOverview",
+              "call": "camerasOverview",
+              "gate": true,
+              "refetchInterval": 30000
+            }
+          ]
         },
         "facilities.liveViewCameras": {
           "hooks": [

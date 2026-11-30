@@ -106,7 +106,7 @@ export async function camerasNow(
       )
     : [];
   const running = cameras.map((c) =>
-    sessionForCamera(sessions, watchedSpaceIds(places, c.spaceId), now),
+    sessionForCamera(sessions, watchedSpaceIds(places, c.spaceId ?? ""), now),
   );
   const ids = [...new Set(running.flatMap((s) => (s ? [s.id] : [])))];
   const on = ids.length
@@ -121,7 +121,7 @@ export async function camerasNow(
       camera,
       recorder: recorders.find((r) => r.id === camera.recorderId) ?? null,
       venueName: name(places, camera.venueId),
-      spaceName: name(places, camera.spaceId),
+      spaceName: name(places, camera.spaceId ?? ""),
       session,
       recordingOn: session ? on.has(session.id) : false,
     };

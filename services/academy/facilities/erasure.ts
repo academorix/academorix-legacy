@@ -1,3 +1,4 @@
+import { withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 
 import { handleTenantErasure, type TenantErasureResult } from "../../lib/tenant-erasure";
@@ -6,7 +7,9 @@ import {
   tenantErasureRequested,
   type TenantErasureRequestedV1,
 } from "../../platform/tenancy/events";
+import { StreamInputRow, StreamRetiredRow } from "./entities";
 import { getOrm } from "./orm";
+import { streamProviderFor } from "./stream-provider-registry";
 
 /*
  * facilities' part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
@@ -17,10 +20,29 @@ import { getOrm } from "./orm";
  * the academy; the recordings' files are the files service's own erasure). `requested` /
  * `cancelled` change nothing. Idempotent: a redelivery deletes zero rows. Written by hand (the
  * declaration says `erasure: { mode: "hand" }`) because of those global tables.
+ *
+ * Cameras that stream themselves (ACA-2830): on `due`, every live input of the academy (in use or retired) is
+ * deleted at the streaming provider with its recordings BEFORE the rows go (the rows are the only way to find
+ * them). A provider that refuses throws, so Pub/Sub delivers again and nothing is left behind.
  */
+async function deleteStreamInputs(tenantId: string): Promise<void> {
+  const orm = await getOrm();
+  const t = { tenantID: tenantId };
+  const [inputs, retired] = await withTenant(orm, t, async (em) => [
+    await em.find(StreamInputRow, {}),
+    await em.find(StreamRetiredRow, {}),
+  ]);
+  for (const row of [...inputs, ...retired]) {
+    const provider = streamProviderFor(row.provider);
+    if (!provider) throw new Error("camera stream provider unavailable for tenant erasure");
+    await provider.deleteInput(row.inputRef);
+  }
+}
+
 export async function onTenantErasure(
   msg: TenantErasureRequestedV1,
 ): Promise<TenantErasureResult | null> {
+  if (msg.kind === "due") await deleteStreamInputs(msg.tenantId);
   return handleTenantErasure(
     (m) => tenantErasureHandled.publish(m),
     "facilities",

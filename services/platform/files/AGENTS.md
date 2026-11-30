@@ -57,6 +57,16 @@
   video storage as a match video (`<tenant uuid>/video/`, the fake until the video DPIA is signed), and the file is sealed
   like a match video: `downloadUrl` and `ownedFileUrl` refuse it for everyone. `purgeVenueRecording` (no caller) removes
   it after 30 days; academy erasure removes it with the rest of the video.
+- A session's recording filed as its match video (Cameras 2, ACA-2831; `session-video.ts`, `fmp4-join.ts`): only
+  video-analysis asks (internal `fileRecordingsAsMatchVideo` / `fileStreamAsMatchVideo`, as the person who switched
+  recording on: a server-built caller) and owns the new `match_video` slot. The copy is made here, server side, in the
+  same private video store (`readObject` / `writeObject`: the local fake's parts, or one open-size, create-only resumable
+  session in the Doha bucket; the superseded S3 bucket refuses): the recorder's `venue_recording` files of the session
+  are joined in recording order into one fragmented MP4 (no decode, no re-encode; a file whose picture settings changed
+  ends the join), a stream recording is read once from the provider's own signed download address
+  (`streamDownloadAllowed`: Cloudflare Stream's customer host over https, no redirect; the fake's inline body under test
+  only). No link to the source or the copy is minted, logged or returned; a failed copy leaves no bytes and no row. The
+  sources stay facilities' (purged after 30 days).
 - Match video (`match_video`, video analysis phase 5a, ADR 0041; `video-upload.ts`, `video-storage.ts`):
   only `coaching/video-analysis` asks for the slot (internal `requestVideoUpload` /
   `completeVideoUpload`, as the coach); signed single-use part URLs into the private bucket through
@@ -124,7 +134,7 @@
 | File names, uploader | `files` | pii      | the bytes (scans, photos, attachments) are in the bucket and may be special category |
 | Readers (user ids)   | `files` | internal |                                                                                      |
 | Staff official photo (one adult staff member's face) | files (staff_official_photo) | pii | owner = the tenancy staff record; never downloadable except by its uploader; deleted on rejection, replacement, 30 days after leaving, erasure |
-| Match video (raw, children on the pitch) | `files` (`match_video`) + parts `<objectKey>/p/<n>` in `care-files` (local fake) or one object `<tenant uuid>/video/<file uuid>` stored in the private Qatar (Doha) GCS store (GCP me-central1, ADR 0073; closed until the privacy assessment is signed). Processing uses a temporary copy in Doha, or on the EU GPU job (europe-west4) with the owner's assessments, deleted when the run ends. History: the AWS S3 bucket in me-central-1 (ADR 0045) is superseded and refused | special-category risk | never downloadable or public; purged after 30 days by video-analysis; no faces are derived from it |
+| Match video (raw, children on the pitch; also a session's recording filed as its match video, ACA-2831: the recorder's files joined, or a stream recording copied from the provider, server side) | `files` (`match_video`) + parts `<objectKey>/p/<n>` in `care-files` (local fake) or one object `<tenant uuid>/video/<file uuid>` stored in the private Qatar (Doha) GCS store (GCP me-central1, ADR 0073; closed until the privacy assessment is signed). Processing uses a temporary copy in Doha, or on the EU GPU job (europe-west4) with the owner's assessments, deleted when the run ends. History: the AWS S3 bucket in me-central-1 (ADR 0045) is superseded and refused | special-category risk | never downloadable or public; purged after 30 days by video-analysis; no faces are derived from it |
 | Face-blurred copy of a match / trial / skills video (no audio; ADR 0073 phase B) and job outputs | the Doha GCS store's `derived/<tenant uuid>/<job uuid>/<attempt>/` (`blurred.mp4`, `result.json`, clip MP4s), written only through create-only signed PUTs (`video-job-files.ts`); `care-files` `<tenant uuid>/video-jobs/` with the local fake | special-category risk | the GPU job's only input (one 15-minute signed GET, `videoJobDerivedInputUrl`, key built from the blur job's ids, never a `raw/` key); a copy lives 20 hours then video-analysis removes it (2-day lifecycle on `derived/`); swept with the academy |
 | Highlight clips / reels (blurred, no audio) | `files` (`highlight_clip`, `highlight_reel`) | special-category risk | one featured child; everyone else blurred; signed only through video-analysis; deleted on withdrawal and at the season's end |
 | Trial clips (blurred, no audio, one trialist) | `files` (`trial_clip`) | special-category risk | owned by a video-analysis trial assessment; signed only through video-analysis for `registrations.review` staff while the trialist's consent stands; deleted at the trial's retention date or on withdrawal |

@@ -335,7 +335,7 @@ export const recorderReport = api(
         ),
       );
       const windows = recorderWindows(
-        cameras.map((c) => ({ id: c.id, spaceIds: watchedSpaceIds(places, c.spaceId) })),
+        cameras.map((c) => ({ id: c.id, spaceIds: watchedSpaceIds(places, c.spaceId ?? "") })),
         sessions,
         on,
         now - RECORDING_SLACK_MS,
@@ -522,7 +522,7 @@ export const announceRecording = api(
         start - 6 * 3_600_000,
         end + 6 * 3_600_000,
       );
-      const watched = camera ? watchedSpaceIds(places, camera.spaceId) : new Set<string>();
+      const watched = camera ? watchedSpaceIds(places, camera.spaceId ?? "") : new Set<string>();
       const found = sessionById(sessions, req.sessionId);
       const session = found && found.resourceIds.some((r) => watched.has(r)) ? found : null;
       const { recordingOn, leaseIssuedAt } = await withTenant(

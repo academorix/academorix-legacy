@@ -28,6 +28,11 @@ export interface ServiceOrmOptions {
   /** Pool size per process. Default 10. */
   poolMax?: number;
   /**
+   * How long a caller waits for a pooled connection before the acquire fails, in milliseconds. Unset (the default),
+   * a caller waits as long as it takes; set it on a small pool whose callers must fail closed instead of waiting.
+   */
+  acquireTimeoutMillis?: number;
+  /**
    * Role sessions are confined to when the platform's role bypasses RLS (superuser /
    * BYPASSRLS). Default `app_rls`. See rls-role.ts.
    */
@@ -53,6 +58,10 @@ export function createOrmConfig(opts: ServiceOrmOptions, confinement?: RlsConfin
       max: opts.poolMax ?? 10,
       ...(confinement ? { afterCreate: confiningAfterCreate(confinement) } : {}),
     },
+    // pg-pool applies this to every acquire, a caller queued for a busy pool included.
+    ...(opts.acquireTimeoutMillis === undefined
+      ? {}
+      : { driverOptions: { connectionTimeoutMillis: opts.acquireTimeoutMillis } }),
     debug: opts.debug ?? false,
     forceUtcTimezone: true,
   };

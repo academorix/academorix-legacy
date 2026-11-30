@@ -749,6 +749,31 @@
     "invalidates": ["venueCameras"],
     "idempotent": true
   },
+  "facilities.addStreamCamera": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/cameras/:cameraId/stream/add",
+    "resource": "streamCameras",
+    "invalidates": ["streamCameras", "venueCameras", "camerasOverview"],
+    "idempotent": true
+  },
+  "facilities.camerasOverview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/cameras/overview",
+    "resource": "camerasOverview"
+  },
+  "facilities.cancelPhoneCode": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/phone-codes/:codeId/cancel",
+    "resource": "phoneCodes",
+    "invalidates": ["phoneCodes"],
+    "idempotent": true
+  },
   "facilities.cancelRecorderCode": {
     "expose": true,
     "auth": true,
@@ -757,6 +782,16 @@
     "resource": "recorderCodes",
     "invalidates": ["recorderCodes"],
     "idempotent": true
+  },
+  "facilities.createPhoneCode": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/venues/:venueId/phone-codes",
+    "resource": "phoneCodes",
+    "invalidates": ["phoneCodes"],
+    "idempotent": true,
+    "sensitive": true
   },
   "facilities.createRecorderCode": {
     "expose": true,
@@ -767,6 +802,15 @@
     "invalidates": ["recorderCodes"],
     "idempotent": true,
     "sensitive": true
+  },
+  "facilities.createStreamCamera": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/venues/:venueId/stream-cameras",
+    "resource": "streamCameras",
+    "invalidates": ["streamCameras", "venueCameras", "camerasOverview"],
+    "idempotent": true
   },
   "facilities.liveViewCameras": {
     "expose": true,
@@ -783,6 +827,40 @@
     "resource": "liveViews",
     "invalidates": ["liveViews"],
     "idempotent": true,
+    "sensitive": true
+  },
+  "facilities.pairPhone": {
+    "expose": true,
+    "auth": false,
+    "method": "POST",
+    "path": "/facilities/phone/pair",
+    "resource": "phoneCamera",
+    "invalidates": ["phoneCamera"],
+    "sensitive": true
+  },
+  "facilities.phoneCode": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/phone-codes/:codeId",
+    "resource": "phoneCodes"
+  },
+  "facilities.phoneRecord": {
+    "expose": true,
+    "auth": false,
+    "method": "POST",
+    "path": "/facilities/phone/record",
+    "resource": "phoneCamera",
+    "invalidates": ["phoneCamera"],
+    "sensitive": true
+  },
+  "facilities.phoneState": {
+    "expose": true,
+    "auth": false,
+    "method": "POST",
+    "path": "/facilities/phone/state",
+    "resource": "phoneCamera",
+    "invalidates": ["phoneCamera"],
     "sensitive": true
   },
   "facilities.recorderCode": {
@@ -809,6 +887,23 @@
     "resource": "venueCameras",
     "invalidates": ["venueCameras"],
     "idempotent": true
+  },
+  "facilities.showStreamKey": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/cameras/:cameraId/stream-key",
+    "resource": "streamCameras",
+    "invalidates": ["streamCameras"],
+    "idempotent": true,
+    "sensitive": true
+  },
+  "facilities.streamCamera": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/cameras/:cameraId/stream",
+    "resource": "streamCameras"
   },
   "facilities.unpairRecorder": {
     "expose": true,

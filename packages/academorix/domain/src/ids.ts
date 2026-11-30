@@ -93,6 +93,14 @@ export const ID_PREFIX = {
   cameraLiveView: "vlv",
   /** Facilities: a camera live input at the streaming provider, a provider reference only (ACA-2833). */
   cameraLiveInput: "vli",
+  /** Facilities: the live input of a camera that streams itself (its own stream or a phone), ACA-2830. */
+  cameraStreamInput: "vsi",
+  /** Facilities: one window a streaming camera recorded a session, from arm to stop (ACA-2830). */
+  cameraStreamWindow: "vsw",
+  /** Facilities: a one-time code that pairs a phone camera with one venue (10 minutes, once; ACA-2830). */
+  phoneCameraCode: "vpc",
+  /** Facilities: a recorded session filed as its match video, or why not (ACA-2831). */
+  cameraSessionVideo: "vsv",
   /** Competition: a ladder, a player's place on it, and a challenge between two players. */
   ladder: "ldr",
   ladderPlayer: "ldp",

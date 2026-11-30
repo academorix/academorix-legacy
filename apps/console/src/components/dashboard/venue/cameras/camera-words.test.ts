@@ -9,6 +9,7 @@ import {
   codeSymbols,
   leadNotice,
   percentLeft,
+  pitchPart,
   stateChip,
   stateLine,
 } from "./camera-words.ts";
@@ -29,6 +30,7 @@ const cam = (over: Partial<VenueCameraView> = {}): VenueCameraView => ({
   now: null,
   next: null,
   lastRecording: null,
+  pitchShare: null,
   version: 1,
   ...over,
 });
@@ -107,12 +109,66 @@ describe("the lead notice", () => {
       recordingOn: true,
     };
     const n = leadNotice([cam({ state: "offline", since: "t", now })], [rec()]);
-    assert.deepEqual(n && n.kind === "camera" ? [n.since, n.team] : null, ["t", "U10 Boys"]);
+    assert.deepEqual(n && n.kind === "camera" ? [n.since, n.team, n.cover] : null, [
+      "t",
+      "U10 Boys",
+      null,
+    ]);
+  });
+
+  it("says which one camera still records the session and how much of the pitch it sees (ACA-2831)", () => {
+    const now = {
+      sessionId: "evt_1",
+      teamName: "U10 Boys",
+      startsAt: "a",
+      endsAt: "b",
+      recordingOn: true,
+    };
+    const south = cam({ id: "vcm_s", name: "Pitch 1 south", state: "offline", since: "t", now });
+    const north = cam({
+      id: "vcm_n",
+      name: "Pitch 1 north",
+      state: "recording",
+      now,
+      pitchShare: 0.78,
+    });
+    const n = leadNotice([north, south], [rec()]);
+    assert.deepEqual(n && n.kind === "camera" ? [n.camera.id, n.cover] : null, [
+      "vcm_s",
+      { name: "Pitch 1 north", percent: 78 },
+    ]);
+    // A cover that sees the whole pitch, or isn't marked, is named without a share.
+    const whole = leadNotice([{ ...north, pitchShare: 0.99 }, south], [rec()]);
+    assert.deepEqual(whole && whole.kind === "camera" ? whole.cover : null, {
+      name: "Pitch 1 north",
+      percent: null,
+    });
+    // Another space, another session, or two cameras still recording: no "only" to say.
+    const elsewhere = leadNotice([{ ...north, spaceId: "res_p2" }, south], [rec()]);
+    assert.equal(elsewhere && elsewhere.kind === "camera" ? elsewhere.cover : "x", null);
+    const otherSession = leadNotice(
+      [{ ...north, now: { ...now, sessionId: "evt_2" } }, south],
+      [rec()],
+    );
+    assert.equal(otherSession && otherSession.kind === "camera" ? otherSession.cover : "x", null);
+    const two = leadNotice([north, { ...north, id: "vcm_x", name: "Corner" }, south], [rec()]);
+    assert.equal(two && two.kind === "camera" ? two.cover : "x", null);
   });
 
   it("a recorder with no cameras, or all well: no notice", () => {
     assert.equal(leadNotice([], [rec({ online: false })]), null);
     assert.equal(leadNotice([cam({ state: "recording" })], [rec()]), null);
+  });
+});
+
+describe("how much of the pitch a camera sees (ACA-2831)", () => {
+  it("says a part as a whole percent, and nothing for the whole pitch or an unmarked camera", () => {
+    assert.equal(pitchPart(0.78), 78);
+    assert.equal(pitchPart(0.123), 12);
+    assert.equal(pitchPart(0.98), null);
+    assert.equal(pitchPart(1), null);
+    assert.equal(pitchPart(null), null);
+    assert.equal(pitchPart(Number.NaN), null);
   });
 });
 

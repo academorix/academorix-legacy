@@ -49,7 +49,13 @@ export type OrgAction =
    */
   | "manage_sso"
   /** Turn on directory sync (SCIM) and mint its bearer token: owners only. */
-  | "mint_scim_token";
+  | "mint_scim_token"
+  /**
+   * Set the organization's AI ceiling over its academies (ACA-2744): which channels, roles,
+   * generated tools, approval mode, morning brief and transcript days an academy may choose at
+   * most. An admin holds it only when they reach every academy: it bounds every academy.
+   */
+  | "manage_ai_policy";
 
 const ACTIONS: Readonly<Record<OrgAction, readonly OrgRole[]>> = {
   view: ["owner", "admin", "viewer"],
@@ -60,12 +66,14 @@ const ACTIONS: Readonly<Record<OrgAction, readonly OrgRole[]>> = {
   view_safeguarding_count: ["owner", "admin"],
   manage_sso: ["owner", "admin"],
   mint_scim_token: ["owner"],
+  manage_ai_policy: ["owner", "admin"],
 };
 
 /** The actions that reach the whole organization: an admin holds them only with every academy. */
 const WHOLE_ORGANIZATION: ReadonlySet<OrgAction> = new Set<OrgAction>([
   "manage_sso",
   "mint_scim_token",
+  "manage_ai_policy",
 ]);
 
 export const isOrgAction = (v: unknown): v is OrgAction =>

@@ -32,6 +32,7 @@ import { AddOnRows } from "../plan/add-on-rows";
 import { PlanChangeFlow } from "../plan/plan-change-flow";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { useCheckoutReturn } from "./plan-shared";
+import { AiChannelRows } from "./ai-channel-usage";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { OverageRows } from "./billing-overage";
 import { UsageLedgerCard } from "./billing-usage-ledger";
@@ -129,6 +130,13 @@ function PlanBody({ view }: { view: AcademyPlanView }) {
         title={t("console.settings.billing.ai.title")}
       >
         <AiCreditRows />
+      </SettingsCard>
+      <SettingsCard
+        flush
+        helper={t("console.ai.channels.helper")}
+        title={t("console.ai.channels.title")}
+      >
+        <AiChannelRows />
       </SettingsCard>
       <SettingsCard flush title={t("console.settings.billing.invoicesTitle")}>
         <InvoiceRows />

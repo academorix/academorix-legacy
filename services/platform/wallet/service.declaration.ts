@@ -56,6 +56,8 @@ every tenant-owned table — wallet passes are personal data (a holder's device 
       response: "{ items: WalletPassWire[] }",
       typeImports: [{ from: "./wire", names: ["WalletPassWire"] }],
       handler: { file: "./passes", export: "listPassesHandler" },
+      // the caller's own passes only (holderUserId is the caller)
+      meta: { risk: "L0" },
     },
     {
       kind: "action",

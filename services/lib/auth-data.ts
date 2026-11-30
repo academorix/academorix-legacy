@@ -8,6 +8,7 @@ import type { AuthData as KitAuthData } from "@academorix/backend-kit/auth-data"
 
 export type {
   ActingFor,
+  AiChannelWrite,
   AuthMethod,
   GrantData,
   OperatorSessionInfo,

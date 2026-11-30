@@ -73,6 +73,10 @@ static_checks() {
   run "api:registry:check" pnpm api:registry:check
   run "api:inventory --check" pnpm api:inventory --check
   run "api:catalogue:check" pnpm api:catalogue:check
+  # The MCP manifest (ACA-2719): fresh against the catalogue, and no row the AI safety lines refuse.
+  run "api:mcp-manifest:check" pnpm api:mcp-manifest:check
+  # The generated AI tool table (ACA-2721): fresh against the manifest, every entry passing the safety lines.
+  run "ai:tool-table:check" pnpm ai:tool-table:check
   # No exposed write gated by a role name alone (holdsRole, seesAll, raw role ===): the catalogue's roleGates.
   run "api:role-gates:check" pnpm api:role-gates:check
   run "events:catalogue:check" pnpm events:catalogue:check
@@ -97,7 +101,7 @@ static_checks() {
 }
 
 tools_tests() {
-  # repo:check:test covers tools/scripts/lib and the repo-check, action- and event-catalogue,
+  # repo:check:test covers tools/scripts/lib and the repo-check, action- and event-catalogue, mcp-manifest, ai-tool-table,
   # api-compat, measure, id-types, cast-baseline, flag-expiry, addon-facts, addon-manifest and
   # field-classes tests.
   run "repo:check:test" pnpm repo:check:test

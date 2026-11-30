@@ -76,8 +76,13 @@ describe("config migration 3: the owner's all-on decision (28 Nov 2026, FIG-88)"
     }
   });
 
-  it("never names a kept-off key, the public help chat or its cap in SQL", () => {
-    for (const k of [...STAY_OFF, "ai.publicHelp", "ai.publicHelp.dailyCapCredits"])
+  it("never names a kept-off key, the public help chat, its cap or the Help Centre Assistant in SQL", () => {
+    for (const k of [
+      ...STAY_OFF,
+      "ai.publicHelp",
+      "ai.publicHelp.dailyCapCredits",
+      "ai.publicHelp.docs",
+    ])
       expect([k, SQL.includes(`'${k}'`)]).toEqual([k, false]);
     // The kept-off modules are still off by default in production (mediaday: AI portraits of
     // children, off until its privacy assessment is signed).

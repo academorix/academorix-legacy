@@ -47,6 +47,7 @@ import { checkDraft } from "../checks";
 import { saveDraft } from "../drafts";
 import { StoryDraftRow, type StoryDraft, type StorySourceRefs } from "../entities";
 import { getOrm } from "../orm";
+import { residencyRefusal } from "../policy/residency-api";
 import { COMMUNITY_UNAVAILABLE, communityStories } from "./community";
 import { coded } from "../../../lib/errors";
 
@@ -184,6 +185,9 @@ async function aiCaptions(
 ): Promise<AiCaptions> {
   const out: AiCaptions = { captions: {}, draftId: null, held: 0 };
   try {
+    // ACA-2747: the academy's data region first (aiResidencyVerdict); refused = the template
+    // caption, no read and no model call.
+    if (await residencyRefusal(caller, "workflow")) return out;
     if (!(await ai.availability({ authData: caller })).on) return out;
     // C9 + the minors rule: a child's first name reaches the model only with an AI "yes" too.
     const aiOk = await aiAllowedAthletes(

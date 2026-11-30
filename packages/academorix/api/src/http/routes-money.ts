@@ -503,6 +503,35 @@ export const MONEY_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  terminalStatus: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/terminal",
+    impl: (c) => () => wire(c.enc.commerce.terminalStatus()),
+  },
+  setTerminalLocation: {
+    service: "commerce",
+    endpoint: "PUT /commerce/admin/terminal/location",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.setTerminalLocation({
+          idempotencyKey: i.idempotencyKey,
+          displayName: i.displayName,
+          address: i.address,
+        }),
+      ),
+  },
+  terminalConnectionToken: {
+    service: "commerce",
+    endpoint: "POST /commerce/terminal/connection-token",
+    impl: (c) => (i) =>
+      c.enc.commerce.terminalConnectionToken({ idempotencyKey: i.idempotencyKey }),
+  },
+  startTerminalPayment: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/orders/:id/terminal-payment",
+    impl: (c) => (i) =>
+      c.enc.commerce.startTerminalPayment(i.orderId, { idempotencyKey: i.idempotencyKey }),
+  },
   createInvoicePaymentLink: {
     service: "commerce",
     endpoint: "POST /commerce/admin/invoices/:id/payment-link",

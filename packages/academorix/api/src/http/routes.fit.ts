@@ -366,6 +366,13 @@ export const ROUTE_SERVES = {
   createCase: fits<Serves<Wire<"commerce", "createCase">, Out<"createCase">>>(true),
   updateCase: fits<Serves<Wire<"commerce", "updateCase">, Out<"updateCase">>>(true),
   deskSavedCards: fits<Serves<Wire<"commerce", "deskSavedCards">, Out<"deskSavedCards">>>(true),
+  terminalStatus: fits<Serves<Wire<"commerce", "terminalStatus">, Out<"terminalStatus">>>(true),
+  setTerminalLocation:
+    fits<Serves<Wire<"commerce", "setTerminalLocation">, Out<"setTerminalLocation">>>(true),
+  terminalConnectionToken:
+    fits<Serves<Wire<"commerce", "terminalConnectionToken">, Out<"terminalConnectionToken">>>(true),
+  startTerminalPayment:
+    fits<Serves<Wire<"commerce", "startTerminalPayment">, Out<"startTerminalPayment">>>(true),
   createInvoicePaymentLink:
     fits<Serves<Wire<"commerce", "createInvoicePaymentLink">, Out<"createInvoicePaymentLink">>>(
       true,

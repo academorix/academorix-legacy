@@ -1,0 +1,30 @@
+Academorix desktop (apps/desktop)
+
+The local Bridge kind (src/bridges/bridge.kind.ts) and the generated bridge outputs follow the shape of
+Stackra's `Bridge` kind (field names `key`, `windows` in place of `capability`, `handle`), so the swap to
+Stackra's generator (STA-339) is mechanical. No Stackra source file is copied; the shape is taken from:
+
+- Source: Stackra, packages/experience/platform/src/desktop/bases/bridge.base.ts and
+  tools/scaffold/templates/apps/desktop/ (layout and electron-builder fuses list)
+- Commit: dd94258db (24 Nov 2026)
+- Licence: MIT
+- Rule: ADR 0052 decision 2 and 3 (shared platform packages stay local; copies are named here)
+
+Desk hardware drivers (src/peripherals, ACA-2792, wave h2)
+
+The Electron main drivers of desk hardware and the three print bridges are copied from Stackra and adapted:
+
+- Source: Stackra (stackra-inc/stackra), packages/experience/peripherals/src/desktop:
+  functions/send-to-printer.function.ts, drivers/escpos-receipt-printer.driver.ts,
+  drivers/zpl-label-printer.driver.ts, drivers/hid-barcode-scanner.driver.ts, and the input limits and checks of
+  bridges/print-receipt.bridge.ts and bridges/print-label.bridge.ts (the kitchen ticket bridge became
+  peripherals.drawer.open)
+- Commit: a652bc60add3977c9db968eab387df4c03cb3b79 (27 Nov 2026)
+- Licence: MIT (Copyright (c) 2026 Figentra Technologies L.L.C.; the full text is in
+  packages/academorix/peripherals/NOTICE)
+- Changes: drivers `implements` the ports of @academorix/peripherals with a zod config instead of
+  `extends Driver(X)` (no container); Node and Electron are reached through injected ports (PrinterIo, KeySource,
+  Clock); network printers only on ports 9100 to 9103 and a path under /dev must be a character device; the scanner
+  reads our own windows only, never mixes two pages in one burst and caps a burst at maxLength; the print bridges are
+  local defineBridge declarations whose refusals are values; casts were rewritten away.
+- Rule: ADR 0052 decisions 2 and 3 (copy, don't depend)

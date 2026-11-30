@@ -49,3 +49,23 @@ export function useDesktopT(): DesktopT {
     return (key, values) => i18n.t(key, values);
   }, [catalogs, locale]);
 }
+
+/**
+ * One desktop text outside React (a notice after the app signed out): in `locale`, English while
+ * that language can't be loaded.
+ */
+export async function desktopText(
+  key: DesktopKey,
+  locale: AcademorixLocale,
+  values?: Record<string, string | number>,
+): Promise<string> {
+  const needed = ACADEMORIX_LOCALES.get(locale).catalog;
+  const load = LOADERS[needed];
+  const extra: Catalog = load ? await load().catch(() => ({})) : {};
+  const i18n = createI18n<AcademorixLocale, DesktopKey>({
+    locales: ACADEMORIX_LOCALES,
+    catalogs: { en, [needed]: extra },
+    locale,
+  });
+  return i18n.t(key, values);
+}

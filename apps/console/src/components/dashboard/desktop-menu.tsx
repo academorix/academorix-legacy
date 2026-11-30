@@ -23,13 +23,15 @@ import {
   type MenuContext,
 } from "@/lib/desktop";
 import { useDesktopT } from "@/lib/desktop-i18n";
+import { welcomeLinkArrived } from "@/lib/desktop-welcome";
 import { useI18n } from "@/lib/i18n";
 import { markWorkspaceActive } from "@/lib/workspace-directory";
 
 /*
  * The desktop app's native menus (window menu, tray, macOS Dock menu) follow the console:
  * its language, whether someone is signed in, and what the server says this person may open.
- * Rust builds the menus (src-tauri/src/native.rs); the page only tells it these three things
+ * The shell builds the menus (Tauri: src-tauri/src/native.rs; Electron: apps/desktop
+ * functions/app-menu.function.ts, the window menu); the page only tells it these three things
  * and runs the items it is handed back. Everything here is inert in a browser.
  */
 
@@ -126,7 +128,11 @@ export function DesktopBridge() {
   useEffect(
     () =>
       listenShell({
-        onNavigate: (path) => void latest.current.navigate(path),
+        onNavigate: (path) => {
+          // A link the shell held while loading wins over the first-run welcome (ACA-2835).
+          welcomeLinkArrived();
+          void latest.current.navigate(path);
+        },
         onUpdate: (version) =>
           notify.info(latest.current.dt("console.desktop.update.ready", { version }), {
             action: {

@@ -55,7 +55,7 @@ import {
 import { notify } from "@/components/platform/notify";
 import type { CodeStatus } from "@/components/platform";
 import { clearDeviceStationSignOutNote, deviceStationSignOutNote } from "@/lib/kiosk-guard";
-import { isDesktop } from "@/lib/desktop-env";
+import { isTauriShell } from "@/lib/desktop-env";
 import { academyThemeInput } from "@/lib/academy-theme";
 import { useAuthAcademy } from "@/lib/auth-branding";
 import { useAuthRealm } from "@/lib/auth-realm";
@@ -128,7 +128,7 @@ const DevTools = __DEV_TOOLS__ ? lazy(() => import("@/components/dev/dev-tools-d
  */
 
 /**
- * The desktop app's window is not a web origin: a passkey fails in it (NotAllowedError), a
+ * The Tauri app's window is not a web origin: a passkey fails in it (NotAllowedError), a
  * provider's page and an emailed link finish in the browser, and the API's session cookie
  * cannot belong to it, so no method can finish in the window. The app therefore never shows
  * this page's methods at any step: its one action is "Sign in with your browser"
@@ -136,7 +136,8 @@ const DevTools = __DEV_TOOLS__ ? lazy(() => import("@/components/dev/dev-tools-d
  */
 export default function SignInPage() {
   useSignedOutToast();
-  if (DesktopBrowserSignIn && isDesktop())
+  // The Electron app's sign-in is built on its auth seam (apps/desktop README "The auth seam").
+  if (DesktopBrowserSignIn && isTauriShell())
     return (
       <Suspense fallback={null}>
         <DesktopBrowserSignIn />

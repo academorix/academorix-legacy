@@ -305,6 +305,54 @@ export const HireQuoteRow = defineEntity({
   },
 });
 
+/** What an off-peak price suggestion rests on: counts only (space-money-core.ts `SuggestionBasis`). */
+export interface PriceSuggestionBasisRecord {
+  from: string;
+  to: string;
+  offPeakAvailableMinutes: number;
+  offPeakUsedMinutes: number;
+  offPeakUtilisationBps: number;
+  /** Weekdays, 0 = Sunday. */
+  quietWeekdays: number[];
+}
+
+/**
+ * Use and money by space (ACA-1495; flag `facilities.spaceMoney` and the `payments` money gate): one off-peak price
+ * suggestion for a space. Never applies itself: a manager proposes a price, another manager approves it (the space's
+ * price changes in the same transaction). Integer minor units and basis points; the people are user ids only.
+ */
+export const PriceSuggestionRow = defineEntity({
+  name: "PriceSuggestionRow",
+  tableName: "space_price_suggestions",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("priceSuggestion"),
+    ...scopedColumns(),
+    spaceId: publicIdRef("resource"),
+    status: p.text(),
+    direction: p.text(),
+    currency: p.text(),
+    currentMinor: p.integer(),
+    suggestedMinor: p.integer(),
+    changeBps: p.integer(),
+    basis: p.json<PriceSuggestionBasisRecord>(),
+    note: p.text(),
+    aiGenerated: p.boolean(),
+    profileVersion: p.integer(),
+    proposedMinor: p.integer().nullable(),
+    proposedBy: publicIdRef("user").nullable(),
+    proposedAt: ts().nullable(),
+    decidedBy: publicIdRef("user").nullable(),
+    decidedAt: ts().nullable(),
+    appliedProfileVersion: p.integer().nullable(),
+    expiresAt: ts(),
+    version: p.integer(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
 // The former `facility_settings` row moved to the Settings Service (./settings.ts, row 2.8).
 
 export const ENTITIES = [
@@ -319,6 +367,7 @@ export const ENTITIES = [
   HireTermsRow,
   HireExtraRow,
   HireQuoteRow,
+  PriceSuggestionRow,
 ];
 export type Profile = InferEntity<typeof ProfileRow>;
 export type Block = InferEntity<typeof BlockRow>;
@@ -331,3 +380,4 @@ export type PlannedCameraRecord = InferEntity<typeof PlannedCameraRow>;
 export type HireTermsRecord = InferEntity<typeof HireTermsRow>;
 export type HireExtraRecord = InferEntity<typeof HireExtraRow>;
 export type HireQuoteRecord = InferEntity<typeof HireQuoteRow>;
+export type PriceSuggestionRecord = InferEntity<typeof PriceSuggestionRow>;

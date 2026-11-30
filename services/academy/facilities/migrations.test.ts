@@ -20,6 +20,7 @@ describe("facilities migrations", () => {
       "hire_extras",
       "hire_quotes",
       "hire_quote_counters",
+      "space_price_suggestions",
     ])
       expect(s.get(t), t).toMatchObject({
         enabled: true,

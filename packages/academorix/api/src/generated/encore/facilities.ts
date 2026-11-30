@@ -176,6 +176,30 @@ export namespace facilities {
         coverage: number | null
     }
 
+    export interface ClosePriceSuggestionRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+    }
+
+    export interface ClosePriceSuggestionRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+    }
+
+    export interface ClosePriceSuggestionRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+    }
+
     export interface CreateHireExtraRequest {
         idempotencyKey: string
         name: string
@@ -243,6 +267,19 @@ export namespace facilities {
         name?: string
         email?: string | null
         phone?: string | null
+    }
+
+    export interface DecidePriceChangeRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+
+        /**
+         * The proposed price the person saw and approves, integer minor units: any other value is refused.
+         */
+        priceMinor: number
     }
 
     export interface DepositWire {
@@ -683,6 +720,67 @@ export namespace facilities {
         updatedAt: string
     }
 
+    export interface PriceSuggestionWire {
+        id: string
+        spaceId: string
+        spaceName: string
+        spaceKind: string
+        /**
+         * open | proposed | applied | rejected | withdrawn | dismissed | superseded | expired
+         */
+        status: string
+
+        /**
+         * lower | raise
+         */
+        direction: string
+
+        currency: string
+        /**
+         * The space's off-peak price per hour the suggestion was made on, integer minor units.
+         */
+        currentMinor: number
+
+        suggestedMinor: number
+        /**
+         * Signed basis points of currentMinor.
+         */
+        changeBps: number
+
+        basis: SuggestionBasisWire
+        /**
+         * One plain sentence; `aiGenerated` says whether the Assistant wrote it (the clients label it).
+         */
+        note: string
+
+        aiGenerated: boolean
+        proposedMinor: number | null
+        /**
+         * User ids (the client names them from its staff list).
+         */
+        proposedBy: string | null
+
+        proposedAt: string | null
+        decidedBy: string | null
+        decidedAt: string | null
+        expiresAt: string
+        /**
+         * Optimistic lock: send it back on the next change.
+         */
+        version: number
+
+        createdAt: string
+        updatedAt: string
+        /**
+         * The server's answers for this caller (screens hide what they say no to; the server re-checks every one).
+         */
+        canPropose: boolean
+
+        canDecide: boolean
+        canWithdraw: boolean
+        canDismiss: boolean
+    }
+
     export interface PricingWire {
         currency: string
         hourlyMinor: number
@@ -692,6 +790,19 @@ export namespace facilities {
          * A refundable deposit taken with a hire (once for a recurring hire); absent or 0 = none.
          */
         depositMinor?: number
+    }
+
+    export interface ProposePriceChangeRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+
+        /**
+         * The off-peak price per hour the person proposes, integer minor units (the suggested one, or their own).
+         */
+        priceMinor: number
     }
 
     export interface PublicRulesWire {
@@ -837,6 +948,36 @@ export namespace facilities {
         draftVersion?: number
     }
 
+    export interface RunPriceSuggestionsRequest {
+        idempotencyKey: string
+        /**
+         * Only the spaces of one branch (else every space the caller manages).
+         */
+        branchScopeId?: string
+    }
+
+    export interface RunPriceSuggestionsWire {
+        /**
+         * The look-back the suggestions rest on (local dates).
+         */
+        from: string
+
+        to: string
+        made: PriceSuggestionWire[]
+        /**
+         * Spaces that got no suggestion, with why (no_price, inherited_price, other_currency, waiting, too_little_time, steady).
+         */
+        skipped: {
+            spaceId: string
+            reason: SkipReason
+        }[]
+
+        /**
+         * True when at least one note is the Assistant's.
+         */
+        aiGenerated: boolean
+    }
+
     export interface SaveVenueDraftRequest {
         idempotencyKey: string
         /**
@@ -924,6 +1065,54 @@ export namespace facilities {
         spaceIds: string[]
 
         showLocation: boolean
+    }
+
+    /**
+     * Why a space got no suggestion in a run.
+     */
+    export type SkipReason = "no_price" | "inherited_price" | "other_currency" | "waiting" | "too_little_time" | "steady"
+
+    export interface SpaceUseRowWire {
+        spaceId: string
+        name: string
+        kind: string
+        branchScopeId: string
+        ownPrice: boolean
+        offPeakHourlyMinor: number | null
+        peakHourlyMinor: number | null
+        cells: UseCellWire[]
+        total: UseCellWire
+    }
+
+    export interface SpaceUseWire {
+        from: string
+        to: string
+        /**
+         * day | week | month
+         */
+        bucket: string
+
+        currency: string
+        timeZone: string
+        buckets: {
+            start: string
+            end: string
+        }[]
+        rows: SpaceUseRowWire[]
+        totals: UseCellWire[]
+        total: UseCellWire
+    }
+
+    export interface SuggestionBasisWire {
+        from: string
+        to: string
+        offPeakAvailableMinutes: number
+        offPeakUsedMinutes: number
+        offPeakUtilisationBps: number
+        /**
+         * 0 = Sunday.
+         */
+        quietWeekdays: number[]
     }
 
     export interface SwitchHireExtraRequest {
@@ -1017,6 +1206,38 @@ export namespace facilities {
          * What it would be mounted on; empty or left out = none.
          */
         mountedOn?: string | null
+    }
+
+    export interface UseCellWire {
+        availableMinutes: number
+        usedMinutes: number
+        /**
+         * usedMinutes / availableMinutes in basis points (0..10000).
+         */
+        utilisationBps: number
+
+        offPeakAvailableMinutes: number
+        offPeakUsedMinutes: number
+        offPeakUtilisationBps: number
+        peakAvailableMinutes: number
+        peakUsedMinutes: number
+        hireMinutes: number
+        /**
+         * This space's own confirmed hires that start in the bucket.
+         */
+        hireCount: number
+
+        /**
+         * Their prices before tax, integer minor units of `currency`.
+         */
+        hireIncomeMinor: number
+
+        pendingHireCount: number
+        pendingHireIncomeMinor: number
+        /**
+         * Hires priced in another currency: counted, never added to the income.
+         */
+        otherCurrencyHireCount: number
     }
 
     export interface VenueCameraPlanWire {
@@ -1325,6 +1546,7 @@ export namespace facilities {
             this.baseClient = baseClient
             this.addFacilityBlock = this.addFacilityBlock.bind(this)
             this.addPlannedCamera = this.addPlannedCamera.bind(this)
+            this.approvePriceChange = this.approvePriceChange.bind(this)
             this.bookFacility = this.bookFacility.bind(this)
             this.bookableFacilities = this.bookableFacilities.bind(this)
             this.cancelFacilityBooking = this.cancelFacilityBooking.bind(this)
@@ -1334,6 +1556,7 @@ export namespace facilities {
             this.createFacilityHireSeries = this.createFacilityHireSeries.bind(this)
             this.createHireExtra = this.createHireExtra.bind(this)
             this.createHireQuote = this.createHireQuote.bind(this)
+            this.dismissPriceSuggestion = this.dismissPriceSuggestion.bind(this)
             this.draftVenueFromText = this.draftVenueFromText.bind(this)
             this.facilities = this.facilities.bind(this)
             this.facilityAvailability = this.facilityAvailability.bind(this)
@@ -1348,11 +1571,15 @@ export namespace facilities {
             this.myFacilityBookings = this.myFacilityBookings.bind(this)
             this.previewFacilityBooking = this.previewFacilityBooking.bind(this)
             this.previewFacilityHireSeries = this.previewFacilityHireSeries.bind(this)
+            this.priceSuggestions = this.priceSuggestions.bind(this)
+            this.proposePriceChange = this.proposePriceChange.bind(this)
             this.publishVenue = this.publishVenue.bind(this)
+            this.rejectPriceChange = this.rejectPriceChange.bind(this)
             this.removeFacilityBlock = this.removeFacilityBlock.bind(this)
             this.removePlannedCamera = this.removePlannedCamera.bind(this)
             this.replaceHireQuote = this.replaceHireQuote.bind(this)
             this.restoreVenueVersion = this.restoreVenueVersion.bind(this)
+            this.runPriceSuggestions = this.runPriceSuggestions.bind(this)
             this.saveVenueDraft = this.saveVenueDraft.bind(this)
             this.setFacilitySettings = this.setFacilitySettings.bind(this)
             this.setHireExtraActive = this.setHireExtraActive.bind(this)
@@ -1362,6 +1589,7 @@ export namespace facilities {
             this.setVenueTour = this.setVenueTour.bind(this)
             this.settleFacilityDeposit = this.settleFacilityDeposit.bind(this)
             this.skipFacilityHireOccurrence = this.skipFacilityHireOccurrence.bind(this)
+            this.spaceUse = this.spaceUse.bind(this)
             this.subdivideFacility = this.subdivideFacility.bind(this)
             this.updateFacility = this.updateFacility.bind(this)
             this.updateHireExtra = this.updateHireExtra.bind(this)
@@ -1377,6 +1605,7 @@ export namespace facilities {
             this.venueTour = this.venueTour.bind(this)
             this.venueVersions = this.venueVersions.bind(this)
             this.venues = this.venues.bind(this)
+            this.withdrawPriceChange = this.withdrawPriceChange.bind(this)
         }
 
         /**
@@ -1412,6 +1641,16 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/venues/${encodeURIComponent(venueId)}/camera-plan/cameras`, JSON.stringify(params))
             return await resp.json() as PlannedCameraWire
+        }
+
+        /**
+         * Approve a proposed off-peak price: a second manager (never the proposer, never inside a support session), exactly the
+         * price proposed, on the space's profile the suggestion was made on. The space's price changes in this transaction.
+         */
+        public async approvePriceChange(suggestionId: string, params: DecidePriceChangeRequest): Promise<PriceSuggestionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/space-money/suggestions/${encodeURIComponent(suggestionId)}/approve`, JSON.stringify(params))
+            return await resp.json() as PriceSuggestionWire
         }
 
         /**
@@ -1641,6 +1880,15 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/hire/quotes`, JSON.stringify(params))
             return await resp.json() as HireQuoteWire
+        }
+
+        /**
+         * Dismiss an open suggestion nobody proposed a price for. Nothing changes.
+         */
+        public async dismissPriceSuggestion(suggestionId: string, params: ClosePriceSuggestionRequest): Promise<PriceSuggestionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/space-money/suggestions/${encodeURIComponent(suggestionId)}/dismiss`, JSON.stringify(params))
+            return await resp.json() as PriceSuggestionWire
         }
 
         public async draftVenueFromText(venueId: string, params: DraftVenueFromTextRequest): Promise<VenueDraftWire> {
@@ -2008,10 +2256,54 @@ export namespace facilities {
             return await resp.json() as HireSeriesPreviewWire
         }
 
+        /**
+         * The price suggestions of the spaces the caller manages, newest first: live ones (default) or all.
+         */
+        public async priceSuggestions(params: {
+    /**
+     * live (open or proposed, the default) | all
+     */
+    show?: string
+
+    spaceId?: string
+}): Promise<{
+    suggestions: PriceSuggestionWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                show:    params.show,
+                spaceId: params.spaceId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/space-money/suggestions`, undefined, {query})
+            return await resp.json() as {
+    suggestions: PriceSuggestionWire[]
+}
+        }
+
+        /**
+         * Propose an off-peak price from an open suggestion. Another manager must approve it before anything changes.
+         */
+        public async proposePriceChange(suggestionId: string, params: ProposePriceChangeRequest): Promise<PriceSuggestionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/space-money/suggestions/${encodeURIComponent(suggestionId)}/propose`, JSON.stringify(params))
+            return await resp.json() as PriceSuggestionWire
+        }
+
         public async publishVenue(venueId: string, params: PublishVenueRequest): Promise<VenueModelWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/venues/${encodeURIComponent(venueId)}/publish`, JSON.stringify(params))
             return await resp.json() as VenueModelWire
+        }
+
+        /**
+         * Reject a proposed price: a second manager (never the proposer, never inside a support session). Nothing changes.
+         */
+        public async rejectPriceChange(suggestionId: string, params: ClosePriceSuggestionRequest): Promise<PriceSuggestionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/space-money/suggestions/${encodeURIComponent(suggestionId)}/reject`, JSON.stringify(params))
+            return await resp.json() as PriceSuggestionWire
         }
 
         /**
@@ -2063,6 +2355,17 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/venues/${encodeURIComponent(venueId)}/versions/${encodeURIComponent(version)}/restore`, JSON.stringify(params))
             return await resp.json() as VenueModelWire
+        }
+
+        /**
+         * Make off-peak price suggestions for the spaces the caller manages, from the last eight full weeks of use. A new run
+         * supersedes the open suggestions of every space it looks at; a space with a proposed change waiting gets none. Nothing
+         * about any price changes here.
+         */
+        public async runPriceSuggestions(params: RunPriceSuggestionsRequest): Promise<RunPriceSuggestionsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/space-money/suggestions/run`, JSON.stringify(params))
+            return await resp.json() as RunPriceSuggestionsWire
         }
 
         public async saveVenueDraft(venueId: string, params: SaveVenueDraftRequest): Promise<VenueModelWire> {
@@ -2207,6 +2510,32 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/series/${encodeURIComponent(seriesId)}/occurrences/${encodeURIComponent(bookingId)}/skip`, JSON.stringify(body), {headers})
             return await resp.json() as HireSeriesViewWire
+        }
+
+        /**
+         * Use and hire income of every space the caller manages over [from, to] (local dates, at most 366 days).
+         */
+        public async spaceUse(params: {
+    from: string
+    to: string
+    /**
+     * day | week | month (default week).
+     */
+    bucket?: string
+
+    branchScopeId?: string
+}): Promise<SpaceUseWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                branchScopeId: params.branchScopeId,
+                bucket:        params.bucket,
+                from:          params.from,
+                to:            params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/space-money/use`, undefined, {query})
+            return await resp.json() as SpaceUseWire
         }
 
         /**
@@ -2387,6 +2716,15 @@ export namespace facilities {
             return await resp.json() as {
     venues: VenueSummaryWire[]
 }
+        }
+
+        /**
+         * Withdraw your own proposed price (the proposer only). Nothing changes; the next run may suggest again.
+         */
+        public async withdrawPriceChange(suggestionId: string, params: ClosePriceSuggestionRequest): Promise<PriceSuggestionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/space-money/suggestions/${encodeURIComponent(suggestionId)}/withdraw`, JSON.stringify(params))
+            return await resp.json() as PriceSuggestionWire
         }
     }
 }

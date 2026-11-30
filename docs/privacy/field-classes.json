@@ -11,14 +11,14 @@
  "summary": {
   "services": 45,
   "servicesWithClasses": 9,
-  "entities": 407,
-  "fields": 4763,
-  "classed": 868,
+  "entities": 408,
+  "fields": 4789,
+  "classed": 894,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 8,
-   "internal": 780,
+   "internal": 806,
    "personal": 46,
    "special": 28,
    "secret": 6
@@ -361,6 +361,39 @@
       "version": "internal",
       "xM": "internal",
       "yM": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PriceSuggestionRow": {
+     "table": "space_price_suggestions",
+     "fields": {
+      "aiGenerated": "internal",
+      "appliedProfileVersion": "internal",
+      "basis": "internal",
+      "changeBps": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "currency": "internal",
+      "currentMinor": "internal",
+      "decidedAt": "internal",
+      "decidedBy": "internal",
+      "direction": "internal",
+      "expiresAt": "internal",
+      "id": "internal",
+      "note": "internal",
+      "profileVersion": "internal",
+      "proposedAt": "internal",
+      "proposedBy": "internal",
+      "proposedMinor": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "spaceId": "internal",
+      "status": "internal",
+      "suggestedMinor": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "version": "internal"
      },
      "missing": [],
      "unknown": []

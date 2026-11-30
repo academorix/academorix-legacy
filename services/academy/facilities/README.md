@@ -106,6 +106,37 @@ is then deleted (the table is dropped once every academy has moved).
 Tests: `facilities.test.ts` (console, public booking, isolation), `settings.test.ts` (the move),
 `venues.test.ts` (the venue shape), `hire-income.test.ts` (terms and extras, flag on and off), `hire-quotes.test.ts` (quotes), `isolation.test.ts`, `migrations.test.ts`.
 
+## Use and money by space, off-peak price suggestions (ACA-1495, LV8; flag `facilities.spaceMoney`)
+
+Threat model: `docs/security/threat-model-space-money-aca-1495.md`. Every endpoint checks, in this order and before any
+read, write or replay: the session's academy, the flag `facilities.spaceMoney` (off everywhere: `not_found`,
+`facilities_space_money_not_available`), the money gate (`payments`, ACA-2235: `money_module_off`, `gate.ts`
+`moneyGate`), then `facilities.manage` somewhere and at each space's own scope (anything else is `not_found`). Pure rules
+in `space-money-core.ts` (integer minor units and basis points only, `floorDiv` / `ceilDiv`, never a float); endpoints in
+`space-money.ts`; table `space_price_suggestions` (migration 15, RLS ENABLE + FORCE, number above every facilities
+migration in flight, ACA-2851).
+
+| Endpoint                 | Method | Path                                                       | Permission                                 | Notes |
+| ------------------------ | ------ | ---------------------------------------------------------- | ------------------------------------------ | ----- |
+| `spaceUse`               | GET    | `/facilities/space-money/use`                              | `facilities.manage` at each space          | `from`, `to` (≤ 366 days), `bucket` day (≤ 62 days) / week / month; open, used, peak / off-peak minutes, utilisation bps, confirmed hire income (frozen price before tax), awaiting-payment apart, other currencies counted only |
+| `priceSuggestions`       | GET    | `/facilities/space-money/suggestions`                      | `facilities.manage` at each space          | `show` live (default) / all; `canPropose` / `canDecide` / `canWithdraw` / `canDismiss` are the server's answers |
+| `runPriceSuggestions`    | POST   | `/facilities/space-money/suggestions/run`                  | `facilities.manage` at each space          | the last 56 days (ending yesterday); a space with its OWN price, ≥ 20 h open off-peak time; off-peak use < 20% → −20%, < 40% → −10%, > 85% → +10% (never above peak), rounded to a price step; supersedes open ones; skips a space with a proposal waiting; one AI call for the sentences |
+| `proposePriceChange`     | PUT    | `/facilities/space-money/suggestions/:suggestionId/propose`  | `facilities.manage` at the space           | open only; whole minor units, ≠ today, ½–1½ × today, ≤ peak; not in a support session |
+| `approvePriceChange`     | PUT    | `/facilities/space-money/suggestions/:suggestionId/approve`  | `facilities.manage` at the space           | a SECOND manager (never the proposer, never in a support session), exactly the proposed price, on the profile version it was made on; the space's off-peak price changes in the same transaction under the facilities lock |
+| `rejectPriceChange`      | PUT    | `/facilities/space-money/suggestions/:suggestionId/reject`   | `facilities.manage` at the space           | a second manager; nothing changes |
+| `withdrawPriceChange`    | PUT    | `/facilities/space-money/suggestions/:suggestionId/withdraw` | the proposer (with `facilities.manage`)    | nothing changes |
+| `dismissPriceSuggestion` | PUT    | `/facilities/space-money/suggestions/:suggestionId/dismiss`  | `facilities.manage` at the space           | open only; nothing changes |
+
+Statuses: `open` → `proposed` → `applied` | `rejected` | `withdrawn`; `open` → `dismissed` | `superseded`; a live one
+past `expires_at` (14 days) reads and becomes `expired`. The database holds the second-person rule too (CHECK). The
+Assistant (`ai.generate`, capability `facilities.price-suggestion`, operator switch `ai.capabilities.off`) sees words
+only and writes one sentence per suggestion through a tool; a sentence with a digit, a currency, a percentage, a link or
+markup is replaced by the fixed one, as is every sentence while the academy's AI is off or refuses. Audit:
+`price_suggestion.made`, `price_suggestion.dismissed`, `price_change.proposed`, `price_change.applied`,
+`price_change.rejected`, `price_change.withdrawn` (ids, prices and counts only). The client contract and hooks and the
+screens (`apps/venue` VenueUse, HirePricesSheet) wait for ACA-2653. Tests: `space-money-core.test.ts` and
+`space-money-gates.test.ts` (pure), `space-money.test.ts` (Encore).
+
 ## Recurring hires and deposits (row 2.34)
 
 `series.ts`: a hire series is a weekly rule (weekdays × a local time window, every N weeks, up to

@@ -505,6 +505,8 @@ export const MODULE_SERVER_GATES = {
       "money/commerce/api-admin.ts",
       "money/commerce/api-family.ts",
       "money/commerce/desk-card.ts",
+      // Use and money by space and the off-peak price suggestions (ACA-1495): facilities' `moneyGate`.
+      "academy/facilities/space-money.ts",
     ],
     calls: ["paymentsCaller", "deskOrdersCaller"],
     open: commerceShared,

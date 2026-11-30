@@ -848,6 +848,16 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Use and money by space with off-peak price suggestions (ACA-1495, LV8): use and hire income per space over time,
+   * and off-peak price suggestions a manager proposes and ANOTHER manager approves (a suggestion never applies
+   * itself). Money is involved, so it is off everywhere until the owner launches it, and it also needs the `payments`
+   * money module (ACA-2235). Off: every endpoint answers `not_found` and nothing is stored.
+   */
+  "facilities.spaceMoney": offEverywhere(
+    "Venue: use and money by space, off-peak price suggestions",
+    true,
+  ),
+  /**
    * Walkthrough stories (spec 053): the first-visit tour dialog, the page-title info button and
    * Preferences → Tours. Off in production until the en / ar / ru copy is reviewed (O8).
    */

@@ -374,6 +374,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "LV9: off until the website's tour block ships (design first: no tour board yet; the open-day link waits for ACA-2673)",
     removal: "Linear ACA-1496",
   },
+  "facilities.spaceMoney": {
+    owner: "billing",
+    expires: "2027-03-31",
+    reason:
+      "ACA-1495: off until the owner launches use and money by space and the off-peak price suggestions (money)",
+    removal: "docs/security/threat-model-space-money-aca-1495.md",
+  },
   "facilities.hireDeposits": {
     owner: "billing",
     permanent: true,

@@ -79,6 +79,8 @@ export const ID_PREFIX = {
   hireQuote: "fhq",
   /** Facilities: a camera planned on a venue's plan (LV13): a place, a view and a space, nothing that records. */
   plannedCamera: "fpc",
+  /** Facilities: an off-peak price suggestion for a space; a manager proposes, another approves (ACA-1495). */
+  priceSuggestion: "fps",
   /** Competition: a ladder, a player's place on it, and a challenge between two players. */
   ladder: "ldr",
   ladderPlayer: "ldp",

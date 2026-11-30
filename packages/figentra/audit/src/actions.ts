@@ -1696,6 +1696,50 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "financial",
   ),
+  // Use and money by space, off-peak price suggestions (ACA-1495; behind `facilities.spaceMoney` and the `payments`
+  // gate): ids and numbers only. A suggestion never applies itself; a second manager approves a proposed price.
+  "price_suggestion.made": a(
+    "Off-peak price suggested for a space",
+    "facilities",
+    "facility",
+    "create",
+    "financial",
+  ),
+  "price_suggestion.dismissed": a(
+    "Off-peak price suggestion dismissed",
+    "facilities",
+    "facility",
+    "transition",
+    "financial",
+  ),
+  "price_change.proposed": a(
+    "Off-peak price change proposed",
+    "facilities",
+    "facility",
+    "transition",
+    "financial",
+  ),
+  "price_change.applied": a(
+    "Off-peak price change approved and applied",
+    "facilities",
+    "facility",
+    "update",
+    "financial",
+  ),
+  "price_change.rejected": a(
+    "Off-peak price change rejected",
+    "facilities",
+    "facility",
+    "transition",
+    "financial",
+  ),
+  "price_change.withdrawn": a(
+    "Off-peak price change withdrawn",
+    "facilities",
+    "facility",
+    "transition",
+    "financial",
+  ),
   // Assistant draft from a description (E5): counts only, never the text; nothing is saved by it
   "venue.draft_suggested": a(
     "Venue plan draft suggested by the Assistant",

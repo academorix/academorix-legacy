@@ -63195,7 +63195,7 @@
      "deleted"
     ]
    },
-   "source": "services/money/commerce/guest-invoice.ts:313"
+   "source": "services/money/commerce/guest-invoice.ts:336"
   },
   {
    "service": "commerce",
@@ -63309,6 +63309,15 @@
      }
     },
     {
+     "name": "linkExpiresBy",
+     "wireName": "linkExpiresBy",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
      "name": "tenantId",
      "wireName": "tenantId",
      "in": "body",
@@ -63350,7 +63359,7 @@
     ],
     "name": "GuestInvoiceWire"
    },
-   "source": "services/money/commerce/guest-invoice.ts:249"
+   "source": "services/money/commerce/guest-invoice.ts:272"
   },
   {
    "service": "commerce",
@@ -63399,7 +63408,7 @@
      "voided"
     ]
    },
-   "source": "services/money/commerce/guest-invoice.ts:269"
+   "source": "services/money/commerce/guest-invoice.ts:292"
   },
   {
    "service": "commerce",
@@ -63513,6 +63522,15 @@
        "name": "GuestInvoiceLine"
       }
      }
+    },
+    {
+     "name": "linkExpiresBy",
+     "wireName": "linkExpiresBy",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -63547,7 +63565,7 @@
     ],
     "name": "GuestInvoiceWire"
    },
-   "source": "services/money/commerce/guest-invoice.ts:226"
+   "source": "services/money/commerce/guest-invoice.ts:249"
   },
   {
    "service": "commerce",
@@ -111248,7 +111266,7 @@
      "facilities"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:739"
+   "source": "services/academy/facilities/endpoints.ts:744"
   },
   {
    "service": "facilities",
@@ -111800,7 +111818,7 @@
     ],
     "name": "FacilityViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:602"
+   "source": "services/academy/facilities/endpoints.ts:607"
   },
   {
    "service": "facilities",
@@ -111968,7 +111986,7 @@
      "removed"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:963"
+   "source": "services/academy/facilities/endpoints.ts:968"
   },
   {
    "service": "facilities",
@@ -112350,7 +112368,7 @@
     ],
     "name": "BlockResultWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:818"
+   "source": "services/academy/facilities/endpoints.ts:823"
   },
   {
    "service": "facilities",
@@ -112756,7 +112774,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1460"
+   "source": "services/academy/facilities/endpoints.ts:1465"
   },
   {
    "service": "facilities",
@@ -113242,7 +113260,7 @@
      "depositMinor"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1140"
+   "source": "services/academy/facilities/endpoints.ts:1145"
   },
   {
    "service": "facilities",
@@ -113536,7 +113554,7 @@
      "items"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1071"
+   "source": "services/academy/facilities/endpoints.ts:1076"
   },
   {
    "service": "facilities",
@@ -113872,7 +113890,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1357"
+   "source": "services/academy/facilities/endpoints.ts:1362"
   },
   {
    "service": "facilities",
@@ -114155,7 +114173,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1789"
+   "source": "services/academy/facilities/endpoints.ts:1794"
   },
   {
    "service": "facilities",
@@ -114896,7 +114914,7 @@
     ],
     "name": "HirePackageWire"
    },
-   "source": "services/academy/facilities/hire-packages.ts:551"
+   "source": "services/academy/facilities/hire-packages.ts:584"
   },
   {
    "service": "facilities",
@@ -115119,7 +115137,7 @@
     ],
     "name": "HirePackageWire"
    },
-   "source": "services/academy/facilities/hire-packages.ts:440"
+   "source": "services/academy/facilities/hire-packages.ts:473"
   },
   {
    "service": "facilities",
@@ -115231,7 +115249,7 @@
      "packages"
     ]
    },
-   "source": "services/academy/facilities/hire-packages.ts:331"
+   "source": "services/academy/facilities/hire-packages.ts:364"
   },
   {
    "service": "facilities",
@@ -115434,7 +115452,7 @@
     ],
     "name": "HirePackageWire"
    },
-   "source": "services/academy/facilities/hire-packages.ts:357"
+   "source": "services/academy/facilities/hire-packages.ts:390"
   },
   {
    "service": "facilities",
@@ -115569,7 +115587,7 @@
     ],
     "name": "PackageSaleResultWire"
    },
-   "source": "services/academy/facilities/hire-packages.ts:691"
+   "source": "services/academy/facilities/hire-packages.ts:724"
   },
   {
    "service": "facilities",
@@ -115704,7 +115722,7 @@
     ],
     "name": "PackageSaleResultWire"
    },
-   "source": "services/academy/facilities/hire-packages.ts:1116"
+   "source": "services/academy/facilities/hire-packages.ts:1176"
   },
   {
    "service": "facilities",
@@ -115872,7 +115890,7 @@
     ],
     "name": "PackagePayLinkWire"
    },
-   "source": "services/academy/facilities/hire-packages.ts:978"
+   "source": "services/academy/facilities/hire-packages.ts:1011"
   },
   {
    "service": "facilities",
@@ -116339,7 +116357,7 @@
     ],
     "name": "HireQuoteWire"
    },
-   "source": "services/academy/facilities/hire-quotes.ts:952"
+   "source": "services/academy/facilities/hire-quotes.ts:954"
   },
   {
    "service": "facilities",
@@ -116645,7 +116663,7 @@
     ],
     "name": "HireQuoteWire"
    },
-   "source": "services/academy/facilities/hire-quotes.ts:854"
+   "source": "services/academy/facilities/hire-quotes.ts:853"
   },
   {
    "service": "facilities",
@@ -116924,7 +116942,7 @@
     ],
     "name": "HireQuoteWire"
    },
-   "source": "services/academy/facilities/hire-quotes.ts:812"
+   "source": "services/academy/facilities/hire-quotes.ts:811"
   },
   {
    "service": "facilities",
@@ -117221,7 +117239,7 @@
      "quotes"
     ]
    },
-   "source": "services/academy/facilities/hire-quotes.ts:732"
+   "source": "services/academy/facilities/hire-quotes.ts:731"
   },
   {
    "service": "facilities",
@@ -117668,7 +117686,7 @@
     ],
     "name": "HireQuoteWire"
    },
-   "source": "services/academy/facilities/hire-quotes.ts:622"
+   "source": "services/academy/facilities/hire-quotes.ts:621"
   },
   {
    "service": "facilities",
@@ -118363,7 +118381,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1857"
+   "source": "services/academy/facilities/endpoints.ts:1862"
   },
   {
    "service": "facilities",
@@ -120615,7 +120633,7 @@
      "currency"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1009"
+   "source": "services/academy/facilities/endpoints.ts:1014"
   },
   {
    "service": "facilities",
@@ -125130,7 +125148,7 @@
      "can"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:535"
+   "source": "services/academy/facilities/endpoints.ts:540"
   },
   {
    "service": "facilities",
@@ -125188,7 +125206,7 @@
      "ok"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1897"
+   "source": "services/academy/facilities/endpoints.ts:1902"
   },
   {
    "service": "facilities",
@@ -125228,7 +125246,7 @@
      "status"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1925"
+   "source": "services/academy/facilities/endpoints.ts:1930"
   },
   {
    "service": "facilities",
@@ -125749,7 +125767,7 @@
      "packages"
     ]
    },
-   "source": "services/academy/facilities/hire-packages.ts:1355"
+   "source": "services/academy/facilities/hire-packages.ts:1466"
   },
   {
    "service": "facilities",

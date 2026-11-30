@@ -4,9 +4,9 @@
  "totals": {
   "services": 50,
   "sourceFiles": 2367,
-  "sourceLines": 498410,
+  "sourceLines": 498553,
   "testFiles": 1440,
-  "testLines": 330669,
+  "testLines": 330843,
   "endpoints": 2729
  },
  "casts": {
@@ -211,7 +211,7 @@
  "ceremony": {
   "apiError": 422,
   "can": 479,
-  "coded": 4674,
+  "coded": 4677,
   "defineEndpoint": 0,
   "fromPublicId": 1816,
   "guard": 2352,
@@ -519,8 +519,8 @@
    }
   },
   "commerce": {
-   "sourceLines": 42659,
-   "testLines": 24749,
+   "sourceLines": 42682,
+   "testLines": 24782,
    "casts": {
     "asAny": 1,
     "asNever": 309,
@@ -529,7 +529,7 @@
    "ceremony": {
     "apiError": 33,
     "can": 4,
-    "coded": 481,
+    "coded": 482,
     "defineEndpoint": 0,
     "fromPublicId": 343,
     "guard": 203,
@@ -693,8 +693,8 @@
    }
   },
   "facilities": {
-   "sourceLines": 15291,
-   "testLines": 10310,
+   "sourceLines": 15411,
+   "testLines": 10451,
    "casts": {
     "asAny": 0,
     "asNever": 40,
@@ -703,7 +703,7 @@
    "ceremony": {
     "apiError": 0,
     "can": 34,
-    "coded": 205,
+    "coded": 207,
     "defineEndpoint": 0,
     "fromPublicId": 2,
     "guard": 70,

@@ -12247,8 +12247,8 @@
    },
    "input": {
     "type": "GuestInvoiceRequest",
-    "fields": 8,
-    "hash": "01504ce8aa2f"
+    "fields": 9,
+    "hash": "8e296ee0b6d1"
    },
    "output": {
     "type": "GuestInvoiceWire",
@@ -12292,8 +12292,8 @@
    },
    "input": {
     "type": "GuestInvoiceRequest & { tenantId: string }",
-    "fields": 9,
-    "hash": "0e5a047d6485"
+    "fields": 10,
+    "hash": "849a1c15ef46"
    },
    "output": {
     "type": "GuestInvoiceWire",

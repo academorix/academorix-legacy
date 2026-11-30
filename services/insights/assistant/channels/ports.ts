@@ -57,8 +57,16 @@ export function linkedCaller(channel: AssistantChannel, a: Caller): LinkedCaller
   };
 }
 
-/** ACA-2737: the ACA-2724 approval controls for one linked person on one channel. */
-export function linkedControls(channel: AssistantChannel, a: Caller): ControlPorts {
+/**
+ * ACA-2737: the ACA-2724 approval controls for one linked person on one channel. ACA-2738: email's
+ * controls are links to the signed-in page on `emailBase` (the console's origin); without one an
+ * email approval says to approve in the app.
+ */
+export function linkedControls(
+  channel: AssistantChannel,
+  a: Caller,
+  opts: { emailBase?: string | null } = {},
+): ControlPorts {
   return {
     issue: async (req, senderId, locale) => {
       const pending = await pendingApprovalOf(a, req.turnId).catch(() => null);
@@ -79,6 +87,7 @@ export function linkedControls(channel: AssistantChannel, a: Caller): ControlPor
           amount: req.preview.amount ?? null,
         },
         locale,
+        ...(channel === "email" ? { emailBase: opts.emailBase ?? null } : {}),
       });
     },
     peek: (controlId, senderId) =>

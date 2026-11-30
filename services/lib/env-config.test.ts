@@ -449,6 +449,20 @@ describe("email provider switch (keyed on the Encore environment name)", () => {
     for (const name of ["local", "test"] as const)
       expect(configFor(name, "http://127.0.0.1:4000", "prod-aws").email.ses.topic).toBe("");
   });
+  it("the assistant's inbound email is off everywhere until the owner sets it (ACA-2738)", () => {
+    for (const [name, env] of [
+      ["local", "prod-aws"],
+      ["test", "prod-aws"],
+      ["staging", "staging-aws"],
+      ["production", "prod-aws"],
+      ["staging", "staging"],
+      ["production", "production"],
+    ] as const)
+      expect(configFor(name, "https://x.test", env).email.assistantInbound).toEqual({
+        address: "",
+        topic: "",
+      });
+  });
 });
 
 describe("untrustedHosts: only staging-aws refuses 360 and pitch", () => {

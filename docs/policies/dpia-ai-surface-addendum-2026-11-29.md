@@ -382,6 +382,19 @@ People email the assistant and get answers by email (ACA-2738).
 - **Control in code, built by the issue named:** ACA-2738 (the sender must be a linked, verified address, and
   DKIM and SPF must pass; the brand email kit; approvals are signed single-use links that need sign-in; attachments
   ignored). ACA-2755, ACA-2747 as in R4.
+- **Built (ACA-2738, 30 Nov 2026, behind the flag):** `services/insights/assistant/channels/email.ts` and
+  `channels/email-rule.ts`. Inbound is Amazon SES (the existing SES path, `email.ses.region`): a receipt rule for the
+  assistant's address publishes each email to an SNS topic, the one SES webhook verifies SNS's signature, certificate
+  host and topic and hands it to the assistant; with an SNS-only rule SES stores no copy (nothing to delete at the
+  provider). An email is answered only when SPF, DKIM **and DMARC** pass (DMARC is where a spoof of a linked address
+  stops: it ties the passing domain to the From address) and the spam and virus scans did not fail; an unauthenticated
+  email is never answered. One human sender only (no auto-replies, lists, bounces; never the assistant's own address).
+  Only the person's own words reach the model: quoted replies and the signature are cut, a forward is kept but its turn
+  gets no write tool, an HTML-only email gets none either, attachments are counted and never opened. A reply email
+  never approves; approvals are the ACA-2724 signed links to the signed-in page, and the outcome is mailed back after
+  the press (the address is held in the cache only while that question waits, 15 minutes at most). Replies go through
+  the existing outbound provider (Resend today) in the brand email kit. Nothing logs, audits or stores an address, a
+  subject or a body. The address and topic are configuration (`email.assistantInbound`, empty = off everywhere).
 - **Flag:** `ai.channels.email`: OFF in production.
 - **Residual risk:** Medium. Email is the easiest channel to spoof and the slowest to purge.
 - **TO CONFIRM:** the inbound provider and its deletion; where a spoof of a linked address stops (DKIM and SPF are

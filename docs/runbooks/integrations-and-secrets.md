@@ -146,6 +146,27 @@ Owner step ACA-2759. Staging first, for the demo academy; production stays unset
 4. Verify: message the bot from a phone; it answers with the sign-in link to link the chat (ACA-2718), and nothing else
    until the chat is linked and the academy's `ai.channels.telegram` is on.
 
+### Assistant email (Academorix Assistant by email, ACA-2738) — configuration only, no new secret
+Staging first; production stays empty while `ai.channels.email` is off. Code: `services/insights/assistant/channels/
+email.ts`, `email-rule.ts`; the hand-over in `services/platform/notifications/ses-webhook.ts`. Nothing is received
+until both values of `email.assistantInbound` are set in `services/lib/env-config.ts` (`EMAIL_ASSISTANT_INBOUND`, a
+code change per environment, not a secret). The approval links use the existing `AssistantApprovalLinkKey`.
+1. **Before anything:** open the SES console in `email.ses.region` and check that **email receiving** is offered there.
+   The webhook trusts SNS topics of that region and `email.ses.accountId` only. If receiving is not offered there,
+   stop and ask which region to use (the same data question as sending); never pick one silently.
+2. Choose the address (for example `ai@<receiving domain>`) on a domain or subdomain used for nothing else, and add its
+   MX record in Cloudflare: `inbound-smtp.<region>.amazonaws.com` (priority 10). Verify the domain in SES.
+3. SNS: create a topic (for example `academorix-assistant-inbound`) in the same account and region, and an HTTPS
+   subscription to `{API}/notifications/webhooks/ses` (the webhook confirms it itself once the config is deployed).
+4. SES → Email receiving → a rule set (make it active) → a rule: recipient = the address; spam and virus scanning ON;
+   one action only: **SNS**, the topic from step 3, encoding **UTF-8**. No S3 action: with SNS only, SES keeps no copy
+   of the email (emails over 150 KB are not delivered to SNS and are dropped).
+5. Set `EMAIL_ASSISTANT_INBOUND[<env>] = { address, topic }` (topic NAME only) and deploy. `email.ses.accountId` must
+   already be set for that environment (the webhook answers 503 without it).
+6. Verify: from a mailbox whose domain publishes DMARC (the assistant answers only mail that passes SPF, DKIM and
+   DMARC), write to the address; the reply is the sign-in link to link the address (ACA-2718). Mail the 6-digit code
+   back; then ask a question with the academy's `ai.channels.email` on.
+
 ### Email — Resend: `ResendApiKey`, `ResendWebhookSecret`
 1. resend.com → Domains → add `academorix.com` (or a subdomain like `mail.academorix.com`) → add the SPF, DKIM
    and return-path DNS records in Cloudflare → Verify. Add a DMARC record (`_dmarc`, start with `p=none; rua=…`); reports, Postmaster and BIMI: `email-deliverability.md`.

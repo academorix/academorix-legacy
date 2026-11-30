@@ -93,6 +93,12 @@ write their own copy.
   (`outputAllowList`).
 - **Must apply:** ACA-2717 channel adapter (forwarded messages); ACA-2738 email (bodies);
   ACA-2735 WhatsApp.
+- **Applied, ACA-2738 email (`channels/email-rule.ts`):** only the person's own words become the question: the body is
+  cut at the first quoted reply (Gmail, Outlook, "Original Message", `>` lines) and the signature, so quoted text from
+  others never reaches the model; a forwarded message is kept and marks the turn `inbound_forwarded` + `email_body`,
+  and an email with no text part (HTML can hide text) `email_body`, so neither turn is offered a write tool;
+  attachments and attached emails are never decoded. The sender is trusted for the person's own words only after SPF,
+  DKIM and DMARC pass and the address matches a live, verified link.
 
 ### EX. Exfiltration
 

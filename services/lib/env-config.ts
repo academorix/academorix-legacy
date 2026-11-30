@@ -258,6 +258,14 @@ export interface EnvConfig {
       /** The SNS topic name the webhook trusts ("" = any topic of the account; "" in sandbox). */
       readonly topic: string;
     };
+    /**
+     * ACA-2738, the Academorix Assistant by email: `address` is where people write to the assistant
+     * (SES receives it in `email.ses.region`; a receipt rule for that address publishes the whole
+     * message, UTF-8, to the SNS topic named `topic` in the same account), and the Reply-To of its
+     * answers. The SES webhook hands that topic's "Received" notifications to the assistant and
+     * nothing else's. "" = off (received mail is ignored; the assistant answers none). Not a secret.
+     */
+    readonly assistantInbound: { readonly address: string; readonly topic: string };
   };
 }
 
@@ -326,6 +334,18 @@ const EMAIL_SES_TOPIC: Record<EmailEnvKey, string> = {
   production: "",
   stagingAws: "",
   prodAws: "",
+};
+/**
+ * `email.assistantInbound` (ACA-2738): the assistant's inbound address and the SNS topic NAME its
+ * SES receipt rule publishes to, per environment. "" = off. The owner fills them once SES receiving
+ * is set up (docs/runbooks/integrations-and-secrets.md, "Assistant email"); production stays off
+ * while `ai.channels.email` is off.
+ */
+const EMAIL_ASSISTANT_INBOUND: Record<EmailEnvKey, { address: string; topic: string }> = {
+  staging: { address: "", topic: "" },
+  production: { address: "", topic: "" },
+  stagingAws: { address: "", topic: "" },
+  prodAws: { address: "", topic: "" },
 };
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -974,6 +994,9 @@ export function configFor(
         accountId: sandbox ? "" : EMAIL_SES_ACCOUNT_ID[emailKey],
         topic: sandbox ? "" : EMAIL_SES_TOPIC[emailKey],
       },
+      assistantInbound: sandbox
+        ? { address: "", topic: "" }
+        : { ...EMAIL_ASSISTANT_INBOUND[emailKey] },
     },
     // Never from a developer machine or a test run.
     adConversions: sandbox

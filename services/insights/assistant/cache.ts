@@ -9,7 +9,7 @@ import { cluster } from "../../lib/cache-cluster";
 import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
 import type { RateLimitKey } from "../../lib/rate-limit";
 import type { AiLimitKey } from "./policy/limits-rule";
-import type { LinkRequest, StepUpRequest } from "./channels/link-rule";
+import type { LinkRequest, ReplyLocale, StepUpRequest } from "./channels/link-rule";
 import type { WriteGrant } from "./channels/write-grant-rule";
 
 /** Replay store for this service's writes (not money — best effort is enough here). */
@@ -188,4 +188,36 @@ export interface TelegramUpdateKey {
 export const telegramUpdates = new IntKeyspace<TelegramUpdateKey>(cluster, {
   keyPattern: "assistant/telegram-update/:update",
   defaultExpiry: expireInMinutes(10),
+});
+
+/**
+ * ACA-2738: the inbound emails seen in the last two hours, by SES's message id (an id SES assigns;
+ * no address, subject or text), so a redelivered notification runs no second turn.
+ */
+export interface EmailInboundKey {
+  message: string;
+}
+export const emailInbound = new IntKeyspace<EmailInboundKey>(cluster, {
+  keyPattern: "assistant/email-inbound/:message",
+  defaultExpiry: expireInHours(2),
+});
+
+/**
+ * ACA-2738: where to mail the outcome of an approval sent by email: the address the signed links
+ * went to and the reader's language, kept only while the paused question waits (its 15 minutes),
+ * by academy, person and question, and taken once when the signed-in page is pressed
+ * (channels/email.ts). The only place the email channel holds an address.
+ */
+export interface EmailReplyKey {
+  tenant: string;
+  user: string;
+  turn: string;
+}
+export interface EmailReplyTo {
+  address: string;
+  locale: ReplyLocale;
+}
+export const emailReplies = new StructKeyspace<EmailReplyKey, EmailReplyTo>(cluster, {
+  keyPattern: "assistant/email-reply/:tenant/:user/:turn",
+  defaultExpiry: expireInMinutes(15),
 });

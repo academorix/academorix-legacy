@@ -182,6 +182,30 @@
   person, then resumes the question with the server's token (Approve in the write session, Change / Cancel as a
   decline). Typed text never approves. Never log a Telegram user id, chat id, text, token or Bot API URL. Telegram joins
   `BRIEF_SENDABLE_CHANNELS` only after the test track passes this adapter.
+- Email (ACA-2738, `channels/email-rule.ts` pure / `channels/email.ts` Encore, `ai.channels.email`, off in production):
+  inbound arrives through the existing SES path only. SES receives mail for `email.assistantInbound.address`
+  (lib/env-config.ts, "" = off) and a receipt rule publishes it to the SNS topic `email.assistantInbound.topic`; the one
+  SES webhook (notifications `ses-webhook.ts`) verifies the SNS signature, certificate host and topic, then hands that
+  topic's "Received" notifications to `POST /internal/assistant/channels/email/inbound` (`receiveAssistantEmail`,
+  internal, sensitive). There: addressed to the assistant, SPF + DKIM + DMARC PASS (DMARC ties the passing domain to
+  the From address the link is checked against) and no failed spam / virus scan, else never answered (no backscatter);
+  exactly one From address, not the assistant's own and not a machine (Auto-Submitted, Precedence, list headers, a
+  report, mailer-daemon / no-reply); fresh (five minutes) and once (SES message id in `assistant/email-inbound`, two
+  hours); then `runChannelMessage(emailAdapter, …)` with the linking ports, and one reply email through the brand kit
+  ("assistant-answer", notifications `sendTransactionalEmail`, Reply-To the assistant's address). The MIME is read
+  here without a library: the text/plain part (else HTML as text), attachments and attached emails counted and never
+  decoded (the reply says they weren't read). Only the person's own words reach the model: the body cut at the first
+  quoted reply, without `>` lines or the signature, the subject only when the body is empty; quoted text from others
+  never reaches it. A forward is kept but marks the turn `inbound_forwarded` + `email_body`, and an HTML-only email
+  `email_body` (no write tool on either). The adapter only ever hands the brain a question: a reply email never
+  approves. Approvals are the ACA-2724 email controls (three signed single-use links to `/ai/approve` on the console,
+  `linkedControls(…, { emailBase })`); the address goes to `assistant/email-reply` (tenant, user, question; the paused
+  question's 15 minutes) only while one waits, and the page's press comes back on `assistant-approval-decided`
+  (`_emailDecisions` → `handleEmailDecision`): taken once, the link's person must be the decision's, THE gate again,
+  Approve needs the link's write step-up (else the step-up line is mailed and nothing is written) and runs in the write
+  session, Change / Cancel decline; the outcome is mailed back. Never log an address, subject, body or message id.
+  Email is not in `BRIEF_SENDABLE_CHANNELS` because of this adapter: the brief's email is the member's own sign-in
+  address through notifications (ACA-2736).
 - AI permissions (`permissions.ts`, `ai.permissions`, on from launch): `aiPermissionsFor` is the one check —
   the academy's ceiling (`ai.academy.features`) ∩ the caller's grants (their server profile) ∩ their
   own choice (`ai.permissions`). The chat agent's tools (`agent/profile.ts` `permittedTools`), card
@@ -350,6 +374,9 @@
 | Assistant channel links (ACA-2755, built on by ACA-2718): channel, the sender id as SHA-256 only, a four-character hint (•••4567), verified / expires (90 days) / last used / stepped up / revoked times | `assistant_channel_links` (RLS ENABLE + FORCE) | personal | the member sees their own hint (Connected apps); never the full number or address; purged 30 days after revoke or expiry; erased with the account, on leaving and with the academy |
 | Channel link routes (ACA-2718): channel, sender SHA-256, academy id, link id | `assistant_channel_routes` (global by design, code-enforced; 29_channel_link_routes.up.sql) | internal | never read from a request; deleted with its link (unlink, revoke, STOP's UNLINK, leaver, account erasure, purge) and with the academy (tenant erasure) |
 | Pending channel links and step-ups (ACA-2718): channel, sender SHA-256 + hint, sign-in token SHA-256, the confirming member's id and session academy, code SHA-256 over the request id, tries | cache `assistant/link-request`, `link-token`, `link-owner`, `link-step-up` (`channels/link-pending.ts`) | internal | ten minutes, single use (taken atomically); never the token, the code or the number; dropped on account erasure |
+| Assistant email (ACA-2738, `channels/email*.ts`): an inbound email (sender address, subject, body, attachments) | memory only, per request | personal | read once in the request SES's notification arrives in: the address is compared with the link (its SHA-256) and used for the one reply; only the person's own words become the question (a forward is kept, untrusted); attachments are counted, never decoded; nothing logged, audited or stored; SES keeps no copy (an SNS-only receipt rule) |
+| Inbound emails seen (ACA-2738): SES's message id | cache `assistant/email-inbound/:message` (`channels/email.ts`) | internal | two hours; no address, subject or text |
+| Email approval reply-to (ACA-2738): the address the approval links went to and the reader's language, by academy, person and paused question | cache `assistant/email-reply/:tenant/:user/:turn` (`channels/email.ts`) | personal | only while a question waits on an emailed approval (15 minutes), taken once when the signed-in page is pressed; the only place the email channel holds an address |
 | Channel transcripts (ACA-2755): a saved conversation held on a chat channel | `assistant_threads.channel` + `assistant_messages` | personal | the member only; 90 days at most whatever the working-copy window (`thread-retention.ts`); erased with the account and the academy |
 | Outside assistant app block list (ACA-2746): the app's client id (a connector id or an OAuth client id), the operator's reason and user id, the time | `assistant_ai_client_blocks` (`policy/client-blocks.ts`, `24_ai_client_blocks.up.sql`; GLOBAL by design, code-enforced) | internal | no academy or member data; every operator reads, `platform_config` writes with a fresh second factor and a reason; each change in the operator trail (client id and reason); read on every MCP message; unblocking deletes the row |
 | AI call counters (ACA-2746): counts per grant or link, academy and client per UTC minute and day | cache `assistant/ai-limit-m/…` (3 minutes), `assistant/ai-limit-d/…` (25 hours) (`limits.ts`) | internal | numbers only; the key holds a hash of the subject (never a grant, link or client id, never a person); the academy's lower policy is the tenant settings `ai.limits.perMinute` / `ai.limits.perDay` |

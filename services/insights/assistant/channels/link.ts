@@ -619,16 +619,42 @@ export async function linkReply(
   return { text: await freshLinkText(channel, senderId, hash, locale, now), outcome: "unlinked" };
 }
 
+/** A sender's live link as the brain sees it, with the linked person's read AuthData. */
+export interface LinkedSender {
+  tenantId: string;
+  userId: string;
+  /** The linked person's read-only AuthData in the link's academy (never a write session). */
+  auth: Caller;
+  caller: LinkedCaller;
+}
+
+/**
+ * The sender's live link, the linked person and the brain's view of them, or null (no live,
+ * verified link, or identity has no member for it). ACA-2738: the email channel builds its own
+ * approval controls and resumes a question decided on the signed-in page from this.
+ */
+export async function resolveLinkedSender(
+  channel: AssistantChannel,
+  senderId: string,
+): Promise<LinkedSender | null> {
+  const found = await resolveLink(channel, senderId);
+  if (!found) return null;
+  const reader = await memberCaller(found, LINKED_MEMBER_PURPOSE);
+  if (!reader) return null;
+  return {
+    tenantId: found.tenantId,
+    userId: found.userId,
+    auth: reader,
+    caller: linkedCallerFor(channel, reader, found),
+  };
+}
+
 /** The brain's ports for chat channels with linking (STOP / UNLINK, the link, the turn record). */
 export function channelLinkPorts(): ChannelPorts {
   return {
     control: controlReply,
-    resolve: async (channel, senderId) => {
-      const found = await resolveLink(channel, senderId);
-      if (!found) return null;
-      const reader = await memberCaller(found, LINKED_MEMBER_PURPOSE);
-      return reader ? linkedCallerFor(channel, reader, found) : null;
-    },
+    resolve: async (channel, senderId) =>
+      (await resolveLinkedSender(channel, senderId))?.caller ?? null,
     unlinked: (channel, senderId, text, locale) => linkReply(channel, senderId, text, locale),
     record: logTurn,
   };

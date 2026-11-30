@@ -28,7 +28,7 @@ import { getOrm } from "../../../database/orm";
  * academy or the ones chosen for them).
  *
  * `requireOrgPermission(id, action)` is the guard the action catalogue proves
- * (packages/academorix/cli/src/core/api/org-guard-facts.function.mjs, ORG_GUARDS): awaited as the handler's first statement,
+ * (packages/academorix/cli/src/core/api/functions/org-guard-facts.function.mjs, ORG_GUARDS): awaited as the handler's first statement,
  * it declares the organization permission `org:<action>`. It answers
  *   not_found          the organization is unknown, malformed or the caller is not a member of it
  *                      (no existence leak: another organization's owner learns nothing);

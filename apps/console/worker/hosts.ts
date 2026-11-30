@@ -152,7 +152,7 @@ export function workspaceLabel(url: URL, apex: string = APEX): string | null {
 
 /**
  * Label families no academy can have (= RESERVED_WORKSPACE_SLUG_PATTERNS in
- * packages/academorix/domain/src/signup.ts; scripts/hosts.test.mjs fails when they drift): every
+ * packages/academorix/domain/src/core/platform/signup.ts; scripts/hosts.test.mjs fails when they drift): every
  * `<name>-staging` host, among them the staging academy sites `<slug>-sites-staging.academorix.com`
  * (ACA-2171, served by the staging edge and the sites Worker, never the console), and the CI cache
  * hosts `turbo-…`.
@@ -164,7 +164,7 @@ const isReservedLabel = (label: string): boolean =>
 
 /**
  * Labels no academy can have, so `<label>.academorix.com` is never a workspace (ACA-2032). The
- * same words as RESERVED_WORKSPACE_SLUGS in packages/academorix/domain/src/signup.ts, which
+ * same words as RESERVED_WORKSPACE_SLUGS in packages/academorix/domain/src/core/platform/signup.ts, which
  * sign-up refuses; scripts/hosts.test.mjs fails when the two lists drift. Kept here, not imported,
  * so the edge Worker stays free of the domain package (worker/ imports only its own files, and the
  * node test loads this file directly). Add a word there first, then the same word here.

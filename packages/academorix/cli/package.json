@@ -8,7 +8,7 @@
     "academorix": "./bin/academorix.mjs"
   },
   "exports": {
-    ".": "./src/index.mjs",
+    ".": "./src/core/index.mjs",
     "./testing": "./src/testing/index.mjs"
   },
   "dependencies": {

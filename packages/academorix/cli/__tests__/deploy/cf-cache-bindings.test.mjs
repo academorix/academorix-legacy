@@ -8,7 +8,7 @@ import {
   missingIn,
   withIds,
   workerName,
-} from "../../src/scripts/deploy/cf-cache-bindings.script.mjs";
+} from "../../src/core/scripts/deploy/cf-cache-bindings.script.mjs";
 
 const SAMPLE = `// top comment with "quotes" and a { brace
 {

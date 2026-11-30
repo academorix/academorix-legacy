@@ -751,7 +751,18 @@ test("the loader is built from its source: latest 1.x, pinned versions with thei
   // WIDGET_LOADER_VERSION in @academorix/domain (Check my site reads `/embed/v<version>/`) names a
   // version that is pinned here; 1.1.0 is the first whose words come from the site's catalogue.
   const domain = readFileSync(
-    join(SITES, "..", "..", "packages", "academorix", "domain", "src", "site-widget-keys.ts"),
+    join(
+      SITES,
+      "..",
+      "..",
+      "packages",
+      "academorix",
+      "domain",
+      "src",
+      "core",
+      "site",
+      "site-widget-keys.ts",
+    ),
     "utf8",
   );
   const named = /WIDGET_LOADER_VERSION = "(\d+\.\d+\.\d+)"/.exec(domain)?.[1];

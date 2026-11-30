@@ -8,7 +8,7 @@
  *
  * The setting "1.0" serves legal text v1.0.1 (`docs/policies/legal/v1.0.1`): v1.0 with only the company's
  * registered name corrected (28 Nov 2026, ACA-2547). v1.0 (`docs/policies/legal/v1.0`) stays in the
- * repository as the archived text production published, hash-proved (`packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs
+ * repository as the archived text production published, hash-proved (`packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs
  * --check`), and is not served. v1.0.1 stays served until the owner flips `legal.version` to "2.2";
  * nothing changes on any environment until then. v2.2's effective date is not set (the owner names
  * it later): while it is unset, every v2.2 document says "Not yet in effect" and shows no date.

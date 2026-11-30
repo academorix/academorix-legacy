@@ -13,9 +13,9 @@
       "default": "./dist/index.mjs"
     },
     "./core": {
-      "academorix-source": "./src/core.ts",
-      "types": "./dist/core.d.mts",
-      "default": "./dist/core.mjs"
+      "academorix-source": "./src/core/core.ts",
+      "types": "./dist/core/core.d.mts",
+      "default": "./dist/core/core.mjs"
     }
   },
   "scripts": {

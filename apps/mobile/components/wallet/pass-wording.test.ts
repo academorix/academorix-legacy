@@ -11,7 +11,7 @@ import { addLabelKey } from "./pass-model";
  * nothing that is not built: no reader at the gate, no gate scan, no instant removal from Wallet; and the
  * phone never offers an Apple Wallet file (M15), so no button says so.
  */
-const dir = resolve(__dirname, "../../../../packages/figentra/i18n/locales");
+const dir = resolve(__dirname, "../../../../packages/figentra/i18n/assets/lang");
 const load = (l: string) =>
   JSON.parse(readFileSync(resolve(dir, `${l}.json`), "utf8")) as Record<string, string>;
 

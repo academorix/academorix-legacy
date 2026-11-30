@@ -17,8 +17,8 @@ import {
   sweepEntries,
   type SealedEntry,
   type VaultStorage,
-} from "../device-vault/index";
-import { createFixtureOversightApi } from "../fixture/index";
+} from "../core/device-vault/index";
+import { createFixtureOversightApi } from "../core/fixture/index";
 import { DEVICE_AUDIT_EVENT_FIELDS, isApiError, type DeviceAuditEvent } from "../index";
 
 /* The inspector's offline outbox, encrypted at rest (IN-7). */

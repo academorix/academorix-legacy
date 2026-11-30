@@ -3,8 +3,8 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import type { CallOptions, OversightApi, OversightCalls, WithCallOptions } from "../index";
 import { CancelledError, isApiError, isCancelled, isRetryableError } from "../index";
-import { createFixtureOversightApi } from "../fixture/index";
-import { oversightReadOptions } from "../react/hooks";
+import { createFixtureOversightApi } from "../core/fixture/index";
+import { oversightReadOptions } from "../core/react/hooks";
 
 /*
  * Cancellation (docs/specs/oversight-api.md, "Wire protocol"): every call takes

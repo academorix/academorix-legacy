@@ -7,7 +7,7 @@ import {
   roleStatuses,
   splitFrontmatter,
   strictYaml,
-} from "../../../src/core/agents/roles.function.mjs";
+} from "../../../src/core/agents/functions/roles.function.mjs";
 import { tempRepo } from "../../../src/testing/index.mjs";
 import { MODELS, role } from "./fixtures.mjs";
 

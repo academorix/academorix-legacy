@@ -59,4 +59,4 @@ legacy:
 
 notes:
   - "apps/pitch/README.md used to say production deploys automatically from main. That is not true: no workflow, path filter or script deploys apps/pitch, and the wrangler.jsonc header says to run the deploy by hand."
-  - Not subject to approve-production; frontends.yml and deploy-frontends.sh have no pitch target, and packages/academorix/cli/src/scripts/deploy/rollback-frontends.sh does not support it.
+  - Not subject to approve-production; frontends.yml and deploy-frontends.sh have no pitch target, and packages/academorix/cli/src/core/scripts/deploy/rollback-frontends.sh does not support it.

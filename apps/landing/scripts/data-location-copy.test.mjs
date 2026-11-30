@@ -44,7 +44,7 @@
  *      data location, in either order, unless the same string says Qatar (the hosting text:
  *      "Academy region: United Arab Emirates · data stored in Qatar"). Read: every served
  *      document (and its Arabic and Russian drafts), every dictionary entry and language file,
- *      every app catalogue (`packages/figentra/i18n/locales`, all fifteen languages), the
+ *      every app catalogue (`packages/figentra/i18n/assets/lang`, all fifteen languages), the
  *      data-region registry's display words and the region chip and sign-up card they make, the
  *      pitch deck, the help articles, the help corpora, the store listing and every live product
  *      screen as the site draws it. Each form fails as a planted fixture.
@@ -65,14 +65,14 @@ import { dirname, join, relative, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT = resolve(WEB, "../..");
 const C = "../lib/marketing/content";
 const { DATA_LOCATION } = await import("@academorix/domain/company-facts");
 const { DATA_REGION_REGISTRY, dataRegionHosting } =
-  await import("../../../packages/academorix/domain/src/data-regions.ts");
+  await import("../../../packages/academorix/domain/src/core/platform/data-regions.ts");
 const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
 const { translate } = await import(`${C}/translate.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
@@ -531,10 +531,10 @@ const SERVED_SOURCES = [
   "apps/docs/content",
   "packages/academorix/domain/src",
   "packages/academorix/emails/src",
-  "packages/academorix/ui",
-  "packages/academorix/web-ui",
+  "packages/platform/ui",
+  "packages/platform/web-ui",
   "packages/venue/venue",
-  "packages/figentra/i18n/locales",
+  "packages/figentra/i18n/assets/lang",
   "services/academorix/assistant/generated",
   "services/platform/service-kit/seed",
 ];
@@ -559,8 +559,8 @@ test("the scan reads the modules a fixed list once missed", () => {
     "apps/landing/lib/marketing/live-shots/generated/home/data-map.ts",
     "apps/landing/lib/marketing/live-frame-words.ts",
     "apps/landing/lib/marketing/content/docs/land/trust.ts",
-    "packages/academorix/domain/src/data-regions.ts",
-    "packages/academorix/domain/src/company-facts.ts",
+    "packages/academorix/domain/src/core/platform/data-regions.ts",
+    "packages/academorix/domain/src/core/company-facts.ts",
     "apps/docs/content/docs/privacy-and-data/where-data-is-stored.mdx",
     "apps/pitch/public/index.html",
     "apps/pitch/public/ar/index.html",
@@ -575,8 +575,8 @@ test("the scan reads the modules a fixed list once missed", () => {
     assert.ok(scanned.has(f), `${f} is scanned`);
   for (const root of [
     "apps/ops/src",
-    "packages/academorix/ui",
-    "packages/academorix/web-ui",
+    "packages/platform/ui",
+    "packages/platform/web-ui",
     "packages/venue/venue",
   ])
     assert.ok(
@@ -1010,7 +1010,7 @@ const plant = (file, line) => {
 
 for (const file of [
   "apps/landing/lib/marketing/residency.ts",
-  "packages/academorix/domain/src/data-regions.ts",
+  "packages/academorix/domain/src/core/platform/data-regions.ts",
   "apps/pitch/deck/content/academorix-sales.ru.json",
   "apps/pitch/public/ar/index.html",
 ])
@@ -1147,7 +1147,7 @@ export function uaeStoredInCatalogue(catalogue, name) {
 export const uaeStoredInText = (text, name) =>
   text.split("\n").flatMap((line, i) => found6(`${name}:${i + 1}`, line));
 
-const CATALOGUES = join(ROOT, "packages/figentra/i18n/locales");
+const CATALOGUES = join(ROOT, "packages/figentra/i18n/assets/lang");
 const catalogueFiles = (dir = CATALOGUES) =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);

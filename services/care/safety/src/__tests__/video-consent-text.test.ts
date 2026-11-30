@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 const catalog = (lang: string) =>
   JSON.parse(
     readFileSync(
-      join(__dirname, `../../../../../packages/figentra/i18n/locales/${lang}.json`),
+      join(__dirname, `../../../../../packages/figentra/i18n/assets/lang/${lang}.json`),
       "utf8",
     ),
   ) as Record<string, string>;

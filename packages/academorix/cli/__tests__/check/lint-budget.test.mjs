@@ -11,7 +11,7 @@ import {
   countByPackage,
   lowered,
   workspaceDirs,
-} from "../../src/scripts/check/lint-budget.script.mjs";
+} from "../../src/core/scripts/check/lint-budget.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const warn = (filename) => ({ severity: "warning", filename });
@@ -75,7 +75,12 @@ test("the CLI: a recorded run over budget exits 1, within budget exits 0; --writ
     writeFileSync(f, diag(n));
     return spawnSync(
       process.execPath,
-      [join(here, "../../src/scripts/check/lint-budget.script.mjs"), "--diagnostics", f, ...extra],
+      [
+        join(here, "../../src/core/scripts/check/lint-budget.script.mjs"),
+        "--diagnostics",
+        f,
+        ...extra,
+      ],
       {
         encoding: "utf8",
       },
@@ -99,7 +104,7 @@ test("the committed budget names every workspace package and the repository is w
   assert.deepEqual(Object.keys(budget).sort(), dirsNow);
   const r = spawnSync(
     process.execPath,
-    [join(here, "../../src/scripts/check/lint-budget.script.mjs")],
+    [join(here, "../../src/core/scripts/check/lint-budget.script.mjs")],
     { encoding: "utf8" },
   );
   if (/oxlint did not answer/.test(r.stderr)) return; // oxlint not installed here: CI runs it after pnpm install

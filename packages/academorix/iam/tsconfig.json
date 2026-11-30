@@ -5,8 +5,8 @@
     "paths": {
       "@academorix/domain": ["../domain/src/index.ts"],
       "@academorix/iam-core": ["../../figentra/iam/src/index.ts"],
-      "@academorix/iam-core/react": ["../../figentra/iam/src/react/index.tsx"],
-      "@academorix/iam-core/refine": ["../../figentra/iam/src/refine/index.ts"]
+      "@academorix/iam-core/react": ["../../figentra/iam/src/core/react/index.tsx"],
+      "@academorix/iam-core/refine": ["../../figentra/iam/src/core/refine/index.ts"]
     }
   },
   "include": ["src"]

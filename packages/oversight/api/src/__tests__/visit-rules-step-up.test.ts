@@ -5,10 +5,10 @@ import {
   presenceLockMayBeOn,
   reviewDecisionNeedsReason,
   weakensVisitRules,
-} from "../checklist";
+} from "../core/checklist";
 import { VISIT_EXCEPTION_KINDS, isReauthRequired } from "../index";
-import { createFixtureOversightApi } from "../fixture/index";
-import { AUTHORITIES, failure, key, make } from "../inspection-spine-test-kit";
+import { createFixtureOversightApi } from "../core/fixture/index";
+import { AUTHORITIES, failure, key, make } from "../testing/inspection-spine-test-kit";
 
 /*
  * Real-use gate: a change that weakens the control on a visit asks for a second factor; one that keeps or

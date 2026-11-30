@@ -34,7 +34,7 @@ const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
 
 // --- the catalogue and the code agree --------------------------------------------------------------
 
-/** The domain's key rule (SITE_WORD_KEY, packages/academorix/domain/src/site-words.ts). */
+/** The domain's key rule (SITE_WORD_KEY, packages/academorix/domain/src/core/site/site-words.ts). */
 const KEY = /^[a-z][a-z0-9]*(\.[A-Za-z0-9_]+){1,5}$/;
 const AREAS = [
   "frame",

@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { build, inlineLibrary, librarySheet } from "./build-css.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const LIBRARY = join(SITES, "..", "..", "packages", "figentra", "theming", "css", "site");
+const LIBRARY = join(SITES, "..", "..", "packages", "figentra", "theming", "assets", "css", "site");
 const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
 const sources = readdirSync(join(SITES, "styles", "v3"))
   .filter((f) => f.endsWith(".css"))
@@ -53,7 +53,7 @@ test("the moved parts are written in the library only", () => {
 test("an import is resolved through the library's exports and put in its place", () => {
   assert.match(
     librarySheet("site/button-flat.css"),
-    /packages\/figentra\/theming\/css\/site\/button-flat\.css$/,
+    /packages\/figentra\/theming\/assets\/css\/site\/button-flat\.css$/,
   );
   assert.throws(() => librarySheet("site/../src/index.ts"), /does not export the stylesheet/);
   const css = inlineLibrary(

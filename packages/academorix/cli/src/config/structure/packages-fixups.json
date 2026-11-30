@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "note": "Hand fixes of moved files that no rule can find; each is applied once by `academorix structure packages --apply` (find -> replace in the file at its new path).",
+  "fixups": [
+    {
+      "file": "packages/figentra/settings/src/core/__tests__/define.test.ts",
+      "find": "walk(join(__dirname));",
+      "replace": "walk(join(__dirname, \"..\", \"..\"));"
+    },
+    {
+      "file": "packages/figentra/i18n/src/core/check/__tests__/check-cli.test.ts",
+      "find": "const pkg = join(dirname(fileURLToPath(import.meta.url)), \"..\", \"..\");",
+      "replace": "const pkg = join(dirname(fileURLToPath(import.meta.url)), \"..\", \"..\", \"..\");"
+    },
+    {
+      "file": "packages/academorix/api/src/core/http/__tests__/contract.test.ts",
+      "find": "resolve(here, \"__recorded__\",",
+      "replace": "resolve(here, \"..\", \"__recorded__\","
+    },
+    {
+      "file": "packages/oversight/api/src/contracts/__tests__/contract.spec-drift.test.ts",
+      "find": "resolve(HERE, \"fixture\")",
+      "replace": "resolve(HERE, \"..\", \"..\", \"fixture\")"
+    },
+    {
+      "file": "packages/oversight/api/src/core/fixture/__tests__/contract.api-keys.test.ts",
+      "find": "\"contract.api-keys.test.ts\"",
+      "replace": "\"fixture/__tests__/contract.api-keys.test.ts\""
+    },
+    {
+      "file": "packages/oversight/api/src/core/fixture/__tests__/demo-proofs.guard.test.ts",
+      "find": "const repo = join(here, \"../../../..\");",
+      "replace": "const repo = join(here, \"../../../../../..\");"
+    },
+    {
+      "file": "packages/oversight/api/src/core/fixture/__tests__/demo-proofs.guard.test.ts",
+      "find": "sources(join(here, \"checklist\")",
+      "replace": "sources(join(here, \"..\", \"..\", \"checklist\")"
+    },
+    {
+      "file": "packages/figentra/i18n/src/core/check/__tests__/tracker.test.ts",
+      "find": "cwd: join(__dirname, \"..\", \"..\"),",
+      "replace": "cwd: join(__dirname, \"..\", \"..\", \"..\"),"
+    },
+    {
+      "file": "apps/console/scripts/website-w17-memory.test.mjs",
+      "find": "domain(\"site-editor-panels.ts\")",
+      "replace": "domain(\"site/site-editor-panels.ts\")"
+    },
+    {
+      "file": "apps/landing/scripts/ld-price-exponent.test.mjs",
+      "find": "${D}/billing.ts",
+      "replace": "${D}/billing/billing.ts"
+    },
+    {
+      "file": "apps/landing/scripts/ld-price-exponent.test.mjs",
+      "find": "${D}/price-books.ts",
+      "replace": "${D}/billing/price-books.ts"
+    },
+    {
+      "file": "apps/landing/scripts/pricing-catalogue.test.mjs",
+      "find": "${D}/academy-plans.ts",
+      "replace": "${D}/billing/academy-plans.ts",
+      "all": true
+    },
+    {
+      "file": "apps/landing/scripts/pricing-catalogue.test.mjs",
+      "find": "${D}/price-books.ts",
+      "replace": "${D}/billing/price-books.ts"
+    },
+    {
+      "file": "apps/landing/scripts/pricing-catalogue.test.mjs",
+      "find": "${D}/pricing-catalogue.ts",
+      "replace": "${D}/billing/pricing-catalogue.ts"
+    },
+    {
+      "file": "apps/sites/scripts/site-languages.test.mjs",
+      "find": "DOMAIN(\"site-locales.ts\")",
+      "replace": "DOMAIN(\"site/site-locales.ts\")"
+    },
+    {
+      "file": "apps/sites/scripts/site-languages.test.mjs",
+      "find": "DOMAIN(\"site.ts\")",
+      "replace": "DOMAIN(\"site/site.ts\")",
+      "all": true
+    },
+    {
+      "file": "apps/mobile/lib/desk-receipt.test.ts",
+      "find": "api(\"commerce.ts\")",
+      "replace": "api(\"money/commerce.ts\")"
+    },
+    {
+      "file": "packages/academorix/cli/src/core/scripts/gen/field-classes.script.mjs",
+      "find": "const AUDIT_DIR = \"packages/figentra/audit/src\";",
+      "replace": "const AUDIT_DIR = \"packages/figentra/audit/src/core/privacy\";"
+    },
+    {
+      "file": "packages/academorix/api/scripts/gen-contract.mjs",
+      "find": "every exported `*Api` interface in `src/*.ts` (plus EXTRA_PARTS) \u2014",
+      "replace": "every exported `*Api` interface in `src/**/*.ts` outside generated/, http/, react/ and tests (plus EXTRA_PARTS) \u2014"
+    },
+    {
+      "file": "packages/academorix/api/scripts/gen-contract.mjs",
+      "find": "function readParts() {\n  const isPart = (name) => name.endsWith(\"Api\") || CONFIG.extraParts.includes(name);\n  const parts = new Map();\n  const files = readdirSync(src)\n    .filter((f) => f.endsWith(\".ts\") && !f.endsWith(\".test.ts\") && !f.endsWith(\".d.ts\"))\n    .sort();",
+      "replace": "/**\n * Every source file that may declare a contract interface, relative to `src/` (posix): the root and the concern\n * folders (`academy/`, `platform/`, ...), not the generated client, the http and react layers or the tests.\n */\nfunction contractFiles() {\n  const skip = new Set([\"generated\", \"http\", \"react\", \"__tests__\", \"node_modules\"]);\n  const out = [];\n  const walk = (dir, prefix) => {\n    for (const entry of readdirSync(dir, { withFileTypes: true })) {\n      if (entry.isDirectory()) {\n        if (!skip.has(entry.name)) walk(join(dir, entry.name), `${prefix}${entry.name}/`);\n      } else if (\n        entry.name.endsWith(\".ts\") &&\n        !entry.name.endsWith(\".test.ts\") &&\n        !entry.name.endsWith(\".d.ts\")\n      )\n        out.push(`${prefix}${entry.name}`);\n    }\n  };\n  walk(src, \"\");\n  return out.sort();\n}\n\nfunction readParts() {\n  const isPart = (name) => name.endsWith(\"Api\") || CONFIG.extraParts.includes(name);\n  const parts = new Map();\n  const files = contractFiles();"
+    },
+    {
+      "file": "packages/academorix/api/scripts/gen-contract.mjs",
+      "find": "'import { NotAvailableError } from \"../errors\";',",
+      "replace": "'import { NotAvailableError } from \"../core/errors\";',"
+    },
+    {
+      "file": "packages/academorix/cli/src/core/scripts/gen/guide-anchors-gen.script.mjs",
+      "find": "import type { GuideManifestEntry } from \"../guide-anchors\";",
+      "replace": "import type { GuideManifestEntry } from \"../onboarding/guide-anchors\";"
+    },
+    {
+      "file": "packages/figentra/theming/__tests__/vendored.test.ts",
+      "find": "read(`../src/presets/generated/${p.id}.json`)",
+      "replace": "read(`../../src/presets/generated/${p.id}.json`)"
+    },
+    {
+      "file": "packages/figentra/theming/__tests__/vendored.test.ts",
+      "find": "at(\"../src/presets/generated\")",
+      "replace": "at(\"../../src/presets/generated\")"
+    },
+    {
+      "file": "packages/figentra/theming/__tests__/vendored.test.ts",
+      "find": "at(\"../assets/swatches\")",
+      "replace": "at(\"../../assets/swatches\")"
+    },
+    {
+      "file": "packages/figentra/theming/__tests__/vendored.test.ts",
+      "find": "at(\"../../../../apps/console/src/components/appearance\")",
+      "replace": "at(\"../../../../../apps/console/src/components/appearance\")"
+    },
+    {
+      "file": "packages/figentra/theming/__tests__/vendored.test.ts",
+      "find": "at(\"../../../../apps/console/src/components/dashboard/settings\")",
+      "replace": "at(\"../../../../../apps/console/src/components/dashboard/settings\")"
+    },
+    {
+      "file": "packages/figentra/theming/__tests__/vendored.test.ts",
+      "find": "at(\"../../../../apps/mobile/components/appearance\")",
+      "replace": "at(\"../../../../../apps/mobile/components/appearance\")"
+    },
+    {
+      "file": "packages/figentra/theming/__tests__/vendored.test.ts",
+      "find": "read(\"../LICENSES/NOTICE\")",
+      "replace": "read(\"../../LICENSES/NOTICE\")"
+    },
+    {
+      "file": "packages/figentra/theming/__tests__/vendored.test.ts",
+      "find": "walk(at(\"../src\"))",
+      "replace": "walk(at(\"../../src\"))"
+    },
+    {
+      "file": "packages/figentra/theming/__tests__/roles-probe.test.ts",
+      "find": "at(\"../../../../apps/console/\")",
+      "replace": "at(\"../../../../../apps/console/\")"
+    },
+    {
+      "file": "packages/figentra/theming/__tests__/site-css.test.ts",
+      "find": "new URL(\"../../../package.json\", import.meta.url)",
+      "replace": "new URL(\"../../package.json\", import.meta.url)"
+    },
+    {
+      "file": "packages/academorix/brand/__tests__/key-green.test.mjs",
+      "find": "read(`../../../${p}`)",
+      "replace": "read(`../../../../${p}`)"
+    },
+    {
+      "file": "packages/academorix/brand/package.json",
+      "find": "--test key-green.test.mjs",
+      "replace": "--test __tests__/key-green.test.mjs"
+    }
+  ]
+}

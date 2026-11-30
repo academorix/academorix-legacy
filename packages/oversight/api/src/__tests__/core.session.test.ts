@@ -1,9 +1,9 @@
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
-import { createFixtureOversightApi } from "../fixture/index";
-import { oversightKey } from "../react/hooks";
-import { oversightSessionOptions } from "../react/session";
+import { createFixtureOversightApi } from "../core/fixture/index";
+import { oversightKey } from "../core/react/hooks";
+import { oversightSessionOptions } from "../core/react/session";
 import { sessionExpiry } from "../core/session-expiry";
 import {
   ApiError,
@@ -14,7 +14,15 @@ import {
   sessionEndReason,
   type SessionAuth,
 } from "../index";
-import { apiFailure, AUTHORITIES, HOUR, key, makeAuth, MINUTE, START } from "../auth-test-kit";
+import {
+  apiFailure,
+  AUTHORITIES,
+  HOUR,
+  key,
+  makeAuth,
+  MINUTE,
+  START,
+} from "../testing/auth-test-kit";
 
 /*
  * The session's derived state without React: the countdown (`sessionExpiry`), the error helpers

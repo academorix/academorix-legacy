@@ -20,7 +20,18 @@ import { W } from "./fixtures/words.mjs";
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
 const serverPolicy = readFileSync(
-  join(SITES, "..", "..", "packages", "academorix", "domain", "src", "site-words.ts"),
+  join(
+    SITES,
+    "..",
+    "..",
+    "packages",
+    "academorix",
+    "domain",
+    "src",
+    "core",
+    "site",
+    "site-words.ts",
+  ),
   "utf8",
 );
 

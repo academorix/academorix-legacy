@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { OVERSIGHT_METHOD_DOMAINS } from "../contracts/api";
-import { buildRequest, createHttpOversightApi } from "../http/adapter";
-import { createMockFetch, createMockServer } from "../http/mock-server";
-import { OVERSIGHT_ROUTES, type OversightMethod } from "../http/routes";
-import { makeWorld, keyFor } from "../http-parity-kit";
+import { buildRequest, createHttpOversightApi } from "../core/http/adapter";
+import { createMockFetch, createMockServer } from "../core/http/mock-server";
+import { OVERSIGHT_ROUTES, type OversightMethod } from "../core/http/routes";
+import { makeWorld, keyFor } from "../testing/http-parity-kit";
 import {
   ApiError,
   CancelledError,

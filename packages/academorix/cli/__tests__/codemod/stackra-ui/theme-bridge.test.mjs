@@ -10,7 +10,7 @@ import {
   missingVariables,
   NOT_BRIDGED,
   unbridged,
-} from "../../../src/scripts/codemod/stackra-ui/theme-bridge.script.mjs";
+} from "../../../src/core/scripts/codemod/stackra-ui/theme-bridge.script.mjs";
 
 test("every Stackra token the web components read has an Academorix value", async () => {
   const missing = await missingVariables();

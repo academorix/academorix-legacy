@@ -13,9 +13,9 @@
       "default": "./dist/index.mjs"
     },
     "./doc-session": {
-      "academorix-source": "./src/doc-session.ts",
-      "types": "./dist/doc-session.d.mts",
-      "default": "./dist/doc-session.mjs"
+      "academorix-source": "./src/core/doc-session.ts",
+      "types": "./dist/core/doc-session.d.mts",
+      "default": "./dist/core/doc-session.mjs"
     }
   },
   "scripts": {

@@ -1,12 +1,12 @@
 // Linear client tests: recorded-shape responses through a fake fetch, never the real API.
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { clearTokenCache } from "../../../src/core/bots/linear-bridge/token.function.mjs";
+import { clearTokenCache } from "../../../src/core/bots/linear-bridge/functions/token.function.mjs";
 import {
   createLinear,
   isClosingName,
-} from "../../../src/core/bots/linear-bridge/linear.function.mjs";
-import { RefusedError } from "../../../src/core/bots/linear-bridge/safety.function.mjs";
+} from "../../../src/core/bots/linear-bridge/functions/linear.function.mjs";
+import { RefusedError } from "../../../src/core/bots/linear-bridge/functions/safety.function.mjs";
 import {
   DUMMY,
   fakeEnv,

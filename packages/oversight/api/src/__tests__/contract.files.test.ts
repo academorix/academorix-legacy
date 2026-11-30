@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { createFixtureOversightApi } from "../fixture/index";
-import { SCAN_MS } from "../fixture/files";
+import { createFixtureOversightApi } from "../core/fixture/index";
+import { SCAN_MS } from "../core/fixture/files";
 import {
   BRAND_LOGO_MAX_BYTES,
   DOWNLOAD_URL_SECONDS,

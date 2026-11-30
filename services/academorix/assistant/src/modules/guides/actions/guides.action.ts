@@ -38,7 +38,7 @@ import { aiRoleExcluded } from "../../ai_consent/functions/role-rule.function";
  *
  * A guide holds route ids, anchor names, label keys and short lines; no record ids, no children's
  * names, never the page's markup. Saving checks every anchor against the build-time manifest
- * (packages/academorix/cli/src/scripts/gen/guide-anchors-gen.script.mjs) and the lines against the special-category words.
+ * (packages/academorix/cli/src/core/scripts/gen/guide-anchors-gen.script.mjs) and the lines against the special-category words.
  * Tenant from the session only; another academy's guide never appears (RLS).
  *
  * The PLATFORM scope of the same store (tours Ops manages for every academy: stories, What's new,

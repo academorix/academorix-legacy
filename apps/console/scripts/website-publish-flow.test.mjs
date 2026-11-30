@@ -14,7 +14,10 @@ import { test } from "node:test";
 const read = (p) =>
   readFileSync(new URL(`../src/components/website/${p}`, import.meta.url), "utf8");
 const api = (p) =>
-  readFileSync(new URL(`../../../packages/academorix/api/src/react/${p}`, import.meta.url), "utf8");
+  readFileSync(
+    new URL(`../../../packages/academorix/api/src/core/react/${p}`, import.meta.url),
+    "utf8",
+  );
 
 const back = read("going-back.tsx");
 const refusals = read("use-publish-refusal.tsx");

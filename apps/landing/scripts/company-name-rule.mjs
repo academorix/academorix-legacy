@@ -196,15 +196,15 @@ export const ALLOWLIST = {
 export const PLACE_ONLY = {
   "docs/runbooks/EAS-REACT-NATIVE-PLAYBOOK.md":
     "names the third-party company that owns the borrowed Apple team (its own registered name), not Figentra",
-  "packages/academorix/domain/src/cities.ts":
+  "packages/academorix/domain/src/core/platform/cities.ts":
     "the city list of the address pickers: Ras Al Khaimah is a city academies are in (a place, not our company)",
-  "packages/academorix/domain/src/cities-names.ts":
+  "packages/academorix/domain/src/core/platform/cities-names.ts":
     '"Ras Al Khaimah" is a city, not the old company form, and a city list is the right place for it',
-  "packages/oversight/api/src/fixture/authorities.ts":
+  "packages/oversight/api/src/core/fixture/authorities.ts":
     "the government sports authorities of the oversight product, one per emirate (Ras Al Khaimah's included)",
-  "packages/oversight/api/src/contract.test.ts":
+  "packages/oversight/api/src/core/fixture/__tests__/contract.test.ts":
     "a test that keeps UAE place names (Ras Al Khaimah among them) out of the oversight contract",
-  "packages/venue/venue/src/kinds.ts":
+  "packages/venue/venue/src/core/model/kinds.ts":
     "volleyball's court rules: the 'free zone' is the playing area around the court, not a licence",
   "docs/integrations/kyc-kyb-vendor-diligence.md":
     "KYB vendor questions about verifying customers' companies in UAE free zones, not our company",
@@ -236,13 +236,13 @@ export const EMIRATE_ONLY = {
   "docs/policies/legal/pilot-agreement.md":
     "the pilot agreement names its governing law and courts (Ras Al Khaimah); owned by a later legal version (ACA-2138), not edited here",
   "apps/landing/lib/marketing/content/docs/legal-v1.generated.ts":
-    "generated from docs/policies/legal/v1.0.1 by packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs: the same governing-law sentences",
+    "generated from docs/policies/legal/v1.0.1 by packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs: the same governing-law sentences",
   "apps/landing/lib/marketing/content/ar/legal-v1.generated.ts":
-    "generated from docs/policies/legal/v1.0.1 by packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs: the same governing-law sentences",
+    "generated from docs/policies/legal/v1.0.1 by packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs: the same governing-law sentences",
   "docs/policies/legal/v2.2/terms.en.md":
     "CTO-approved 27 Nov (Idris), decision 24 of the Legal Framework v2.2 record: Academy Terms 20, UAE law and the competent courts of Ras Al Khaimah for B2B disputes (the record's wording); the company is {{company}}, filled from COMPANY_FACTS (the registered name), with no licence details",
   "apps/landing/lib/marketing/content/docs/legal-v22.generated.ts":
-    "CTO-approved 27 Nov (Idris), decision 24: generated from docs/policies/legal/v2.2 by packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs, the same courts sentence of Academy Terms 20",
+    "CTO-approved 27 Nov (Idris), decision 24: generated from docs/policies/legal/v2.2 by packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs, the same courts sentence of Academy Terms 20",
 };
 
 /**
@@ -281,7 +281,7 @@ export const isHistory = (path) => typeof path === "string" && under(HISTORY, pa
  * The one switch point (`@academorix/domain` `company-facts.ts`): its two declarations spell the
  * stem and the legal form apart, so only these exact lines there are exempt, nothing else in it.
  */
-export const SWITCH_POINT = "packages/academorix/domain/src/company-facts.ts";
+export const SWITCH_POINT = "packages/academorix/domain/src/core/company-facts.ts";
 const SWITCH_LINES = [
   'export const COMPANY_NAME_STEM = "Figentra Technologies";',
   `export const LEGAL_FORM = "${LEGAL_FORM}";`,
@@ -340,7 +340,7 @@ export const CODE_ONLY_FIELDS = {
  */
 export const TYPED_NAME_SOURCES = {
   "apps/landing/lib/marketing/content/docs/legal-v1.generated.ts":
-    "generated from docs/policies/legal/v1.0.1 by packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs: the pinned legal text names the company itself",
+    "generated from docs/policies/legal/v1.0.1 by packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs: the pinned legal text names the company itself",
 };
 
 const under = (paths, path) =>

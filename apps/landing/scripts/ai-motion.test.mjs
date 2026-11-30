@@ -17,7 +17,10 @@ const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(resolve(web, p), "utf8");
 const motion = read("components/land/sections/ai/motion.ts");
 const css = read("styles/land/ai.css");
-const brand = readFileSync(resolve(web, "../../packages/academorix/brand/tokens.css"), "utf8");
+const brand = readFileSync(
+  resolve(web, "../../packages/academorix/brand/assets/css/tokens.css"),
+  "utf8",
+);
 
 /** Constants of motion.ts that must equal an `--aj-*` token: { CONSTANT: "--aj-token" }. */
 const MIRRORS = {};

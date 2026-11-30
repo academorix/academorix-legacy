@@ -9,7 +9,7 @@ import {
   makeAuth,
   officeReach,
   START,
-} from "../auth-test-kit";
+} from "../testing/auth-test-kit";
 import type { AuthStep } from "../index";
 
 /*

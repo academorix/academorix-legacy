@@ -12,7 +12,7 @@ import { test } from "node:test";
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
 
 test("console wordmark fills the A mark from the fixed --brand-mark", () => {
-  const src = read("../../../packages/academorix/web-ui/src/wordmark.tsx");
+  const src = read("../../../packages/platform/web-ui/src/core/components/wordmark.tsx");
   assert.match(src, /fill="var\(--brand-mark\)"/);
   assert.doesNotMatch(src, /var\(--mark\)/);
   assert.match(src, /ACADEMORIX_FONT_BASELINE\.display/);
@@ -21,7 +21,7 @@ test("console wordmark fills the A mark from the fixed --brand-mark", () => {
 test("--brand-mark is a brand primitive in light and dark, never a tenant token", () => {
   // R1-38b: the theme declares it (css/theme.css, written values of the brand primitives
   // volt-700 and volt); the apps' stylesheets no longer do.
-  const css = read("../../../packages/figentra/theming/css/theme.css");
+  const css = read("../../../packages/figentra/theming/assets/css/theme.css");
   const values = [...css.matchAll(/--brand-mark:\s*([^;]+);/g)].map((m) => m[1].trim());
   assert.deepEqual(values, ["oklch(0.5 0.14 136)", "oklch(0.92 0.209 130)"]);
   for (const app of ["../src/styles.css", "../../ops/src/styles.css"])

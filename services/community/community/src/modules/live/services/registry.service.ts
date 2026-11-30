@@ -17,7 +17,7 @@ import { cloudflareStream } from "../../../infra/secrets";
  *   otherwise, under test / local / development                 the fake (no network)
  *   otherwise (staging, production without the secret)          no provider: video is off
  *
- * The secret's value is set by a human (`packages/academorix/cli/src/scripts/secrets/cloudflare-stream-setup.sh`); the
+ * The secret's value is set by a human (`packages/academorix/cli/src/core/scripts/secrets/cloudflare-stream-setup.sh`); the
  * literal `off` (or any value that is not a full configuration) keeps video off. Under
  * `encore test` secrets read as unset (`readAppSecret`), so tests never reach Cloudflare.
  *

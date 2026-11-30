@@ -1,7 +1,7 @@
 /*
  * The accent gate (UI standard L22): an academy accent that cannot hold the contrast the accent
  * family needs is REFUSED when it is set, with the reason; it is never moved silently. The family is
- * what css/controls.css draws with, in both modes:
+ * what assets/css/controls.css draws with, in both modes:
  *   key face        `accent-foreground` on `accent` (4.5:1)
  *   soft fill       `accent-soft-foreground` on `accent-soft` (4.5:1)
  *   key ledge       `--key-edge` on the page and on the card (3:1): light = the keyline (the accent),

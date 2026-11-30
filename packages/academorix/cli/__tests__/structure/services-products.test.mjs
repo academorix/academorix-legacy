@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { stalePathFindings } from "../../src/core/structure/stale-paths.function.mjs";
+import { stalePathFindings } from "../../src/core/structure/functions/stale-paths.function.mjs";
 import {
   UNIT_FILE_MOVES,
   UNIT_FIXUPS,
@@ -23,8 +23,8 @@ import {
   rewriteServicePaths,
   rowsOf,
   sortTestWeights,
-} from "../../src/core/structure/services-products.function.mjs";
-import { resourceInventory } from "../../src/core/structure/services-resources.function.mjs";
+} from "../../src/core/structure/functions/services-products.function.mjs";
+import { resourceInventory } from "../../src/core/structure/functions/services-resources.function.mjs";
 
 const put = (root, rel, text) => {
   const p = join(root, rel);

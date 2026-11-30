@@ -5,7 +5,7 @@
   "type": "module",
   "main": "./dist/index.mjs",
   "sideEffects": [
-    "./src/zod.ts",
+    "./src/core/zod.ts",
     "./dist/zod.mjs"
   ],
   "types": "./dist/index.d.mts",
@@ -16,54 +16,54 @@
       "default": "./dist/index.mjs"
     },
     "./ids": {
-      "academorix-source": "./src/generated/id-types.ts",
-      "types": "./dist/generated/id-types.d.mts",
-      "default": "./dist/generated/id-types.mjs"
+      "academorix-source": "./src/core/generated/id-types.ts",
+      "types": "./dist/core/generated/id-types.d.mts",
+      "default": "./dist/core/generated/id-types.mjs"
     },
     "./company-facts": {
-      "academorix-source": "./src/company-facts.ts",
-      "types": "./dist/company-facts.d.mts",
-      "default": "./dist/company-facts.mjs"
+      "academorix-source": "./src/core/company-facts.ts",
+      "types": "./dist/core/company-facts.d.mts",
+      "default": "./dist/core/company-facts.mjs"
     },
     "./integrations": {
-      "academorix-source": "./src/integrations.ts",
-      "types": "./dist/integrations.d.mts",
-      "default": "./dist/integrations.mjs"
+      "academorix-source": "./src/core/integrations.ts",
+      "types": "./dist/core/integrations.d.mts",
+      "default": "./dist/core/integrations.mjs"
     },
     "./core": {
-      "academorix-source": "./src/groups/core.ts",
-      "types": "./dist/groups/core.d.mts",
-      "default": "./dist/groups/core.mjs"
+      "academorix-source": "./src/core/groups/core.ts",
+      "types": "./dist/core/groups/core.d.mts",
+      "default": "./dist/core/groups/core.mjs"
     },
     "./academy": {
-      "academorix-source": "./src/groups/academy.ts",
-      "types": "./dist/groups/academy.d.mts",
-      "default": "./dist/groups/academy.mjs"
+      "academorix-source": "./src/core/groups/academy.ts",
+      "types": "./dist/core/groups/academy.d.mts",
+      "default": "./dist/core/groups/academy.mjs"
     },
     "./coaching": {
-      "academorix-source": "./src/groups/coaching.ts",
-      "types": "./dist/groups/coaching.d.mts",
-      "default": "./dist/groups/coaching.mjs"
+      "academorix-source": "./src/core/groups/coaching.ts",
+      "types": "./dist/core/groups/coaching.d.mts",
+      "default": "./dist/core/groups/coaching.mjs"
     },
     "./care": {
-      "academorix-source": "./src/groups/care.ts",
-      "types": "./dist/groups/care.d.mts",
-      "default": "./dist/groups/care.mjs"
+      "academorix-source": "./src/core/groups/care.ts",
+      "types": "./dist/core/groups/care.d.mts",
+      "default": "./dist/core/groups/care.mjs"
     },
     "./money": {
-      "academorix-source": "./src/groups/money.ts",
-      "types": "./dist/groups/money.d.mts",
-      "default": "./dist/groups/money.mjs"
+      "academorix-source": "./src/core/groups/money.ts",
+      "types": "./dist/core/groups/money.d.mts",
+      "default": "./dist/core/groups/money.mjs"
     },
     "./comms": {
-      "academorix-source": "./src/groups/comms.ts",
-      "types": "./dist/groups/comms.d.mts",
-      "default": "./dist/groups/comms.mjs"
+      "academorix-source": "./src/core/groups/comms.ts",
+      "types": "./dist/core/groups/comms.d.mts",
+      "default": "./dist/core/groups/comms.mjs"
     },
     "./insights": {
-      "academorix-source": "./src/groups/insights.ts",
-      "types": "./dist/groups/insights.d.mts",
-      "default": "./dist/groups/insights.mjs"
+      "academorix-source": "./src/core/groups/insights.ts",
+      "types": "./dist/core/groups/insights.d.mts",
+      "default": "./dist/core/groups/insights.mjs"
     }
   },
   "scripts": {

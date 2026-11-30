@@ -66,13 +66,13 @@ test("the production build runs the gate", () => {
 });
 
 test("every catalogue key of the drawer is caught by a marker", () => {
-  const en = JSON.parse(read("../../../packages/figentra/i18n/locales/en.json"));
+  const en = JSON.parse(read("../../../packages/figentra/i18n/assets/lang/en.json"));
   const keys = Object.keys(en).filter((k) => k.startsWith(DEV_TOOLS_KEY_PREFIX));
   assert.ok(keys.length >= 5, "the drawer's strings live under console.dev.");
   assert.ok(DEV_TOOLS_MARKERS.includes(DEV_TOOLS_KEY_PREFIX));
   // The subtitle markers are the catalogue's own words.
-  const ar = JSON.parse(read("../../../packages/figentra/i18n/locales/ar.json"));
-  const ru = JSON.parse(read("../../../packages/figentra/i18n/locales/ru.json"));
+  const ar = JSON.parse(read("../../../packages/figentra/i18n/assets/lang/ar.json"));
+  const ru = JSON.parse(read("../../../packages/figentra/i18n/assets/lang/ru.json"));
   for (const hint of [en, ar, ru].map((c) => c["console.dev.hint"]))
     assert.ok(
       DEV_TOOLS_MARKERS.some((m) => hint.startsWith(m)),

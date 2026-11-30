@@ -23,7 +23,7 @@ import {
  * falls back to the default, and every label is translated in en, ar and ru.
  */
 
-const LOCALES = join(__dirname, "../../../../../../../packages/figentra/i18n/locales");
+const LOCALES = join(__dirname, "../../../../../../../packages/figentra/i18n/assets/lang");
 const catalogue = (lang: string): Record<string, string> =>
   JSON.parse(readFileSync(join(LOCALES, `${lang}.json`), "utf8")) as Record<string, string>;
 

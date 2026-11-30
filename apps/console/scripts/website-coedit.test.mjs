@@ -170,10 +170,10 @@ test("a refused update says so once, and a closed draft reloads into the right m
   assert.match(body, /setConflict\(false\);/);
   assert.match(body, /setReopened\(true\);/);
   assert.match(route, /console\.website\.coedit\.reloaded/);
-  const hooks = repo("packages/academorix/api/src/react/collaboration.tsx");
+  const hooks = repo("packages/academorix/api/src/core/react/collaboration.tsx");
   assert.match(hooks, /if \(next\.lostChange\) setLost\(next\.lostChange\);/);
   for (const l of ["en", "ar", "ru"]) {
-    const json = JSON.parse(repo(`packages/figentra/i18n/locales/${l}.json`));
+    const json = JSON.parse(repo(`packages/figentra/i18n/assets/lang/${l}.json`));
     for (const k of ["lostChange", "reloaded"])
       assert.ok(json[`console.website.coedit.${k}`], `${l} ${k}`);
   }
@@ -186,7 +186,7 @@ test("the route binds the shared draft only with sites.coedit, and keeps 3a's ke
   assert.match(route, /const coedit = useSiteCoeditEnabled\(\);/);
   assert.match(route, /coedit=\{coedit\}/);
   assert.match(route, /key=\{coedit \? `shared:\$\{generation\}` : generation\}/);
-  const hooks = repo("packages/academorix/api/src/react/collaboration.tsx");
+  const hooks = repo("packages/academorix/api/src/core/react/collaboration.tsx");
   assert.match(hooks, /const builder = useFlag\("sites\.builder"\);/);
   assert.match(hooks, /const coedit = useFlag\("sites\.coedit"\);/);
   assert.match(hooks, /return builder && coedit && !!c\.realtime;/);
@@ -209,12 +209,12 @@ test("with the flag off the editor is 3a's: autosave, and never /website/sync", 
   assert.doesNotMatch(autosave, /collaboration|siteDoc|useSiteLiveDoc|website\/sync/);
   // Only the shared hook opens the stream.
   assert.match(web("use-shared-website-draft.ts"), /useSiteLiveDoc\(true\)/);
-  assert.match(repo("packages/academorix/api/src/http/realtime.ts"), /"\/website\/sync"/);
+  assert.match(repo("packages/academorix/api/src/core/http/realtime.ts"), /"\/website\/sync"/);
 });
 
 // Day 1, everything on (owner, 15 Nov): the default was off everywhere until then.
 test("sites.coedit is on everywhere by default and tenant-overridable", () => {
-  const flags = repo("packages/academorix/api/src/flags.ts");
+  const flags = repo("packages/academorix/api/src/core/flags.ts");
   const at = flags.indexOf('"sites.coedit": {');
   assert.ok(at > 0);
   const def = flags.slice(at, flags.indexOf("},\n", flags.indexOf("default:", at)) + 200);

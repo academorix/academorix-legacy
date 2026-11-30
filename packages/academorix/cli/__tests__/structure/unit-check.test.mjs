@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
-import { checkUnits } from "../../src/scripts/structure/unit-check.script.mjs";
+import { checkUnits } from "../../src/core/scripts/structure/unit-check.script.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "unit-check-"));
 after(() => rmSync(root, { recursive: true, force: true }));

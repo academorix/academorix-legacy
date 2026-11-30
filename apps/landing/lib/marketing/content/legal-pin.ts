@@ -6,7 +6,7 @@
  * language and on every deployment:
  *   - terms, privacy and DPA are the owner-approved `docs/policies/legal/v1.0.1/*.md`, generated into
  *     `./docs/legal-v1.generated.ts` (English) and `./ar/legal-v1.generated.ts` (Arabic) by
- *     `packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs`, whose `--check` fails when the Markdown no longer matches its
+ *     `packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs`, whose `--check` fails when the Markdown no longer matches its
  *     SHA256SUMS or a generated module is stale;
  *   - the drafts (cookies, delete-account, child safety) are written in `./docs/legal.ts`;
  *   - every other language is the same document drafted by its dictionary, as for any snapshot

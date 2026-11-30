@@ -11,7 +11,7 @@ import {
   extensionRanges,
   satisfies,
   workspacePackages,
-} from "../../src/scripts/check/check-tailwind-variants.script.mjs";
+} from "../../src/core/scripts/check/check-tailwind-variants.script.mjs";
 
 const repo = fileURLToPath(new URL("../../../../..", import.meta.url));
 

@@ -11,7 +11,7 @@ import {
   renderTable,
   vaultPaths,
   writeDoc,
-} from "../../src/scripts/check/check-infisical-folders.script.mjs";
+} from "../../src/core/scripts/check/check-infisical-folders.script.mjs";
 
 const rows = JSON.parse(
   readFileSync(new URL("../../src/config/check/infisical-folders.json", import.meta.url), "utf8"),
@@ -31,7 +31,7 @@ function repo(extra = {}) {
       "infisical:\n  folders:\n    ci: /ci\n    web: /apps/web\n    infra: /infra\n\ndrivers:\n  x: y\n",
     "packages/academorix/cli/src/config/secrets/manifest.yaml":
       "  - name: A\n    infisical: /apps/operator\n  - { target: worker, env: prod, at: academorix-web, path: /apps/web }\n  - name: M\n    infisical: /apps/academorix/mobile\n",
-    "packages/academorix/cli/src/scripts/secrets/sync-to-worker.sh":
+    "packages/academorix/cli/src/core/scripts/secrets/sync-to-worker.sh":
       '    [[ -n "$vault_path" ]] || vault_path="/apps/web"\n    cd "$root/apps/academorix/landing"\n',
     ...extra,
   };

@@ -505,7 +505,7 @@ for (const e of EDGE_ENVS) {
     assert.deepEqual(
       c.routes,
       [],
-      "zone routes are set by packages/academorix/cli/src/scripts/deploy/cf-edge-routes.script.mjs from src/owned.ts",
+      "zone routes are set by packages/academorix/cli/src/core/scripts/deploy/cf-edge-routes.script.mjs from src/owned.ts",
     );
     assert.equal(c.workers_dev, false);
     const t = TABLES[e];

@@ -16,7 +16,7 @@ used.
 | `@academorix/identity/web`         | Console session handling: cookie sessions and a localStorage token store                                |
 | `@academorix/identity/native`      | Expo bearer tokens in pluggable secure storage (`secureTokenStore`)                                     |
 | `@academorix/identity/native/live` | The live biometric gate for the app                                                                     |
-| `@academorix/identity/server`      | `defineAuthServerConfig`: a typed sketch of the server plan. It is not a server (see `src/server/README.md`) |
+| `@academorix/identity/server`      | `defineAuthServerConfig`: a typed sketch of the server plan. It is not a server (see `src/core/server/README.md`) |
 
 ## Test
 

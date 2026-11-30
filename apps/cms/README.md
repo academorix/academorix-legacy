@@ -138,7 +138,7 @@ without writing:
 `pnpm seed:help` writes `seed/help.ndjson` (import with `--missing`): the in-app help library —
 18 console nav sections + 3 persona apps as `helpCategory`, 81 console page topics + 14 mobile
 persona-tab topics as `helpTopic`, each in EN / AR / RU (not the fifteen: built from the console
-i18n locales), built from the console page-help and tab story copy in `packages/figentra/i18n/locales`.
+i18n locales), built from the console page-help and tab story copy in `packages/figentra/i18n/assets/lang`.
 After the import editors own them in the Studio.
 
 **How the per-language files are built.** One pipeline for every language: each English document is

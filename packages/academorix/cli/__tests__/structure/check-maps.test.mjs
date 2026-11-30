@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
-import { checkMap } from "../../src/scripts/structure/check-maps.script.mjs";
+import { checkMap } from "../../src/core/scripts/structure/check-maps.script.mjs";
 
 const repo = mkdtempSync(join(tmpdir(), "check-maps-"));
 after(() => rmSync(repo, { recursive: true, force: true }));

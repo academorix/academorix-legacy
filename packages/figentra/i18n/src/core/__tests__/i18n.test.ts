@@ -1,7 +1,7 @@
 import { money } from "@academorix/domain";
 import { describe, expect, it, vi } from "vitest";
 
-import { ACADEMORIX_CATALOGS, ACADEMORIX_LOCALES } from "../../../definitions";
+import { ACADEMORIX_CATALOGS, ACADEMORIX_LOCALES } from "../definitions";
 import { defineLocales } from "../define-locales";
 import {
   createFormatters,

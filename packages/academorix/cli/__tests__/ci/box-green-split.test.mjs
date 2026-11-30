@@ -45,10 +45,10 @@ import {
   testDbNames,
   verdictOf,
   verifyPlanDoc,
-} from "../../src/scripts/ci/box-green-split.script.mjs";
+} from "../../src/core/scripts/ci/box-green-split.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, "../../src/scripts/ci/box-green-split.script.mjs");
+const script = join(here, "../../src/core/scripts/ci/box-green-split.script.mjs");
 const tmp = () => mkdtempSync(join(tmpdir(), "box-green-"));
 
 /** A packer like test-shards.ts's, without importing a .ts file. */

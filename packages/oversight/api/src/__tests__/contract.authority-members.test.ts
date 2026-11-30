@@ -9,8 +9,8 @@ import {
   MINUTE,
   officeReach,
   policyWith,
-} from "../auth-test-kit";
-import { collectMembers } from "../fixture/access";
+} from "../testing/auth-test-kit";
+import { collectMembers } from "../core/fixture/access";
 import {
   AUTHORITY_SIGN_IN_POLICY,
   lifetimesOf,

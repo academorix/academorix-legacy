@@ -100,7 +100,7 @@ describe("protective safety actions are never refused on an offline guess", () =
 describe("safety writes are always tried (F40 check condition)", () => {
   it("useSafetyWrite uses networkMode always, so a wired connection state never pauses a protective write", () => {
     const src = readFileSync(
-      resolve(__dirname, "../../../../packages/academorix/api/src/react/safety.tsx"),
+      resolve(__dirname, "../../../../packages/academorix/api/src/core/react/safety.tsx"),
       "utf8",
     );
     const body = src.slice(src.indexOf("function useSafetyWrite"));

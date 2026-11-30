@@ -4,63 +4,63 @@
   "private": true,
   "type": "module",
   "description": "Academorix i18n: defineLocales, ICU messages with typed keys, region-aware number/money/date/relative formatting (optional Hijri), RTL helpers, tenant label overrides, a pseudo-locale, React bindings (web + native) and a catalog/hard-coded-string check.",
-  "main": "./dist/src/index.mjs",
-  "types": "./dist/src/index.d.mts",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
   "exports": {
     ".": {
       "academorix-source": "./src/index.ts",
-      "types": "./dist/src/index.d.mts",
-      "default": "./dist/src/index.mjs"
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
     },
     "./react": {
-      "academorix-source": "./src/react/index.ts",
-      "types": "./dist/src/react/index.d.mts",
-      "default": "./dist/src/react/index.mjs"
+      "academorix-source": "./src/core/react/index.ts",
+      "types": "./dist/core/react/index.d.mts",
+      "default": "./dist/core/react/index.mjs"
     },
     "./native": {
-      "academorix-source": "./src/native/index.ts",
-      "types": "./dist/src/native/index.d.mts",
-      "default": "./dist/src/native/index.mjs"
+      "academorix-source": "./src/core/native/index.ts",
+      "types": "./dist/core/native/index.d.mts",
+      "default": "./dist/core/native/index.mjs"
     },
     "./web": {
-      "academorix-source": "./src/web/index.ts",
-      "types": "./dist/src/web/index.d.mts",
-      "default": "./dist/src/web/index.mjs"
+      "academorix-source": "./src/core/web/index.ts",
+      "types": "./dist/core/web/index.d.mts",
+      "default": "./dist/core/web/index.mjs"
     },
     "./check": {
-      "academorix-source": "./src/check/check.ts",
-      "types": "./dist/src/check/check.d.mts",
-      "default": "./dist/src/check/check.mjs"
+      "academorix-source": "./src/core/check/check.ts",
+      "types": "./dist/core/check/check.d.mts",
+      "default": "./dist/core/check/check.mjs"
     },
     "./definitions": {
-      "academorix-source": "./definitions/index.ts",
-      "types": "./dist/definitions/index.d.mts",
-      "default": "./dist/definitions/index.mjs"
+      "academorix-source": "./src/core/definitions/index.ts",
+      "types": "./dist/core/definitions/index.d.mts",
+      "default": "./dist/core/definitions/index.mjs"
     },
     "./definitions/locales": {
-      "academorix-source": "./definitions/locales.ts",
-      "types": "./dist/definitions/locales.d.mts",
-      "default": "./dist/definitions/locales.mjs"
+      "academorix-source": "./src/core/definitions/locales.ts",
+      "types": "./dist/core/definitions/locales.d.mts",
+      "default": "./dist/core/definitions/locales.mjs"
     },
-    "./locales/en.json": "./locales/en.json",
-    "./locales/ar.json": "./locales/ar.json",
-    "./locales/hi.json": "./locales/hi.json",
-    "./locales/ur.json": "./locales/ur.json",
-    "./locales/bn.json": "./locales/bn.json",
-    "./locales/ml.json": "./locales/ml.json",
-    "./locales/fil.json": "./locales/fil.json",
-    "./locales/fa.json": "./locales/fa.json",
-    "./locales/ru.json": "./locales/ru.json",
-    "./locales/zh-Hans.json": "./locales/zh-Hans.json",
-    "./locales/fr.json": "./locales/fr.json",
-    "./locales/es.json": "./locales/es.json",
-    "./locales/pt-BR.json": "./locales/pt-BR.json",
-    "./locales/de.json": "./locales/de.json",
-    "./locales/tr.json": "./locales/tr.json",
-    "./locales/en/oversight.json": "./locales/en/oversight.json",
-    "./locales/ar/oversight.json": "./locales/ar/oversight.json",
-    "./locales/oversight-coverage.json": "./locales/oversight-coverage.json",
-    "./locales/*/oversight.json": "./locales/*/oversight.json"
+    "./locales/en.json": "./assets/lang/en.json",
+    "./locales/ar.json": "./assets/lang/ar.json",
+    "./locales/hi.json": "./assets/lang/hi.json",
+    "./locales/ur.json": "./assets/lang/ur.json",
+    "./locales/bn.json": "./assets/lang/bn.json",
+    "./locales/ml.json": "./assets/lang/ml.json",
+    "./locales/fil.json": "./assets/lang/fil.json",
+    "./locales/fa.json": "./assets/lang/fa.json",
+    "./locales/ru.json": "./assets/lang/ru.json",
+    "./locales/zh-Hans.json": "./assets/lang/zh-Hans.json",
+    "./locales/fr.json": "./assets/lang/fr.json",
+    "./locales/es.json": "./assets/lang/es.json",
+    "./locales/pt-BR.json": "./assets/lang/pt-BR.json",
+    "./locales/de.json": "./assets/lang/de.json",
+    "./locales/tr.json": "./assets/lang/tr.json",
+    "./locales/en/oversight.json": "./assets/lang/en/oversight.json",
+    "./locales/ar/oversight.json": "./assets/lang/ar/oversight.json",
+    "./locales/oversight-coverage.json": "./assets/lang/oversight-coverage.json",
+    "./locales/*/oversight.json": "./assets/lang/*/oversight.json"
   },
   "scripts": {
     "build": "tsdown",

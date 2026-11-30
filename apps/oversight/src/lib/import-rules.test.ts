@@ -47,8 +47,8 @@ describe("check-no-fixtures sees every spelling of an adapter import (ACA-1622)"
 describe("check-no-fixtures sees every deep import into the package's src/ (ACA-1622)", () => {
   for (const line of [
     'import { x } from "@academorix/oversight-api/src/fixture";',
-    "import { x } from '../../../../packages/oversight/api/src/fixture/index.ts';",
-    "const m = import(`../../packages/oversight/api/src/http`);",
+    "import { x } from '../../../../packages/oversight/api/src/core/fixture/index.ts';",
+    "const m = import(`../../packages/oversight/api/src/core/http`);",
     'vi.mock("@academorix/oversight-api/src/react");',
   ])
     it(line, () => {
@@ -70,7 +70,7 @@ describe("check-no-fixtures sees every spelling of the demo-grade proofs", () =>
   for (const line of [
     'import { handshakeCodeOf } from "@academorix/oversight-api/demo-proofs";',
     "export * from '@academorix/oversight-api/demo-proofs';",
-    "const p = await import(`../../../packages/oversight/api/src/fixture/demo-proofs.ts`);",
+    "const p = await import(`../../../packages/oversight/api/src/core/fixture/demo-proofs.ts`);",
     'const p = require("@academorix/oversight-api/demo-proofs");',
   ])
     it(line, () => {

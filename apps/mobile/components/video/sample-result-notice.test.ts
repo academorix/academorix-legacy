@@ -70,7 +70,7 @@ describe("anySampleResult", () => {
 
 describe("the label's words", () => {
   const catalogue = (lang: string) =>
-    JSON.parse(read(`../../../../packages/figentra/i18n/locales/${lang}.json`)) as Record<
+    JSON.parse(read(`../../../../packages/figentra/i18n/assets/lang/${lang}.json`)) as Record<
       string,
       string
     >;
@@ -104,7 +104,7 @@ describe("a sample never leaves video-analysis (G-15 follow-up)", () => {
 
   it("the words are in English and every full catalogue", () => {
     const catalogue = (lang: string) =>
-      JSON.parse(read(`../../../../packages/figentra/i18n/locales/${lang}.json`)) as Record<
+      JSON.parse(read(`../../../../packages/figentra/i18n/assets/lang/${lang}.json`)) as Record<
         string,
         string
       >;

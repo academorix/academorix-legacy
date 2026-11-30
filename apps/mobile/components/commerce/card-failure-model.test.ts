@@ -38,7 +38,7 @@ describe("cardFailureOf (ACA-1891)", () => {
 
   it("every key is in en, ar and ru", () => {
     const here = fileURLToPath(new URL(".", import.meta.url));
-    const dir = join(here, "../../../../packages/figentra/i18n/locales");
+    const dir = join(here, "../../../../packages/figentra/i18n/assets/lang");
     for (const lang of ["en", "ar", "ru"]) {
       const cat = JSON.parse(readFileSync(join(dir, `${lang}.json`), "utf8")) as Record<
         string,

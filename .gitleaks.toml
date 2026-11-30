@@ -115,7 +115,7 @@ paths = ['''^packages/academorix/cli/__tests__/ci/gitleaks-allowlist\.test\.mjs$
 
 # BEGIN exact values
 [[allowlists]]
-# packages/oversight/api/src/fixture/assistant.ts: a text key (an i18n catalogue key), not a credential; the same
+# packages/oversight/api/src/core/fixture/assistant.ts: a text key (an i18n catalogue key), not a credential; the same
 # string is a key of the oversight catalogues. Matched as the exact, anchored value, for the generic-api-key rule only.
 description = "an oversight fixture's catalogue key"
 targetRules = ["generic-api-key"]

@@ -1,5 +1,5 @@
 /*
- * @academorix/theming — the pure core. Renderers: `./web`, `./native`, `./email`.
+ * @academorix/theming — the pure core. Renderers: `./core/web`, `./core/native`, `./core/email`.
  * Definitions (vetted fonts, presets) are passed in by the app; this package names no academy,
  * typeface or product.
  */
@@ -26,5 +26,5 @@ export * from "./core/semantic";
 export * from "./core/realm-band";
 export * from "./core/status";
 export * from "./core/programmes";
-export * from "./fonts";
-export * from "./presets";
+export * from "./core/fonts";
+export * from "./core/presets";

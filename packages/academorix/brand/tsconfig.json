@@ -1,11 +1,11 @@
 {
   "extends": "../../../packages/academorix/typescript-config/base.json",
   "include": [
-    "pictograms.ts",
-    "sport-patterns.ts",
-    "card-frames.ts",
-    "ai-mark.ts",
-    "ai-states.ts",
-    "key-green.ts"
+    "src/core/pictograms.ts",
+    "src/core/sport-patterns.ts",
+    "src/core/card-frames.ts",
+    "src/core/ai-mark.ts",
+    "src/core/ai-states.ts",
+    "src/core/key-green.ts"
   ]
 }

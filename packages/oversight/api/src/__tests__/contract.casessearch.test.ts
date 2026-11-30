@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createFixtureOversightApi } from "../fixture/index";
+import { createFixtureOversightApi } from "../core/fixture/index";
 
 /*
  * CASES, search (design canvas, board CcCases "Find a case, academy or licence"): the words match

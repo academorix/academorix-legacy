@@ -17,7 +17,7 @@ import {
   duplicateKeys,
   findHardcodedStrings,
   usedKeys,
-} from "../src/check/check.ts";
+} from "../src/core/check/check.ts";
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), "..");
 const root = join(pkg, "..", "..", "..");

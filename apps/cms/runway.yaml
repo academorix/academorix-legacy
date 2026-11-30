@@ -18,8 +18,8 @@ paths:
   # read apps/landing content, apps/landing/lib/sanity and two apps/console files; they are listed too (rule T2: a unit lists every file
   # it reads outside its folders), so the whole content folder replaces the schema folder alone.
   extra:
-    - packages/academorix/brand/pictograms.ts
-    - packages/academorix/brand/illustrations.ts
+    - packages/academorix/brand/src/core/pictograms.ts
+    - packages/academorix/brand/src/core/illustrations.ts
     - pnpm-lock.yaml
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
@@ -29,7 +29,7 @@ paths:
     - apps/landing/lib/sanity/normalize.ts
     - apps/landing/scripts/land-i18n-assemble.mjs
     - apps/landing/scripts/company-name-rule.mjs
-    - packages/academorix/cli/src/scripts/check/temporary-debts.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/temporary-debts.script.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build]
@@ -73,6 +73,6 @@ legacy:
     - pnpm-lock.yaml
 
 notes:
-  - The token is named SANITY_DEPLOY_TOKEN in packages/academorix/cli/src/scripts/ci/README.md and docs/runbooks/staging.md (the latter also names a staging studio, academorix-staging.sanity.studio, which no file declares). No workflow uses it.
+  - The token is named SANITY_DEPLOY_TOKEN in packages/academorix/cli/src/core/scripts/ci/README.md and docs/runbooks/staging.md (the latter also names a staging studio, academorix-staging.sanity.studio, which no file declares). No workflow uses it.
   - No workflow, script, EAS or Cloudflare config deploys the studio.
-  - "Shadow mode (17 Nov): paths.extra gained what the schema types import from outside the folder (apps/landing/lib/marketing/content/schema/**, packages/academorix/brand/pictograms.ts and illustrations.ts): `sanity build` compiles them. The seed scripts read apps/landing content and apps/console help registries too; they run by hand and build nothing, so they are not listed. The check reports the extra globs as a T1 difference against the old trigger list on purpose."
+  - "Shadow mode (17 Nov): paths.extra gained what the schema types import from outside the folder (apps/landing/lib/marketing/content/schema/**, packages/academorix/brand/src/core/pictograms.ts and illustrations.ts): `sanity build` compiles them. The seed scripts read apps/landing content and apps/console help registries too; they run by hand and build nothing, so they are not listed. The check reports the extra globs as a T1 difference against the old trigger list on purpose."

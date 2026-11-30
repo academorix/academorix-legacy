@@ -1,7 +1,7 @@
 # ocr — agent guide
 
 Document processing (row 12.13, ADR 0024). The pure contract (kinds, fields, confidence, MRZ, review
-rules, statuses) is `packages/academorix/domain/src/document-processing`; this service owns storage,
+rules, statuses) is `packages/academorix/domain/src/core/document-processing`; this service owns storage,
 endpoints and the engine adapter.
 
 - Tenant and submitter come from `AuthData` only. Both tables: `withTenant` + RLS ENABLE + FORCE.

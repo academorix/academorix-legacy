@@ -10,7 +10,7 @@ import {
   renderEmail,
   type EmailTemplates,
 } from "../index";
-import { color } from "../tokens";
+import { color } from "../core/tokens";
 
 /*
  * Spec 043, 4.3 / 4.4: academy mail takes its colours from the theme's email palette (the button,

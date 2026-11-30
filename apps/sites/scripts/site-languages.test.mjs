@@ -47,7 +47,7 @@ const DOMAIN = (f) => join(SITES, "..", "..", "packages", "academorix", "domain"
 
 /** The domain's table, read as text: the code, then the fields the site needs. */
 function domainTable() {
-  const src = readFileSync(DOMAIN("site-locales.ts"), "utf8");
+  const src = readFileSync(DOMAIN("site/site-locales.ts"), "utf8");
   const rows = {};
   for (const block of src.split(/\n {4}code: "/).slice(1)) {
     const code = block.slice(0, block.indexOf('"'));
@@ -68,7 +68,7 @@ function domainTable() {
 
 test("one list of fifteen: the plain list, the typed one and the domain's agree, in the owner's order", () => {
   const domain = /export const SITE_LOCALES = \[([^\]]+)\]/.exec(
-    readFileSync(DOMAIN("site.ts"), "utf8"),
+    readFileSync(DOMAIN("site/site.ts"), "utf8"),
   );
   const codes = [...domain[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
   assert.equal(codes.length, 15);
@@ -95,7 +95,7 @@ test("one list of fifteen: the plain list, the typed one and the domain's agree,
   // classic sites keep three
   assert.deepEqual([...CLASSIC_LOCALES], ["en", "ar", "ru"]);
   assert.match(
-    readFileSync(DOMAIN("site.ts"), "utf8"),
+    readFileSync(DOMAIN("site/site.ts"), "utf8"),
     /CLASSIC_SITE_LOCALES\s*=\s*\[\s*"en",\s*"ar",\s*"ru",?\s*\]/,
   );
 });
@@ -551,7 +551,18 @@ test("siteMoney's currency digits are the domain's: the same exponent table, int
   // lib/intl.ts takes type-only imports (the tests load it directly), so its copy of the exponent
   // table is pinned to `currencyExponent` in @academorix/domain here: they can not drift apart.
   const domain = readFileSync(
-    join(SITES, "..", "..", "packages", "academorix", "domain", "src", "billing.ts"),
+    join(
+      SITES,
+      "..",
+      "..",
+      "packages",
+      "academorix",
+      "domain",
+      "src",
+      "core",
+      "billing",
+      "billing.ts",
+    ),
     "utf8",
   );
   const body = /export function currencyExponent\(currency: string\): number \{([\s\S]*?)\n\}/.exec(

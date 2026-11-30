@@ -30,7 +30,7 @@ const corpus = Object.fromEntries(
     l,
     buildHelpCorpus(
       JSON.parse(
-        readFileSync(resolve(root, `packages/figentra/i18n/locales/${l}.json`), "utf8"),
+        readFileSync(resolve(root, `packages/figentra/i18n/assets/lang/${l}.json`), "utf8"),
       ) as Record<string, unknown>,
       (t) => specialTerms(t).length > 0,
       readHelpArticles(root, l),

@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
-import { DEPLOY_CREDENTIAL } from "../../src/scripts/ci/prod-jobs-hosted.script.mjs";
+import { DEPLOY_CREDENTIAL } from "../../src/core/scripts/ci/prod-jobs-hosted.script.mjs";
 
 const workflows = join(
   dirname(fileURLToPath(import.meta.url)),

@@ -9,7 +9,7 @@ import { createFootbarClient, type FootbarClient } from "@academorix/footbar";
 import {
   SESSION_DETAIL,
   TOKEN_RESPONSE,
-} from "../../../../../../packages/academorix/footbar/src/__recorded__/recorded";
+} from "../../../../../../packages/academorix/footbar/src/core/__recorded__/recorded";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, testSlug } from "#lib/testing";
 import { setFamilyConsentForTests } from "../../modules/wearables/services/family-consent.service";

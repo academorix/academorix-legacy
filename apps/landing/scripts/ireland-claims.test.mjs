@@ -16,7 +16,7 @@
  *      Arabic and Russian draft it;
  *   2. every Arabic and Russian dictionary entry, used or not, and the fourteen `public/i18n` JSON
  *      dictionaries (the twelve on-demand languages, Arabic and Russian);
- *   3. the console and mobile catalogues (`packages/figentra/i18n/locales`, every language);
+ *   3. the console and mobile catalogues (`packages/figentra/i18n/assets/lang`, every language);
  *   4. the pitch: the deck content (every locale) and every public HTML page;
  *   5. the landing's components, the share pictures' words and the product bar.
  *
@@ -48,7 +48,7 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT = resolve(WEB, "../..");
@@ -241,7 +241,7 @@ const flat = (value, prefix = "", out = {}) => {
     for (const [k, v] of Object.entries(value)) flat(v, prefix ? `${prefix}.${k}` : k, out);
   return out;
 };
-const LOCALES = join(ROOT, "packages/figentra/i18n/locales");
+const LOCALES = join(ROOT, "packages/figentra/i18n/assets/lang");
 /** `[file, { key: text }]` for every catalogue, and its English (same folder layout). */
 const catalogues = () => {
   const out = [];

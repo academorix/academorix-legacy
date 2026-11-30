@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { crc32 } from "../core/zip";
-import { assertExportable, suppressionOf, type ExportTable } from "../fixture/exports-table";
-import { QUEUED_MS, RUNNING_MS } from "../fixture/exports";
-import { createFixtureOversightApi } from "../fixture/index";
-import type { StorageLike } from "../fixture/runtime";
+import { assertExportable, suppressionOf, type ExportTable } from "../core/fixture/exports-table";
+import { QUEUED_MS, RUNNING_MS } from "../core/fixture/exports";
+import { createFixtureOversightApi } from "../core/fixture/index";
+import type { StorageLike } from "../core/fixture/runtime";
 import {
   DOWNLOAD_URL_SECONDS,
   EXPORT_RETENTION_SECONDS,

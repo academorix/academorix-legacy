@@ -34,7 +34,7 @@ import { ACADEMY_FEATURES_KEY, PREFERENCE_KEYS } from "../functions/settings.fun
 /*
  * AI permissions: what Academorix AI may do for me (plan ai-full-scope §14), behind
  * `ai.permissions` (on in staging and production, off in development, `onFromLaunch` in
- * packages/academorix/api/src/flags.ts; off = every caller below changes nothing).
+ * packages/academorix/api/src/core/flags.ts; off = every caller below changes nothing).
  *
  *   GET /assistant/permissions         the effective view: groups by role, counts, rows the academy
  *                                      locked, the never-list

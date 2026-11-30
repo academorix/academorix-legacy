@@ -69,7 +69,7 @@ pnpm --filter @academorix/sites smoke:cf  # run that bundle under local workerd 
 localhost that serves one made-up academy, then checks: the home page in English and Arabic, a
 missing page (404 with the server-rendered not-found view), `robots.txt`, the sitemap, the CSP
 on every answer, no `Set-Cookie`, and that nothing of a visitor's Cookie / Authorization reaches
-the API. No network, nothing deployed; `packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh` runs it between the
+the API. No network, nothing deployed; `packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh` runs it between the
 build and the deploy (`SKIP_WORKER_SMOKE=1` skips it).
 
 A host with no published site (an address that was never an academy's, or an academy that has not
@@ -268,7 +268,7 @@ Owner, 15 Nov: everything is enabled on day 1, in development, staging and produ
 
 | Switch | Where | Default | Turns on |
 | --- | --- | --- | --- |
-| `sites.builder` | flag (`packages/academorix/api/src/flags.ts`) | on everywhere | the Website editor at `/website`, the v2 site document and its preview |
+| `sites.builder` | flag (`packages/academorix/api/src/core/flags.ts`) | on everywhere | the Website editor at `/website`, the v2 site document and its preview |
 | `sites.renderer` | flag | on everywhere | the redesigned site, recorded at each publish |
 | `sites.coedit` | flag | on everywhere | editing together (the shared live draft, `/website/sync`) |
 | `sites.widgets` | flag | on everywhere | the console's widget set-up at `/website/widgets` |

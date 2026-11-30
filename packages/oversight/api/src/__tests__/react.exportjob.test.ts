@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createFixtureOversightApi } from "../fixture/index";
+import { createFixtureOversightApi } from "../core/fixture/index";
 import { createIntentKey, isApiError, isCancelled } from "../index";
 import {
   downloadExport,
@@ -11,7 +11,7 @@ import {
   type ExportEvent,
   type ExportPhase,
   type ExportState,
-} from "../react/export-job";
+} from "../core/react/export-job";
 
 /*
  * The export a screen runs, at the level of pure functions: the poll's delay, the reducer of its

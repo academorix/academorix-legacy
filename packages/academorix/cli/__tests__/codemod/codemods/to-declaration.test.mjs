@@ -23,9 +23,13 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { checkFolder, generate, surface } from "../../../src/scripts/gen/gen-service.script.mjs";
-import { readService } from "../../../src/core/gen/read-service.function.mjs";
-import { loadTypeScript } from "../../../src/core/api/handler-facts.function.mjs";
+import {
+  checkFolder,
+  generate,
+  surface,
+} from "../../../src/core/scripts/gen/gen-service.script.mjs";
+import { readService } from "../../../src/core/gen/functions/read-service.function.mjs";
+import { loadTypeScript } from "../../../src/core/api/functions/handler-facts.function.mjs";
 import {
   REASONS,
   convertService,
@@ -33,12 +37,12 @@ import {
   listServices,
   markdown,
   planText,
-} from "../../../src/scripts/codemod/codemods/to-declaration.script.mjs";
+} from "../../../src/core/scripts/codemod/codemods/to-declaration.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "../../../../../..");
 const base = join(here, "fixtures/to-declaration/base");
-const script = join(here, "../../../src/scripts/codemod/codemods/to-declaration.script.mjs");
+const script = join(here, "../../../src/core/scripts/codemod/codemods/to-declaration.script.mjs");
 const ts = loadTypeScript(repo);
 const ID = "platform/trinkets";
 const temps = [];

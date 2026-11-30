@@ -14,49 +14,49 @@
       "default": "./dist/index.mjs"
     },
     "./react": {
-      "academorix-source": "./src/react/index.tsx",
-      "types": "./dist/react/index.d.mts",
-      "default": "./dist/react/index.mjs"
+      "academorix-source": "./src/core/react/index.tsx",
+      "types": "./dist/core/react/index.d.mts",
+      "default": "./dist/core/react/index.mjs"
     },
     "./fixture": {
-      "academorix-source": "./src/fixture/index.ts",
-      "types": "./dist/fixture/index.d.mts",
-      "default": "./dist/fixture/index.mjs"
+      "academorix-source": "./src/core/fixture/index.ts",
+      "types": "./dist/core/fixture/index.d.mts",
+      "default": "./dist/core/fixture/index.mjs"
     },
     "./demo-proofs": {
-      "academorix-source": "./src/fixture/demo-proofs.ts",
-      "types": "./dist/fixture/demo-proofs.d.mts",
-      "default": "./dist/fixture/demo-proofs.mjs"
+      "academorix-source": "./src/core/fixture/demo-proofs.ts",
+      "types": "./dist/core/fixture/demo-proofs.d.mts",
+      "default": "./dist/core/fixture/demo-proofs.mjs"
     },
     "./approvals": {
-      "academorix-source": "./src/approvals/index.ts",
-      "types": "./dist/approvals/index.d.mts",
-      "default": "./dist/approvals/index.mjs"
+      "academorix-source": "./src/core/approval-engine/index.ts",
+      "types": "./dist/core/approval-engine/index.d.mts",
+      "default": "./dist/core/approval-engine/index.mjs"
     },
     "./device-vault": {
-      "academorix-source": "./src/device-vault/index.ts",
-      "types": "./dist/device-vault/index.d.mts",
-      "default": "./dist/device-vault/index.mjs"
+      "academorix-source": "./src/core/device-vault/index.ts",
+      "types": "./dist/core/device-vault/index.d.mts",
+      "default": "./dist/core/device-vault/index.mjs"
     },
     "./privacy": {
-      "academorix-source": "./src/privacy/index.ts",
-      "types": "./dist/privacy/index.d.mts",
-      "default": "./dist/privacy/index.mjs"
+      "academorix-source": "./src/core/privacy/index.ts",
+      "types": "./dist/core/privacy/index.d.mts",
+      "default": "./dist/core/privacy/index.mjs"
     },
     "./checklist": {
-      "academorix-source": "./src/checklist/index.ts",
-      "types": "./dist/checklist/index.d.mts",
-      "default": "./dist/checklist/index.mjs"
+      "academorix-source": "./src/core/checklist/index.ts",
+      "types": "./dist/core/checklist/index.d.mts",
+      "default": "./dist/core/checklist/index.mjs"
     },
     "./http": {
-      "academorix-source": "./src/http/index.ts",
-      "types": "./dist/http/index.d.mts",
-      "default": "./dist/http/index.mjs"
+      "academorix-source": "./src/core/http/index.ts",
+      "types": "./dist/core/http/index.d.mts",
+      "default": "./dist/core/http/index.mjs"
     },
     "./http/mock-server": {
-      "academorix-source": "./src/http/mock-server.ts",
-      "types": "./dist/http/mock-server.d.mts",
-      "default": "./dist/http/mock-server.mjs"
+      "academorix-source": "./src/core/http/mock-server.ts",
+      "types": "./dist/core/http/mock-server.d.mts",
+      "default": "./dist/core/http/mock-server.mjs"
     }
   },
   "scripts": {

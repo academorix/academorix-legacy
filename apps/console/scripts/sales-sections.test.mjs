@@ -3,7 +3,7 @@
 import {
   SETTINGS_FORM,
   SETTINGS_PAGES,
-} from "../../../packages/academorix/api/src/generated/settings.ts";
+} from "../../../packages/academorix/api/src/core/generated/settings.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 

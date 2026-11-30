@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CaseStep } from "../contracts/cases";
-import { createFixtureOversightApi } from "../fixture/index";
+import { createFixtureOversightApi } from "../core/fixture/index";
 
 /*
  * CASES, the head's figures follow the list's narrowing (board CcCases): with an owner, an

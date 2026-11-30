@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { commands } from "../../src/commands/index.mjs";
+import { commands } from "../../src/core/commands/index.mjs";
 
 test("every registry entry loads a command that matches its group and name", async () => {
   for (const entry of commands) {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { main } from "../../../src/core/run.function.mjs";
+import { main } from "../../../src/core/functions/run.function.mjs";
 import { captureIo, tempRepo } from "../../../src/testing/index.mjs";
 
 test("meta list prints every registered command", async () => {

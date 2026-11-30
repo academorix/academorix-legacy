@@ -5,17 +5,17 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 const read = readFileSync;
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { clearTokenCache } from "../../../src/core/bots/linear-bridge/token.function.mjs";
+import { clearTokenCache } from "../../../src/core/bots/linear-bridge/functions/token.function.mjs";
 import {
   createSeenStore,
   nudgeText,
   parseLaneList,
   pickLane,
   poll,
-} from "../../../src/core/bots/linear-bridge/bridge.function.mjs";
-import { createLinear } from "../../../src/core/bots/linear-bridge/linear.function.mjs";
-import { lanesFor } from "../../../src/core/bots/linear-bridge/roles.function.mjs";
-import { run } from "../../../src/scripts/bots/linear-bridge/cli.script.mjs";
+} from "../../../src/core/bots/linear-bridge/functions/bridge.function.mjs";
+import { createLinear } from "../../../src/core/bots/linear-bridge/functions/linear.function.mjs";
+import { lanesFor } from "../../../src/core/bots/linear-bridge/functions/roles.function.mjs";
+import { run } from "../../../src/core/scripts/bots/linear-bridge/cli.script.mjs";
 import {
   DUMMY,
   LANE_LIST,
@@ -311,11 +311,11 @@ test("the package script exists and only bridge.mjs writes a file (seen.json)", 
   );
   // the only file the bridge writes is seen.json, from bridge.mjs
   for (const f of [
-    "core/bots/linear-bridge/token.function.mjs",
-    "core/bots/linear-bridge/linear.function.mjs",
-    "scripts/bots/linear-bridge/cli.script.mjs",
-    "core/bots/linear-bridge/safety.function.mjs",
-    "core/bots/linear-bridge/dispatcher.function.mjs",
+    "core/bots/linear-bridge/functions/token.function.mjs",
+    "core/bots/linear-bridge/functions/linear.function.mjs",
+    "core/scripts/bots/linear-bridge/cli.script.mjs",
+    "core/bots/linear-bridge/functions/safety.function.mjs",
+    "core/bots/linear-bridge/functions/dispatcher.function.mjs",
   ])
     assert.ok(
       !/writeFile|appendFile|createWriteStream/.test(

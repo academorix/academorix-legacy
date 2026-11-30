@@ -13,7 +13,7 @@ import { viewOf } from "./locales.ts";
  *   integer minor units; `formatMoney` stays the rest of the product's formatter.
  *
  * This file is the sites' one shared formatter (ui.md "Public academy sites: library-free"; CTO 27 Nov
- * 2026): `packages/academorix/cli/src/scripts/check/check-shared-logic.script.mjs` allows a direct `Intl.*` here and nowhere else in the
+ * 2026): `packages/academorix/cli/src/core/scripts/check/check-shared-logic.script.mjs` allows a direct `Intl.*` here and nowhere else in the
  * sites, so every date, list, number and plural of a site page goes through the helpers below, with
  * the language decided once by `intl`.
  *

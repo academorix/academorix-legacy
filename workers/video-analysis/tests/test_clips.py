@@ -147,7 +147,7 @@ def test_no_gpl_encoder_is_ever_used():
 
 
 def test_matches_the_typescript_contract_field_names():
-    ts = (Path(__file__).parents[3] / "packages/academorix/domain/src/video/highlights.ts").read_text(encoding="utf-8")
+    ts = (Path(__file__).parents[3] / "packages/academorix/domain/src/core/video/highlights.ts").read_text(encoding="utf-8")
     for name in ("keepTrackIds", "featuredTrackId", "wholePictureWithoutBoxes", "unblurredTrackIds", "untrackedBlurred", "wholePictureBlurs"):
         assert name in ts
 

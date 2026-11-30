@@ -26,7 +26,7 @@ import { setChecked } from "../support/ui";
  * database like the other console journeys (re-seed for a clean slate).
  *
  * FOR THE TESTBED: needs `encore run` seeded; runs as the Playwright project "pilot" (E2E_ONLY=pilot,
- * `pnpm test:pilot` or packages/academorix/cli/src/scripts/ci/full-checks.sh pilot), owner persona from console-setup. The teams use
+ * `pnpm test:pilot` or packages/academorix/cli/src/core/scripts/ci/full-checks.sh pilot), owner persona from console-setup. The teams use
  * football and the age group "Open" (no age rule), so the athletes' birth dates cannot fail an age
  * check; if the seed academy has football switched off, change SPORT below.
  */

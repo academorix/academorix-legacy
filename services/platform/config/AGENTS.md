@@ -1,6 +1,6 @@
 # config — agent notes
 
-- The flag catalogue is code (`packages/academorix/api/src/flags.ts`), never a table: adding a flag is one
+- The flag catalogue is code (`packages/academorix/api/src/core/flags.ts`), never a table: adding a flag is one
   entry there. The store holds overrides only and refuses a key the catalogue doesn't know
   (no runtime schema engine, R7).
 - The active academy of `/me/config` comes from AuthData only. A hint (`invite`, `workspace`)

@@ -5,7 +5,7 @@ import {
   commitMessage,
   findPnpm,
   orderUnits,
-} from "../../src/core/structure/product-window.function.mjs";
+} from "../../src/core/structure/functions/product-window.function.mjs";
 
 const mv = (unit, to, state = "todo", files = 3) => ({ unit, to, state, files, conflicts: [] });
 

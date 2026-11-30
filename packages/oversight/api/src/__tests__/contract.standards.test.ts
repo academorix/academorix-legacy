@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createFixtureOversightApi } from "../fixture/index";
+import { createFixtureOversightApi } from "../core/fixture/index";
 import {
   isApiError,
   OVERSIGHT_DOMAINS,
@@ -8,7 +8,7 @@ import {
   OVERSIGHT_TEXT_KEYS,
   OVERSIGHT_WRITES,
 } from "../index";
-import { applied } from "../approvals-test-kit";
+import { applied } from "../testing/approvals-test-kit";
 
 /*
  * STANDARDS domain (design canvas, boards CcStandards, CcStandard, CcPackPublish, CcRulebook),

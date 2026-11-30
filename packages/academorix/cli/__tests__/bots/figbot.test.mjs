@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const figbot = (args, input) =>
-  spawnSync(join(here, "../../src/scripts/bots/figbot"), args, {
+  spawnSync(join(here, "../../src/core/scripts/bots/figbot"), args, {
     input,
     encoding: "utf8",
     env: { ...process.env, FIGBOT_ROOT: "/nonexistent" },
@@ -89,7 +89,7 @@ test("manifests: right permissions, no Actions/workflows, webhook inactive", () 
 
 test("figbot's icon table matches icons.json", () => {
   const icons = JSON.parse(readFileSync(join(here, "../../src/config/bots/icons.json"), "utf8"));
-  const src = readFileSync(join(here, "../../src/scripts/bots/figbot"), "utf8");
+  const src = readFileSync(join(here, "../../src/core/scripts/bots/figbot"), "utf8");
   for (const p of PRODUCTS)
     assert.match(
       src,

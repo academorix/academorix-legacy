@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { policyWith } from "../auth-test-kit";
-import { createFixtureOversightApi } from "../fixture/index";
+import { policyWith } from "../testing/auth-test-kit";
+import { createFixtureOversightApi } from "../core/fixture/index";
 import { isApiError } from "../index";
-import { applied } from "../approvals-test-kit";
+import { applied } from "../testing/approvals-test-kit";
 
 /*
  * Concurrency tokens (docs/specs/oversight-api.md, "Wire protocol", 7.5). The reads that show an

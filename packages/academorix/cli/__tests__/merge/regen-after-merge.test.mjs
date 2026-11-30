@@ -10,7 +10,7 @@ import {
   regenerate,
   scriptsOf,
   STEPS,
-} from "../../src/scripts/merge/regen-after-merge.script.mjs";
+} from "../../src/core/scripts/merge/regen-after-merge.script.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
@@ -64,7 +64,7 @@ test("a step runs only when its generator and its check exist on the branch", ()
 });
 
 /*
- * The checks full-checks runs (packages/academorix/cli/src/scripts/ci/full-checks.sh, static_checks) that prove a committed generated file
+ * The checks full-checks runs (packages/academorix/cli/src/core/scripts/ci/full-checks.sh, static_checks) that prove a committed generated file
  * is current, and the ones it runs that check something else. Train 6: regen said "current" while catalog:check,
  * ids:types:check and privacy:field-classes:check failed, because regen had no step for them.
  */
@@ -112,7 +112,7 @@ test("every generated-file check full-checks runs has a regen step (the list can
   assert.ok(rootGenerated.includes("gen:client:check"), "the scan finds the root generators");
   // full-checks.sh (where present on the branch): every check it runs is classified here, so a new line there
   // cannot slip past as "not a generator".
-  const sh = join(root, "packages/academorix/cli/src/scripts/ci/full-checks.sh");
+  const sh = join(root, "packages/academorix/cli/src/core/scripts/ci/full-checks.sh");
   if (existsSync(sh)) {
     const text = readFileSync(sh, "utf8");
     const body = text.slice(

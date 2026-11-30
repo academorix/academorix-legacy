@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { officialInReach } from "../fixture/presence-reach";
+import { officialInReach } from "../core/fixture/presence-reach";
 import {
   AUTHORITIES,
   BROWSER,
@@ -9,7 +9,7 @@ import {
   failure,
   key,
   make,
-} from "../inspection-spine-test-kit";
+} from "../testing/inspection-spine-test-kit";
 import { VISIT_EXCEPTION_KINDS, VISIT_RULES_LIMITS } from "../index";
 
 /*

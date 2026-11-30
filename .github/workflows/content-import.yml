@@ -44,7 +44,7 @@ jobs:
         env:
           FILE: ${{ inputs.file }}
         # ACA-2150: the whole string must match (`[[ =~ ]]`), not one line of it as `grep` would; the pattern is
-        # packages/academorix/cli/src/scripts/ci/content-import.script.mjs FILE_NAME.
+        # packages/academorix/cli/src/core/scripts/ci/content-import.script.mjs FILE_NAME.
         run: |
           [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::content-import runs on main only (got $GITHUB_REF)"; exit 1; }
           re='^change-[a-z0-9][a-z0-9.-]*\.ndjson$'

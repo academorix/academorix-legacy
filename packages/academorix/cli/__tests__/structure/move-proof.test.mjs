@@ -4,7 +4,7 @@ import {
   inventoryDigest,
   movedServices,
   sortedDigest,
-} from "../../src/scripts/structure/codemods/prove-move.script.mjs";
+} from "../../src/core/scripts/structure/codemods/prove-move.script.mjs";
 
 const inv = (source, extra = {}) =>
   JSON.stringify({

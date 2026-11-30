@@ -31,7 +31,7 @@ import { aiRoleExcluded } from "../../ai_consent/functions/role-rule.function";
 /*
  * Outside assistants: consent before a family connects their own AI assistant to the billing MCP
  * server (mcp.ts), behind `ai.connectors.consent` (on in staging and production, off in development,
- * `onFromLaunch` in packages/academorix/api/src/flags.ts; off = every endpoint here answers
+ * `onFromLaunch` in packages/academorix/api/src/core/flags.ts; off = every endpoint here answers
  * not_found and the MCP server behaves exactly as before).
  *
  *   GET    /assistant/connectors/consent?client=&name=   the consent screen: what the app may do

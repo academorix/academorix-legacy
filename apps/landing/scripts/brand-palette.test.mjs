@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const {
   BRAND_OKLCH,
@@ -28,7 +28,7 @@ const {
 const { LEAN_DEG, LOGO_RULES, TYPE_FACES } = await import("../lib/marketing/brand-facts.ts");
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
-const tokens = read("../../../packages/academorix/brand/tokens.css");
+const tokens = read("../../../packages/academorix/brand/assets/css/tokens.css");
 const part1 = tokens.slice(0, tokens.indexOf("── Part 2"));
 
 test("each brand colour is the token's own OKLCH value in tokens.css", () => {
@@ -70,7 +70,7 @@ test("contrast is WCAG's: black on white is 21:1, and the guide's verdicts hold"
 });
 
 test("the logo rules and the lean are LOGO.md's and tokens.css's", () => {
-  const logo = read("../../../packages/academorix/brand/LOGO.md");
+  const logo = read("../../../packages/academorix/brand/assets/docs/logo.md");
   assert.match(logo, new RegExp(`no smaller than ${LOGO_RULES.minWidthPx}px wide`));
   assert.match(logo, new RegExp(`\\(${LOGO_RULES.minWidthMm}mm in print\\)`));
   assert.match(

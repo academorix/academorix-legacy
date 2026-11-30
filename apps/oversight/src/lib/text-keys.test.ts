@@ -15,7 +15,10 @@ import { APP_LOCALES, catalogueOverEnglish, type AppLocale } from "./locales.ts"
  */
 
 const path = (locale: string) =>
-  new URL(`../../../../packages/figentra/i18n/locales/${locale}/oversight.json`, import.meta.url);
+  new URL(
+    `../../../../packages/figentra/i18n/assets/lang/${locale}/oversight.json`,
+    import.meta.url,
+  );
 const load = (locale: string) =>
   JSON.parse(readFileSync(path(locale), "utf8")) as Record<string, string>;
 

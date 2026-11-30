@@ -9,7 +9,7 @@ import {
   unlockedCapabilities,
   webhooksIntegrationState,
   INTEGRATIONS,
-} from "../integrations";
+} from "../core/integrations";
 
 describe("integration states", () => {
   it("maps Stripe Connect", () => {

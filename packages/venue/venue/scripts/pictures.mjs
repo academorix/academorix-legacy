@@ -7,8 +7,8 @@
 //   pnpm --filter @academorix/venue pictures:approve    take the new pictures as approved (after a person looked)
 //   --only=downtown,marina   --views=noon,night          a subset
 //
-// Output: picture/out/<venue>-<view>.png (new), -diff.png, report.html and summary.json (not committed).
-// Approved pictures: picture/approved/<venue>-<view>.webp (committed; lossless WebP keeps the repo small).
+// Output: assets/picture/out/<venue>-<view>.png (new), -diff.png, report.html and summary.json (not committed).
+// Approved pictures: assets/picture/approved/<venue>-<view>.webp (committed; lossless WebP keeps the repo small).
 // A picture "moved" when more than 1% of its pixels differ by more than 24 in any channel.
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -42,7 +42,7 @@ const VENUES = list("only") ?? [
   "campus",
 ];
 const VIEWS = list("views") ?? ["noon", "evening", "dusk", "night", "above", "levels", "pool"];
-// Views that look at one thing only run for the sample venues that have it (keep in step with picture/views.ts `only`).
+// Views that look at one thing only run for the sample venues that have it (keep in step with assets/picture/views.ts `only`).
 const ONLY = { pool: ["downtown", "marina"] };
 const SIZE = { width: 960, height: 600 };
 const CHANNEL = 24;

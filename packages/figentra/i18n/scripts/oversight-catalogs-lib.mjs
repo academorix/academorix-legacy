@@ -1,5 +1,5 @@
 /*
- * Oversight's catalogues, one per language (`locales/<code>/oversight.json`; English is the source).
+ * Oversight's catalogues, one per language (`assets/lang/<code>/oversight.json`; English is the source).
  * Pure functions shared by `oversight-catalogs.mjs` (coverage manifest, `pnpm academorix verify --static`) and
  * `apps/oversight/scripts/check-strings.mjs`. A language may hold any subset of English's keys: the
  * app shows English for a key it lacks (never a raw key), so a PARTIAL catalogue is fine; a WRONG

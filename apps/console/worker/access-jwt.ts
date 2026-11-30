@@ -20,7 +20,7 @@
 /**
  * The Worker vars this check reads: `CF_ACCESS_TEAM_DOMAIN` (wrangler.jsonc, env.staging and
  * env.staging-aws) and `CF_ACCESS_AUD`, which is never in wrangler.jsonc: the deploy passes it from
- * Infisical `/ci` (packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh, staging only).
+ * Infisical `/ci` (packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh, staging only).
  */
 export interface AccessJwtConfig {
   /** `<team>.cloudflareaccess.com` (or `<team>`, or with `https://`). */

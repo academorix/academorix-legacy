@@ -15,7 +15,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import { skipFile } from "../codemods/rules/apps.function.mjs";
+import { skipFile } from "../codemods/rules/functions/apps.function.mjs";
 import { TEST as TEST_FILE } from "./apps-plan.function.mjs";
 import {
   applyPlan,
@@ -23,7 +23,7 @@ import {
   planMove,
   unitFiles,
   verifyResolves,
-} from "../move-engine.function.mjs";
+} from "./move-engine.function.mjs";
 
 const posix = (p) => p.split(sep).join("/");
 const escapeRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

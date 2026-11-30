@@ -19,7 +19,7 @@ import {
   waitlistSchema,
   type BranchFormValues,
   type PickupPersonValues,
-} from "../../schemas";
+} from "../schemas";
 import { defineForm } from "../define-form";
 import {
   errorsUnder,

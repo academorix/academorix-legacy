@@ -1,13 +1,13 @@
 {
   "$comment": [
-    "The public build variables a console deploy builds with (packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh deploy_console), for every",
+    "The public build variables a console deploy builds with (packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh deploy_console), for every",
     "place the console bundle budget is MEASURED (ci.yml verify and hosted-production-path, desktop-e2e.yml,",
     "update-snapshots.yml measure-3d). Without the public keys the code they turn on folds away (posthog-js alone is about",
     "115 KiB gzip), so a keyless gate passed builds the deploy then failed. Names and INERT values only: .invalid hosts and",
     "obviously fake ids, never a real key (real keys stay in Infisical /ci and reach the deploy only).",
     "  build:      every variable the deploy's console build sets, with an inert stand-in value (the production build).",
     "  publicKeys: the optional public keys among them (Infisical /ci). A CI budget run fails when one is unset",
-    "              (packages/academorix/cli/src/scripts/check/console-bundle-budget.script.mjs), unless CONSOLE_BUDGET_DEPLOY=1 (deploy-frontends.sh, a release).",
+    "              (packages/academorix/cli/src/core/scripts/check/console-bundle-budget.script.mjs), unless CONSOLE_BUDGET_DEPLOY=1 (deploy-frontends.sh, a release).",
     "  notSet:     variables console code reads that no deploy sets: a measurement leaves them unset too.",
     "  dropped:    what a build without that key leaves out, for the budget's message.",
     "Export them with: eval \"$(node packages/academorix/cli/bin/academorix.mjs ci console-deploy-env --sh)\" (or --github-env in a workflow step).",

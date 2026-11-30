@@ -31,7 +31,9 @@ test("the Website editor's strings are a lazy part, except what other screens re
 });
 
 test("every key the chip and the old-page notice read stays in the first-load catalogue", () => {
-  const kept = withoutParts(JSON.parse(read("../../../packages/figentra/i18n/locales/en.json")));
+  const kept = withoutParts(
+    JSON.parse(read("../../../packages/figentra/i18n/assets/lang/en.json")),
+  );
   const chip = read("../src/components/website/shown-on-website.tsx");
   const keys = [...chip.matchAll(/"(console\.website\.[\w.]+)"/g)].map((m) => m[1]);
   assert.ok(keys.length > 0);
@@ -65,7 +67,10 @@ test("only the editor's route reads the lazy part, and it wraps the whole route"
 test("every language has the same editor keys", () => {
   const parts = ["en", "ar", "ru"].map((l) =>
     Object.keys(
-      catalogPart(JSON.parse(read(`../../../packages/figentra/i18n/locales/${l}.json`)), "website"),
+      catalogPart(
+        JSON.parse(read(`../../../packages/figentra/i18n/assets/lang/${l}.json`)),
+        "website",
+      ),
     ).sort(),
   );
   assert.ok(parts[0].length > 100);
@@ -74,7 +79,9 @@ test("every language has the same editor keys", () => {
 });
 
 test("no screen outside the editor reads a key of the lazy part (it would render as a missing key)", () => {
-  const kept = withoutParts(JSON.parse(read("../../../packages/figentra/i18n/locales/en.json")));
+  const kept = withoutParts(
+    JSON.parse(read("../../../packages/figentra/i18n/assets/lang/en.json")),
+  );
   const root = new URL("../src/", import.meta.url);
   const files = [];
   const walk = (dir) => {

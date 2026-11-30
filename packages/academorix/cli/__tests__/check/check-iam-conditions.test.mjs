@@ -14,11 +14,11 @@ import { fileURLToPath } from "node:url";
 import {
   iamConditionSites,
   rejectedFunctions,
-} from "../../src/scripts/check/check-iam-conditions.script.mjs";
+} from "../../src/core/scripts/check/check-iam-conditions.script.mjs";
 
 const repo = fileURLToPath(new URL("../../../../..", import.meta.url));
 const script = fileURLToPath(
-  new URL("../../src/scripts/check/check-iam-conditions.script.mjs", import.meta.url),
+  new URL("../../src/core/scripts/check/check-iam-conditions.script.mjs", import.meta.url),
 );
 
 /** A throwaway infra/ tree with `files` ({ path: text }); returns its root and a cleanup. */

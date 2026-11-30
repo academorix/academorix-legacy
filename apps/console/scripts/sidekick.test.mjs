@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { AI_HINT_KIND_KEYS } from "../../../packages/academorix/domain/src/ai-hints.ts";
+import { AI_HINT_KIND_KEYS } from "../../../packages/academorix/domain/src/core/ai/ai-hints.ts";
 import {
   approvalEditSteps,
   creditsLine,

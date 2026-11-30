@@ -1,7 +1,7 @@
 import { defineService } from "../../../platform/service-kit/kit/declaration";
 
 /*
- * The declaration of the documents service: what packages/academorix/cli/src/scripts/gen/gen-service.script.mjs reads (it never
+ * The declaration of the documents service: what packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs reads (it never
  * runs this file). Texts (summary, doc, request, response) are copied character for character from
  * the source they replace; `doc: null` is an endpoint with no JSDoc today.
  *

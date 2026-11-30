@@ -15,7 +15,7 @@
     "build:cf": "node scripts/check-worker-entry.mjs && opennextjs-cloudflare build",
     "smoke:cf": "node scripts/worker-smoke.mjs",
     "preview:cf": "node scripts/check-worker-entry.mjs && opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "og:cards": "node --experimental-transform-types --no-warnings --import ../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs scripts/og-cards.mjs",
+    "og:cards": "node --experimental-transform-types --no-warnings --import ../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs scripts/og-cards.mjs",
     "test": "node --test scripts/*.test.mjs",
     "screenshots": "node scripts/screenshots.mjs"
   },

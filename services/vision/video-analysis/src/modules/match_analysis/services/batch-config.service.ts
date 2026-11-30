@@ -15,7 +15,7 @@ import { videoWorkerCallbackSecret as callbackSecret } from "../../../infra/secr
  * The batch runner's configuration (ADR 0045).
  *
  * Secret (name only; the owner keeps the value in Infisical `/services/backend`, one per
- * environment, synced to Encore by `packages/academorix/cli/src/scripts/secrets/sync-to-encore.sh`):
+ * environment, synced to Encore by `packages/academorix/cli/src/core/scripts/secrets/sync-to-encore.sh`):
  *
  *   VideoWorkerCallbackSecret   32 random bytes, base64 (`openssl rand -base64 32`). Per-job worker
  *                               keys are derived from it (worker-auth.ts). Empty = the "batch"

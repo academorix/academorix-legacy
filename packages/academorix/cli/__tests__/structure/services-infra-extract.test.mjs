@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { planInfraExtraction } from "../../src/core/structure/services-infra-extract.function.mjs";
-import { loadTypescript } from "../../src/core/structure/services-resources.function.mjs";
+import { planInfraExtraction } from "../../src/core/structure/functions/services-infra-extract.function.mjs";
+import { loadTypescript } from "../../src/core/structure/functions/services-resources.function.mjs";
 
 const ts = loadTypescript();
 const SVC = "/repo/services/a/b";

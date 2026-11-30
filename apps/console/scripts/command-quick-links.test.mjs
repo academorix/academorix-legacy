@@ -14,7 +14,10 @@ import {
 
 const router = readFileSync(new URL("../src/app/router.tsx", import.meta.url), "utf8");
 const en = JSON.parse(
-  readFileSync(new URL("../../../packages/figentra/i18n/locales/en.json", import.meta.url), "utf8"),
+  readFileSync(
+    new URL("../../../packages/figentra/i18n/assets/lang/en.json", import.meta.url),
+    "utf8",
+  ),
 );
 
 test("every word typed must match, in any order, ignoring case and accents", () => {

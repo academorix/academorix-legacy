@@ -131,7 +131,7 @@ export function pendingProductFixups(repoRoot, fixups = []) {
 export function regenerateProductMap(repoRoot) {
   const tool = join(
     repoRoot,
-    "packages/academorix/cli/src/scripts/structure/product-map.script.mjs",
+    "packages/academorix/cli/src/core/scripts/structure/product-map.script.mjs",
   );
   if (existsSync(tool) && existsSync(join(repoRoot, ".generated/product-map.json")))
     execFileSync(process.execPath, [tool], { cwd: repoRoot, stdio: "ignore", maxBuffer: 1 << 28 });

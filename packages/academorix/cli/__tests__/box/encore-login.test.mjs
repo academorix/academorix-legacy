@@ -8,7 +8,10 @@ import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const LOGIN = join(dirname(fileURLToPath(import.meta.url)), "../../src/scripts/box/encore-login");
+const LOGIN = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../src/core/scripts/box/encore-login",
+);
 const dir = mkdtempSync(join(tmpdir(), "encore-login-test-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 

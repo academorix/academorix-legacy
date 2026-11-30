@@ -6,7 +6,7 @@ import {
   compareCatalogueRows,
   CONVERSION_FILLABLE_FIELDS,
   CONVERSION_FREE_FIELDS,
-} from "../../src/scripts/api/api-compat.script.mjs";
+} from "../../src/core/scripts/api/api-compat.script.mjs";
 
 const str = { type: "string" };
 const num = { type: "number" };

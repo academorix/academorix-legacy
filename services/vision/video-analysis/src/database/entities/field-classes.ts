@@ -2,7 +2,7 @@ import { defineFieldClasses, type FieldClassTable } from "@academorix/audit";
 
 /*
  * The data class of every field of video-analysis' entities (platform foundations F7, wave 1:
- * data and a report; nothing reads it at run time). Read by `packages/academorix/cli/src/scripts/gen/field-classes.script.mjs` into
+ * data and a report; nothing reads it at run time). Read by `packages/academorix/cli/src/core/scripts/gen/field-classes.script.mjs` into
  * `docs/privacy/field-classes.json`. Keys: the `name` of the entity, then the property name. The
  * classes follow the PII table in AGENTS.md.
  *
@@ -146,7 +146,7 @@ export const FIELD_CLASSES = defineFieldClasses({
 
 /*
  * The 12 child-video entities declared beside `entities.ts` (`highlight-entities.ts`,
- * `trial-entities.ts`, `skills-entities.ts`, `blur-entities.ts`), classed the same way. `packages/academorix/cli/src/scripts/gen/field-classes.script.mjs`
+ * `trial-entities.ts`, `skills-entities.ts`, `blur-entities.ts`), classed the same way. `packages/academorix/cli/src/core/scripts/gen/field-classes.script.mjs`
  * reads only `entities.ts` today, so it does not see these entities and would report each one as
  * "classed but not an entity of the service". They stay out of `defineFieldClasses` until the
  * generator also reads a service's `*-entities.ts` files; then they move into FIELD_CLASSES above.

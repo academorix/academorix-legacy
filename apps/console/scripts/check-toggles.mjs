@@ -65,8 +65,8 @@ const here = fileURLToPath(new URL("..", import.meta.url));
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const roots = [
     join(here, "src"),
-    join(here, "../../packages/figentra/forms/src/web"),
-    join(here, "../../packages/figentra/analytics/src/web"),
+    join(here, "../../packages/figentra/forms/src/core/web"),
+    join(here, "../../packages/figentra/analytics/src/core/web"),
     join(here, "../web/components"),
   ];
   const files = [];

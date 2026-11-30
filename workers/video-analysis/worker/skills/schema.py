@@ -1,10 +1,10 @@
 """Skills challenge models: the keypoint clip the counters read and the result they hand back.
 
 ``SkillResultV1`` is the pydantic mirror of ``SkillResultV1`` in
-``packages/academorix/domain/src/video/skills.ts``: the same fields, enums and bounds, and every
+``packages/academorix/domain/src/core/video/skills.ts``: the same fields, enums and bounds, and every
 model forbids extra fields, so a result carrying a frame, a keypoint stream, a face or an athlete
 id is invalid on both sides. Both are tested against
-``packages/academorix/domain/src/video/fixtures/skill-result-v1.json``.
+``packages/academorix/domain/src/core/video/fixtures/skill-result-v1.json``.
 
 A ``KeypointClip`` is what a pose source produces from a clip: per frame, the body keypoints of
 the one player in view (RTMPose's COCO-17 names, image pixels, a score each) and the ball's

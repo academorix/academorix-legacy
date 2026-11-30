@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AUTHORITIES, failure, key, makeAuth, reasonOf } from "../auth-test-kit";
+import { AUTHORITIES, failure, key, makeAuth, reasonOf } from "../testing/auth-test-kit";
 import {
   isApiError,
   OVERSIGHT_METHOD_DOMAINS,

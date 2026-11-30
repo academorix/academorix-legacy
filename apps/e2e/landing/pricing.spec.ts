@@ -1,16 +1,16 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { currencyExponent } from "../../../packages/academorix/domain/src/billing";
+import { currencyExponent } from "../../../packages/academorix/domain/src/core/billing/billing";
 import {
   ADD_ONS,
   PLAN_CATALOGUE,
   type AddOnId,
-} from "../../../packages/academorix/domain/src/pricing-catalogue";
+} from "../../../packages/academorix/domain/src/core/billing/pricing-catalogue";
 import {
   quotableVersionAt,
   quotedMonthlyMinor,
   quotedPeriodMinor,
-} from "../../../packages/academorix/domain/src/price-books";
+} from "../../../packages/academorix/domain/src/core/billing/price-books";
 import { declineConsent, openLanding } from "../support/landing";
 import { setChecked } from "../support/ui";
 

@@ -8,12 +8,12 @@ import {
   SCOPES,
   MissingCredentialsError,
   TokenError,
-} from "../../../src/core/bots/linear-bridge/token.function.mjs";
+} from "../../../src/core/bots/linear-bridge/functions/token.function.mjs";
 import {
   redact,
   createLogger,
   refusal,
-} from "../../../src/core/bots/linear-bridge/safety.function.mjs";
+} from "../../../src/core/bots/linear-bridge/functions/safety.function.mjs";
 import {
   DUMMY,
   fakeEnv,

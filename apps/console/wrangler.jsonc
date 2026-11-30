@@ -11,7 +11,7 @@
 //   staging-aws VITE_APP_ENV=staging VITE_API_URL=https://api.academorix.online
 //               VITE_COOKIE_DOMAIN=.academorix.online VITE_CONSOLE_APEX=academorix.online
 //   dev/preview VITE_APP_ENV=staging VITE_API_SAME_ORIGIN=1 VITE_CONSOLE_APEX="" (workers.dev);
-//               packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh sets them all
+//               packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh sets them all
 //   pnpm --filter @academorix/console build
 // vite.config.ts refuses a staging / production build without VITE_API_URL; the console only
 // ever talks to the API (no demo data), and staging / production show the pilot modules only.
@@ -71,7 +71,7 @@
       // CF_ACCESS_TEAM_DOMAIN and CF_ACCESS_AUD, the AUD tag of the Access app "Academorix console
       // dev routes (staging)", which covers /api/dev/* and /api/auth/dev/* on
       // staging.console.academorix.com (CTO / Idris, 27 Nov). CF_ACCESS_AUD is never in this file:
-      // packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh reads it from Infisical /ci (staging) and passes it as
+      // packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh reads it from Infisical /ci (staging) and passes it as
       // `--var CF_ACCESS_AUD:…` at deploy time (CTO, 27 Nov). Missing, empty or __unset__ = every
       // such call refused (scripts/dev-tools-proxy.test.mjs).
       "vars": {

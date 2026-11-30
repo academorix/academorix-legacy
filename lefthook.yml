@@ -1,7 +1,7 @@
 # Stackra file contract (neutral preset):
 # Purpose: git hooks. pre-commit CHECKS staged files (format, lint, secrets), commit-msg checks conventional commits. No pre-push: typecheck,
 #          tests and the full gate run on the testbed and in CI, never from a hook. Installed by `pnpm install` (prepare ->
-#          packages/academorix/cli/src/scripts/hooks/git-hooks.script.mjs install -> lefthook install; a stale lefthook pre-push is moved aside, ACA-2147).
+#          packages/academorix/cli/src/core/scripts/hooks/git-hooks.script.mjs install -> lefthook install; a stale lefthook pre-push is moved aside, ACA-2147).
 #          Only lefthook installs git hooks; `pnpm academorix hooks check` warns when a hook would not reach lefthook.
 #          gitleaks and commitlint FAIL CLOSED (CTO ruling 28 Nov): a missing tool refuses the commit, never skips the
 #          check. gitleaks comes from PATH or mise (`mise install`, pinned in mise.toml); commitlint from the workspace
@@ -27,7 +27,7 @@ pre-commit:
     - name: gitleaks
       # The fixture-shape check (ACA-2237): a staged line the scan would report stops the commit here, before it can
       # reach any branch. A test fixture takes an obviously fake value (a fake- prefix, which the generic rule skips),
-      # so new fixtures never trip CI's scan (packages/academorix/cli/src/scripts/ci/secret-scan.sh).
+      # so new fixtures never trip CI's scan (packages/academorix/cli/src/core/scripts/ci/secret-scan.sh).
       # Fails closed: gitleaks from PATH, else the mise-installed one (mise.toml pin), else the commit is refused.
       run: |
         if command -v gitleaks >/dev/null 2>&1; then

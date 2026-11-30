@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { OVERSIGHT_METHOD_DOMAINS } from "../contracts/api";
-import { OVERSIGHT_ROUTES, type OversightMethod } from "../http/routes";
-import { CASES } from "../http-parity-inputs";
+import { OVERSIGHT_ROUTES, type OversightMethod } from "../core/http/routes";
+import { CASES } from "../testing/http-parity-inputs";
 import {
   actorName,
   actorsFor,
@@ -13,7 +13,7 @@ import {
   settle,
   wire,
   type Outcome,
-} from "../http-parity-kit";
+} from "../testing/http-parity-kit";
 
 /*
  * PARITY: every call of the contract made through the HTTP adapter and the mock server, compared

@@ -2438,7 +2438,7 @@
     }
   ],
   "deployUnits": {
-    "_note": "Runway files describe DEPLOY units, not services: services/runway.yaml is ONE unit (the Encore app with all services), so a product key can label only these 14 files. Empty key = platform and core (schema rule P1). Keys are written by packages/academorix/cli/src/scripts/gen/product-keys.script.mjs once the schema takes `product`.",
+    "_note": "Runway files describe DEPLOY units, not services: services/runway.yaml is ONE unit (the Encore app with all services), so a product key can label only these 14 files. Empty key = platform and core (schema rule P1). Keys are written by packages/academorix/cli/src/core/scripts/gen/product-keys.script.mjs once the schema takes `product`.",
     "apps/academorix/cms/runway.yaml": "",
     "apps/academorix/console/runway.yaml": "",
     "apps/academorix/console/src-tauri/runway.yaml": "desk",

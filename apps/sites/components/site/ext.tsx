@@ -11,7 +11,7 @@ import { Ic } from "./icons";
  * link opens in a new tab with `rel` noopener, and a screen reader hears "opens in a new tab". A
  * link that stays on the site never goes through here. `scripts/check-external-links.mjs` fails the
  * lint when `target="_blank"` or the mark is written anywhere else. It is one of the sites' three
- * primitives in `packages/academorix/cli/src/scripts/check/check-pressables.script.mjs` (with `nav-link.tsx` and `site-button.tsx`): a
+ * primitives in `packages/academorix/cli/src/core/scripts/check/check-pressables.script.mjs` (with `nav-link.tsx` and `site-button.tsx`): a
  * native link (Enter follows it), the brand's focus ring (`.ax :focus-visible`), and a required name
  * (`children`, or `label` for a picture or a card).
  */

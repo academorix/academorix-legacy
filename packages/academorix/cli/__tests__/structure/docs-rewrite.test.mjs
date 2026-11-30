@@ -8,13 +8,13 @@ import {
   applyDocs,
   pendingMoves,
   staleReferences,
-} from "../../src/core/structure/docs-apply.function.mjs";
-import { buildDocsPlan } from "../../src/core/structure/docs-plan.function.mjs";
+} from "../../src/core/structure/functions/docs-apply.function.mjs";
+import { buildDocsPlan } from "../../src/core/structure/functions/docs-plan.function.mjs";
 import {
   makeMapper,
   rewriteReferences,
   treeOracle,
-} from "../../src/core/structure/docs-rewrite.function.mjs";
+} from "../../src/core/structure/functions/docs-rewrite.function.mjs";
 
 const cfg = {
   DOCS_ROOT: "docs",

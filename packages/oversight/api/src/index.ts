@@ -5,7 +5,7 @@ export {
   characterIndex,
   personSeed,
   type DrawnCharacterKey,
-} from "./people";
+} from "./core/people";
 export {
   ApiError,
   apiErrorFromWire,
@@ -32,7 +32,7 @@ export {
   type WireFieldEntry,
   type WireHeaders,
 } from "./core/errors";
-export { toMinorUnits } from "./money";
+export { toMinorUnits } from "./core/money";
 export {
   FAMILY_DEFAULT_CODES,
   OVERSIGHT_PROPOSED_CODES,
@@ -42,7 +42,7 @@ export {
   reasonCode,
   reasonOfCode,
 } from "./core/reason-codes";
-export { GENERIC_SPORT, isSportKey, NAMED_SPORT_KEYS, SPORT_KEYS } from "./sports";
+export { GENERIC_SPORT, isSportKey, NAMED_SPORT_KEYS, SPORT_KEYS } from "./core/sports";
 export { isPendingApproval } from "./core/approvals";
 export {
   reachSelectionOf,

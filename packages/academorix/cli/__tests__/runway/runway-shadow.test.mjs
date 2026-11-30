@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Tests for packages/academorix/cli/src/core/runway/src/shadow.function.mjs (node:test, pure fixtures and temp directories). */
+/* Tests for packages/academorix/cli/src/core/runway/src/functions/shadow.function.mjs (node:test, pure fixtures and temp directories). */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -16,7 +16,7 @@ import {
   renderText,
   shadowCompare,
   workflowPathFilters,
-} from "../../src/core/runway/src/shadow.function.mjs";
+} from "../../src/core/runway/src/functions/shadow.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const script = join(
@@ -33,6 +33,7 @@ const script = join(
   "core",
   "runway",
   "src",
+  "functions",
   "shadow.function.mjs",
 );
 
@@ -215,7 +216,7 @@ test("a unit that deploys by hand is never real", () => {
 test("fan-out: one real member starts the whole group", () => {
   const fan = {
     workflows: ["frontends.yml"],
-    script: "packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh",
+    script: "packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh",
     fanOut: true,
   };
   const r = byUnit(

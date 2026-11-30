@@ -8,7 +8,7 @@ import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/defi
 import {
   processedAbroad,
   processedAbroadOf,
-} from "../../../../../../packages/academorix/api/src/video.ts";
+} from "../../../../../../packages/academorix/api/src/core/vision/video.ts";
 
 /*
  * "Analysed on secure servers in the EU" (ADR 0073 EU GPU addendum, owner decision 27 Nov 2026:
@@ -131,7 +131,7 @@ describe("processedAbroad (the place a screen discloses)", () => {
 
 describe("the disclosure's words", () => {
   const catalogue = (lang: string) =>
-    JSON.parse(read(`../../../../../../packages/figentra/i18n/locales/${lang}.json`)) as Record<
+    JSON.parse(read(`../../../../../../packages/figentra/i18n/assets/lang/${lang}.json`)) as Record<
       string,
       string
     >;

@@ -8,7 +8,7 @@
 - Sizes come from a named rule set in `kinds.ts` with its source. Never invent a figure; a kind with no rule says
   "set in your rule set".
 - A new kind: add it to `KINDS`, give it markings and a builder (or let it draw as a slab), add a size test.
-- Changing a builder moves pictures: run `pnpm pictures`, look at `picture/out/report.html`, and only then
+- Changing a builder moves pictures: run `pnpm pictures`, look at `assets/picture/out/report.html`, and only then
   `pnpm pictures:approve`.
 
 ## PII

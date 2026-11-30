@@ -2,7 +2,7 @@ import { defineService } from "../../../platform/service-kit/kit/declaration";
 
 /*
  * The declaration of the front-desk service (Encore name `frontdesk`): what
- * packages/academorix/cli/src/scripts/gen/gen-service.script.mjs reads (it never runs this file). Texts (summary, doc, request,
+ * packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs reads (it never runs this file). Texts (summary, doc, request,
  * response) are copied character for character from the source they replace.
  *
  * Every exposed endpoint, generated or written by hand, is refused by business type (ACA-2583):

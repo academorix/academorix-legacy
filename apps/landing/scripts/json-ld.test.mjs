@@ -18,7 +18,7 @@ import {
   webPageLd,
   websiteLd,
 } from "../lib/marketing/ld.ts";
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 // site.ts reads the company facts from `@academorix/domain` (source, through ts-resolve).
 const { LEGAL_ENTITY, REGISTERED_IN, legalEntityOf } = await import("../lib/marketing/site.ts");

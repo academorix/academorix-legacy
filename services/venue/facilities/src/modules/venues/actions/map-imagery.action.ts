@@ -32,7 +32,7 @@ import { esriApiKey } from "../../../infra/secrets";
 
 /*
  * Satellite imagery for the venue maps (owner item E2): see `map-imagery-core.ts` for the rules. The Esri API key is the Encore
- * secret `EsriApiKey` (Infisical `/services/backend`, synced by `packages/academorix/cli/src/scripts/secrets/sync-to-encore.sh`); its value is read only
+ * secret `EsriApiKey` (Infisical `/services/backend`, synced by `packages/academorix/cli/src/core/scripts/secrets/sync-to-encore.sh`); its value is read only
  * through `readAppSecret` and is never logged, audited or put in an error.
  *
  *   - On an Academorix host (Origin / Referer https `*.academorix.com` / `.online`, or http localhost) a signed-in person with

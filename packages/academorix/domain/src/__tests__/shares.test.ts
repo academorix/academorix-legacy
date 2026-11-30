@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { SITE_LOCALES } from "../site";
-import { SPORTS, type SportKey } from "../sports";
+import { SITE_LOCALES } from "../core/site/site";
+import { SPORTS, type SportKey } from "../core/sports/sports";
 
 import {
   DEFAULT_SHARE_TTL_DAYS,
@@ -11,7 +11,7 @@ import {
   shareText,
   shareTtlDays,
   shareUrl,
-} from "../development/shares";
+} from "../core/development/shares";
 
 describe("share links", () => {
   it("names a minor by first name + last initial, an adult in full", () => {

@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Academorix video analysis worker (phase 5a, ADR 0041): job spec in, stages, result JSON out. Fake detector only until the video DPIA and the detector licence (ADR 0042) are signed off."
 requires-python = ">=3.12,<3.13"
 license = { text = "Proprietary" }
-# Licence rule (ADR 0042, packages/academorix/cli/src/scripts/check/check-ai-deps.script.mjs): Apache-2.0, MIT or BSD dependencies only.
+# Licence rule (ADR 0042, packages/academorix/cli/src/core/scripts/check/check-ai-deps.script.mjs): Apache-2.0, MIT or BSD dependencies only.
 # Never ultralytics (AGPL-3.0), BoxMOT (AGPL-3.0), langchain / langgraph, kafka clients, graph DB
 # drivers or vLLM. numpy: BSD-3-Clause. pydantic: MIT.
 dependencies = ["numpy>=2.1,<3", "pydantic>=2.9,<3"]

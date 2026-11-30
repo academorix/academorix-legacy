@@ -1,6 +1,6 @@
 /*
  * In-product help — the coded registry. Content lives in the i18n catalogs
- * (packages/figentra/i18n/locales/{en,ar,ru}.json); this file only says which keys a page has and
+ * (packages/figentra/i18n/assets/lang/{en,ar,ru}.json); this file only says which keys a page has and
  * where its Related links go, so the drawer can render them in order.
  *
  *   help.page.<pageId>.title

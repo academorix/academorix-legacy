@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { createFixtureOversightApi } from "../fixture/index";
-import { FixtureRuntime, type StorageLike } from "../fixture/runtime";
+import { createFixtureOversightApi } from "../core/fixture/index";
+import { FixtureRuntime, type StorageLike } from "../core/fixture/runtime";
 import { OVERSIGHT_DOMAINS, OVERSIGHT_METHOD_DOMAINS, OVERSIGHT_WRITES } from "../index";
 
 /*

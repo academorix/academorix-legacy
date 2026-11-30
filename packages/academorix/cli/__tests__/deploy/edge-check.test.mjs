@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { classifyCache, classifyUpgrade } from "../../src/scripts/deploy/edge-check.script.mjs";
+import {
+  classifyCache,
+  classifyUpgrade,
+} from "../../src/core/scripts/deploy/edge-check.script.mjs";
 
 test("cache passes only when the second GET is a HIT", () => {
   assert.equal(classifyCache("MISS", "HIT").ok, true);

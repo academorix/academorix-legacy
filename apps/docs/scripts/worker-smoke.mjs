@@ -2,14 +2,14 @@
 // `pnpm --filter @academorix/docs smoke:cf` (after build:cf): the built help centre Worker must
 // serve under local workerd before it is deployed: English, Arabic right-to-left, Russian, a path
 // without a language sent to English, the static search index, robots, the sitemap and a 404.
-// See packages/academorix/cli/src/scripts/deploy/worker-smoke.script.mjs.
+// See packages/academorix/cli/src/core/scripts/deploy/worker-smoke.script.mjs.
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
   answers,
   smokeMain,
-} from "../../../packages/academorix/cli/src/scripts/deploy/worker-smoke.script.mjs";
+} from "../../../packages/academorix/cli/src/core/scripts/deploy/worker-smoke.script.mjs";
 
 /** A redirect (307 / 308) to `location`. */
 const redirectsTo = (location) => (res) =>

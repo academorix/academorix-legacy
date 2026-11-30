@@ -1,12 +1,12 @@
 # @academorix/emails
 
 React Email templates for the notification center, styled with the Academorix brand tokens
-(converted to hex in `src/tokens.ts` — email clients don't support `oklch()`; a test fails
+(converted to hex in `src/core/tokens.ts` — email clients don't support `oklch()`; a test fails
 when they drift from `@academorix/brand/tokens.css`).
 
 Every email Academorix sends is one of these templates — one frame, one set of body parts,
 English and Arabic (RTL) copy in each. The full inventory (who sends what, languages, flows,
-open items) is `docs/standards/EMAILS.md`; it also has the "how to add an email" steps.
+open items) is `assets/docs/standards/EMAILS.md`; it also has the "how to add an email" steps.
 
 | Template           | Frame      | Used for                                                 | Mandatory |
 | ------------------ | ---------- | -------------------------------------------------------- | --------- |
@@ -31,7 +31,7 @@ open items) is `docs/standards/EMAILS.md`; it also has the "how to add an email"
 | `report-digest`    | academy    | scheduled report                                         | no        |
 | `lead-message`     | academy    | CRM message to a lead                                    | yes       |
 
-**Frame (owner, 26 Nov 2026; `docs/standards/EMAILS.md` "The design"):** one surface. On a phone it runs
+**Frame (owner, 26 Nov 2026; `assets/docs/standards/EMAILS.md` "The design"):** one surface. On a phone it runs
 edge to edge (the inline default); from 600 px it is one centred card on the paper page
 (`components/frame.ts`). A compact header holds the sender's mark and name in one row with the
 slanted bars at the end edge, then the message, then a footer under a hairline. Academy mail

@@ -7,7 +7,7 @@ import {
   placementFindings,
   productKeys,
   productOfUnits,
-} from "../../src/core/structure/layout-units.function.mjs";
+} from "../../src/core/structure/functions/layout-units.function.mjs";
 
 const KEYS = ["academorix", "platform", "pay", "care", "sites", "vision"];
 const place = (files, productOf) =>

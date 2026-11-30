@@ -15,7 +15,7 @@ import {
 } from "../src/components/platform/density-tokens.ts";
 
 const css = readFileSync(
-  new URL("../../../packages/figentra/theming/css/roles.css", import.meta.url),
+  new URL("../../../packages/figentra/theming/assets/css/roles.css", import.meta.url),
   "utf8",
 );
 

@@ -157,7 +157,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const outDir = join(root, ".maestro/generated");
   const files = generate(
     readFileSync(join(root, "../../docs/specs/050-mobile-e2e/inventory.generated.md"), "utf8"),
-    readFileSync(join(root, "../../packages/academorix/api/src/flags.ts"), "utf8"),
+    readFileSync(join(root, "../../packages/academorix/api/src/core/flags.ts"), "utf8"),
   );
   if (process.argv.includes("--check")) {
     const stale = Object.entries(files).filter(([n, text]) => {

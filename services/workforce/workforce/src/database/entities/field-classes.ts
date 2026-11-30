@@ -2,7 +2,7 @@ import { defineFieldClasses } from "@academorix/audit";
 
 /*
  * The data class of every field of workforce's entities (platform foundations F7, wave 1: data
- * and a report; nothing reads it at run time). Read by `packages/academorix/cli/src/scripts/gen/field-classes.script.mjs` into
+ * and a report; nothing reads it at run time). Read by `packages/academorix/cli/src/core/scripts/gen/field-classes.script.mjs` into
  * `docs/privacy/field-classes.json`. Keys: the `name` of the entity in `entities.ts`, then the
  * property name. Personal here: the staff member's own words (leave notes, swap and clock
  * reasons, availability notes), the kind of leave (a sick day says something about health, so it

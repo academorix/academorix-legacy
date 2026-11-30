@@ -11,7 +11,7 @@ import {
 
 /*
  * The legal switch order (CTO ruling 28 Nov, ACA-2623 switch-on step): LEGAL_VERSION
- * (packages/academorix/domain/src/requirements.ts) must always name a version that has a
+ * (packages/academorix/domain/src/core/platform/requirements.ts) must always name a version that has a
  * LEGAL_AI_ROUTES row (bedrock-route-gate.ts). Moving LEGAL_VERSION without adding the approved
  * provider/region row in the same commit fails this plain test, so box-green stops the wrong order
  * before production, where every AI call would otherwise fail closed.

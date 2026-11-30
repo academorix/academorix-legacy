@@ -2,7 +2,7 @@
  * Help library seed (056 §5, row 12.38): one `helpCategory` per console nav section and one
  * `helpTopic` per page that has a help drawer, plus one per mobile persona tab (below), in
  * EN / AR / RU, from content that already ships — the console nav (`apps/console/src/components/dashboard/nav.ts`), the page-help registry
- * (`…/help/registry.ts`) and the i18n catalogs (`packages/figentra/i18n/locales/*.json`, the
+ * (`…/help/registry.ts`) and the i18n catalogs (`packages/figentra/i18n/assets/lang/*.json`, the
  * `help.page.<id>.*` keys the console drawer renders). Writes `seed/help.ndjson` for
  * `sanity dataset import --missing` (a human runs it); never touches the dataset.
  *
@@ -39,7 +39,7 @@ type Locale = (typeof LOCALES)[number];
 
 const CHECK_ONLY = process.argv.includes("--check");
 const OUT = resolve(import.meta.dirname, "..", "seed", "help.ndjson");
-const CATALOG_DIR = resolve(import.meta.dirname, "../../../packages/figentra/i18n/locales");
+const CATALOG_DIR = resolve(import.meta.dirname, "../../../packages/figentra/i18n/assets/lang");
 
 const catalogs = Object.fromEntries(
   LOCALES.map((l) => [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { apiFailure, AUTHORITIES, key, makeAuth } from "../auth-test-kit";
+import { apiFailure, AUTHORITIES, key, makeAuth } from "../testing/auth-test-kit";
 import { isPendingApproval, type OversightApi, type PendingApprovalAnswer } from "../index";
 
 /*

@@ -15,7 +15,7 @@ import {
   parseFlagMeta,
   parseOwners,
   summarize,
-} from "../../src/scripts/check/flag-expiry.script.mjs";
+} from "../../src/core/scripts/check/flag-expiry.script.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const TODAY = "2026-11-16";

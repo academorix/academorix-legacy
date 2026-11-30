@@ -7,7 +7,7 @@ import {
   movedPaths,
   shimFindings,
   stalePathFindings,
-} from "../../src/core/structure/stale-paths.function.mjs";
+} from "../../src/core/structure/functions/stale-paths.function.mjs";
 
 const PATHMAP =
   "packages/academorix/cli/src/config/structure/codemods/move-plans/window-b-pathmap.json";

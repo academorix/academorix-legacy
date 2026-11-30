@@ -1,7 +1,7 @@
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
-import { createFixtureOversightApi } from "../fixture/index";
+import { createFixtureOversightApi } from "../core/fixture/index";
 import {
   createIntentKey,
   isCancelled,
@@ -9,7 +9,7 @@ import {
   type CallOptions,
   type OversightCalls,
 } from "../index";
-import { oversightWriteOptions, withWriteExtras } from "../react/hooks";
+import { oversightWriteOptions, withWriteExtras } from "../core/react/hooks";
 
 /*
  * Idempotency per intent (docs/specs/oversight-api.md, "Wire protocol", 7.4). A form makes one

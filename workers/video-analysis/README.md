@@ -38,7 +38,7 @@ keypoints via rtmlib / onnxruntime, the Apache-2.0 ball detector from ADR 0042 â
 video DPIA section 16 is signed), `counters.py` counts keep-ups (the longest run of touches between
 drops), bounces and wall passes inside the window, or times the cone dribble line to line, in body
 heights so the rules hold at any size, and `schema.py` mirrors `SkillResultV1`
-(`packages/academorix/domain/src/video/skills.ts`). Keypoints never leave the job; the result is a
+(`packages/academorix/domain/src/core/video/skills.ts`). Keypoints never leave the job; the result is a
 number, a confidence, the counted moments and the doubt flags. Tests run on the recorded keypoint
 clips in `tests/fixtures/skills/` (scripted movements with seeded noise; `make_fixtures.py`
 regenerates them) â€” no video and no model. Weights, when they exist, live under
@@ -48,7 +48,7 @@ Regenerate the shared skills fixture after a deliberate change:
 
 ```bash
 .venv/bin/python -m worker.skills.run --job <a job naming tests/fixtures/skills/keepups.json> \
-  --out ../../packages/academorix/domain/src/video/fixtures/skill-result-v1.json
+  --out ../../packages/academorix/domain/src/core/video/fixtures/skill-result-v1.json
 ```
 
 ## Rules
@@ -59,7 +59,7 @@ Regenerate the shared skills fixture after a deliberate change:
   face or an athlete field is invalid on both sides.
 - **No frames or video leave the job.** Frames are temporary files; the result is numbers only.
 - **Licences: Apache-2.0, MIT or BSD only.** Never `ultralytics` or BoxMOT (AGPL-3.0), LangChain /
-  LangGraph, Kafka clients, graph database drivers or vLLM. `packages/academorix/cli/src/scripts/check/check-ai-deps.script.mjs` fails the
+  LangGraph, Kafka clients, graph database drivers or vLLM. `packages/academorix/cli/src/core/scripts/check/check-ai-deps.script.mjs` fails the
   build if any appears in `pyproject.toml` or a `package.json`.
 
 | Dependency | Licence |
@@ -86,7 +86,7 @@ The real pipeline adds `requirements-ml.txt` (pinned; installed only into the lo
 ## Highlight clip step (`video.highlights`)
 
 `worker/clips.py` + `worker/highlights_main.py`: a `HighlightJobSpecV1` (mirror of
-`packages/academorix/domain/src/video/highlights.ts`: reels, clip windows, the track ids to keep;
+`packages/academorix/domain/src/core/video/highlights.ts`: reels, clip windows, the track ids to keep;
 never an athlete id or a name), the raw video inside the job and the tracking stage's person boxes
 (`TrackBoxes`, built with `boxes_from_tracks` from the analysis' numbered tracks plus the detections
 no track took) in; blurred MP4 clips, one joined reel per player and a `HighlightResultV1` out.
@@ -112,8 +112,8 @@ no track took) in; blurred MP4 clips, one joined reel per player and a `Highligh
   analysis fps, frame size, pitch size (from `sport(key)` and the academy's pitch record), detector
   (`"fake"` only), optional home kit colour.
 - Output: `VideoResultV1` (`worker/schema.py`, the pydantic mirror of
-  `packages/academorix/domain/src/video/result-schema.ts`). The shared fixture
-  `packages/academorix/domain/src/video/fixtures/result-v1.json` is this pipeline's output for the
+  `packages/academorix/domain/src/core/video/result-schema.ts`). The shared fixture
+  `packages/academorix/domain/src/core/video/fixtures/result-v1.json` is this pipeline's output for the
   fixture spec; vitest and pytest both check it.
 
 ## Run
@@ -129,9 +129,9 @@ Regenerate the shared fixture after a deliberate change to the fake pipeline:
 
 ```bash
 .venv/bin/python -m worker.main --job tests/job-spec-v1.json \
-  --out ../../packages/academorix/domain/src/video/fixtures/result-v1.json
-node ../../packages/academorix/domain/src/video/fixtures/mirror.mjs
-(cd ../.. && pnpm exec oxfmt packages/academorix/domain/src/video/fixtures/result-v1.ts)
+  --out ../../packages/academorix/domain/src/core/video/fixtures/result-v1.json
+node ../../packages/academorix/domain/src/core/video/fixtures/mirror.mjs
+(cd ../.. && pnpm exec oxfmt packages/academorix/domain/src/core/video/fixtures/result-v1.ts)
 ```
 
 ### Real pipeline on this machine (runner "rfdetr")

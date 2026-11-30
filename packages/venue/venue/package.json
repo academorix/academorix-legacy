@@ -7,7 +7,7 @@
   "main": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
   "sideEffects": [
-    "./src/zod.ts",
+    "./src/core/model/zod.ts",
     "./dist/zod.mjs"
   ],
   "exports": {
@@ -17,9 +17,9 @@
       "default": "./dist/index.mjs"
     },
     "./scene": {
-      "academorix-source": "./src/scene/index.ts",
-      "types": "./dist/scene/index.d.mts",
-      "default": "./dist/scene/index.mjs"
+      "academorix-source": "./src/core/scene/index.ts",
+      "types": "./dist/core/scene/index.d.mts",
+      "default": "./dist/core/scene/index.mjs"
     }
   },
   "scripts": {

@@ -1,5 +1,5 @@
 {
-  "note": "Window B (ACA-694), CTO ruling 3 (29 Nov): Infisical keeps the app folders it had before the app renames. Every deploy resolves the app folder in the left column to the Infisical folder in the middle. Renaming an Infisical folder is an owner step; after it, change the row here and run node packages/academorix/cli/bin/academorix.mjs check infisical-folders --write-doc. Read by packages/academorix/cli/src/scripts/check/check-infisical-folders.script.mjs.",
+  "note": "Window B (ACA-694), CTO ruling 3 (29 Nov): Infisical keeps the app folders it had before the app renames. Every deploy resolves the app folder in the left column to the Infisical folder in the middle. Renaming an Infisical folder is an owner step; after it, change the row here and run node packages/academorix/cli/bin/academorix.mjs check infisical-folders --write-doc. Read by packages/academorix/cli/src/core/scripts/check/check-infisical-folders.script.mjs.",
   "apps": [
     { "app": "apps/academorix/landing", "folder": "/apps/web", "was": "apps/web" },
     { "app": "apps/academorix/ops", "folder": "/apps/operator", "was": "apps/operator" },

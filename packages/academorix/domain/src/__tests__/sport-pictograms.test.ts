@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PICTOGRAMS } from "../../../brand/pictograms";
+import { PICTOGRAMS } from "../../../brand/src/core/pictograms";
 import { SPORTS, sport } from "../index";
 
 describe("sport pictograms", () => {

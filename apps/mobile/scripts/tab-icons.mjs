@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 
 // Structure Wave D: the hook adds the `academorix-source` condition, so the brand package resolves to
 // its .ts source (not an unbuilt dist/). It must be registered before the import below is resolved.
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const { PICTOGRAMS } = await import("@academorix/brand/pictograms");
 

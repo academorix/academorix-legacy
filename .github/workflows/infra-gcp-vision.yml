@@ -22,7 +22,7 @@
 #                            under a never-reused tag and reads back the registry's digest
 #                        → images-pr (GITHUB_TOKEN, no cloud): opens or updates the pull request that sets
 #                            worker_image / gpu_worker_image in envs/staging.tfvars to <repo>@sha256:<digest>,
-#                            those two lines only (packages/academorix/cli/src/scripts/ci/vision-image-pin.script.mjs)
+#                            those two lines only (packages/academorix/cli/src/core/scripts/ci/vision-image-pin.script.mjs)
 #
 # Google Cloud access is Workload Identity Federation only (google-github-actions/auth with
 # workload_identity_provider + service_account; no JSON keys). The pool's provider academorix-vision maps
@@ -503,7 +503,7 @@ jobs:
           done
 
   # The pull request that pins the two digests in envs/staging.tfvars: GITHUB_TOKEN only, no Google access, no
-  # Environment. It edits the two image lines and nothing else (packages/academorix/cli/src/scripts/ci/vision-image-pin.script.mjs; the diff is
+  # Environment. It edits the two image lines and nothing else (packages/academorix/cli/src/core/scripts/ci/vision-image-pin.script.mjs; the diff is
   # checked), keeps an open pull request's branch and adds a commit to it (never a force push), and checks
   # `ci.sh ready staging` before it pushes. A pull request opened by GITHUB_TOKEN starts no workflow: the
   # commit that switches the jobs on (runbook section 5, stage 2) runs its checks and its plan. It only

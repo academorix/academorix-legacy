@@ -19,7 +19,7 @@ import {
   listedNames,
   readDeployEnv,
   shellExports,
-} from "../../src/scripts/ci/console-deploy-env.script.mjs";
+} from "../../src/core/scripts/ci/console-deploy-env.script.mjs";
 
 const root = fileURLToPath(new URL("../../../../..", import.meta.url));
 const read = (rel) => readFileSync(join(root, rel), "utf8");
@@ -73,7 +73,7 @@ function consolePackages() {
 }
 
 test("every VITE_ variable the deploy builds the console with is listed, and its optional keys are public keys", () => {
-  const script = read("packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh");
+  const script = read("packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh");
   const block = /deploy_console\(\) \{[\s\S]*?\n\}/.exec(script)?.[0] ?? "";
   const set = [...block.matchAll(/(?<![A-Za-z0-9_])(VITE_[A-Z0-9_]+)=/g)].map((m) => m[1]);
   assert.ok(set.length >= 9, "deploy_console sets the console's URL variables");
@@ -180,7 +180,7 @@ test("--sh exports the inert values exactly, and never overwrites a variable alr
     "bash",
     [
       "-c",
-      `eval "$(node packages/academorix/cli/src/scripts/ci/console-deploy-env.script.mjs --sh)"; printf '%s|%s|%s' "$VITE_POSTHOG_KEY" "$VITE_API_URL" "\${VITE_CONSOLE_URL-unset}"`,
+      `eval "$(node packages/academorix/cli/src/core/scripts/ci/console-deploy-env.script.mjs --sh)"; printf '%s|%s|%s' "$VITE_POSTHOG_KEY" "$VITE_API_URL" "\${VITE_CONSOLE_URL-unset}"`,
     ],
     { cwd: root, env: { ...withoutVite, VITE_API_URL: "https://kept.invalid" }, encoding: "utf8" },
   );
@@ -219,7 +219,7 @@ test("the gates export the list, the deploy and the desktop release pass as depl
   );
   const deploy =
     /deploy_console\(\) \{[\s\S]*?\n\}/.exec(
-      read("packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh"),
+      read("packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh"),
     )?.[0] ?? "";
   assert.match(
     deploy,

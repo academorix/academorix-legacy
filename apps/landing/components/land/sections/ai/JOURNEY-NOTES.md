@@ -90,11 +90,11 @@ Full inventory produced from the code on 2026-11-14 (paths relative to the repos
   (`services/academorix/assistant/src/modules/assistant/functions/context.function.ts:13-30`); athlete facts sent: first name, age, team, age
   group, sport, squad role, shirt number, sport attributes, attendance (`context.ts:93-135`).
 - Three layers that only narrow: academy ceiling → the person's grants → the person's own choice; no
-  "act without asking" (`packages/academorix/domain/src/ai-permissions.ts:5-16`); presets `read_only`,
+  "act without asking" (`packages/academorix/domain/src/core/ai/ai-permissions.ts:5-16`); presets `read_only`,
   `ask_first` (default), `custom` (`:360-379`); never: pay, delete, send for you, change permissions
   (`AI_NEVER`, `:222-228`).
 - Never read: safeguarding, concern, medical, injury, incident, clearance
-  (`packages/academorix/domain/src/assistant.ts:5-14`); message text (`capabilities.ts:71-80`); never
+  (`packages/academorix/domain/src/core/assistant/assistant.ts:5-14`); message text (`capabilities.ts:71-80`); never
   copied: contact details, exact date of birth, register notes, documents, consents (`context.ts:20-24`).
 - Consent: a child's data only with that child's AI consent, read on every call, no decision = no
   (`ai-consent.ts:14-31`); athletes under 18 do not use AI (`minors-rule.ts:6-9`); staff whose only

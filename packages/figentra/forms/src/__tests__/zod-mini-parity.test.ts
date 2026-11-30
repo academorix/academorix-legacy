@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import fixture from "../zod-mini-parity.generated.json";
+import fixture from "../core/zod-mini-parity.generated.json";
 import { z } from "../core/zod";
 
 import { formFromStored, storedFormSchema } from "../core/stored-form";
-import { branchSchema } from "../schemas/branch";
-import { awardIssueValues, scoutingNoteValues } from "../schemas/development";
-import { facilityBookingSchema, facilityBookingValues } from "../schemas/facility-booking";
+import { branchSchema } from "../core/schemas/branch.schema";
+import { awardIssueValues, scoutingNoteValues } from "../core/schemas/development.schema";
+import {
+  facilityBookingSchema,
+  facilityBookingValues,
+} from "../core/schemas/facility-booking.schema";
 import {
   betaSchema,
   contactSchema,
@@ -16,16 +19,16 @@ import {
   newsletterSchema,
   oversightSchema,
   waitlistSchema,
-} from "../schemas/landing";
-import { personLinkRequestValues } from "../schemas/person-link-request";
-import { pickupPersonSchema, pickupPersonValues } from "../schemas/pickup-person";
-import { raiseConcernSchema } from "../schemas/raise-concern";
-import { regionEditSchema } from "../schemas/region";
+} from "../core/schemas/landing.schema";
+import { personLinkRequestValues } from "../core/schemas/person-link-request.schema";
+import { pickupPersonSchema, pickupPersonValues } from "../core/schemas/pickup-person.schema";
+import { raiseConcernSchema } from "../core/schemas/raise-concern.schema";
+import { regionEditSchema } from "../core/schemas/region.schema";
 import {
   registrationRequestSchema,
   registrationRequestValues,
-} from "../schemas/registration-request";
-import { teamChangeFieldSchema } from "../schemas/team-change-field";
+} from "../core/schemas/registration-request.schema";
+import { teamChangeFieldSchema } from "../core/schemas/team-change-field.schema";
 
 /*
  * zod/mini parity (console bundle diet). These schemas moved from zod classic to zod/mini, which

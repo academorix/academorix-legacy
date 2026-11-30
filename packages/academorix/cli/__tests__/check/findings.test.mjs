@@ -8,7 +8,7 @@ import {
   summarize,
   toJson,
   toText,
-} from "../../src/core/check/findings.function.mjs";
+} from "../../src/core/check/functions/findings.function.mjs";
 
 const a = finding({
   check: "b-check",

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { formatReport } from "../../src/scripts/deploy/ai-tier-smoke.script.mjs";
+import { formatReport } from "../../src/core/scripts/deploy/ai-tier-smoke.script.mjs";
 
 test("prints the run, each tier and one line per model, never a token", () => {
   const lines = formatReport({

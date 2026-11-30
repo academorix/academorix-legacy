@@ -195,8 +195,8 @@ describe("IAM permission catalog coverage", () => {
     // Scan packages/ (excluding academorix/iam/src/permissions.ts and roles.ts)
     const PACKAGES = join(__dirname, "../../../../../packages");
     const skipIamCatalog = [
-      /packages\/academorix\/iam\/src\/permissions\.ts$/,
-      /packages\/academorix\/iam\/src\/roles\.ts$/,
+      /packages\/academorix\/iam\/src\/core\/permissions\/permissions\.ts$/,
+      /packages\/academorix\/iam\/src\/core\/permissions\/roles\.ts$/,
     ];
     const packagesFiles = sources(PACKAGES, skipIamCatalog);
 

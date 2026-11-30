@@ -6,7 +6,7 @@ import {
   encoreDatabases,
   pgEnv,
   SAMPLE_EXACT,
-} from "../../src/scripts/deploy/restore-check.script.mjs";
+} from "../../src/core/scripts/deploy/restore-check.script.mjs";
 
 const src = { iam: { migration: 4, tables: { "public.grants": 10, "public.big": 100_000 } } };
 

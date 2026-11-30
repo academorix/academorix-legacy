@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { anySampleResult } from "../../../../../../packages/academorix/api/src/video.ts";
+import { anySampleResult } from "../../../../../../packages/academorix/api/src/core/vision/video.ts";
 
 /*
  * "Sample result" (vision engine G-15): every console surface that shows video analysis output
@@ -62,7 +62,7 @@ describe("anySampleResult (the server marks folded over a list)", () => {
 
 describe("the label's words", () => {
   const catalogue = (lang: string) =>
-    JSON.parse(read(`../../../../../../packages/figentra/i18n/locales/${lang}.json`)) as Record<
+    JSON.parse(read(`../../../../../../packages/figentra/i18n/assets/lang/${lang}.json`)) as Record<
       string,
       string
     >;
@@ -118,10 +118,9 @@ describe("a sample never leaves video-analysis (G-15 follow-up)", () => {
 
   it("the words are in English and every full catalogue", () => {
     const catalogue = (lang: string) =>
-      JSON.parse(read(`../../../../../../packages/figentra/i18n/locales/${lang}.json`)) as Record<
-        string,
-        string
-      >;
+      JSON.parse(
+        read(`../../../../../../packages/figentra/i18n/assets/lang/${lang}.json`),
+      ) as Record<string, string>;
     const keys = [
       "console.video.sharedSample",
       "console.video.sampleNotOnProgress",

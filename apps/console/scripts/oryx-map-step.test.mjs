@@ -12,11 +12,11 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { athletesCsv } from "../../../packages/academorix/cli/src/scripts/deploy/oryx-import-rehearsal.script.mjs";
+import { athletesCsv } from "../../../packages/academorix/cli/src/core/scripts/deploy/oryx-import-rehearsal.script.mjs";
 import {
   parseCsv,
   prepare,
-} from "../../../packages/academorix/cli/src/scripts/deploy/oryx-prepare-athletes.script.mjs";
+} from "../../../packages/academorix/cli/src/core/scripts/deploy/oryx-prepare-athletes.script.mjs";
 import {
   autoMap,
   isAutoMapping,
@@ -28,7 +28,7 @@ const root = fileURLToPath(new URL("../../../", import.meta.url));
 const read = (p) => readFileSync(`${root}${p}`, "utf8");
 
 /** The domain's column lists, read from the source (plain node cannot load the TypeScript package). */
-const drafts = read("packages/academorix/domain/src/athlete-drafts.ts");
+const drafts = read("packages/academorix/domain/src/core/people/athlete-drafts.ts");
 const list = (name) => {
   const m = new RegExp(`export const ${name}[^=]*=\\s*\\[([^\\]]*)\\]`).exec(drafts);
   assert.ok(m, `${name} not found in athlete-drafts.ts`);
@@ -37,7 +37,7 @@ const list = (name) => {
 const COLUMNS = list("IMPORT_COLUMNS");
 const REQUIRED = list("REQUIRED_IMPORT_COLUMNS");
 
-const en = JSON.parse(read("packages/figentra/i18n/locales/en.json"));
+const en = JSON.parse(read("packages/figentra/i18n/assets/lang/en.json"));
 const fields = COLUMNS.map((key) => {
   const label = en[`console.athletes.import.field.${key}`];
   assert.ok(label, `console.athletes.import.field.${key} is missing in en.json`);

@@ -151,7 +151,7 @@ def ball_events(
 # distance is low (ACA-855) and the rules have no evaluation on consented footage yet, so each one
 # is a guess the coach confirms on the review timeline: it never carries more than
 # GOAL_SAVE_MAX_CONFIDENCE, below the family floor (0.7). The same number is
-# VIDEO_GOAL_SAVE_DETECTED_MAX_CONFIDENCE in packages/academorix/domain/src/video/goals-saves.ts,
+# VIDEO_GOAL_SAVE_DETECTED_MAX_CONFIDENCE in packages/academorix/domain/src/core/video/goals-saves.ts,
 # and the service caps it again at ingest.
 GOAL_SAVE_MAX_CONFIDENCE = 0.6
 # A ball moving towards a goal line at least this fast, inside the shot zone, aimed between the

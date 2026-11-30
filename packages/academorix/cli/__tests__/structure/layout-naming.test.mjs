@@ -5,8 +5,8 @@ import {
   kebabOf,
   kindSuffixFindings,
   namingFindings,
-} from "../../src/core/structure/layout-naming.function.mjs";
-import { findUnits } from "../../src/core/structure/layout-units.function.mjs";
+} from "../../src/core/structure/functions/layout-naming.function.mjs";
+import { findUnits } from "../../src/core/structure/functions/layout-units.function.mjs";
 
 const bad = (files, opts = {}) => namingFindings({ files, ...opts }).map((f) => f.path);
 

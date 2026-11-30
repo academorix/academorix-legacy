@@ -89,4 +89,4 @@ export {
   type AcademorixSubject,
   type ConsoleArea,
   type ConsoleRoleKey,
-} from "./academy";
+} from "./core/access/academy";

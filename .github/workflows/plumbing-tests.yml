@@ -12,7 +12,7 @@ on:
       - .github/workflows/backend.yml
       - .github/workflows/plumbing-tests.yml
       - packages/academorix/cli/__tests__/*/*.test.sh
-      - packages/academorix/cli/src/scripts/ci/ci-*.sh
+      - packages/academorix/cli/src/core/scripts/ci/ci-*.sh
   workflow_dispatch:
 
 permissions:

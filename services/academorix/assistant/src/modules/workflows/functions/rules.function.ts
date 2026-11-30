@@ -18,7 +18,7 @@ export type WorkflowKind = (typeof WORKFLOW_KINDS)[number];
 export const isWorkflowKind = (v: unknown): v is WorkflowKind =>
   (WORKFLOW_KINDS as readonly unknown[]).includes(v);
 
-/** Each workflow's own flag (packages/academorix/api/src/flags.ts), off everywhere. */
+/** Each workflow's own flag (packages/academorix/api/src/core/flags.ts), off everywhere. */
 export const WORKFLOW_FLAG: Record<WorkflowKind, string> = {
   coach_brief: "ai.workflows.coachBrief",
   family_weekly: "ai.workflows.familyWeekly",

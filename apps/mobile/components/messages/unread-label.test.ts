@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 const root = join(import.meta.dirname, "..", "..", "..", "..");
 const locale = (l: string): Record<string, string> =>
-  JSON.parse(readFileSync(join(root, "packages/figentra/i18n/locales", `${l}.json`), "utf8"));
+  JSON.parse(readFileSync(join(root, "packages/figentra/i18n/assets/lang", `${l}.json`), "utf8"));
 
 const KEY = "mobile.messages.summary.unread";
 

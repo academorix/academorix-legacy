@@ -1,6 +1,6 @@
 import { createMDX } from "fumadocs-mdx/next";
 
-import { sourceAliases } from "../../packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs";
+import { sourceAliases } from "../../packages/academorix/cli/src/core/scripts/structure/source-aliases.script.mjs";
 import { articleRedirects } from "./lib/article-ids.mjs";
 import { SECURITY_HEADERS } from "./lib/edge.mjs";
 
@@ -51,7 +51,7 @@ const nextConfig = {
   transpilePackages: ["@academorix/brand"],
   turbopack: {
     resolveAlias: {
-      // Workspace packages are read from source (packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs), as in apps/landing.
+      // Workspace packages are read from source (packages/academorix/cli/src/core/scripts/structure/source-aliases.script.mjs), as in apps/landing.
       ...sourceAliases(import.meta.dirname),
     },
   },

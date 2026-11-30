@@ -5,7 +5,7 @@ import {
   CHECKS,
   findingsOfCommand,
   runChecks,
-} from "../../src/scripts/check/repo-check.script.mjs";
+} from "../../src/core/scripts/check/repo-check.script.mjs";
 
 test("check ids are unique and each check is a module or a command", () => {
   const ids = CHECKS.map((c) => c.id);

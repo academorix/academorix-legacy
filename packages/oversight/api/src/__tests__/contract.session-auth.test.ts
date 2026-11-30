@@ -10,7 +10,7 @@ import {
   MINUTE,
   reasonOf,
   START,
-} from "../auth-test-kit";
+} from "../testing/auth-test-kit";
 import { SESSION_DEFAULTS } from "../index";
 
 /*

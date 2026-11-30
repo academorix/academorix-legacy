@@ -7,7 +7,7 @@ import {
   applyMoves,
   applyRegistry,
   rewriteReferences,
-} from "../../../src/core/structure/tools-apply.function.mjs";
+} from "../../../src/core/structure/functions/tools-apply.function.mjs";
 import { tempRepo } from "../../../src/testing/index.mjs";
 
 const CLI = "packages/academorix/cli";

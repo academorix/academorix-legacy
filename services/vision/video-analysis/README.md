@@ -89,7 +89,7 @@ The raw video is a private `match_video` file slot in `platform/files`, stored b
 store, the private GCS bucket in Qatar (Doha, GCP me-central1, ADR 0073), which refuses every call until
 `video.privacy.assessmentSigned` is on and its bucket exists (`docs/runbooks/video-storage.md`). History: the S3
 bucket in me-central-1 (ADR 0045) is superseded, refused everywhere and kept only in the deletion sweep. The browser sends parts three at a time
-with retry, fresh links and resume (`packages/academorix/api/src/video-upload.ts`); the same engine serves the trial
+with retry, fresh links and resume (`packages/academorix/api/src/core/vision/video-upload.ts`); the same engine serves the trial
 video and the skills clip. Deleting never needs the switch: a purge, a removed match and tenant erasure also sweep
 the real bucket whenever it is set up.
 

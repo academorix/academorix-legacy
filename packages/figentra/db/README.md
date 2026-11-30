@@ -22,7 +22,7 @@ Everything is exported from the root `@academorix/db`:
 | RLS         | `tenantTableSql`, `appendOnlySql`, `tenantPolicyExpression`, `TENANT_SETTING`, `RLS_STATE_SQL`             |
 | Pagination  | `encodeCursor`, `decodeCursor`, `pageLimit`                                                               |
 
-The id-aware helpers above are bound to Academorix's `ID_PREFIX` in `src/binding.ts`, the only
+The id-aware helpers above are bound to Academorix's `ID_PREFIX` in `src/core/rls/binding.ts`, the only
 file that imports `@academorix/domain`. `@academorix/db/core` is the product-free surface: the same
 helpers minus that binding, plus the factories a product calls with its own prefix map —
 `definePublicIds(prefixes)` (public ids), `defineEntityIds(prefixes, { tenant, scope })` (id, tenant

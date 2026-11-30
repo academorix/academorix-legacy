@@ -206,13 +206,13 @@ cmd_seed() {
   # The full demo world every service holds (what staging gets, what `pnpm seed:dev` loads); the
   # older /dev/seed fills tenancy and identity only, so personas were missing and the console shell
   # never opened. It takes 15-30 minutes, longer than one request may stay open (curl exit 52,
-  # an empty reply at about 600 s, with the backend still seeding), so packages/academorix/cli/src/scripts/deploy/seed-world.sh
+  # an empty reply at about 600 s, with the backend still seeding), so packages/academorix/cli/src/core/scripts/deploy/seed-world.sh
   # starts the run (POST /dev/seed-world/start) and polls its status. It prints the seed's
   # duration and keeps it, with every step's seconds, in $TMP/seed-world-duration.json (the
   # workflow uploads it); the password goes on stdin, never into an argument.
   out="$TMP/seed-world.json"
   if ! API_URL="$API_URL" SEED_RESULT_OUT="$out" SEED_DURATION_OUT="$TMP/seed-world-duration.json" \
-    bash "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/packages/academorix/cli/src/scripts/deploy/seed-world.sh"; then
+    bash "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/packages/academorix/cli/src/core/scripts/deploy/seed-world.sh"; then
     tail -n 60 "$LOG"
     return 1
   fi

@@ -24,13 +24,19 @@ describe("what the stop page says", () => {
   it("names the variable and a reason that is in both catalogues, never the value", () => {
     const en = JSON.parse(
       readFileSync(
-        new URL("../../../../packages/figentra/i18n/locales/en/oversight.json", import.meta.url),
+        new URL(
+          "../../../../packages/figentra/i18n/assets/lang/en/oversight.json",
+          import.meta.url,
+        ),
         "utf8",
       ),
     ) as Record<string, string>;
     const ar = JSON.parse(
       readFileSync(
-        new URL("../../../../packages/figentra/i18n/locales/ar/oversight.json", import.meta.url),
+        new URL(
+          "../../../../packages/figentra/i18n/assets/lang/ar/oversight.json",
+          import.meta.url,
+        ),
         "utf8",
       ),
     ) as Record<string, string>;

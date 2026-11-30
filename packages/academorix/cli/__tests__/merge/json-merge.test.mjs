@@ -10,11 +10,11 @@ import {
   mergeTexts,
   same,
   styleOf,
-} from "../../src/scripts/merge/json-merge.script.mjs";
+} from "../../src/core/scripts/merge/json-merge.script.mjs";
 
 const SCRIPT = resolve(
   dirname(fileURLToPath(import.meta.url)),
-  "../../src/scripts/merge/json-merge.script.mjs",
+  "../../src/core/scripts/merge/json-merge.script.mjs",
 );
 const j = (v) => `${JSON.stringify(v, null, 2)}\n`;
 

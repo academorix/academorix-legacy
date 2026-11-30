@@ -11,7 +11,7 @@ import {
   findProblems,
   inspectHook,
   staleToMove,
-} from "../../src/scripts/hooks/git-hooks.script.mjs";
+} from "../../src/core/scripts/hooks/git-hooks.script.mjs";
 
 /** A hook as lefthook 2.2.2 writes it (trimmed to the parts the scan reads). */
 function lefthookHook(name, baked) {

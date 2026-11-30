@@ -28,7 +28,7 @@ import { coded } from "#lib/errors";
  *
  * One run at a time: a start while one is running answers that run. The status carries how long
  * the run has taken so far and how long each step took, so the callers can log the duration and
- * keep it as a small artifact (packages/academorix/cli/src/scripts/deploy/seed-world.sh, services/scripts/seed-dev.mjs).
+ * keep it as a small artifact (packages/academorix/cli/src/core/scripts/deploy/seed-world.sh, services/scripts/seed-dev.mjs).
  */
 
 /** A run's record as the poll answers it: the ops record plus its timings. */

@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { reasonOfCode } from "../core/reason-codes";
-import { createHttpOversightApi } from "../http/adapter";
+import { createHttpOversightApi } from "../core/http/adapter";
 import {
   invitationFromWire,
   principalFromWire,
   securityEventsFromWire,
   signInContextFromWire,
   stepUpFromWire,
-} from "../http/identity-wire";
+} from "../core/http/identity-wire";
 import { type ApiError, isApiError, isUnauthenticated, sessionEndReason } from "../index";
 
 /*

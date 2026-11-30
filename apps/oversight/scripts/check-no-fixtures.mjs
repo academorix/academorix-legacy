@@ -92,7 +92,7 @@ if (process.argv.includes("--dist")) {
       }
     };
     // The sentences only the demo says, in the two languages the product is written in.
-    const locales = join(app, "../../packages/figentra/i18n/locales");
+    const locales = join(app, "../../packages/figentra/i18n/assets/lang");
     const demoPhrases = ["en", "ar"].flatMap((code) =>
       demoOnlyPhrases(JSON.parse(readFileSync(join(locales, code, "oversight.json"), "utf8"))),
     );

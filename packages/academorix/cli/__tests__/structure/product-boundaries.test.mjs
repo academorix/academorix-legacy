@@ -7,7 +7,7 @@ import {
   compareBoundaries,
   renderBaseline,
   unitLabel,
-} from "../../src/core/structure/product-boundaries.function.mjs";
+} from "../../src/core/structure/functions/product-boundaries.function.mjs";
 
 const edge = (over) => ({
   path: "services/pay/finance/src/a.ts",

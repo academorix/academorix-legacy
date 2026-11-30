@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as realConfig from "../../src/config/structure/docs-homes.config.mjs";
-import { formattable } from "../../src/core/structure/docs-apply.function.mjs";
-import { buildDocsPlan, entryFor } from "../../src/core/structure/docs-plan.function.mjs";
-import { makeMapper } from "../../src/core/structure/docs-rewrite.function.mjs";
+import { formattable } from "../../src/core/structure/functions/docs-apply.function.mjs";
+import { buildDocsPlan, entryFor } from "../../src/core/structure/functions/docs-plan.function.mjs";
+import { makeMapper } from "../../src/core/structure/functions/docs-rewrite.function.mjs";
 
 /** A small configuration in the shape of docs-homes.config.mjs. */
 const cfg = {

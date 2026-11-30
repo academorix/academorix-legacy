@@ -12,8 +12,8 @@ import {
   databaseFormFindings,
   databaseShapeProblem,
   infraShapeProblem,
-} from "../../src/core/structure/services-database-form.function.mjs";
-import { RULES, analyse } from "../../src/scripts/structure/repo-layout-check.script.mjs";
+} from "../../src/core/structure/functions/services-database-form.function.mjs";
+import { RULES, analyse } from "../../src/core/scripts/structure/repo-layout-check.script.mjs";
 
 const S = "services/care/demo";
 const DECL = `import { SQLDatabase } from "encore.dev/storage/sqldb";\n\nexport const db = new SQLDatabase("demo", { migrations: "./migrations" });\n`;

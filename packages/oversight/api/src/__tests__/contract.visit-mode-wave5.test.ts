@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { timeOutlierOf, timeRatioOf } from "../checklist";
-import { AUTHORITIES, NEXT, ON_SITE, failure, key, make } from "../inspection-spine-test-kit";
+import { timeOutlierOf, timeRatioOf } from "../core/checklist";
+import {
+  AUTHORITIES,
+  NEXT,
+  ON_SITE,
+  failure,
+  key,
+  make,
+} from "../testing/inspection-spine-test-kit";
 import { VISIT_TIME_OUTLIERS } from "../index";
 
 /*

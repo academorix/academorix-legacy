@@ -9,7 +9,7 @@ import {
   allDebts,
   debtReport,
   validateDebt,
-} from "../../src/scripts/check/temporary-debts.script.mjs";
+} from "../../src/core/scripts/check/temporary-debts.script.mjs";
 
 const good = {
   owner: "console-revamp",

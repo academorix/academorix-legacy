@@ -3,7 +3,7 @@
  * Selected / current ring (docs/standards/ui.md "Selected / current", owner test 27 Nov 2026): the chosen
  * tab, segment, radio card, toggle, tag, menu item or page shows the accent-soft fill with ONE 1 px inset
  * ring in the accent TINT (`--lit-edge`; a segment's thumb `--segment-lit-edge`), drawn by the shared
- * theme (packages/figentra/theming/css/controls*.css) or spelled with that token. Never the dark readable
+ * theme (packages/figentra/theming/assets/css/controls*.css) or spelled with that token. Never the dark readable
  * `--mark` line, never the raw accent, never a bar on one side. This fails on the ways a screen brings
  * the old look back:
  *

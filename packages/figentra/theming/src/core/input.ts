@@ -14,7 +14,7 @@ import {
   type RadiusStep,
   type TextSize,
 } from "./tokens";
-import type { FontSet } from "../fonts";
+import type { FontSet } from "./fonts";
 
 export interface TenantThemeInput {
   /** File refs (`fil_…`) or https URLs; null = none. */

@@ -12,7 +12,7 @@ import {
   parseTotal,
   sourceMapKiB,
   verdict,
-} from "../../src/scripts/deploy/check-worker-size.script.mjs";
+} from "../../src/core/scripts/deploy/check-worker-size.script.mjs";
 
 const MiB = 1024; // in KiB
 const budgets = { maxKiB: DEFAULT_MAX_KIB, maxMapKiB: DEFAULT_MAX_SOURCEMAP_KIB };

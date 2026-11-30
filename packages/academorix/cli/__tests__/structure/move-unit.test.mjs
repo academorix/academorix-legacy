@@ -14,7 +14,7 @@ import {
   loadMap,
   weightRenames,
   wireFacts,
-} from "../../src/scripts/structure/move-unit.script.mjs";
+} from "../../src/core/scripts/structure/move-unit.script.mjs";
 
 const facts = (file) => ({
   endpoints: [

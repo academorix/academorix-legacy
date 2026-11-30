@@ -8,10 +8,10 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { scanText } from "../../src/scripts/check/check-links.script.mjs";
+import { scanText } from "../../src/core/scripts/check/check-links.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, "../../src/scripts/check/check-links.script.mjs");
+const script = join(here, "../../src/core/scripts/check/check-links.script.mjs");
 
 const rules = (rel, text) => scanText(rel, text).map((f) => f.rule);
 
@@ -19,9 +19,10 @@ test("flags an outside shortener in any template or code", () => {
   assert.deepEqual(rules("apps/academorix/landing/lib/x.ts", `const u = "https://bit.ly/abc";`), [
     "outside-shortener",
   ]);
-  assert.deepEqual(rules("packages/academorix/emails/src/emails/a.tsx", `href="//tinyurl.com/x"`), [
-    "outside-shortener",
-  ]);
+  assert.deepEqual(
+    rules("packages/academorix/emails/src/core/emails/a.tsx", `href="//tinyurl.com/x"`),
+    ["outside-shortener"],
+  );
   assert.deepEqual(rules("services/academorix/marketing/a.ts", `"Visit rb.gy/x"`), [
     "outside-shortener",
   ]);
@@ -54,9 +55,10 @@ test("flags tracking on transactional and auth surfaces", () => {
   assert.deepEqual(rules("services/pay/commerce/pay.ts", "withUtm(payUrl, utm)"), [
     "tracked-transactional-link",
   ]);
-  assert.deepEqual(rules("packages/academorix/emails/src/emails/a.tsx", `href={u + "&gclid=1"}`), [
-    "tracked-transactional-link",
-  ]);
+  assert.deepEqual(
+    rules("packages/academorix/emails/src/core/emails/a.tsx", `href={u + "&gclid=1"}`),
+    ["tracked-transactional-link"],
+  );
   assert.deepEqual(rules("services/platform/notifications/email.ts", `{ click_tracking: true }`), [
     "tracked-transactional-link",
   ]);

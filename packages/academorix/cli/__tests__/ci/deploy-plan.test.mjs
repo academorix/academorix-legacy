@@ -14,11 +14,11 @@ import {
   planDeploys,
   renderMarkdown,
   renderText,
-} from "../../src/scripts/ci/deploy-plan.script.mjs";
+} from "../../src/core/scripts/ci/deploy-plan.script.mjs";
 
 const script = join(
   dirname(fileURLToPath(import.meta.url)),
-  "../../src/scripts/ci/deploy-plan.script.mjs",
+  "../../src/core/scripts/ci/deploy-plan.script.mjs",
 );
 
 const env = (target, approval = "none") => ({
@@ -511,7 +511,7 @@ const unit2 = (key, over = {}) => ({
   ...over,
 });
 
-/** What packages/academorix/cli/src/core/runway/src/derive.function.mjs would say for a unit whose closure is one shared package. */
+/** What packages/academorix/cli/src/core/runway/src/functions/derive.function.mjs would say for a unit whose closure is one shared package. */
 const derive = (doc) => {
   const key = doc.unit;
   return {

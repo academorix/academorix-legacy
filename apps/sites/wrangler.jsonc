@@ -33,7 +33,7 @@
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "academorix-sites" }],
   // Page cache (OpenNext, open-next.config.ts): cached `sites/resolve` answers in KV,
   // revalidateTag timestamps in D1; a publish expires an academy's hosts through /api/revalidate.
-  // No ids here: `scripts/cache-bindings.mjs` (run by packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh) finds or
+  // No ids here: `scripts/cache-bindings.mjs` (run by packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh) finds or
   // creates the KV namespace `<worker name>-cache` and the D1 database named below in the
   // Cloudflare account and writes their ids into the deploy checkout. To pin an id, add
   // "id" / "database_id" next to the binding; the script then leaves that binding alone.

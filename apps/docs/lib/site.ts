@@ -1,6 +1,6 @@
 /**
  * Where the help centre lives. NEXT_PUBLIC_* values are inlined at build time
- * (packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh sets them per environment).
+ * (packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh sets them per environment).
  */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://help.academorix.com").replace(
   /\/$/,

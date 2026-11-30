@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { handshakeCodeOf } from "../fixture/demo-proofs";
-import { publicCodeOf } from "../fixture/handshake";
-import { licenceCodeOf } from "../fixture/presence";
+import { handshakeCodeOf } from "../core/fixture/demo-proofs";
+import { publicCodeOf } from "../core/fixture/handshake";
+import { licenceCodeOf } from "../core/fixture/presence";
 import {
   AUTHORITIES,
   BROWSER,
@@ -15,7 +15,7 @@ import {
   key,
   make,
   type World,
-} from "../inspection-spine-test-kit";
+} from "../testing/inspection-spine-test-kit";
 import {
   OVERSIGHT_METHOD_DOMAINS,
   OVERSIGHT_STEP_UP,

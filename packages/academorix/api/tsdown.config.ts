@@ -5,10 +5,10 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
   entry: [
     "src/index.ts",
-    "src/http/index.ts",
-    "src/react/index.tsx",
-    "src/generated/fixtures/index.ts",
-    "src/generated/fixture-client.ts",
+    "src/core/http/index.ts",
+    "src/core/react/index.tsx",
+    "src/core/generated/fixtures/index.ts",
+    "src/core/generated/fixture-client.ts",
   ],
   format: "esm",
   platform: "neutral",

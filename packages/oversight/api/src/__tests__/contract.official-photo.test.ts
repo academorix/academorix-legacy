@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { SCAN_MS } from "../fixture/files";
-import { AUTHORITIES, failure, key, make, RENEWAL, type World } from "../inspection-spine-test-kit";
+import { SCAN_MS } from "../core/fixture/files";
+import {
+  AUTHORITIES,
+  failure,
+  key,
+  make,
+  RENEWAL,
+  type World,
+} from "../testing/inspection-spine-test-kit";
 import {
   OFFICIAL_PHOTO_URL_SECONDS,
   OVERSIGHT_METHOD_DOMAINS,

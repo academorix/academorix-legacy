@@ -6,8 +6,11 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { buildCatalogue } from "../../src/scripts/api/action-catalogue.script.mjs";
-import { createFactsReader, loadTypeScript } from "../../src/core/api/handler-facts.function.mjs";
+import { buildCatalogue } from "../../src/core/scripts/api/action-catalogue.script.mjs";
+import {
+  createFactsReader,
+  loadTypeScript,
+} from "../../src/core/api/functions/handler-facts.function.mjs";
 import {
   BY_DESIGN,
   LEDGER_PATH,
@@ -18,10 +21,10 @@ import {
   readLedgerAt,
   writePermissionFindings,
   writePermissionSummary,
-} from "../../src/scripts/api/write-permissions.script.mjs";
+} from "../../src/core/scripts/api/write-permissions.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, "../../src/scripts/api/write-permissions.script.mjs");
+const script = join(here, "../../src/core/scripts/api/write-permissions.script.mjs");
 const repoRoot = resolve(here, "../../../../..");
 
 const row = (key, permissionSource, extra = {}) => ({

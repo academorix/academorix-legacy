@@ -77,7 +77,7 @@ describe("the emergency first chunk setting (EM-4)", () => {
   });
 
   it("has its label and description in en, ar and ru", () => {
-    const dir = join(__dirname, "../../../../../packages/figentra/i18n/locales");
+    const dir = join(__dirname, "../../../../../packages/figentra/i18n/assets/lang");
     for (const lang of ["en", "ar", "ru"]) {
       const m = JSON.parse(readFileSync(join(dir, `${lang}.json`), "utf8")) as Record<
         string,

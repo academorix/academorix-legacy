@@ -1,6 +1,6 @@
 /*
  * Player highlight reels on the wire (video.highlights; mirrored by
- * packages/academorix/api/src/highlights.ts). Ids, windows, counts and the featured player's
+ * packages/academorix/api/src/core/coaching/highlights.ts). Ids, windows, counts and the featured player's
  * first name only: never another child's name or id, a frame, a face or a URL that outlives five
  * minutes (`HighlightPlayWire` is a fresh signed link per press).
  */

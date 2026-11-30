@@ -3,7 +3,7 @@
 // lives: at docs/adr, and at apps/docs/src/internal/adr since the docs move (ACA-2841).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { rewriteText } from "../../src/core/structure/codemods/rules/docs.function.mjs";
+import { rewriteText } from "../../src/core/structure/codemods/rules/functions/docs.function.mjs";
 
 test("an ADR at either home keeps its body: only its header lines follow the WB-6 moves", () => {
   const adr = "# 0099 x\n\n- **Standard:** docs/AI.md\n\nThe body names docs/AI.md as it stood.\n";

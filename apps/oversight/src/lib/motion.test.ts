@@ -19,7 +19,7 @@ test("without a document the token file's values answer", () => {
 
 test("the defaults are the brand tokens", () => {
   const css = readFileSync(
-    new URL("../../../../packages/academorix/brand/tokens.css", import.meta.url),
+    new URL("../../../../packages/academorix/brand/assets/css/tokens.css", import.meta.url),
     "utf8",
   );
   for (const [token, ms] of [

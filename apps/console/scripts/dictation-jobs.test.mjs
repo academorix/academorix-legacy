@@ -29,7 +29,7 @@ const LOCALES = [
   "ur",
   "zh-Hans",
 ];
-const locale = (l) => JSON.parse(read(`../../../packages/figentra/i18n/locales/${l}.json`));
+const locale = (l) => JSON.parse(read(`../../../packages/figentra/i18n/assets/lang/${l}.json`));
 
 const jobs = src("dashboard/assistant/dictation-jobs.tsx");
 const voice = src("dashboard/assistant/composer-voice.tsx");

@@ -11,7 +11,7 @@ import {
   createCodeVerifier,
   createState,
   safeReturnPath,
-} from "../http/signin-redirect";
+} from "../core/http/signin-redirect";
 
 /*
  * The first hop of signing in to an authority's host: the sign-in host's address with `return`,

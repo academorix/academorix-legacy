@@ -1,6 +1,6 @@
 // Cloudflare Workers config for the help centre via OpenNext.
 // Build: `pnpm --filter @academorix/docs build:cf`. Local Workers preview: `preview:cf`.
-// Deploys run from CI (.github/workflows/frontends.yml → packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh docs):
+// Deploys run from CI (.github/workflows/frontends.yml → packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh docs):
 // staging on push to main (`--env staging`), production by workflow_dispatch behind the
 // `production` GitHub environment (a human approves).
 // NEXT_PUBLIC_* values are inlined at build time, so each environment needs its own build.

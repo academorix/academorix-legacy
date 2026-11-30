@@ -4,7 +4,7 @@ import type { Lang } from "./i18n";
 
 /**
  * The help centre's own interface words (the articles are MDX under content/docs). Arabic and
- * Russian reuse the product catalogs' wording where it exists (packages/figentra/i18n/locales:
+ * Russian reuse the product catalogs' wording where it exists (packages/figentra/i18n/assets/lang:
  * `support.help.centre`, `console.notFound.title`, `support.help.contact` …); the rest wait for a
  * native review (TRANSLATIONS.md, "Interface").
  */

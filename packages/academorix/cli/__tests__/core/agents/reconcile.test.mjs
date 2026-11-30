@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { lstatSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { agentsState } from "../../../src/commands/agents/agents-state.function.mjs";
-import { apply } from "../../../src/core/agents/reconcile.function.mjs";
+import { agentsState } from "../../../src/core/commands/agents/functions/agents-state.function.mjs";
+import { apply } from "../../../src/core/agents/functions/reconcile.function.mjs";
 import { tempRepo } from "../../../src/testing/index.mjs";
 import { agentsTree } from "./fixtures.mjs";
 

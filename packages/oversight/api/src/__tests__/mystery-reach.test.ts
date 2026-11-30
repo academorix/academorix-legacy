@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { mysteryVisibleTo } from "../fixture/mystery";
-import { AUTHORITIES, key, make } from "../inspection-spine-test-kit";
+import { mysteryVisibleTo } from "../core/fixture/mystery";
+import { AUTHORITIES, key, make } from "../testing/inspection-spine-test-kit";
 
 /*
  * Real-use gate: a mystery visit is limited to its planner's reach. A planner of one office never learns of

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Page-cache bindings for the sites Worker (open-next.config.ts): find or create the KV
 // namespace and the D1 database of one environment in the Cloudflare account, and write their
-// ids into wrangler.jsonc of THIS checkout. packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh runs it before a
+// ids into wrangler.jsonc of THIS checkout. packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh runs it before a
 // sites deploy and restores the file afterwards, so nothing is committed.
 //
 //   node apps/sites/scripts/cache-bindings.mjs <staging|prod>

@@ -153,7 +153,7 @@ describe("policySentences", () => {
     // cancelled; a ZATCA invoice's open balance is a finance alert staff settle.
     const en = JSON.parse(
       readFileSync(
-        new URL("../../../../../../packages/figentra/i18n/locales/en.json", import.meta.url),
+        new URL("../../../../../../packages/figentra/i18n/assets/lang/en.json", import.meta.url),
         "utf8",
       ),
     ) as Record<string, string>;
@@ -169,7 +169,10 @@ describe("policySentences", () => {
     for (const lang of ["ar", "ru"]) {
       const c = JSON.parse(
         readFileSync(
-          new URL(`../../../../../../packages/figentra/i18n/locales/${lang}.json`, import.meta.url),
+          new URL(
+            `../../../../../../packages/figentra/i18n/assets/lang/${lang}.json`,
+            import.meta.url,
+          ),
           "utf8",
         ),
       ) as Record<string, string>;

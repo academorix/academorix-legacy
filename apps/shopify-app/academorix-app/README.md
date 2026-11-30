@@ -22,7 +22,7 @@ apps/shopify-app/academorix-app/
 
 ## The screen
 
-One page, brand tokens only (copied from `packages/figentra/theming/css/theme.css`, a test fails on drift), fonts
+One page, brand tokens only (copied from `packages/figentra/theming/assets/css/theme.css`, a test fails on drift), fonts
 bundled, no script from anywhere but this Worker and Shopify's own **App Bridge** (`cdn.shopify.com`, which Shopify
 requires). The Content Security Policy allows exactly: this Worker's files, App Bridge, calls to this Worker and the
 Academorix API, and framing by `admin.shopify.com` and the shop's own `myshopify.com` address. States:

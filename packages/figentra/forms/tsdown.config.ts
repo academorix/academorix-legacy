@@ -5,10 +5,10 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
   entry: [
     "src/index.ts",
-    "src/schemas/index.ts",
+    "src/core/schemas/index.ts",
     "src/core/stored-form.ts",
-    "src/web/index.ts",
-    "src/native/index.ts",
+    "src/core/web/index.ts",
+    "src/core/native/index.ts",
   ],
   format: "esm",
   platform: "neutral",

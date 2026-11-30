@@ -147,7 +147,7 @@ encore test ./assistant/...
   `ui` frame (ask-first actions behind a server-built yes / no in the same turn), takes the client's
   `uiResult` as a status word only, at most 5 per question, one per step.
 - `ai.guides` (on from launch): `agent/tools/guide.ts` `compose_guide` plans steps from the
-  build-time anchor manifest (`@academorix/domain` `GUIDE_MANIFEST`, `packages/academorix/cli/src/scripts/gen/guide-anchors-gen.script.mjs`),
+  build-time anchor manifest (`@academorix/domain` `GUIDE_MANIFEST`, `packages/academorix/cli/src/core/scripts/gen/guide-anchors-gen.script.mjs`),
   dropping unknown anchors, other-app steps and steps the caller's IAM grants don't allow; write
   controls always wait for the person's press. The plan goes out as a `guide` block. Saved guides:
   `guides.ts`, `9_saved_guides.up.sql`.

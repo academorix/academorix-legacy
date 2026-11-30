@@ -9,7 +9,7 @@ import type { AnchorHTMLAttributes, ReactNode } from "react";
  *   - It is the sites' one plain link too (ui.md "Public academy sites: library-free" and
  *     "navigation as plain links"): a `#fragment` on this page, `mailto:`, `tel:`, a download, the
  *     booking hand-off and a document load on purpose (`plain`) are drawn here as a plain `<a>`; a
- *     link that leaves the site is `ExtLink`. `packages/academorix/cli/src/scripts/check/check-pressables.script.mjs` names this file,
+ *     link that leaves the site is `ExtLink`. `packages/academorix/cli/src/core/scripts/check/check-pressables.script.mjs` names this file,
  *     `ext.tsx` and `site-button.tsx` as the sites' primitives (a raw `<a>` anywhere else fails), and
  *     `scripts/check-owner-ui.mjs` asks a `plain` internal link for its `spa: <reason>`.
  *   - Keyboard and focus: a native link (Enter follows it) with the brand's focus ring

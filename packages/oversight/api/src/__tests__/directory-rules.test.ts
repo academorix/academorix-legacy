@@ -6,7 +6,7 @@ import {
   tally,
   type DirectoryPush,
   type MemberFacts,
-} from "../fixture/directory-rules";
+} from "../core/fixture/directory-rules";
 
 /*
  * What a provider's push may do to a member (single sign-on, just-in-time accounts, group sync,

@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { afterEach, beforeEach, test } from "node:test";
 
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 // The handler imports Next's `after` as the bundler spells it (`next/server`); Node's own ESM
 // resolver needs the file name. Outside a request `after` throws and the handler runs the task now.

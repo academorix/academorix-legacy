@@ -91,7 +91,7 @@ describe("what a production build may hold", () => {
 
 describe("the demo-grade device proofs in a production build (lead fix O3)", () => {
   const demoProofs = readFileSync(
-    new URL("../../../../packages/oversight/api/src/fixture/demo-proofs.ts", import.meta.url),
+    new URL("../../../../packages/oversight/api/src/core/fixture/demo-proofs.ts", import.meta.url),
     "utf8",
   );
 

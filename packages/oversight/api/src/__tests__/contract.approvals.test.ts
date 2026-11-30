@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { applied } from "../approvals-test-kit";
-import { apiFailure, AUTHORITIES, DAY, key, makeAuth, reasonOf } from "../auth-test-kit";
-import { createFixtureOversightApi, type StorageLike } from "../fixture/index";
+import { applied } from "../testing/approvals-test-kit";
+import { apiFailure, AUTHORITIES, DAY, key, makeAuth, reasonOf } from "../testing/auth-test-kit";
+import { createFixtureOversightApi, type StorageLike } from "../core/fixture/index";
 import {
   isPendingApproval,
   OVERSIGHT_METHOD_DOMAINS,

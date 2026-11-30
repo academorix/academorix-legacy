@@ -1,15 +1,15 @@
 # @academorix/cli — agent rules
 
 - Every repo tool is a command here: `academorix <group> <command>`. A new script is a new file under
-  `src/commands/<group>/<name>.command.mjs` plus one line in `src/commands/index.mjs`. No loose scripts.
+  `src/core/commands/<group>/<name>.command.mjs` plus one line in `src/core/commands/index.mjs`. No loose scripts.
 - Plain Node ESM, no build step: CI and the build box run it from a checkout. Use `node:` built-ins;
   the only dependency is `yaml` (the agents sync reads .agents YAML).
 - **Structure commands** (`academorix structure <area>`) follow one protocol, `runStructure()` in
-  `src/core/structure-plan.function.mjs`: `--plan` writes the reviewable map to
+  `src/core/functions/structure-plan.function.mjs`: `--plan` writes the reviewable map to
   `.generated/structure/<area>.json` (committed), `--apply` applies that map and is idempotent (a
   second run changes nothing), `--check` fails while the tree differs from the map. A newer base is
   handled with `--apply --replan`. Moves use `git mv` through the move engine
-  (`packages/academorix/cli/src/core/structure/move-engine.function.mjs`), never `fs.rename`.
+  (`packages/academorix/cli/src/core/structure/functions/move-engine.function.mjs`), never `fs.rename`.
 - **`structure check --strict` is the layout gate** (blocking in `ci.yml`): it reads zero on the tree. Its rules live in
   `src/core/structure/layout-*.function.mjs` and `stale-paths.function.mjs`, its lists (what a unit root and its `src/` may hold, the
   framework-required names, the kind folders, the owner moves) in `src/config/structure/layout-rules.config.mjs`. A new exception is

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createFixtureOversightApi } from "../fixture/index";
+import { createFixtureOversightApi } from "../core/fixture/index";
 
 /*
  * EVIDENCE, the tabs' counts follow the list's narrowing (board CcEvidenceQueue): with a filter

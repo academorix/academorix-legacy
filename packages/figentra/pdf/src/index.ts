@@ -1,9 +1,20 @@
 import type { ReactElement } from "react";
 
-import { reactPdf } from "./primitives";
+import { reactPdf } from "./core/primitives";
 
-export { Document, G, Image, Page, Path, Polygon, StyleSheet, Svg, Text, View } from "./primitives";
-export { PdfTable, type PdfColumn } from "./table";
+export {
+  Document,
+  G,
+  Image,
+  Page,
+  Path,
+  Polygon,
+  StyleSheet,
+  Svg,
+  Text,
+  View,
+} from "./core/primitives";
+export { PdfTable, type PdfColumn } from "./core/table";
 
 /** One font face. `data` is the raw font file (woff / ttf / otf); `family` is the name styles refer to. */
 export interface FontFace {

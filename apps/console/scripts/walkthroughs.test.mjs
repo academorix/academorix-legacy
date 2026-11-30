@@ -9,23 +9,23 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { NAV } from "../src/components/dashboard/nav.ts";
-import { ILLUSTRATION_NAMES } from "../../../packages/academorix/brand/illustrations.ts";
+import { ILLUSTRATION_NAMES } from "../../../packages/academorix/brand/src/core/illustrations.ts";
 import {
   defineStories,
   mergePlatformStories,
-} from "../../../packages/academorix/domain/src/walkthroughs/index.ts";
+} from "../../../packages/academorix/domain/src/core/walkthroughs/index.ts";
 import { PLATFORM_TOURS_SEED } from "../../../services/academorix/assistant/src/modules/assistant/generated/platform-tours-seed.ts";
 import { createPathFor } from "../src/walkthroughs/create-path.ts";
 import { CONSOLE_STORY_DEFS as DEFS } from "../src/walkthroughs/story-defs.ts";
 
 const locale = (l) =>
   JSON.parse(
-    readFileSync(new URL(`../../../packages/figentra/i18n/locales/${l}.json`, import.meta.url)),
+    readFileSync(new URL(`../../../packages/figentra/i18n/assets/lang/${l}.json`, import.meta.url)),
   );
 const catalogs = { en: locale("en"), ar: locale("ar"), ru: locale("ru") };
 const ROLES = ["owner", "admin", "branch_manager", "front_desk", "finance", "medical", "coach"];
 const flags = readFileSync(
-  new URL("../../../packages/academorix/api/src/flags.ts", import.meta.url),
+  new URL("../../../packages/academorix/api/src/core/flags.ts", import.meta.url),
   "utf8",
 );
 const bare = (h) => h.split(/[?#]/)[0];

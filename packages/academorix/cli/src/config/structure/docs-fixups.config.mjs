@@ -146,7 +146,7 @@ export const fixups = [
     note: "where dated records live, as the first apply wrote it",
   },
   {
-    file: "packages/academorix/cli/src/scripts/structure/repo-layout-check.script.mjs",
+    file: "packages/academorix/cli/src/core/scripts/structure/repo-layout-check.script.mjs",
     from: '"REMAINING-TASKS.md": "moves to cbc6fc6270:docs/history/ (section 1)",',
     to: '"REMAINING-TASKS.md": "goes: Linear is the work list and git keeps the history (section 1)",',
     note: "the hint followed the standard's section 1",

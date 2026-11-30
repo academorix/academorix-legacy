@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildHooks, buildOutputs } from "../../../src/core/agents/outputs.function.mjs";
+import { buildHooks, buildOutputs } from "../../../src/core/agents/functions/outputs.function.mjs";
 import { tempRepo } from "../../../src/testing/index.mjs";
 import { agentsTree, claudeAgent } from "./fixtures.mjs";
 

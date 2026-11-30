@@ -4,65 +4,65 @@
   "private": true,
   "description": "Academorix Brand System v1 — vendored generated tokens and logo assets",
   "exports": {
-    "./tokens.css": "./tokens.css",
-    "./native.css": "./native.css",
-    "./patterns.css": "./patterns.css",
+    "./tokens.css": "./assets/css/tokens.css",
+    "./native.css": "./assets/css/native.css",
+    "./patterns.css": "./assets/css/patterns.css",
     "./assets/*": "./assets/*",
-    "./illustrations.css": "./illustrations.css",
-    "./avatars.css": "./avatars.css",
-    "./ai.css": "./ai.css",
+    "./illustrations.css": "./assets/css/illustrations.css",
+    "./avatars.css": "./assets/css/avatars.css",
+    "./ai.css": "./assets/css/ai.css",
     "./pictograms": {
-      "academorix-source": "./pictograms.ts",
+      "academorix-source": "./src/core/pictograms.ts",
       "types": "./dist/pictograms.d.mts",
       "default": "./dist/pictograms.mjs"
     },
     "./sport-patterns": {
-      "academorix-source": "./sport-patterns.ts",
+      "academorix-source": "./src/core/sport-patterns.ts",
       "types": "./dist/sport-patterns.d.mts",
       "default": "./dist/sport-patterns.mjs"
     },
     "./card-frames": {
-      "academorix-source": "./card-frames.ts",
+      "academorix-source": "./src/core/card-frames.ts",
       "types": "./dist/card-frames.d.mts",
       "default": "./dist/card-frames.mjs"
     },
     "./theme-definitions": {
-      "academorix-source": "./theme-definitions.ts",
+      "academorix-source": "./src/core/theme-definitions.ts",
       "types": "./dist/theme-definitions.d.mts",
       "default": "./dist/theme-definitions.mjs"
     },
     "./illustrations": {
-      "academorix-source": "./illustrations.ts",
+      "academorix-source": "./src/core/illustrations.ts",
       "types": "./dist/illustrations.d.mts",
       "default": "./dist/illustrations.mjs"
     },
     "./avatars": {
-      "academorix-source": "./avatars.ts",
+      "academorix-source": "./src/core/avatars.ts",
       "types": "./dist/avatars.d.mts",
       "default": "./dist/avatars.mjs"
     },
     "./characters": {
-      "academorix-source": "./characters.ts",
+      "academorix-source": "./src/core/characters.ts",
       "types": "./dist/characters.d.mts",
       "default": "./dist/characters.mjs"
     },
     "./splash": {
-      "academorix-source": "./splash.ts",
+      "academorix-source": "./src/core/splash.ts",
       "types": "./dist/splash.d.mts",
       "default": "./dist/splash.mjs"
     },
     "./ai-mark": {
-      "academorix-source": "./ai-mark.ts",
+      "academorix-source": "./src/core/ai-mark.ts",
       "types": "./dist/ai-mark.d.mts",
       "default": "./dist/ai-mark.mjs"
     },
     "./key-green": {
-      "academorix-source": "./key-green.ts",
+      "academorix-source": "./src/core/key-green.ts",
       "types": "./dist/key-green.d.mts",
       "default": "./dist/key-green.mjs"
     },
     "./ai-states": {
-      "academorix-source": "./ai-states.ts",
+      "academorix-source": "./src/core/ai-states.ts",
       "types": "./dist/ai-states.d.mts",
       "default": "./dist/ai-states.mjs"
     }
@@ -72,7 +72,7 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
-    "test": "node --no-warnings --test key-green.test.mjs",
+    "test": "node --no-warnings --test __tests__/key-green.test.mjs",
     "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../packages/academorix/cli/bin/academorix.mjs check rtl .",
     "check:rtl": "node ../../../packages/academorix/cli/bin/academorix.mjs check rtl .",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",

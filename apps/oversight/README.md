@@ -188,7 +188,7 @@ the faults nobody caught (an uncaught script error, an unhandled rejection); it 
 Wiring Sentry later is one change in that file, with `VITE_OVERSIGHT_SENTRY_DSN`, the DSN host in `connect-src`, and
 ADR 0008's rules (no user, no address, no record's content).
 
-**Bundle.** The first load is measured by `packages/academorix/cli/src/scripts/check/oversight-bundle-budget.script.mjs` after each build (it prints which
+**Bundle.** The first load is measured by `packages/academorix/cli/src/core/scripts/check/oversight-bundle-budget.script.mjs` after each build (it prints which
 mode it measured). One budget serves both modes: the production build is the smaller one, because the demo's screens,
 the fixture and the sample words are not in it. English is its own `catalog-en` chunk, the other languages load when
 picked, the HTTP adapter and the demo's screens are chunks of their own, the record drawers, charts and the map load
@@ -232,7 +232,7 @@ installed app's manifest is the default.
 | Switches | `VITE_OVERSIGHT_DATA_<DOMAIN>=fixture\|http` per domain (default `fixture`); see the package README |
 | Authority brand | `src/lib/brand.tsx`: one colour and a heading face from the session's authority, turned into tokens by `@academorix/theming`. Status colours, privacy marks and data colours are not part of a brand |
 | Jurisdiction | `src/lib/i18n.tsx`: the authority's profile decides the languages offered, the time zone and the words of its law. `useI18n().t` fills `{licence}`, `{Inspections}`, `{unit}`, `{minCount}` and the rest into every message |
-| Strings | `packages/figentra/i18n/locales/<code>/oversight.json` (keys `oversight.*`; `en` is the source, `ar` is complete, the other thirteen of the fifteen languages arrive from the translation run and may be partial; `oversight-coverage.json` is generated). `src/lib/locales.ts` is the one registry of the fifteen languages; how to add one: `docs/standards/oversight-languages.md` |
+| Strings | `packages/figentra/i18n/assets/lang/<code>/oversight.json` (keys `oversight.*`; `en` is the source, `ar` is complete, the other thirteen of the fifteen languages arrive from the translation run and may be partial; `oversight-coverage.json` is generated). `src/lib/locales.ts` is the one registry of the fifteen languages; how to add one: `docs/standards/oversight-languages.md` |
 | Navigation | `src/lib/nav.ts`: the rail of board CcRail, one entry per built section, filtered by the sections the server granted; `nav.test.ts` checks the order, that nothing is listed twice and that every item has a route |
 | Fonts | Barlow (UI, amounts), Barlow Condensed 800 and 900 italic (display and big figures), Geist and Geist Mono (codes and references; the two Mono files are copied into `public/fonts/files`, SIL OFL), Tajawal / Changa for Arabic, and per script (all self-hosted, `public/fonts/README.md`): Noto Sans Arabic (Urdu), Vazirmatn (Persian), Noto Sans Devanagari / Bengali / Malayalam / SC, Roboto and Roboto Condensed (Cyrillic) |
 | Map | `src/components/map`: HeroUI Pro `Map` (MapLibre), lazy-loaded; tile styles only in `src/lib/map-config.ts` |
@@ -292,14 +292,14 @@ authority, switches on the states of the product (first run and the others) and 
 ## What the build lane needs
 
 The app is **not in any workflow yet**. Nothing here deploys it; the build lane adds it to
-`.github/workflows/frontends.yml` and `packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh` (a target beside
+`.github/workflows/frontends.yml` and `packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh` (a target beside
 `operator`) and makes the first deploy.
 
 | What | Value |
 | --- | --- |
 | Package filter | `@academorix/oversight` |
 | Checks | `pnpm --filter @academorix/oversight typecheck`, `lint`, `test`; `pnpm --filter @academorix/oversight-api typecheck`, `lint`, `test` |
-| Build command | `pnpm --filter @academorix/oversight build` (Vite, then `scripts/check-no-fixtures.mjs --dist`, then `packages/academorix/cli/src/scripts/check/oversight-bundle-budget.script.mjs`). Demo: `VITE_OVERSIGHT_MODE=demo`; every other environment: `VITE_OVERSIGHT_MODE=production` and `OVERSIGHT_BUILD_ID=<commit short id>` |
+| Build command | `pnpm --filter @academorix/oversight build` (Vite, then `scripts/check-no-fixtures.mjs --dist`, then `packages/academorix/cli/src/core/scripts/check/oversight-bundle-budget.script.mjs`). Demo: `VITE_OVERSIGHT_MODE=demo`; every other environment: `VITE_OVERSIGHT_MODE=production` and `OVERSIGHT_BUILD_ID=<commit short id>` |
 | Output directory | `apps/oversight/dist` (static files; no source maps: `build.sourcemap` is `false`) |
 | Wrangler config | `apps/oversight/wrangler.jsonc` |
 | Deploy, demo address | `cd apps/oversight && pnpm exec wrangler deploy --env demo --var BUILD_ID:<id>` (Worker `academorix-oversight-demo`, a demo-mode build) |
@@ -332,11 +332,11 @@ For an authority's own host (not the demo address) the build lane also needs:
 None of it is in the repository yet (`.github` is the build lane's):
 
 1. **`.github/workflows/frontends.yml`:** the path filter `apps/oversight/**`, `packages/oversight/api/**`,
-   `packages/figentra/i18n/locales/*/oversight.json`, `tools/ci/oversight-*`; jobs for the checks above, a build in each
+   `packages/figentra/i18n/assets/lang/*/oversight.json`, `tools/ci/oversight-*`; jobs for the checks above, a build in each
    mode (`VITE_OVERSIGHT_MODE=demo` and `=production`, `OVERSIGHT_BUILD_ID` from `GITHUB_SHA`), the **bundle budget**
    (the build script runs it; the job also prints `--report`), the **accessibility scan** (`apps/oversight/tests/a11y/run.mjs`)
    and the authority-host journeys (`tests/e2e-auth/run.mjs`, mock mode).
-2. **`packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh`:** a target `oversight` beside `operator`: build in the environment's mode, then
+2. **`packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh`:** a target `oversight` beside `operator`: build in the environment's mode, then
    `wrangler deploy --env <name> --var BUILD_ID:<id>`; `rollback-frontends.sh` gets the same target.
 3. **DNS per authority:** the authority adds a CNAME for its `oversight.`, `register.` and `portal.` hosts to the SaaS
    fallback origin and the TXT record that verifies the host; nobody adds an Academorix record by hand.

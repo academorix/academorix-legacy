@@ -14,7 +14,7 @@ import {
   filesNeedingHeader,
   leadingPurpose,
   withHeader,
-} from "../../src/scripts/structure/headers-wave.script.mjs";
+} from "../../src/core/scripts/structure/headers-wave.script.mjs";
 
 test("the purpose is the first sentence of the file's own leading comment", () => {
   assert.equal(

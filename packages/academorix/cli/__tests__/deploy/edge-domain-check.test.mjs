@@ -17,7 +17,7 @@ import {
   parseJsonc,
   readZone,
   staticDeclarations,
-} from "../../src/scripts/deploy/edge-domain-check.script.mjs";
+} from "../../src/core/scripts/deploy/edge-domain-check.script.mjs";
 
 const edge = "academorix-edge-staging";
 const owned = ["staging.ops.academorix.com/*", "*.sites-staging.academorix.com/*"];

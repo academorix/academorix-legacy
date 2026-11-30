@@ -8,7 +8,7 @@
 - Bearer tokens live only in secure storage (`secureTokenStore`) on native, and are cleared on
   sign-out. Storage failures read as "no token".
 - Biometric results stay on the device. The `BiometricGate` returns a yes or no, never the data.
-- `src/server/` is a typed sketch of the plan, not a running server. Do not wire it into an app.
+- `src/core/server/` is a typed sketch of the plan, not a running server. Do not wire it into an app.
 - Never import from `services/` or `apps/`.
 
 ## PII

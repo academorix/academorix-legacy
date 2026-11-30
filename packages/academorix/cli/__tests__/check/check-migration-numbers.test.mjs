@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import {
   checkMigrations,
   migrationFolders,
-} from "../../src/scripts/check/check-migration-numbers.script.mjs";
+} from "../../src/core/scripts/check/check-migration-numbers.script.mjs";
 
 const repo = fileURLToPath(new URL("../../../../..", import.meta.url));
 const folder = (root, svc, files) => {

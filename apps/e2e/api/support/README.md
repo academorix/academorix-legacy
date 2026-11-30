@@ -1,7 +1,7 @@
 # API e2e helpers
 
 Tests live in `apps/e2e/api/*.spec.ts` (Playwright project `api`, no browser). Run them with
-`pnpm academorix api e2e` (backend already running and seeded) or `packages/academorix/cli/src/scripts/api/api-e2e.sh` (starts and seeds
+`pnpm academorix api e2e` (backend already running and seeded) or `packages/academorix/cli/src/core/scripts/api/api-e2e.sh` (starts and seeds
 it). `API_URL` defaults to `http://localhost:4000`.
 
 ```ts

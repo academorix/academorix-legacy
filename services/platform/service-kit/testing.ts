@@ -79,7 +79,7 @@ export interface DeclaredEndpoint {
 /**
  * Where a top-level block that starts on line index `from` ends (exclusive): the first later line
  * that only closes it at column 0 (`);`, `}`), or the next top-level declaration. The same rule as
- * packages/academorix/cli/src/scripts/check/module-gates.script.mjs, so a helper defined between two endpoints is neither's.
+ * packages/academorix/cli/src/core/scripts/check/module-gates.script.mjs, so a helper defined between two endpoints is neither's.
  */
 function blockEnd(lines: readonly string[], from: number): number {
   for (let i = from + 1; i < lines.length; i += 1) {
@@ -230,7 +230,7 @@ export function endpointsGatedAs(files: readonly string[], key: ModuleKey): stri
 /**
  * The endpoints that belong to the module, sorted: every exposed endpoint in its
  * MODULE_SERVER_GATES paths, minus the row's open-on-purpose list and minus the endpoints another
- * `server` row gates whose paths list the same file (packages/academorix/cli/src/scripts/check/module-gates.script.mjs reads the map
+ * `server` row gates whose paths list the same file (packages/academorix/cli/src/core/scripts/check/module-gates.script.mjs reads the map
  * the same way). A gate test compares `endpointsGatedAs(moduleFiles(key), key)` with this, so a
  * new endpoint, or a new file under a listed directory, fails it until it is gated or listed.
  */

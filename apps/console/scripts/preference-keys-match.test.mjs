@@ -10,7 +10,7 @@ import { test } from "node:test";
  * landed; this test keeps the console's keys and values equal to the server's generated ones.
  */
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
-const generated = read("../../../packages/academorix/api/src/generated/settings.ts");
+const generated = read("../../../packages/academorix/api/src/core/generated/settings.ts");
 const model = read("../src/components/platform/preferences-model.ts");
 const numbers = read("../src/lib/number-format.ts");
 

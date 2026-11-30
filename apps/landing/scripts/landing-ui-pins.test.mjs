@@ -30,7 +30,7 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT = resolve(WEB, "../..");
@@ -571,9 +571,9 @@ function classWords(tag, src) {
 
 /** The landing's field tokens as the cascade sets them in one theme (unlayered root rules, in order). */
 const THEME_SHEETS = [
-  resolve(ROOT, "packages/academorix/brand/tokens.css"),
-  resolve(ROOT, "packages/figentra/theming/css/theme.css"),
-  resolve(ROOT, "packages/figentra/theming/css/roles.css"),
+  resolve(ROOT, "packages/academorix/brand/assets/css/tokens.css"),
+  resolve(ROOT, "packages/figentra/theming/assets/css/theme.css"),
+  resolve(ROOT, "packages/figentra/theming/assets/css/roles.css"),
   resolve(WEB, "styles/land.css"),
 ];
 function themeTokens(darkSelector) {

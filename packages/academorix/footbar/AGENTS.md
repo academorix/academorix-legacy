@@ -6,7 +6,7 @@
   token is already dead when the new one arrives. Do not add a path that refreshes without saving.
 - On `invalid_grant`, discard the tokens and flag the connection; never retry the same refresh token.
 - Never log, return or snapshot a token, a code or a verifier. Tests use the fake tokens in
-  `src/__recorded__/` only.
+  `src/core/__recorded__/` only.
 - Raw EPTS streams are never stored. Profile date of birth, height and weight are dropped by the
   schema; do not add them back.
 - Respect the weekly request budget (`budget.ts`).

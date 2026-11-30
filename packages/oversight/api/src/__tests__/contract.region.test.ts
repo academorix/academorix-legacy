@@ -1,8 +1,8 @@
 import { DATA_REGION_IDS, DATA_REGION_REGISTRY, dataRegion } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { AUTHORITY_DEFINITIONS } from "../fixture/authorities";
-import { createFixtureOversightApi } from "../fixture/index";
+import { AUTHORITY_DEFINITIONS } from "../core/fixture/authorities";
+import { createFixtureOversightApi } from "../core/fixture/index";
 
 /*
  * An authority's data region is a region of the platform's registry (ADR 0046), typed and never

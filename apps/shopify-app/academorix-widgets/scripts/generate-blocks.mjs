@@ -5,7 +5,7 @@
  * `node scripts/generate-blocks.mjs --check` (used by tests/extension.test.mjs) fails when a file is
  * not exactly what this table makes.
  *
- * The widget list is the platform's (packages/academorix/domain/src/site-widget-keys.ts
+ * The widget list is the platform's (packages/academorix/domain/src/core/site/site-widget-keys.ts
  * SAVED_WIDGET_KINDS, apps/sites/lib/embed.ts EMBED_WIDGETS); the test compares them.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

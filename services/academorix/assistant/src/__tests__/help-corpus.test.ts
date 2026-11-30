@@ -29,7 +29,10 @@ import { NO_PROFILE } from "../modules/chat/functions/profile.function";
 const here = dirname(fileURLToPath(import.meta.url));
 const catalog = (l: string) =>
   JSON.parse(
-    readFileSync(resolve(here, `../../../../../packages/figentra/i18n/locales/${l}.json`), "utf8"),
+    readFileSync(
+      resolve(here, `../../../../../packages/figentra/i18n/assets/lang/${l}.json`),
+      "utf8",
+    ),
   ) as Record<string, unknown>;
 const exclude = (t: string) => specialTerms(t).length > 0;
 const root = resolve(here, "../../../../..");

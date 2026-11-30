@@ -1,0 +1,1993 @@
+diff --git a/services/academy/front-desk/AGENTS.md b/services/academy/front-desk/AGENTS.md
+index 30d40b963..13f54d391 100644
+--- a/services/academy/front-desk/AGENTS.md
++++ b/services/academy/front-desk/AGENTS.md
+@@ -17,6 +17,31 @@
+ - Interim approval requests (playing-up, discount, leave) move to their modules when those
+   ship a request API; the inbox row shape doesn't change.
+ 
++## Generated files
++
++- The service is declared in `service.declaration.ts` (literals only; the generator reads it, never runs it).
++  `node packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs academy/front-desk` writes `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`,
++  `audit-publish.ts`, `support-recorder.ts`, `erasure.ts`, `cron.ts` and `api.ts`; `--check` exits 1
++  when one is stale, missing or edited by hand. **Never edit those nine files**: change the declaration and run the command.
++- Generated endpoints: the six reads `dayPassVenues`, `dayPasses`, `tillState`, `tillDay`, `tillReceipt` and `approvals`
++  (the role check, and the date, id or settings step that needs the caller or another service, run first as `prepare`,
++  then one transaction) and the write `openTill` (tag `financial`; permission, float check, key and replay, the tenancy
++  read as `before` inside the replay, one transaction, `till.opened`). Their handlers are plain functions in `passes.ts`,
++  `till.ts` and `approvals.ts`, their wire types in `wire.ts`. The order in each wrapper is fixed by the declaration and
++  pinned by `order.test.ts`.
++- Everything else is written by hand and listed under `handWritten`: the visitor log, the check-in station and the desk
++  check-in (child-safety tags: `services/platform/service-kit/__tests__/read-only.test.ts` pins the file of each, so they stay in `visitors.ts`,
++  `station.ts`, `reception.ts`), the writes that call another service between or inside transactions (`sellDayPass`,
++  `takeTillPayment`, `raiseApprovalRequest`, `decideApprovals`), the till writes with a dynamic audit action or a second
++  transaction, and the internal endpoints.
++- `stationLookups` (the station's rate-limit keyspace, `station-cache.ts`) and `recordSystemAudit` (the cron's audit
++  line, whose request id comes from the call's trace, `system-audit.ts`) are not in the generated shape: they live in
++  their own hand-written files. The visitor-retention cron is generated (its endpoint `redactVisitorsDaily` is in
++  `visitors.ts`); the six subscriptions are NOT: they are written by hand at the foot of `approvals.ts`
++  (`onRefundChanged` ...) and in `settings-read.ts` (`onSettingsChanged`), because a subscription in a generated file
++  is not registered in an `encore test` process (the tests of the inbox wait for the delivery).
++- Tenant erasure reports the word `front-desk` (not `frontdesk`) to tenancy: `erasure.name` in the declaration keeps it.
++
+ ## PII
+ 
+ | Data                                              | Table                                                                                                                        | Class    | Notes                                                                                                         |
+diff --git a/services/academy/front-desk/README.md b/services/academy/front-desk/README.md
+index 22c4be37b..019a51ae9 100644
+--- a/services/academy/front-desk/README.md
++++ b/services/academy/front-desk/README.md
+@@ -59,3 +59,15 @@ falls back to the desk's own record (`desk_arrivals`).
+ 
+ Tests: `front-desk.test.ts` (reception, walk-in via people, visitors + retention, day passes
+ via commerce, approvals, isolation), `migrations.test.ts`.
++
++## Generated files
++
++`service.declaration.ts` declares the service (name, middlewares, database, idempotency, audit, erasure, the
++retention cron and the seven generated endpoints). `node packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs academy/front-desk`
++turns it into `encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`, `support-recorder.ts`, `erasure.ts`,
++`cron.ts` and `api.ts`; add `--check` to verify them (exit 1 if one is stale, missing or edited by hand).
++These nine files are generated: edit the declaration, never them. The six subscriptions are written by hand at the
++foot of `approvals.ts` and `settings-read.ts` (a subscription in a generated file is not registered in an `encore test`
++process, so its messages are never delivered there). The generated endpoints are `dayPassVenues`, `dayPasses`,
++`tillState`, `openTill`, `tillDay`, `tillReceipt` and `approvals` (handlers in `passes.ts`, `till.ts`, `approvals.ts`); the
++other endpoints are written by hand in their files. `order.test.ts` pins the order of the generated ones.
+diff --git a/services/academy/front-desk/api.ts b/services/academy/front-desk/api.ts
+new file mode 100644
+index 000000000..71f6b7d61
+--- /dev/null
++++ b/services/academy/front-desk/api.ts
+@@ -0,0 +1,147 @@
++// GENERATED by packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs from ./service.declaration.ts. Do not edit: change the declaration and run it again.
++// gen-service/1 declaration sha256 f192662219fc1428.
++
++import { withTenant } from "@academorix/db";
++import { api, type Header, type Query } from "encore.dev/api";
++
++import { requirePermission, tenantCaller } from "../../lib/authz";
++import { guard } from "../../lib/errors";
++import { idempotencyActor, idempotent } from "../../lib/idempotency";
++
++import { approvalsHandler, prepareApprovals } from "./approvals";
++import { recordAudit } from "./audit-publish";
++import { idempotencyStore } from "./cache";
++import { getOrm } from "./orm";
++import {
++  dayPassVenuesHandler,
++  dayPassesHandler,
++  prepareDayPassVenues,
++  prepareDayPasses,
++} from "./passes";
++import {
++  openTillBefore,
++  openTillHandler,
++  prepareOpenTill,
++  prepareTillDay,
++  prepareTillReceipt,
++  prepareTillState,
++  tillDayHandler,
++  tillReceiptHandler,
++  tillStateHandler,
++} from "./till";
++import type {
++  ApprovalInboxWire,
++  DayPassVenueViewWire,
++  DayPassViewWire,
++  TillDayWire,
++  TillReceiptWire,
++  TillSessionWire,
++  TillStateWire,
++} from "./wire";
++
++/** Venues with what's left for `date`. */
++export const dayPassVenues = api(
++  { expose: true, auth: true, method: "GET", path: "/front-desk/day-pass-venues" },
++  async (req: { date?: Query<"date"> }): Promise<{ venues: DayPassVenueViewWire[] }> =>
++    guard(async () => {
++      const a = tenantCaller();
++      const prepared = await prepareDayPassVenues(a, req);
++      const orm = await getOrm();
++      return withTenant(orm, a, (em) => dayPassVenuesHandler({ a, em }, req, prepared));
++    }),
++);
++
++/** Passes valid on `date`, newest sale first. */
++export const dayPasses = api(
++  { expose: true, auth: true, method: "GET", path: "/front-desk/day-passes" },
++  async (req: { date?: Query<"date"> }): Promise<{ passes: DayPassViewWire[] }> =>
++    guard(async () => {
++      const a = tenantCaller();
++      const prepared = await prepareDayPasses(a, req);
++      const orm = await getOrm();
++      return withTenant(orm, a, (em) => dayPassesHandler({ a, em }, req, prepared));
++    }),
++);
++
++/** The caller's till (open or waiting for review) and what they may do. */
++export const tillState = api(
++  { expose: true, auth: true, method: "GET", path: "/front-desk/till" },
++  async (): Promise<TillStateWire> =>
++    guard(async () => {
++      const a = tenantCaller();
++      const prepared = await prepareTillState(a);
++      const orm = await getOrm();
++      return withTenant(orm, a, (em) => tillStateHandler({ a, em }, prepared));
++    }),
++);
++
++/** Open a till with the float counted into the drawer. One live till per cashier. */
++export const openTill = api(
++  { expose: true, auth: true, method: "POST", path: "/front-desk/till/open", tags: ["financial"] },
++  async (req: {
++    idempotencyKey: Header<"Idempotency-Key">;
++    floatMinor: number;
++  }): Promise<TillSessionWire> =>
++    guard(async () => {
++      const a = tenantCaller();
++      requirePermission(a, "payments.record_desk", null);
++      const prepared = prepareOpenTill(req);
++      return idempotent(
++        idempotencyStore,
++        { tenant: a.tenantID, actor: idempotencyActor(a), op: "openTill", key: req.idempotencyKey },
++        async () => {
++          const early = await openTillBefore(a, req);
++          const orm = await getOrm();
++          const done = await withTenant(orm, a, (em) =>
++            openTillHandler({ a, em }, req, prepared, early),
++          );
++          if (done.audit)
++            await recordAudit(a, a.tenantID, {
++              action: "till.opened",
++              ...done.audit,
++              idempotencyKey: req.idempotencyKey,
++            });
++          return done.out;
++        },
++      );
++    }),
++);
++
++/**
++ * The day at the desk (end of day / Z-report): every till opened that day with its movements,
++ * plus the day's totals and the tills still waiting for a review (any day).
++ */
++export const tillDay = api(
++  { expose: true, auth: true, method: "GET", path: "/front-desk/till/day" },
++  async (req: { date?: Query<"date"> }): Promise<TillDayWire> =>
++    guard(async () => {
++      const a = tenantCaller();
++      const prepared = await prepareTillDay(a, req);
++      const orm = await getOrm();
++      return withTenant(orm, a, (em) => tillDayHandler({ a, em }, req, prepared));
++    }),
++);
++
++/** One receipt (a desk payment), for print. */
++export const tillReceipt = api(
++  { expose: true, auth: true, method: "GET", path: "/front-desk/till/receipts/:movementId" },
++  async (req: { movementId: string }): Promise<TillReceiptWire> =>
++    guard(async () => {
++      const a = tenantCaller();
++      const prepared = await prepareTillReceipt(a, req);
++      const orm = await getOrm();
++      return withTenant(orm, a, (em) => tillReceiptHandler({ a, em }, req, prepared));
++    }),
++);
++
++/** Everything waiting for a decision the caller can see. `approvals.view`. */
++export const approvals = api(
++  { expose: true, auth: true, method: "GET", path: "/front-desk/approvals" },
++  async (req: { kind?: Query<"kind"> }): Promise<ApprovalInboxWire> =>
++    guard(async () => {
++      const a = tenantCaller();
++      const prepared = prepareApprovals(a, req);
++      const orm = await getOrm();
++      return withTenant(orm, a, (em) => approvalsHandler({ a, em }, req, prepared));
++    }),
++);
+diff --git a/services/academy/front-desk/approvals.ts b/services/academy/front-desk/approvals.ts
+index 33647dc69..e9591af88 100644
+--- a/services/academy/front-desk/approvals.ts
++++ b/services/academy/front-desk/approvals.ts
+@@ -22,8 +22,8 @@ import {
+ import { newPublicId, withTenant } from "@academorix/db";
+ import type { AcademorixPermission } from "@academorix/iam";
+ import type { EntityManager } from "@mikro-orm/postgresql";
+-import { api, type Header, type Query } from "encore.dev/api";
+-import log from "encore.dev/log";
++import { api, type Header } from "encore.dev/api";
++import { warn } from "encore.dev/log";
+ import { Subscription } from "encore.dev/pubsub";
+ import { commerce, iam, notifications, people, scheduling, tenancy } from "~encore/clients";
+ 
+@@ -37,6 +37,7 @@ import {
+ } from "../../money/commerce/events";
+ import type { AuthData } from "../../lib/auth-data";
+ import { can, tenantCaller } from "../../lib/authz";
++import type { ActionContext } from "../../lib/kit/action";
+ import { announce, recordChange } from "../../lib/realtime/changes";
+ import { coded, guard } from "../../lib/errors";
+ import { idempotent, idempotencyActor } from "../../lib/idempotency";
+@@ -199,32 +200,30 @@ export async function pendingApprovalCount(a: AuthData & { tenantID: string }):
+   return withTenant(orm, a, async (em) => (await visibleRows(em, a)).length);
+ }
+ 
++/** The inbox permission check that ran first (the caller's roles decide; sync). */
++export const prepareApprovals = (a: AuthData, _q: { kind?: string }): void => requireInbox(a);
++
+ /** Everything waiting for a decision the caller can see. `approvals.view`. */
+-export const approvals = api(
+-  { expose: true, auth: true, method: "GET", path: "/front-desk/approvals" },
+-  async (q: { kind?: Query<"kind"> }): Promise<ApprovalInboxWire> =>
+-    guard(async () => {
+-      const a = tenantCaller();
+-      requireInbox(a);
+-      const orm = await getOrm();
+-      const now = new Date();
+-      return withTenant(orm, a, async (em) => {
+-        const rows = sortApprovals(
+-          (await visibleRows(em, a)).map((r) => approvalView(a, r, now)) as (ApprovalWire & {
+-            priority: "high" | "normal";
+-          })[],
+-        );
+-        const counts = countApprovals(rows as unknown as Parameters<typeof countApprovals>[0]);
+-        return {
+-          rows: q.kind ? rows.filter((r) => r.kind === q.kind) : rows,
+-          counts,
+-          hiddenKinds: APPROVAL_KIND_ORDER.filter(
+-            (k) => !seesKind(a, k) || (!hasInbox(a) && k !== "schedule_conflict"),
+-          ),
+-        };
+-      });
+-    }),
+-);
++export async function approvalsHandler(
++  { a, em }: ActionContext,
++  q: { kind?: string },
++  _prepared: void,
++): Promise<ApprovalInboxWire> {
++  const now = new Date();
++  const rows = sortApprovals(
++    (await visibleRows(em, a)).map((r) => approvalView(a, r, now)) as (ApprovalWire & {
++      priority: "high" | "normal";
++    })[],
++  );
++  const counts = countApprovals(rows as unknown as Parameters<typeof countApprovals>[0]);
++  return {
++    rows: q.kind ? rows.filter((r) => r.kind === q.kind) : rows,
++    counts,
++    hiddenKinds: APPROVAL_KIND_ORDER.filter(
++      (k) => !seesKind(a, k) || (!hasInbox(a) && k !== "schedule_conflict"),
++    ),
++  };
++}
+ 
+ interface RaiseRequest {
+   idempotencyKey: Header<"Idempotency-Key">;
+@@ -474,7 +473,7 @@ async function notifyClashDeciders(approvalId: string, sessionPath: string): Pro
+       })),
+     });
+   } catch (e) {
+-    log.warn("frontdesk: coach-clash notification hand-off failed", {
++    warn("frontdesk: coach-clash notification hand-off failed", {
+       error: e instanceof Error ? e.message : String(e),
+     });
+   }
+@@ -712,7 +711,7 @@ async function notifyRequesters(decided: DecidedApproval[], deciderUserId: strin
+     const intents = requesterIntents(decided, deciderUserId, new Date().toISOString());
+     if (intents.length) await notifications.emitIntents({ intents: intents.map(wireOf) });
+   } catch (e) {
+-    log.warn("frontdesk: approval decision notification hand-off failed", {
++    warn("frontdesk: approval decision notification hand-off failed", {
+       error: e instanceof Error ? e.constructor.name : "error",
+     });
+   }
+@@ -758,7 +757,7 @@ async function notifyApprovers(
+     });
+     if (intents.length) await notifications.emitIntents({ intents: intents.map(wireOf) });
+   } catch (e) {
+-    log.warn("frontdesk: approvers notification hand-off failed", {
++    warn("frontdesk: approvers notification hand-off failed", {
+       error: e instanceof Error ? e.constructor.name : "error",
+     });
+   }
+@@ -856,10 +855,6 @@ export async function onRefundChanged(m: RefundChangedV1): Promise<void> {
+   );
+ }
+ 
+-export const _refunds = new Subscription(refundChanged, "frontdesk-approvals-refunds", {
+-  handler: onRefundChanged,
+-});
+-
+ /**
+  * Spec 058 E.28: an extra session waiting for staff review is a row here; any other status
+  * (invoiced, waived, voided, back to the family's authorization) closes it. Ids and the amount
+@@ -894,12 +889,6 @@ export async function onExtraSessionChanged(m: ExtraSessionChangedV1): Promise<v
+   }));
+ }
+ 
+-export const _extraSessions = new Subscription(
+-  extraSessionChanged,
+-  "frontdesk-approvals-extra-sessions",
+-  { handler: onExtraSessionChanged },
+-);
+-
+ export async function onTransferChanged(m: TransferChangedV1): Promise<void> {
+   const soon = new Date(Date.now() + 7 * DAY).toISOString().slice(0, 10);
+   await upsert(m.tenantId, `transfer:${m.transferId}`, m.status === "requested", () => ({
+@@ -920,10 +909,6 @@ export async function onTransferChanged(m: TransferChangedV1): Promise<void> {
+   }));
+ }
+ 
+-export const _transfers = new Subscription(transferChanged, "frontdesk-approvals-transfers", {
+-  handler: onTransferChanged,
+-});
+-
+ export async function onDocumentChanged(m: DocumentChangedV1): Promise<void> {
+   const type = DOCUMENT_TYPES[m.type as DocumentType]?.label ?? "Document";
+   await upsert(m.tenantId, `document:${m.documentId}`, m.state === "pending", () => ({
+@@ -945,10 +930,6 @@ export async function onDocumentChanged(m: DocumentChangedV1): Promise<void> {
+   }));
+ }
+ 
+-export const _documents = new Subscription(documentChanged, "frontdesk-approvals-documents", {
+-  handler: onDocumentChanged,
+-});
+-
+ /** Open invoices per payer, for the walk-in lookup's balance. */
+ export async function onInvoiceChanged(m: InvoiceChangedV1): Promise<void> {
+   const orm = await getOrm();
+@@ -976,6 +957,31 @@ export async function onInvoiceChanged(m: InvoiceChangedV1): Promise<void> {
+   });
+ }
+ 
++/*
++ * The subscriptions are written by hand, not generated: a subscription in a generated file is not
++ * registered in an `encore test` process (it imports only the files a test calls), so its
++ * messages were never delivered.
++ */
++export const _refunds = new Subscription(refundChanged, "frontdesk-approvals-refunds", {
++  handler: onRefundChanged,
++});
++
++export const _extraSessions = new Subscription(
++  extraSessionChanged,
++  "frontdesk-approvals-extra-sessions",
++  {
++    handler: onExtraSessionChanged,
++  },
++);
++
++export const _transfers = new Subscription(transferChanged, "frontdesk-approvals-transfers", {
++  handler: onTransferChanged,
++});
++
++export const _documents = new Subscription(documentChanged, "frontdesk-approvals-documents", {
++  handler: onDocumentChanged,
++});
++
+ export const _invoices = new Subscription(invoiceChanged, "frontdesk-invoices", {
+   handler: onInvoiceChanged,
+ });
+diff --git a/services/academy/front-desk/audit-publish.ts b/services/academy/front-desk/audit-publish.ts
+index 57a7cbb2f..beba70f85 100644
+--- a/services/academy/front-desk/audit-publish.ts
++++ b/services/academy/front-desk/audit-publish.ts
+@@ -1,33 +1,9 @@
+-import { auditRecorded } from "../../platform/audit/events";
+-import { auditMessage, type AuditInput } from "../../lib/audit";
+-import type { AuthData } from "../../lib/auth-data";
++// GENERATED by packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs from ./service.declaration.ts. Do not edit: change the declaration and run it again.
++// gen-service/1 declaration sha256 f192662219fc1428.
+ 
+-/** Publish `audit.recorded` v1 for one of this service's writes. */
+-export async function recordAudit(a: AuthData, tenantId: string, input: AuditInput): Promise<void> {
+-  await auditRecorded.publish(auditMessage(a, tenantId, input));
+-}
++import { makeAuditRecorders } from "../../lib/kit/audit";
++import { auditRecorded } from "../../platform/audit/events";
+ 
+-/** The same for a write no person made (the scheduled sweep, a public-link request). */
+-export async function recordSystemAudit(
+-  tenantId: string,
+-  actorName: string,
+-  input: AuditInput,
+-): Promise<void> {
+-  const msg = auditMessage(SYSTEM, tenantId, input);
+-  msg.actor = { userId: null, personId: null, name: actorName, role: "system", onBehalfOf: null };
+-  await auditRecorded.publish(msg);
+-}
++const recorders = makeAuditRecorders((m) => auditRecorded.publish(m));
+ 
+-const SYSTEM: AuthData = {
+-  userID: "system",
+-  displayName: "System",
+-  personID: null,
+-  method: "bearer",
+-  sessionID: null,
+-  tenantID: null,
+-  activeScopePath: null,
+-  grants: [],
+-  grantedPaths: [],
+-  permissions: [],
+-  grantsVersion: 0,
+-};
++export const recordAudit = recorders.recordAudit;
+diff --git a/services/academy/front-desk/cache.ts b/services/academy/front-desk/cache.ts
+index 48aa3ba3a..f0b30a69f 100644
+--- a/services/academy/front-desk/cache.ts
++++ b/services/academy/front-desk/cache.ts
+@@ -1,17 +1,15 @@
+-import { IntKeyspace, StructKeyspace, expireInHours } from "encore.dev/storage/cache";
++// GENERATED by packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs from ./service.declaration.ts. Do not edit: change the declaration and run it again.
++// gen-service/1 declaration sha256 f192662219fc1428.
+ 
+-import { cluster } from "../../lib/cache-cluster";
++import { StructKeyspace, expireInHours } from "encore.dev/storage/cache";
+ 
++import { cluster } from "../../lib/cache-cluster";
+ import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
+-import type { RateLimitKey } from "../../lib/rate-limit";
+ 
++/**
++ * Idempotency keyspace for frontdesk writes (24h deduplication per tenant).
++ */
+ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRecord>(cluster, {
+   keyPattern: "frontdesk/idem/:tenant/:op/:key",
+   defaultExpiry: expireInHours(24),
+ });
+-
+-/** Fixed-window counters for the check-in station's name lookup (per signed-in session). */
+-export const stationLookups = new IntKeyspace<RateLimitKey>(cluster, {
+-  keyPattern: "frontdesk/station-lookup/:bucket/:key/:window",
+-  defaultExpiry: expireInHours(2),
+-});
+diff --git a/services/academy/front-desk/cron.ts b/services/academy/front-desk/cron.ts
+new file mode 100644
+index 000000000..9d18d5951
+--- /dev/null
++++ b/services/academy/front-desk/cron.ts
+@@ -0,0 +1,12 @@
++// GENERATED by packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs from ./service.declaration.ts. Do not edit: change the declaration and run it again.
++// gen-service/1 declaration sha256 f192662219fc1428.
++
++import { CronJob } from "encore.dev/cron";
++
++import { redactVisitorsDaily } from "./visitors";
++
++export const _visitorRetention = new CronJob("frontdesk-visitor-retention", {
++  title: "Redact visitor names 30 days after sign-out",
++  schedule: "30 2 * * *",
++  endpoint: redactVisitorsDaily,
++});
+diff --git a/services/academy/front-desk/db.ts b/services/academy/front-desk/db.ts
+index 92bdadede..995e8a283 100644
+--- a/services/academy/front-desk/db.ts
++++ b/services/academy/front-desk/db.ts
+@@ -1,3 +1,10 @@
++// GENERATED by packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs from ./service.declaration.ts. Do not edit: change the declaration and run it again.
++// gen-service/1 declaration sha256 f192662219fc1428.
++
+ import { SQLDatabase } from "encore.dev/storage/sqldb";
+ 
++/**
++ * Frontdesk's own Postgres database (Encore provisions one per service).
++ * Migrations are plain SQL in ./migrations/.
++ */
+ export const db = new SQLDatabase("frontdesk", { migrations: "./migrations" });
+diff --git a/services/academy/front-desk/encore.service.ts b/services/academy/front-desk/encore.service.ts
+index fa152760f..deeebb3bb 100644
+--- a/services/academy/front-desk/encore.service.ts
++++ b/services/academy/front-desk/encore.service.ts
+@@ -1,9 +1,13 @@
++// GENERATED by packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs from ./service.declaration.ts. Do not edit: change the declaration and run it again.
++// gen-service/1 declaration sha256 f192662219fc1428.
++
+ import { Service } from "encore.dev/service";
+ 
+ import { impersonationGuard } from "../../lib/impersonation";
++import { principalGuard } from "../../lib/principal-guard";
+ import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
++
+ import { supportRecorder } from "./support-recorder";
+-import { principalGuard } from "../../lib/principal-guard";
+ 
+ /**
+  * frontdesk — the reception board (arrivals per session; the desk records Arrived / Checked
+diff --git a/services/academy/front-desk/entities.ts b/services/academy/front-desk/entities.ts
+index cb38df101..64997f913 100644
+--- a/services/academy/front-desk/entities.ts
++++ b/services/academy/front-desk/entities.ts
+@@ -214,17 +214,6 @@ export const TillMovementRow = defineEntity({
+   },
+ });
+ 
+-export const ENTITIES = [
+-  ArrivalRow,
+-  VisitorRow,
+-  VenueRow,
+-  PassRow,
+-  ApprovalRow,
+-  InvoiceRefRow,
+-  SettingsRow,
+-  CashierSessionRow,
+-  TillMovementRow,
+-];
+ export type CashierSession = InferEntity<typeof CashierSessionRow>;
+ export type TillMovement = InferEntity<typeof TillMovementRow>;
+ export type Arrival = InferEntity<typeof ArrivalRow>;
+diff --git a/services/academy/front-desk/erasure.ts b/services/academy/front-desk/erasure.ts
+index 8fff585b5..a5885f971 100644
+--- a/services/academy/front-desk/erasure.ts
++++ b/services/academy/front-desk/erasure.ts
+@@ -1,3 +1,6 @@
++// GENERATED by packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs from ./service.declaration.ts. Do not edit: change the declaration and run it again.
++// gen-service/1 declaration sha256 f192662219fc1428.
++
+ import { Subscription } from "encore.dev/pubsub";
+ 
+ import { handleTenantErasure, type TenantErasureResult } from "../../lib/tenant-erasure";
+@@ -28,5 +31,7 @@ export async function onTenantErasure(
+ export const _tenantErasure = new Subscription(
+   tenantErasureRequested,
+   "front-desk-tenant-erasure",
+-  { handler: onTenantErasure },
++  {
++    handler: onTenantErasure,
++  },
+ );
+diff --git a/services/academy/front-desk/live-publish.test.ts b/services/academy/front-desk/live-publish.test.ts
+index d148351f5..e367527fc 100644
+--- a/services/academy/front-desk/live-publish.test.ts
++++ b/services/academy/front-desk/live-publish.test.ts
+@@ -1,5 +1,5 @@
+ import { beforeAll, describe, expect, it, vi } from "vitest";
+-import { frontdesk, scheduling, people } from "~encore/clients";
++import { frontdesk, people } from "~encore/clients";
+ 
+ import { authAs, grant, idem } from "../../lib/testing";
+ import { buildTestWorld, draft, type TestWorld } from "../people/testing";
+@@ -22,14 +22,14 @@ function lastOf(spy: { mock: { calls: unknown[][] } }, resource: string): Record
+ }
+ 
+ let w: OpsWorld;
+-let P: TestWorld;
++let _P: TestWorld;
+ let session: string;
+ let payer: ReturnType<typeof authAs>;
+ 
+ beforeAll(async () => {
+   w = await opsWorld("desklive");
+   session = await oneOff(w, 0, laterToday());
+-  P = await buildTestWorld("desklivep");
++  _P = await buildTestWorld("desklivep");
+   // Create a payer for discount test
+   const kid = await people.createAthlete(draft(null) as never, { authData: w.owner });
+   payer = authAs({
+diff --git a/services/academy/front-desk/order.test.ts b/services/academy/front-desk/order.test.ts
+new file mode 100644
+index 000000000..5ecfd23bd
+--- /dev/null
++++ b/services/academy/front-desk/order.test.ts
+@@ -0,0 +1,388 @@
++import { ERROR_CODE_FIELD, READ_ONLY_REASON, SUSPENDED_REASON } from "@academorix/domain";
++import { newPublicId } from "@academorix/db";
++import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
++import { frontdesk } from "~encore/clients";
++
++import type { AuthData } from "../../lib/auth-data";
++import { authAs, grant, idem } from "../../lib/testing";
++import { auditRecorded } from "../../platform/audit/events";
++import { opsWorld, type OpsWorld } from "../scheduling/test-world";
++
++/*
++ * The order of the generated endpoints of this service, pinned through what a caller and the audit
++ * topic can see. The write is `openTill`; the reads are `dayPassVenues`, `dayPasses`, `tillState`,
++ * `tillDay`, `tillReceipt` and `approvals`.
++ *
++ *   write  (openTill):  session (tenant)  ->  permission `payments.record_desk`  ->  input check (the float)
++ *                       ->  Idempotency-Key checks and replay lookup
++ *                       ->  inside the replay: the tenancy read, then one transaction
++ *                       ->  audit `till.opened` (after the commit)  ->  answer
++ *   reads:              session (tenant)  ->  role check, then the date / id / settings step  ->  database
++ *
++ * Permission comes before the float and the float before the key; a replay runs nothing (no second
++ * row, no second audit line, and another caller with the same key is not served the first answer);
++ * a refusal is never remembered; a role check comes before the date or the id is judged. The order
++ * is a safety property (a replay must never answer a caller who lost the right, ADR 0050), so any
++ * change to how these endpoints are built, by hand or by the service generator, must keep every
++ * case here green without editing it. The visitor, station and desk check-in endpoints, the day
++ * pass sale and the other till writes are written by hand and are covered by their own tests.
++ */
++
++interface Stable {
++  code: string;
++  message: string;
++  /** The stable catalogue code carried in `details` ("front_desk_...", ...), if any. */
++  stable: string | undefined;
++}
++
++const failure = async (p: Promise<unknown>): Promise<Stable | "ok"> => {
++  try {
++    await p;
++    return "ok";
++  } catch (e) {
++    const err = e as {
++      code?: string;
++      message?: string;
++      details?: { fields?: { field: string; message: string }[] };
++    };
++    return {
++      code: err.code ?? String(e),
++      message: err.message ?? "",
++      stable: err.details?.fields?.find((f) => f.field === ERROR_CODE_FIELD)?.message,
++    };
++  }
++};
++
++/** Calls started together: each promise gets its handler in the same tick. */
++const failures = (ps: Promise<unknown>[]) => Promise.all(ps.map(failure));
++
++// A header that is missing is refused by Encore before the handler runs; an empty one reaches it.
++const noKey = "";
++
++const MISSING_KEY = {
++  code: "invalid_argument",
++  message: "Idempotency-Key header is required",
++  stable: "idempotency_key_required",
++};
++
++const BAD_FLOAT = {
++  code: "invalid_argument",
++  message: "The float is a whole, non-negative amount",
++  stable: "front_desk_float_is_whole_non",
++};
++
++const NOT_A_DESK = {
++  code: "permission_denied",
++  message: "missing permission payments.record_desk",
++  stable: "missing_permission",
++};
++
++const BAD_DATE = {
++  code: "invalid_argument",
++  message: "date is YYYY-MM-DD",
++  stable: "front_desk_date_is_yyyy_mm_dd",
++};
++
++describe("order of the generated front-desk endpoints", () => {
++  const audits = vi.spyOn(auditRecorded, "publish");
++  let w: OpsWorld;
++
++  beforeAll(async () => {
++    audits.mockClear();
++    w = await opsWorld("deskorder");
++  });
++  // A block body: a function returned from a hook is run as its teardown.
++  afterAll(() => {
++    audits.mockRestore();
++  });
++
++  /** A desk user of this academy nobody has used yet (a till belongs to one cashier). */
++  const desk = (name = "Dina Desk", path = w.rootPath): AuthData =>
++    authAs({ tenantID: w.tenantId, grants: [grant("front_desk", path)], name });
++
++  /** The `till.opened` lines this caller published, oldest first. */
++  const opened = (who: AuthData) =>
++    audits.mock.calls
++      .map(([m]) => m)
++      .filter(
++        (m) =>
++          m.tenantId === w.tenantId && m.action === "till.opened" && m.actor.userId === who.userID,
++      );
++
++  it("O1 openTill: permission, then the float, then the key", async () => {
++    const d = desk();
++
++    // A coach with a bad float and no key is refused for the permission, never told about the float.
++    expect(
++      await failure(
++        frontdesk.openTill({ idempotencyKey: noKey, floatMinor: -1 }, { authData: w.coach }),
++      ),
++    ).toEqual(NOT_A_DESK);
++
++    // The desk with a bad float and no key (or a bad key): the float error, never the key message.
++    for (const [key, floatMinor] of [
++      [noKey, -1],
++      [noKey, 1.5],
++      ["short", -1],
++    ] as const)
++      expect(
++        await failure(frontdesk.openTill({ idempotencyKey: key, floatMinor }, { authData: d })),
++      ).toEqual(BAD_FLOAT);
++
++    // A valid float with no key, and with a malformed key: now the key checks speak.
++    expect(
++      await failure(
++        frontdesk.openTill({ idempotencyKey: noKey, floatMinor: 100 }, { authData: d }),
++      ),
++    ).toEqual(MISSING_KEY);
++    expect(
++      await failure(
++        frontdesk.openTill({ idempotencyKey: "short", floatMinor: 100 }, { authData: d }),
++      ),
++    ).toMatchObject({ code: "invalid_argument", stable: "idempotency_key_invalid" });
++
++    // Nothing above opened a till or audited anything: the desk can still open one now.
++    expect(opened(d)).toHaveLength(0);
++    expect(await frontdesk.tillState({ authData: d })).toMatchObject({ session: null });
++  });
++
++  it("O2 openTill: the session comes first", async () => {
++    // No academy entered: the tenant error wins over the permission and the float.
++    const nowhere = authAs({ tenantID: null, name: "nowhere" });
++    expect(
++      await failure(
++        frontdesk.openTill({ idempotencyKey: noKey, floatMinor: -1 }, { authData: nowhere }),
++      ),
++    ).toEqual({
++      code: "failed_precondition",
++      message: "no active tenant; switch tenant first",
++      stable: "no_active_tenant",
++    });
++  });
++
++  it("O3 openTill: one transaction, one audit line, a replay runs nothing", async () => {
++    // A desk user whose first (only) grant is the branch: the audit scope is that path, not the root.
++    const d = desk("Bashir Branch", w.branch.path);
++    const key = idem();
++    const first = await frontdesk.openTill(
++      { idempotencyKey: key, floatMinor: 20_000 },
++      { authData: d },
++    );
++    expect(first).toMatchObject({
++      status: "open",
++      mine: true,
++      cashierName: "Bashir Branch",
++      currency: "AED",
++    });
++    expect(first.totals.float).toEqual({ amountMinor: 20_000, currency: "AED" });
++
++    // Exactly one line: the caller's FIRST granted path as scope, the cashier session as target
++    // with the cashier's name as label, the float as the only change (an integer, class internal),
++    // and the request's key.
++    const [line, ...rest] = opened(d);
++    expect(rest).toHaveLength(0);
++    expect(line).toMatchObject({
++      scopePath: d.grantedPaths[0],
++      target: { type: "cashier_session", id: first.id, label: "Bashir Branch" },
++      changes: [{ field: "floatMinor", after: 20_000, class: "internal" }],
++      idempotencyKey: key,
++    });
++    expect(line!.scopePath).not.toBe(w.rootPath);
++
++    // The same key from the same caller returns the first answer and runs nothing again.
++    const again = await frontdesk.openTill(
++      { idempotencyKey: key, floatMinor: 20_000 },
++      { authData: d },
++    );
++    expect(again).toEqual(first);
++    expect(opened(d)).toHaveLength(1);
++
++    // Another desk user with the same key is not served the first answer: a till of their own.
++    const other = desk("Dina Desk");
++    const theirs = await frontdesk.openTill(
++      { idempotencyKey: key, floatMinor: 5_000 },
++      { authData: other },
++    );
++    expect(theirs.id).not.toBe(first.id);
++    expect(theirs).toMatchObject({ cashierName: "Dina Desk", mine: true });
++    expect(opened(other)).toHaveLength(1);
++  });
++
++  it("O4 openTill: a refusal inside the transaction audits nothing and is not remembered", async () => {
++    const d = desk();
++    await frontdesk.openTill({ idempotencyKey: idem(), floatMinor: 1_000 }, { authData: d });
++    expect(opened(d)).toHaveLength(1);
++
++    // A second open with a new key is refused by the row rule, with no second line.
++    const failed = idem();
++    const refused = {
++      code: "failed_precondition",
++      message: "Your till is already open",
++      stable: "front_desk_your_till_is_already_open",
++    };
++    expect(
++      await failure(
++        frontdesk.openTill({ idempotencyKey: failed, floatMinor: 1_000 }, { authData: d }),
++      ),
++    ).toEqual(refused);
++    // The same failing key again fails again (a failure is not stored as an answer).
++    expect(
++      await failure(
++        frontdesk.openTill({ idempotencyKey: failed, floatMinor: 1_000 }, { authData: d }),
++      ),
++    ).toEqual(refused);
++    expect(opened(d)).toHaveLength(1);
++  });
++
++  it("O5 the tags still apply: read-only refuses openTill but not the reads; suspended refuses the reads", async () => {
++    const d = desk();
++    const readOnly = { authData: { ...d, tenantReadOnly: true } };
++    const e = await frontdesk
++      .openTill({ idempotencyKey: idem(), floatMinor: 100 }, readOnly)
++      .catch((x: unknown) => x);
++    expect(e).toMatchObject({ code: "failed_precondition", message: READ_ONLY_REASON });
++    expect(opened(d)).toHaveLength(0);
++    // Reads stay open in a read-only academy.
++    expect(await frontdesk.tillState(readOnly)).toMatchObject({ session: null });
++    expect(
++      await frontdesk.approvals({}, { authData: { ...w.owner, tenantReadOnly: true } }),
++    ).toHaveProperty("rows");
++
++    // A suspended academy refuses everything that carries no child-safety tag.
++    const suspended = { authData: { ...d, tenantStatus: "suspended" as const } };
++    for (const r of await failures([
++      frontdesk.tillState(suspended),
++      frontdesk.openTill({ idempotencyKey: idem(), floatMinor: 100 }, suspended),
++    ]))
++      expect(r).toMatchObject({
++        code: "failed_precondition",
++        message: SUSPENDED_REASON,
++      });
++  });
++
++  it("O6 reads: the session, then the role, before the date or the id is judged", async () => {
++    // No academy entered: the tenant error wins on every generated read.
++    const nowhere = authAs({ tenantID: null, name: "nowhere" });
++    const noTenant = {
++      code: "failed_precondition",
++      message: "no active tenant; switch tenant first",
++      stable: "no_active_tenant",
++    };
++    for (const e of await failures([
++      frontdesk.dayPassVenues({ date: "nope" }, { authData: nowhere }),
++      frontdesk.dayPasses({ date: "nope" }, { authData: nowhere }),
++      frontdesk.tillState({ authData: nowhere }),
++      frontdesk.tillDay({ date: "nope" }, { authData: nowhere }),
++      frontdesk.tillReceipt({ movementId: "nope" }, { authData: nowhere }),
++      frontdesk.approvals({}, { authData: nowhere }),
++    ]))
++      expect(e).toEqual(noTenant);
++
++    // A guardian with a malformed date is refused for the role; the desk is told about the date.
++    const cannot = {
++      code: "permission_denied",
++      stable: "front_desk_your_role_cannot",
++    };
++    expect(
++      await failure(frontdesk.dayPassVenues({ date: "13/11/2026" }, { authData: w.guardian })),
++    ).toMatchObject(cannot);
++    expect(
++      await failure(frontdesk.dayPasses({ date: "13/11/2026" }, { authData: w.guardian })),
++    ).toMatchObject(cannot);
++    expect(
++      await failure(frontdesk.dayPassVenues({ date: "13/11/2026" }, { authData: w.frontDesk })),
++    ).toEqual(BAD_DATE);
++    expect(
++      await failure(frontdesk.dayPasses({ date: "13/11/2026" }, { authData: w.frontDesk })),
++    ).toEqual(BAD_DATE);
++
++    // The till reads: a coach is refused for the role, the desk is told about the date.
++    const cannotSee = { code: "permission_denied", stable: "front_desk_your_role_cannot_see" };
++    expect(await failure(frontdesk.tillState({ authData: w.coach }))).toMatchObject(cannotSee);
++    expect(
++      await failure(frontdesk.tillDay({ date: "13/11/2026" }, { authData: w.coach })),
++    ).toMatchObject(cannotSee);
++    expect(
++      await failure(frontdesk.tillDay({ date: "13/11/2026" }, { authData: w.frontDesk })),
++    ).toEqual(BAD_DATE);
++
++    // The same date, valid, is answered (the date step does not break the happy path).
++    expect(
++      await frontdesk.dayPasses({ date: "2026-11-17" }, { authData: w.frontDesk }),
++    ).toHaveProperty("passes");
++    expect(
++      await frontdesk.tillDay({ date: "2026-11-17" }, { authData: w.frontDesk }),
++    ).toMatchObject({ date: "2026-11-17" });
++  });
++
++  it("O7 tillReceipt: the role, then the id, then the row", async () => {
++    // A coach is refused for the role before the id is judged.
++    expect(
++      await failure(frontdesk.tillReceipt({ movementId: "nope" }, { authData: w.coach })),
++    ).toMatchObject({ code: "permission_denied", stable: "front_desk_your_role_cannot_see" });
++
++    // The desk with a malformed id: the id error, never not_found.
++    const malformed = await failure(
++      frontdesk.tillReceipt({ movementId: "nope" }, { authData: w.frontDesk }),
++    );
++    expect(malformed).not.toBe("ok");
++    expect(malformed).toMatchObject({ code: "invalid_argument" });
++    expect((malformed as Stable).stable).not.toBe("front_desk_receipt_not_found");
++
++    // A well-formed id of no receipt: not_found.
++    expect(
++      await failure(
++        frontdesk.tillReceipt(
++          { movementId: newPublicId("tillMovement") },
++          { authData: w.frontDesk },
++        ),
++      ),
++    ).toEqual({
++      code: "not_found",
++      message: "receipt not found",
++      stable: "front_desk_receipt_not_found",
++    });
++  });
++
++  it("O8 approvals: the inbox role is checked first, and a head coach still gets the clash view", async () => {
++    const denied = {
++      code: "permission_denied",
++      message: "missing permission approvals.view",
++      stable: "front_desk_missing_permission_approvals_view",
++    };
++    for (const who of [w.coach, w.guardian])
++      expect(await failure(frontdesk.approvals({}, { authData: who }))).toEqual(denied);
++
++    // A head coach has no inbox but may open it for the clashes addressed to their branch: every
++    // other kind is listed as hidden.
++    const head = await frontdesk.approvals({}, { authData: w.headCoach });
++    expect(head.rows.every((r) => r.kind === "schedule_conflict")).toBe(true);
++    expect(head.hiddenKinds).toContain("refund");
++    expect(head.hiddenKinds).not.toContain("schedule_conflict");
++
++    // The owner opens the full inbox.
++    const owner = await frontdesk.approvals({}, { authData: w.owner });
++    expect(owner).toHaveProperty("rows");
++    expect(owner).toHaveProperty("counts");
++    expect(Array.isArray(owner.hiddenKinds)).toBe(true);
++  });
++
++  it("O9 tillState: the settings read and the answer come after the role check", async () => {
++    // A coach is refused for the role (the settings service is not asked first); the desk gets its
++    // own till (none yet), the reporting threshold and what it may do.
++    expect(await failure(frontdesk.tillState({ authData: w.coach }))).toMatchObject({
++      code: "permission_denied",
++      stable: "front_desk_your_role_cannot_see",
++    });
++    const d = desk();
++    const state = await frontdesk.tillState({ authData: d });
++    expect(state).toMatchObject({ session: null, awaitingReview: 0, can: { run: true } });
++    expect(Number.isSafeInteger(state.reviewThreshold.amountMinor)).toBe(true);
++
++    // After an open, the same read shows the till as the caller's own.
++    await frontdesk.openTill({ idempotencyKey: idem(), floatMinor: 7_500 }, { authData: d });
++    expect(await frontdesk.tillState({ authData: d })).toMatchObject({
++      session: { status: "open", mine: true },
++    });
++  });
++});
+diff --git a/services/academy/front-desk/orm.ts b/services/academy/front-desk/orm.ts
+index c3f53f81b..f6fcfcefe 100644
+--- a/services/academy/front-desk/orm.ts
++++ b/services/academy/front-desk/orm.ts
+@@ -1,9 +1,32 @@
++// GENERATED by packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs from ./service.declaration.ts. Do not edit: change the declaration and run it again.
++// gen-service/1 declaration sha256 f192662219fc1428.
++
+ import { serviceOrm } from "@academorix/db";
+ 
+ import { db } from "./db";
+-import { ENTITIES } from "./entities";
++import {
++  ApprovalRow,
++  ArrivalRow,
++  CashierSessionRow,
++  InvoiceRefRow,
++  PassRow,
++  SettingsRow,
++  TillMovementRow,
++  VenueRow,
++  VisitorRow,
++} from "./entities";
+ 
+ export const getOrm = serviceOrm({
+   connectionString: () => db.connectionString,
+-  entities: ENTITIES,
++  entities: [
++    ArrivalRow,
++    VisitorRow,
++    VenueRow,
++    PassRow,
++    ApprovalRow,
++    InvoiceRefRow,
++    SettingsRow,
++    CashierSessionRow,
++    TillMovementRow,
++  ],
+ });
+diff --git a/services/academy/front-desk/passes.ts b/services/academy/front-desk/passes.ts
+index 655fb602f..214879f16 100644
+--- a/services/academy/front-desk/passes.ts
++++ b/services/academy/front-desk/passes.ts
+@@ -6,10 +6,11 @@ import {
+ } from "@academorix/domain";
+ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+ import type { EntityManager } from "@mikro-orm/postgresql";
+-import { api, type Header, type Query } from "encore.dev/api";
++import { api, type Header } from "encore.dev/api";
+ import { commerce, tenancy } from "~encore/clients";
+ 
+ import { can, requirePermission, tenantCaller } from "../../lib/authz";
++import type { ActionContext, Caller } from "../../lib/kit/action";
+ import { announce, recordChange } from "../../lib/realtime/changes";
+ import { coded, guard } from "../../lib/errors";
+ import { idempotent, idempotencyActor } from "../../lib/idempotency";
+@@ -18,7 +19,7 @@ import { recordChanged } from "../../platform/live/events";
+ import { idempotencyStore } from "./cache";
+ import { PassRow, SettingsRow, VenueRow, type Pass, type Venue } from "./entities";
+ import { getOrm } from "./orm";
+-import { deskDay, requireDeskOrVisitors } from "./shared";
++import { deskDay, requireDeskOrVisitors, type DeskDay } from "./shared";
+ import type { DayPassSaleWire, DayPassVenueViewWire, DayPassViewWire } from "./wire";
+ 
+ /*
+@@ -157,57 +158,53 @@ export const saveDayPassVenue = api(
+     }),
+ );
+ 
++/** The role check and the date check that ran before the connection; returns the day it resolved. */
++export async function prepareDayPassVenues(a: Caller, q: { date?: string }): Promise<DeskDay> {
++  requireDeskOrVisitors(a, "sell day passes");
++  return deskDay(q.date);
++}
++
+ /** Venues with what's left for `date`. */
+-export const dayPassVenues = api(
+-  { expose: true, auth: true, method: "GET", path: "/front-desk/day-pass-venues" },
+-  async (q: { date?: Query<"date"> }): Promise<{ venues: DayPassVenueViewWire[] }> =>
+-    guard(async () => {
+-      const a = tenantCaller();
+-      requireDeskOrVisitors(a, "sell day passes");
+-      const day = await deskDay(q.date);
+-      const orm = await getOrm();
+-      return withTenant(orm, a, async (em) => {
+-        const venues = await em.find(VenueRow, { active: true }, { orderBy: { name: "asc" } });
+-        const passes = await passesOn(
+-          em,
+-          venues.map((v) => v.id),
+-          day.date,
+-        );
+-        return {
+-          venues: venues.map((v) => {
+-            const remaining = dayPassRemaining(v, passes, day.date);
+-            return {
+-              ...venueView(v),
+-              date: day.date,
+-              remaining,
+-              sold: v.dailyCapacity - remaining,
+-            };
+-          }),
+-        };
+-      });
++export async function dayPassVenuesHandler(
++  { em }: ActionContext,
++  _q: { date?: string },
++  day: DeskDay,
++): Promise<{ venues: DayPassVenueViewWire[] }> {
++  const venues = await em.find(VenueRow, { active: true }, { orderBy: { name: "asc" } });
++  const passes = await passesOn(
++    em,
++    venues.map((v) => v.id),
++    day.date,
++  );
++  return {
++    venues: venues.map((v) => {
++      const remaining = dayPassRemaining(v, passes, day.date);
++      return {
++        ...venueView(v),
++        date: day.date,
++        remaining,
++        sold: v.dailyCapacity - remaining,
++      };
+     }),
+-);
++  };
++}
++
++/** The role check and the date check that ran before the connection; returns the day it resolved. */
++export async function prepareDayPasses(a: Caller, q: { date?: string }): Promise<DeskDay> {
++  requireDeskOrVisitors(a, "see day passes");
++  return deskDay(q.date);
++}
+ 
+ /** Passes valid on `date`, newest sale first. */
+-export const dayPasses = api(
+-  { expose: true, auth: true, method: "GET", path: "/front-desk/day-passes" },
+-  async (q: { date?: Query<"date"> }): Promise<{ passes: DayPassViewWire[] }> =>
+-    guard(async () => {
+-      const a = tenantCaller();
+-      requireDeskOrVisitors(a, "see day passes");
+-      const day = await deskDay(q.date);
+-      const orm = await getOrm();
+-      return withTenant(orm, a, async (em) => {
+-        const venues = new Map((await em.find(VenueRow, {})).map((v) => [v.id as string, v]));
+-        const passes = await em.find(
+-          PassRow,
+-          { validOn: day.date },
+-          { orderBy: { soldAt: "desc" } },
+-        );
+-        return { passes: passes.map((p) => passView(p, venues)) };
+-      });
+-    }),
+-);
++export async function dayPassesHandler(
++  { em }: ActionContext,
++  _q: { date?: string },
++  day: DeskDay,
++): Promise<{ passes: DayPassViewWire[] }> {
++  const venues = new Map((await em.find(VenueRow, {})).map((v) => [v.id as string, v]));
++  const passes = await em.find(PassRow, { validOn: day.date }, { orderBy: { soldAt: "desc" } });
++  return { passes: passes.map((p) => passView(p, venues)) };
++}
+ 
+ /**
+  * The desk's walk-in POS payer — commerce's synthetic payer for this academy ("Walk-in
+@@ -372,26 +369,26 @@ export const redeemDayPass = api(
+           const day = await deskDay();
+           const orm = await getOrm();
+           const { p, venue } = await withTenant(orm, a, async (em) => {
+-            const p = await em.findOne(PassRow, { id: req.passId as never });
+-            if (!p) throw coded.notFound("front_desk_pass_not_found", "pass not found");
+-            const venue = await em.findOne(VenueRow, { id: p.venueId as never });
++            const pass = await em.findOne(PassRow, { id: req.passId as never });
++            if (!pass) throw coded.notFound("front_desk_pass_not_found", "pass not found");
++            const site = await em.findOne(VenueRow, { id: pass.venueId as never });
+             if (
+-              !venue ||
++              !site ||
+               !(
+-                can(a, "reception.use", venue.branchPath) ||
+-                can(a, "visitors.manage", venue.branchPath)
++                can(a, "reception.use", site.branchPath) ||
++                can(a, "visitors.manage", site.branchPath)
+               )
+             )
+               throw coded.notFound("front_desk_pass_not_found", "pass not found");
+             const why = checkDayPassUse(
+-              { status: p.status as "valid", validOn: p.validOn },
++              { status: pass.status as "valid", validOn: pass.validOn },
+               day.today,
+             );
+             if (why) throw coded.failedPrecondition("front_desk_failed_precondition", why);
+-            p.status = "used";
+-            p.usedAt = new Date();
++            pass.status = "used";
++            pass.usedAt = new Date();
+             await em.flush();
+-            return { p, venue };
++            return { p: pass, venue: site };
+           });
+           await recordAudit(a, a.tenantID, {
+             action: "day_pass.redeemed",
+diff --git a/services/academy/front-desk/service.declaration.ts b/services/academy/front-desk/service.declaration.ts
+new file mode 100644
+index 000000000..1a471758d
+--- /dev/null
++++ b/services/academy/front-desk/service.declaration.ts
+@@ -0,0 +1,206 @@
++import { defineService } from "../../lib/kit/declaration";
++
++/*
++ * The declaration of the front-desk service (Encore name `frontdesk`): what
++ * packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs reads (it never runs this file). Texts (summary, doc, request,
++ * response) are copied character for character from the source they replace.
++ *
++ * Generated: the six reads that run an input check which needs the caller or another service
++ * BEFORE the connection (`prepare` with the caller, awaited) and `openTill` (a call to tenancy
++ * inside the replay, ahead of the database: `before`; tag `financial`). The seven boilerplate
++ * files and the visitor-retention cron are generated too. The six subscriptions are written by
++ * hand (approvals.ts, settings-read.ts): a subscription in a generated file is not registered in
++ * an `encore test` process.
++ *
++ * Written by hand, listed under handWritten, byte for byte as they are today: everything that
++ * calls another service between or inside transactions, has more than one audit line or
++ * transaction, a dynamic audit action, no replay, or is a POST read. The child-safety endpoints
++ * `visitorLog`, `stationBoard`, `checkInVisitor`, `checkOutVisitor` and `assignVisitorEscort`
++ * are supported by the generator (`http.tags`, `finish.caller`) but stay where they are:
++ * `services/platform/service-kit/__tests__/read-only.test.ts` pins the file of each owner-reviewed tag, so moving them is
++ * the owner's call, not a side effect of the conversion.
++ *
++ * `stationLookups` (cache.ts) and `recordSystemAudit` + `SYSTEM` (audit-publish.ts, whose
++ * request id comes from the call's trace) move verbatim to station-cache.ts and system-audit.ts:
++ * the generated files would drop or change them.
++ */
++export const declaration = defineService({
++  name: "frontdesk",
++  summary: `frontdesk — the reception board (arrivals per session; the desk records Arrived / Checked
++in only), walk-in lookup, the visitor log (redacted 30 days after sign-out), day passes sold
++as commerce orders, and the approvals inbox (a read model; decisions call the owner).`,
++  middlewares: [
++    "principalGuard",
++    "readOnlyAuthExposed",
++    "readOnlyAuthInternal",
++    "readOnlyGuard",
++    "impersonationGuard(supportRecorder)",
++  ],
++  database: {
++    name: "frontdesk",
++    migrations: "./migrations",
++    entities: [
++      "ArrivalRow",
++      "VisitorRow",
++      "VenueRow",
++      "PassRow",
++      "ApprovalRow",
++      "InvoiceRefRow",
++      "SettingsRow",
++      "CashierSessionRow",
++      "TillMovementRow",
++    ],
++  },
++  idempotency: { keyspace: "idempotencyStore", hours: 24 },
++  audit: { recorders: ["recordAudit"] },
++  erasure: {
++    mode: "standard",
++    name: "front-desk",
++    summary: `front-desk's part of tenant erasure (docs/policies/tenant-erasure.md): on \`due\`, hard-delete
++every tenant-owned table — the till, passes, visitors and approvals are operational /
++personal data. \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery deletes
++zero rows.`,
++  },
++  generated: {
++    crons: [
++      {
++        name: "frontdesk-visitor-retention",
++        export: "_visitorRetention",
++        title: "Redact visitor names 30 days after sign-out",
++        schedule: "30 2 * * *",
++        endpoint: { file: "./visitors", export: "redactVisitorsDaily" },
++      },
++    ],
++  },
++  endpoints: [
++    {
++      kind: "query",
++      name: "dayPassVenues",
++      doc: "Venues with what's left for `date`.",
++      http: { method: "GET", path: "/front-desk/day-pass-venues", expose: true, auth: true },
++      permission: "member",
++      prepare: { file: "./passes", export: "prepareDayPassVenues", caller: true, async: true },
++      request: '{ date?: Query<"date"> }',
++      response: "{ venues: DayPassVenueViewWire[] }",
++      typeImports: [{ from: "./wire", names: ["DayPassVenueViewWire"] }],
++      handler: { file: "./passes", export: "dayPassVenuesHandler" },
++    },
++    {
++      kind: "query",
++      name: "dayPasses",
++      doc: "Passes valid on `date`, newest sale first.",
++      http: { method: "GET", path: "/front-desk/day-passes", expose: true, auth: true },
++      permission: "member",
++      prepare: { file: "./passes", export: "prepareDayPasses", caller: true, async: true },
++      request: '{ date?: Query<"date"> }',
++      response: "{ passes: DayPassViewWire[] }",
++      typeImports: [{ from: "./wire", names: ["DayPassViewWire"] }],
++      handler: { file: "./passes", export: "dayPassesHandler" },
++    },
++    {
++      kind: "query",
++      name: "tillState",
++      doc: "The caller's till (open or waiting for review) and what they may do.",
++      http: { method: "GET", path: "/front-desk/till", expose: true, auth: true },
++      permission: "member",
++      prepare: { file: "./till", export: "prepareTillState", caller: true, async: true },
++      request: null,
++      response: "TillStateWire",
++      typeImports: [{ from: "./wire", names: ["TillStateWire"] }],
++      handler: { file: "./till", export: "tillStateHandler" },
++    },
++    {
++      kind: "action",
++      name: "openTill",
++      doc: "Open a till with the float counted into the drawer. One live till per cashier.",
++      http: {
++        method: "POST",
++        path: "/front-desk/till/open",
++        expose: true,
++        auth: true,
++        tags: ["financial"],
++      },
++      permission: { key: "payments.record_desk", scope: null },
++      idempotency: { op: "openTill" },
++      audit: { action: "till.opened" },
++      prepare: { file: "./till", export: "prepareOpenTill" },
++      before: { file: "./till", export: "openTillBefore" },
++      request: '{ idempotencyKey: Header<"Idempotency-Key">; floatMinor: number }',
++      response: "TillSessionWire",
++      typeImports: [{ from: "./wire", names: ["TillSessionWire"] }],
++      handler: { file: "./till", export: "openTillHandler" },
++    },
++    {
++      kind: "query",
++      name: "tillDay",
++      doc: `The day at the desk (end of day / Z-report): every till opened that day with its movements,
++plus the day's totals and the tills still waiting for a review (any day).`,
++      http: { method: "GET", path: "/front-desk/till/day", expose: true, auth: true },
++      permission: "member",
++      prepare: { file: "./till", export: "prepareTillDay", caller: true, async: true },
++      request: '{ date?: Query<"date"> }',
++      response: "TillDayWire",
++      typeImports: [{ from: "./wire", names: ["TillDayWire"] }],
++      handler: { file: "./till", export: "tillDayHandler" },
++    },
++    {
++      kind: "query",
++      name: "tillReceipt",
++      doc: "One receipt (a desk payment), for print.",
++      http: {
++        method: "GET",
++        path: "/front-desk/till/receipts/:movementId",
++        expose: true,
++        auth: true,
++      },
++      permission: "member",
++      prepare: { file: "./till", export: "prepareTillReceipt", caller: true, async: true },
++      request: "{ movementId: string }",
++      response: "TillReceiptWire",
++      typeImports: [{ from: "./wire", names: ["TillReceiptWire"] }],
++      handler: { file: "./till", export: "tillReceiptHandler" },
++    },
++    {
++      kind: "query",
++      name: "approvals",
++      doc: "Everything waiting for a decision the caller can see. `approvals.view`.",
++      http: { method: "GET", path: "/front-desk/approvals", expose: true, auth: true },
++      permission: "member",
++      prepare: { file: "./approvals", export: "prepareApprovals", caller: true },
++      request: '{ kind?: Query<"kind"> }',
++      response: "ApprovalInboxWire",
++      typeImports: [{ from: "./wire", names: ["ApprovalInboxWire"] }],
++      handler: { file: "./approvals", export: "approvalsHandler" },
++    },
++  ],
++  handWritten: {
++    endpoints: [
++      { export: "visitorLog", file: "./visitors" },
++      { export: "checkInVisitor", file: "./visitors" },
++      { export: "checkOutVisitor", file: "./visitors" },
++      { export: "assignVisitorEscort", file: "./visitors" },
++      { export: "stationBoard", file: "./station" },
++      { export: "receptionBoard", file: "./reception" },
++      { export: "deskCheckIn", file: "./reception" },
++      { export: "deskVerifyPickup", file: "./reception" },
++      { export: "walkInLookupEndpoint", file: "./reception" },
++      { export: "stationLookup", file: "./station" },
++      { export: "stationCheckIn", file: "./station" },
++      { export: "frontDeskToday", file: "./today" },
++      { export: "redactVisitorsDaily", file: "./visitors" },
++      { export: "saveDayPassVenue", file: "./passes" },
++      { export: "sellDayPass", file: "./passes" },
++      { export: "redeemDayPass", file: "./passes" },
++      { export: "recordTillMovement", file: "./till" },
++      { export: "takeTillPayment", file: "./till" },
++      { export: "closeTill", file: "./till" },
++      { export: "reviewTill", file: "./till" },
++      { export: "raiseApprovalRequest", file: "./approvals" },
++      { export: "decideApprovals", file: "./approvals" },
++      { export: "demoCoverage", file: "./demo-data" },
++      { export: "purgeAll", file: "./demo-purge" },
++      { export: "purgeReviewTenant", file: "./demo-purge" },
++      { export: "purgeSample", file: "./demo-purge" },
++    ],
++  },
++});
+diff --git a/services/academy/front-desk/settings-read.ts b/services/academy/front-desk/settings-read.ts
+index 8643f4031..63d5ab855 100644
+--- a/services/academy/front-desk/settings-read.ts
++++ b/services/academy/front-desk/settings-read.ts
+@@ -9,7 +9,7 @@ import {
+   createSettingsClient,
+   type SettingsClient,
+ } from "../../lib/settings-client";
+-import { settingsChanged } from "../../platform/settings/events";
++import { settingsChanged, type SettingsChangedV1 } from "../../platform/settings/events";
+ import { DEFAULT_PICKUP_OFFLINE_FALLBACK } from "./settings-definitions";
+ 
+ /*
+@@ -27,10 +27,18 @@ const getClient = () =>
+     }),
+   ));
+ 
++/** The `settings-changed` handler. */
++export const onSettingsChanged = async (e: SettingsChangedV1) =>
++  (await getClient()).invalidate(e.tenantId);
++
++// Written by hand, not generated: a subscription in a generated file is not registered in an
++// `encore test` process (it imports only the files a test calls).
+ export const _frontDeskSettingsCache = new Subscription(
+   settingsChanged,
+   "frontdesk-settings-cache",
+-  { handler: async (e) => (await getClient()).invalidate(e.tenantId) },
++  {
++    handler: onSettingsChanged,
++  },
+ );
+ 
+ /** A stored value that isn't a whole, non-negative amount falls back to the default. */
+diff --git a/services/academy/front-desk/station-cache.ts b/services/academy/front-desk/station-cache.ts
+new file mode 100644
+index 000000000..41556ed9f
+--- /dev/null
++++ b/services/academy/front-desk/station-cache.ts
+@@ -0,0 +1,10 @@
++import { IntKeyspace, expireInHours } from "encore.dev/storage/cache";
++
++import { cluster } from "../../lib/cache-cluster";
++import type { RateLimitKey } from "../../lib/rate-limit";
++
++/** Fixed-window counters for the check-in station's name lookup (per signed-in session). */
++export const stationLookups = new IntKeyspace<RateLimitKey>(cluster, {
++  keyPattern: "frontdesk/station-lookup/:bucket/:key/:window",
++  defaultExpiry: expireInHours(2),
++});
+diff --git a/services/academy/front-desk/station.ts b/services/academy/front-desk/station.ts
+index 882232008..44d8e0f8b 100644
+--- a/services/academy/front-desk/station.ts
++++ b/services/academy/front-desk/station.ts
+@@ -11,7 +11,7 @@ import { api, type Header } from "encore.dev/api";
+ import { requirePermission, tenantCaller } from "../../lib/authz";
+ import { coded, guard } from "../../lib/errors";
+ import { hit, type RateLimitRule } from "../../lib/rate-limit";
+-import { stationLookups } from "./cache";
++import { stationLookups } from "./station-cache";
+ import { getOrm } from "./orm";
+ import {
+   boardSessions,
+diff --git a/services/academy/front-desk/support-recorder.ts b/services/academy/front-desk/support-recorder.ts
+index 598a6c4ca..51d3d2fab 100644
+--- a/services/academy/front-desk/support-recorder.ts
++++ b/services/academy/front-desk/support-recorder.ts
+@@ -1,3 +1,6 @@
++// GENERATED by packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs from ./service.declaration.ts. Do not edit: change the declaration and run it again.
++// gen-service/1 declaration sha256 f192662219fc1428.
++
+ import { support } from "~encore/clients";
+ 
+ import type { ImpersonationRecorder } from "../../lib/impersonation";
+diff --git a/services/academy/front-desk/system-audit.ts b/services/academy/front-desk/system-audit.ts
+new file mode 100644
+index 000000000..5f3cb6efc
+--- /dev/null
++++ b/services/academy/front-desk/system-audit.ts
+@@ -0,0 +1,28 @@
++import { auditRecorded } from "../../platform/audit/events";
++import { auditMessage, type AuditInput } from "../../lib/audit";
++import type { AuthData } from "../../lib/auth-data";
++
++/** The audit line for a write no person made (the scheduled sweep, a public-link request). */
++export async function recordSystemAudit(
++  tenantId: string,
++  actorName: string,
++  input: AuditInput,
++): Promise<void> {
++  const msg = auditMessage(SYSTEM, tenantId, input);
++  msg.actor = { userId: null, personId: null, name: actorName, role: "system", onBehalfOf: null };
++  await auditRecorded.publish(msg);
++}
++
++const SYSTEM: AuthData = {
++  userID: "system",
++  displayName: "System",
++  personID: null,
++  method: "bearer",
++  sessionID: null,
++  tenantID: null,
++  activeScopePath: null,
++  grants: [],
++  grantedPaths: [],
++  permissions: [],
++  grantsVersion: 0,
++};
+diff --git a/services/academy/front-desk/till.ts b/services/academy/front-desk/till.ts
+index 8fad6a3e6..789973855 100644
+--- a/services/academy/front-desk/till.ts
++++ b/services/academy/front-desk/till.ts
+@@ -11,11 +11,12 @@ import {
+ } from "@academorix/domain";
+ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+ import type { EntityManager } from "@mikro-orm/postgresql";
+-import { api, type Header, type Query } from "encore.dev/api";
++import { api, type Header } from "encore.dev/api";
+ import { commerce, tenancy } from "~encore/clients";
+ 
+ import type { AuthData } from "../../lib/auth-data";
+ import { can, requirePermission, tenantCaller } from "../../lib/authz";
++import type { ActionContext, ActionResult, Caller } from "../../lib/kit/action";
+ import { coded, guard } from "../../lib/errors";
+ import { idempotent, idempotencyActor } from "../../lib/idempotency";
+ import { recordAudit } from "./audit-publish";
+@@ -28,7 +29,7 @@ import {
+ } from "./entities";
+ import { getOrm } from "./orm";
+ import { receiptPrefix, tillReviewThreshold } from "./settings-read";
+-import { deskDay } from "./shared";
++import { deskDay, type DeskDay } from "./shared";
+ import type {
+   TillDayWire,
+   TillMovementWire,
+@@ -157,98 +158,92 @@ async function present(em: EntityManager, a: AuthData, s: CashierSession) {
+   return sessionWire(a, s, await movesOfOne(em, s));
+ }
+ 
++/** The role check and the settings read that ran before the connection; returns the threshold. */
++export async function prepareTillState(a: Caller): Promise<number> {
++  requireTillReader(a);
++  return tillReviewThreshold(a.tenantID);
++}
++
+ /** The caller's till (open or waiting for review) and what they may do. */
+-export const tillState = api(
+-  { expose: true, auth: true, method: "GET", path: "/front-desk/till" },
+-  async (): Promise<TillStateWire> =>
+-    guard(async () => {
+-      const a = tenantCaller();
+-      requireTillReader(a);
+-      const threshold = await tillReviewThreshold(a.tenantID);
+-      const orm = await getOrm();
+-      return withTenant(orm, a, async (em) => {
+-        const s = await em.findOne(
+-          CashierSessionRow,
+-          { cashierUserId: a.userID as never, status: { $in: ["open", "pending_review"] } },
+-          { orderBy: { openedAt: "desc" } },
+-        );
+-        const pending = can(a, "finance.manage", null)
+-          ? await em.count(CashierSessionRow, {
+-              status: "pending_review",
+-              cashierUserId: { $ne: a.userID as never },
+-            })
+-          : 0;
+-        return {
+-          session: s ? await present(em, a, s) : null,
+-          reviewThreshold: moneyOf(threshold, s?.currency ?? "AED"),
+-          awaitingReview: pending,
+-          can: { run: can(a, DESK, null), review: can(a, "finance.manage", null) },
+-        };
+-      });
+-    }),
+-);
++export async function tillStateHandler(
++  { a, em }: ActionContext,
++  threshold: number,
++): Promise<TillStateWire> {
++  const s = await em.findOne(
++    CashierSessionRow,
++    { cashierUserId: a.userID as never, status: { $in: ["open", "pending_review"] } },
++    { orderBy: { openedAt: "desc" } },
++  );
++  const pending = can(a, "finance.manage", null)
++    ? await em.count(CashierSessionRow, {
++        status: "pending_review",
++        cashierUserId: { $ne: a.userID as never },
++      })
++    : 0;
++  return {
++    session: s ? await present(em, a, s) : null,
++    reviewThreshold: moneyOf(threshold, s?.currency ?? "AED"),
++    awaitingReview: pending,
++    can: { run: can(a, DESK, null), review: can(a, "finance.manage", null) },
++  };
++}
++
++/** The float check that ran after the permission and before the key checks. */
++export function prepareOpenTill(req: { floatMinor: number }): void {
++  if (!Number.isSafeInteger(req.floatMinor) || req.floatMinor < 0)
++    throw coded.invalidArgument(
++      "front_desk_float_is_whole_non",
++      "The float is a whole, non-negative amount",
++    );
++}
++
++/** The academy's reporting currency source: tenancy is called inside the replay, ahead of the database. */
++export async function openTillBefore(_a: Caller, _req: { floatMinor: number }) {
++  return (await tenancy.context()).tenant;
++}
+ 
+ /** Open a till with the float counted into the drawer. One live till per cashier. */
+-export const openTill = api(
+-  { expose: true, auth: true, method: "POST", path: "/front-desk/till/open", tags: ["financial"] },
+-  async (req: {
+-    idempotencyKey: Header<"Idempotency-Key">;
+-    floatMinor: number;
+-  }): Promise<TillSessionWire> =>
+-    guard(async () => {
+-      const a = tenantCaller();
+-      requireDesk(a);
+-      if (!Number.isSafeInteger(req.floatMinor) || req.floatMinor < 0)
+-        throw coded.invalidArgument(
+-          "front_desk_float_is_whole_non",
+-          "The float is a whole, non-negative amount",
+-        );
+-      return idempotent(
+-        idempotencyStore,
+-        { tenant: a.tenantID, actor: idempotencyActor(a), op: "openTill", key: req.idempotencyKey },
+-        async () => {
+-          const { tenant } = await tenancy.context();
+-          const orm = await getOrm();
+-          const s = await withTenant(orm, a, async (em) => {
+-            const live = await em.findOne(CashierSessionRow, {
+-              cashierUserId: a.userID as never,
+-              status: { $in: ["open", "pending_review"] },
+-            });
+-            if (live?.status === "open")
+-              throw coded.failedPrecondition(
+-                "front_desk_your_till_is_already_open",
+-                "Your till is already open",
+-              );
+-            if (live)
+-              throw coded.failedPrecondition(
+-                "front_desk_your_last_till_is_waiting",
+-                "Your last till is waiting for a variance review before you open another",
+-              );
+-            const row = em.create(CashierSessionRow, {
+-              id: newPublicId("cashierSession"),
+-              tenantId: a.tenantID as never,
+-              cashierUserId: a.userID as never,
+-              cashierName: a.displayName,
+-              status: "open",
+-              currency: tenant.reportingCurrency,
+-              floatMinor: req.floatMinor,
+-              openedAt: new Date(),
+-            });
+-            await em.flush();
+-            return present(em, a, row);
+-          });
+-          await recordAudit(a, a.tenantID, {
+-            action: "till.opened",
+-            scopePath: auditPath(a),
+-            target: { type: "cashier_session", id: s.id, label: s.cashierName },
+-            changes: [{ field: "floatMinor", after: req.floatMinor, class: "internal" }],
+-            idempotencyKey: req.idempotencyKey,
+-          });
+-          return s;
+-        },
+-      );
+-    }),
+-);
++export async function openTillHandler(
++  { a, em }: ActionContext,
++  req: { floatMinor: number },
++  _prepared: void,
++  tenant: Awaited<ReturnType<typeof openTillBefore>>,
++): Promise<ActionResult<TillSessionWire>> {
++  const live = await em.findOne(CashierSessionRow, {
++    cashierUserId: a.userID as never,
++    status: { $in: ["open", "pending_review"] },
++  });
++  if (live?.status === "open")
++    throw coded.failedPrecondition(
++      "front_desk_your_till_is_already_open",
++      "Your till is already open",
++    );
++  if (live)
++    throw coded.failedPrecondition(
++      "front_desk_your_last_till_is_waiting",
++      "Your last till is waiting for a variance review before you open another",
++    );
++  const row = em.create(CashierSessionRow, {
++    id: newPublicId("cashierSession"),
++    tenantId: a.tenantID as never,
++    cashierUserId: a.userID as never,
++    cashierName: a.displayName,
++    status: "open",
++    currency: tenant.reportingCurrency,
++    floatMinor: req.floatMinor,
++    openedAt: new Date(),
++  });
++  await em.flush();
++  const s = await present(em, a, row);
++  return {
++    out: s,
++    audit: {
++      scopePath: auditPath(a),
++      target: { type: "cashier_session", id: s.id, label: s.cashierName },
++      changes: [{ field: "floatMinor", after: req.floatMinor, class: "internal" }],
++    },
++  };
++}
+ 
+ /** Cash put into (change from the safe) or taken out of (to the safe, petty cash) the drawer. */
+ export const recordTillMovement = api(
+@@ -583,91 +578,95 @@ export const reviewTill = api(
+     }),
+ );
+ 
++/** The role check and the date check that ran before the connection; returns the day it resolved. */
++export async function prepareTillDay(a: Caller, q: { date?: string }): Promise<DeskDay> {
++  requireTillReader(a);
++  return deskDay(q.date);
++}
++
+ /**
+  * The day at the desk (end of day / Z-report): every till opened that day with its movements,
+  * plus the day's totals and the tills still waiting for a review (any day).
+  */
+-export const tillDay = api(
+-  { expose: true, auth: true, method: "GET", path: "/front-desk/till/day" },
+-  async (q: { date?: Query<"date"> }): Promise<TillDayWire> =>
+-    guard(async () => {
+-      const a = tenantCaller();
+-      requireTillReader(a);
+-      const day = await deskDay(q.date);
+-      const orm = await getOrm();
+-      return withTenant(orm, a, async (em) => {
+-        const rows = await em.find(
+-          CashierSessionRow,
+-          {
+-            $or: [
+-              { openedAt: { $gte: day.start, $lt: day.end } },
+-              { status: { $in: ["open", "pending_review"] } },
+-            ],
+-          },
+-          { orderBy: { openedAt: "asc" } },
+-        );
+-        const moves = await movesOf(
+-          em,
+-          rows.map((r) => r.id),
+-        );
+-        const sessions = rows.map((r) => sessionWire(a, r, moves.get(r.id)!));
+-        const all = rows.flatMap((r) =>
+-          moves
+-            .get(r.id)!
+-            .filter((m) => m.at >= day.start && m.at < day.end)
+-            .map(asMove),
+-        );
+-        const currency = rows[0]?.currency ?? (await tenancy.context()).tenant.reportingCurrency;
+-        const today = rows.filter((r) => r.openedAt >= day.start && r.openedAt < day.end);
+-        const sum = (f: (r: CashierSession) => number | null | undefined) =>
+-          today.reduce((n, r) => n + (f(r) ?? 0), 0);
+-        return {
+-          date: day.date,
+-          sessions,
+-          totals: totalsWire(
+-            tillTotals(
+-              sum((r) => r.floatMinor),
+-              all,
+-            ),
+-            currency,
+-          ),
+-          counted: moneyOf(
+-            sum((r) => r.countedMinor),
+-            currency,
+-          ),
+-          variance: moneyOf(
+-            sum((r) => r.varianceMinor),
+-            currency,
+-          ),
+-          openTills: rows.filter((r) => r.status === "open").length,
+-          awaitingReview: rows.filter((r) => r.status === "pending_review").length,
+-        };
+-      });
+-    }),
+-);
++export async function tillDayHandler(
++  { a, em }: ActionContext,
++  _q: { date?: string },
++  day: DeskDay,
++): Promise<TillDayWire> {
++  const rows = await em.find(
++    CashierSessionRow,
++    {
++      $or: [
++        { openedAt: { $gte: day.start, $lt: day.end } },
++        { status: { $in: ["open", "pending_review"] } },
++      ],
++    },
++    { orderBy: { openedAt: "asc" } },
++  );
++  const moves = await movesOf(
++    em,
++    rows.map((r) => r.id),
++  );
++  const sessions = rows.map((r) => sessionWire(a, r, moves.get(r.id)!));
++  const all = rows.flatMap((r) =>
++    moves
++      .get(r.id)!
++      .filter((m) => m.at >= day.start && m.at < day.end)
++      .map(asMove),
++  );
++  const currency = rows[0]?.currency ?? (await tenancy.context()).tenant.reportingCurrency;
++  const today = rows.filter((r) => r.openedAt >= day.start && r.openedAt < day.end);
++  const sum = (f: (r: CashierSession) => number | null | undefined) =>
++    today.reduce((n, r) => n + (f(r) ?? 0), 0);
++  return {
++    date: day.date,
++    sessions,
++    totals: totalsWire(
++      tillTotals(
++        sum((r) => r.floatMinor),
++        all,
++      ),
++      currency,
++    ),
++    counted: moneyOf(
++      sum((r) => r.countedMinor),
++      currency,
++    ),
++    variance: moneyOf(
++      sum((r) => r.varianceMinor),
++      currency,
++    ),
++    openTills: rows.filter((r) => r.status === "open").length,
++    awaitingReview: rows.filter((r) => r.status === "pending_review").length,
++  };
++}
++
++/**
++ * The role check, the id check and the tenancy read that ran before the connection; returns the
++ * academy (its name is on the receipt).
++ */
++export async function prepareTillReceipt(a: Caller, req: { movementId: string }) {
++  requireTillReader(a);
++  fromPublicId("tillMovement", req.movementId);
++  const { tenant } = await tenancy.context();
++  return tenant;
++}
+ 
+ /** One receipt (a desk payment), for print. */
+-export const tillReceipt = api(
+-  { expose: true, auth: true, method: "GET", path: "/front-desk/till/receipts/:movementId" },
+-  async (req: { movementId: string }): Promise<TillReceiptWire> =>
+-    guard(async () => {
+-      const a = tenantCaller();
+-      requireTillReader(a);
+-      fromPublicId("tillMovement", req.movementId);
+-      const { tenant } = await tenancy.context();
+-      const orm = await getOrm();
+-      return withTenant(orm, a, async (em) => {
+-        const m = await em.findOne(TillMovementRow, {
+-          id: req.movementId as never,
+-          kind: "payment",
+-        });
+-        if (!m || !m.receiptNumber)
+-          throw coded.notFound("front_desk_receipt_not_found", "receipt not found");
+-        return {
+-          ...movementWire(m),
+-          receiptNumber: m.receiptNumber,
+-          academyName: tenant.name,
+-        };
+-      });
+-    }),
+-);
++export async function tillReceiptHandler(
++  { em }: ActionContext,
++  req: { movementId: string },
++  tenant: Awaited<ReturnType<typeof prepareTillReceipt>>,
++): Promise<TillReceiptWire> {
++  const m = await em.findOne(TillMovementRow, {
++    id: req.movementId as never,
++    kind: "payment",
++  });
++  if (!m || !m.receiptNumber)
++    throw coded.notFound("front_desk_receipt_not_found", "receipt not found");
++  return {
++    ...movementWire(m),
++    receiptNumber: m.receiptNumber,
++    academyName: tenant.name,
++  };
++}
+diff --git a/services/academy/front-desk/visitors.ts b/services/academy/front-desk/visitors.ts
+index 082036d55..fbdc9b29e 100644
+--- a/services/academy/front-desk/visitors.ts
++++ b/services/academy/front-desk/visitors.ts
+@@ -13,7 +13,6 @@ import {
+ } from "@academorix/domain";
+ import { newPublicId, withTenant } from "@academorix/db";
+ import { api, type Header, type Query } from "encore.dev/api";
+-import { CronJob } from "encore.dev/cron";
+ import { error } from "encore.dev/log";
+ import { identity } from "~encore/clients";
+ 
+@@ -22,12 +21,13 @@ import { requirePermission, tenantCaller } from "../../lib/authz";
+ import { announce, recordChange } from "../../lib/realtime/changes";
+ import { coded, guard } from "../../lib/errors";
+ import { idempotent, idempotencyActor } from "../../lib/idempotency";
+-import { recordAudit, recordSystemAudit } from "./audit-publish";
++import { recordAudit } from "./audit-publish";
+ import { recordChanged } from "../../platform/live/events";
+ import { idempotencyStore } from "./cache";
+ import { VisitorRow, type Visitor } from "./entities";
+ import { getOrm } from "./orm";
+ import { deskDay, rememberTenant, requireDeskOrVisitors } from "./shared";
++import { recordSystemAudit } from "./system-audit";
+ import type { VisitorLogWire, VisitorViewWire } from "./wire";
+ 
+ /*
+@@ -168,7 +168,7 @@ export const checkInVisitor = api(
+             ]);
+             await rememberTenant(em, a.tenantID);
+             const onSite = await em.find(VisitorRow, { outAt: null });
+-            const v = em.create(VisitorRow, {
++            const created = em.create(VisitorRow, {
+               id: newPublicId("visitor"),
+               tenantId: a.tenantID as never,
+               name: req.name.trim(),
+@@ -188,7 +188,7 @@ export const checkInVisitor = api(
+               redactedAt: null,
+             });
+             await em.flush();
+-            return v;
++            return created;
+           });
+           await recordAudit(a, a.tenantID, {
+             action: "visitor.checked_in",
+@@ -258,10 +258,10 @@ export const checkOutVisitor = api(
+         },
+         async () => {
+           const now = new Date();
+-          const v = await visitorWrite(a, req.visitorId, (v) => {
+-            const why = checkVisitorCheckOut(entryOf(v), now.toISOString());
++          const v = await visitorWrite(a, req.visitorId, (row) => {
++            const why = checkVisitorCheckOut(entryOf(row), now.toISOString());
+             if (why) throw coded.failedPrecondition("front_desk_failed_precondition", why);
+-            v.outAt = now;
++            row.outAt = now;
+           });
+           await recordAudit(a, a.tenantID, {
+             action: "visitor.checked_out",
+@@ -309,15 +309,15 @@ export const assignVisitorEscort = api(
+         async () => {
+           const name = req.escortUserId ? await escortName(a, req.escortUserId) : null;
+           let before: string | null = null;
+-          const v = await visitorWrite(a, req.visitorId, (v) => {
+-            if (v.outAt)
++          const v = await visitorWrite(a, req.visitorId, (row) => {
++            if (row.outAt)
+               throw coded.failedPrecondition(
+                 "front_desk_this_visitor_has_already_signed_out",
+                 "this visitor has already signed out",
+               );
+-            before = v.escortUserId ?? null;
+-            v.escortUserId = req.escortUserId;
+-            v.escortName = name;
++            before = row.escortUserId ?? null;
++            row.escortUserId = req.escortUserId;
++            row.escortName = name;
+           });
+           await recordAudit(a, a.tenantID, {
+             action: "visitor.escorted",
+@@ -397,9 +397,3 @@ export const redactVisitorsDaily = api(
+     return { redacted };
+   },
+ );
+-
+-export const _visitorRetention = new CronJob("frontdesk-visitor-retention", {
+-  title: "Redact visitor names 30 days after sign-out",
+-  schedule: "30 2 * * *",
+-  endpoint: redactVisitorsDaily,
+-});
+diff --git a/services/academy/front-desk/wiring.test.ts b/services/academy/front-desk/wiring.test.ts
+index 66c75388a..63ec32e59 100644
+--- a/services/academy/front-desk/wiring.test.ts
++++ b/services/academy/front-desk/wiring.test.ts
+@@ -158,7 +158,6 @@ describe("frontdesk ← people.transfer-changed (approvals inbox)", () => {
+     const transferId = newPublicId("transfer");
+     const athleteId = newPublicId("athlete");
+     const soon = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+-    const later = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+ 
+     const base = {
+       version: 1 as const,

@@ -28,12 +28,12 @@ read-only commands only and never stage, commit or push.
 - `apps/docs/src/adr/0050-observability.md` — **Proposed.** Relevant where logging meets
   PII; not a rule.
 - `apps/docs/src/adr/0006-orm-direction.md`
-- `.gitleaks.toml`, `.infisical.json`, `.gitlab/secrets.yml`, `packages/academorix/cli/src/scripts/deploy/mcp.sh`
+- `.gitleaks.toml`, `.infisical.json`, `.gitlab/secrets.yml`, `packages/academorix/cli/src/core/scripts/deploy/mcp.sh`
 
 ## What exists today
 
 Secret handling is the only live security surface: developer/MCP tokens from the
-Infisical vault at `/agents` via `packages/academorix/cli/src/scripts/deploy/mcp.sh`, a declared-but-inert CI OIDC
+Infisical vault at `/agents` via `packages/academorix/cli/src/core/scripts/deploy/mcp.sh`, a declared-but-inert CI OIDC
 pattern (`.vault-oidc`) used only by the release jobs, and gitleaks scanning in
 `pnpm secrets:scan` and the CI `secrets:scan` job. No service, auth handler or
 persisted data exists. Framework specs with security weight:

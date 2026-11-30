@@ -19,7 +19,7 @@
  *     public/v3/site.css with a fresh build fails until the sheet is rebuilt;
  *   - comments and blank space are dropped, declarations written tight (`a:b;c:d`);
  *   - `@import "@academorix/theming/<sheet>";` is replaced by that sheet of the library (a part of
- *     the kit kept in packages/figentra/theming/css/site), resolved through the package's exports,
+ *     the kit kept in packages/figentra/theming/assets/css/site), resolved through the package's exports,
  *     so its rules keep the place the import holds in the cascade.
  *
  *   node scripts/build-css.mjs          write public/v3/site.css and public/v3/generated/<sheet>.css
@@ -178,9 +178,9 @@ const CODE = [
   join(root, "components"),
   join(root, "lib"),
   join(root, "public"),
-  join(root, "..", "..", "packages", "academorix", "brand", "illustrations.ts"),
-  join(root, "..", "..", "packages", "academorix", "brand", "avatars.ts"),
-  join(root, "..", "..", "packages", "academorix", "brand", "pictograms.ts"),
+  join(root, "..", "..", "packages", "academorix", "brand", "src", "core", "illustrations.ts"),
+  join(root, "..", "..", "packages", "academorix", "brand", "src", "core", "avatars.ts"),
+  join(root, "..", "..", "packages", "academorix", "brand", "src", "core", "pictograms.ts"),
 ];
 
 /**

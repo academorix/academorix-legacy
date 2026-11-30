@@ -25,7 +25,7 @@
 # `/approve` or `/deny`, by a person whose login is in the repository variable PRODUCTION_APPROVERS AND whose
 # repository permission is admin, counts. /approve closes the issue and succeeds; /deny or no answer by the
 # deadline closes it ("Expired after 60 minutes without /approve; start the deploy again.") and fails, so the
-# deploy job never starts. Logic + tests: packages/academorix/cli/src/scripts/ci/production-approval.script.mjs.
+# deploy job never starts. Logic + tests: packages/academorix/cli/src/core/scripts/ci/production-approval.script.mjs.
 # Runbook: docs/runbooks/ci.md "Production approval".
 #
 # ACA-2115 (CTO ruling, 23 Nov): the wait is ONE job of at most 60 minutes (its poll stops at 55), because

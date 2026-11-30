@@ -10,7 +10,7 @@ import {
   percentile,
   render,
   significantLines,
-} from "../../src/scripts/gen/measure.script.mjs";
+} from "../../src/core/scripts/gen/measure.script.mjs";
 
 test("matchingClose skips strings, templates, regexes and comments", () => {
   const src = `f(")", ')', \`a\${g("}")}b)\`, /[)]\\)/.test(x), 4 / 2, // )\n /* ) */ z)`;

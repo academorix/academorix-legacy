@@ -16,14 +16,14 @@ paths:
   extra:
     - packages/academorix/cli/**
     - pnpm-lock.yaml
-    - packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs
-    - packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
+    - packages/academorix/cli/src/core/scripts/structure/source-aliases.script.mjs
+    - packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh
     - .github/workflows/frontends.yml
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
-    - packages/academorix/cli/src/scripts/check/check-illustrations.script.mjs
-    - packages/academorix/cli/src/scripts/check/check-rtl.script.mjs
-    - packages/academorix/cli/src/scripts/deploy/worker-smoke.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-illustrations.script.mjs
+    - packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs
+    - packages/academorix/cli/src/core/scripts/deploy/worker-smoke.script.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build]
@@ -87,7 +87,7 @@ legacy:
   deploy:
     by: workflow
     workflows: [frontends.yml]
-    script: packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
+    script: packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh
     target: sites
     fanOut: true
     order: 5
@@ -100,12 +100,12 @@ legacy:
     - packages/figentra/collaboration/**
     - packages/figentra/iam/**
     - pnpm-lock.yaml
-    - packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
+    - packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh
     - .github/workflows/frontends.yml
 
 notes:
   - frontends.yml has no per-app split. Any push under the five frontend apps or packages/** deploys target all, which includes sites on staging only; a push to integrate/launch deploys the dev env of the other apps and nothing for sites (deploy-frontends.sh refuses a sites dev deploy).
   - Production is target=sites by hand on purpose until the sites apex exists (backlog row 3.14); the production route is the interim *.sites.academorix.com on zone academorix.com.
-  - packages/academorix/cli/src/scripts/deploy/rollback-frontends.sh does not support sites.
+  - packages/academorix/cli/src/core/scripts/deploy/rollback-frontends.sh does not support sites.
   - "Shadow mode (17 Nov): on a change in another frontend app or in a package this app does not depend on, frontends.yml still starts this unit, because it has no per-app split and deploys target all (fan-out). The shadow report calls that expected; this unit's derived triggers stay narrower on purpose."
-  - "Shadow mode (17 Nov): paths.extra gained packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs, which next.config.mjs imports (a build input; frontends.yml's path filter does not list it, so the plan is wider than the workflow there, on purpose). packages/academorix/cli/src/scripts/deploy/worker-smoke.script.mjs and the lint checkers (packages/academorix/cli/src/scripts/check/check-rtl.script.mjs, check-illustrations.mjs) are not build inputs and are not listed."
+  - "Shadow mode (17 Nov): paths.extra gained packages/academorix/cli/src/core/scripts/structure/source-aliases.script.mjs, which next.config.mjs imports (a build input; frontends.yml's path filter does not list it, so the plan is wider than the workflow there, on purpose). packages/academorix/cli/src/core/scripts/deploy/worker-smoke.script.mjs and the lint checkers (packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs, check-illustrations.mjs) are not build inputs and are not listed."

@@ -29,7 +29,7 @@ endpoints). Server only, behind the `workforce` module flag.
   `workforce_availability.saved`, `workforce_leave.requested | approved | declined | cancelled`,
   `workforce_leave_balance.set`, `workforce_clock.recorded`, `workforce_member.erased`. Ids, kinds,
   states, flags and counts only; never a coordinate, a note's text or a leave reason.
-- Error codes are `workforce_*` in `packages/academorix/domain/src/error-codes-academy-care.ts`
+- Error codes are `workforce_*` in `packages/academorix/domain/src/core/errors/error-codes-academy-care.error.ts`
   (registered up front; a new one is added there with its first use).
 - Secrets: none.
 

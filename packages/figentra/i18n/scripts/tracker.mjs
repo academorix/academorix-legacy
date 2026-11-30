@@ -34,7 +34,7 @@ import {
   recover,
   report,
   syncSource,
-} from "../src/check/tracker.ts";
+} from "../src/core/check/tracker.ts";
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);

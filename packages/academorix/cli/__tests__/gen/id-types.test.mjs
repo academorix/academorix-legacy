@@ -14,7 +14,7 @@ import {
   render,
   sharedPrefixes,
   validateEntries,
-} from "../../src/scripts/gen/id-types.script.mjs";
+} from "../../src/core/scripts/gen/id-types.script.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 

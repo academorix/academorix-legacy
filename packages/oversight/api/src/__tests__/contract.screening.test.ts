@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { createFixtureOversightApi } from "../fixture/index";
-import { holdsAPerson, refuseAPerson } from "../fixture/academy-notes";
+import { createFixtureOversightApi } from "../core/fixture/index";
+import { holdsAPerson, refuseAPerson } from "../core/fixture/academy-notes";
 import { isApiError } from "../index";
 
 /*

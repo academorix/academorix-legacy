@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const script = join(
   dirname(fileURLToPath(import.meta.url)),
-  "../../src/scripts/check/console-no-fixtures.script.mjs",
+  "../../src/core/scripts/check/console-no-fixtures.script.mjs",
 );
 
 function run(dir) {

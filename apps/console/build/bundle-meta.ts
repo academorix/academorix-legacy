@@ -1,4 +1,4 @@
-// What each emitted chunk holds, for the bundle budget (packages/academorix/cli/src/scripts/check/console-bundle-budget.script.mjs; 27 Nov 2026).
+// What each emitted chunk holds, for the bundle budget (packages/academorix/cli/src/core/scripts/check/console-bundle-budget.script.mjs; 27 Nov 2026).
 //
 // The budget counts ONE language's download, not all fifteen (a member downloads the one language
 // they read, plus English, its fallback), and checks that no catalogue, English's included, rides

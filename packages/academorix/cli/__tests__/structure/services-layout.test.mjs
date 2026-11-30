@@ -7,27 +7,27 @@ import { test } from "node:test";
 import {
   applyLibAlias,
   libAliasEdits,
-} from "../../src/core/structure/services-lib-alias.function.mjs";
+} from "../../src/core/structure/functions/services-lib-alias.function.mjs";
 import {
   applyServicesMove,
   pendingServiceMoves,
   readerEdits,
-} from "../../src/core/structure/services-apply.function.mjs";
+} from "../../src/core/structure/functions/services-apply.function.mjs";
 import {
   applyDatabaseSplit,
   databaseForm,
   migrationPathEdits,
-} from "../../src/core/structure/services-infra.function.mjs";
+} from "../../src/core/structure/functions/services-infra.function.mjs";
 import {
   buildServicesPlan,
   flatServices,
   groupKeys,
-} from "../../src/core/structure/services-plan.function.mjs";
+} from "../../src/core/structure/functions/services-plan.function.mjs";
 import {
   declarationKinds,
   resourceInventory,
-} from "../../src/core/structure/services-resources.function.mjs";
-import { mergeApplied } from "../../src/commands/structure/services.command.mjs";
+} from "../../src/core/structure/functions/services-resources.function.mjs";
+import { mergeApplied } from "../../src/core/commands/structure/services.command.mjs";
 
 const put = (root, rel, text) => {
   const p = join(root, rel);

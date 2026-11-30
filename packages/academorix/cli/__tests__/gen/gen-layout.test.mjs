@@ -18,7 +18,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, posix } from "node:path";
 import { after, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { loadTypeScript } from "../../src/core/api/handler-facts.function.mjs";
+import { loadTypeScript } from "../../src/core/api/functions/handler-facts.function.mjs";
 import {
   DECLARATION_DIR,
   DECLARATION_PATH,
@@ -29,18 +29,18 @@ import {
   places,
   ref,
   specifierFor,
-} from "../../src/core/gen/layout.function.mjs";
-import { rerootRefs, unrootRefs } from "../../src/core/gen/read-service.function.mjs";
+} from "../../src/core/gen/functions/layout.function.mjs";
+import { rerootRefs, unrootRefs } from "../../src/core/gen/functions/read-service.function.mjs";
 import {
   checkFolder,
   findDeclarations,
   generate,
   writeFiles,
-} from "../../src/scripts/gen/gen-service.script.mjs";
+} from "../../src/core/scripts/gen/gen-service.script.mjs";
 import {
   buildServicesPlan,
   flatServices,
-} from "../../src/core/structure/services-plan.function.mjs";
+} from "../../src/core/structure/functions/services-plan.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../../../../..");

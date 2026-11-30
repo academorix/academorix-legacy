@@ -14,7 +14,7 @@ it, keep it switched off until its privacy assessment is signed; nothing leaves 
 Service, database and client name: `mediaday`. Tenant and caller always come from AuthData.
 
 The pure half (states, request shape, provider contract, allow-list, result check, the fake) is
-`packages/academorix/domain/src/mediaday.ts`; this service is the I/O half.
+`packages/academorix/domain/src/core/coaching/mediaday.ts`; this service is the I/O half.
 
 ## Not in this row (clean seams left)
 

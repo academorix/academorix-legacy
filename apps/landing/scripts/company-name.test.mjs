@@ -74,7 +74,7 @@ import {
   violations,
 } from "./company-name-rule.mjs";
 
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const CHANGE_SET = resolve(ROOT, "apps/cms/seed/change-legal-v1.ndjson");
@@ -642,14 +642,14 @@ test("ACA-2174: shell, Python and Go files are read, and a planted old form in o
 });
 
 test("ACA-2547: one switch point, the legal form in @academorix/domain", async () => {
-  const facts = await import("../../../packages/academorix/domain/src/company-facts.ts");
+  const facts = await import("../../../packages/academorix/domain/src/core/company-facts.ts");
   assert.equal(LEGAL_FORM, "FZ-LLC");
   assert.equal(LEGAL_FORM, facts.LEGAL_FORM, "the rule's legal form is the domain's");
   assert.equal(COMPANY_NAME, facts.COMPANY_FACTS.legalName);
   assert.equal(COMPANY_NAME, facts.LEGAL_NAME);
   assert.equal(COMPANY_NAME, "Figentra Technologies FZ-LLC");
   // The switch point says when to switch, and passes the rule as committed.
-  const path = "packages/academorix/domain/src/company-facts.ts";
+  const path = "packages/academorix/domain/src/core/company-facts.ts";
   const source = readFileSync(resolve(ROOT, path), "utf8");
   assert.match(
     source,
@@ -685,7 +685,7 @@ test("ACA-2547: the unregistered name fails in served copy, and only dated docs 
     "apps/landing/public/i18n/de.json",
     "apps/landing/lib/marketing/content/ar/site.ts",
     "apps/mobile/store.config.json",
-    "packages/academorix/domain/src/company-facts.ts",
+    "packages/academorix/domain/src/core/company-facts.ts",
     "services/comms/notifications/email/footer.ts",
     "docs/policies/legal/company-facts.md",
     "docs/policies/legal/v1.0.1/terms.en.md",
@@ -836,7 +836,7 @@ test("r2c: whole-file skips are the dated evidence in EXEMPT and the rule's own 
   }
   for (const path of Object.keys(ALLOWLIST)) assert.equal(isPlaceOnly(path), false, path);
   assert.equal(isPlaceOnly("docs/adr/0006-research-pay-go-live-checks.md.orig"), false);
-  assert.equal(isPlaceOnly("packages/academorix/domain/src/company-facts.ts"), false);
+  assert.equal(isPlaceOnly("packages/academorix/domain/src/core/company-facts.ts"), false);
   assert.equal(isPlaceOnly(undefined), false);
 });
 
@@ -921,7 +921,7 @@ test("r2c: planted name and licence details in carve-out files fail, on temp cop
         "Figentra Technologies LLC, Compass Building.",
       ],
       [
-        "packages/academorix/domain/src/cities.ts",
+        "packages/academorix/domain/src/core/platform/cities.ts",
         '// Seller of record: "Figentra Technologies LLC".',
       ],
       [
@@ -1283,7 +1283,7 @@ test("a name split over two lines is read as one line", () => {
 });
 
 test("ACA-2547: the rule's name is the company facts' name, built at the one switch point", async () => {
-  const facts = await import("../../../packages/academorix/domain/src/company-facts.ts");
+  const facts = await import("../../../packages/academorix/domain/src/core/company-facts.ts");
   assert.equal(facts.COMPANY_FACTS.legalName, COMPANY_NAME);
   assert.equal(facts.COMPANY_FACTS.legalName, `Figentra Technologies ${facts.LEGAL_FORM}`);
   const source = readFileSync(resolve(ROOT, SWITCH_POINT), "utf8");
@@ -1347,9 +1347,10 @@ test("ACA-2547: served copy passes with the legal name and fails with the unregi
 
 /**
  * The legal text v2.2 (Legal Framework v2.2): its nine sources and the module built from them, as
- * its generator names them (`packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs`).
+ * its generator names them (`packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs`).
  */
-const V22 = await import("../../../packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs");
+const V22 =
+  await import("../../../packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs");
 const V22_SERVED = [...V22.SLUGS.map((s) => join(V22.SRC, `${s}.en.md`)), V22.OUT].map((p) =>
   relative(ROOT, p),
 );

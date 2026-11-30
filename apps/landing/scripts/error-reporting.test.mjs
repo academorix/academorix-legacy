@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 const { scrubEvent, NO_DATA_COLLECTION } = await import("../lib/error-reporting.ts");
 const { readFileSync } = await import("node:fs");

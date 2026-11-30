@@ -21,10 +21,10 @@ import {
   runPlan,
   selectGenerators,
   snapshotTree,
-} from "../../src/scripts/merge/regen-landing.script.mjs";
+} from "../../src/core/scripts/merge/regen-landing.script.mjs";
 
 const script = fileURLToPath(
-  new URL("../../src/scripts/merge/regen-landing.script.mjs", import.meta.url),
+  new URL("../../src/core/scripts/merge/regen-landing.script.mjs", import.meta.url),
 );
 
 test("arguments", () => {
@@ -227,11 +227,11 @@ test("a clean run: lockfile, then each generator's write and check, then the lan
   assert.equal(report.lockfile.ok, true);
   assert.deepEqual(w.calls, [
     "pnpm install --frozen-lockfile",
-    "node packages/academorix/cli/src/scripts/gen/id-types.script.mjs",
-    "node packages/academorix/cli/src/scripts/gen/id-types.script.mjs --check",
-    "node packages/academorix/cli/src/scripts/events/event-catalogue.script.mjs",
-    "node packages/academorix/cli/src/scripts/events/event-catalogue.script.mjs --check",
-    "node packages/academorix/cli/src/scripts/check/check-migration-numbers.script.mjs",
+    "node packages/academorix/cli/src/core/scripts/gen/id-types.script.mjs",
+    "node packages/academorix/cli/src/core/scripts/gen/id-types.script.mjs --check",
+    "node packages/academorix/cli/src/core/scripts/event-catalogue/event-catalogue.script.mjs",
+    "node packages/academorix/cli/src/core/scripts/event-catalogue/event-catalogue.script.mjs --check",
+    "node packages/academorix/cli/src/core/scripts/check/check-migration-numbers.script.mjs",
   ]);
   assert.deepEqual(
     report.generators.map((g) => [g.name, g.status, g.changed]),
@@ -251,8 +251,8 @@ test("--check-only never runs a writer; --no-install skips the lockfile; --offli
   const w = fakeWorld();
   runPlan(parseArgs(["--check-only", "--only", "ids", "--no-install"]), w);
   assert.deepEqual(w.calls, [
-    "node packages/academorix/cli/src/scripts/gen/id-types.script.mjs --check",
-    "node packages/academorix/cli/src/scripts/check/check-migration-numbers.script.mjs",
+    "node packages/academorix/cli/src/core/scripts/gen/id-types.script.mjs --check",
+    "node packages/academorix/cli/src/core/scripts/check/check-migration-numbers.script.mjs",
   ]);
   const w2 = fakeWorld();
   runPlan(parseArgs(["--only", "ids", "--offline"]), w2);
@@ -285,7 +285,9 @@ test("a failing generator is not checked on top of a broken write", () => {
   assert.equal(report.generators[0].status, "failed");
   assert.match(report.generators[0].note, /the generator failed/);
   assert.ok(
-    !w.calls.includes("node packages/academorix/cli/src/scripts/gen/measure.script.mjs --check"),
+    !w.calls.includes(
+      "node packages/academorix/cli/src/core/scripts/gen/measure.script.mjs --check",
+    ),
   );
 });
 
@@ -312,13 +314,13 @@ test("heavy generators go through box-heavy when the box has it", () => {
   runPlan(parseArgs(["--only", "inventory", "--no-install"]), w);
   assert.equal(
     w.calls[0],
-    "box-heavy -- node packages/academorix/cli/src/scripts/api/api-inventory.script.mjs",
+    "box-heavy -- node packages/academorix/cli/src/core/scripts/api/api-inventory.script.mjs",
   );
   const w2 = fakeWorld();
   runPlan(parseArgs(["--only", "inventory", "--no-install", "--no-heavy-wrap"]), w2);
   assert.equal(
     w2.calls[0],
-    "node packages/academorix/cli/src/scripts/api/api-inventory.script.mjs",
+    "node packages/academorix/cli/src/core/scripts/api/api-inventory.script.mjs",
   );
 });
 

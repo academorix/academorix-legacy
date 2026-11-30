@@ -13,7 +13,7 @@ scene from one set of data. Nobody models by hand; people are never drawn.
 - **Same model, same scene.** Builders read only the model and the painter: no `Math.random`, no clock.
   Planting uses the seed stored in the model.
 - **Places only.** The model has no field for a person, a booking or a count; live state (`VenueLive`) is passed to the view with `setLive` and holds status, programme colour, the name of what is on and counts, never a person.
-- **Layouts are pure.** Where things stand inside a kind (`src/layouts.ts`) is plain numbers read by both the markings and the builders, so a line and its post cannot disagree.
+- **Layouts are pure.** Where things stand inside a kind (`src/core/model/layouts.ts`) is plain numbers read by both the markings and the builders, so a line and its post cannot disagree.
 - **Textures are painted in code** by an injected painter (a canvas in the browser, none in Node), so the number
   tests run without a browser and nothing is fetched.
 - Units are metres; plan frame x right, y down; `plot.bearingDeg` is where north is.
@@ -25,7 +25,7 @@ scene from one set of data. Nobody models by hand; people are never drawn.
   25 m), levels, every space found by a ray from above, object counts per sample (snapshot), the campus under a
   second.
 - `pnpm --filter @academorix/venue pictures`: T3, the picture test. Six fixed views of each sample (plus "inside the pool" for the two with a pool) in Chromium
-  (software WebGL), compared with `picture/approved/*.webp`; a side-by-side report in `picture/out/report.html`.
+  (software WebGL), compared with `assets/picture/approved/*.webp`; a side-by-side report in `assets/picture/out/report.html`.
   Reporting mode by default; `--blocking` once the pictures are stable; `pictures:approve` after a person looked.
 
 ## What a host does with the view (`createVenueView`, `@academorix/venue/scene`)

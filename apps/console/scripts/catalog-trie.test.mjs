@@ -23,7 +23,9 @@ const asModule = (code) => `data:text/javascript,${encodeURIComponent(code)}`;
 const run = async (code) => (await import(asModule(code))).default;
 const locale = (lang) =>
   JSON.parse(
-    readFileSync(new URL(`../../../packages/figentra/i18n/locales/${lang}.json`, import.meta.url)),
+    readFileSync(
+      new URL(`../../../packages/figentra/i18n/assets/lang/${lang}.json`, import.meta.url),
+    ),
   );
 
 const CATALOGS = Object.fromEntries(CONSOLE_LANGUAGES.map((lang) => [lang, locale(lang)]));

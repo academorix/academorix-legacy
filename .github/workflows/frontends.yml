@@ -1,5 +1,5 @@
 # frontends — console + landing + help centre + ops console + academy websites to Cloudflare Workers, with
-# packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh (the same script a human runs when Actions is down;
+# packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh (the same script a human runs when Actions is down;
 # docs/runbooks/staging.md "Manual deploy"). Which URL shows what: docs/runbooks/review-loop.md.
 #
 #   push to main              → STAGING, as before (academorix-<app>-staging on staging.console. /
@@ -53,13 +53,13 @@ on:
       - apps/sites/**
       - packages/**
       - pnpm-lock.yaml
-      - packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
-      - packages/academorix/cli/src/scripts/deploy/cf-cache-bindings.script.mjs
+      - packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh
+      - packages/academorix/cli/src/core/scripts/deploy/cf-cache-bindings.script.mjs
       - apps/edge/**
-      - packages/academorix/cli/src/scripts/deploy/cf-edge-routes.script.mjs
-      - packages/academorix/cli/src/scripts/deploy/edge-host-check.script.mjs
-      - packages/academorix/cli/src/scripts/deploy/cf-host-routes.script.mjs
-      - packages/academorix/cli/src/core/deploy/sites-routes.function.mjs
+      - packages/academorix/cli/src/core/scripts/deploy/cf-edge-routes.script.mjs
+      - packages/academorix/cli/src/core/scripts/deploy/edge-host-check.script.mjs
+      - packages/academorix/cli/src/core/scripts/deploy/cf-host-routes.script.mjs
+      - packages/academorix/cli/src/core/deploy/functions/sites-routes.function.mjs
       - .github/workflows/frontends.yml
   workflow_dispatch:
     inputs:

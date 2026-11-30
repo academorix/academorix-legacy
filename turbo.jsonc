@@ -16,8 +16,8 @@
     "packages/academorix/typescript-config/base.json",
     ".oxlintrc.jsonc",
     ".oxfmtrc.jsonc",
-    "packages/academorix/cli/src/scripts/check/check-rtl.script.mjs",
-    "packages/academorix/cli/src/scripts/check/check-illustrations.script.mjs",
+    "packages/academorix/cli/src/core/scripts/check/check-rtl.script.mjs",
+    "packages/academorix/cli/src/core/scripts/check/check-illustrations.script.mjs",
     "packages/academorix/cli/src/config/check/illustration-allowlist.json",
   ],
   "boundaries": {

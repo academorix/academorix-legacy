@@ -7,7 +7,7 @@ import {
   jobOs,
   report,
   summarize,
-} from "../../src/scripts/ci/hosted-minutes.script.mjs";
+} from "../../src/core/scripts/ci/hosted-minutes.script.mjs";
 
 const at = (m, s = 0) => new Date(Date.UTC(2026, 10, 23, 11, m, s)).toISOString();
 const job = (name, from, to, extra = {}) => ({

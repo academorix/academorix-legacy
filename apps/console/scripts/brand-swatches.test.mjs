@@ -4,7 +4,7 @@
  * reports as an error. A colour near a status colour is never an error: the status colour
  * moves instead (docs/standards/ui.md, "Brand colour and status colours").
  */
-import "../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs";
+import "../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";

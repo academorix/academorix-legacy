@@ -57,7 +57,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
     name (never a flag), direction (ar, ur, fa run right to left), script, Beta flag (every language
     but en and ar), type family. A screen never writes `locale === "ar"`: it reads `useI18n().dir`
     or the registry. A language is offered (`useOfferedLocales`) when the authority's profile lists
-    it AND its catalogue covers 90% of English (`packages/figentra/i18n/locales/oversight-coverage.json`,
+    it AND its catalogue covers 90% of English (`packages/figentra/i18n/assets/lang/oversight-coverage.json`,
     generated); a catalogue may hold any part of English's keys and the rest shows English, never a
     raw key. One shared picker (`components/language-picker.tsx`: the Beta chip with "Translated,
     being read by native speakers") serves the sign-in and public headers, the account menu and the

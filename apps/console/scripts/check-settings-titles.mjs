@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..", "..");
-const locales = join(root, "packages", "figentra", "i18n", "locales");
+const locales = join(root, "packages", "figentra", "i18n", "assets", "lang");
 
 /** Catalogue keys whose value is a settings page or section title. */
 export const isSettingsTitleKey = (key) =>
@@ -48,7 +48,7 @@ export function findTitleProblems(catalogue, { groupIds = [], pageIds = [] } = {
 
 export async function checkSettingsTitles() {
   const { SETTINGS_PAGES } = await import(
-    join(root, "packages", "academorix", "api", "src", "generated", "settings.ts")
+    join(root, "packages", "academorix", "api", "src", "core", "generated", "settings.ts")
   );
   const groupIds = [...new Set(SETTINGS_PAGES.flatMap((p) => p.groups.map((g) => g.id)))];
   const pageIds = SETTINGS_PAGES.map((p) => p.id);

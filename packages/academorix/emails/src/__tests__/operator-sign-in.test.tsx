@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { TEXT_CONTRAST } from "../components/brand";
-import { contrast, forcedDark } from "../components/contrast";
-import { DARK_HOOK } from "../components/dark-mode";
-import { EMAIL_LOCALES } from "../i18n";
+import { TEXT_CONTRAST } from "../core/components/brand";
+import { contrast, forcedDark } from "../core/components/contrast";
+import { DARK_HOOK } from "../core/components/dark-mode";
+import { EMAIL_LOCALES } from "../core/i18n";
 import { renderEmail } from "../index";
-import { color, dark } from "../tokens";
+import { color, dark } from "../core/tokens";
 
 /*
  * The Ops sign-in email (ACA-2432): its button is the brand's dark ink with a white (chalk) label

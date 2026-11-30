@@ -1,6 +1,6 @@
 /*
  * The saved clips list (FA-12a): props-driven, no hooks and no data, so the screen that mounts it brings
- * the data (the contract is `packages/academorix/api/src/saved-clips.ts`, no service yet). One row per
+ * the data (the contract is `packages/academorix/api/src/core/coaching/saved-clips.ts`, no service yet). One row per
  * clip: the title with its kind, date and length, opening the clip while it is available; a clip that is
  * gone says so and cannot be opened; each row has its own Remove. Loading is a skeleton, an empty list
  * says what to do, a failed read names what did not load and offers a retry.

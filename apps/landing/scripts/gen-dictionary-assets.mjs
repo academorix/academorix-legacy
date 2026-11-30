@@ -43,7 +43,7 @@ export function renderAsset(dict) {
 
 /** `{ locale, path, text }` for every dictionary asset, from the TypeScript dictionaries. */
 export async function dictionaryAssets() {
-  await import("../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs");
+  await import("../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs");
   const out = [];
   for (const { locale, module, name } of DICTIONARY_ASSETS) {
     const mod = await import(join(WEB, "lib", "marketing", "content", module));

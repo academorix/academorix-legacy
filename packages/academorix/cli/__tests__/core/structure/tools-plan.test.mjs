@@ -9,8 +9,8 @@ import {
   kindOf,
   parseBody,
   targetOf,
-} from "../../../src/core/structure/tools-plan.function.mjs";
-import { findRepoRoot } from "../../../src/core/repo-root.function.mjs";
+} from "../../../src/core/structure/functions/tools-plan.function.mjs";
+import { findRepoRoot } from "../../../src/core/functions/repo-root.function.mjs";
 
 const CLI = "packages/academorix/cli";
 

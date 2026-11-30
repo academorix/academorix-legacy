@@ -16,8 +16,8 @@ INFISICAL_PATH="${INFISICAL_PATH:-/infra}"
 command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1; }
 command -v aws >/dev/null || { echo "aws CLI not found" >&2; exit 1; }
 # Every Infisical call names the project (a worktree has no .infisical.yaml of its own).
-# shellcheck source=packages/academorix/cli/src/scripts/secrets/lib.sh
-. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/packages/academorix/cli/src/scripts/secrets/lib.sh"  # no git needed (a release copy)
+# shellcheck source=packages/academorix/cli/src/core/scripts/secrets/lib.sh
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/packages/academorix/cli/src/core/scripts/secrets/lib.sh"  # no git needed (a release copy)
 infisical_project_id
 
 # Infisical name | AWS region | Secrets Manager name

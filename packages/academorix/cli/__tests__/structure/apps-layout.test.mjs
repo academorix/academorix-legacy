@@ -29,7 +29,7 @@ import {
   withoutOverlaps,
   urlRefs,
 } from "../../src/core/structure/functions/apps-apply.function.mjs";
-import { readLayout } from "../../src/commands/structure/apps.command.mjs";
+import { readLayout } from "../../src/core/commands/structure/apps.command.mjs";
 import {
   buildAppsPlan,
   kindOf,

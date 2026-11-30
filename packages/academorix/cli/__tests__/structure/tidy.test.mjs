@@ -7,7 +7,7 @@ import {
   leftOverFindings,
   relativeLinks,
   unreferencedScriptFindings,
-} from "../../src/scripts/structure/tidy.script.mjs";
+} from "../../src/core/scripts/structure/tidy.script.mjs";
 
 test("left-over names: backups, editor files and copies are found, real files are not", () => {
   const files = [

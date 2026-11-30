@@ -32,7 +32,7 @@ export { BatchRunner, CloudRunJobRunner };
  * `pipeline.ts` `ingestResult`, the same path as `POST /internal/video/jobs/:id/result`).
  *
  * - `LocalFakeRunner` (the default everywhere): answers at once with the shared fixture result
- *   (`packages/academorix/domain/src/video/fixtures/result-v1.json`, the Python worker's fake
+ *   (`packages/academorix/domain/src/core/video/fixtures/result-v1.json`, the Python worker's fake
  *   pipeline output), so the whole path — upload, job, identities, approval, development, credits —
  *   runs without a GPU, a provider or a frame.
  * - `LocalWorkerRunner` ("rfdetr", w2): the real worker (`workers/video-analysis`, RF-DETR +

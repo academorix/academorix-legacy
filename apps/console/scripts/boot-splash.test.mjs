@@ -10,7 +10,7 @@ import {
   SPLASH_SCRIPT,
   splashHtml,
   splashPhase,
-} from "../../../packages/academorix/brand/splash.ts";
+} from "../../../packages/academorix/brand/src/core/splash.ts";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 

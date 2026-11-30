@@ -1,4 +1,4 @@
-import { sourceAliases } from "../../packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs";
+import { sourceAliases } from "../../packages/academorix/cli/src/core/scripts/structure/source-aliases.script.mjs";
 
 /**
  * The language prefixes (`lib/i18n/locale.ts` LOCALES minus English; scripts/locale-table.test.mjs

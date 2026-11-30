@@ -39,12 +39,12 @@ No service, auth handler, database or deployed surface: `services/figentra/` and
 `services/academorix/` are empty. Security-relevant code today is the framework in
 `packages/os/*` (including the encryption and hashing specs under
 `.agents/specs/020-crypto-capability/`, which covers both hashing and encryption since ADR-0055),
-the CI release jobs that push with a vault-issued token, and `packages/academorix/cli/src/scripts/deploy/mcp.sh`.
+the CI release jobs that push with a vault-issued token, and `packages/academorix/cli/src/core/scripts/deploy/mcp.sh`.
 
 ## Owns — the questions, in order
 
 1. **Secrets.** No value in any file, test, fixture, log, comment or CI variable.
-   Developer tokens come from the vault via `packages/academorix/cli/src/scripts/deploy/mcp.sh`; CI credentials only
+   Developer tokens come from the vault via `packages/academorix/cli/src/core/scripts/deploy/mcp.sh`; CI credentials only
    through `.vault-oidc` in `.gitlab/secrets.yml`, and never in a `verify` stage job.
    No `.env` fallback or `.env.example` reintroduced.
 2. **Data boundaries held?** Once persistence exists: no service reads or writes another

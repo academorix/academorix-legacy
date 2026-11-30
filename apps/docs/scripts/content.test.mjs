@@ -175,7 +175,7 @@ test("the assistant's help corpus is current with these articles", () => {
       "--import",
       relative(
         services,
-        join(root, "packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs"),
+        join(root, "packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs"),
       ),
       "scripts/help-corpus-gen.ts",
       "--check",
@@ -278,7 +278,7 @@ test("the guide visual list names real guides and drawings, and the lists and se
   for (const path of listed)
     assert.ok(paths.has(path), `lib/guides.ts names ${path}, not an article`);
   const art = readFileSync(
-    join(root, "packages", "academorix", "brand", "illustrations.ts"),
+    join(root, "packages", "academorix", "brand", "src", "core", "illustrations.ts"),
     "utf8",
   );
   for (const [, name] of guides.matchAll(/picture: "([a-z-]+)"/g))

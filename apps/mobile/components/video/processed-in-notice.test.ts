@@ -103,7 +103,7 @@ describe("ProcessedInNotice", () => {
 
 describe("the disclosure's words", () => {
   const catalogue = (lang: string) =>
-    JSON.parse(read(`../../../../packages/figentra/i18n/locales/${lang}.json`)) as Record<
+    JSON.parse(read(`../../../../packages/figentra/i18n/assets/lang/${lang}.json`)) as Record<
       string,
       string
     >;

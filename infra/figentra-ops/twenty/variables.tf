@@ -67,11 +67,11 @@ variable "vpc_egress" {
 }
 
 variable "redis_url" {
-  description = "The shared Memorystore on Twenty's own database index: rediss:// when the instance takes TLS (production, CTO ruling 3), redis:// otherwise. null while the root has no Redis (cost lever 2: it exists only while Chatwoot or Twenty serves)."
+  description = "The shared Memorystore on Twenty's own database index: rediss:// when the instance takes TLS (production, CTO ruling 3), redis:// otherwise. null while the root has no Redis (cost lever 2: it exists only while Twenty serves)."
   type        = string
   validation {
     condition     = !var.serve || var.redis_url != null
-    error_message = "serve needs the shared Redis: the root creates it whenever serve names chatwoot or twenty (cost lever 2)."
+    error_message = "serve needs the shared Redis: the root creates it whenever serve names twenty (cost lever 2)."
   }
 }
 

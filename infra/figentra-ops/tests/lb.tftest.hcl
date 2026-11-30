@@ -16,12 +16,12 @@ run "committed_tfvars_serve_nothing_and_build_no_load_balancer_yet" {
     error_message = "nothing serves, so no backend, forwarding rule or Cloud Armor policy is billed"
   }
   assert {
-    condition     = toset(keys(google_certificate_manager_certificate.host)) == toset(["glitchtip", "chatwoot", "twenty"])
+    condition     = toset(keys(google_certificate_manager_certificate.host)) == toset(["glitchtip", "twenty"])
     error_message = "a Google-managed certificate per host exists from the start, so the CNAMEs can go in early"
   }
   assert {
-    condition     = google_certificate_manager_dns_authorization.host["chatwoot"].domain == "desk.figentra.com" && google_certificate_manager_dns_authorization.host["glitchtip"].domain == "errors.figentra.com" && google_certificate_manager_dns_authorization.host["twenty"].domain == "crm.figentra.com"
-    error_message = "the hosts are desk., errors. and crm.figentra.com"
+    condition     = google_certificate_manager_dns_authorization.host["glitchtip"].domain == "errors.figentra.com" && google_certificate_manager_dns_authorization.host["twenty"].domain == "crm.figentra.com"
+    error_message = "the hosts are errors. and crm.figentra.com"
   }
 }
 

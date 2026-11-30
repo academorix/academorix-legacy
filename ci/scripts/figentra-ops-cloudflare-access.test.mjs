@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-/* ACA-2119, ACA-2121, ACA-2122: the Cloudflare Access definitions for the ops hosts (CTO, 27 Nov), read from
-   docs/runbooks/figentra-ops-cloudflare-access.md: every host behind an Allow application for @figentra.com and
-   @academorix.com, GlitchTip's ingest paths bypassed (the list of gcp-glitchtip.md section 2), Chatwoot's
-   widget paths bypassed later, exactly the paths cited from the Chatwoot v4.19.1 source, and nothing of the
-   agent dashboard. Idris applies these bodies through the Cloudflare API; nothing here calls Cloudflare. */
+/* ACA-2121, ACA-2122: the Cloudflare Access definitions for the ops hosts (CTO, 27 Nov), read from
+   docs/runbooks/figentra-ops-cloudflare-access.md: both hosts behind an Allow application for @figentra.com and
+   @academorix.com, GlitchTip's ingest paths bypassed (the list of gcp-glitchtip.md section 2), Twenty's setup
+   routes behind the named-admin application, and no application for the withdrawn support desk (ACA-2838:
+   support runs on Zoho Desk). Idris applies these bodies through the Cloudflare API; nothing here calls
+   Cloudflare. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -27,37 +28,6 @@ const section = (text, heading) => {
 };
 const uris = (b) => b.destinations.map((d) => d.uri);
 
-// Chatwoot v4.19.1 (images.json pin), the website widget's public paths, each cited file:line in the runbook:
-// sdk loader, iframe page, widget API, Action Cable, Vite bundles, Active Storage, two images, sound, logo.
-const WIDGET_PATHS = [
-  "/packs/js/sdk.js",
-  "/widget",
-  "/api/v1/widget/*",
-  "/cable",
-  "/vite/assets/*",
-  "/rails/active_storage/*",
-  "/assets/images/chatwoot_bot.png",
-  "/assets/images/typing.gif",
-  "/audio/widget/ding.mp3",
-  "/brand-assets/logo_thumbnail.svg",
-];
-// Agent and owner paths that must never fall under a Bypass.
-const STAFF_ONLY = [
-  "/",
-  "/app",
-  "/app/accounts/1/dashboard",
-  "/auth/sign_in",
-  "/super_admin",
-  "/super_admin/settings",
-  "/monitoring/sidekiq",
-  "/installation/onboarding",
-  "/api/v1/accounts/1/conversations",
-  "/api/v1/profile",
-  "/api/v2/accounts/1/reports",
-  "/platform/api/v1/users",
-  "/public/api/v1/inboxes/x/contacts",
-  "/swagger",
-];
 // Access path matching: a path covers its subpaths; `*` matches one or more segments' characters.
 const covers = (pattern, path) => {
   const re = new RegExp(
@@ -90,9 +60,9 @@ test("shared policies: Allow for @figentra.com and @academorix.com, a Bypass for
   );
 });
 
-// CTO, 27 Nov: no second ingress and no `gcloud run services proxy`. Chatwoot's super-admin surface and
-// Twenty's first-run setup go through the same load balancer, behind their own Access applications with a
-// stricter policy than the host's: named admins only, MFA required, session 1h.
+// CTO, 27 Nov: no second ingress and no `gcloud run services proxy`. Twenty's first-run setup goes through the
+// same load balancer, behind its own Access application with a stricter policy than the host's: named admins
+// only, MFA required, session 1h.
 test("admin policy: named admins only (no domain, no everyone), MFA required, one hour", () => {
   const admin = bodies.find((b) => b.name === "Figentra ops admins (named, MFA, 1h)");
   assert.ok(admin, "the admin policy body exists");
@@ -104,11 +74,15 @@ test("admin policy: named admins only (no domain, no everyone), MFA required, on
   assert.match(runbook, /ADMIN_POLICY_ID/);
 });
 
-// CTO, 28 Nov: the admin applications require the Zoho identity provider with two-factor sign-in enforced.
-// The one-time PIN is not offered on them and there is no per-policy MFA fallback.
-test("admin applications: Zoho identity provider only, no one-time PIN, no per-policy MFA fallback", () => {
-  for (const name of ["Figentra Desk (super admin)", "Figentra CRM (setup)"])
-    assert.deepEqual(app(name).allowed_idps, ["ZOHO_IDP_ID"], name);
+// CTO, 28 Nov: the admin application requires the Zoho identity provider with two-factor sign-in enforced.
+// The one-time PIN is not offered on it and there is no per-policy MFA fallback.
+test("admin application: Zoho identity provider only, no one-time PIN, no per-policy MFA fallback", () => {
+  assert.deepEqual(app("Figentra CRM (setup)").allowed_idps, ["ZOHO_IDP_ID"]);
+  // the admin application is the only one that names an identity provider
+  assert.deepEqual(
+    bodies.filter((b) => b.allowed_idps).map((b) => b.name),
+    ["Figentra CRM (setup)"],
+  );
   const mfa = runbook.slice(
     runbook.indexOf("**MFA: Zoho with two-factor sign-in enforced"),
     runbook.indexOf("`BYPASS_POLICY_ID`:"),
@@ -118,7 +92,7 @@ test("admin applications: Zoho identity provider only, no one-time PIN, no per-p
   assert.doesNotMatch(runbook, /to confirm with the CTO/);
 });
 
-test("super-admin and setup applications: path-scoped, the admin policy, one hour, the staff Allow untouched", () => {
+test("the setup application: path-scoped, the admin policy, one hour, the staff Allow untouched", () => {
   const adminOnly = (b) => {
     assert.equal(b.type, "self_hosted", b.name);
     assert.equal(b.session_duration, "1h", b.name);
@@ -127,27 +101,6 @@ test("super-admin and setup applications: path-scoped, the admin policy, one hou
     assert.deepEqual(b.policies, [{ id: "ADMIN_POLICY_ID", precedence: 1 }], b.name);
     for (const d of b.destinations) assert.equal(d.type, "public", b.name);
   };
-  const desk = app("Figentra Desk (super admin)");
-  adminOnly(desk);
-  const deskPaths = uris(desk).map((u) => {
-    assert.ok(u.startsWith("desk.figentra.com/"), u);
-    return u.slice("desk.figentra.com".length);
-  });
-  assert.deepEqual(deskPaths, ["/super_admin", "/installation", "/monitoring/sidekiq"]);
-  for (const p of [
-    "/super_admin",
-    "/super_admin/settings",
-    "/installation/onboarding",
-    "/monitoring/sidekiq",
-  ])
-    assert.ok(
-      deskPaths.some((w) => covers(w, p)),
-      `${p} is in the super-admin application`,
-    );
-  // the agents' dashboard and the widget stay out of it
-  for (const p of ["/", "/app", "/app/accounts/1/dashboard", "/auth/sign_in", "/widget", "/cable"])
-    assert.ok(!deskPaths.some((w) => covers(w, p)), `${p} must not be admin-only`);
-
   const crm = app("Figentra CRM (setup)");
   adminOnly(crm);
   const crmPaths = uris(crm).map((u) => {
@@ -155,15 +108,13 @@ test("super-admin and setup applications: path-scoped, the admin policy, one hou
     return u.slice("crm.figentra.com".length);
   });
   assert.deepEqual(crmPaths, ["/welcome", "/create", "/invite-team", "/graphql"]);
-  // the whole-host Allow applications are unchanged and stay on the staff policy
-  for (const name of ["Figentra Desk (agents)", "Figentra CRM"])
-    assert.deepEqual(app(name).policies, [{ id: "STAFF_POLICY_ID", precedence: 1 }], name);
+  // the whole-host Allow application is unchanged and stays on the staff policy
+  assert.deepEqual(app("Figentra CRM").policies, [{ id: "STAFF_POLICY_ID", precedence: 1 }]);
 });
 
 test("no proxy path anywhere in the ops runbooks, and the Twenty routes are flagged to verify at build", () => {
   for (const f of [
     "docs/runbooks/figentra-ops-cloudflare-access.md",
-    "docs/runbooks/gcp-chatwoot.md",
     "docs/runbooks/gcp-twenty.md",
     "docs/runbooks/gcp-infra.md",
   ]) {
@@ -190,7 +141,7 @@ test("no staging application, host or DNS record", () => {
 });
 
 for (const env of ["production"]) {
-  // Figentra company-wide hosts on figentra.com (owner decision 27 Nov): Errors, Desk, CRM.
+  // Figentra company-wide hosts on figentra.com (owner decision 27 Nov): Errors, CRM.
   const host = (h) => `${h}.figentra.com`;
   const allow = (b) =>
     assert.deepEqual(b.policies, [{ id: "STAFF_POLICY_ID", precedence: 1 }], b.name);
@@ -203,10 +154,9 @@ for (const env of ["production"]) {
     for (const d of b.destinations) assert.equal(d.type, "public", b.name);
   };
 
-  test(`${env}: all three hosts behind an Allow application on the whole host`, () => {
+  test(`${env}: both hosts behind an Allow application on the whole host`, () => {
     for (const [name, h] of [
       ["Figentra Errors (web UI)", "errors"],
-      ["Figentra Desk (agents)", "desk"],
       ["Figentra CRM", "crm"],
     ]) {
       const b = app(name);
@@ -233,50 +183,33 @@ for (const env of ["production"]) {
     for (const p of ["/api/0/", "/admin/", "/accounts/login/", "/_allauth/", "/oauth/"])
       assert.ok(!uris(b).some((u) => covers(u.slice(host("errors").length), p)), p);
   });
-
-  test(`${env}: Chatwoot's widget Bypass is exactly the cited widget paths, and nothing of the dashboard`, () => {
-    const b = app("Figentra Desk (widget)");
-    common(b);
-    bypass(b);
-    const paths = uris(b).map((u) => {
-      assert.ok(u.startsWith(host("desk")), u);
-      return u.slice(host("desk").length);
-    });
-    assert.deepEqual(paths, WIDGET_PATHS);
-    for (const p of STAFF_ONLY)
-      assert.ok(!paths.some((w) => covers(w, p)), `${p} must stay behind the Allow application`);
-    for (const p of ["/widget", "/api/v1/widget/messages", "/cable", "/packs/js/sdk.js"])
-      assert.ok(
-        paths.some((w) => covers(w, p)),
-        p,
-      );
-  });
 }
 
-test("the widget path table cites the Chatwoot v4.19.1 source for every bypassed path", () => {
-  const widget = section(runbook, "## 4. Chatwoot's widget Bypass");
-  assert.match(widget, /tag\s+`v4\.19\.1`/);
-  const pin = JSON.parse(read("infra/figentra-ops/images.json")).images.chatwoot;
-  assert.equal(pin.tag, "v4.19.1");
-  assert.ok(widget.includes(pin.digest), "the runbook names the pinned digest");
-  const rows = [...widget.matchAll(/^\| `([^`]+)` \| [^|]+ \| ([^\n]+) \|$/gm)];
-  assert.deepEqual(
-    rows.map((r) => r[1]),
-    WIDGET_PATHS,
-  );
-  for (const [, path, source] of rows)
-    assert.match(source, /`[\w./-]+\.(rb|js|ts|vue|erb|json|yml):\d+(-\d+)?`/, path);
-  // later, not now: support.chat.provider is none, so no widget is live
-  const settings = read("services/platform/support/settings.ts");
-  const entry = settings.slice(settings.indexOf('"support.chat.provider"'));
-  assert.match(entry.slice(0, 200), /default:\s*"none"/);
-  assert.match(widget, /\*\*Not now\.\*\*/);
+// ACA-2838 (owner, 29 Nov 2026): the self-hosted support desk was withdrawn before anything was made; support
+// runs on Zoho Desk (support.figentra.com, Zoho's own hosting), which is not an ops host.
+test("no application, host or DNS record for the withdrawn support desk", () => {
+  assert.deepEqual(bodies.map((b) => b.name).sort(), [
+    "Figentra CRM",
+    "Figentra CRM (setup)",
+    "Figentra Errors (SDK ingest)",
+    "Figentra Errors (web UI)",
+    "Figentra ops admins (named, MFA, 1h)",
+    "Figentra staff (Figentra and Academorix email)",
+    "Public paths (bypass)",
+  ]);
+  for (const b of bodies) {
+    assert.doesNotMatch(JSON.stringify(b), /desk\.figentra\.com|Figentra Desk/, b.name);
+    for (const d of b.destinations ?? [])
+      assert.match(d.uri, /^(errors|crm)\.figentra\.com(\/|$)/, b.name);
+  }
+  assert.doesNotMatch(section(runbook, "## 5. DNS records"), /desk/);
+  assert.match(section(runbook, "## 4. No support-desk applications"), /nothing to create here/);
 });
 
 test("DNS: every host proxied to the load balancer; the certificate CNAMEs DNS only; Cloudflare-only Armor", () => {
   const dns = section(runbook, "## 5. DNS records");
   assert.match(dns, /FIGENTRA account, zone `figentra\.com`/);
-  for (const name of ["errors", "desk", "crm"])
+  for (const name of ["errors", "crm"])
     assert.match(
       dns,
       new RegExp(
@@ -287,7 +220,7 @@ test("DNS: every host proxied to the load balancer; the certificate CNAMEs DNS o
     );
   assert.match(
     dns,
-    /`_acme-challenge\.errors`, `_acme-challenge\.desk`, `_acme-challenge\.crm` \| `CNAME` \| DNS only \| output `certificate_dns_records`/,
+    /`_acme-challenge\.errors`, `_acme-challenge\.crm` \| `CNAME` \| DNS only \| output `certificate_dns_records`/,
   );
   assert.match(dns, /Full \(strict\)/);
   assert.match(dns, /https:\/\/www\.cloudflare\.com\/ips\//);

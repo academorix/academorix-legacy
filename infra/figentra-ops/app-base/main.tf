@@ -1,6 +1,6 @@
 # What every ops app owns on the shared platform: its database and its IAM database user on the shared
 # Cloud SQL instance, one private bucket, and its Secret Manager secrets (NAMES only), each readable by the
-# app's own runtime account and nobody else. Used by ../glitchtip, ../chatwoot and ../twenty.
+# app's own runtime account and nobody else. Used by ../glitchtip and ../twenty.
 locals {
   labels = {
     app         = "figentra-${var.app}"

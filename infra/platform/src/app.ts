@@ -113,7 +113,7 @@ export function buildApp(app: App, ctx: (key: string) => unknown): PlatformStack
       env: env(UAE_REGION),
       config: config.ops[stage],
       data,
-      description: `Academorix infra: ops apps (${stage}) — Chatwoot, Twenty, GlitchTip on Fargate behind a Cloudflare Tunnel (ADR 0044)`,
+      description: `Academorix infra: ops apps (${stage}) — Twenty, GlitchTip on Fargate behind a Cloudflare Tunnel (ADR 0044)`,
     });
   }
 

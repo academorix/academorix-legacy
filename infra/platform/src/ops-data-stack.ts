@@ -37,7 +37,7 @@ import { LogBucket, SecureBucket } from "./constructs/secure-bucket.ts";
  *   production, Multi-AZ by flag (on for production).
  * - ElastiCache Valkey (one small replication group, one logical database per app), TLS, AUTH
  *   token, encrypted at rest, a replica + automatic failover when Multi-AZ.
- * - S3 attachment buckets for Chatwoot, Twenty and GlitchTip (SecureBucket: KMS, versioned,
+ * - S3 attachment buckets for Twenty and GlitchTip (SecureBucket: KMS, versioned,
  *   lifecycle, access-logged, TLS only, private).
  * - Secrets Manager: generated app secrets (never output) and the owner-filled placeholders.
  * - AWS Backup: daily (35 days) and monthly (1 year) recovery points of the database in a
@@ -52,10 +52,13 @@ export interface OpsDataStackProps extends StackProps {
 /** Major version only: RDS picks the current minor and applies minor upgrades in the maintenance window. */
 const POSTGRES = rds.PostgresEngineVersion.of("17", "17");
 
-export const APP_DATABASES = ["chatwoot", "twenty", "glitchtip"] as const;
+export const APP_DATABASES = ["twenty", "glitchtip"] as const;
 export type OpsApp = (typeof APP_DATABASES)[number];
-/** Logical Valkey database per app (one replication group, no key collisions). */
-export const CACHE_DB: Record<OpsApp, number> = { chatwoot: 0, twenty: 1, glitchtip: 2 };
+/**
+ * Logical Valkey database per app (one replication group, no key collisions). 0 stays unused (it was
+ * the withdrawn support desk's, ACA-2838); the others keep their numbers.
+ */
+export const CACHE_DB: Record<OpsApp, number> = { twenty: 1, glitchtip: 2 };
 
 export class OpsDataStack extends Stack {
   readonly stage: StageName;
@@ -70,7 +73,6 @@ export class OpsDataStack extends Stack {
   readonly buckets: Record<OpsApp, s3.Bucket>;
   readonly appSecrets: {
     dbPassword: Record<OpsApp, secretsmanager.Secret>;
-    chatwootSecretKeyBase: secretsmanager.Secret;
     twentyEncryptionKey: secretsmanager.Secret;
     twentyAppSecret: secretsmanager.Secret;
     glitchtipSecretKey: secretsmanager.Secret;
@@ -258,7 +260,6 @@ export class OpsDataStack extends Stack {
         ],
       }).bucket;
     this.buckets = {
-      chatwoot: appBucket("chatwoot"),
       twenty: appBucket("twenty"),
       glitchtip: appBucket("glitchtip"),
     };
@@ -268,11 +269,6 @@ export class OpsDataStack extends Stack {
       generatedSecret(this, sid, { name, description, key: this.key, length, retain });
     this.appSecrets = {
       dbPassword: {
-        chatwoot: gen(
-          "ChatwootDb",
-          names.chatwootDb,
-          "Chatwoot database role password (generated)",
-        ),
         twenty: gen("TwentyDb", names.twentyDb, "Twenty database role password (generated)"),
         glitchtip: gen(
           "GlitchtipDb",
@@ -280,12 +276,6 @@ export class OpsDataStack extends Stack {
           "GlitchTip database role password (generated)",
         ),
       },
-      chatwootSecretKeyBase: gen(
-        "ChatwootSecretKeyBase",
-        names.chatwootSecretKeyBase,
-        "Chatwoot SECRET_KEY_BASE (generated)",
-        128,
-      ),
       twentyEncryptionKey: gen(
         "TwentyEncryptionKey",
         names.twentyEncryptionKey,

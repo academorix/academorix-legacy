@@ -16,8 +16,8 @@ infra/
   gcp-bootstrap.sh              owner, once per project and root (§3 gcp-app, §13 --root figentra-ops); --dry-run prints only
   gcp-modules/                  modules shared by every GCP root (gcp-app, figentra-ops)
     cloud-run-service/          Cloud Run v2 service, IAM required, authoritative run.invoker
-    cloud-run-worker-pool/      Cloud Run v2 worker pool (background workers: Sidekiq, Twenty's worker)
-  figentra-ops/                      root: the ops tools GlitchTip, Chatwoot, Twenty (§13; their own project, production only)
+    cloud-run-worker-pool/      Cloud Run v2 worker pool (background workers: Twenty's worker)
+  figentra-ops/                      root: the ops tools GlitchTip and Twenty (§13; their own project, production only)
   gcp-app/                      root: resources in the app projects
     versions.tf                 Terraform 1.17.1 (mise.toml), google provider ~> 8.10.0 (.terraform.lock.hcl)
     envs/staging.tfvars         academorix-staging, europe-west1
@@ -270,8 +270,8 @@ scanner's read grant, drift shows it and the next apply restores it.
 The PR body carries the figure read from the Cloud Billing pricing API for me-central1.
 
 The ops root (§13) has its own bill of materials, `docs/runbooks/figentra-ops-cost.md`, priced per app from the GCP
-pricing pages (27 Nov 2026), production only (no staging ops infra). Production with all three apps is about
-$800 a month in a working month ($986 at the ceiling); the owner says yes per app before its production apply.
+pricing pages (27 Nov 2026), production only (no staging ops infra). Production with both apps is about
+$612 a month in a working month ($705 at the ceiling); the owner says yes per app before its production apply.
 
 ## 12. Request timeout of the API on `production-gcp` (ACA-2190, read-only finding, 24 Nov)
 
@@ -299,23 +299,24 @@ gcloud run services describe <encore service> --project academorix-prod --region
 
 Write the answer here when it is known. Until then treat 100 s as the limit for anything a person waits for.
 
-## 13. The ops root (`figentra-ops`: Figentra Errors, Figentra Desk, Figentra CRM)
+## 13. The ops root (`figentra-ops`: Figentra Errors, Figentra CRM)
 
-ACA-2121 (GlitchTip), ACA-2119 (Chatwoot), ACA-2122 (Twenty); CTO rulings 1, 5 and 6, the project-boundary
+ACA-2121 (GlitchTip), ACA-2122 (Twenty); CTO rulings 1, 5 and 6, the project-boundary
 ruling (27 Nov) and the owner's **production-only** and **Figentra-wide** decisions (27 Nov). The ops tools are
 **Figentra company-wide services** in the project **`figentra-ops`** (Figentra organization
-`organizations/289941899649`, a sibling of `figentra-tools`, region `me-central1`):
+`organizations/289941899649`, a sibling of `figentra-tools`, region `me-central1`). Support is not one of them:
+the self-hosted support desk was withdrawn before anything was made (owner, 29 Nov 2026; ACA-2838) and support
+runs on Zoho Desk at `support.figentra.com` (Zoho's own hosting; ADR 0044 addendum).
 
 | Service | Upstream | Host (FIGENTRA Cloudflare account, `figentra.com`) | Academorix inside it |
 | --- | --- | --- | --- |
 | **Figentra Errors** | GlitchTip 6.2.6 | `errors.figentra.com` (ingest paths Bypass) | an Errors project per Academorix app × environment |
-| **Figentra Desk** | Chatwoot v4.19.1 | `desk.figentra.com` (widget and API paths Bypass per the v4.19.1 list, later) | the inbox "Academorix Support" (and a staging test inbox) |
 | **Figentra CRM** | Twenty v2.57.1 | `crm.figentra.com` | the workspace "Academorix" |
 
 The root moved from `infra/gcp-ops` (`academorix-ops`) to `infra/figentra-ops` (`figentra-ops`) on 27 Nov with
 `git mv`, before anything was applied, so no state, project or resource is renamed in the cloud. The code is `infra/figentra-ops/`, one module
 per app on a shared platform (network, one Cloud SQL instance, one Memorystore, the Resend key's secret). Each
-app has its own runbook: `gcp-glitchtip.md`, `gcp-chatwoot.md`, `gcp-twenty.md`. Costs: `figentra-ops-cost.md`.
+app has its own runbook: `gcp-glitchtip.md`, `gcp-twenty.md`. Costs: `figentra-ops-cost.md`.
 
 | Environment | Project | Region | State |
 | --- | --- | --- | --- |
@@ -328,8 +329,6 @@ production instances:
 
 - **GlitchTip: one instance, a project per environment.** Each Academorix app has a `staging` and a
   `production` project in GlitchTip; staging builds send to the staging project's DSN (`gcp-glitchtip.md` §2).
-- **Chatwoot: one instance, a separate test inbox.** The staging support widget, when it is switched on, uses
-  its own test inbox (its own website token) on the same instance (`gcp-chatwoot.md` §2).
 - **Twenty: one instance.** Nothing in staging talks to it.
 
 **The project is the boundary** (CTO ruling, 27 Nov, logged on FIG-88). Cloud Run takes no resource-name IAM
@@ -349,12 +348,12 @@ project.
 | Step | What | Why |
 | --- | --- | --- |
 | 0 | Prints the owner's `gcloud projects create <project>` and `gcloud billing projects link` lines, then stops if the project is not there | The project is the boundary: no shared IAM, no shared network with an app project |
-| 1 | APIs: run, sqladmin, redis, secretmanager, artifactregistry, compute, servicenetworking, cloudscheduler, iam, iamcredentials, sts, storage, cloudresourcemanager, certificatemanager | Cloud Run reaches the private network by **Direct VPC egress**, so no `vpcaccess` connector (nothing to pay for or patch) |
+| 1 | APIs: run, sqladmin, redis, secretmanager, artifactregistry, compute, servicenetworking, iam, iamcredentials, sts, storage, cloudresourcemanager, certificatemanager (no Cloud Scheduler: nothing in the root schedules a job) | Cloud Run reaches the private network by **Direct VPC egress**, so no `vpcaccess` connector (nothing to pay for or patch) |
 | 2 | State bucket `<project>-tfstate`: versioned, uniform access, public access prevention; the ops identities reach its `figentra-ops/` prefix only | The project's own bucket |
 | 3 | WIF pool `github`, provider `academorix-legacy`: this repository only; `attribute.gate = apply-production` only for a job of `infra-gcp.yml` on `main` in that GitHub Environment | The same mapping as gcp-app, in the ops project's own pool |
 | 4 | `tf-ops-plan@` (any job of the repo) and `tf-ops-deploy@` (gate `apply-production` only); no keys | Their own pair in their own project: the ops root never uses gcp-app's `tf-plan` / `tf-deploy` and the other way round |
-| 5 | Runtime accounts `figentra-{glitchtip,chatwoot,twenty}@` with `roles/cloudsql.client` + `roles/cloudsql.instanceUser` on the `figentra-ops` instance only (IAM condition) | The Cloud SQL Auth Proxy sidecar signs in as the account (IAM database auth, no password) |
-| 5 | Artifact Registry `figentra-glitchtip`, `figentra-chatwoot`, `figentra-twenty`, `figentra-ops-shared` (docker, immutable tags, **no cleanup policy**); writer = `tf-ops-deploy` only | The image mirror's targets (`images.json`); every pinned digest stays there for a rollback |
+| 5 | Runtime accounts `figentra-{glitchtip,twenty}@` with `roles/cloudsql.client` + `roles/cloudsql.instanceUser` on the `figentra-ops` instance only (IAM condition) | The Cloud SQL Auth Proxy sidecar signs in as the account (IAM database auth, no password) |
+| 5 | Artifact Registry `figentra-glitchtip`, `figentra-twenty`, `figentra-ops-shared` (docker, immutable tags, **no cleanup policy**); writer = `tf-ops-deploy` only | The image mirror's targets (`images.json`); every pinned digest stays there for a rollback |
 | 5 | `tf-ops-deploy` grants, below | Cloud Run by the project; the rest scoped to the ops apps' names wherever Google takes a condition |
 
 `tf-ops-deploy` (the plan identity gets the matching viewer role, under the same condition where there is one):
@@ -363,18 +362,18 @@ project.
 | --- | --- |
 | `roles/run.admin` (plan: `roles/run.viewer`) | the ops project, **unconditioned**: Cloud Run takes no resource-name condition, and the project holds the ops tools only. It covers the services, worker pools and jobs, their creates and their `run.invoker` IAM |
 | `roles/cloudsql.admin` | the `figentra-ops` instance, its databases and users only |
-| custom `figentraOpsSecretNames` | secrets `glitchtip-*`, `chatwoot-*`, `twenty-*`, `ops-*`: metadata and IAM only. **No** `versions.add` or `versions.access`: CI can never write or read a secret value |
-| custom `figentraOpsBucketAdmin` | buckets `<project>-glitchtip-*`, `-chatwoot-*`, `-twenty-*`: settings and IAM, no object access |
+| custom `figentraOpsSecretNames` | secrets `glitchtip-*`, `twenty-*`, `ops-*`: metadata and IAM only. **No** `versions.add` or `versions.access`: CI can never write or read a secret value |
+| custom `figentraOpsBucketAdmin` | buckets `<project>-glitchtip-*`, `-twenty-*`: settings and IAM, no object access |
 | `roles/storage.objectAdmin` | the state bucket's `figentra-ops/` prefix only |
-| `roles/iam.serviceAccountUser` | the three runtime accounts only (Cloud Run, the worker pools and the Scheduler job run as them) |
-| `roles/artifactregistry.writer` | the four ops repositories only |
+| `roles/iam.serviceAccountUser` | the two runtime accounts only (Cloud Run and the worker pools run as them) |
+| `roles/artifactregistry.writer` | the three ops repositories only |
 | custom `figentraOpsCreate` (project, unconditioned) | `cloudsql.instances.create`, `secretmanager.secrets.create`, `storage.buckets.create`: a create is checked before the resource has a name to match (the Cloud Run creates come with `run.admin`) |
-| `roles/redis.admin`, `roles/cloudscheduler.admin`, `roles/compute.networkAdmin`, `roles/servicenetworking.networksAdmin` (project, unconditioned) | Memorystore, Cloud Scheduler and VPC networks take no resource-name condition |
+| `roles/redis.admin`, `roles/compute.networkAdmin`, `roles/servicenetworking.networksAdmin` (project, unconditioned) | Memorystore and VPC networks take no resource-name condition |
 | `roles/compute.loadBalancerAdmin`, `roles/compute.securityAdmin`, `roles/certificatemanager.editor` (project, unconditioned; plan: `compute.networkViewer`, `certificatemanager.viewer`) | the load-balancer path (`lb.tf`, CTO 27 Nov): serverless NEGs, backend services, URL map, HTTPS proxy, SSL policy, forwarding rule and address; the Cloud Armor policy; Google-managed certificates. None takes a resource-name condition |
 
 Known limits, accepted (the project boundary is what makes them acceptable):
 
-- The unconditioned roles (Cloud Run, Memorystore, Scheduler, VPC) reach everything in the ops project, which
+- The unconditioned roles (Cloud Run, Memorystore, VPC) reach everything in the ops project, which
   holds the ops tools only.
 - Both roots' deploy identities accept the same gate (`apply-production`): GitHub's token names the workflow
   and environment but not the job, so any `infra-gcp.yml` job on `main` in that Environment could take either
@@ -386,9 +385,9 @@ Known limits, accepted (the project boundary is what makes them acceptable):
 
 **With no staging, the first production apply is the proof** (each is a one-line fix in the script if it
 fails): the Cloud SQL, Secret Manager and bucket conditions are accepted with these resource names; worker pools
-and Cloud Scheduler are available in `me-central1`; `figentraOpsCreate` plus `run.admin` cover every create
+are available in `me-central1`; `figentraOpsCreate` plus `run.admin` cover every create
 the plan makes; the load-balancer roles cover `lb.tf` (with Cloud Run's `run.admin` for the NEG's service). The
-first apply runs with `serve = {}` (platform, data layer and the three certificates only), so a refusal there
+first apply runs with `serve = {}` (platform, data layer and the two certificates only), so a refusal there
 touches no running app.
 
 **The way in: the load-balancer path** (CTO, 27 Nov; `infra/figentra-ops/lb.tf`). Every ops service runs with
@@ -413,8 +412,8 @@ the refusals and the happy path. DNS and certificate records: `figentra-ops-clou
 | `drift` (nightly) | matrix `figentra-ops` × production, read-only; a difference opens the `infra-drift` issue |
 
 **The apply switch (`FIGENTRA_OPS_APPLY`).** A first figentra-ops apply creates Cloud SQL, billed from that minute
-(`figentra-ops-cost.md` §3 and §7: about $251 a month with nothing serving); Memorystore follows only when Chatwoot or
-Twenty serves (cost lever 2, §13.7). So a push to `main` (or `workflow_dispatch` action=apply) applies figentra-ops
+(`figentra-ops-cost.md` §3 and §7: about $249 a month with nothing serving); Memorystore follows only when Twenty
+serves (cost lever 2, §13.7). So a push to `main` (or `workflow_dispatch` action=apply) applies figentra-ops
 only while the repository variable `FIGENTRA_OPS_APPLY` is `true` (set it as exactly `true`; GitHub's `==` ignores
 case, and the job's own `ready-apply` check takes exactly `true`) **and** the owner approves the production run;
 unset or any other value, the approval and apply show as skipped and `ops-apply-off` plans instead and says why.
@@ -434,8 +433,8 @@ look at it.
 Until production is bootstrapped (its `FIGENTRA_OPS_PRODUCTION_*` variables unset) or its tfvars lack a decision
 (GlitchTip's `public_ingestion`), its plan, apply and drift steps are skipped with a notice.
 `infra/figentra-ops/scripts/ci.sh ready production` prints why. Since the CTO's access rulings (27 Nov) the committed
-tfvars carry every decision (`public_ingestion = true`, `chatwoot_public_access = false` with
-`chatwoot_behind_cloudflare_access = false`, `twenty_public_access = false` with `twenty_setup_window = false`),
+tfvars carry every decision (`public_ingestion = true`, `twenty_public_access = false` with
+`twenty_setup_window = false`),
 so a bootstrapped production plans and applies its data layer; nothing serves until `serve` names an app.
 
 ### 13.3 Owner checklist (about 15 minutes; production only)
@@ -463,23 +462,18 @@ so a bootstrapped production plans and applies its data layer; nothing serves un
    staging variables is superseded by the production-only decision: there is no ops staging to wait for, so
    run it once step 2 is green (the two read-only checks at its start still come first).
 5. **Values and yes** (2 min, when each app is to serve): the secret values in Infisical (GlitchTip secret key,
-   Chatwoot `SECRET_KEY_BASE`, HMAC token and the three `chatwoot-ar-encryption-*`, Twenty `APP_SECRET` and
-   `ENCRYPTION_KEY`, the Resend SMTP key, a Resend key whose account has `figentra.com` verified: the apps
-   send as `errors@`, `desk@` and `crm@figentra.com`); the cost yes per app (`figentra-ops-cost.md` §7). DNS in
-   the FIGENTRA Cloudflare account (CTO, `figentra-ops-cloudflare-access.md` §5): the three `_acme-challenge`
-   CNAMEs (output `certificate_dns_records`, DNS only) right after the first apply, and the proxied `A`
-   records `errors`, `desk`, `crm` to `load_balancer_ip` once the first app serves. Chatwoot's super-admin step
-   and Twenty's setup window have no private path (CTO, 27 Nov: no second ingress, no `gcloud run services
-   proxy`): they go through the same load balancer behind their own admin-only Access applications (the same
-   §5).
+   Twenty `APP_SECRET` and `ENCRYPTION_KEY`, the Resend SMTP key, a Resend key whose account has
+   `figentra.com` verified: the apps send as `errors@` and `crm@figentra.com`); the cost yes per app
+   (`figentra-ops-cost.md` §7). DNS in the FIGENTRA Cloudflare account (CTO, `figentra-ops-cloudflare-access.md`
+   §5): the two `_acme-challenge` CNAMEs (output `certificate_dns_records`, DNS only) right after the first
+   apply, and the proxied `A` records `errors` and `crm` to `load_balancer_ip` once the first app serves.
+   Twenty's setup window has no private path (CTO, 27 Nov: no second ingress, no `gcloud run services proxy`):
+   it goes through the same load balancer behind its own admin-only Access application (the same §5).
 6. **Cloudflare Access** (CTO, 27 Nov; Idris through the Cloudflare API after the first ops apply, not in
    code; the exact bodies and DNS records in `figentra-ops-cloudflare-access.md`): GlitchTip's web UI with the
-   ingest paths bypassed (`gcp-glitchtip.md` §2) before the first DSN; Chatwoot's whole host before
-   `chatwoot_public_access = true` (`gcp-chatwoot.md` §2; the widget paths bypassed only when the widget is
-   switched on); Chatwoot's `/super_admin`, `/installation` and `/monitoring/sidekiq` in their own application
-   (named admins only, MFA, session 1h) at the same time; Twenty's whole host before `twenty_public_access =
-   true` (`gcp-twenty.md` §2), plus `Figentra CRM (setup)` (the same admin-only policy) before
-   `twenty_setup_window = true`, deleted when the window closes.
+   ingest paths bypassed (`gcp-glitchtip.md` §2) before the first DSN; Twenty's whole host before
+   `twenty_public_access = true` (`gcp-twenty.md` §2), plus `Figentra CRM (setup)` (named admins only, MFA,
+   session 1h) before `twenty_setup_window = true`, deleted when the window closes.
 7. **Database ownership** (CTO ruling 4, about 10 minutes): after the first production apply and before any
    `serve` entry, the SQL step in §13.6, its check, then `db_ownership_done = true`.
 
@@ -493,6 +487,8 @@ before the ops tools got their own staging project. Agents delete nothing; **the
 the `academorix-ops-staging` bootstrap is green and the `GCP_OPS_STAGING_*` variables point at it** (§13.3 step
 3). That run may have stopped part way (the `contains()` condition, an account not yet visible), so some items
 may not exist: a `NOT_FOUND` / "not found" answer means that item was never made; go on to the next line.
+
+The Chatwoot items here are data-free bootstrap leftovers from 27 Nov.
 
 **First, two read-only checks.** If either shows anything, stop and ask: a CI apply has run against
 `academorix-staging` and Terraform-made resources exist there.
@@ -595,24 +591,21 @@ are not affected.
 - **Why AUTH stays off.** An AUTH string is a secret value: Terraform would hold it in state and would have to
   write it into Secret Manager, against "names only". The private network is the boundary (private services
   access; the only clients are the ops Cloud Run services on `figentra-ops-run`).
-- **How the apps trust the CA.** Chatwoot v4.19.1 verifies the Redis peer unless `REDIS_OPENSSL_VERIFY_MODE=none`
-  (never set) against OpenSSL's default store, which reads `SSL_CERT_FILE`: a start-up shim copies the image's
-  system bundle (Resend and webhooks still need it), adds the Redis CA and runs the image's entrypoint. Twenty
-  v2.57.1 opens `rediss://` with ioredis and Node's default checks; the shim writes the CA to a file and sets
-  `NODE_EXTRA_CA_CERTS`. Neither app turns certificate checks off (tests refuse `VERIFY_NONE`,
-  `REDIS_OPENSSL_VERIFY_MODE`, `NODE_TLS_REJECT_UNAUTHORIZED`, `rejectUnauthorized`). The certificate is
+- **How the app trusts the CA.** Twenty v2.57.1 opens `rediss://` with ioredis and Node's default checks; a
+  start-up shim writes the CA to a file and sets `NODE_EXTRA_CA_CERTS`. It never turns certificate checks off
+  (tests refuse `VERIFY_NONE`, `REDIS_OPENSSL_VERIFY_MODE`, `NODE_TLS_REJECT_UNAUTHORIZED`,
+  `rejectUnauthorized`). The certificate is
   checked against the instance's IP, as Google's own client sample does.
 - **Fixed at creation.** Memorystore sets in-transit encryption only when the instance is created; a change
   replaces it, which `deletion_protection` refuses. `variables.tf` refuses anything but TLS, so the apply that
-  first serves Chatwoot or Twenty creates it with TLS (cost lever 2: no Redis before).
+  first serves Twenty creates it with TLS (cost lever 2: no Redis before).
 - **CA rotation.** A CA is valid 10 years; five years in, Memorystore lists a new CA beside the old one. The
   next apply (or the nightly drift, which then shows a difference) passes both, and a new revision trusts both.
-  The server certificate itself rotates every 180 days with a few seconds' reconnect; both apps reconnect.
+  The server certificate itself rotates every 180 days with a few seconds' reconnect; Twenty reconnects.
 - **Cost.** TLS adds no charge (`docs/runbooks/figentra-ops-cost.md`), only some CPU per connection.
-- **Check after the first serve** (with no staging, this is the first place the path runs): the Chatwoot web
-  and worker logs show no `SSL_connect` or `certificate verify failed`, an agent's dashboard updates live
-  (Action Cable over Redis), a Sidekiq job runs (a test mail); Twenty's `/healthz` answers and a workflow run
-  completes (BullMQ).
+- **Check after the first serve** (with no staging, this is the first place the path runs): Twenty's server and
+  worker logs show no `certificate verify failed`, its `/healthz` answers and a workflow run completes
+  (BullMQ).
 
 ### 13.6 Database ownership before production serves (CTO ruling 4, 27 Nov)
 
@@ -621,8 +614,8 @@ the apps' IAM database users are created with no role (`database_roles = []` in 
 the step below is done and checked**. Terraform holds the order: `db_ownership_done` defaults to `false`, and
 the root refuses any `serve` entry in production while it is `false` (a validation in `variables.tf`).
 
-Order: (1) the first production apply with `serve = {}` creates the instance, the three databases and the
-three IAM users; (2) the owner sets a password for the built-in `postgres` user in the console (Cloud SQL →
+Order: (1) the first production apply with `serve = {}` creates the instance, the two databases and the
+two IAM users; (2) the owner sets a password for the built-in `postgres` user in the console (Cloud SQL →
 `figentra-ops` → Users; kept in the owner's password manager, never in Infisical, the repository or chat);
 (3) the owner runs the SQL below as `postgres` in Cloud SQL Studio (or `psql` through the Auth Proxy from a
 machine on the ops network); (4) the check below; (5) a pull request sets `db_ownership_done = true` in
@@ -633,7 +626,6 @@ Connected to the database `postgres`:
 ```sql
 -- Nobody but its own app connects to each database (PUBLIC has CONNECT and TEMP by default).
 REVOKE ALL ON DATABASE glitchtip FROM PUBLIC;
-REVOKE ALL ON DATABASE chatwoot FROM PUBLIC;
 REVOKE ALL ON DATABASE twenty FROM PUBLIC;
 
 -- Each app's IAM user owns its own database only (and, through pg_database_owner, its public schema).
@@ -643,17 +635,12 @@ GRANT "figentra-glitchtip@figentra-ops.iam" TO postgres;
 ALTER DATABASE glitchtip OWNER TO "figentra-glitchtip@figentra-ops.iam";
 REVOKE "figentra-glitchtip@figentra-ops.iam" FROM postgres;
 
-GRANT "figentra-chatwoot@figentra-ops.iam" TO postgres;
-ALTER DATABASE chatwoot OWNER TO "figentra-chatwoot@figentra-ops.iam";
-REVOKE "figentra-chatwoot@figentra-ops.iam" FROM postgres;
-
 GRANT "figentra-twenty@figentra-ops.iam" TO postgres;
 ALTER DATABASE twenty OWNER TO "figentra-twenty@figentra-ops.iam";
 REVOKE "figentra-twenty@figentra-ops.iam" FROM postgres;
 
 -- No app user is in cloudsqlsuperuser (Terraform never grants it in production; this makes sure).
 REVOKE cloudsqlsuperuser FROM "figentra-glitchtip@figentra-ops.iam";
-REVOKE cloudsqlsuperuser FROM "figentra-chatwoot@figentra-ops.iam";
 REVOKE cloudsqlsuperuser FROM "figentra-twenty@figentra-ops.iam";
 ```
 
@@ -664,12 +651,6 @@ run `CREATE EXTENSION IF NOT EXISTS`, which passes once the extension exists. Co
 -- database glitchtip (GlitchTip 6.2.6: TrigramExtension in apps/issue_events and apps/logs migrations)
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
--- database chatwoot (Chatwoot v4.19.1 db/schema.rb; plpgsql is already there)
-CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
-CREATE EXTENSION IF NOT EXISTS pg_trgm;
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
-CREATE EXTENSION IF NOT EXISTS vector;
-
 -- database twenty (Twenty v2.57.1 src/database/scripts/setup-db.ts; the FDW extensions stay off)
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS unaccent;
@@ -678,11 +659,11 @@ CREATE EXTENSION IF NOT EXISTS citext;
 
 If PostgreSQL 16 refuses a `GRANT "<app user>" TO postgres` (a role may grant only roles it administers), do not
 widen anything: instead give the app user full rights in its own database without owning it, connected to
-that database (`chatwoot` shown; the same for the other two):
+that database (`twenty` shown; the same for `glitchtip`):
 
 ```sql
-GRANT CONNECT, CREATE, TEMPORARY ON DATABASE chatwoot TO "figentra-chatwoot@figentra-ops.iam";
-GRANT ALL ON SCHEMA public TO "figentra-chatwoot@figentra-ops.iam";
+GRANT CONNECT, CREATE, TEMPORARY ON DATABASE twenty TO "figentra-twenty@figentra-ops.iam";
+GRANT ALL ON SCHEMA public TO "figentra-twenty@figentra-ops.iam";
 ```
 
 **Check** (as `postgres`, connected to `postgres`); production may serve only when all three hold:
@@ -690,7 +671,7 @@ GRANT ALL ON SCHEMA public TO "figentra-chatwoot@figentra-ops.iam";
 ```sql
 -- 1. each database is owned by its own app (or, with the fallback, the app holds CONNECT and CREATE on it)
 SELECT datname, pg_get_userbyid(datdba) AS owner, datacl
-FROM pg_database WHERE datname IN ('glitchtip', 'chatwoot', 'twenty');
+FROM pg_database WHERE datname IN ('glitchtip', 'twenty');
 -- 2. no app user is in cloudsqlsuperuser: must return no rows
 SELECT r.rolname FROM pg_auth_members m
 JOIN pg_roles r ON r.oid = m.member JOIN pg_roles g ON g.oid = m.roleid
@@ -714,11 +695,11 @@ production; the money is in `figentra-ops-cost.md` §7 and §8:
 | Lever | Production |
 | --- | --- |
 | 1. Auth Proxy sidecar size (`cloud_sql_proxy_cpu` / `cloud_sql_proxy_memory`, no default) | `"1"` / `"256Mi"`; a quarter vCPU would be a later, separate pull request (no staging to prove it first, so it is measured in production) |
-| 2. Memorystore only while `serve` names `chatwoot` or `twenty` (`local.redis_needed`) | created with the first of the two to serve, then kept: deletion protection on |
+| 2. Memorystore only while `serve` names `twenty` (`local.redis_needed`) | created when Twenty first serves, then kept: deletion protection on |
 
 Every running service, worker pool and job keeps `deletion_protection = true`, and so do Cloud SQL and
 Memorystore. Turning an app off therefore starts with a reviewed change to its `deletion_protection` line;
-what then goes is the running services (and Memorystore when neither Chatwoot nor Twenty still serves); its
+what then goes is the running services (and Memorystore when Twenty no longer serves); its
 database, IAM database user, bucket and Secret Manager secrets stay (`app-base` never depends on `serve`). If
 such a plan shows a delete of a database, a bucket, a secret or a database user, stop: the pull request is not
 merged.

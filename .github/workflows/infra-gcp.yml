@@ -1,9 +1,9 @@
 # infra-gcp — Terraform for Academorix on Google Cloud (ACA-2103). Runbook: docs/runbooks/gcp-infra.md.
 # Roots: infra/gcp-app (the app projects academorix-staging / academorix-prod) and infra/figentra-ops (the ops
-# tools as Figentra company-wide services: Figentra Errors (GlitchTip), Figentra Desk (Chatwoot) and Figentra
-# CRM (Twenty) in their OWN project figentra-ops, organization 289941899649, me-central1; PRODUCTION ONLY,
-# owner decision 27 Nov: no staging ops infra; the project is the IAM boundary, CTO ruling 27 Nov; ACA-2121,
-# ACA-2119, ACA-2122). Each root is one `root` in the test, plan and drift matrices (figentra-ops: production
+# tools as Figentra company-wide services: Figentra Errors (GlitchTip) and Figentra CRM (Twenty) in their
+# OWN project figentra-ops, organization 289941899649, me-central1; PRODUCTION ONLY, owner decision 27 Nov: no
+# staging ops infra; the project is the IAM boundary, CTO ruling 27 Nov; ACA-2121, ACA-2122; support runs on
+# Zoho Desk, not here, ACA-2838). Each root is one `root` in the test, plan and drift matrices (figentra-ops: production
 # only) and has its own apply jobs. Shared modules: infra/gcp-modules. Nobody applies by hand; the owner's
 # only manual step is the one-time infra/gcp-bootstrap.sh per project and root (plus, for figentra-ops, the
 # FIGENTRA_OPS_APPLY switch after the cost yes), and the only human click per release is the production approval
@@ -371,7 +371,7 @@ jobs:
           url="$(cd infra/gcp-app && terraform output -raw scan_url)"
           echo "production scan_url: $url (goes into GCP_SCANNER_BY_ENV_NAME; runbook §6)" >> "$GITHUB_STEP_SUMMARY"
 
-  # --- figentra-ops (ACA-2121, ACA-2119, ACA-2122): the ops tools, side by side with gcp-app ------------------
+  # --- figentra-ops (ACA-2121, ACA-2122): the ops tools, side by side with gcp-app ----------------------------
   # PRODUCTION ONLY (owner decision 27 Nov): no staging ops infra, so no staging apply. The apply switch:
   # approve-ops-production and apply-ops-production run only while the repository variable FIGENTRA_OPS_APPLY is
   # 'true', which the owner sets after the cost yes (runbook §13.3); the apply also needs the owner's

@@ -6,8 +6,8 @@ variable "app" {
   description = "The app's short name: its database name and part of its bucket name."
   type        = string
   validation {
-    condition     = contains(["glitchtip", "chatwoot", "twenty"], var.app)
-    error_message = "app must be glitchtip, chatwoot or twenty."
+    condition     = contains(["glitchtip", "twenty"], var.app)
+    error_message = "app must be glitchtip or twenty."
   }
 }
 

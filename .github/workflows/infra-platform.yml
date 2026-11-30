@@ -68,7 +68,7 @@ on:
         options: [deploy, drift]
         default: deploy
       ops:
-        description: "Include the production ops apps (Chatwoot, Twenty, GlitchTip: AcademorixOpsData and AcademorixOpsApps, about $127 a month idle). Default off."
+        description: "Include the production ops apps (Twenty, GlitchTip: AcademorixOpsData and AcademorixOpsApps, about $127 a month idle). Default off."
         type: boolean
         default: false
       bedrock:
@@ -230,7 +230,7 @@ jobs:
         if: inputs.restart && env.OPS_APPS_STAGING == 'true'
         run: |
           set -euo pipefail
-          for svc in chatwoot-web chatwoot-worker twenty-server twenty-worker glitchtip-web glitchtip-worker cloudflared; do
+          for svc in twenty-server twenty-worker glitchtip-web glitchtip-worker cloudflared; do
             aws ecs update-service --region me-central-1 --cluster academorix-ops-staging --service "$svc" --force-new-deployment >/dev/null 2>&1 \
               || echo "::notice::$svc not present (lean profile) or not running"
           done
@@ -297,7 +297,7 @@ jobs:
         if: inputs.restart
         run: |
           set -euo pipefail
-          for svc in chatwoot-web chatwoot-worker twenty-server twenty-worker glitchtip-web glitchtip-worker cloudflared; do
+          for svc in twenty-server twenty-worker glitchtip-web glitchtip-worker cloudflared; do
             aws ecs update-service --region me-central-1 --cluster academorix-ops-production --service "$svc" --force-new-deployment >/dev/null 2>&1 \
               || echo "::notice::$svc not present (lean profile) or not running"
           done

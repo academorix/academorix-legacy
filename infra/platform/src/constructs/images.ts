@@ -9,8 +9,6 @@ import type { Construct } from "constructs";
  * All are multi-arch; the tasks run on ARM64 (Graviton, ~20% cheaper Fargate).
  */
 export const IMAGES = {
-  chatwoot:
-    "chatwoot/chatwoot:v4.19.1@sha256:a0d571a3a2f78f4fa4b1d7c21a53309c0184068d6021b3664ab37788faef04c1",
   twenty:
     "twentycrm/twenty:v2.57.1@sha256:c18a4fb9d3cb6cb12d0ed580203c0eff1bd6500d11127b4df55ec47d4a7e24ba",
   glitchtip:

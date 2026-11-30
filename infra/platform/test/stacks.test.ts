@@ -138,7 +138,8 @@ describe("no public ingress", () => {
   it("runs the ops apps in private subnets without a public IP", () => {
     for (const stage of ["staging", "production"]) {
       const services = resources(t(app.opsApps[stage]!), "AWS::ECS::Service");
-      expect(services.length).toBe(6); // lean: GlitchTip all-in-one
+      // lean: GlitchTip all-in-one; Twenty server and worker, cloudflared (no support desk, ACA-2838)
+      expect(services.length).toBe(4);
       for (const [, svc] of services)
         expect(svc.Properties.NetworkConfiguration.AwsvpcConfiguration.AssignPublicIp).toBe(
           "DISABLED",
@@ -350,7 +351,7 @@ describe("production data is protected", () => {
     const workers = resources(t(app.opsApps.production!), "AWS::ECS::TaskDefinition").filter(
       ([id]) => /workerTask/.test(id),
     );
-    expect(workers.length).toBe(2);
+    expect(workers.length).toBe(1); // Twenty's (lean GlitchTip has none; no support desk, ACA-2838)
     for (const [, td] of workers) expect(td.Properties.Memory).toBe("1024");
     const [, cacheTask] = resources(t(app.ciCache), "AWS::ECS::TaskDefinition")[0]!;
     expect([cacheTask.Properties.Cpu, cacheTask.Properties.Memory]).toEqual(["256", "512"]);
@@ -622,8 +623,6 @@ describe("ops apps", () => {
       ]),
     );
     expect(counts).toEqual({
-      "chatwoot-web": 1,
-      "chatwoot-worker": 1,
       "twenty-server": 1,
       "twenty-worker": 1,
       "glitchtip-web": 1,
@@ -654,14 +653,12 @@ describe("ops apps", () => {
 
   it("each app's task role reaches only its own bucket", () => {
     const policies = resources(apps, "AWS::IAM::Policy");
-    for (const appName of ["chatwoot", "twenty", "glitchtip"]) {
+    for (const appName of ["twenty", "glitchtip"]) {
       const own = policies.filter(([id]) => id.startsWith(`${appName}`));
       expect(own.length).toBeGreaterThan(0);
       for (const [id, p] of own) {
         const text = JSON.stringify(p.Properties.PolicyDocument);
-        for (const other of ["Chatwoot", "Twenty", "Glitchtip"].filter(
-          (o) => o.toLowerCase() !== appName,
-        ))
+        for (const other of ["Twenty", "Glitchtip"].filter((o) => o.toLowerCase() !== appName))
           expect(text, id).not.toContain(`${other}Files`);
       }
     }
@@ -953,11 +950,12 @@ describe("status page", () => {
       "https://auth.academorix.com",
       "https://console.academorix.com",
       "https://academorix.com",
-      "https://support.academorix.com",
       "https://crm.academorix.com",
       "https://errors.academorix.com",
     ])
       expect(raw).toContain(`url: ${url}`);
+    // the withdrawn self-hosted support desk has no check (ACA-2838: support runs on Zoho Desk)
+    expect(raw).not.toContain("support.academorix.com");
     expect(raw).toContain("[CERTIFICATE_EXPIRATION] > 336h");
     expect(raw).toContain("[DNS_RCODE] == NOERROR");
     expect(raw).not.toMatch(/\$\{/); // `$NAME` only: CloudFormation would read ${…} as a substitution
@@ -1175,14 +1173,11 @@ describe("review fixes (#887)", () => {
     expect(app.registry.region).toBe("me-central-1");
   });
 
-  it("lows: Twenty has its APP_SECRET, Chatwoot rate-limits sign-in, db-init keeps the password out of the log", () => {
+  it("lows: Twenty has its APP_SECRET, db-init keeps the password out of the log", () => {
     const tds = resources(t(app.opsApps.production!), "AWS::ECS::TaskDefinition");
     const twenty = tds.find(([id]) => id.startsWith("twentyserver"))![1];
     const tw = (twenty.Properties.ContainerDefinitions as any[]).find((c) => c.Name === "twenty");
     expect(tw.Secrets.map((x: any) => x.Name)).toContain("APP_SECRET");
-    const chat = tds.find(([id]) => id.startsWith("chatwootweb"))![1];
-    const cw = (chat.Properties.ContainerDefinitions as any[]).find((c) => c.Name === "chatwoot");
-    expect(cw.Environment).toContainEqual({ Name: "ENABLE_RACK_ATTACK", Value: "true" });
     expect(DB_INIT_SCRIPT).toContain("SET log_statement = 'none';");
     expect(DB_INIT_SCRIPT).toContain("SET log_min_error_statement = 'panic';");
     expect(DB_INIT_SCRIPT.indexOf("log_statement")).toBeLessThan(

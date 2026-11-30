@@ -19,7 +19,6 @@ import { CACHE_DB, type OpsApp, type OpsDataStack } from "./ops-data-stack.ts";
  *
  *   Cloudflare edge ──(outbound tunnel)── cloudflared tasks ──► <app>.ops-<stage>.internal (Cloud Map)
  *
- * - Chatwoot (support.academorix.com): web (runs `db:chatwoot_prepare` first) + Sidekiq.
  * - Twenty (crm.academorix.com): server (the image's entrypoint migrates) + worker.
  * - GlitchTip (errors.academorix.com): one all-in-one task (lean, the default) or web + worker.
  * - cloudflared: the tunnel connector (one task, or `ops.<stage>.tunnelReplicas`); public hostnames
@@ -39,8 +38,10 @@ import { CACHE_DB, type OpsApp, type OpsDataStack } from "./ops-data-stack.ts";
  *
  * `run=false` keeps every service at zero tasks. The workflow flips it only once the owner has
  * filled the tunnel token and SMTP key AND set `/academorix/infra/<stage>/access-ready` (Cloudflare
- * Access protects the admin hosts): Chatwoot and Twenty hand their first admin to whoever arrives
- * first.
+ * Access protects the admin hosts): Twenty hands its first admin to whoever arrives first.
+ *
+ * Support is not here: the self-hosted desk was withdrawn (owner, 29 Nov 2026; ACA-2838) and support
+ * runs on Zoho Desk (ADR 0044 addendum).
  */
 
 export interface OpsAppsStackProps extends StackProps {
@@ -48,7 +49,7 @@ export interface OpsAppsStackProps extends StackProps {
   data: OpsDataStack;
 }
 
-const PORT: Record<OpsApp, number> = { chatwoot: 3000, twenty: 3000, glitchtip: 8000 };
+const PORT: Record<OpsApp, number> = { twenty: 3000, glitchtip: 8000 };
 
 /** psql: create the app's role and database once (idempotent, serialised by an advisory lock). */
 export const DB_INIT_SCRIPT = [
@@ -77,7 +78,6 @@ export const DB_INIT_SCRIPT = [
 ].join("\n");
 
 const EXTENSIONS: Record<OpsApp, string> = {
-  chatwoot: "vector,pg_stat_statements,pg_trgm,pgcrypto",
   twenty: "uuid-ossp,unaccent,pg_trgm",
   glitchtip: "",
 };
@@ -253,84 +253,6 @@ export class OpsAppsStack extends Stack {
     const workerMiB = c.workerSize === "small" ? 1024 : 2048;
     const smtp = { host: "smtp.resend.com", port: "587", user: "resend" };
 
-    // --- Chatwoot ------------------------------------------------------------------------------
-    {
-      const log = logsFor("chatwoot");
-      const env = {
-        RAILS_ENV: "production",
-        NODE_ENV: "production",
-        INSTALLATION_ENV: "docker",
-        RAILS_LOG_TO_STDOUT: "true",
-        LOG_LEVEL: "info",
-        FRONTEND_URL: `https://${hosts.chatwoot}`,
-        FORCE_SSL: "false", // TLS ends at Cloudflare; the tunnel hop is inside the VPC
-        ENABLE_ACCOUNT_SIGNUP: "false",
-        // Rate limits on /auth/sign_in, password reset and the super-admin login (per IP and per
-        // email; the IP comes from Cloudflare's X-Forwarded-For). A Cloudflare rule adds an edge limit.
-        ENABLE_RACK_ATTACK: "true",
-        POSTGRES_PORT: "5432",
-        POSTGRES_DATABASE: "chatwoot",
-        POSTGRES_USERNAME: "chatwoot",
-        REDIS_URL: `rediss://${d.cacheHost}:6379/${CACHE_DB.chatwoot}`,
-        MAILER_SENDER_EMAIL: "Academorix Support <support@academorix.com>",
-        SMTP_DOMAIN: "academorix.com",
-        SMTP_ADDRESS: smtp.host,
-        SMTP_PORT: smtp.port,
-        SMTP_USERNAME: smtp.user,
-        SMTP_AUTHENTICATION: "login",
-        SMTP_ENABLE_STARTTLS_AUTO: "true",
-        ACTIVE_STORAGE_SERVICE: "amazon",
-        S3_BUCKET_NAME: d.buckets.chatwoot.bucketName,
-        AWS_REGION: UAE_REGION,
-      };
-      const secrets = {
-        POSTGRES_HOST: dbHost,
-        POSTGRES_PASSWORD: secret(s.dbPassword.chatwoot),
-        REDIS_PASSWORD: secret(d.cacheAuth),
-        SECRET_KEY_BASE: secret(s.chatwootSecretKeyBase),
-        SMTP_PASSWORD: secret(s.smtpPassword),
-      };
-      const web = taskDef("chatwoot-web", 1024, 2048);
-      const init = dbInit(web, "chatwoot", log);
-      const main = web.addContainer("chatwoot", {
-        image: image(this, "chatwoot", c.useRegistry),
-        entryPoint: ["docker/entrypoints/rails.sh"],
-        command: [
-          "sh",
-          "-c",
-          "bundle exec rails db:chatwoot_prepare && exec bundle exec rails s -p 3000 -b 0.0.0.0",
-        ],
-        environment: env,
-        secrets,
-        portMappings: [{ containerPort: PORT.chatwoot }],
-        healthCheck: {
-          command: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api || exit 1"],
-          startPeriod: Duration.seconds(300),
-          interval: Duration.seconds(30),
-          retries: 5,
-          timeout: Duration.seconds(10),
-        },
-        logging: ecs.LogDrivers.awsLogs({ logGroup: log, streamPrefix: "web" }),
-      });
-      main.addContainerDependencies({
-        container: init,
-        condition: ecs.ContainerDependencyCondition.SUCCESS,
-      });
-      bucketAccess(web, "chatwoot");
-      const webSvc = service("chatwoot-web", web, 1, { sg: appSg("chatwoot"), dns: "chatwoot" });
-
-      const worker = taskDef("chatwoot-worker", 512, workerMiB);
-      worker.addContainer("sidekiq", {
-        image: image(this, "chatwoot", c.useRegistry),
-        command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"],
-        environment: env,
-        secrets,
-        logging: ecs.LogDrivers.awsLogs({ logGroup: log, streamPrefix: "sidekiq" }),
-      });
-      bucketAccess(worker, "chatwoot");
-      service("chatwoot-worker", worker, 1).node.addDependency(webSvc);
-    }
-
     // --- Twenty --------------------------------------------------------------------------------
     {
       const log = logsFor("twenty");
@@ -492,7 +414,7 @@ export class OpsAppsStack extends Stack {
         sg: tunnelSg,
         dataClient: false,
       });
-      for (const name of ["chatwoot-web", "twenty-server", "glitchtip-web"])
+      for (const name of ["twenty-server", "glitchtip-web"])
         svc.node.addDependency(this.services[name]!);
     }
   }

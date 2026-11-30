@@ -6,7 +6,7 @@
 workspaces later. Mail goes out as `Figentra CRM <crm@figentra.com>`.
 
 Status: **built, not applied.** The code is `infra/figentra-ops/twenty/`, one of the three app modules of the ops root
-`infra/figentra-ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, production only: no staging ops infra). CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval, while the owner's apply switch `FIGENTRA_OPS_APPLY` is on. Nothing is created yet. Production lives in the ops tools' own project `figentra-ops` in Doha
+`infra/figentra-ops/` (GlitchTip, Twenty; one Terraform root, production only: no staging ops infra). CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval, while the owner's apply switch `FIGENTRA_OPS_APPLY` is on. Nothing is created yet. Production lives in the ops tools' own project `figentra-ops` in Doha
 (`me-central1`); there is no staging ops infra (owner decision 27 Nov). The shared platform
 (network, Cloud SQL, Memorystore, the Resend key) is described in `docs/runbooks/gcp-glitchtip.md` section 1.
 
@@ -23,14 +23,14 @@ Always (the data layer, also while Twenty does not serve):
 
 | Resource | Notes |
 | --- | --- |
-| Database `twenty` and IAM user `figentra-twenty@<project>.iam` on the shared Cloud SQL | no password: the Cloud SQL Auth Proxy sidecar signs in with the runtime account (`--auto-iam-authn`, private IP); `PG_DATABASE_URL` points at the sidecar on `127.0.0.1:5432` with no password in it. Production (CTO ruling 4): the user owns `twenty` only and is not in `cloudsqlsuperuser` (the owner's SQL step, `docs/runbooks/gcp-infra.md` §13.6, before Twenty serves), so it cannot reach the GlitchTip or Chatwoot databases |
+| Database `twenty` and IAM user `figentra-twenty@<project>.iam` on the shared Cloud SQL | no password: the Cloud SQL Auth Proxy sidecar signs in with the runtime account (`--auto-iam-authn`, private IP); `PG_DATABASE_URL` points at the sidecar on `127.0.0.1:5432` with no password in it. Production (CTO ruling 4): the user owns `twenty` only and is not in `cloudsqlsuperuser` (the owner's SQL step, `docs/runbooks/gcp-infra.md` §13.6, before Twenty serves), so it cannot reach the GlitchTip database |
 | Redis database index 2 on the shared Memorystore `figentra-ops` | BullMQ queues and the cache (`noeviction`, which BullMQ requires). Production over TLS (CTO ruling 3): `rediss://` (ioredis verifies the server), the instance's CA given to Node through `NODE_EXTRA_CA_CERTS` by a start-up shim (`local.redis_tls_shim`) (`docs/runbooks/gcp-infra.md` §13.5) |
 | Bucket `<project>-twenty-storage` | private, versioned, in the data region; Twenty's files (attachments, avatars), mounted at Twenty's local storage folder (section 4) |
 | Secrets (names only) | `twenty-app-secret` (`APP_SECRET`), `twenty-encryption-key` (`ENCRYPTION_KEY`); plus read access to the shared `ops-resend-smtp-key`. Values are set in Infisical by the owner |
 
 Only with `serve = { twenty = true }` (the owner's cost yes, `docs/runbooks/figentra-ops-cost.md` section 6: about
-$187 a month in a working month, $280 at the ceiling, in production, plus Memorystore about $57 if Chatwoot does
-not serve yet (cost lever 2: no Redis while neither serves); the secret values set; and section 2 decided):
+$187 a month in a working month, $280 at the ceiling, in production, plus Memorystore about $57, which exists
+only for Twenty (cost lever 2: no Redis while it does not serve); the secret values set; and section 2 decided):
 
 | Resource | Notes |
 | --- | --- |
@@ -164,7 +164,7 @@ Infisical (synced to Secret Manager) and then a new revision of the server and t
 - `ENCRYPTION_KEY`: stored credentials are encrypted with it. Set the old value as
   `FALLBACK_ENCRYPTION_KEY` (a new secret name in this module, in the same pull request), the new value in
   `twenty-encryption-key`, apply; once Twenty has re-encrypted, remove the fallback in a second pull request.
-- The Resend key: rotate `ops-resend-smtp-key` (shared with Chatwoot), then new revisions of both apps.
+- The Resend key: rotate `ops-resend-smtp-key`, then a new revision of the server and the worker.
 
 **Upgrade.** Change Twenty's tag and digest in `infra/figentra-ops/images.json` (the same pin as the AWS stack,
 `infra/platform/src/constructs/images.ts`) in a pull request; the mirror copies it; the apply rolls a new

@@ -1,5 +1,5 @@
 # Cloud Run worker pool (v2) shared by the GCP roots: a background process with no HTTP endpoint and no
-# requests to scale on (Chatwoot's Sidekiq, ACA-2119; Twenty's worker, ACA-2122). A worker pool has no
+# requests to scale on (Twenty's worker, ACA-2122). A worker pool has no
 # URL and no invoker role: nothing can call it, it only reaches out (Redis, Cloud SQL, mail).
 #
 # The instance count is fixed (scaling_mode MANUAL): there is no request signal to scale a queue worker

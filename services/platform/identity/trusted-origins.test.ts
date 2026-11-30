@@ -283,7 +283,7 @@ describe("only the named hosts may sign in (F45)", () => {
       const text = readFileSync(join(runbooks, file), "utf8");
       for (const m of text.matchAll(/`([a-z0-9][a-z0-9-]*)\.`/g)) labels.add(m[1]!);
     }
-    for (const seen of ["errors-staging", "crm-staging", "support-staging", "turbo-cache", "send"])
+    for (const seen of ["errors-staging", "crm-staging", "turbo-cache", "send"])
       expect(labels.has(seen), `the scan reads ${seen}`).toBe(true);
     expect([...labels].filter(isAcademyLabel), "runbook hosts an academy could claim").toEqual([]);
   });

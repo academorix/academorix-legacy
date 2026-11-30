@@ -66,53 +66,7 @@ health:
   today: no endpoint check. cdk diff runs before every stack deploy, and a nightly job (05:23 UAE) runs CloudFormation drift detection over all stacks and opens or updates an infra-drift issue.
 
 components:
-  # --- the three ops apps and their tunnel (stack AcademorixOpsApps-<stage>, compute only) -----------------------------------
-  chatwoot:
-    kind: third-party-container
-    stack: AcademorixOpsApps-<stage>
-    environments:
-      staging:
-        trigger: infra-platform.yml deploys the stack; the service stays at zero tasks until the owner filled the tunnel token and SMTP key AND set SSM /academorix/infra/staging/access-ready to true; the staging copy exists only with OPS_APPS_STAGING=true
-        target: stack AcademorixOpsApps-staging
-        hosts: [support-staging.academorix.com]
-        region: me-central-1
-        data: personal
-        approval: none
-        state: planned
-        account: ks
-      production:
-        trigger: infra-platform.yml deploys the stack after approve-production; the service stays at zero tasks until the same secrets are filled AND SSM /academorix/infra/production/access-ready is true (Cloudflare Access in front of the admin hosts)
-        target: stack AcademorixOpsApps-production
-        hosts: [support.academorix.com]
-        region: me-central-1
-        data: personal
-        approval: approve-production
-        state: planned
-        account: ks
-    image:
-      name: chatwoot/chatwoot
-      tag: v4.19.1
-      digest: sha256:a0d571a3a2f78f4fa4b1d7c21a53309c0184068d6021b3664ab37788faef04c1
-      upgrade: pr
-    needs:
-      - { kind: postgres, provided-by: component:ops-data, note: "its own database and role on the shared ops RDS, made by the db-init container" }
-      - { kind: redis, provided-by: component:ops-data, note: "logical Valkey database 0" }
-      - { kind: object-storage, provided-by: aws-managed, note: "its own private attachments bucket (created in the ops-data stack)" }
-    secrets:
-      folder: aws-secretsmanager
-      sinks:
-        aws-secretsmanager:
-          - academorix/ops/<stage>/chatwoot/db-password
-          - academorix/ops/<stage>/chatwoot/secret-key-base
-    backup:
-      what: its database on the shared ops RDS and its attachments bucket (versioned, previous versions kept 90 days)
-      every: point-in-time recovery for 14 days, plus daily AWS Backup kept 35 days (monthly kept 1 year in production); see component ops-data
-    cost: counted in the ops-apps cost tag, budget US$600 a month for all of it (config.ts); ADR 0044 estimates about US$260 a month for the production ops apps and data together
-    notes:
-      - Web and worker tasks (ARM64 Fargate). Conversations may mention a child, hence personal data (PII table in AGENTS.md); never special category.
-      - The tag and digest are the multi-arch index digest from Docker Hub, as in src/constructs/images.ts. No file records a restore test of this database.
-      - Before the Access flag is set it runs zero tasks, because Chatwoot gives its first admin to whoever arrives first.
-
+  # --- the two ops apps and their tunnel (stack AcademorixOpsApps-<stage>, compute only) -------------------------------------
   twenty:
     kind: third-party-container
     stack: AcademorixOpsApps-<stage>
@@ -234,7 +188,7 @@ components:
           - academorix/ops/<stage>/cloudflare-tunnel-token
     cost: counted in the ops-apps cost tag, budget US$600 a month for all of it (config.ts)
     notes:
-      - The tunnel connector that publishes the three ops hosts (one task, or ops.<stage>.tunnelReplicas). It stores nothing.
+      - The tunnel connector that publishes the two ops hosts (one task, or ops.<stage>.tunnelReplicas). It stores nothing.
       - The same image and digest also run as a sidecar in the status and ci-cache components (pulled from Docker Hub there).
       - The tunnel token is made in Cloudflare by the owner (runbook section 5), put into Infisical /infra, then copied by a human with sync-secrets.sh.
 
@@ -303,8 +257,8 @@ components:
       every: point-in-time recovery for 14 days, daily AWS Backup kept 35 days, monthly AWS Backup kept 1 year (production only); Valkey keeps 3 snapshots in production, none in staging
     cost: component tag ops-apps, budget US$600 a month shared with the ops apps (config.ts); ADR 0044 estimates about US$260 a month for production data and apps (lean profile), about US$200 for the staging copy while it runs
     notes:
-      - "The stateful half of the ops apps in me-central-1: VPC with three subnet tiers, KMS key, RDS PostgreSQL 17, ElastiCache Valkey, one private S3 bucket per app (Chatwoot, Twenty, GlitchTip), generated secrets, an AWS Backup vault and plan, and alarms to the alerts topic. Production keeps the data on stack deletion and has deletion protection."
-      - The data class is personal (Chatwoot conversations may mention a child; Twenty holds academy contacts); no special category lives here.
+      - "The stateful half of the ops apps in me-central-1: VPC with three subnet tiers, KMS key, RDS PostgreSQL 17, ElastiCache Valkey, one private S3 bucket per app (Twenty, GlitchTip), generated secrets, an AWS Backup vault and plan, and alarms to the alerts topic. Production keeps the data on stack deletion and has deletion protection."
+      - The data class is personal (Twenty holds academy contacts); no special category lives here.
       - Lean profile by default (single-AZ, one Valkey node); INFRA_PROFILE=enterprise adds Multi-AZ and a replica. Restore steps are in docs/runbooks/infra-platform.md; no file records a restore test.
       - The staging stack exists only with OPS_APPS_STAGING=true; the owner-filled SMTP key is filled by hand and checked for presence only.
 

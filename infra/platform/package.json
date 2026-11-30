@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "AWS CDK app for Academorix's non-Encore AWS infrastructure: ops apps (Chatwoot, Twenty, GlitchTip), security baseline, upload scanning, budgets, Bedrock access, status page, CI cache and the CI OIDC roles. ADR 0044.",
+  "description": "AWS CDK app for Academorix's non-Encore AWS infrastructure: ops apps (Twenty, GlitchTip), security baseline, upload scanning, budgets, Bedrock access, status page, CI cache and the CI OIDC roles. ADR 0044.",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {

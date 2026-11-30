@@ -8,8 +8,8 @@ builds take the staging project's DSN, production builds the production project'
 (`docs/runbooks/glitchtip-errors.md`). The owner creates the organization and projects in the UI after the
 first serve; DSNs are public configuration, never secrets.
 
-Status: **built, not applied.** The code is `infra/figentra-ops/glitchtip/`, one of the three app modules of the ops
-root `infra/figentra-ops/` (GlitchTip, Chatwoot, Twenty; one Terraform root, production only: no staging ops infra).
+Status: **built, not applied.** The code is `infra/figentra-ops/glitchtip/`, one of the two app modules of the ops
+root `infra/figentra-ops/` (GlitchTip, Twenty; one Terraform root, production only: no staging ops infra).
 CI plans it on pull requests and applies it from `main` once the owner has run the bootstrap (`docs/runbooks/gcp-infra.md` §13); production only after its approval, while the owner's apply switch `FIGENTRA_OPS_APPLY` is on. Nothing is created yet. Today GlitchTip runs on AWS
 (`infra/platform`, `docs/runbooks/glitchtip-errors.md`); this plan is its Google Cloud home. Production
 lives in the ops tools' **own project, `figentra-ops`, in Doha (`me-central1`)**, apart from
@@ -27,8 +27,8 @@ Shared by the ops apps (the root):
 | --- | --- |
 | VPC `figentra-ops`, subnet `figentra-ops-run` (10.30.0.0/24), private services range, service networking peering | Direct VPC egress for Cloud Run; private addresses for Cloud SQL and Memorystore. No NAT, no public IP |
 | Cloud SQL `figentra-ops`, PostgreSQL 16, private address only, TLS required, IAM database sign-in on | one instance, a database and a user per app; regional (two zones) `db-custom-2-7680`; backups kept in the data region (14 kept), point-in-time recovery, deletion protection |
-| Memorystore Redis `figentra-ops` | only while Chatwoot or Twenty serves (cost lever 2, CTO 27 Nov): GlitchTip alone creates none. Chatwoot (index 1) and Twenty (index 2) only; private services access, `noeviction`; `STANDARD_HA`. CTO ruling 3 (27 Nov): AUTH off (an AUTH string would land in Terraform state; the private network is the boundary); in-transit TLS on (`SERVER_AUTHENTICATION`, port 6378, apps on `rediss://` with the instance's CA). Details: `docs/runbooks/gcp-infra.md` §13.5 |
-| Secret `ops-resend-smtp-key` | the Resend SMTP key, name only (Chatwoot and Twenty read it) |
+| Memorystore Redis `figentra-ops` | only while Twenty serves (cost lever 2, CTO 27 Nov): GlitchTip alone creates none. Twenty (index 2) only; private services access, `noeviction`; `STANDARD_HA`. CTO ruling 3 (27 Nov): AUTH off (an AUTH string would land in Terraform state; the private network is the boundary); in-transit TLS on (`SERVER_AUTHENTICATION`, port 6378, apps on `rediss://` with the instance's CA). Details: `docs/runbooks/gcp-infra.md` §13.5 |
+| Secret `ops-resend-smtp-key` | the Resend SMTP key, name only (Twenty reads it) |
 
 GlitchTip's own (`infra/figentra-ops/glitchtip`, on the shared `app-base` and `cloud-run-service` modules):
 
@@ -139,7 +139,7 @@ Also kept: Cloudflare rate limiting on the ingest paths (as for the AWS stack), 
 ## 4. What the apply needs first (none of it exists yet)
 
 - The owner's bootstrap (`infra/gcp-bootstrap.sh --root figentra-ops`) creates the project `figentra-ops`
-  (owner step), the runtime accounts `figentra-{glitchtip,chatwoot,twenty}@<project>` with
+  (owner step), the runtime accounts `figentra-{glitchtip,twenty}@<project>` with
   `roles/cloudsql.client` and `roles/cloudsql.instanceUser`, the Artifact Registry repositories named
   in `infra/figentra-ops/images.json`, the `figentra-ops-tfstate` bucket and the deploy identity's
   roles for Cloud SQL, Memorystore, Compute networking, Secret Manager, the buckets and Cloud Run.
@@ -166,7 +166,7 @@ migrated: errors are short-lived and the 90-day window refills on its own.
 `docs/runbooks/figentra-ops-cost.md` sections 4 and 7, from the GCP pricing pages read 27 Nov 2026, production
 only: GlitchTip itself is about **$122 a month in production** (its always-on
 1 vCPU / 1 GiB instance and the 1 vCPU proxy sidecar, nearly half of it). The shared platform it is the first
-user of (section 3 there: the HA Cloud SQL instance and the Resend key; no Memorystore, which only Chatwoot
-and Twenty bring) is about $246 in production, so a GlitchTip-only production month is about $373 with every
-app's data rows. There is no staging line: staging builds use the same instance (their own project in it).
+user of (section 3 there: the HA Cloud SQL instance and the Resend key; no Memorystore, which only Twenty
+brings) is about $246 in production, so a GlitchTip-only production month is about $371 with every app's data
+rows. There is no staging line: staging builds use the same instance (their own project in it).
 The apply request re-reads the prices on the day (section 9 there).

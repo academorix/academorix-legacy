@@ -1,120 +1,60 @@
-# Self-hosted ops tools in the UAE: Chatwoot, GlitchTip, Twenty
+# Self-hosted ops tools in the UAE: GlitchTip, Twenty
 
-Three tools Academorix runs itself in the UAE, so their data stays in the country and none of them
+Two tools Academorix runs itself in the UAE, so their data stays in the country and none of them
 is an outside processor:
 
 | Tool | Host | What the apps use it for | Code |
 | --- | --- | --- | --- |
-| Chatwoot | `https://support.academorix.com` | support chat for console staff and (with consent) guardians in the app | `services/platform/support/chatwoot.ts`, `apps/console/src/lib/chatwoot.ts`, `apps/mobile/app/help/chat.tsx` |
 | GlitchTip | `https://errors.academorix.com` | crash and error reports (Sentry-compatible) | DSNs only: `docs/runbooks/glitchtip-errors.md` |
 | Twenty | `https://crm.academorix.com` | demo and DPA requests from the website, as a Person + Opportunity | `services/comms/marketing/crm-twenty.ts`, `apps/web/lib/forms/persist.ts` |
 
-**Nothing changes until you set the values below.** The chat provider is `none`, the CRM flag is
-off, the landing's `CRM_HANDOFF` is unset, and the DSNs are the ones you have today. Values are
+Support is not one of them: the self-hosted support chat was withdrawn before anything was made (owner,
+29 Nov 2026; ACA-2838) and support runs on Zoho Desk at `support.figentra.com` (Zoho's own hosting; ADR 0044
+addendum).
+
+**Nothing changes until you set the values below.** The CRM flag is off, the landing's `CRM_HANDOFF` is unset, and the DSNs are the ones you have today. Values are
 never written in a file, a commit or a chat: Infisical holds them, the sync scripts copy them
 (never printed).
 
-**Turn Chatwoot and the CRM on only in the AWS environments (`staging-aws`, `prod-aws`), after the
-cutover.** Until the API runs in the UAE, the chat identity and every lead would pass through the
-current (Ireland) API for nothing.
+**Turn the CRM on only in the AWS environments (`staging-aws`, `prod-aws`), after the cutover.** Until
+the API runs in the UAE, every lead would pass through the current (Ireland) API for nothing.
 
 ## Every new name
 
 | Name | Kind | Where | Infisical path (envs) | Value |
 | --- | --- | --- | --- | --- |
-| `ChatwootIdentityValidationToken` | Encore secret | backend (support) | `/services/backend` (`dev`, `staging`, `prod`) | Chatwoot → Settings → Inboxes → the website inbox → Configuration → **Identity validation** → HMAC token |
 | `TwentyApiKey` | Encore secret | backend (marketing) | `/services/backend` (`dev`, `staging`, `prod`) | Twenty → Settings → **APIs & Webhooks** → Create key |
 | `TwentyBaseUrl` | Encore secret holding config (services read no env vars) | backend (marketing) | `/services/backend` (`dev`, `staging`, `prod`) | `https://crm.academorix.com` (https origin, no path) |
 | `CRM_HANDOFF` | landing server value | `apps/web` build | `/ci` (`staging`, `prod`) | `on` only after cutover (unset = off) |
-| `EXPO_PUBLIC_CHATWOOT_BASE_URL` | public build value | mobile | `/apps/mobile` (`dev`, `staging`, `prod`) | `https://support.academorix.com` (optional: empty = the server's setting) |
-| `EXPO_PUBLIC_CHATWOOT_WEBSITE_TOKEN` | public build value | mobile | `/apps/mobile` (`dev`, `staging`, `prod`) | the website inbox's token (optional: empty = the server's setting) |
 | `SENTRY_URL` | build value | mobile (source-map upload) | `/apps/mobile` (`dev`, `staging`, `prod`) | `https://errors.academorix.com/` |
-| `support.chat.provider` | platform setting | console → Settings → Support (Platform Operator, scope Platform) | — | `none` (default) / `chatwoot` / `intercom` |
-| `support.chatwoot.baseUrl` | platform setting | same page | — | `https://support.academorix.com` |
-| `support.chatwoot.websiteToken` | platform setting | same page | — | the website inbox's token (public, like Intercom's app id) |
 | `marketing.crm.twenty` | platform flag (global only) | operator app → Flags | — | off (default) / on |
 
 Changed values, same names: `EXPO_PUBLIC_SENTRY_DSN` (`/apps/mobile`), `VITE_SENTRY_DSN` and
 `NEXT_PUBLIC_SENTRY_DSN` (`/ci` + GitHub Environment secrets), `ACADEMORIX_DESKTOP_SENTRY_DSN` and
 `VITE_SENTRY_DSN` (GitHub repository variables, desktop). See `glitchtip-errors.md`.
 
-**Pinned Chatwoot address.** The console, the app and the server accept only
-`https://support.academorix.com`, or a `support` host under the staging domain `academorix.online`
-(for example `https://support.staging.academorix.online`). Any other address is refused, by the
-setting and by every client: the console loads a script from it and the app hands it the
-member's identity.
-
 ## 0. Before this PR's next backend deploy (5 minutes)
 
 Encore will not provision an environment while a declared secret has no value there
-(`tools/scripts/secrets/sync-to-encore.sh` syncs empty values for that reason). So create the three
-backend names now, **empty is fine** (empty = that tool stays off):
+(`tools/scripts/secrets/sync-to-encore.sh` syncs empty values for that reason). So create the two
+backend names now, **empty is fine** (empty = the CRM stays off):
 
 1. https://eu.infisical.com → project **academorix-legacy** → Secrets → environment **Development** →
-   folder `/services/backend` → **Add secret** → `ChatwootIdentityValidationToken` (leave the value
-   empty) → repeat for `TwentyApiKey` and `TwentyBaseUrl`. Then the same three in **Staging** and
-   **Production**.
+   folder `/services/backend` → **Add secret** → `TwentyApiKey` (leave the value empty) → repeat for
+   `TwentyBaseUrl`. Then the same two in **Staging** and **Production**.
 2. From the repository root (values are never printed), every Encore environment:
-   - `bash tools/scripts/secrets/sync-to-encore.sh dev local,dev,pr ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
-   - `bash tools/scripts/secrets/sync-to-encore.sh staging env=staging ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
-   - `bash tools/scripts/secrets/sync-to-encore.sh staging env=staging-aws ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
-   - `bash tools/scripts/secrets/sync-to-encore.sh prod prod ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
-   - `bash tools/scripts/secrets/sync-to-encore.sh prod env=prod-aws ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
+   - `bash tools/scripts/secrets/sync-to-encore.sh dev local,dev,pr TwentyApiKey TwentyBaseUrl`
+   - `bash tools/scripts/secrets/sync-to-encore.sh staging env=staging TwentyApiKey TwentyBaseUrl`
+   - `bash tools/scripts/secrets/sync-to-encore.sh staging env=staging-aws TwentyApiKey TwentyBaseUrl`
+   - `bash tools/scripts/secrets/sync-to-encore.sh prod prod TwentyApiKey TwentyBaseUrl`
+   - `bash tools/scripts/secrets/sync-to-encore.sh prod env=prod-aws TwentyApiKey TwentyBaseUrl`
 3. Check (names and formats only): `bash tools/scripts/secrets/check-secrets.sh staging`.
 
-## 1. Chatwoot support chat (about 40 minutes, after the cutover)
+## 1. (withdrawn) Support chat
 
-1. `https://support.academorix.com` → Settings → Inboxes → **Add inbox** → **Website** → name
-   "Academorix app", domain `academorix.com` → create.
-2. The inbox → Settings and Configuration, so Chatwoot asks for nothing the apps do not send:
-   - **Pre-chat form: off** (it would ask for a name and email).
-   - **Collect email / "Enable email collect box": off**, and no "continuity via email".
-   - **Enforce user identity validation: on**. Copy the **HMAC token** (Identity validation) and
-     the **website token**.
-   - Settings → **Integrations**: leave every external integration off (no Slack, Dialogflow,
-     OpenAI / Captain, Google Translate, webhooks to outside services, dashboard apps): each would
-     send transcripts out of the UAE.
-3. Infisical `/services/backend`, staging: `ChatwootIdentityValidationToken` = the HMAC token.
-   Sync to the AWS environment: `bash tools/scripts/secrets/sync-to-encore.sh staging env=staging-aws ChatwootIdentityValidationToken`.
-   Production later: `bash tools/scripts/secrets/sync-to-encore.sh prod env=prod-aws ChatwootIdentityValidationToken`.
-   Takes effect after the next backend deploy.
-4. Console of that AWS environment, signed in as a Platform Operator with your second factor →
-   Settings → **Support** → scope **Platform**: `Chatwoot address` = `https://support.academorix.com`,
-   `Chatwoot website token` = step 2's token, then **Support chat provider** = **Chatwoot**.
-5. Each academy turns chat on for itself: Settings → Support → **Support chat** on (the academy's
-   own choice). That one switch covers the academy's staff **and its families**: with it off,
-   neither the console nor a guardian's app offers chat, whatever the platform settings say.
-6. Mobile (guardians, optional): Infisical `/apps/mobile` → `EXPO_PUBLIC_CHATWOOT_BASE_URL` and
-   `EXPO_PUBLIC_CHATWOOT_WEBSITE_TOKEN` (the same inbox: its HMAC token is the one the server signs
-   with) → `bash .claude/worktrees/sync-to-eas.sh staging` → **a new store build** is needed (the
-   chat uses the native `react-native-webview`, new in this release; an older build shows "update
-   the app"). Then console → Settings → **Support** → scope **Platform** → **Support chat in the mobile app** on
-   (the setting `support.chat.mobile`; it is the only switch: the app asks the server and keeps no
-   copy of it). So a guardian sees
-   chat only when three things hold: their academy's **Support chat** is on (step 5), this
-   platform setting is on, and they gave their own consent in the app.
-7. Check: in the console the Chatwoot bubble appears only after a moment (it stays hidden until the
-   verified identity is set), never on Medical, Safeguarding, Incidents or the Audit log; a message
-   reaches the inbox, and the contact shows as "owner · <academy>" with the custom attributes
-   role, academy id and name, plan, locale, and no email or phone. Signing out of the console
-   forgets the contact in that browser.
-
-To switch back: provider **None** (nothing loads) or **Intercom** (the old Messenger path, which
-still needs `support.intercom.appId` and `IntercomIdentitySecret`).
-
-### Rotation (the identity hash never expires)
-
-The `identifier_hash` the server sends is HMAC-SHA256(user id) with the inbox's HMAC token. It has
-no expiry: anyone who copied a member's hash could open a chat as that member for as long as the
-token is unchanged. Rotate the token when someone with Chatwoot admin access leaves, after any
-suspected leak, and once a year:
-
-1. Chatwoot → the inbox → Configuration → Identity validation → **regenerate** the HMAC token, copy it.
-2. Infisical `/services/backend` (staging, then prod) → `ChatwootIdentityValidationToken` = the new
-   token → sync (`env=staging-aws`, then `env=prod-aws`) → deploy the backend.
-3. Between steps 1 and 2's deploy, chats fail identity validation and do not open (no wrong
-   identity is ever accepted). Do it at a quiet hour; the console keeps an identity for at most
-   10 minutes, then asks again.
+This section set up a self-hosted support chat. It was withdrawn before anything was made (owner, 29 Nov
+2026; ACA-2838): support runs on Zoho Desk, outside this runbook. The number stays so the references to
+sections 2 and 3 hold.
 
 ## 2. GlitchTip errors
 

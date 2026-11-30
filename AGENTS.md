@@ -21,7 +21,9 @@ Read `README.md` and `REMAINING-TASKS.md` first.
    `expo-haptics` on confirmations, pull-to-refresh via `<Screen onRefresh>`.
 8. **Secrets:** none in this repo. Never write a key, token or licence value into a file. Read a
    `secret()` only through `readAppSecret()` (`services/lib/secrets.ts`): tests never call real
-   providers; local secrets are ignored under `encore test`.
+   providers; local secrets are ignored under `encore test`. The exact value `unset` is reserved for
+   a secret whose feature is off and reads as missing, like empty (ACA-2736,
+   `services/lib/secret-sentinel.ts`); never log or echo it, and no user-facing error names it.
 9. **Git:** agents are authorised by the owner to commit, push their branch and open PRs as part of
    any task; merges follow the risk policy (normal risk after an independent review and green CI
    tests; high risk gets the `ready-to-merge` label). GitHub does not enforce any of this on the

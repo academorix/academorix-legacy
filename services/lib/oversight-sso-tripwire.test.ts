@@ -179,7 +179,10 @@ function closingParen(src: string, open: number): number {
 
 /**
  * The index of the `(` that opens a call whose callee ends at `from` (whitespace and one balanced
- * `<…>` type-argument list skipped), or -1 when no call opens there.
+ * `<…>` type-argument list skipped), or -1 when no call opens there. Inside the type arguments,
+ * strings are skipped and `{…}`, `(…)` and `[…]` nest (an object type literal, a function type, a
+ * tuple), so `api.streamOut<{ a: string; b: Array<number> }>(` is a call; a `;` or a closing
+ * bracket outside any nesting ends the scan (a `<` that was a comparison, not type arguments).
  */
 function callOpen(src: string, from: number): number {
   let i = from;
@@ -188,17 +191,26 @@ function callOpen(src: string, from: number): number {
   };
   skipSpace();
   if (src[i] === "<") {
-    let depth = 0;
-    for (; i < src.length; i++) {
+    let angle = 0;
+    let nest = 0;
+    let closed = false;
+    for (; i < src.length && !closed; i++) {
       const c = src[i];
-      if (c === "<") depth++;
+      if (c === '"' || c === "'" || c === "`") {
+        i++;
+        while (i < src.length && src[i] !== c) i += src[i] === "\\" ? 2 : 1;
+      } else if (c === "{" || c === "(" || c === "[") nest++;
+      else if (c === "}" || c === ")" || c === "]") {
+        if (nest === 0) return -1;
+        nest--;
+      } else if (c === ";" && nest === 0) return -1;
+      else if (c === "<") angle++;
       else if (c === ">" && src[i - 1] !== "=") {
-        depth--;
-        if (depth === 0) break;
-      } else if (c === ";" || c === "{" || c === ")") return -1;
+        angle--;
+        closed = angle === 0 && nest === 0;
+      }
     }
-    if (depth !== 0) return -1;
-    i++;
+    if (!closed) return -1;
     skipSpace();
   }
   return src[i] === "(" ? i : -1;
@@ -601,7 +613,14 @@ describe("the tripwire's detector (the verifier's variants, auth realm r3)", () 
       const stream = (p: string, kind: string, typeArgs: string, guard: boolean) =>
         `export const s${kind} = api.${kind}${typeArgs}({ expose: true, path: "${p}" }, async (stream) => {\n${guard ? "  requireFreshSsoStepUp(caller());\n" : ""}  await stream.send(view());\n});\n`;
       for (const kind of ["streamOut", "streamIn", "streamInOut"])
-        for (const typeArgs of ["", "<Frame>", "<Handshake, Promise<Frame>>"]) {
+        for (const typeArgs of [
+          "",
+          "<Frame>",
+          "<Handshake, Promise<Frame>>",
+          "<{ a: string }>",
+          "<{ a: string; b: Array<number> }, [Frame, (x: number) => void]>",
+          '<"a>" | "b", Frame>',
+        ]) {
           expect(pendingProblems(P, R, one(stream(VIEW, kind, typeArgs, false)))).toEqual([
             `ACA-2880 route GET ${VIEW} is declared: remove its skip`,
           ]);
@@ -612,7 +631,15 @@ describe("the tripwire's detector (the verifier's variants, auth realm r3)", () 
             tripwireProblems(R, one(stream(VIEW, kind, typeArgs, true) + guarded(OPEN))),
           ).toEqual([]);
         }
-      // The verifier's exact variant: streamOut under a renamed parameter trips both rules.
+      // The verifier's exact variants: streamOut with an object type argument, and streamOut under
+      // a renamed parameter, each trip both rules.
+      const objectTyped = stream(VIEW, "streamOut", "<{ a: string }>", false);
+      expect(pendingProblems(P, R, one(objectTyped))).toEqual([
+        `ACA-2880 route GET ${VIEW} is declared: remove its skip`,
+      ]);
+      expect(tripwireProblems(R, one(objectTyped + guarded(OPEN)))).toEqual([
+        `no requireFreshSsoStepUp: * ${VIEW} ${FILE}`,
+      ]);
       const renamed = stream("/oversight/requests/:requestId2/view", "streamOut", "", false);
       expect(pendingProblems(P, R, one(renamed))).toEqual([
         `ACA-2880 route GET ${VIEW} is declared: remove its skip`,
@@ -623,13 +650,23 @@ describe("the tripwire's detector (the verifier's variants, auth realm r3)", () 
     });
 
     it("a declaration with type arguments, api<Req, Resp>(…), is a declaration", () => {
-      const typed = bare(VIEW).replace("= api(", "= api<ViewParams, Promise<View>>(");
-      expect(pendingProblems(P, R, one(typed))).toEqual([
-        `ACA-2880 route GET ${VIEW} is declared: remove its skip`,
-      ]);
-      expect(tripwireProblems(R, one(typed + guarded(OPEN)))).toEqual([
-        `no requireFreshSsoStepUp: GET ${VIEW} ${FILE}`,
-      ]);
+      for (const typeArgs of [
+        "<ViewParams, Promise<View>>",
+        "<{ id: string }, { view: View[] }>",
+      ]) {
+        const typed = bare(VIEW).replace("= api(", `= api${typeArgs}(`);
+        expect(pendingProblems(P, R, one(typed))).toEqual([
+          `ACA-2880 route GET ${VIEW} is declared: remove its skip`,
+        ]);
+        expect(tripwireProblems(R, one(typed + guarded(OPEN)))).toEqual([
+          `no requireFreshSsoStepUp: GET ${VIEW} ${FILE}`,
+        ]);
+      }
+    });
+
+    it("an `api` that opens no call (an import, a comparison) is no declaration", () => {
+      expect(apiCalls('import { api } from "encore.dev/api";\nconst x = api < 3;\n')).toEqual([]);
+      expect(apiCalls("const y = api.streamOut < limit; f(1);\n")).toEqual([]);
     });
 
     it("reduces every :name, *name and !name segment to one placeholder, and nothing else", () => {

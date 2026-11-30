@@ -937,6 +937,10 @@ export namespace commerce {
         idempotencyKey: string
     }
 
+    export interface Idem {
+        idempotencyKey: string
+    }
+
     export interface ImportOpeningBalancesRequest {
         idempotencyKey: string
         csv: string
@@ -2611,6 +2615,115 @@ export namespace commerce {
         eInvoicing: "zatca" | "uae_einvoicing" | null
     }
 
+    /**
+     * Why the desk cannot take a card-present payment now (Stripe Terminal, ACA-2792 wave h5), the first that applies:
+     * the academy's Ops switch is off; it has no Stripe account; Stripe does not offer Terminal in that account's
+     * country (today the UAE and Qatar); the account does not take card payments yet; no reader location is set on it.
+     */
+    export type TerminalBlockerWire = "switch_off" | "no_account" | "not_offered" | "account_inactive" | "no_location"
+
+    /**
+     * A connection token for the staff app's Stripe Terminal SDK, minted on the academy's own account and limited to its
+     * reader location. Handed to the SDK once; never stored, logged or audited.
+     */
+    export interface TerminalConnectionTokenWire {
+        secret: string
+        locationId: string
+    }
+
+    export interface TerminalLocationRequest {
+        displayName: string
+        address: {
+            line1: string
+            line2?: string | null
+            city: string
+            state?: string | null
+            postalCode?: string | null
+            country: string
+        }
+        idempotencyKey: string
+    }
+
+    /**
+     * The card terminal's Stripe location on the academy's account: ids and the desk's name, never a person.
+     */
+    export interface TerminalLocationWire {
+        /**
+         * Stripe's location id (`tml_…`), which the staff app's SDK connects a reader at.
+         */
+        id: string
+
+        displayName: string
+        /**
+         * ISO 3166 alpha-2.
+         */
+        country: string
+    }
+
+    export interface TerminalPaymentRequest {
+        idempotencyKey: string
+    }
+
+    /**
+     * A card-present payment started at the desk: the staff app's Stripe Terminal SDK retrieves it with `clientSecret`,
+     * collects the card on the reader (or Tap to Pay) and confirms it. The card never reaches us; the invoice settles when
+     * the provider's signed webhook confirms.
+     */
+    export interface TerminalPaymentWire {
+        /**
+         * Our payment intent id (`pi_…` public id).
+         */
+        intentId: string
+
+        clientSecret: string
+        amount: Money
+        /**
+         * The provider's answer, normally `requires_payment_method`.
+         */
+        status: string
+    }
+
+    /**
+     * The academy's card terminal (Stripe Terminal) as the desk and the payment settings see it.
+     */
+    export interface TerminalStatusWire {
+        /**
+         * True only when `blocker` is null: the desk may take a card-present payment.
+         */
+        ready: boolean
+
+        blocker: TerminalBlockerWire | null
+        /**
+         * The academy's Ops switch `peripherals.cardTerminal` (off everywhere until an operator turns it on).
+         */
+        academySwitch: boolean
+
+        /**
+         * Stripe offers Terminal in the academy's Stripe account country.
+         */
+        offered: boolean
+
+        /**
+         * When the list of countries was checked against Stripe's documents (ISO date).
+         */
+        offeredCheckedOn: string
+
+        /**
+         * The country of the academy's Stripe account (ISO alpha-2), or null without one.
+         */
+        accountCountry: string | null
+
+        /**
+         * The academy's Stripe account takes card payments.
+         */
+        accountActive: boolean
+
+        /**
+         * The reader location on the current account, or null when none is set there.
+         */
+        location: TerminalLocationWire | null
+    }
+
     export type UnitOutcome = "release" | "forfeit"
 
     export interface UpdateCaseRequest {
@@ -3088,13 +3201,17 @@ export namespace commerce {
             this.setDiscountsActive = this.setDiscountsActive.bind(this)
             this.setFxRate = this.setFxRate.bind(this)
             this.setShopStockLowAt = this.setShopStockLowAt.bind(this)
+            this.setTerminalLocation = this.setTerminalLocation.bind(this)
             this.shopCatalogue = this.shopCatalogue.bind(this)
             this.startAthleteMembership = this.startAthleteMembership.bind(this)
             this.startConnectOAuth = this.startConnectOAuth.bind(this)
             this.startConnectOnboarding = this.startConnectOnboarding.bind(this)
+            this.startTerminalPayment = this.startTerminalPayment.bind(this)
             this.stripeConnectWebhook = this.stripeConnectWebhook.bind(this)
             this.stripeWebhook = this.stripeWebhook.bind(this)
             this.submitDisputeEvidence = this.submitDisputeEvidence.bind(this)
+            this.terminalConnectionToken = this.terminalConnectionToken.bind(this)
+            this.terminalStatus = this.terminalStatus.bind(this)
             this.transferShopStock = this.transferShopStock.bind(this)
             this.transitionOrders = this.transitionOrders.bind(this)
             this.updateCase = this.updateCase.bind(this)
@@ -6327,6 +6444,29 @@ export namespace commerce {
         }
 
         /**
+         * `PUT /commerce/admin/terminal/location` — creates the reader location (the desk's name and address, which Stripe
+         * needs before a reader or Tap to Pay can connect) on the academy's own Stripe account and keeps its id, replacing an
+         * earlier one (`finance.manage`). Refused while the switch is off, Stripe does not offer Terminal in the account's
+         * country, or the account does not take card payments yet. Audited with ids and the desk's name.
+         */
+        public async setTerminalLocation(params: TerminalLocationRequest): Promise<TerminalStatusWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                address:     params.address,
+                displayName: params.displayName,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/admin/terminal/location`, JSON.stringify(body), {headers})
+            return await resp.json() as TerminalStatusWire
+        }
+
+        /**
          * `GET /commerce/shop/catalogue` — what the academy's Shop shows a family: published collections
          * in order, each with its active products in order (a collection with none is left out). Prices
          * go through the same family pricer as offers and quotes (VAT shown the way the academy's entity
@@ -6408,6 +6548,24 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/orders/:id/terminal-payment` — a card-present payment for the order's whole amount due, ON the
+         * academy's account (direct charge, Academorix's fee), for the staff app's Stripe Terminal SDK to collect and confirm
+         * on the reader (`payments.record_desk`). The amount is the invoice's amount due, read under its lock. Our intent row
+         * commits first, then the provider is called; the signed `payment_intent.succeeded` webhook settles the invoice. The
+         * answer is the intent's id, client secret, amount and status: never a card field.
+         */
+        public async startTerminalPayment(id: string, params: TerminalPaymentRequest): Promise<TerminalPaymentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/orders/${encodeURIComponent(id)}/terminal-payment`, undefined, {headers})
+            return await resp.json() as TerminalPaymentWire
+        }
+
+        /**
          * `POST /webhooks/stripe/connect` — PUBLIC (Stripe → us): events on connected accounts, signed
          * with `StripeConnectWebhookSecret` — `account.updated`, `payout.*`, and with direct charges the
          * academy's `payment_intent.*`, `setup_intent.succeeded`, `refund.*` / `charge.refunded` and
@@ -6439,6 +6597,35 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/disputes/${encodeURIComponent(id)}/submit`, undefined, {headers})
             return await resp.json() as DisputeOutWire
+        }
+
+        /**
+         * `POST /commerce/terminal/connection-token` — a connection token for the staff app's Stripe Terminal SDK, minted on
+         * the academy's own Stripe account and limited to its reader location, with that location's id
+         * (`payments.record_desk`). The SDK asks for one whenever it needs it; each press is keyed. Refused, before anything
+         * is read, while the academy's switch is off; then while Stripe does not offer Terminal in the account's country, the
+         * account does not take card payments, or no location is set. The token is never stored, logged or audited.
+         */
+        public async terminalConnectionToken(params: Idem): Promise<TerminalConnectionTokenWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/terminal/connection-token`, undefined, {headers})
+            return await resp.json() as TerminalConnectionTokenWire
+        }
+
+        /**
+         * `GET /commerce/admin/terminal` — the academy's card terminal: its Ops switch, whether Stripe offers Terminal in the
+         * academy's Stripe account country, the account's state and the reader location, and the first blocker. Read by the
+         * desk before it offers "Tap to Pay" and by the payment settings.
+         */
+        public async terminalStatus(): Promise<TerminalStatusWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/terminal`)
+            return await resp.json() as TerminalStatusWire
         }
 
         /**

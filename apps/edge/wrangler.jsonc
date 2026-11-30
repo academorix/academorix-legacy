@@ -90,7 +90,7 @@
       ],
     },
     // DECLARED, NEVER DEPLOYED. The production routes of the edge Worker (ACA-2088 step 1), attached
-    // by cf-edge-routes.mjs from src/owned.ts: none until step 4. The hosts below are the whole set
+    // by cf-edge-routes.mjs from src/owned.ts: console + ops first (ACA-2928), the rest from step 4. The hosts below are the whole set
     // the edge can own (ROUTES in src/table.ts, minus the retired and the excluded). The `*/*` entry
     // is the fallback for custom hostnames (Cloudflare for SaaS).
     "declared-production": {

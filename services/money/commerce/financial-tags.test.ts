@@ -41,6 +41,11 @@ const MONEY_ENDPOINTS: Record<string, string[]> = {
   "pricing/policies.ts": ["/commerce/admin/pricing/policies"],
   "api-family.ts": ["/commerce/pay"],
   "desk-card.ts": ["/commerce/admin/orders/:id/card-on-file"],
+  "terminal.ts": [
+    "/commerce/admin/terminal/location",
+    "/commerce/terminal/connection-token",
+    "/commerce/admin/orders/:id/terminal-payment",
+  ],
 };
 
 describe("money endpoints are tagged financial", () => {

@@ -485,6 +485,31 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
   },
+  "peripherals.barcodeScanner": {
+    owner: "build-lane",
+    permanent: true,
+    reason: "the Ops switch per academy for one desk hardware device (ACA-2792)",
+  },
+  "peripherals.receiptPrinter": {
+    owner: "build-lane",
+    permanent: true,
+    reason: "the Ops switch per academy for one desk hardware device (ACA-2792)",
+  },
+  "peripherals.cashDrawer": {
+    owner: "build-lane",
+    permanent: true,
+    reason: "the Ops switch per academy for one desk hardware device (ACA-2792)",
+  },
+  "peripherals.labelPrinter": {
+    owner: "build-lane",
+    permanent: true,
+    reason: "the Ops switch per academy for one desk hardware device (ACA-2792)",
+  },
+  "peripherals.cardTerminal": {
+    owner: "build-lane",
+    permanent: true,
+    reason: "the Ops switch per academy for one desk hardware device (ACA-2792)",
+  },
   "facilities.hireIncome": {
     owner: "billing",
     expires: "2027-03-31",
@@ -1254,5 +1279,19 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason: "naming rules for teams, groups and channels (L5), off until an operator turns them on",
     removal: "ACA-1841",
+  },
+  "palette.actions": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "on in staging (K1, ACA-703); production per academy until an operator turns it on (unheld ideas, 28 Nov)",
+    removal: "ACA-703, then onFromLaunch",
+  },
+  "desktop.launcher": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "on in staging (K2, ACA-1201); production per academy until an operator turns it on (unheld ideas, 28 Nov)",
+    removal: "ACA-1201, then onFromLaunch with the Electron cutover",
   },
 };

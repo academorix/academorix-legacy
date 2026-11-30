@@ -7,7 +7,9 @@ import {
   AUDIO_CEILING_MS,
   AV_OFFSET_MS,
   avOffset,
+  DESKTOP_OPENING_PACE,
   MARK_S,
+  OPENING_MAX_S,
   OPENING_PACE,
   audioGate,
   openingFrame,
@@ -31,7 +33,14 @@ test("the cuts quicken, then the gather, the landing and the rest follow", () =>
   assert.ok(s.gather > s.cuts.at(-1));
   assert.ok(near(s.landing, s.gather + OPENING_PACE.gatherMs / 1000));
   assert.ok(near(s.end, s.landing + OPENING_PACE.holdMs / 1000));
-  assert.ok(s.end < 5, "the opening stays under five seconds");
+  assert.ok(s.end < 5, "the shared opening stays under five seconds");
+  assert.equal(OPENING_MAX_S, 3);
+});
+
+test("the desktop's own pace never runs over three seconds (ACA-2835)", () => {
+  const s = openingSchedule(10, DESKTOP_OPENING_PACE);
+  assert.ok(s.end <= OPENING_MAX_S, `ends at ${s.end}s`);
+  assert.ok(near(s.cuts[1] - s.cuts[0], DESKTOP_OPENING_PACE.firstCutMs / 1000));
 });
 
 test("every tick is at its cut and the hit is at the landing: zero offset", () => {

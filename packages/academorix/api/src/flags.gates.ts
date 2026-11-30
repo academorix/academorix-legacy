@@ -543,6 +543,7 @@ export const MODULE_SERVER_GATES = {
       "money/commerce/desk-card.ts",
       "money/commerce/shop/stock.ts",
       "money/commerce/shop/stocktake.ts",
+      "money/commerce/terminal.ts",
       // Use and money by space and the off-peak price suggestions (ACA-1495): facilities' `moneyGate`.
       "academy/facilities/space-money.ts",
       // Events and parties packages (ACA-1498): the catalogue, the approval and the pay link (facilities' `moneyGate`).

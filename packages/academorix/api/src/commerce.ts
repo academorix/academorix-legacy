@@ -394,6 +394,71 @@ export interface DeskSavedCards {
   blocker: string | null;
 }
 
+/**
+ * Why the desk cannot take a card-present payment (Stripe Terminal, ACA-2792 wave h5), the first that applies: the
+ * academy's Ops switch is off; it has no Stripe account; Stripe does not offer Terminal in that account's country
+ * (the UAE and Qatar today); the account does not take card payments yet; no reader location is set on it.
+ */
+export type TerminalBlocker =
+  | "switch_off"
+  | "no_account"
+  | "not_offered"
+  | "account_inactive"
+  | "no_location";
+
+/** The card terminal's Stripe location on the academy's account: ids and the desk's name only. */
+export interface TerminalLocation {
+  /** Stripe's location id (`tml_…`) the staff app's SDK connects a reader at. */
+  id: string;
+  displayName: string;
+  /** ISO 3166 alpha-2. */
+  country: string;
+}
+
+/** The academy's card terminal as the desk and the payment settings see it (the server's answer; never recomputed). */
+export interface TerminalStatus {
+  /** True only when `blocker` is null. */
+  ready: boolean;
+  blocker: TerminalBlocker | null;
+  /** The academy's Ops switch `peripherals.cardTerminal`. */
+  academySwitch: boolean;
+  /** Stripe offers Terminal in the academy's Stripe account country. */
+  offered: boolean;
+  /** When the country list was checked against Stripe's documents (ISO date). */
+  offeredCheckedOn: string;
+  accountCountry: string | null;
+  accountActive: boolean;
+  location: TerminalLocation | null;
+}
+
+/** The desk's address for its Stripe Terminal location (never a person's address). */
+export interface TerminalLocationAddress {
+  line1: string;
+  line2: string | null;
+  city: string;
+  state: string | null;
+  postalCode: string | null;
+  /** ISO 3166 alpha-2; must be the academy's Stripe account country. */
+  country: string;
+}
+
+/** A connection token for the staff app's Stripe Terminal SDK: handed to the SDK once, never kept. */
+export interface TerminalConnectionToken {
+  secret: string;
+  locationId: string;
+}
+
+/**
+ * A card-present payment started at the desk: the staff app's Stripe Terminal SDK collects and confirms it on the
+ * reader with `clientSecret`; the card never reaches us and the invoice settles when the provider confirms.
+ */
+export interface TerminalPayment {
+  intentId: string;
+  clientSecret: string;
+  amount: Money;
+  status: string;
+}
+
 /** A card-on-file charge started at the desk: the invoice is marked paid when the provider confirms. */
 export interface DeskCardCharge {
   amount: Money;
@@ -1630,6 +1695,29 @@ export interface CommerceApi {
   chargeDeskCardOnFile(
     input: Idempotent & { orderId: OrderId; paymentMethodId: string; payerConsented: boolean },
   ): Promise<{ order: OrderView; cardCharge: DeskCardCharge }>;
+  /**
+   * The academy's card terminal (Stripe Terminal, ACA-2792 wave h5): its Ops switch, whether Stripe offers Terminal in
+   * the academy's Stripe account country, the account and the reader location, and the first blocker
+   * (`payments.record_desk` or `finance.manage`).
+   */
+  terminalStatus(): Promise<TerminalStatus>;
+  /**
+   * Set the card terminal's reader location (the desk's name and address) on the academy's Stripe account
+   * (`finance.manage`); refused while the switch is off or Stripe does not offer Terminal there.
+   */
+  setTerminalLocation(
+    input: Idempotent & { displayName: string; address: TerminalLocationAddress },
+  ): Promise<TerminalStatus>;
+  /**
+   * A connection token for the staff app's Stripe Terminal SDK, on the academy's own account and limited to its
+   * location (`payments.record_desk`). A bearer secret: hand it to the SDK and drop it.
+   */
+  terminalConnectionToken(input: Idempotent): Promise<TerminalConnectionToken>;
+  /**
+   * Start a card-present payment for an order's whole amount due (`payments.record_desk`); the SDK collects and
+   * confirms it on the reader, and the invoice settles when the provider confirms.
+   */
+  startTerminalPayment(input: Idempotent & { orderId: OrderId }): Promise<TerminalPayment>;
   /**
    * A hosted pay link for one open invoice (`finance.manage` or `payments.record_desk`): shown at
    * the desk as a QR to scan, or sent. A newer link revokes the older one; it expires in 14 days.

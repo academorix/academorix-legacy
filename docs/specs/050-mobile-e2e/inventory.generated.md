@@ -197,7 +197,7 @@
 | `/staff/inspector-visit` | WorkforceDevices | — | ConfirmInspectionHandshake, ProveWorkforcePresenceMutation, RequestWorkforcePresenceChallengeMutation |
 | `/staff/me` | Expenses, Family, Flag, MarketingOverview, MessageInbox, MyDocuments, MyStaffPhoto, MyTeams, MyWebsiteProfile, OnboardingSummary, SampleData, TenantContext, WorkforceDevices | — | — |
 | `/staff/needs-action` | Approvals, Expenses | — | — |
-| `/staff/payment` | AdminInvoices, AdminOrders, AdminPayers, AdminProducts, DeskSavedCards, Flag, Order, StaffPhoto, TillState | — | ChargeDeskCardOnFile, CreateInvoicePaymentLink, CreateOrder, OpenTill, RecordDeskPayment, TakeTillPayment |
+| `/staff/payment` | AdminInvoices, AdminOrders, AdminPayers, AdminProducts, DeskSavedCards, Flag, Order, StaffPhoto, TerminalStatus, TillState | — | ChargeDeskCardOnFile, CreateInvoicePaymentLink, CreateOrder, OpenTill, RecordDeskPayment, TakeTillPayment |
 | `/staff/pickup` | EffectiveSettings, ReceptionBoard | — | DeskVerifyPickup |
 | `/staff/register` | Flag | — | QuickAddAthlete |
 | `/staff/registration/[id]` | AdminRegistration, StaffPhoto | enrollment | — |

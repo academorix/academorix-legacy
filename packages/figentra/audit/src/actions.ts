@@ -837,6 +837,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "financial",
   ),
+  // ACA-2792 wave h5: the card terminal's Stripe location on the academy's account (ids and the desk's name only)
+  "connect.terminal_location_set": a(
+    "Card terminal location set",
+    "billing",
+    "connect_account",
+    "update",
+    "financial",
+  ),
   "connect.drift_detected": a(
     "Payout account out of balance with Stripe",
     "billing",
@@ -872,6 +880,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // ACA-2442: reception charged the payer's saved card (consent recorded on the entry)
   "invoice.card_on_file_charged": a(
     "Card on file charged at the desk",
+    "billing",
+    "invoice",
+    "create",
+    "financial",
+  ),
+  // ACA-2792 wave h5: a card-present payment (Stripe Terminal) started at the desk; the card stays in the reader
+  "invoice.terminal_payment_started": a(
+    "Card terminal payment started at the desk",
     "billing",
     "invoice",
     "create",

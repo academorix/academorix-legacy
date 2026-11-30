@@ -40,6 +40,7 @@ import { useVenueCrumb } from "../use-venue-crumb";
 import {
   cameraOrder,
   leadNotice,
+  pitchPart,
   stateChip,
   stateLine,
   type ChipIcon,
@@ -59,7 +60,9 @@ import { cameraWay, phoneLine, wayWords, type CameraWay } from "./stream-words";
  * cameras are not switched on. Permissions are the server's answer (`canManage`), never recomputed here. The list
  * refreshes every 30 seconds. "Add a camera" (ACA-2830, Cameras 1; board VenueCameraAdd) asks how the camera connects:
  * a recorder, a camera that sends its own stream (an address and key shown once) or a phone on a tripod; those two
- * show here as "Sends its own stream" / "Phone on a tripod" with no recorder.
+ * show here as "Sends its own stream" / "Phone on a tripod" with no recorder. A camera that sees only part of the
+ * pitch says how much (its pitch marks, ACA-2831): under its name, and in the notice when a session is left recorded
+ * by it alone.
  */
 
 const WAY_ICONS: Record<CameraWay, typeof Video> = {
@@ -170,12 +173,20 @@ export function VenueCamerasView() {
       value: (c) => c.name,
       cell: (c) => {
         const WayIcon = WAY_ICONS[cameraWay(c.connection)];
+        const part = pitchPart(c.pitchShare);
         return (
           <span className="flex items-center gap-3">
             <span className="grid size-8 shrink-0 place-items-center rounded-control bg-surface-secondary text-muted">
               <WayIcon aria-hidden className="size-4" />
             </span>
-            <span className="type-body font-medium text-foreground">{c.name}</span>
+            <span className="flex min-w-0 flex-col">
+              <span className="type-body font-medium text-foreground">{c.name}</span>
+              {part !== null ? (
+                <span className="type-small text-muted">
+                  {t("console.venueCameras.pitch.part", { percent: part })}
+                </span>
+              ) : null}
+            </span>
           </span>
         );
       },
@@ -389,16 +400,31 @@ export function VenueCamerasView() {
         </Notice>
       ) : lead?.kind === "camera" ? (
         <Notice kind="warning" layout="banner" role="status">
-          {lead.team
-            ? t("console.venueCameras.notice.cameraOffline", {
+          {lead.team && lead.cover && lead.cover.percent !== null
+            ? t("console.venueCameras.notice.cameraOfflineCovered", {
                 camera: lead.camera.name,
                 time: lead.since ? time(lead.since) : "",
                 team: lead.team,
+                other: lead.cover.name,
+                percent: lead.cover.percent,
               })
-            : t("console.venueCameras.notice.cameraOfflineNoTeam", {
-                camera: lead.camera.name,
-                time: lead.since ? time(lead.since) : "",
-              })}
+            : lead.team && lead.cover
+              ? t("console.venueCameras.notice.cameraOfflineCoveredWhole", {
+                  camera: lead.camera.name,
+                  time: lead.since ? time(lead.since) : "",
+                  team: lead.team,
+                  other: lead.cover.name,
+                })
+              : lead.team
+                ? t("console.venueCameras.notice.cameraOffline", {
+                    camera: lead.camera.name,
+                    time: lead.since ? time(lead.since) : "",
+                    team: lead.team,
+                  })
+                : t("console.venueCameras.notice.cameraOfflineNoTeam", {
+                    camera: lead.camera.name,
+                    time: lead.since ? time(lead.since) : "",
+                  })}
         </Notice>
       ) : null}
       {!q.isError ? (

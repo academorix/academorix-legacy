@@ -112,6 +112,11 @@ export interface VenueCameraView {
   now: CameraSessionLineView | null;
   next: CameraSessionLineView | null;
   lastRecording: CameraLastRecordingView | null;
+  /**
+   * How much of the pitch the camera sees (0 to 1) from its pitch marks (ACA-2831), or null when its pitch is not
+   * marked; the list words it only when the camera sees part of the pitch.
+   */
+  pitchShare: number | null;
   version: number;
 }
 

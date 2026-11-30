@@ -1584,7 +1584,8 @@ rating, review count, "popular" label, install count or "most used" order exists
   start side, all on the brand lean (10 degrees); one object in brand lime, about half the tile: a unit pictogram or
   an illustration object of the brand set, never a new drawing. Colours only from the illustration tokens: never a
   colour per app, never a word inside, never a partner mark inside.
-- **Corner** `--radius-app-tile` (22.5 %, see Radius roles). On a dark page the tile carries a 1 px inner ring of the
+- **Corner** the app tile role, `--radius-app-tile` (22.5 %, see Radius roles), the same corner as the console's
+  install drawer tile (`DrawerAppTile`). On a dark page the tile carries a 1 px inner ring of the
   primary at 34 %, so it does not sink into the page.
 - **Sizes** 128, 96, 72, 56, 48 and 40 px show the bars; at 32 px and below the bars drop and the object fills the
   tile. In use: store card 56, landing Apps page shelf 48, app page head 104, spotlight and price lines 40, console lists
@@ -1859,7 +1860,9 @@ AppsStoreInstall, AppsStoreInstallPhone, light and dark):
   reads: off, the drawer refuses a paid app as `billing_pending`, so the store shows no Install and the app page
   offers Ask for it instead); a Coming app has neither an Install nor a price.
 - **A route drawer, 560 wide** (`RouteDrawer size="md"`) over the dimmed Apps page; a full-height sheet
-  on phones. Header: the app's tile, "Add <app>", the category under it, Close. One `Notice` (info):
+  on phones. Header: the app's tile (`DrawerAppTile`: 44 px, the dark illustration panel with one inset ring,
+  the category's glyph in the illustration primary, the app tile corner), "Add <app>", the category under it,
+  Close. One `Notice` (info):
   "Opened from apps.academorix.com. The price and what it reads are the same as in the store."
 - **Three steps, Academy, Access, On** (`ProgressTabs`): Academy is the academy from the session (its
   mark, name, "You are an owner · Pro plan · active now") with **Switch academy**, which opens THE
@@ -2415,17 +2418,28 @@ generated). No screen and no component sets its own.
 | Pill | full | status chips, filter chips, switches, counts, radios. Nothing else |
 
 - A HeroUI or HeroUI Pro part gets its corner from the theme's component layer, never from a class.
-- A screen may write only `rounded-control`, `rounded-surface` or `rounded-full` (and their side forms).
+- A screen may write only `rounded-control`, `rounded-surface` or `rounded-full` (and their side forms);
+  the console's app tile component alone also writes `rounded-app-tile` (the app tile role, below).
   `rounded-none` and `rounded-inherit` pick no value and stay allowed. Any other corner class is counted by
   the console's ratchet test, and the count may only go down.
 - Tags say what kind (programme, sport, role) and are 4 px. Chips say what state and are pills. They never
   swap shapes.
 - Avatars keep their own shape. A part nested in a padded parent takes the parent's radius less the padding.
 - An academy does not choose corners in the console or Ops.
-- **One corner outside the four roles: the app tile.** `--radius-app-tile` (22.5 %, `@academorix/brand/tokens.css`)
-  rounds the app icon tile and nothing else (the Apps store, the console's install drawer and app lists). It is a
-  share of the tile, so a 128 px and a 32 px tile keep one shape. A screen reads it through the tile component
-  (`AppTile`, or the drawer's tile), never as a corner of a card, a button or a photo.
+- **One corner outside the four roles: the app tile.** `--radius-app-tile` (22.5 %, `@academorix/brand/tokens.css`,
+  the boards' squircle) rounds the app icon tile and nothing else. It is a share of the tile, so a 128 px and a
+  32 px tile keep one shape; a fixed corner would turn a small tile into a circle and leave a large one square.
+  - **When.** Only on a tile that stands for an app: the Apps store's icon tile at every size (`AppTile`), our own
+    app's tile in a partner band, and in the console the install drawer's head tile (`DrawerAppTile`,
+    `components/dashboard/apps/app-tile.tsx`). A later console list or request row that shows an app's tile
+    reuses that component, so it takes the same corner.
+  - **Never** on a card, a button, a field, a photo, an avatar, a logo or crest tile, an illustration panel
+    (surface, 6 px) or a partner's mark (`ProviderTile` keeps the mark's own shape), even when it is square.
+  - **How.** No screen writes the value. The landing and the store read it in the tile's own CSS
+    (`border-radius: var(--radius-app-tile)`). The console writes `rounded-app-tile`, declared once in
+    `apps/console/src/styles.css` from the token, and only inside its tile component: the corner ratchet
+    (`scripts/radius-codemod.mjs`) keeps the bare class uncounted, and `scripts/app-tile-corner.test.mjs` fails
+    when any other file writes it.
 
 ### Surfaces
 
@@ -4562,6 +4576,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 30 Nov 2026 | Second step (ACA-2901, CTO): never a passkey by itself, "Use another way" on the lock screen and every console and Ops "Confirm it's you" names each factor (Passkey, Authenticator app, Backup code, Code by email, the last always), a passkey that ends returns to the choice; one shared `SecondFactorPanel` ("Lock screen (console and Ops)"); ACA-2707's fallbacks kept on top (a failed passkey in plain words, backup codes beside a passkey, Ops's "Can't use any of these?" under the choice) |
 | 29 Nov 2026 | Base components aligned with ADR 0052 (CTO follow-up, ACA-2857): the console copies the Stackra components it needs, one at a time, each with a `NOTICE` (ADR 0052 decision 3), and never depends on `@stackra/*` (decisions 2 and 4); section 2 "Base components" and section 3 step 2 rewritten, the rules-index rows, the stack table row and the sources-of-truth line agree, and the heading's anchor is now `#base-components-copied-one-at-a-time-console-adr-0052-decision-3`; ADR 0071 stays Proposed and taking Stackra as a dependency (path B) stays the owner's call |
 | 29 Nov 2026 | Owner-approved patterns (ACA-2856 to ACA-2860; one combined change, ACA-2858 carries it, with ACA-2857, ACA-2859 and ACA-2860): the desktop window chrome, with one title bar, tabs, History and the History menu, and Names hidden (section 4); DH-0090's "app tabs after launch" superseded by ACA-2858 (the hub record is outside this repository); Pinned and Recent in the rail, Back and Forward by surface and ⌘K Recent shared with the rail (5g.3); one context menu from the command registry (5g.4 "Context menus"); What's New and App updates (section 5); the toast, page-load and loop rules each gain one written exception (5e, 5g.5, 5g.8, 5g.11). CTO rulings of 29 Nov applied: (1) ⇧⌘N is Move to a new window, "Open schedule in a new window" has no key; (2) the sidebar toggle is ⌘B and `[` outside a field, everywhere; (3) rail items use ⌘ click and the context-menu order, ⌘↵ only in the History popover; (4) History is ⌘Y on macOS and Ctrl+H on Windows and Linux; (5) update thresholds are the latest version and the minimum supported version; (6) the desktop Update required page uses the `onboarding` drawing and writes "87%"; (7) "Clear history" in both places, no ellipsis, no confirmation, with an Undo toast; (8) pins are typed ids `{kind, id}`, never names, up to 12, planned for the ACA-2858 build; (9) the Desktop shell feel title-bar bullet points at Desktop window chrome and the ACA-2858 build rewrites the Tauri mechanism for Electron; (10) context menus are copied under ADR 0052, not a wrap of `@stackra/ui` (ADR 0071 is only Proposed), and the phone uses the platform's own menu; (11) Windows draws its own caption buttons, which are not mirrored in Arabic, and the macOS window buttons never move; (12) Back and Forward stay in every web top bar and History is desktop-only; (13) the rules-index links to 5f use `#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026` |
+| 30 Nov 2026 | App tile corner role (ACA-2606 r3, CTO ruling): `--radius-app-tile` (22.5 %, the boards' squircle) is the one corner outside the four roles, with when it is used and when never; the console writes it only as `rounded-app-tile` inside its tile component (`DrawerAppTile`), which the install drawer's head now uses in place of the 6 px surface corner (5e "Radius roles", 5 "App icon tile", "App install hand-off") |
 | 30 Nov 2026 | Apps store app page r3 (ACA-2605, CTO ruling): while paid apps can't be charged (`ADD_ON_BILLING_READY` off) the store never offers what the console refuses: no Install on the add-ons shelf or the price card and no invoice line; the price card keeps the amount, says plainly that paid apps are coming and offers Ask for it, which opens the request dialog with the app's name (5 "Apps store patterns", "App install hand-off") |
 | 30 Nov 2026 | Integrations hub r3 (ACA-2609, CTO ruling): every hub tile and directory card links the connection's own page `/integrations/<slug>` (the drawing's tiles for a pointer, out of the tab order); "Not in the list" (`integrationsReach`) back as a fourth section, each box drawn only where true (Zapier and the developer API while Live, writing to us where the store's request slab is not served) (5 "The integrations hub") |
 | 30 Nov 2026 | Integrations hub (ACA-2609, boards AppsStoreHub v94): drift and connect around the 3D A with all 18 connections (solid tiles, a solid line and lime dot for Live, a dashed line and the Coming chip for Coming), transform-only motion that stops on hover, focus, off screen and under reduced motion, with a Pause animation button; status from the one source (the connection and its app); the directory "Every connection, by what it does" with "In the app"; the store's request slab; partner tiles for Marketing's "Works with" (5 "Apps store patterns") |

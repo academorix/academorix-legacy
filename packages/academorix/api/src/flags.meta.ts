@@ -293,6 +293,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "off in staging and production until the Media day privacy assessment is signed and a real provider is approved (development may switch it on)",
     removal: "services/coaching/mediaday/README.md",
   },
+  showcase: {
+    owner: "platform",
+    expires: "2027-06-30",
+    reason:
+      "off in production until the video renderer is wired (SC-1) and the Showcase DPIA addendum is signed (SC-9); on in staging with fake media",
+    removal: "services/comms/showcase/README.md",
+  },
   academyBranding: {
     owner: "platform",
     permanent: true,

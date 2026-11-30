@@ -239,6 +239,8 @@ scouting (restricted) and awards / certificates (the minors consent rule).`,
       { export: "termReviewInternal", file: "./internal" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "goalPhotosShown", file: "./media-library" },
+      // internal (expose: false), called by Showcase (spec 059): the athlete of a goal photo
+      { export: "goalPhotoAthletes", file: "./media-library" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "moveDevelopmentToRegistry", file: "./settings-read" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only

@@ -652,6 +652,11 @@ const MediaLibrary = named(
   () => import("@/components/dashboard/media/media-library-view"),
   "MediaLibraryView",
 );
+// Showcase (spec 059): the academy's studio, behind the `showcase` module flag.
+const ShowcaseHome = named(() => import("@/components/dashboard/showcase"), "ShowcaseHomeView");
+const ShowcaseQueue = named(() => import("@/components/dashboard/showcase"), "ShowcaseQueueView");
+const ShowcaseEditor = named(() => import("@/components/dashboard/showcase"), "ShowcaseEditorView");
+const ShowcaseOutput = named(() => import("@/components/dashboard/showcase"), "ShowcaseOutputView");
 // Academy community (spec 055), behind the `community` module flag.
 const Community = named(
   () => import("@/components/dashboard/community/community-view"),
@@ -1731,6 +1736,22 @@ export const routes: RouteObject[] = [
           {
             path: "marketing/settings",
             element: page("marketing.settings.pageTitle", <MarketingSettings />),
+          },
+          {
+            path: "marketing/showcase",
+            element: page("nav.item.showcase", <ShowcaseHome />, "list"),
+          },
+          {
+            path: "marketing/showcase/renders",
+            element: page("nav.item.showcase-renders", <ShowcaseQueue />, "list"),
+          },
+          {
+            path: "marketing/showcase/:pieceId",
+            element: page("nav.item.showcase", <ShowcaseEditor />, "form"),
+          },
+          {
+            path: "marketing/showcase/:pieceId/output",
+            element: page("nav.item.showcase", <ShowcaseOutput />),
           },
           { path: "communication/messages", element: page("nav.item.messages", <Messages />) },
           { path: "communication/community", element: page("nav.item.community", <Community />) },

@@ -63,6 +63,9 @@ export const KIND_CHANNELS: Readonly<Partial<Record<NotificationKindKey, Channel
   "staff.expense_decided": IP,
   "staff.expense_paid": IP,
   "staff.card_suggestion_proposed": I,
+  "staff.showcase_render_ready": I,
+  "staff.showcase_render_failed": I,
+  "staff.showcase_taken_down": IP,
   "staff.message_reported": IP,
   // Sites revamp asks: a person's own answer is wanted (push), the outcome to the asker in-app.
   "staff.website_profile_asked": IP,
@@ -99,6 +102,9 @@ export const DETAIL_FREE_KINDS: readonly NotificationKindKey[] = [
   "documents.document_update",
   "staff.card_suggestion_proposed",
   "staff.message_reported",
+  "staff.showcase_render_ready",
+  "staff.showcase_render_failed",
+  "staff.showcase_taken_down",
 ];
 
 /**
@@ -266,6 +272,9 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "staff.expense_decided": NONE,
   "staff.expense_paid": NONE,
   "staff.card_suggestion_proposed": NONE,
+  "staff.showcase_render_ready": NONE,
+  "staff.showcase_render_failed": NONE,
+  "staff.showcase_taken_down": NONE,
   "staff.message_reported": NONE,
   "staff.website_profile_asked": NONE,
   "staff.website_quote_answered": NONE,

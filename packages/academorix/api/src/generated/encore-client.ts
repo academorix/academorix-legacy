@@ -31,6 +31,7 @@ export * from "./encore/wearables";
 export * from "./encore/community";
 export * from "./encore/marketing";
 export * from "./encore/messaging";
+export * from "./encore/showcase";
 export * from "./encore/site_sync";
 export * from "./encore/assistant";
 export * from "./encore/reports";

@@ -66,6 +66,8 @@ import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
  *   - The ai-day1 hooks (channel usage, outside approvals, AI policy and ceiling, data flow, channel
  *     consents and links, the staff switch, Ops app blocks; ACA-2716 to ACA-2755): written by hand
  *     on the ai-day1 branch before ACA-183 landed; moving them to the generator is a follow-up.
+ *     Their endpoints are not in services/endpoints.json yet, so the generator cannot make them;
+ *     the approve / decline, remove-provider and unlink writes take no idempotency key (G3).
  */
 
 export {

@@ -145,11 +145,13 @@ const READ_RISKS: ReadonlySet<string> = new Set(["L0", "L1"]);
 const ACT_RISKS: ReadonlySet<string> = new Set(["L0", "L1", "L2"]);
 
 /**
- * Safeguarding and medical areas by a row's own words, in any service, not only care/safety and
- * care/medical: a safeguarding-lead nomination lives in platform/iam (`iam.safeguardingLead`,
- * ACA-2881), so the service list alone let it through once development brought it in (ACA-2736
- * re-merge). The same line the generated-tools denylist test holds. Rows only: argument and answer
- * field names keep their own lines (`care`, the field classes).
+ * Safeguarding and medical areas by a row's own words (key, name, path, tool name), in any service,
+ * not only the never-tool care services care/safety and care/medical: a safeguarding-lead nomination
+ * lives in platform/iam (`iam.safeguardingLead`, ACA-2881; the DSL nomination reads merged with
+ * ACA-2716 on chain a862), so the service list alone let it through. One rule for both fixes
+ * (ACA-2716 af209036be and ACA-2736 e4b1ea66fc), checked before every word line so no other line
+ * answers first. The same line the generated-tools denylist test holds. Rows only: argument and
+ * answer field names keep their own lines (`care`, `consent`, the field classes).
  */
 const SPECIAL_CATEGORY_AREA = /safeguard|medical/i;
 
@@ -172,9 +174,9 @@ export function toolRowRefusal(
   if (NEVER_TOOL_SERVICES.includes(rowService(row))) return "service_never";
   if (row.endpoint.method?.toUpperCase() === "DELETE") return "delete";
   const words = [row.key, row.name, row.endpoint.path ?? "", row.tool?.name ?? ""].join(" ");
+  if (SPECIAL_CATEGORY_AREA.test(words)) return "special_category";
   const line = neverLineOf(words);
   if (line) return line;
-  if (SPECIAL_CATEGORY_AREA.test(words)) return "special_category";
   if ((row.tool?.fields ?? []).some((f) => specialFields.has(f))) return "special_field";
   return null;
 }

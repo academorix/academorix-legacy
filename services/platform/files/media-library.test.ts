@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { files } from "~encore/clients";
 
@@ -362,5 +362,89 @@ describe("RLS", () => {
     );
     expect(inB).toHaveLength(0);
     expect(fromPublicId("file", photo.id)).toBeTruthy();
+  });
+});
+
+describe("a Showcase review hold (spec 059 requirement 6.6, spec 055 CD-19)", () => {
+  const showcase = () => ({ authData: authAs({ tenantID: A.tenantId, name: "Showcase" }) });
+
+  /** A clean `showcase_output` file owned by a new output id, with its objects in the bucket. */
+  async function output(w: OpsWorld) {
+    const outputId = newPublicId("showcaseOutput");
+    const s = await seed(w, "community_media");
+    await withTenant(await getOrm(), w.owner, async (em) => {
+      const f = await em.findOneOrFail(FileRow, {
+        id: toPublicId("file", fromPublicId("file", s.id)),
+      });
+      f.purpose = "showcase_output";
+      f.ownerId = outputId;
+    });
+    return { ...s, outputId };
+  }
+
+  const entries = async (key: string) =>
+    withGlobal(await getOrm(), (em) =>
+      em.execute<{ reason: string; held: boolean; due: boolean }[]>(
+        `SELECT reason, next_attempt_at = 'infinity'::timestamptz AS held,
+                next_attempt_at > now() + interval '29 days' AS due
+           FROM object_cleanup WHERE object_key LIKE ?`,
+        [`${key}%`],
+      ),
+    );
+
+  it("keeps a taken-down output's objects while held, and lets them go a window after release", async () => {
+    const o = await output(A);
+    await files.takeDownShowcaseOutputs(
+      { outputIds: [o.outputId], reason: "post_removed" },
+      showcase(),
+    );
+    expect((await entries(o.key)).length).toBeGreaterThan(0);
+    const held = await files.holdShowcaseOutputs(
+      { outputIds: [o.outputId], held: true },
+      showcase(),
+    );
+    expect(held.objects).toBeGreaterThan(0);
+    for (const e of await entries(o.key))
+      expect(e).toMatchObject({ reason: "media_takedown", held: true });
+    expect(await hiddenAt(A, o.id)).not.toBeNull();
+    await files.holdShowcaseOutputs({ outputIds: [o.outputId], held: false }, showcase());
+    const after = await entries(o.key);
+    expect(after.length).toBeGreaterThan(0);
+    // Closing starts the window again: due files.media.takedownDays (30) from the release.
+    for (const e of after) expect(e).toMatchObject({ held: false, due: true });
+    expect(await hiddenAt(A, o.id)).not.toBeNull();
+  });
+
+  it("holds even when the hold lands before the hide", async () => {
+    const o = await output(A);
+    await files.holdShowcaseOutputs({ outputIds: [o.outputId], held: true }, showcase());
+    await files.takeDownShowcaseOutputs(
+      { outputIds: [o.outputId], reason: "post_removed" },
+      showcase(),
+    );
+    const e = await entries(o.key);
+    expect(e.length).toBeGreaterThan(0);
+    for (const x of e) expect(x.held).toBe(true);
+  });
+
+  it("a release before the hide leaves the hide to record its own window", async () => {
+    const o = await output(A);
+    await files.holdShowcaseOutputs({ outputIds: [o.outputId], held: true }, showcase());
+    await files.holdShowcaseOutputs({ outputIds: [o.outputId], held: false }, showcase());
+    expect(await entries(o.key)).toHaveLength(0);
+  });
+
+  it("reaches no other academy's output", async () => {
+    const o = await output(A);
+    await files.takeDownShowcaseOutputs(
+      { outputIds: [o.outputId], reason: "post_removed" },
+      showcase(),
+    );
+    const r = await files.holdShowcaseOutputs(
+      { outputIds: [o.outputId], held: true },
+      { authData: authAs({ tenantID: B.tenantId, name: "Showcase" }) },
+    );
+    expect(r.objects).toBe(0);
+    for (const e of await entries(o.key)) expect(e.held).toBe(false);
   });
 });

@@ -33,6 +33,7 @@ const SERVICES = [
   "money/finance",
   "comms/marketing",
   "comms/messaging",
+  "comms/showcase",
   "coaching/development",
   "coaching/mediaday",
   "coaching/studio",

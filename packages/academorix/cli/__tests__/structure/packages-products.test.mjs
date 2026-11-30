@@ -17,6 +17,9 @@ import {
   fixLockfile,
   fixWorkspaceGlobs,
   makeMapper,
+  pruneEmptyDirs,
+  relativeLiteralEdits,
+  retargetUnresolved,
   tsdownEntries,
 } from "../../src/core/structure/packages-products-apply.function.mjs";
 import {
@@ -382,4 +385,105 @@ test("a file another branch added is placed by the same rules when the plan is m
     .find((m) => m.from === "packages/platform/ui/src/late.ts");
   assert.equal(late?.to, "packages/platform/ui/src/core/late.ts");
   assert.equal(appliedState(root, merged), "partial");
+});
+
+test("retargetUnresolved keeps a ?raw target meaning the same place from the new folder and leaves code samples alone", () => {
+  const unresolved = [
+    { file: "packages/a/d/src/x/__tests__/t.ts", spec: "../../../../../../docs/p/register.md?raw" },
+    { file: "packages/a/d/src/x/__tests__/t.ts", spec: "../../../../../../docs/missing.md?raw" },
+    { file: "packages/a/d/src/x/__tests__/t.ts", spec: "../things" },
+    { file: "packages/a/d/src/x/__tests__/t.ts", spec: "@scope/pkg" },
+  ];
+  const finalOf = (f) => f.replace("/src/x/", "/src/core/x/");
+  // the first target moves with its folder, the second stays where it is
+  const map = (p) => (p === "docs/p/register.md" ? "docs/q/register.md" : p);
+  assert.deepEqual(retargetUnresolved(unresolved, finalOf, map), [
+    {
+      file: "packages/a/d/src/core/x/__tests__/t.ts",
+      spec: "../../../../../../docs/p/register.md?raw",
+      next: "../../../../../../../docs/q/register.md?raw",
+    },
+    {
+      file: "packages/a/d/src/core/x/__tests__/t.ts",
+      spec: "../../../../../../docs/missing.md?raw",
+      next: "../../../../../../../docs/missing.md?raw",
+    },
+  ]);
+  // a file that does not move and whose target does not move keeps its text
+  assert.deepEqual(
+    retargetUnresolved(
+      [{ file: "a/b/c.ts", spec: "../x.css?url" }],
+      (f) => f,
+      (p) => p,
+    ),
+    [],
+  );
+});
+
+test("relativeLiteralEdits rewrites path literals once and never a bare dot, a prefix test or a split", () => {
+  const file = "packages/a/p/src/x/t.ts";
+  const moved = "packages/a/p/src/core/x/t.ts";
+  const text = [
+    "const here = dirname(fileURLToPath(import.meta.url));",
+    'const root = resolve(here, "..", "..", "..");',
+    'const parent = resolve(here, "..");',
+    'const parts = name.split(".");',
+    'const up = spec.startsWith("..");',
+    'const rel = spec.startsWith("./") || spec.startsWith("../");',
+    'const json = new URL("../data/new.json", import.meta.url);',
+    'const other = resolve(here, "../../x");',
+    'const stay = "." + "..";',
+  ].join("\n");
+  const known = new Set([
+    ".",
+    "packages",
+    "packages/a",
+    "packages/a/p",
+    "packages/a/p/src",
+    "packages/a/p/src/data",
+    "packages/a/p/src/x",
+    "packages/a/p/x",
+    file,
+  ]);
+  const edits = relativeLiteralEdits({
+    files: [file],
+    moves: new Map([[file, moved]]),
+    map: (p) => (p === file ? moved : p),
+    exists: (p) => known.has(p),
+    read: () => text,
+    abs: (f) => f,
+  }).get(file);
+  let out = text;
+  for (const e of [...edits].sort((a, b) => b.start - a.start))
+    out = out.slice(0, e.start) + e.next + out.slice(e.start + e.length);
+  assert.equal(
+    out,
+    [
+      "const here = dirname(fileURLToPath(import.meta.url));",
+      'const root = resolve(here, "..", "..", "..", "..");',
+      'const parent = resolve(here, "..", "..");',
+      'const parts = name.split(".");',
+      'const up = spec.startsWith("..");',
+      'const rel = spec.startsWith("./") || spec.startsWith("../");',
+      'const json = new URL("../../data/new.json", import.meta.url);',
+      'const other = resolve(here, "../../../x");',
+      'const stay = "." + "..";',
+    ].join("\n"),
+  );
+});
+
+test("pruneEmptyDirs removes the folders a move left empty, up to the package folder, and nothing with content", () => {
+  const root = mkdtempSync(join(base, "prune-"));
+  mkdirSync(join(root, "packages/a/p/src/old/deep"), { recursive: true });
+  mkdirSync(join(root, "packages/a/p/src/keep"), { recursive: true });
+  writeFileSync(join(root, "packages/a/p/src/keep/file.ts"), "export {};\n");
+  const removed = pruneEmptyDirs(root, [
+    { from: "packages/a/p/src/old/deep/x.ts" },
+    { from: "packages/a/p/src/keep/y.ts" },
+  ]);
+  assert.equal(removed, 2);
+  assert.ok(!existsSync(join(root, "packages/a/p/src/old")));
+  assert.ok(existsSync(join(root, "packages/a/p/src/keep/file.ts")));
+  assert.ok(existsSync(join(root, "packages/a/p/src")));
+  assert.throws(() => pruneEmptyDirs("", []), /no repo root/);
 });

@@ -108,6 +108,7 @@
     ".agents/specs/.retired/",
     "pnpm-lock.yaml",
     "packages/academorix/cli/__tests__/fixtures/",
+    "packages/academorix/cli/__tests__/structure/packages-products.test.mjs",
     "packages/academorix/cli/src/config/structure/codemods/",
     "packages/academorix/cli/src/config/structure/packages-products.json"
   ],
@@ -115,18 +116,34 @@
     {
       "file": "services/tsconfig.json",
       "find": "\"../packages/figentra/theming/src/*/index.ts\"",
-      "replace": "\"../packages/figentra/theming/src/core/*/index.ts\""
+      "replace": "\"../packages/figentra/theming/src/core/*/index.ts\"",
+      "after": "packages/figentra/theming/src/core/web/index.ts"
     },
     {
       "file": "services/tsconfig.json",
       "find": "\"../packages/academorix/brand/*.ts\"",
-      "replace": "\"../packages/academorix/brand/src/core/*.ts\""
+      "replace": "\"../packages/academorix/brand/src/core/*.ts\"",
+      "after": "packages/academorix/brand/src/core/pictograms.ts"
+    },
+    {
+      "file": "packages/academorix/cli/__tests__/gen/gen-service.test.mjs",
+      "find": "join(here, \"lib/gen-service/fixtures\")",
+      "replace": "join(here, \"../fixtures/gen/gen-service\")"
+    },
+    {
+      "file": "packages/academorix/cli/__tests__/gen/gen-service.test.mjs",
+      "find": "// lib/gen-service/fixtures/expected;",
+      "replace": "// fixtures/gen/gen-service/expected;"
     }
   ],
   "dirRenames": {
     "packages/academorix/cli": {
       "src/core/commands/events": "src/core/commands/event-catalogue",
-      "src/core/scripts/events": "src/core/scripts/event-catalogue"
+      "src/core/scripts/events": "src/core/scripts/event-catalogue",
+      "__tests__/fixtures/gen/lib/gen-service/fixtures": "__tests__/fixtures/gen/gen-service"
+    },
+    "packages/oversight/api": {
+      "scripts/lib": "scripts/functions"
     }
   }
 }

@@ -4,7 +4,7 @@
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands)
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmdirSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
 import {
   applyPlan,
@@ -14,7 +14,7 @@ import {
   unitFiles,
   verifyResolves,
 } from "./move-engine.function.mjs";
-import { applyFixups, repairMovedPaths, rewriteBaselines } from "./packages-apply.function.mjs";
+import { applyFixups, rewriteBaselines } from "./packages-apply.function.mjs";
 import {
   loadProductsConfig,
   pendingAdds,
@@ -91,12 +91,32 @@ export function makeMapper(moves, dirs) {
   };
 }
 
-const LITERAL = /(["'`])(\.{1,2}(?:\/[^"'`\n\r${}?\\]*)?)\1/g;
-const CLIMB = /((?:(["'])\.\.\2\s*,\s*)+)/g;
+// a path literal with a slash; a bare "." or ".." is never matched here (`split(".")` and `startsWith("..")` are not paths), a run of ".." arguments is UP_RUN
+const LITERAL = /(["'`])(\.{1,2}\/[^"'`\n\r${}?\\]*)\1/g;
+// `new URL(`../x/${name}`, import.meta.url)`: a template literal that starts with a path
+const URL_TEMPLATE = /new URL\(\s*`(\.{1,2}\/[^`$\n]*)(?=\$\{)/g;
+const UP_RUN = /(["'])\.\.\1(?:\s*,\s*\1\.\.\1)*/g;
+// the calls whose ".." argument is a path
+const PATH_CALLS = new Set(["resolve", "join", "URL"]);
 const TEXT_FILE = /\.(?:jsonc?|ya?ml|sh|bash|md|mdx|html|toml|txt)$/i;
 const REL_TOKEN = /(?<![A-Za-z0-9_@./-])(\.{1,2}\/[A-Za-z0-9_@./[\]()+-]*)/g;
 const CSS_URL = /url\(\s*(["']?)(\.{1,2}\/[^)"']+)\1\s*\)/g;
 const CSS_IMPORT = /@import\s+(?:url\()?\s*(["'])(\.{1,2}\/[^"']+)\1/g;
+
+/** The name of the call whose argument list holds the character at `index` (`path.resolve(` is `resolve`), or "" at the top level. */
+function calleeAt(text, index) {
+  let depth = 0;
+  for (let i = index - 1; i >= 0 && i > index - 400; i--) {
+    const c = text[i];
+    if (c === ")") depth += 1;
+    else if (c === "(") {
+      if (depth === 0)
+        return /([A-Za-z_$][\w$]*)\s*$/.exec(text.slice(Math.max(0, i - 40), i))?.[1] ?? "";
+      depth -= 1;
+    }
+  }
+  return "";
+}
 
 /**
  * Relative path strings that reach a moved file or folder, or sit in a file that moved: `new URL("../x", import.meta.url)`, `resolve(here, "../..")`,
@@ -129,38 +149,70 @@ export function relativeLiteralEdits({ files, moves, map, exists, read, abs }) {
     const rewrite = (lit, T) => {
       const T2 = map(T);
       if (T2 === T && B === A) return undefined;
+      // the text stays as written while it still reaches the same place from the new folder
+      if (posix.normalize(posix.join(B, lit)).replace(/\/$/, "") === T2) return undefined;
       let next = posix.relative(B, T2) || ".";
       if (!next.startsWith(".")) next = `./${next}`;
       if (lit.endsWith("/") && !next.endsWith("/")) next = `${next}/`;
       return next === lit ? undefined : next;
     };
+    // `new URL("../x.json", import.meta.url)` may name a file that does not exist yet (a generated one) when its folder does
+    const urlLiteralAt = (index) =>
+      /new URL\(\s*$/.test(text.slice(Math.max(0, index - 20), index)) &&
+      text.slice(index, index + 300).includes("import.meta.url");
     const scan = (re, group) => {
       for (const m of text.matchAll(re)) {
         const lit = m[group];
         const start = m.index + m[0].indexOf(lit);
         if (taken.has(start)) continue;
+        // "./" and "../" alone are prefix tests (`startsWith("./")`), not paths
+        if (re === LITERAL && (lit === "./" || lit === "../")) continue;
         const T = target(lit);
-        if (T === undefined || !exists(T)) continue;
+        if (T === undefined) continue;
+        if (
+          !exists(T) &&
+          !(urlLiteralAt(m.index) && !lit.endsWith("/") && exists(posix.dirname(T)))
+        )
+          continue;
         const next = rewrite(lit, T);
         if (next) list.push({ spec: lit, start, length: lit.length, next });
       }
     };
     if (isCode) {
       scan(LITERAL, 2);
-      // `resolve(here, "..", "..")`: a run of ".." arguments climbs from the file's folder
+      // a template literal that starts with a path: `new URL(`../x/${name}`, import.meta.url)`
+      for (const m of text.matchAll(URL_TEMPLATE)) {
+        const lit = m[1];
+        const start = m.index + m[0].indexOf(lit);
+        if (!text.slice(start, start + 300).includes("import.meta.url")) continue;
+        const T = target(lit);
+        if (T === undefined || !(exists(T) || exists(posix.dirname(T)))) continue;
+        const next = rewrite(lit, T);
+        if (next) list.push({ spec: lit, start, length: lit.length, next });
+      }
+      // `resolve(here, "..", "..")`, `new URL("..", import.meta.url)`: a run of ".." arguments climbs from the file's folder
       if (B !== A)
-        for (const m of text.matchAll(CLIMB)) {
-          const quote = m[2];
-          const n = m[1].split(/\s*,\s*/).filter((x) => x.trim()).length;
+        for (const m of text.matchAll(UP_RUN)) {
+          const before = text.slice(0, m.index).trimEnd().at(-1);
+          const after = text.slice(m.index + m[0].length).trimStart()[0];
+          if (!["(", ","].includes(before) || ![",", ")"].includes(after)) continue;
+          const parts = m[0].split(/\s*,\s*/);
+          if (parts.length === 1 && !PATH_CALLS.has(calleeAt(text, m.index))) continue;
+          const n = parts.length;
           const T = posix.normalize(posix.join(A, ...Array(n).fill("..")));
           if (T.startsWith("..") || !exists(T)) continue;
-          const back = posix.relative(B, T);
-          if (!back || !back.split("/").every((s) => s === "..")) continue;
+          const back = posix.relative(B, map(T));
+          if (!back || !back.split("/").every((x) => x === "..")) continue;
           const n2 = back.split("/").length;
           if (n2 === n) continue;
-          const sep = /,\s*/.exec(m[1])?.[0] ?? ", ";
-          const next = `${Array(n2).fill(`${quote}..${quote}`).join(sep)}${sep}`;
-          list.push({ spec: m[1], start: m.index, length: m[1].length, next });
+          const quote = m[1];
+          const sep = /,\s*/.exec(m[0])?.[0] ?? ", ";
+          list.push({
+            spec: m[0],
+            start: m.index,
+            length: m[0].length,
+            next: Array(n2).fill(`${quote}..${quote}`).join(sep),
+          });
         }
     }
     if (isCss) {
@@ -416,7 +468,8 @@ export function fixWorkspaceGlobs(text) {
 /** The lockfile after package moves: importer keys, link: targets, importer order. `homes` is `{ oldPackagePath: newPackagePath }`. */
 export function fixLockfile(text, homes) {
   const lines = text.split("\n");
-  const start = lines.indexOf("importers:");
+  // the lockfile has two documents (the environment lock first); the importers of the workspace are in the last one
+  const start = lines.lastIndexOf("importers:");
   if (start < 0) return text;
   let end = lines.length;
   for (let i = start + 1; i < lines.length; i++)
@@ -424,14 +477,16 @@ export function fixLockfile(text, homes) {
       end = i;
       break;
     }
-  const head = lines.slice(0, start + 1);
   const tail = lines.slice(end);
   const blocks = [];
+  const lead = [];
   for (const line of lines.slice(start + 1, end)) {
     const m = /^ {2}([^\s].*):$/.exec(line);
     if (m) blocks.push({ key: m[1], lines: [line] });
     else if (blocks.length) blocks.at(-1).lines.push(line);
+    else lead.push(line);
   }
+  const head = [...lines.slice(0, start + 1), ...lead];
   const newKey = (key) => homes[key] ?? key;
   const oldKeys = blocks.map((b) => b.key);
   const wasSorted = oldKeys.every((k, i) => i === 0 || oldKeys[i - 1] <= k);
@@ -469,6 +524,59 @@ export function unitFileText(add, pkgName, licenseText) {
     default:
       return "";
   }
+}
+
+/**
+ * The text a bundler import the move engine cannot resolve (`x.md?raw`, `x.css?url`: the engine does not strip the query) gets when its file moves: it keeps meaning the same place, so the relative path is rewritten to the same target (mapped when the target moves too).
+ * A relative specifier without a query that the engine cannot resolve is data (a code sample in a fixture or a template string) and stays as written.
+ * @param {{ file: string, spec: string }[]} unresolved the engine's list: the file's old repo path and the specifier as written
+ * @param {(path: string) => string} finalOf the new repo path of a file (itself when it does not move)
+ * @param {(path: string) => string} map the new repo path of any path (itself when it does not move)
+ * @returns `{ file, spec, next }` per specifier whose text changes; `file` is the new repo path.
+ */
+export function retargetUnresolved(unresolved, finalOf, map) {
+  const out = [];
+  for (const u of unresolved) {
+    const query = /\?[A-Za-z]+$/.exec(u.spec)?.[0];
+    if (!u.spec.startsWith(".") || !query) continue;
+    const bare = u.spec.slice(0, u.spec.length - query.length);
+    const target = posix.normalize(posix.join(posix.dirname(u.file), bare)).replace(/\/$/, "");
+    const file = finalOf(u.file);
+    let next = posix.relative(posix.dirname(file), map(target)) || ".";
+    if (!next.startsWith(".")) next = `./${next}`;
+    if (bare.endsWith("/") && !next.endsWith("/")) next = `${next}/`;
+    if (`${next}${query}` !== u.spec) out.push({ file, spec: u.spec, next: `${next}${query}` });
+  }
+  return out;
+}
+
+/**
+ * Removes the folders a move left empty, each up to (not including) its package's `packages/<product>/<package>` folder; a folder with anything in it stays (rmdir never removes content).
+ * @param {string} repoRoot the repository root
+ * @param {{ from: string }[]} moves the moves that were applied (repo paths)
+ * @returns how many folders were removed
+ */
+export function pruneEmptyDirs(repoRoot, moves) {
+  if (!repoRoot || resolve(repoRoot) === resolve("/"))
+    throw new Error("pruneEmptyDirs: no repo root");
+  let removed = 0;
+  // deepest first, so a parent is empty by the time it is tried
+  const dirs = [...new Set(moves.map((m) => posix.dirname(m.from)))].sort(
+    (a, b) => b.length - a.length,
+  );
+  for (const dir of dirs) {
+    let d = dir;
+    while (d.startsWith("packages/") && d.split("/").length > 3) {
+      try {
+        rmdirSync(join(repoRoot, d));
+        removed += 1;
+      } catch {
+        break;
+      }
+      d = posix.dirname(d);
+    }
+  }
+  return removed;
 }
 
 /**
@@ -550,7 +658,27 @@ export function applyProductMoves(repoRoot, plan, cfg = loadProductsConfig()) {
         home: p.home,
       });
     }
+    // the specifiers that already did not resolve before the move (code samples in test strings, missing files): this move does not break them
+    const missingBefore = verifyResolves(
+      repoRoot,
+      [...engine.edits.map((e) => e.file), ...engine.moves.map((m) => m.from)].filter(
+        (f) => TEXT_CODE.test(f) && existsSync(f),
+      ),
+    );
     applyPlan(engine, { repo: repoRoot });
+    // bundler imports the engine could not resolve keep pointing at the same place from the new folder
+    const movedTo = new Map(
+      engine.moves.map((m) => [posix.relative(repoRoot, m.from), posix.relative(repoRoot, m.to)]),
+    );
+    const retargets = retargetUnresolved(engine.unresolved, (f) => movedTo.get(f) ?? f, mapper);
+    for (const r of retargets) {
+      const abs = join(repoRoot, r.file);
+      const text = readText(abs);
+      if (text === undefined) continue;
+      const quoted = new RegExp(`(["'\`])${escapeRe(r.spec)}(?=\\1)`, "g");
+      const out = text.replace(quoted, (_m, q) => `${q}${r.next}`);
+      if (out !== text) writeFileSync(abs, out);
+    }
     // path strings
     const roots = Object.entries(plan.packages).map(([oldRoot, p]) => {
       const relMoves = new Map();
@@ -581,8 +709,12 @@ export function applyProductMoves(repoRoot, plan, cfg = loadProductsConfig()) {
     }
     // baselines and the earlier plans keep their keys current
     rewriteBaselines(repoRoot, fileMoves);
-    repairMovedPaths(repoRoot, pending);
-    const fixups = applyFixups(repoRoot, cfg.fixups ?? []);
+    pruneEmptyDirs(repoRoot, pending);
+    // a fixup that names an `after` path waits until that path exists (its package is moved)
+    const fixups = applyFixups(
+      repoRoot,
+      (cfg.fixups ?? []).filter((f) => !f.after || existsSync(join(repoRoot, f.after))),
+    );
     result.fixupsApplied = fixups.applied.length;
     result.fixupsUnmatched = fixups.unmatched;
     result.folderReaders = engine.folderReaders;
@@ -592,7 +724,17 @@ export function applyProductMoves(repoRoot, plan, cfg = loadProductsConfig()) {
     const touched = [
       ...new Set([...engine.edits.map((e) => finalOf(e.file)), ...engine.moves.map((m) => m.to)]),
     ].filter((f) => TEXT_CODE.test(f) && existsSync(f));
+    // a specifier that did not resolve before the move and still means the same place is not broken by it (the list above reports it)
+    const stillMissing = new Set([
+      ...retargets.map((r) => `${r.file}: ${r.next}`),
+      ...missingBefore.map((entry) => {
+        const at = entry.indexOf(": ");
+        const file = entry.slice(0, at);
+        return `${movedTo.get(file) ?? file}: ${entry.slice(at + 2)}`;
+      }),
+    ]);
     result.broken = verifyResolves(repoRoot, touched).filter((entry) => {
+      if (stillMissing.has(entry)) return false;
       const at = entry.indexOf(": ");
       const spec = entry.slice(at + 2);
       if (!/\?[A-Za-z]+$/.test(spec)) return true;

@@ -13,16 +13,18 @@ import {
   idem,
   moduleEndpoints,
   moduleFiles,
+  moduleOverride,
   outcomeOf,
 } from "../../lib/testing";
+import { flagStoreUnreachableForTest } from "../../platform/config/store";
 import { gate } from "./gate";
 
 /*
  * The core module gates of safety's pickup, incident, safeguarding, concern, credential, consent, access log and emergency endpoints (CTO ruling D2 (a), ACA-2630): every exposed endpoint of each
  * module's paths in packages/academorix/api/src/flags.gates.ts calls the module's gate (or is named
- * open there with its reason). Switched off for every academy (an operator's global override, the
- * one switch of a core module: no academy can override it), each one refuses with `module_off`
- * before it reads anything; back on, the gate refuses none of them.
+ * open there with its reason). The server gate never refuses a core module (CTO ruling 30 Nov, 22d
+ * round 3): not with a stored OFF for every academy, not while config can't be read; and config
+ * refuses an academy's override of it (no academy can switch a core module off).
  */
 
 const OFF = "module_off";
@@ -116,32 +118,38 @@ describe("core module gates: which endpoints they cover", () => {
   );
 });
 
-describe("core module gates: switched off for every academy, then back on", () => {
-  it.each(CASES)("%s: refuses each call with module_off, then refuses none", async (key, calls) => {
+describe("core module gates: never refused (CTO ruling 30 Nov, 22d round 3)", () => {
+  it.each(CASES)(
+    "%s: a stored OFF for every academy refuses none of its calls",
+    async (key, calls) => {
+      const a = member();
+      await setEveryAcademy(key, false);
+      try {
+        for (const [name, call] of Object.entries(calls))
+          expect({ name, off: (await outcomeOf(call(a))) === OFF }).toEqual({ name, off: false });
+      } finally {
+        await setEveryAcademy(key, null);
+      }
+    },
+  );
+
+  it.each(CASES)("%s: an unreadable flag store refuses none of its calls", async (_key, calls) => {
     const a = member();
-    await setEveryAcademy(key, false);
+    flagStoreUnreachableForTest(true);
+    gate.reset();
     try {
       for (const [name, call] of Object.entries(calls))
-        expect({ name, c: await outcomeOf(call(a)) }).toEqual({ name, c: OFF });
+        expect({ name, off: (await outcomeOf(call(a))) === OFF }).toEqual({ name, off: false });
     } finally {
-      await setEveryAcademy(key, null);
+      flagStoreUnreachableForTest(false);
+      gate.reset();
     }
-    for (const [name, call] of Object.entries(calls))
-      expect({ name, off: (await outcomeOf(call(a))) === OFF }).toEqual({ name, off: false });
   });
 
-  it("names the module in the refusal", async () => {
-    for (const [key, calls] of CASES.slice(0, 1))
-      for (const call of Object.values(calls).slice(0, 1)) {
-        await setEveryAcademy(key, false);
-        try {
-          await expect(call(member())).rejects.toMatchObject({
-            code: "failed_precondition",
-            message: expect.stringMatching(new RegExp(`The ${key} module isn't switched on`)),
-          });
-        } finally {
-          await setEveryAcademy(key, null);
-        }
-      }
+  it.each(CASES)("%s: no academy can switch it off (config refuses the override)", async (key) => {
+    const override = moduleOverride(newPublicId("tenant"), key, false);
+    expect(await outcomeOf(config.setFlagOverride(override, { authData: gateTestOperator }))).toBe(
+      "config_flag_cannot_be_overridden_at_layer",
+    );
   });
 });

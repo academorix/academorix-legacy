@@ -1,12 +1,20 @@
 import { warn } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 
-import type { ModuleKey, TypeGatedModule } from "@academorix/api";
+import type { AppEnv, ModuleKey, TypeGatedModule } from "@academorix/api";
 
 import type { AuthData } from "./auth-data";
 import { can } from "./authz";
+import { envConfig } from "./env-config";
 import { coded } from "./errors";
-import { flagVerdict, readFlag, type FlagUnreadableSink } from "./flag-answer";
+import {
+  catalogueEnv,
+  isCoreModule,
+  LastKnown,
+  moduleVerdict,
+  readFlag,
+  type FlagUnreadableSink,
+} from "./flag-answer";
 import { authAs } from "./synthetic-auth";
 import { MAX_ENTRIES, TTL_MS, typeAnswers, type FailOpenSink, type TypeRead } from "./type-gate";
 
@@ -17,10 +25,15 @@ import { MAX_ENTRIES, TTL_MS, typeAnswers, type FailOpenSink, type TypeRead } fr
  * server too, whatever a client shows. Every gated endpoint refuses with `failed_precondition` and
  * one stable code while the module is off for the caller's academy. The answer is the server's own
  * flag state, read with the request's AuthData and kept 30 seconds per tenant, user and flag.
- * When config can't be reached, or answers from the catalogue only, the module is off (fail
- * closed: `source: "defaults"` never opens a gated module), except a `core` module (CTO ruling
- * D2 (a), ACA-2630: on everywhere and never switched off per academy), which takes the catalogue
- * default (on) and logs one `module_flag_unreadable` warn line per decision (./flag-answer.ts).
+ * The rules (CTO ruling 30 Nov, 22d round 3; ./flag-answer.ts):
+ *
+ *   1. A `core` module (flags.gates.ts `core`: structure, staff, athletes…) is never refused and
+ *      config is not asked; config itself refuses an academy's or a member's override of it.
+ *   2. Every other module answers config's store; a stored OFF refuses with the gate's code.
+ *   3. While config can't answer from its store (`source: "defaults"`, or the call threw), the
+ *      gate answers the last value the store gave for that academy and module, then the catalogue
+ *      default for the environment, never an implicit OFF, and logs one `module_flag_unreadable`
+ *      warn line per decision. The last-known answers are per academy, bounded, never shared.
  *
  * Two gates share the cache and the read:
  *
@@ -96,14 +109,24 @@ function signedIn(tenantId: string): AuthData | null {
   return a && a.tenantID === tenantId ? a : null;
 }
 
-/** Where a core gate reports a fail-open: one warn line in Encore's log per decision. */
+/** Where a gate reports an answer given without the store: one warn line per decision. */
 export const flagUnreadableSink: FlagUnreadableSink = {
-  log: (line) => warn("module gate: config unreadable, a core module answers its default", line),
+  log: (line) =>
+    warn("module gate: config unreadable, the module answers its last-known or default", line),
 };
 
-/** The cached read both gates use: fail closed, but a core module takes its default (on). */
-function flagCache(read: FlagRead, sink: FlagUnreadableSink) {
+/** The catalogue environment of this Encore environment (local and `encore test`: development). */
+export const gateEnv = (): AppEnv => catalogueEnv(envConfig().name);
+
+/**
+ * The cached read both gates use: a core module is on without a read; any other module answers
+ * the store, else its last-known answer for the academy, else its catalogue default.
+ */
+function flagCache(read: FlagRead, sink: FlagUnreadableSink, env: () => AppEnv) {
   const cache = new Map<string, { on: boolean; at: number }>();
+  // The store's last answer per academy and module (bounded, keyed by academy): the fallback
+  // while config can't be read. Kept apart from the 30-second cache, which is per member.
+  const memory = new LastKnown();
 
   async function ask(
     cacheKey: string,
@@ -112,14 +135,16 @@ function flagCache(read: FlagRead, sink: FlagUnreadableSink) {
     flag: string,
     authData?: AuthData,
   ): Promise<boolean> {
+    // Rule 1: a core module is never refused, so config is not asked.
+    if (kind === "module" && isCoreModule(flag)) return true;
     const hit = cache.get(cacheKey);
     if (hit && Date.now() - hit.at < TTL_MS) return hit.on;
-    // The store decides; while it can't (`source: "defaults"`, or config unreachable) a gated
-    // module stays off, except a core one (flags.gates.ts `core`), which takes its default.
+    // Rules 2 and 3: the store decides; while it can't, the last-known answer, then the
+    // catalogue default. A capability (the desk's mobile payments) stays fail closed.
     const r = await readFlag(() => read(kind, flag, authData));
     const on =
       kind === "module"
-        ? flagVerdict(flag, tenantId, r, sink)
+        ? moduleVerdict(flag, tenantId, r, { memory, env: env(), sink })
         : r.ok && r.source === "store" && r.on;
     cache.set(cacheKey, { on, at: Date.now() });
     if (cache.size > MAX_ENTRIES) {
@@ -131,12 +156,20 @@ function flagCache(read: FlagRead, sink: FlagUnreadableSink) {
 
   /** Is the module on for the signed-in caller in `tenantId`? */
   async function moduleOn(key: string, tenantId: string): Promise<boolean> {
+    if (isCoreModule(key)) return true;
     const a = signedIn(tenantId);
     if (!a) return false;
     return ask(gateKey(tenantId, a.userID, key), tenantId, "module", key);
   }
 
-  return { ask, moduleOn, reset: () => cache.clear() };
+  return {
+    ask,
+    moduleOn,
+    reset: () => {
+      cache.clear();
+      memory.clear();
+    },
+  };
 }
 
 /**
@@ -152,8 +185,12 @@ function flagCache(read: FlagRead, sink: FlagUnreadableSink) {
  * `await gate.requireModule("<key>", a.tenantID)` right after `tenantCaller()`, before validation,
  * idempotency or any read.
  */
-export function makeModuleGate(read: FlagRead, sink: FlagUnreadableSink = flagUnreadableSink) {
-  const flags = flagCache(read, sink);
+export function makeModuleGate(
+  read: FlagRead,
+  sink: FlagUnreadableSink = flagUnreadableSink,
+  env: () => AppEnv = gateEnv,
+) {
+  const flags = flagCache(read, sink, env);
 
   /** The academy's own answer (no member's override), for a public endpoint or a job. */
   async function moduleOnForAcademy(key: ModuleKey, tenantId: string): Promise<boolean> {
@@ -173,7 +210,10 @@ export function makeModuleGate(read: FlagRead, sink: FlagUnreadableSink = flagUn
 
     moduleOnForAcademy,
 
-    /** Refuses with `module_off` while the module is off for the caller. Call it first. */
+    /**
+     * Refuses with `module_off` while the module is off for the caller. Call it first. Never
+     * refuses a core module; never refuses because config can't be read (last-known, then default).
+     */
     async requireModule(key: ModuleKey, tenantId: string): Promise<void> {
       if (!(await flags.moduleOn(key, tenantId)))
         throw coded.failedPrecondition(GENERIC_MODULE_OFF_CODE, moduleOffMessage(key));
@@ -185,13 +225,22 @@ export function makeModuleGate(read: FlagRead, sink: FlagUnreadableSink = flagUn
         throw coded.failedPrecondition(GENERIC_MODULE_OFF_CODE, moduleOffMessage(key));
     },
 
-    /** Tests: drop the cached answers (an operator override changes them). */
+    /** Tests: drop the cached and the last-known answers (an operator override changes them). */
     reset: flags.reset,
   };
 }
 
-export function makeMoneyGate(read: FlagRead, sink: FlagUnreadableSink = flagUnreadableSink) {
-  const flags = flagCache(read, sink);
+/**
+ * The money pilot gate (ACA-2235): `payments` and `expenses`, refused with `money_module_off`.
+ * Neither is core; both follow rules 2 and 3 above (a stored OFF refuses, an unreadable config
+ * answers the last-known value, then the catalogue default).
+ */
+export function makeMoneyGate(
+  read: FlagRead,
+  sink: FlagUnreadableSink = flagUnreadableSink,
+  env: () => AppEnv = gateEnv,
+) {
+  const flags = flagCache(read, sink, env);
 
   /** Is the module on for the signed-in caller in `tenantId`? */
   const moduleOn = (module: MoneyModule, tenantId: string) => flags.moduleOn(module, tenantId);
@@ -253,7 +302,7 @@ export function makeMoneyGate(read: FlagRead, sink: FlagUnreadableSink = flagUnr
       throw coded.failedPrecondition(MODULE_OFF_CODE, OFF_MESSAGE.payments);
     },
 
-    /** Tests: drop the cached answers (an operator override changes them). */
+    /** Tests: drop the cached and the last-known answers (an operator override changes them). */
     reset: flags.reset,
   };
 }

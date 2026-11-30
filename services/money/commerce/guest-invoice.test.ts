@@ -1,4 +1,4 @@
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { ERROR_CODE_FIELD } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { commerce, config } from "~encore/clients";
@@ -383,20 +383,39 @@ describe("the money module gate (D2)", () => {
     expect(await moneyGate.moduleOnForAcademy("payments", G.tenantId)).toBe(true);
   });
 
-  it("an unreadable flag store counts as off for both creates, although the default is on", async () => {
+  it("an unreadable flag store never means off: with nothing known, the default (on) answers", async () => {
     await setPayments(G.tenantId, null);
     flagStoreUnreachableForTest(true);
     try {
       moneyGate.reset();
       const ref = `hire-quote:u${idem()}`;
-      expect(await stable(commerce.createGuestInvoice(ours(ref), asUser(G.owner)))).toBe(OFF);
+      expect(await stable(commerce.createGuestInvoice(ours(ref), asUser(G.owner)))).not.toBe(OFF);
       expect(
         await stable(commerce.createGuestInvoiceForTenant({ tenantId: G.tenantId, ...ours(ref) })),
-      ).toBe(OFF);
-      expect(await ordersFor(ref)).toEqual([{ n: 0 }]);
+      ).not.toBe(OFF);
+      expect(await moneyGate.moduleOnForAcademy("payments", G.tenantId)).toBe(true);
     } finally {
       flagStoreUnreachableForTest(false);
       moneyGate.reset();
+    }
+  });
+
+  it("an academy's stored OFF holds through an unreadable store (its last-known answer), and only its own", async () => {
+    await setPayments(G.tenantId, false);
+    // The store answers once (the academy's own answer): off, now the last-known answer.
+    expect(await moneyGate.moduleOnForAcademy("payments", G.tenantId)).toBe(false);
+    flagStoreUnreachableForTest(true);
+    try {
+      // The owner's answer was never cached: config is asked, can't answer, and the last-known
+      // answer for the academy (off) refuses.
+      const ref = `hire-quote:l${idem()}`;
+      expect(await stable(commerce.createGuestInvoice(ours(ref), asUser(G.owner)))).toBe(OFF);
+      expect(await ordersFor(ref)).toEqual([{ n: 0 }]);
+      // Another academy knows nothing of G's answer: its default (on).
+      expect(await moneyGate.moduleOnForAcademy("payments", newPublicId("tenant"))).toBe(true);
+    } finally {
+      flagStoreUnreachableForTest(false);
+      await setPayments(G.tenantId, null);
     }
     // Readable again: the development default (on) answers.
     const ok = await commerce.createGuestInvoice(ours(`hire-quote:r${idem()}`), asUser(G.owner));

@@ -3,18 +3,20 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, safety } from "~encore/clients";
 
 import { sessionLaterToday, soonSession } from "../../academy/scheduling/test-world";
-import { gateTestOperator, globalModuleOverride, idem } from "../../lib/testing";
+import { gateTestOperator, globalModuleOverride, idem, outcomeOf } from "../../lib/testing";
+import { flagStoreUnreachableForTest } from "../../platform/config/store";
 import { gate } from "./gate";
-import { careWorld, code, giveFamilyConsent, settled, type CareWorld } from "./test-world";
+import { careWorld, giveFamilyConsent, settled, type CareWorld } from "./test-world";
 
 /*
- * The family's safety home follows each module it shows (ACA-2630, verifier D1): `familySafety`
- * is open on purpose (its own cards are the family's), but the tracker and live codes are
- * `pickup`'s, the incidents to sign `incidents`' and the open alerts `emergency`'s. Switched off
- * for every academy (an operator's global override, the one switch of a core module), a module's
- * part answers empty while its own endpoint refuses with `module_off`; the other parts stay.
+ * The family's safety home and the core modules it shows (ACA-2630, verifier D1; CTO ruling 30 Nov,
+ * 22d round 3): `familySafety` is open on purpose (its own cards are the family's); the tracker and
+ * live codes are `pickup`'s, the incidents to sign `incidents`' and the open alerts `emergency`'s.
+ * All three are core, and the server gate never refuses a core module: with a stored OFF for every
+ * academy, or with config unreadable, every part stays filled and no endpoint answers `module_off`.
  */
 
+const OFF = "module_off";
 let w: CareWorld;
 let adam = "";
 
@@ -81,50 +83,51 @@ beforeAll(async () => {
 }, 180_000);
 
 afterAll(async () => {
-  for (const key of ["pickup", "incidents", "emergency"] as const) await setEveryAcademy(key, null);
+  for (const key of CORE_PARTS) await setEveryAcademy(key, null);
 });
 
-describe("familySafety: each module's part follows that module", () => {
+const CORE_PARTS: readonly ModuleKey[] = ["pickup", "incidents", "emergency"];
+
+/** Each core module's own endpoint for the guardian: none of them may answer module_off. */
+async function refusals() {
+  const as = { authData: w.guardian };
+  return {
+    pickup: (await outcomeOf(safety.sessionTracker({ athleteId: adam }, as))) === OFF,
+    incidents: (await outcomeOf(safety.incidents({}, as))) === OFF,
+    emergency: (await outcomeOf(safety.myEmergencyAlerts(as))) === OFF,
+  };
+}
+
+const NONE = { pickup: false, incidents: false, emergency: false };
+
+describe("familySafety: its core modules' parts are never closed", () => {
   it("all on: every part is filled", async () => {
     expect(await parts()).toEqual(ALL);
+    expect(await refusals()).toEqual(NONE);
   });
 
-  it("pickup off: no tracker and no live codes, as sessionTracker refuses; back on, both return", async () => {
-    await setEveryAcademy("pickup", false);
-    try {
-      expect(await parts()).toEqual({ ...ALL, tracker: false, codes: false });
-      expect(await code(safety.sessionTracker({ athleteId: adam }, { authData: w.guardian }))).toBe(
-        "failed_precondition",
-      );
-    } finally {
-      await setEveryAcademy("pickup", null);
-    }
-    expect(await parts()).toEqual(ALL);
-  });
+  it.each(CORE_PARTS)(
+    "%s with a stored OFF for every academy: every part stays filled, nothing refuses",
+    async (key: ModuleKey) => {
+      await setEveryAcademy(key, false);
+      try {
+        expect(await parts()).toEqual(ALL);
+        expect(await refusals()).toEqual(NONE);
+      } finally {
+        await setEveryAcademy(key, null);
+      }
+    },
+  );
 
-  it("incidents off: nothing to sign is counted, as incidents refuses; back on, it is", async () => {
-    await setEveryAcademy("incidents", false);
+  it("an unreadable flag store closes no part and refuses nothing", async () => {
+    flagStoreUnreachableForTest(true);
+    gate.reset();
     try {
-      expect(await parts()).toEqual({ ...ALL, incidents: false });
-      expect(await code(safety.incidents({}, { authData: w.guardian }))).toBe(
-        "failed_precondition",
-      );
+      expect(await parts()).toEqual(ALL);
+      expect(await refusals()).toEqual(NONE);
     } finally {
-      await setEveryAcademy("incidents", null);
+      flagStoreUnreachableForTest(false);
+      gate.reset();
     }
-    expect(await parts()).toEqual(ALL);
-  });
-
-  it("emergency off: no open alert is counted, as myEmergencyAlerts refuses; back on, it is", async () => {
-    await setEveryAcademy("emergency", false);
-    try {
-      expect(await parts()).toEqual({ ...ALL, alerts: false });
-      expect(await code(safety.myEmergencyAlerts({ authData: w.guardian }))).toBe(
-        "failed_precondition",
-      );
-    } finally {
-      await setEveryAcademy("emergency", null);
-    }
-    expect(await parts()).toEqual(ALL);
   });
 });

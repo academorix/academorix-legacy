@@ -3,15 +3,16 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, scheduling } from "~encore/clients";
 
 import { gateTestOperator, globalModuleOverride, idem } from "../../lib/testing";
+import { flagStoreUnreachableForTest } from "../../platform/config/store";
 import { limitedFeedIcs, renderFeedIcs } from "./feeds";
 import { gate } from "./gate";
 import { oneOff, opsWorld, type OpsWorld } from "./test-world";
 
 /*
- * The public calendar feed follows `schedule` (ACA-2630, verifier D2). Nobody is signed in, so
- * once the token resolves the feed to its academy, that academy answers the gate. Switched off
- * for every academy (an operator's global override, the one switch of a core module), a valid
- * link answers the same 404 as a revoked one; back on, it serves the sessions again.
+ * The public calendar feed and the `schedule` gate (ACA-2630, verifier D2; CTO ruling 30 Nov, 22d
+ * round 3). Nobody is signed in, so once the token resolves the feed to its academy, that academy
+ * answers the gate. `schedule` is core and the server gate never refuses a core module: with a
+ * stored OFF for every academy, or with config unreadable, a valid link still serves its sessions.
  */
 
 const scheduleGate = (tenantId: string) => gate.requireModuleForAcademy("schedule", tenantId);
@@ -66,17 +67,25 @@ describe("calendar feed: the schedule gate", () => {
     expect(asked).toEqual([w.tenantId]);
   });
 
-  it("switched off for every academy: refused with module_off, answered as a 404; back on, it serves", async () => {
+  it("with a stored OFF for every academy: never refused, it still serves", async () => {
     await setEveryAcademy("schedule", false);
     try {
-      await expect(renderFeedIcs(feedId, file, scheduleGate)).rejects.toMatchObject({
-        code: "failed_precondition",
-        message: expect.stringMatching(/The schedule module isn't switched on/),
-      });
-      expect(await fetchFeed(feedId, file)).toBeNull();
+      await expect(scheduleGate(w.tenantId)).resolves.toBeUndefined();
+      expect(await fetchFeed(feedId, file)).toContain("BEGIN:VCALENDAR");
     } finally {
       await setEveryAcademy("schedule", null);
     }
-    expect(await fetchFeed(feedId, file)).toContain("BEGIN:VCALENDAR");
+  });
+
+  it("with config unreadable: never refused, it still serves", async () => {
+    flagStoreUnreachableForTest(true);
+    gate.reset();
+    try {
+      await expect(scheduleGate(w.tenantId)).resolves.toBeUndefined();
+      expect(await fetchFeed(feedId, file)).toContain("BEGIN:VCALENDAR");
+    } finally {
+      flagStoreUnreachableForTest(false);
+      gate.reset();
+    }
   });
 });

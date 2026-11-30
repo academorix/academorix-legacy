@@ -20,6 +20,7 @@ export * from "../channel-router";
 export * from "../integrations";
 export * from "../app-store";
 export * from "../app-install";
+export * from "../app-requests";
 export * from "../company-facts";
 export * from "../scopes";
 export * from "../role-avatars";

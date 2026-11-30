@@ -424,6 +424,9 @@ export const PLATFORM_ERROR_CODES = [
   "settings_unknown_setting",
   "settings_user_scope_value_cannot_be_locked",
   // support
+  // requesting an app from the Apps store (support/app-requests.ts, ACA-2607)
+  "support_app_request_invalid",
+  "support_app_requests_closed",
   "support_academy_has_no_root_scope",
   "support_academy_not_found",
   "support_operator_invite_is_off",

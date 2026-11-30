@@ -88,6 +88,13 @@
 - Intercom receives exactly `INTERCOM_ATTRIBUTE_KEYS` (intercom.ts). Adding a key is a privacy
   change: DPO sign-off first. `IntercomIdentitySecret` is set by a human; never read it except
   through `secrets.ts` (`readAppSecret`), never log it.
+- App requests (`app-requests.ts`, ACA-2607) replace the Apps store's email to hello@: `POST
+  /public/support/app-requests` (signed out, never tied to a session even when one is sent) and `POST
+  /support/app-requests` (a member: the user and, unless `withAcademy: false`, the session's academy from
+  AuthData). The request carries no tenant, user or academy name; `checkAppRequest` (@academorix/domain)
+  keeps five fields. Both are rate limited (`APP_REQUEST_RULES`, the public path fails closed) and answer
+  `not_found` in production while the Apps store is closed (`appsStoreOpen`). `withPrivileged` reads them
+  only for the team mail retry and the 90-day retention sweep.
 - `support.chat.mobile` is a setting read here only (`settings-read.ts`). Do not add a flag of the
   same name to the client catalogue again: the mobile app asks `GET /support/chat/identity` and
   follows the server's answer, so the two can never disagree.
@@ -110,6 +117,7 @@
 | AI triage / Ops assistant placeholder map (ACA-2896)        | none (memory, one request)                 | pii      | names, e-mails, phones and person ids swapped for `[name 1]`… before a model call (`support.ai.redaction`, off in production; ai-redaction.ts); put back on the server for the operator's screen only; never stored, logged or audited (the audit `support_ticket.ai_triaged` carries the ticket id, provider and counts). Flag off: the ai service runs the call on Bedrock or refuses it |
 | Operator notes + action reasons (free text), operator name   | `operator_tenant_log`                      | pii      | operators only (never shown to the academy); the action itself is also in the academy's audit log |
 | Academy owners on the ops academy page                      | none (iam root owners → identity, per request) | pii  | name + masked address (`o•••@domain`) only; the full address never leaves the server           |
+| App request: the email to answer, the tool, what it should do (free text), source, language; the member's user id and session academy id when signed in | `app_requests` (ACA-2607) | pii | only to answer: deleted 90 days after it was sent (`support-app-request-retention`), with an erased account (`support-app-requests-account-erased`) or academy (tenant erasure); mailed to the support mailbox with the email as reply-to; never logged (reference and counts only), never in analytics; RLS on app.tenant_id, a row without an academy answers to no tenant |
 | Ops Slack posts (`ops-slack.ts`, row 20.41)                 | none (sent to `SlackOpsWebhook`)           | none     | ids, action, plan / status / country / amount only — never a name, label, actor or free text   |
 | Platform incidents (ACA-1054): title, update words, operator name | `platform_incidents`, `platform_incident_updates` | pii (operator name) | operators only; the words are refused when they hold an email address, phone number or person's id (`checkDeclare` / `checkUpdate`); updates append-only (migration 12), never edited or deleted |
 | Ops proposals (ACA-1015): academy name, quoted terms and amounts, note, operator name | `ops_proposals`, `ops_proposal_events` | pii (operator name) | operators only; the note is refused when it holds an email address, phone number or person's id (`cleanNote`); the trail carries ids and statuses only, never the note or an amount; history append-only (migration 14) |

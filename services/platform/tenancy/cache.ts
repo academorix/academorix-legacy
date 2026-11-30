@@ -49,6 +49,20 @@ export const brandingCache = new StructKeyspace<BrandingCacheKey, BrandingCacheE
   defaultExpiry: expireInMinutes(5),
 });
 
+/**
+ * ACA-2935: the staff-photo leaver check's watermark (the end of its last good run's window, ISO;
+ * staff-photos.ts `checkStaffPhotoLeavers`). Losing it is safe: the check then reads a window
+ * reaching back past the purge sweep's last full reconciliation (staff-photo-leaver-window.ts).
+ * Kept here rather than in a table so the fix needs no migration (tenancy's numbers are contended).
+ */
+export const staffPhotoLeaverWatermark = new StructKeyspace<{ job: string }, { at: string }>(
+  cluster,
+  {
+    keyPattern: "tenancy/staff-photo-leavers/watermark/:job",
+    defaultExpiry: expireInHours(24 * 7),
+  },
+);
+
 /** Brand import previews (plan 2026-11-11 item 12): per-academy counters (hashed keys). */
 export const brandImportCounters = new IntKeyspace<RateLimitKey>(strictCluster, {
   keyPattern: "tenancy/brand-import/:bucket/:key/:window",

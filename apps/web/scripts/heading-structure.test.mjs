@@ -47,6 +47,8 @@ const PAGE_OPENING_NOT_HERO = {
   certificateCheck: "the certificate check page is one section, the form carries the h1",
   siteSearch: "the website search page is one section, the search band carries the h1",
   appsStoreHome: "the Apps store home is one section, its title is the page h1 (ACA-2603)",
+  appsLanding:
+    "the landing's Apps page is one section, its intro's title is the page h1 (ACA-2608)",
 };
 
 /**

@@ -1865,4 +1865,351 @@
       flex: 1;
     }
   }
+
+  /* ── the landing's Apps page (ACA-2608; boards AppsStoreLanding, Dark, Phone P1-P2): the intro with
+     the app shelf, the three cards and their fragments, the store band's host line. The strip reuses
+     .as-chips / .as-chip-partner and the band .as-request ── */
+  .al-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: 56px;
+  }
+  .al-hero-words {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+    min-width: 0;
+  }
+  .al-notes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .al-notes li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .al-notes svg {
+    width: 14px;
+    height: 14px;
+    color: var(--muted);
+  }
+  @media (max-width: 1023px) {
+    .al-hero {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+  }
+  @media (max-width: 599px) {
+    .al-notes {
+      flex-direction: column;
+    }
+  }
+
+  /* the shelf: a soft panel (accent soft in light, the illustration panel in dark) */
+  .al-shelf {
+    padding: 24px;
+    border-radius: 24px;
+    background: var(--accent-soft);
+    color: var(--foreground);
+  }
+  :is(.dark, [data-theme="dark"]) .al-shelf {
+    background: var(--illustration-panel);
+  }
+  .al-shelf-in {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .al-shelf-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .al-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--separator);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  /* switched on: the 2 px mark edge (inset, so the box does not grow) and the switch on */
+  .al-tile.is-on {
+    border-color: var(--mark);
+    box-shadow: inset 0 0 0 1px var(--mark);
+  }
+  .al-tile-ico {
+    display: inline-flex;
+    line-height: 0;
+  }
+  .al-tile-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+    padding-inline-end: 52px;
+  }
+  .al-tile-name {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .al-tile-fact {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  /* the switch: drawn, not pressable (the shelf is a picture); the knob moves, so colour is not the
+     only signal */
+  .al-switch {
+    position: absolute;
+    inset-inline-end: 16px;
+    inset-block-end: 18px;
+    display: inline-flex;
+    align-items: center;
+    width: 40px;
+    height: 24px;
+    padding: 3px;
+    border: 1px solid var(--separator);
+    border-radius: 9999px;
+    background: var(--surface-secondary);
+  }
+  .al-switch i {
+    display: block;
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--separator);
+    border-radius: 9999px;
+    background: var(--surface);
+  }
+  .al-switch[data-on] {
+    justify-content: flex-end;
+    border-color: var(--mark);
+    background: var(--accent);
+  }
+  .al-switch[data-on] i {
+    border-color: var(--mark);
+  }
+  .al-sum {
+    display: flex;
+    flex-direction: column;
+    padding: 16px 20px;
+    border: 1px solid var(--separator);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  .al-sum-row,
+  .al-sum-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+  }
+  .al-sum-row {
+    padding-block: 6px;
+    border-block-end: 1px solid var(--separator);
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .al-sum-amt {
+    color: var(--foreground);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .al-sum-total {
+    padding-block-start: 14px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .al-sum-big {
+    color: var(--foreground);
+    font: italic 900 32px/1 var(--font-display);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  @media (max-width: 599px) {
+    .al-shelf {
+      padding: 16px;
+    }
+    .al-shelf-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    /* phones show the first four tiles (board AppsStoreLandingPhoneP1) and every tile switched on,
+       so each amount of the total keeps its tile */
+    .al-tile:nth-child(n + 5):not(.is-on) {
+      display: none;
+    }
+    .al-tile {
+      padding: 14px;
+    }
+  }
+
+  /* the three cards: a soft stage with one fragment cut at its foot, then the words */
+  .al-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .al-cards > li {
+    display: flex;
+    min-width: 0;
+  }
+  .al-card {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--separator);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  .al-card-stage {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 228px;
+    padding: 24px 22px 0;
+    background: var(--accent-soft);
+  }
+  :is(.dark, [data-theme="dark"]) .al-card-stage {
+    background: var(--illustration-panel);
+  }
+  .al-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 22px;
+  }
+  .al-card-t {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .al-card-p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  @media (max-width: 899px) {
+    .al-cards {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+  }
+
+  /* the fragments (sample words on the product's own surface, hidden from assistive technology) */
+  .al-frag {
+    min-height: 168px;
+  }
+  .al-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 14px;
+    padding: 9px 12px;
+    border: 1px solid var(--separator);
+    border-radius: var(--radius);
+    font-size: 14px;
+  }
+  .al-search svg {
+    width: 14px;
+    height: 14px;
+    color: var(--muted);
+  }
+  .al-frag-app {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .al-frag-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 14px 14px;
+  }
+  .al-frag-plan .as-frag-strong {
+    font-variant-numeric: tabular-nums;
+  }
+  .al-ask-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px;
+  }
+  .al-ask-av {
+    flex: none;
+    width: 32px;
+    overflow: hidden;
+    border-radius: 9999px;
+  }
+  .al-ask-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 9999px;
+    background: var(--surface-secondary);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .al-ask-chip svg {
+    width: 11px;
+    height: 11px;
+  }
+  .al-ask-price {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 14px 10px;
+  }
+  .al-ask-acts {
+    display: flex;
+    gap: 8px;
+    padding: 0 14px 16px;
+  }
+  .al-ask-yes,
+  .al-ask-no {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding-inline: 12px;
+    border: 1px solid var(--separator);
+    border-radius: var(--radius);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  /* part of the frame (AGENTS.md rule 3): the frame's own primary, not the page's lime action */
+  .al-ask-yes {
+    border-color: var(--mark);
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  .al-band-host {
+    text-align: center;
+  }
 }

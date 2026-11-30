@@ -28,21 +28,17 @@
  */
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { iam, identity, tenancy } from "~encore/clients";
+import { iam, tenancy } from "~encore/clients";
 
 import type { ActingFor, AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, refusalCode, testSlug } from "../../lib/testing";
 import { sweepAcademy } from "./dsl-nomination-sweep";
 import { academyNoticeRecipients, academyOwners } from "./dsl-store";
-import { recordSafeguardingTraining } from "./dsl-testing";
+import { newAccount, newMember, recordSafeguardingTraining } from "./dsl-testing";
 import { getOrm } from "./orm";
 
-/** A real member of the academy, with no role yet. */
-async function member(tenantId: string): Promise<string> {
-  const userId = newPublicId("user");
-  await identity.addMembership({ userId, tenantId, personas: [], requireVerified: false });
-  return userId;
-}
+/** A real member of the academy (an identity account and an active membership), no role yet. */
+const member = newMember;
 
 async function provision(label: string) {
   const t = await tenancy.provisionTenant({
@@ -95,9 +91,12 @@ const underSupport = (a: AuthData): AuthData => {
   const actingFor: ActingFor = {
     operatorUserID: newPublicId("user"),
     operatorName: "Operator",
-    grantID: "sag_test",
+    // Well-formed ids: the Support Service records every request in a session before it runs
+    // (spec 046, 4.5) and refuses ids that aren't its own kind, so "sag_test" / "ims_test" were
+    // answered `unavailable` (nothing served unrecorded) before the endpoint's own rule.
+    grantID: newPublicId("supportGrant"),
     grantScope: "academy",
-    sessionID: "ims_test",
+    sessionID: newPublicId("impersonationSession"),
     special: false,
     expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
   };
@@ -483,7 +482,7 @@ describe("safeguarding lead hardening (ACA-2885)", () => {
 
   it("candidates: a removed member whose grant is still in force is never listed", async () => {
     // A grant in force for someone who is not (or no longer) a member of the academy.
-    const removed = newPublicId("user");
+    const removed = await newAccount();
     await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
       em.execute(
         `INSERT INTO grants (id, tenant_id, scope_id, scope_path, subject_user_id, role, permission,
@@ -702,6 +701,9 @@ describe("safeguarding lead hardening (ACA-2885)", () => {
     const ended = () => new Date(Date.now() - 30 * DAY);
     const inTen = () => new Date(Date.now() + 10 * DAY);
 
+    // ACA-2894 (CTO ruling 30 Nov): the same B2 check now refuses in plain catalogue words with
+    // its own code, `iam_grant_more_time_refused` (endpoints.ts updateGrant), not the raw
+    // permission key behind `iam_you_cannot_give`; nothing is written either way.
     /** PATCH a grant's end as `by`: the refusal's code, or null when it went through. */
     const moveEnd = (by: AuthData, id: string, expiresAt: string | null) =>
       iam
@@ -720,12 +722,14 @@ describe("safeguarding lead hardening (ACA-2885)", () => {
       const coach = await staff(A, "coach");
       const end = ended();
       const id = await seedGrant(A, coach.userId, "dsl", [], end);
-      expect(await moveEnd(admin.auth, id, null)).toBe("iam_you_cannot_give");
-      expect(await moveEnd(A.owner, id, null)).toBe("iam_you_cannot_give");
-      expect(await moveEnd(owner1.auth, id, inTen().toISOString())).toBe("iam_you_cannot_give");
+      expect(await moveEnd(admin.auth, id, null)).toBe("iam_grant_more_time_refused");
+      expect(await moveEnd(A.owner, id, null)).toBe("iam_grant_more_time_refused");
+      expect(await moveEnd(owner1.auth, id, inTen().toISOString())).toBe(
+        "iam_grant_more_time_refused",
+      );
       // Later, though still in the past, is more time too.
       expect(await moveEnd(A.owner, id, new Date(end.getTime() + DAY).toISOString())).toBe(
-        "iam_you_cannot_give",
+        "iam_grant_more_time_refused",
       );
       // Nothing was written: the grant still ended when it did.
       expect(await endOf(id)).toBe(end.getTime());
@@ -736,8 +740,10 @@ describe("safeguarding lead hardening (ACA-2885)", () => {
       const admin = await staff(A, "admin");
       const end = ended();
       const id = await seedGrant(A, admin.userId, "dsl", [], end);
-      expect(await moveEnd(admin.auth, id, null)).toBe("iam_you_cannot_give");
-      expect(await moveEnd(admin.auth, id, inTen().toISOString())).toBe("iam_you_cannot_give");
+      expect(await moveEnd(admin.auth, id, null)).toBe("iam_grant_more_time_refused");
+      expect(await moveEnd(admin.auth, id, inTen().toISOString())).toBe(
+        "iam_grant_more_time_refused",
+      );
       expect(await endOf(id)).toBe(end.getTime());
     });
 
@@ -747,10 +753,10 @@ describe("safeguarding lead hardening (ACA-2885)", () => {
       const end = inTen();
       const id = await seedGrant(A, coach.userId, "dsl", [], end);
       const later = new Date(end.getTime() + 50 * DAY).toISOString();
-      expect(await moveEnd(admin.auth, id, later)).toBe("iam_you_cannot_give");
-      expect(await moveEnd(admin.auth, id, null)).toBe("iam_you_cannot_give");
-      expect(await moveEnd(A.owner, id, later)).toBe("iam_you_cannot_give");
-      expect(await moveEnd(A.owner, id, null)).toBe("iam_you_cannot_give");
+      expect(await moveEnd(admin.auth, id, later)).toBe("iam_grant_more_time_refused");
+      expect(await moveEnd(admin.auth, id, null)).toBe("iam_grant_more_time_refused");
+      expect(await moveEnd(A.owner, id, later)).toBe("iam_grant_more_time_refused");
+      expect(await moveEnd(A.owner, id, null)).toBe("iam_grant_more_time_refused");
       expect(await endOf(id)).toBe(end.getTime());
       // Ending it sooner is allowed, and so is a note change that keeps the end.
       const sooner = new Date(end.getTime() - 5 * DAY);
@@ -770,7 +776,7 @@ describe("safeguarding lead hardening (ACA-2885)", () => {
       const coach = await staff(A, "coach");
       const end = ended();
       const id = await seedGrant(A, coach.userId, "dsl", ["own-records"], end);
-      expect(await moveEnd(A.owner, id, null)).toBe("iam_you_cannot_give");
+      expect(await moveEnd(A.owner, id, null)).toBe("iam_grant_more_time_refused");
       expect(await endOf(id)).toBe(end.getTime());
     });
 

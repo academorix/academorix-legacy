@@ -37,6 +37,11 @@ export type DrawerAction = (
   label: ReactNode;
   isPending?: boolean;
   isDisabled?: boolean;
+  /**
+   * Not now (ui.md): disabled, with this reason as the tooltip and the accessible name. The view also
+   * says it in words near what caused it.
+   */
+  disabledReason?: string;
   /** Ask Refine's access control before enabling. */
   access?: DrawerAccess;
   variant?: "secondary" | "tertiary" | "ghost" | "danger" | "danger-soft";
@@ -80,7 +85,9 @@ function ActionButton({ action, primary }: { action: DrawerAction; primary?: boo
   });
   const variant = primary ? "primary" : (action.variant ?? "secondary");
   const denied =
-    action.access && can.data && !can.data.can ? (can.data.reason ?? "Not allowed") : null;
+    action.access && can.data && !can.data.can
+      ? (can.data.reason ?? "Not allowed")
+      : (action.disabledReason ?? null);
   const disabled = action.isDisabled || (Boolean(action.access) && can.isPending);
   if (denied)
     return (

@@ -53,6 +53,12 @@ export interface FlowStep<V extends FlowValues, D> {
   render?: (props: StepRenderProps<V, D>) => ReactNode;
   /** Cross-field rules for this step: `{ fieldOrKey: message }`. */
   validate?: (values: V, data: D) => Readonly<Record<string, string>>;
+  /**
+   * Why this step can't go on now, or null (ui.md "not now"): while it returns a reason, the footer's
+   * Continue is disabled and carries the reason as its tooltip and accessible name. The step's body
+   * shows the reason in words too (a notice beside what caused it), so it is never hover-only.
+   */
+  blocked?: (values: V, data: D) => string | null;
   /** Review lines for a custom step (field steps summarise themselves). */
   summarize?: (values: V, data: D) => readonly SummaryRow[];
 }

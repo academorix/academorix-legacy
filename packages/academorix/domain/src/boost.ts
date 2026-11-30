@@ -9,8 +9,9 @@ import { isSiteImageKey, siteImageVisible, type SiteImagePeople } from "./site-i
  *
  *   meta        a paid advert in the academy's OWN Meta ad account (the Meta ad-account connector,
  *               services/comms/marketing/meta-ads-*.ts). The academy pays Meta directly; Academorix
- *               never holds the money. Aimed at adults only (`META_AGE_MIN`), placed by area, no
- *               audience list, no interest and no member data ever leaves for Meta.
+ *               never holds the money. Aimed at one of two audiences of Meta's own targeting
+ *               inside the area (`BoostAudience`: parents nearby or adults nearby), never below
+ *               `META_AGE_MIN`; no audience list, no interest and no member data ever leaves for Meta.
  *   own channels the academy's own marketing channels (email, push, in-app, SMS): a marketing
  *               campaign the boost makes when it is approved, so every consent rule of campaigns
  *               holds unchanged (guardians and adult athletes only, an opt-in in both layers,
@@ -159,6 +160,44 @@ export const boostMaySpend = (s: BoostState): boolean => s === "active" || s ===
 export const META_AGE_MIN = 18;
 export const META_AGE_MAX = 65;
 
+/**
+ * Who sees an advert (CTO ruling 29 Nov, ACA-1521 round 2): one of the server's two audiences, both
+ * Meta's OWN targeting inside the circle around the venue, both from `META_AGE_MIN`:
+ *
+ *   guardians_nearby  parents within the area (Meta's own "Parents (All)" family status)
+ *   adults_18_plus    every adult within the area
+ *
+ * There is no third choice and no age choice, and an audience is never made from the academy's
+ * members: no member list, no custom or lookalike audience is ever uploaded to Meta. Spelled out
+ * (not `typeof …[number]`): Encore's schema parser reads wire types.
+ */
+export type BoostAudience = "guardians_nearby" | "adults_18_plus";
+
+export const BOOST_AUDIENCES: readonly BoostAudience[] = ["guardians_nearby", "adults_18_plus"];
+
+export const isBoostAudience = (v: unknown): v is BoostAudience =>
+  typeof v === "string" && BOOST_AUDIENCES.some((x) => x === v);
+
+/** One audience the New boost flow may offer, as the server lists it (the console invents none). */
+export interface BoostAudienceChoice {
+  id: BoostAudience;
+  /** The audience's youngest age: `META_AGE_MIN` for every audience. */
+  ageMin: number;
+}
+
+/** The server's audiences for the New boost flow, in the order the flow shows them. */
+export const boostAudienceChoices = (): BoostAudienceChoice[] =>
+  BOOST_AUDIENCES.map((id) => ({ id, ageMin: META_AGE_MIN }));
+
+/**
+ * Meta's own "Parents (All)" family status: Meta decides who is a parent from its own signals;
+ * Academorix sends no name, list or person to say who is one.
+ */
+export const META_PARENTS_FAMILY_STATUS: Readonly<{ id: string; name: string }> = Object.freeze({
+  id: "6002714398372",
+  name: "Parents (All)",
+});
+
 export const BOOST_LIMITS = Object.freeze({
   nameMin: 2,
   nameMax: 120,
@@ -190,6 +229,11 @@ export interface BoostArea {
 export interface BoostMetaPart {
   /** What the advert promotes (the list's label). Absent on a boost made before the flow asked. */
   promote?: BoostPromote;
+  /**
+   * Who sees the advert: one of the server's two audiences (`BoostAudience`). Absent on a boost made
+   * before the flow asked: it is picked before the boost is sent (`validateBoostMeta`).
+   */
+  audience?: BoostAudience;
   /**
    * The advert's picture: a picture of the academy's media (`img_…`, marketing `site_images`), or
    * null for an advert without one. Every athlete tagged in it must have photo consent that covers
@@ -280,6 +324,7 @@ export function validateBoostMeta(m: BoostMetaPart): string[] {
   const problems: string[] = [];
   if (m.promote !== undefined && !isBoostPromote(m.promote))
     problems.push("Pick what the advert promotes");
+  if (!isBoostAudience(m.audience)) problems.push("Pick who sees the advert");
   if (
     m.imageKey !== undefined &&
     m.imageKey !== null &&
@@ -346,11 +391,8 @@ export function validateBoostDraft(d: BoostDraft, now: Date): string[] {
   return problems;
 }
 
-/**
- * Meta's targeting for a boost: the circle around the venue, adults only, no list, no interest.
- * The one place the targeting is built, so a test can prove an advert never reaches a minor.
- */
-export function metaTargeting(area: BoostArea): {
+/** Meta's targeting for a boost, exactly as the ad set is made with it. */
+export interface MetaTargeting {
   geo_locations: {
     custom_locations: {
       latitude: number;
@@ -361,8 +403,21 @@ export function metaTargeting(area: BoostArea): {
   };
   age_min: number;
   age_max: number;
-} {
-  return {
+  /** `guardians_nearby` only: Meta's own parents status (`META_PARENTS_FAMILY_STATUS`). */
+  flexible_spec?: { family_statuses: { id: string; name: string }[] }[];
+  /** Advantage+ audience off: Meta keeps to this targeting and never widens it. */
+  targeting_automation: { advantage_audience: 0 };
+}
+
+/**
+ * Meta's targeting for a boost: the circle around the venue, from 18, and for `guardians_nearby`
+ * Meta's own parents status. No list, no interest, no custom or lookalike audience, nothing about a
+ * member. The one place the targeting is built, so a test can prove an advert never reaches a
+ * minor. A forged or unknown audience throws: nothing is sent to Meta.
+ */
+export function metaTargeting(area: BoostArea, audience: string): MetaTargeting {
+  if (!isBoostAudience(audience)) throw new Error("Unknown boost audience");
+  const circle: MetaTargeting = {
     geo_locations: {
       custom_locations: [
         {
@@ -375,7 +430,68 @@ export function metaTargeting(area: BoostArea): {
     },
     age_min: META_AGE_MIN,
     age_max: META_AGE_MAX,
+    targeting_automation: { advantage_audience: 0 },
   };
+  switch (audience) {
+    case "adults_18_plus":
+      return circle;
+    case "guardians_nearby":
+      return {
+        ...circle,
+        flexible_spec: [{ family_statuses: [{ ...META_PARENTS_FAMILY_STATUS }] }],
+      };
+  }
+}
+
+const isPlainRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+const onlyKeys = (r: Record<string, unknown>, allowed: readonly string[]): boolean =>
+  Object.keys(r).every((k) => allowed.includes(k));
+
+const isInt = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v);
+
+/**
+ * The last check before an ad set is made (meta-ads-graph.ts): true only for a targeting `metaTargeting`
+ * could have built. One circle within the area limits, ages from `META_AGE_MIN` to `META_AGE_MAX`,
+ * Advantage+ audience off, and at most Meta's own parents status; any other key (a custom,
+ * lookalike or saved audience, an interest, a younger age, an exclusion) is a no.
+ */
+export function metaTargetingSafe(t: unknown): boolean {
+  if (!isPlainRecord(t)) return false;
+  const keys = ["geo_locations", "age_min", "age_max", "flexible_spec", "targeting_automation"];
+  if (!onlyKeys(t, keys)) return false;
+  const { age_min: min, age_max: max } = t;
+  if (!isInt(min) || !isInt(max) || min < META_AGE_MIN || max > META_AGE_MAX || max < min)
+    return false;
+  const auto = t.targeting_automation;
+  if (!isPlainRecord(auto) || !onlyKeys(auto, ["advantage_audience"])) return false;
+  if (auto.advantage_audience !== 0) return false;
+  const geo = t.geo_locations;
+  if (!isPlainRecord(geo) || !onlyKeys(geo, ["custom_locations"])) return false;
+  const places = geo.custom_locations;
+  if (!Array.isArray(places) || places.length !== 1) return false;
+  const [place] = places;
+  if (!isPlainRecord(place)) return false;
+  if (!onlyKeys(place, ["latitude", "longitude", "radius", "distance_unit"])) return false;
+  const { latitude, longitude, radius } = place;
+  if (place.distance_unit !== "kilometer") return false;
+  if (typeof latitude !== "number" || typeof longitude !== "number" || !isInt(radius)) return false;
+  if (radius < BOOST_LIMITS.radiusKmMin || radius > BOOST_LIMITS.radiusKmMax) return false;
+  if (t.flexible_spec === undefined) return true;
+  const spec = t.flexible_spec;
+  if (!Array.isArray(spec) || spec.length !== 1) return false;
+  const [only] = spec;
+  if (!isPlainRecord(only) || !onlyKeys(only, ["family_statuses"])) return false;
+  const statuses = only.family_statuses;
+  return (
+    Array.isArray(statuses) &&
+    statuses.length === 1 &&
+    statuses.every(
+      (x) =>
+        isPlainRecord(x) && onlyKeys(x, ["id", "name"]) && x.id === META_PARENTS_FAMILY_STATUS.id,
+    )
+  );
 }
 
 /**

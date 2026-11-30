@@ -1,6 +1,6 @@
 import type { IncomingHttpHeaders, ServerResponse } from "node:http";
 
-import { maskAdAccountId } from "@academorix/domain";
+import { boostAudienceChoices, maskAdAccountId } from "@academorix/domain";
 import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
@@ -9,6 +9,7 @@ import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit, refusedRaw, type RateLimitRule } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
+import { boostApprovalOf } from "./boost-approval";
 import { stopSpending } from "./boost-core";
 import { idempotencyStore, sendLimits } from "./cache";
 import { gate } from "./gate";
@@ -20,12 +21,13 @@ import {
   openMetaToken,
   purgeMetaConnection,
   startMetaConnect,
+  storeMetaInstagramName,
   type MetaCallbackOutcome,
   type MetaConnectionRow,
   type MetaUse,
 } from "./meta-ads-core";
 import { assertAdsApp, boostOn, hasAdsApp, metaAdsOn } from "./meta-ads-gates";
-import { revokeMetaGrant } from "./meta-ads-graph";
+import { metaPageInstagramName, revokeMetaGrant } from "./meta-ads-graph";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { tid } from "./tenant-sql";
 import type { MetaAdChoiceWire, MetaAdsWire } from "./wire-boost";
@@ -62,10 +64,11 @@ export const META_CALLBACK_RULE: RateLimitRule = {
 const iso = (d: Date | null): string | null => (d ? d.toISOString() : null);
 
 async function wireOf(a: Caller, c: MetaConnectionRow | null): Promise<MetaAdsWire> {
-  const [available, boostAvailable, app] = await Promise.all([
+  const [available, boostAvailable, app, boostApproval] = await Promise.all([
     metaAdsOn(a.tenantID),
     boostOn(a.tenantID),
     hasAdsApp(a.tenantID),
+    boostApprovalOf(a),
   ]);
   const names = await namesOf([c?.connectedBy ?? null]);
   const connected = c?.status === "connected";
@@ -98,13 +101,32 @@ async function wireOf(a: Caller, c: MetaConnectionRow | null): Promise<MetaAdsWi
           }
         : null,
     page: connected && c?.pageId && c.pageName ? { name: c.pageName } : null,
+    instagram: connected && c?.pageId && c.instagramName ? { name: c.instagramName } : null,
     accounts: choice("account"),
     pages: choice("page"),
     connectedByName: c?.connectedBy ? (names.get(c.connectedBy) ?? "") : "",
     connectedAt: iso(c?.connectedAt ?? null),
     accessEndsAt: connected ? iso(c?.tokenExpiresAt ?? null) : null,
+    boostApproval,
+    boostAudiences: boostAudienceChoices(),
     version: c?.version ?? 0,
   };
+}
+
+/**
+ * Ask Meta for the chosen page's Instagram account and keep its @username only (round 2, D5). The token
+ * is opened and used here on the server and never leaves it; Meta is asked outside any transaction;
+ * nothing fails when Meta has no answer (the card then says no account was shared).
+ */
+async function rememberInstagramName(a: Caller): Promise<void> {
+  const target = await inTenant(a, async (em) => {
+    const c = await loadMetaConnection(em);
+    const token = c?.status === "connected" && c.pageId ? openMetaToken(tid(em), c) : null;
+    return c?.pageId && token ? { pageId: c.pageId, token: token.accessToken } : null;
+  });
+  if (!target) return;
+  const name = await metaPageInstagramName(target.token, target.pageId);
+  await inTenant(a, (em) => storeMetaInstagramName(em, target.pageId, name));
 }
 
 /** `GET /marketing/meta-ads` — the academy's Meta ad-account connection. `marketing.view`. */
@@ -233,8 +255,8 @@ export const chooseMetaAdAccount = api(
           op: "chooseMetaAdAccount",
           key: req.idempotencyKey,
         },
-        () =>
-          inTenant(a, async (em) => {
+        async () => {
+          const chosen = await inTenant(a, async (em) => {
             const r = await chooseMetaAccount(em, req.accountChoice, req.pageChoice, req.version);
             if (r === "changed")
               throw coded.aborted(
@@ -273,7 +295,11 @@ export const chooseMetaAdAccount = api(
               idempotencyKey: req.idempotencyKey,
             });
             return { ok: true };
-          }),
+          });
+          // The chosen page's Instagram account, by name only, for the Meta card (best effort).
+          await rememberInstagramName(a);
+          return chosen;
+        },
       );
       return wireOf(a, await inTenant(a, (em) => loadMetaConnection(em)));
     }),

@@ -1,9 +1,13 @@
 import {
+  boostApprovalView,
   boostMaxSpendMinor,
   boostPictureCheck,
   boostShownStatus,
+  isBoostAudience,
   isBoostPromote,
+  judgeBoostApproval,
   isMarketingChannel,
+  META_AGE_MIN,
   validateBoostDraft,
   validateBoostMeta,
   validateContent,
@@ -22,9 +26,16 @@ import { people } from "~encore/clients";
 import { can, requirePermission } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { STEP_UP_REQUIRED } from "../../lib/step-up";
 import { cleanFilters, evaluate } from "./audiences";
 import { recordAudit } from "./audit-publish";
 import { boostImageKeyOf } from "./boost-picture-key";
+import {
+  boostApprovalOf,
+  secondApproverRequired,
+  stepUpReference,
+  type StepUpReference,
+} from "./boost-approval";
 import {
   attachOwnCampaign,
   BoostAccountChanged,
@@ -72,14 +83,26 @@ import type {
 
 /*
  * Boost (ACA-1521, ideas bank B5): one guided flow, never an ads manager. Reads need
- * `marketing.view`; writes `marketing.manage`; approval `marketing.approve` by a member who neither
- * made nor sent the boost (the two-person rule of campaigns, 2.6), because approving spends the
- * academy's money on Meta and sends to its members.
+ * `marketing.view`; writes `marketing.manage`; approval `marketing.approve`, because approving
+ * spends the academy's money on Meta and sends to its members. Round 2 (CTO ruling 29 Nov, the
+ * approved board): the member who made or sent a boost may approve it themselves ONLY after a step-up
+ * (their second factor proved in the last few minutes, lib/step-up.ts), each own approval with its own
+ * step-up, audited with the step-up's reference (boost-approval.ts). The academy's setting "Require a
+ * second approver for boosts" (off by default) restores the two-person rule of campaigns (2.6): while
+ * it is on, an own boost is refused even with a step-up. The rule is domain `judgeBoostApproval`; the
+ * console words the approval from the server's answers (`canApprove`, `approveNeedsStepUp`,
+ * `secondApproverRequired`, `approval`).
  *
  * Switches, all the server's own: the marketing module, `marketing.boost` per academy (Ops, off by
  * default), and for the Meta part `marketing.metaAds` (Ops, off by default), the Ads connector
  * add-on and a ready connection (account + page). Pause, end and cancel are never gated: an academy
  * can always stop spending. Every write carries an Idempotency-Key and leaves an audit event.
+ *
+ * Who sees an advert is one of the server's two audiences (round 2, domain `BoostAudience`):
+ * `guardians_nearby` (parents in the area) or `adults_18_plus` (adults in the area), both Meta's own
+ * targeting inside the circle around the venue and both from 18. Any other value is refused with
+ * `marketing_boost_invalid_input`; no age is ever taken from a request, and no member list or
+ * audience made from the academy's data is ever sent to Meta.
  *
  * The advert's picture is a picture of the academy's media: every athlete tagged in it needs photo
  * consent that covers advertising. A draft may hold any picture of the media; sending it for
@@ -243,10 +266,19 @@ async function pictureOf(
 }
 
 async function detail(a: Caller, b: BoostRecord): Promise<BoostDetailWire> {
-  const [names, picture] = await Promise.all([
+  const [names, picture, required] = await Promise.all([
     namesOf([b.createdBy, b.submittedBy, b.approvedBy]),
     pictureOf(a, b.meta?.imageKey),
+    secondApproverRequired(a.tenantID),
   ]);
+  const approval = boostApprovalView({
+    state: b.state,
+    approver: a.userID,
+    createdBy: b.createdBy,
+    submittedBy: b.submittedBy,
+    mayApprove: can(a, "marketing.approve", null),
+    secondApproverRequired: required,
+  });
   // A member identity can't name answers "A member" (as campaigns, imports and the library do), so
   // a step someone took never shows a blank name; no one took it: "".
   const name = (id: string | null) => (id ? (names.get(id) ?? "A member") : "");
@@ -255,6 +287,8 @@ async function detail(a: Caller, b: BoostRecord): Promise<BoostDetailWire> {
     meta: b.meta
       ? {
           promote: b.meta.promote ?? null,
+          audience: isBoostAudience(b.meta.audience) ? b.meta.audience : null,
+          ageMin: META_AGE_MIN,
           imageKey: b.meta.imageKey ?? null,
           headline: b.meta.headline,
           primaryText: b.meta.primaryText,
@@ -280,11 +314,9 @@ async function detail(a: Caller, b: BoostRecord): Promise<BoostDetailWire> {
     endedAt: b.endedAt,
     picture,
     canManage: can(a, "marketing.manage", null),
-    canApprove:
-      b.state === "submitted" &&
-      can(a, "marketing.approve", null) &&
-      a.userID !== b.createdBy &&
-      a.userID !== b.submittedBy,
+    canApprove: approval.canApprove,
+    approveNeedsStepUp: approval.approveNeedsStepUp,
+    secondApproverRequired: required,
   };
 }
 
@@ -299,6 +331,11 @@ async function mustLoad(a: Caller, id: string): Promise<BoostRecord> {
 interface BoostMetaInput {
   /** trial · event · open_day · post */
   promote?: string;
+  /**
+   * Who sees the advert: guardians_nearby · adults_18_plus (the server's two audiences; anything
+   * else is refused). There is no age field: every audience starts at 18.
+   */
+  audience?: string;
   /** A picture of the academy's media (`img_…`), or null / absent for none. */
   imageKey?: string | null;
   headline: string;
@@ -338,6 +375,10 @@ async function checkInput(a: Caller, req: BoostInputWire): Promise<BoostWrite> {
     const promote = req.meta.promote;
     if (promote !== undefined && !isBoostPromote(promote))
       throw coded.invalidArgument("marketing_boost_invalid_input", "Pick what the advert promotes");
+    // One of the server's two audiences, or refused: a forged or unknown value never gets stored.
+    const audience = req.meta.audience;
+    if (!isBoostAudience(audience))
+      throw coded.invalidArgument("marketing_boost_invalid_input", "Pick who sees the advert");
     // A malformed key or another kind of id (a staff photo `stf_…`) is invalid input, before any
     // lookup; a well-formed `img_…` key that is not in this academy's media is picture_missing. A
     // draft may hold any picture of the media (the check is shown, and enforced at send).
@@ -352,6 +393,7 @@ async function checkInput(a: Caller, req: BoostInputWire): Promise<BoostWrite> {
       throw pictureRefused(true);
     meta = {
       ...(promote !== undefined ? { promote } : {}),
+      audience,
       imageKey,
       headline: String(req.meta.headline ?? "").trim(),
       primaryText: String(req.meta.primaryText ?? "").trim(),
@@ -410,11 +452,17 @@ export const boosts = api(
       const a = me();
       await gate.requireModule("marketing", a.tenantID);
       view(a);
-      const [items, available] = await Promise.all([
+      const [items, available, approval] = await Promise.all([
         inTenant(a, (em) => listBoosts(em, pageLimit(req.limit, 50))),
         boostOn(a.tenantID),
+        boostApprovalOf(a),
       ]);
-      return { available, canManage: can(a, "marketing.manage", null), items: items.map(summary) };
+      return {
+        available,
+        canManage: can(a, "marketing.manage", null),
+        approval,
+        items: items.map(summary),
+      };
     }),
 );
 
@@ -480,6 +528,7 @@ export const createBoost = api(
               target: { type: "boost", id: made, label: w.name },
               changes: [
                 { field: "onMeta", after: w.meta !== null, class: "public" },
+                { field: "audience", after: w.meta?.audience ?? null, class: "public" },
                 { field: "ownChannels", after: w.ownChannels, class: "public" },
                 {
                   field: "dailyBudgetMinor",
@@ -538,6 +587,12 @@ export const updateBoost = api(
                   field: "onMeta",
                   before: b.meta !== null,
                   after: w.meta !== null,
+                  class: "public",
+                },
+                {
+                  field: "audience",
+                  before: b.meta?.audience ?? null,
+                  after: w.meta?.audience ?? null,
                   class: "public",
                 },
                 {
@@ -735,11 +790,92 @@ export const cancelBoost = api(
     }),
 );
 
+const notWaiting = () =>
+  coded.failedPrecondition(
+    "marketing_boost_not_waiting_for_approval",
+    "This boost isn't waiting for approval",
+  );
+
+const anotherMember = () =>
+  coded.permissionDenied(
+    "marketing_boost_another_member_must_approve",
+    "Your academy requires a second approver: another member must approve a boost you made or sent",
+  );
+
+/** The existing step-up refusal: the console's "Confirm it's you" dialog opens on its code. */
+const stepUpRequired = () => coded.permissionDenied("step_up_required", STEP_UP_REQUIRED);
+
+/** Postgres' answer when the step-up reference was already spent (migration 55's unique index). */
+const stepUpSpent = (e: unknown): boolean =>
+  e instanceof Error && e.message.includes("boosts_approval_step_up_once");
+
 /**
- * `PUT /marketing/boosts/:boostId/approve` — `marketing.approve`, by a member who neither made nor
- * sent the boost. Claims the boost (submitted → launching, once), makes the advert in the academy's
- * ad account and the own-channel campaign, then → active. A Meta refusal leaves it `failed` with
- * the reason (nothing half-made spends: meta-ads-graph.ts deletes what it made).
+ * Who may approve this boost now (domain `judgeBoostApproval`): the server's own reads of the
+ * academy's setting and the session's step-up, never a request field. Returns the step-up to record,
+ * and whether the approver made or sent the boost.
+ */
+async function approvalOrRefuse(
+  a: Caller,
+  b: BoostRecord,
+): Promise<{ own: boolean; stepUp: StepUpReference | null }> {
+  const stepUp = stepUpReference(a);
+  const verdict = judgeBoostApproval({
+    state: b.state,
+    approver: a.userID,
+    createdBy: b.createdBy,
+    submittedBy: b.submittedBy,
+    mayApprove: can(a, "marketing.approve", null),
+    secondApproverRequired: await secondApproverRequired(a.tenantID),
+    freshStepUp: stepUp !== null,
+  });
+  if (verdict.ok) return { own: verdict.own, stepUp };
+  if (verdict.refusal === "not_waiting") throw notWaiting();
+  if (verdict.refusal === "another_member") throw anotherMember();
+  if (verdict.refusal === "step_up") throw stepUpRequired();
+  throw coded.permissionDenied("missing_permission", "missing permission marketing.approve");
+}
+
+/**
+ * Everything an approval needs before the claim, in order: the version the member saw, who may
+ * approve (and whether a step-up is needed or the academy requires a second approver), the dates,
+ * and for a Meta boost the ad account and the picture's consent.
+ */
+async function readyToApprove(
+  a: Caller,
+  b: BoostRecord,
+  version: number,
+): Promise<{ own: boolean; stepUp: StepUpReference | null }> {
+  if (b.version !== version) throw reload();
+  const approval = await approvalOrRefuse(a, b);
+  if (Date.parse(b.endsAt) <= Date.now())
+    throw coded.failedPrecondition(
+      "marketing_boost_dates_passed",
+      "This boost's end date has passed — send it back and pick new dates",
+    );
+  if (b.meta) {
+    const problems = validateBoostMeta(b.meta);
+    if (problems[0]) throw coded.invalidArgument("marketing_boost_invalid_input", problems[0]);
+    const currency = await requireMetaReady(a);
+    if (currency !== b.meta.currency)
+      throw coded.failedPrecondition(
+        "marketing_boost_account_changed",
+        "The ad account changed — send the boost back to edit its budget",
+      );
+    await requirePictureConsent(a, b.meta.imageKey);
+  }
+  return approval;
+}
+
+/**
+ * `PUT /marketing/boosts/:boostId/approve` — `marketing.approve`. A member who neither made nor sent
+ * the boost approves it as before; the member who made or sent it only after a step-up (a fresh
+ * second factor, `step_up_required` otherwise), never while the academy requires a second approver
+ * (`marketing_boost_another_member_must_approve`). Claims the boost (submitted → launching, once),
+ * makes the advert in the academy's ad account and the own-channel campaign, then → active. Audited
+ * (`boost.approved`: the approver, the moment and the step-up's reference, moment and way). A Meta
+ * refusal leaves it `failed` with the reason (nothing half-made spends: meta-ads-graph.ts deletes
+ * what it made). A repeat with the same Idempotency-Key replays the answer (the boost as it is now);
+ * another key on a boost already approved is refused as stale.
  */
 export const approveBoost = api(
   { expose: true, auth: true, method: "PUT", path: "/marketing/boosts/:boostId/approve" },
@@ -750,33 +886,11 @@ export const approveBoost = api(
       requirePermission(a, "marketing.approve", null);
       await requireBoost(a);
       const b = await mustLoad(a, req.boostId);
-      if (b.version !== req.version) throw reload();
-      if (b.state !== "submitted")
-        throw coded.failedPrecondition(
-          "marketing_boost_not_waiting_for_approval",
-          "This boost isn't waiting for approval",
-        );
-      if (b.createdBy === a.userID || b.submittedBy === a.userID)
-        throw coded.permissionDenied(
-          "marketing_boost_another_member_must_approve",
-          "Another member must approve a boost you made or sent",
-        );
-      if (Date.parse(b.endsAt) <= Date.now())
-        throw coded.failedPrecondition(
-          "marketing_boost_dates_passed",
-          "This boost's end date has passed — send it back and pick new dates",
-        );
-      if (b.meta) {
-        const problems = validateBoostMeta(b.meta);
-        if (problems[0]) throw coded.invalidArgument("marketing_boost_invalid_input", problems[0]);
-        const currency = await requireMetaReady(a);
-        if (currency !== b.meta.currency)
-          throw coded.failedPrecondition(
-            "marketing_boost_account_changed",
-            "The ad account changed — send the boost back to edit its budget",
-          );
-        await requirePictureConsent(a, b.meta.imageKey);
-      }
+      // The role and the boost's academy are checked above; the version, state, step-up, dates,
+      // ad account and consent checks run inside, so a repeat with the same key replays this
+      // member's own answer (approving moved the version on twice: launching, then active) instead
+      // of being refused as stale. A first request, or one with another key, runs every check
+      // before the claim; a refused request stores nothing, so its retry runs them again.
       await idempotent(
         idempotencyStore,
         {
@@ -786,11 +900,24 @@ export const approveBoost = api(
           key: req.idempotencyKey,
         },
         async () => {
+          const { own: selfApproval, stepUp } = await readyToApprove(a, b, req.version);
+          // An own approval asks the setting once more just before the claim (it may have been
+          // turned on during the checks above); the step-up's reference is spent by the claim itself.
+          if (selfApproval && (await secondApproverRequired(a.tenantID))) throw anotherMember();
+          const approvedAt = new Date().toISOString();
           const claimed = await inTenant(a, async (em) => {
-            const ok = await moveBoost(em, b.id, ["submitted"], "launching", req.version, {
-              approved_by: fromPublicId("user", a.userID),
-              approved_at: new Date().toISOString(),
-            });
+            let ok: boolean;
+            try {
+              ok = await moveBoost(em, b.id, ["submitted"], "launching", req.version, {
+                approved_by: fromPublicId("user", a.userID),
+                approved_at: approvedAt,
+                approval_step_up: selfApproval ? (stepUp?.id ?? null) : null,
+              });
+            } catch (e) {
+              // This step-up already approved another boost: each own approval needs its own.
+              if (stepUpSpent(e)) throw stepUpRequired();
+              throw e;
+            }
             if (!ok) return false;
             await recordAudit(a, a.tenantID, {
               action: "boost.approved",
@@ -798,6 +925,15 @@ export const approveBoost = api(
               target: { type: "boost", id: b.id, label: b.name },
               changes: [
                 { field: "state", before: "submitted", after: "launching", class: "public" },
+                { field: "approvedAt", after: approvedAt, class: "public" },
+                {
+                  field: "approval",
+                  after: selfApproval ? "own_after_step_up" : "another_member",
+                  class: "public",
+                },
+                { field: "stepUpId", after: stepUp?.id ?? null, class: "public" },
+                { field: "stepUpAt", after: stepUp?.at ?? null, class: "public" },
+                { field: "stepUpWay", after: stepUp?.way ?? null, class: "public" },
               ],
               idempotencyKey: req.idempotencyKey,
             });
@@ -833,7 +969,9 @@ export const approveBoost = api(
                 ? "Meta access ended: connect the ad account again"
                 : launched.reason === "picture"
                   ? "The picture's photo consent no longer covers advertising, or the picture was removed: choose another picture"
-                  : "Meta refused the advert: check the ad account in Meta and try again";
+                  : launched.reason === "audience"
+                    ? "Pick who sees the advert, then send the boost again"
+                    : "Meta refused the advert: check the ad account in Meta and try again";
             await inTenant(a, (em) =>
               moveBoost(em, b.id, ["launching"], "failed", null, { failure_reason: why }),
             );

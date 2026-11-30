@@ -32,6 +32,8 @@ const CODEMOD_FILES =
 
 // The apps layout names the old path of every fixup on purpose (it is the text a fixup looks for), so a move never rewrites it.
 const APPS_LAYOUT = "packages/academorix/cli/src/config/structure/apps-layout.json";
+// The products pass names every old path as the `from` of a placement: it is the map of the move, never moved by it.
+const APPS_PRODUCTS = "packages/academorix/cli/src/config/structure/apps-products.json";
 
 /** The home of the internal documents once the root docs/ is gone (owner rule a): a path there is judged as the docs/ path it replaced. */
 const INTERNAL_DOCS = "apps/docs/src/internal/";
@@ -39,7 +41,7 @@ const INTERNAL_DOCS = "apps/docs/src/internal/";
 export function skipFile(f) {
   if (f.startsWith(INTERNAL_DOCS)) return skipFile(`docs/${f.slice(INTERNAL_DOCS.length)}`);
   if (f === "pnpm-lock.yaml" || GENERATED.has(f)) return true; // the lockfile and the product map are made again
-  if (f === APPS_LAYOUT) return true; // the fixups and rules of `structure apps` name the old paths on purpose
+  if (f === APPS_LAYOUT || f === APPS_PRODUCTS) return true; // the fixups and rules of `structure apps` name the old paths on purpose
   if (f.startsWith("tools/scripts/codemods/") || CODEMOD_FILES.test(f)) return true; // plans, rules and their tests name the old paths on purpose
   if (f.startsWith(".agents/skills/")) return true; // third-party skill texts use `apps/web` as a generic example
   if (f.startsWith("docs/")) {

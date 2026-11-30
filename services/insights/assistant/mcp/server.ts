@@ -18,6 +18,8 @@ import {
   type AiLimitVerdict,
 } from "../policy/limits-rule";
 import { residencyRefusal } from "../policy/residency-api";
+import { POLICY_CHANNEL_OFF, POLICY_ROLE_CANNOT_CONNECT } from "../policy/rules";
+import { policyConnectRefusal } from "../policy/store";
 import { ARGUMENT_REFUSED, undeclaredArguments } from "../security/deputy-rules";
 import { agentToolsFor, callAgentTool, type AgentMcpTool } from "./agent-tools";
 import {
@@ -54,6 +56,7 @@ import {
   MCP_AI_OFF,
   MCP_CLIENT_BLOCKED,
   MCP_CONSENT_REQUIRED,
+  MCP_POLICY_OFF,
   MCP_RATE_LIMITED,
   METHOD_NOT_FOUND,
   negotiateVersion,
@@ -142,6 +145,12 @@ export const mcpServerDeps = {
     availabilityLevel(await ai.availability({ authData: a })),
   /** The academy's data region (ACA-2747): the refusal's words, or null when it is served here. */
   residency: (a: Caller): Promise<string | null> => residencyRefusal(a, "mcp"),
+  /**
+   * The academy's AI policy (ACA-2744): MCP on, and one of the person's roles may connect; read
+   * on every message. Null while `ai.policies` is off there. A failed read fails the message.
+   */
+  aiPolicy: (a: Caller): Promise<"channel_off" | "role_cannot_connect" | null> =>
+    policyConnectRefusal(a, "mcp"),
   /**
    * Kill switch 5: the operator's block list for this app, its registered id or one of its
    * origins (ACA-2895; fails closed).
@@ -317,6 +326,13 @@ export async function handleOAuthMcp(s: OAuthSession, msg: RpcRequest): Promise<
       // ACA-2747: the academy's data region, on every message (each tool call included).
       const away = await mcpServerDeps.residency(s.a);
       if (away) throw new RpcError(MCP_AI_OFF, away);
+      // ACA-2744: the academy's AI policy, read on every message (the client never decides).
+      const refused = await mcpServerDeps.aiPolicy(s.a);
+      if (refused)
+        throw new RpcError(
+          MCP_POLICY_OFF,
+          refused === "channel_off" ? POLICY_CHANNEL_OFF : POLICY_ROLE_CANNOT_CONNECT,
+        );
       // Kill switch 5: the operator's block list for this app, read now (a failed read blocks).
       // ACA-2895: the registered client or one of its origins; a refusal is audited.
       const client = sessionClient(s);

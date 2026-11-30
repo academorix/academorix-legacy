@@ -110,6 +110,7 @@ function gateFor(spec: GeneratedToolSpec): GeneratedGate {
     callerExcluded: false,
     flagOn: true,
     academyOn: new Set([spec.name]),
+    policyOn: null,
     holds: () => true,
     aiAllowed: null,
     grantScopes: null,

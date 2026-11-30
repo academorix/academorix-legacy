@@ -139,6 +139,7 @@ export type GeneratedRefusal =
   | "caller_excluded"
   | "flag_off"
   | "academy_off"
+  | "policy_off"
   | "permission_missing"
   | "scope_missing"
   | "ai_permission_missing";
@@ -244,6 +245,11 @@ export interface GeneratedGate {
   flagOn: boolean;
   /** The academy's `ai.tools.generated.on` (the session's academy, never one a request names). */
   academyOn: ReadonlySet<string>;
+  /**
+   * The generated tools the academy's AI policy (ACA-2744) has on for the caller's roles, or null
+   * while `ai.policies` is off there (no narrowing). Only ever takes away from `academyOn`.
+   */
+  policyOn: ReadonlySet<string> | null;
   /** Whether the caller holds an iam permission (from their AuthData). */
   holds: (permission: string) => boolean;
   /** The caller's AI permissions in force, or null while `ai.permissions` is off (no narrowing). */
@@ -261,6 +267,7 @@ export function generatedToolDecision(
   if (gate.callerExcluded) return "caller_excluded";
   if (!gate.flagOn) return "flag_off";
   if (!gate.academyOn.has(spec.name)) return "academy_off";
+  if (gate.policyOn !== null && !gate.policyOn.has(spec.name)) return "policy_off";
   if (!spec.permissions.every((p) => p === "member" || gate.holds(p))) return "permission_missing";
   if (gate.grantScopes !== null && (spec.scope === null || !gate.grantScopes.has(spec.scope)))
     return "scope_missing";
@@ -465,6 +472,7 @@ const REFUSAL_TEXT: Readonly<Record<GeneratedRefused["refused"], string>> = {
   caller_excluded: "Academorix AI is not available for this account.",
   flag_off: "This tool is not switched on.",
   academy_off: "Your academy has not switched this tool on.",
+  policy_off: "Your academy's AI policy doesn't switch this tool on for your role.",
   permission_missing: "Your role doesn't allow this.",
   scope_missing: "This connection wasn't given that permission.",
   ai_permission_missing:

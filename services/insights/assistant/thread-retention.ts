@@ -6,6 +6,8 @@ import { error as logError } from "encore.dev/log";
 import { channelTranscriptCutoff } from "./consent-channels-rule";
 import { AssistantMessageRow, AssistantThreadRow } from "./entities";
 import { getOrm } from "./orm";
+import { transcriptCutoff } from "./policy/rules";
+import { policyTranscriptDaysFor } from "./policy/store";
 import { retentionWindowDays } from "./retention-window";
 import { refreshQuestionTitle } from "./threads";
 
@@ -45,6 +47,10 @@ export const purgeOldThreads = api(
     for (const r of rows) {
       const tenantID = toPublicId("tenant", r.tenant_id);
       try {
+        // ACA-2744: the academy's AI policy may keep transcripts for less (7 to 90 days), never
+        // more. Unreadable: the platform window.
+        const policyDays = await policyTranscriptDaysFor(tenantID).catch(() => null);
+        const until = transcriptCutoff(cutoff, now, policyDays);
         const n = await withTenant(orm, { tenantID }, async (em) => {
           // Channel transcripts first: whole conversations past 90 days, then older messages.
           let transcripts = 0;
@@ -81,7 +87,7 @@ export const purgeOldThreads = api(
           let threads = 0;
           const old = await em.find(
             AssistantThreadRow,
-            { lastMessageAt: { $lt: cutoff } },
+            { lastMessageAt: { $lt: until } },
             { fields: ["id"] },
           );
           if (old.length) {
@@ -91,11 +97,11 @@ export const purgeOldThreads = api(
           }
           // Each message 90 days after it was written, whatever its thread's last message.
           const messages = await em.nativeDelete(AssistantMessageRow, {
-            createdAt: { $lt: cutoff },
+            createdAt: { $lt: until },
           });
           if (messages) {
             const stale = await em.find(AssistantThreadRow, {
-              createdAt: { $lt: cutoff },
+              createdAt: { $lt: until },
               titleSource: { $in: ["question", "model"] },
             });
             for (const t of stale) await refreshQuestionTitle(em, t);

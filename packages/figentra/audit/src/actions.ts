@@ -1337,6 +1337,22 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "ai_settings",
     "update",
   ),
+  // An owner or admin changed the academy's AI policy (channels, who may connect, generated tools
+  // by role, approval mode, morning brief, transcript days), or an organization owner / admin its
+  // ceiling over every academy: field, before and after as words, tool names and numbers only
+  // (services/insights/assistant/policy/api.ts)
+  "assistant.ai_policy_changed": a(
+    "Academy AI policy changed",
+    "settings",
+    "ai_settings",
+    "update",
+  ),
+  "assistant.ai_policy_ceiling_changed": a(
+    "Organization AI ceiling changed",
+    "settings",
+    "ai_settings",
+    "update",
+  ),
   "assistant.academy_features_changed": a(
     "Academy AI features changed",
     "settings",

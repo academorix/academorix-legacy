@@ -48,6 +48,7 @@ import { mayManageGrants, mayMintPastedToken, PASTED_TOKEN_RETIRED } from "./con
 import { AssistantConnectorGrantRow } from "./entities";
 import { callerIsMinorAthlete } from "./minors";
 import { getOrm } from "./orm";
+import { assertPolicyConnect } from "./policy/store";
 import { retentionWindowDays } from "./retention-window";
 import { aiRoleExcluded } from "./role-rule";
 import { grantAcademyMatches } from "./security/deputy-rules";
@@ -388,6 +389,8 @@ export const createConnectorGrant = api(
         );
       // Layers 1 to 3, read now: every chosen scope must be in force for this person.
       const kind = await grantKindFor(a, catalogue, scopes);
+      // ACA-2744: the academy's AI policy, read now: MCP on and one of the caller's roles may connect.
+      await assertPolicyConnect(a, "mcp");
       const c = client(req.clientId, req.clientName);
       // The token is a credential and only its hash is kept: it is never stored in the idempotency
       // body. The call that ran answers with it (shown once); a replay cannot, and says so.

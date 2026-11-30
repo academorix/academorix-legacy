@@ -14,6 +14,7 @@ import { specialTerms } from "../checks";
 import { dropConfirmation, pressConfirmation } from "../confirmations";
 import { AssistantApprovalSetRow } from "../entities";
 import { getOrm } from "../orm";
+import { policyApprovalSourceOpen, policyChannelOpen } from "../policy/store";
 import { contactDetailsIn } from "../security/exfiltration-rules";
 import type { AssistantChannel } from "../security/channel-rules";
 import { CONTROL_CHANNELS, type ControlAction, type ControlOutcome } from "./control-rule";
@@ -224,10 +225,18 @@ export const approvalDeps: ApprovalDeps<Caller> = {
   ],
 };
 
-/** Whether the assistant may answer in this chat app for the caller's academy (`ai.channels.*`). */
+/**
+ * Whether the assistant may answer in this chat app for the caller's academy: the channel's flag
+ * (`ai.channels.*`), then the academy's AI policy (ACA-2744), read on every call: the channel on,
+ * the caller's role may link it, and approvals outside the app allowed. Unreadable: no.
+ */
 export async function channelOn(a: Caller, channel: AssistantChannel): Promise<boolean> {
   try {
-    return (await config.capabilityFlag({ key: `ai.channels.${channel}` }, { authData: a })).on;
+    if (!(await config.capabilityFlag({ key: `ai.channels.${channel}` }, { authData: a })).on)
+      return false;
+    return (
+      (await policyChannelOpen(a, channel)) && (await policyApprovalSourceOpen(a, "channel_button"))
+    );
   } catch {
     return false;
   }

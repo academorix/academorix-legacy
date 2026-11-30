@@ -1,8 +1,11 @@
+import { tryFromPublicId, withGlobal } from "@academorix/db";
 import { isOrgAction } from "@academorix/domain";
 import { api } from "encore.dev/api";
 
 import { coded, guard } from "../../lib/errors";
+import { TenantRow } from "./entities";
 import { requireOrgPermission } from "./org-guard";
+import { getOrm } from "./orm";
 
 /** What the organization guard admitted, for a service that has no organization table. */
 export interface OrganizationPermissionWire {
@@ -32,5 +35,22 @@ export const organizationPermission = api(
         academyIds: g.me.academyIds ? [...g.me.academyIds] : null,
         reach: [...g.reach],
       };
+    }),
+);
+
+/**
+ * The organization an academy belongs to (internal; the assistant's AI ceiling, ACA-2744): the
+ * academy id is the caller's session tenant, passed by the calling service, never client input.
+ * Null for a malformed or unknown academy (one answer, no existence leak).
+ */
+export const academyOrganization = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/academy-organization" },
+  async (req: { tenantId: string }): Promise<{ accountId: string | null }> =>
+    guard(async () => {
+      if (!tryFromPublicId("tenant", req.tenantId)) return { accountId: null };
+      const t = await withGlobal(await getOrm(), (em) =>
+        em.findOne(TenantRow, { id: req.tenantId }, { fields: ["accountId"] }),
+      );
+      return { accountId: t?.accountId ?? null };
     }),
 );

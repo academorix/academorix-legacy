@@ -66,6 +66,11 @@ export const MCP_CLIENT_BLOCKED = -32006;
  * -32005 is `MCP_SERVER_OFF` there. Clients read `data.retryAfter`, never the number.
  */
 export const MCP_RATE_LIMITED = -32007;
+/**
+ * The academy's AI policy (ACA-2744, `ai.policies`) has MCP off, or none of the caller's roles may
+ * connect an outside assistant: read on every message, so a change applies to the next one.
+ */
+export const MCP_POLICY_OFF = -32008;
 
 export type RpcId = string | number | null;
 

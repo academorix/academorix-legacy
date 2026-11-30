@@ -31,6 +31,8 @@ import { callerIsMinorAthlete, MINOR_AI_OFF } from "../minors";
 import { aiPermissionsFor, NOT_PERMITTED } from "../permissions";
 import { AI_KILL_MESSAGE, availabilityLevel, mcpLimitSubject } from "../policy/limits-rule";
 import { residencyRefusal } from "../policy/residency-api";
+import { POLICY_CHANNEL_OFF, POLICY_ROLE_CANNOT_CONNECT } from "../policy/rules";
+import { policyConnectRefusal } from "../policy/store";
 import { ARGUMENT_REFUSED, undeclaredArguments } from "../security/deputy-rules";
 import {
   BILLING_TOOL_SCOPE,
@@ -51,6 +53,7 @@ import {
   MCP_AI_OFF,
   MCP_CLIENT_BLOCKED,
   MCP_CONSENT_REQUIRED,
+  MCP_POLICY_OFF,
   MCP_PROTOCOL_VERSION,
   MCP_RATE_LIMITED,
   MCP_SIGN_IN,
@@ -69,6 +72,7 @@ export {
   MCP_AI_OFF,
   MCP_CLIENT_BLOCKED,
   MCP_CONSENT_REQUIRED,
+  MCP_POLICY_OFF,
   MCP_PROTOCOL_VERSION,
   MCP_RATE_LIMITED,
   MCP_TOOL_PERMISSION,
@@ -241,6 +245,14 @@ export async function handleMcp(
       // unknown, closed or elsewhere-served region is refused (residency.ts).
       const away = await residencyRefusal(a, "mcp");
       if (away) throw new RpcError(MCP_AI_OFF, away);
+      // ACA-2744: the academy's AI policy, read on every message: MCP on, and a role that may
+      // connect (the client never decides; a change applies to the next message).
+      const refused = await policyConnectRefusal(caller, "mcp");
+      if (refused)
+        throw new RpcError(
+          MCP_POLICY_OFF,
+          refused === "channel_off" ? POLICY_CHANNEL_OFF : POLICY_ROLE_CANNOT_CONNECT,
+        );
       // Plan §14 and ACA-2726: with consent in force, or the pasted token retired, a live grant
       // the person gave this app, or nothing (connectors/retirement.ts). Kill switch 4: a
       // revoked, expired or missing grant.

@@ -1,4 +1,5 @@
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { stricterApprovalMode } from "@academorix/domain";
 import type { InferEntity } from "@mikro-orm/core";
 import { config, identity, notifications, settings } from "~encore/clients";
 
@@ -7,6 +8,7 @@ import { recordAudit } from "../audit-publish";
 import { dropConfirmation, pressConfirmation, type ConfirmBinding } from "../confirmations";
 import { AssistantOutsideApprovalRow } from "../entities";
 import { getOrm } from "../orm";
+import { policyApprovalModeFor } from "../policy/store";
 import {
   elicitationAnswerOf,
   elicitationIdShape,
@@ -82,18 +84,29 @@ export async function outsideApprovalsOn(a: AuthData): Promise<boolean> {
     .catch(() => false);
 }
 
-/** The academy's approval mode, read as the academy (a failed read = the strict app_only). */
+/**
+ * The academy's approval mode, read as the academy on every request and press: its own setting,
+ * held to the stricter of that and the academy's AI policy in effect (ACA-2744, with its
+ * organization's ceiling; never more open). A failed read of either = at most the strict app_only.
+ */
 export async function outsideApprovalMode(a: Caller): Promise<OutsideApprovalMode> {
+  let mode: OutsideApprovalMode;
   try {
     const { entries } = await settings.tenantValuesInternal({
       tenantId: a.tenantID,
       prefix: "ai.approvals.",
     });
-    return parseOutsideApprovalMode(
+    mode = parseOutsideApprovalMode(
       entries.find((e) => e.key === OUTSIDE_APPROVAL_MODE_KEY)?.value,
     );
   } catch {
-    return "app_only";
+    mode = "app_only";
+  }
+  try {
+    const policy = await policyApprovalModeFor(a);
+    return policy === null ? mode : stricterApprovalMode(mode, policy);
+  } catch {
+    return stricterApprovalMode(mode, "app_only");
   }
 }
 

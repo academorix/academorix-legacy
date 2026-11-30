@@ -23,6 +23,7 @@ const TENANT_TABLES = [
   "assistant_approval_sets",
   "assistant_brief_schedules",
   "assistant_brief_runs",
+  "assistant_ai_policies",
   "assistant_saved_guides",
   "assistant_channel_providers",
   "assistant_channel_consents",
@@ -63,6 +64,14 @@ describe("assistant migrations", () => {
     expect(s.get("assistant_channel_routes")).toMatchObject({
       enabled: false,
       has_tenant_id: true,
+    });
+  });
+
+  it("assistant_ai_policy_ceilings is global by design (an organization spans academies, code-enforced access): no tenant, no RLS", async () => {
+    const s = await rlsState(await getOrm());
+    expect(s.get("assistant_ai_policy_ceilings")).toMatchObject({
+      enabled: false,
+      has_tenant_id: false,
     });
   });
 

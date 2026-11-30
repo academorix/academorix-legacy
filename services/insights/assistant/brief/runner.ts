@@ -18,6 +18,7 @@ import { AssistantBriefRunRow, AssistantBriefScheduleRow } from "../entities";
 import { callerIsMinorAthlete } from "../minors";
 import { getOrm } from "../orm";
 import { aiPermits } from "../permissions";
+import { policyBriefOpen, policyChannelOnFor } from "../policy/store";
 import { retentionWindowDays } from "../retention-window";
 import { readBriefFacts } from "./facts";
 import {
@@ -194,6 +195,8 @@ export async function runBriefFor(
       aiOn: sections.length > 0 && (await ai.availability({ authData: a })).on,
     });
     if (gate) return await skip(gate);
+    // ACA-2744: the academy's AI policy, read for every run: the brief on for one of their roles.
+    if (!(await policyBriefOpen(a))) return await skip("policy_off");
 
     const { facts, namedAthleteIds } = await readBriefFacts(a, sections, date, schedule.timeZone);
     if (!briefHasContent(facts)) return await skip("nothing_to_say");
@@ -240,9 +243,10 @@ export async function runBriefFor(
     const token = newBriefStopToken();
     const stopUrl = briefStopUrl(envConfig().consoleUrl, token);
     if (!stopUrl) throw new Error("no console origin for the brief's opt-out link");
-    // Email only through the channel gate, as the member, for the children the text names.
+    // Email only through the channel gate, as the member, for the children the text names, and
+    // only while the academy's AI policy (ACA-2744, read for every run) has email on.
     let emailGate: { allowed: boolean; withheld: number } | null = null;
-    if (schedule.channels.includes("email")) {
+    if (schedule.channels.includes("email") && (await policyChannelOnFor(a, "email"))) {
       try {
         const g = await channelDelivery(a, "email", {
           brief: true,

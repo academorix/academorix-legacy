@@ -442,7 +442,9 @@ export type BriefSkipReason =
   | "not_eligible"
   | "not_permitted"
   | "nothing_to_say"
-  | "held";
+  | "held"
+  /** The academy's AI policy (ACA-2744) has the brief off for the member's roles. */
+  | "policy_off";
 
 /**
  * The gates before anything is read for a member, in order: their role covers something; never an

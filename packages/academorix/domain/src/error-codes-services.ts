@@ -1068,6 +1068,15 @@ export const SERVICE_ERROR_CODES = [
   "assistant_attachment_consent",
   "assistant_attachment_web",
   "assistant_attachments_unavailable",
+  // the academy's AI policy and an organization's ceiling (ACA-2744, insights/assistant/policy)
+  "assistant_policy_unavailable",
+  "assistant_policy_invalid",
+  "assistant_policy_nothing_to_change",
+  "assistant_policy_changed_elsewhere",
+  "assistant_policy_above_ceiling",
+  "assistant_policy_channel_off",
+  "assistant_policy_role_cannot_connect",
+  "assistant_ceiling_invalid",
   // the morning brief (ACA-2736, insights/assistant/brief)
   "assistant_brief_unavailable",
   "assistant_brief_time_invalid",

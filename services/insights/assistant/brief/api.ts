@@ -23,6 +23,7 @@ import { callerIsMinorAthlete } from "../minors";
 import { getOrm } from "../orm";
 import { aiPermits } from "../permissions";
 import type { AssistantChannel } from "../security/channel-rules";
+import { policyBriefOpen, policyChannelOnFor } from "../policy/store";
 import {
   BRIEF_CHANNEL_FLAG,
   BRIEF_EXTRA_CHANNELS,
@@ -91,6 +92,8 @@ export async function briefAvailableFor(a: Caller): Promise<boolean> {
   if (!(await flagOn(a, BRIEF_FLAG))) return false;
   if (!briefSections(profileOf(a)).length) return false;
   if (await callerIsMinorAthlete(a).catch(() => true)) return false;
+  // ACA-2744: the academy's AI policy has the brief on for one of the member's roles.
+  if (!(await policyBriefOpen(a))) return false;
   return aiPermits(a, "briefs.scheduled");
 }
 
@@ -100,7 +103,10 @@ async function channelOptionsFor(a: Caller) {
     whatsapp: false,
     telegram: false,
   };
-  for (const c of BRIEF_EXTRA_CHANNELS) flags[c] = await flagOn(a, BRIEF_CHANNEL_FLAG[c]);
+  // The channel's flag, then the academy's AI policy (ACA-2744, read on every call): either off
+  // reads `flag_off`.
+  for (const c of BRIEF_EXTRA_CHANNELS)
+    flags[c] = (await flagOn(a, BRIEF_CHANNEL_FLAG[c])) && (await policyChannelOnFor(a, c));
   // The member's live links here (ACA-2718 makes them) that carry their current yes for the
   // channel (ACA-2755). Unreadable = none (fail closed).
   const ready = await readyChannels(a).catch((): Set<AssistantChannel> => new Set());

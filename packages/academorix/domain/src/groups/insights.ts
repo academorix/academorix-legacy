@@ -9,4 +9,5 @@ export * from "../ai-channel-forms";
 export * from "../assistant-blocks";
 export * from "../ai-mcp-cards";
 export * from "../assistant-view";
+export * from "../ai-policy";
 export * from "../coach-insights";

@@ -8,6 +8,7 @@ import { GENERATED_TOOLS } from "../../generated/tool-table";
 import { callerIsMinorAthlete } from "../../minors";
 import { aiPermissionsFor } from "../../permissions";
 import { aiRoleExcluded } from "../../role-rule";
+import { policyGeneratedToolsFor } from "../../policy/store";
 import { GENERATED_TOOLS_ON_KEY, parseGeneratedToolsOn } from "../../settings";
 import {
   GENERATED_TOOLS_FLAG,
@@ -24,6 +25,8 @@ import {
  *
  *   flagOn        `ai.tools.generated` for this academy (off in production: nothing below is read)
  *   academyOn     the academy's `ai.tools.generated.on` (empty by default: every tool off)
+ *   policyOn      the tools the academy's AI policy has on for the caller's roles (ACA-2744; null
+ *                 while `ai.policies` is off: no narrowing). A failed read fails the call.
  *   holds         the caller's iam permissions from their AuthData (conditional holds count: the
  *                 endpoint checks the condition on every call)
  *   aiAllowed     the caller's AI permissions in force (null while `ai.permissions` is off)
@@ -40,6 +43,7 @@ const OFF = (grantScopes: ReadonlySet<AiConnectorAreaScope> | null): GeneratedGa
   callerExcluded: false,
   flagOn: false,
   academyOn: new Set(),
+  policyOn: null,
   holds: () => false,
   aiAllowed: null,
   grantScopes,
@@ -52,16 +56,18 @@ export async function generatedGateFor(
 ): Promise<GeneratedGate> {
   const { on } = await config.capabilityFlag({ key: GENERATED_TOOLS_FLAG }, { authData: a });
   if (!on) return OFF(grantScopes);
-  const [{ entries }, ai, minor] = await Promise.all([
+  const [{ entries }, ai, minor, policyTools] = await Promise.all([
     settings.tenantValuesInternal({ tenantId: a.tenantID, prefix: "ai.tools." }),
     aiPermissionsFor(a),
     callerIsMinorAthlete(a),
+    policyGeneratedToolsFor(a),
   ]);
   const held = new Set<string>(resolvePermissions(toIamGrants(a), null).list());
   return {
     callerExcluded: minor || aiRoleExcluded(a.grants),
     flagOn: true,
     academyOn: parseGeneratedToolsOn(entries.find((e) => e.key === GENERATED_TOOLS_ON_KEY)?.value),
+    policyOn: policyTools === null ? null : new Set(policyTools),
     holds: (p) => held.has(p),
     aiAllowed: ai ? ai.allowed : null,
     grantScopes,

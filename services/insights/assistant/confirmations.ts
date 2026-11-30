@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import type { AuthData } from "../../lib/auth-data";
 import { confirmations } from "./cache";
+import { policyApprovalSourceOpen } from "./policy/store";
 import {
   CONFIRM_MS,
   confirmationApproved,
@@ -117,6 +118,9 @@ export async function pressConfirmation(
   channel?: ConfirmChannel,
 ): Promise<boolean> {
   if (!token || typeof token !== "string" || token.length > 64) return false;
+  // ACA-2744: the academy's approval mode, read on every press (app_only and off: a press in the
+  // app only). A failed read refuses the press.
+  if (!(await policyApprovalSourceOpen(a, source).catch(() => false))) return false;
   const key = { tenant: a.tenantID, user: a.userID, token };
   const found = await confirmations.get(key).catch(() => undefined);
   if (!found || !pressAllowed(found, source, Date.now(), channel)) return false;

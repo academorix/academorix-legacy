@@ -23,8 +23,9 @@ import type { DraftChecks } from "./checks";
  * (18_channel_consents.up.sql), approvals for writes outside assistants ask for
  * (23_outside_approvals.up.sql), the platform tours Ops manages (15_platform_guides.up.sql;
  * GLOBAL by design, no tenant column: access is code-enforced in guides-platform.ts), the
- * approval controls of writes previewed in chat apps (25_approval_sets.up.sql) and the morning
- * brief's schedules and runs (26_morning_brief.up.sql).
+ * approval controls of writes previewed in chat apps (25_approval_sets.up.sql), the morning
+ * brief's schedules and runs (26_morning_brief.up.sql) and the academy's AI policy with its
+ * organization's ceiling (27_ai_policies.up.sql; the ceiling is GLOBAL by design, code-enforced).
  */
 
 const ts = () => p.datetime().columnType("timestamptz");
@@ -589,6 +590,45 @@ export interface StorySourceRefs {
   athleteId?: string | null;
 }
 
+/**
+ * The academy's AI policy (27_ai_policies.up.sql, ACA-2744, policy/): channels, who may connect,
+ * generated tools by role, the approval mode, the morning brief and transcript days. No row = the
+ * default policy; `version` counts saves.
+ */
+export const AssistantAiPolicyRow = defineEntity({
+  name: "AssistantAiPolicyRow",
+  tableName: "assistant_ai_policies",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    /** AiPolicy (@academorix/domain ai-policy.ts), validated on save and read with parseAiPolicy. */
+    policy: p.json<unknown>(),
+    version: p.integer(),
+    updatedBy: publicIdRef("user").nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/**
+ * An organization's AI ceiling over its academies (27_ai_policies.up.sql; GLOBAL by design, no
+ * tenant column: access is code-enforced in policy/api.ts and policy/store.ts).
+ */
+export const AssistantAiPolicyCeilingRow = defineEntity({
+  name: "AssistantAiPolicyCeilingRow",
+  tableName: "assistant_ai_policy_ceilings",
+  properties: {
+    accountId: publicIdPk("account"),
+    /** AiPolicyCeiling, validated on save and read with parseAiPolicyCeiling. */
+    ceiling: p.json<unknown>(),
+    version: p.integer(),
+    updatedBy: publicIdRef("user").nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   AssistantRequestRow,
   AssistantWaitlistRow,
@@ -607,6 +647,8 @@ export const ENTITIES = [
   AssistantChannelLinkRow,
   AssistantConnectorSwitchRow,
   AssistantOutsideApprovalRow,
+  AssistantAiPolicyRow,
+  AssistantAiPolicyCeilingRow,
   AssistantSavedGuideRow,
   AssistantPlatformGuideRow,
   AssistantAiClientBlockRow,

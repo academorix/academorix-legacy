@@ -213,6 +213,8 @@ export const ORG_PERMISSION_RISK: Readonly<Record<OrgPermissionKey, ActionRisk>>
   "org:manage_sso": "L3",
   // a bearer token for directory sync: a credential that reaches every academy
   "org:mint_scim_token": "L4",
+  // what the Assistant may do in every academy of the organization (ACA-2744): settings
+  "org:manage_ai_policy": "L3",
 };
 
 /** The level of an `org:<action>` key, or null for an action that does not exist. */

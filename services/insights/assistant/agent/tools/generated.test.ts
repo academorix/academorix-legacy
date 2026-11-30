@@ -118,6 +118,7 @@ const gateA = (o: Partial<GeneratedGate> = {}): GeneratedGate => ({
   callerExcluded: false,
   flagOn: true,
   academyOn: new Set([read.name, write.name]),
+  policyOn: null,
   holds: (p) => p === "sessions.view" || p === "attendance.take",
   aiAllowed: null,
   grantScopes: null,
@@ -265,6 +266,18 @@ describe("the safety lines over a spec (threat SL)", () => {
 });
 
 describe("the refusal paths", () => {
+  it("the academy AI policy (ACA-2744) only takes away from the academy's own list", () => {
+    const only = (names: string[]) => gateA({ policyOn: new Set(names) });
+    expect(generatedToolDecision(read, only([]))).toBe("policy_off");
+    expect(generatedToolDecision(write, only([read.name]))).toBe("policy_off");
+    expect(generatedToolDecision(read, only([read.name]))).toBeNull();
+    expect(offeredGeneratedTools(TABLE, only([read.name])).map((t) => t.name)).toEqual([read.name]);
+    // A tool the policy names but the academy never switched on stays off.
+    expect(
+      generatedToolDecision(read, gateA({ academyOn: new Set(), policyOn: new Set([read.name]) })),
+    ).toBe("academy_off");
+  });
+
   it("offered only with every layer open", () => {
     expect(offeredGeneratedTools(TABLE, gateA()).map((t) => t.name)).toEqual([
       read.name,

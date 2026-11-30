@@ -57,7 +57,9 @@
   ahead (`camera_stream_arm_intents`): commit the marker in its own transaction before `provider.arm`, delete it only in
   the transaction that writes the arm into the input row; only a step holding the input's row lock writes or deletes one,
   and a step that finds one under the lock sends a stop first (no foreign key on that table, so the insert never waits on
-  the step's own lock). A phone records only
+  the step's own lock). The marker is written through its own small pool (`arm-intent-orm.ts`, with an acquire timeout),
+  never through `getOrm()`: never take a second connection from the gate's pool while a step holds an input's lock, or a
+  burst of urgent runs queued on that lock fills the pool and the lock holder waits forever. A phone records only
   the session a coach pressed Record for (`phone-device.ts`, `X-Camera-Credential`, its key in `recorder_keys` as
   `phone_credential`); removing it drops the credential at once. Nothing here stores a name, a check-in or a consent
   answer: counts and hold words only. Tenant erasure deletes every input at the provider before the rows (`erasure.ts`).

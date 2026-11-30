@@ -5,7 +5,8 @@
 // camera only for a booked session with recording on when every checked-in athlete may be filmed, and stops it at once
 // when a consent goes or an athlete without one checks in (the input is switched off); concurrent runs never leave the
 // provider recording behind the rows (an arm whose answer fails is switched off, or its stop owed to the next step),
-// and a removed camera is never retired unstopped; a phone pairs once with a code, records only the session a coach
+// a burst of urgent runs larger than the gate's pool never wedges it (the arm's marker has its own pool), and a removed
+// camera is never retired unstopped; a phone pairs once with a code, records only the session a coach
 // pressed Record for, and is cut off when removed; drafts expire, recordings go after 30 days, erasure deletes every
 // input; another academy sees and reaches nothing (tenant isolation).
 // Boundary: no network, no camera, no phone: the provider is the fake (`fakeStreams`), the phone's calls are made here
@@ -968,6 +969,70 @@ describe("cameras that stream themselves: switched on", () => {
       expect(await intents()).toHaveLength(0);
       await step(hold);
     });
+
+    it("a burst of urgent runs at arm time, more than the gate's pool holds, all finish: one arm, the pool never wedges", async () => {
+      const burst = await addedStreamCamera("Pool start", w.resources.pool);
+      const cam = await cameraRow(burst.id);
+      const arm: RecordingGateDecision = { arm: true, sessionId: poolSession, checkedIn: 1 };
+      const step = async (decision: RecordingGateDecision) =>
+        applyGateStep(w.tenantId, fakeStreams, cam, {
+          input: await inputOf(w.tenantId, burst.id),
+          decision,
+          sessionId: poolSession,
+          now: Date.now(),
+          urgent: true,
+        });
+      // Whatever "Add the camera" decided, the input starts with nothing armed.
+      await step(hold);
+      // A register marked for more athletes than the gate's pool has connections, at session start: every run read the
+      // input before its gate reads (one version) and decided to arm.
+      const read = await inputOf(w.tenantId, burst.id);
+      const runs = ((await getOrm()).config.get("pool").max ?? 10) + 2;
+      // The provider answers the arm slowly, so every other run queues on the input's row lock (each holding one of the
+      // gate's pooled connections, the rest waiting for one) while the lock holder commits its write-ahead marker.
+      fakeStreams.afterArm = () => new Promise((resolve) => setTimeout(resolve, 1_500));
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const wedged = new Promise<"wedged">((resolve) => {
+        timer = setTimeout(() => resolve("wedged"), 45_000);
+      });
+      const now = Date.now();
+      try {
+        const done = await Promise.race([
+          Promise.allSettled(
+            Array.from({ length: runs }, () =>
+              applyGateStep(w.tenantId, fakeStreams, cam, {
+                input: read,
+                decision: arm,
+                sessionId: poolSession,
+                now,
+                urgent: true,
+              }),
+            ),
+          ),
+          wedged,
+        ]);
+        if (done === "wedged")
+          throw new Error("the gate's pool wedged under a burst of urgent runs");
+        const outcomes = done.map((r) => (r.status === "fulfilled" ? r.value.done : "failed"));
+        // One run holds the lock and arms; every other one finds it armed for the same session and keeps.
+        expect(outcomes.filter((o) => o === "arm")).toHaveLength(1);
+        expect(outcomes.filter((o) => o === "keep")).toHaveLength(runs - 1);
+      } finally {
+        clearTimeout(timer);
+        fakeStreams.afterArm = null;
+      }
+      const armed = await inputOf(w.tenantId, burst.id);
+      expect(armed.armedEventId).toBe(poolSession);
+      expect(armed.version).toBe(read.version + runs);
+      expect(fakeStreams.inputs.get(armed.inputRef)?.recording).toBe(true);
+      const intents = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+        em.find(StreamArmIntentRow, { cameraId: burst.id }),
+      );
+      expect(intents).toHaveLength(0);
+      // The gate's pool is free again: a consent withdrawn now still stops the camera at once.
+      expect((await step(hold)).done).toBe("stop");
+      expect(fakeStreams.inputs.get(armed.inputRef)?.recording).toBe(false);
+    }, 90_000);
 
     it("removed while the provider refuses the stop: nothing is retired unstopped, the gate stops it later", async () => {
       const ref = (await inputOf(w.tenantId, side.id)).inputRef;

@@ -12,6 +12,7 @@ import { error } from "encore.dev/log";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs } from "../../lib/synthetic-auth";
+import { getArmIntentOrm } from "./arm-intent-orm";
 import { recordSystemAudit } from "./audit-publish";
 import {
   SessionRecordingRow,
@@ -51,9 +52,10 @@ import { streamProvider, streamProviderFor } from "./stream-provider-registry";
  * The provider and the rows never drift apart (DPIA addendum section 8, S2): every change to an input (a gate step, a
  * phone's Record or Stop, a removal) takes that input's row lock and writes its rows in the transaction that holds the
  * provider call, and an arm lands only while the input is unchanged since its run read it (`applyGateStep`). Before the
- * provider is asked to record, a write-ahead marker of the arm is committed on its own (`camera_stream_arm_intents`),
- * and the transaction that writes the arm into the rows deletes it: whatever fails after the provider took the arm (its
- * answer, the rows, the undo's own write, the undo's stop), the marker stays and the next step sends a stop before
+ * provider is asked to record, a write-ahead marker of the arm is committed on its own (`camera_stream_arm_intents`,
+ * through its own connection pool, so a step holding a lock never waits on the pool the runs queued behind that lock
+ * fill), and the transaction that writes the arm into the rows deletes it: whatever fails after the provider took the
+ * arm (its answer, the rows, the undo's own write, the undo's stop), the marker stays and the next step sends a stop before
  * anything else. An arm the provider may have taken while its answer failed is switched off again at once (`undoArm`). A removed camera's input is
  * stopped before it is retired; while the provider refuses, every run tries again.
  *
@@ -154,9 +156,11 @@ const lockInput = (em: EntityManager, id: string) =>
   em.findOne(StreamInputRow, { id }, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
 
 /**
- * Commit the write-ahead marker of an arm (its own transaction) while the step holds the input's row lock. The table has
- * no foreign key to the input, so this insert never waits on the lock the step itself holds. Throws when it can't be
- * written: the arm is then never sent.
+ * Commit the write-ahead marker of an arm (its own transaction) while the step holds the input's row lock. It goes
+ * through the marker's own pool (`arm-intent-orm.ts`), never the pool the step's lock holds a connection from: a burst
+ * of runs queued on that lock can fill the gate's pool, and the lock holder must still finish. The table has no foreign
+ * key to the input, so this insert never waits on the lock the step itself holds. Throws when it can't be written (no
+ * marker connection within the acquire timeout included): the arm is then never sent.
  */
 async function writeArmIntent(
   tenantId: string,
@@ -164,7 +168,7 @@ async function writeArmIntent(
   eventId: string,
   at: Date,
 ): Promise<void> {
-  await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+  await withTenant(await getArmIntentOrm(), { tenantID: tenantId }, async (em) => {
     em.create(StreamArmIntentRow, {
       id: input.id,
       tenantId,

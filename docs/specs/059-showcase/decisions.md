@@ -23,7 +23,7 @@ recommendations the lead or owner may change later as a setting or a small chang
 
 ## What is built (ACA-896 spec; ACA-2483 build, 29 Nov 2026)
 
-- This spec, `design.md` and ADR 0073 (SC-11: `services/comms/showcase`, sources only through the
+- This spec, `design.md` and ADR 0082 (SC-11: `services/comms/showcase`, sources only through the
   media library, an in-region renderer seam).
 - The service, the render queue and worker, the still renderer (collages and photo sets, sharp, on
   our own workers, no metadata), outputs as private `showcase_output` files, publishing to the

@@ -9,6 +9,8 @@
 // The AUD tag and team domain are not passwords; they are synced from Infisical as Worker secrets
 // (`tools/scripts/secrets/sync-to-worker.sh operator ...`) and never kept in the repository.
 
+import { groupsOf } from "./break-glass.ts";
+
 export interface AccessEnv {
   /** "enforce" (default when unset) or "off" (dev only; no public address). */
   ACCESS_MODE?: string;
@@ -21,7 +23,11 @@ export interface AccessEnv {
 }
 
 export type AccessDecision =
-  | { ok: true; email: string | null }
+  /**
+   * `groups`: the group ids / names the verified token lists (ACA-2928 break-glass, worker/break-glass.ts),
+   * present only when the token carries a `groups` claim; otherwise the identity endpoint is asked.
+   */
+  | { ok: true; email: string | null; groups?: string[] }
   | { ok: false; status: 403 | 503; reason: string };
 
 export const ACCESS_HEADER = "cf-access-jwt-assertion";
@@ -156,7 +162,12 @@ export async function checkAccess(
     return { ok: false, status: 403, reason: "expired" };
   if (typeof claims.nbf === "number" && claims.nbf - LEEWAY_SECONDS > now)
     return { ok: false, status: 403, reason: "not yet valid" };
-  return { ok: true, email: typeof claims.email === "string" ? claims.email : null };
+  const groups = groupsOf(claims);
+  return {
+    ok: true,
+    email: typeof claims.email === "string" ? claims.email : null,
+    ...(groups ? { groups } : {}),
+  };
 }
 
 /** The refusal a client sees: no reason, no detail, never cached. */

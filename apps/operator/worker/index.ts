@@ -4,11 +4,12 @@
 // academy cookie scoped to academorix.com never reaches the API through `ops.`. The session token
 // header is dropped: the page never holds a token.
 import { accessRefusal, checkAccess, type AccessDecision, type AccessEnv } from "./access.ts";
+import { breakGlassFor, type BreakGlassEnv } from "./break-glass.ts";
 import { type ApiCall, handleMaintenance, type MaintenanceKv } from "./maintenance.ts";
 import { withOpsClaim } from "./ops-claim.ts";
 import { withoutShadowedExpiries } from "./set-cookie.ts";
 
-interface Env extends AccessEnv {
+interface Env extends AccessEnv, BreakGlassEnv {
   /** The secret the Worker signs the Ops claim with (the API holds the same one); a Worker secret, never in the repo. */
   OPS_CLAIM_SECRET?: string;
   ASSETS: { fetch(req: Request): Promise<Response> };
@@ -138,10 +139,11 @@ export default {
       // ACA-2928: the maintenance switch (worker/maintenance.ts). The same claim rule as `/api/*`.
       if ((env.ACCESS_MODE ?? "enforce").toLowerCase() !== "off" && !env.OPS_CLAIM_SECRET?.trim())
         return accessRefusal({ ok: false, status: 503, reason: "ops claim not configured" });
+      // ACA-2928 w2: with the API away, only ON, and only for the configured Access operators group.
       return handleMaintenance(
         req,
         env.MAINTENANCE,
-        access.email,
+        breakGlassFor(req, access, env),
         maintenanceApi(req, access, env),
       );
     }

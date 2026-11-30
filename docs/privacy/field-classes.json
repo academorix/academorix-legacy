@@ -9,17 +9,17 @@
   "secret"
  ],
  "summary": {
-  "services": 45,
-  "servicesWithClasses": 9,
-  "entities": 414,
-  "fields": 4887,
-  "classed": 1029,
+  "services": 46,
+  "servicesWithClasses": 10,
+  "entities": 420,
+  "fields": 4974,
+  "classed": 1116,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 944,
-   "personal": 44,
+   "internal": 1020,
+   "personal": 55,
    "special": 29,
    "secret": 6
   }
@@ -1558,6 +1558,141 @@
       "retainUntil": "internal",
       "subject": "personal",
       "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
+  },
+  "comms/showcase": {
+   "file": "services/comms/showcase/field-classes.ts",
+   "entities": {
+    "HandoffRow": {
+     "table": "handoffs",
+     "fields": {
+      "attempts": "internal",
+      "createdAt": "internal",
+      "doneAt": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "nextAt": "internal",
+      "outputId": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "OutputRow": {
+     "table": "outputs",
+     "fields": {
+      "athleteCount": "internal",
+      "communityPostId": "internal",
+      "createdAt": "internal",
+      "destination": "internal",
+      "fileId": "personal",
+      "format": "internal",
+      "id": "internal",
+      "jobId": "internal",
+      "language": "internal",
+      "mime": "internal",
+      "noAthletesConfirmed": "internal",
+      "pieceId": "internal",
+      "publishedAt": "internal",
+      "publishedBy": "internal",
+      "reviewClosedAt": "internal",
+      "reviewHeldAt": "internal",
+      "sizeBytes": "internal",
+      "slide": "internal",
+      "state": "internal",
+      "takedownReason": "internal",
+      "takenDownAt": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "OutputSourceRow": {
+     "table": "showcase_output_sources",
+     "fields": {
+      "id": "internal",
+      "kind": "internal",
+      "outputId": "internal",
+      "refId": "personal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PieceRow": {
+     "table": "pieces",
+     "fields": {
+      "altText": "personal",
+      "athleteIds": "personal",
+      "caption": "personal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "destinations": "internal",
+      "formats": "internal",
+      "id": "internal",
+      "inheritedAthleteIds": "personal",
+      "kind": "internal",
+      "languages": "internal",
+      "layout": "internal",
+      "noAthletesAt": "internal",
+      "noAthletesBy": "internal",
+      "noAthletesConfirmed": "internal",
+      "tenantId": "internal",
+      "title": "personal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "version": "internal",
+      "words": "personal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "PieceSourceRow": {
+     "table": "piece_sources",
+     "fields": {
+      "addedAt": "internal",
+      "addedBy": "internal",
+      "fileId": "personal",
+      "id": "internal",
+      "ownerId": "personal",
+      "pieceId": "internal",
+      "position": "internal",
+      "purpose": "internal",
+      "seconds": "internal",
+      "takenDownAt": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "RenderJobRow": {
+     "table": "render_jobs",
+     "fields": {
+      "attempts": "internal",
+      "counted": "internal",
+      "createdAt": "internal",
+      "failure": "internal",
+      "finishedAt": "internal",
+      "format": "internal",
+      "id": "internal",
+      "language": "internal",
+      "pieceId": "internal",
+      "renderer": "internal",
+      "requestedBy": "internal",
+      "retryAfter": "internal",
+      "spec": "personal",
+      "startedAt": "internal",
+      "state": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "version": "internal"
      },
      "missing": [],
      "unknown": []

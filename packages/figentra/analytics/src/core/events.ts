@@ -150,6 +150,19 @@ export const ACADEMORIX_EVENTS = defineEvents({
     target: p.enum(["post", "story", "comment", "live"]),
     reason: p.enum(["inappropriate", "child_safety", "bullying", "spam", "other"]),
   },
+  // Showcase (spec 059 requirement 9.3): kinds, destinations, counts and reason codes only —
+  // never a person, an athlete, a piece's words or a picture.
+  showcase_piece_created: { kind: p.enum(["clip", "collage", "photo_set"]) },
+  showcase_render_queued: { renders: p.number(), pictures: p.number(), people: p.number() },
+  showcase_output_published: {
+    destination: p.enum(["community", "website"]),
+    files: p.number(),
+    people: p.number(),
+  },
+  /** A take-down as the academy meets it on the output page (the server takes it down). */
+  showcase_output_taken_down: {
+    reason: p.enum(["source_taken_down", "consent_withdrawn", "athlete_archived", "post_removed"]),
+  },
 
   // --- acquisition funnel (row 20.16): one event, the step is an enum; never who --------
   // Paid / renewed / cancelled are server-side conversions (billing), not client events.

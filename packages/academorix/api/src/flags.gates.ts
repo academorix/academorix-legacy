@@ -688,4 +688,12 @@ export const MODULE_SERVER_GATES = {
     reads: "coaching/mediaday/authz.ts",
     calls: ["assertModuleOn"],
   },
+  // Showcase own gate (authz.ts assertModuleOn, showcase_module_off): every endpoint refuses while
+  // the module is off for the academy (spec 059, ACA-2483).
+  showcase: {
+    gate: "own",
+    paths: ["comms/showcase"],
+    reads: "comms/showcase/authz.ts",
+    calls: ["assertModuleOn"],
+  },
 } as const satisfies Record<ModuleKey, ModuleServerGate>;

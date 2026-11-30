@@ -6,6 +6,7 @@ import attendance from "../../academy/attendance/settings-definitions";
 import calendar from "../../academy/calendar-sync/settings-definitions";
 import commerce from "../../money/commerce/settings-definitions";
 import community from "../../comms/community/settings-definitions";
+import showcase from "../../comms/showcase/settings-definitions";
 import config from "../config/settings";
 import facilities from "../../academy/facilities/settings-definitions";
 import files from "../files/settings-definitions";
@@ -86,6 +87,7 @@ export const PRODUCT_DEFINITIONS: readonly ProductDefinitions[] = [
   { product: "academorix", unit: "services/academy/people", file: people },
   { product: "academorix", unit: "services/comms/messaging", file: messaging },
   { product: "community", unit: "services/comms/community", file: community },
+  { product: "showcase", unit: "services/comms/showcase", file: showcase },
   { product: "desk", unit: "services/academy/front-desk", file: frontdesk },
   { product: "academorix", unit: "services/academy/scheduling", file: scheduling },
   { product: "academorix", unit: "services/academy/attendance", file: attendance },

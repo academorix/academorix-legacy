@@ -86,6 +86,9 @@ export const PERMISSION_RISK = {
   "community.publish_external": "L4",
   // ACA-893: a take-down hides at once and deletes after the retention window (hard to undo).
   "media.manage": "L3",
+  // Showcase (spec 059): a draft is cheap; publishing a child's likeness is the risky step.
+  "showcase.edit": "L2",
+  "showcase.publish": "L4",
   // --- care
   "safety.manage": "L3",
   "medical.card.read": "L4",

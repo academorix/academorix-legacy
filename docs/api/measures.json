@@ -3,10 +3,10 @@
  "version": 1,
  "totals": {
   "services": 50,
-  "sourceFiles": 2442,
-  "sourceLines": 522223,
-  "testFiles": 1507,
-  "testLines": 358306,
+  "sourceFiles": 2443,
+  "sourceLines": 522211,
+  "testFiles": 1508,
+  "testLines": 358822,
   "endpoints": 2726
  },
  "casts": {
@@ -403,8 +403,8 @@
    }
   },
   "assistant": {
-   "sourceLines": 47513,
-   "testLines": 39526,
+   "sourceLines": 47501,
+   "testLines": 40042,
    "casts": {
     "asAny": 0,
     "asNever": 53,

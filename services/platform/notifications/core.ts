@@ -1739,6 +1739,8 @@ export async function channelText(
   n: Pick<NotificationE, "category" | "kind" | "title" | "body" | "data">,
   channel: string,
   context: Parameters<typeof renderCopy>[3],
+  /** The academy `em` is scoped to: a batch's sends then read its copy once (ACA-2249). */
+  tenantId?: string,
 ): Promise<{ title: string; body: string; overridden: boolean }> {
   let resolved: Awaited<ReturnType<typeof context>> | undefined;
   const once = async () => (resolved ??= await context());
@@ -1746,7 +1748,7 @@ export async function channelText(
     channel === "push" && kindOnlyPush(n)
       ? { ...n, ...pushNotice(n, (await once()).locale), data: {} }
       : n;
-  const copy = await renderCopy(em, source, channel, once);
+  const copy = await renderCopy(em, source, channel, once, tenantId);
   if (copy.overridden) return copy;
   if (n.category !== "staff") {
     // U3: the built-in family wording in the recipient's language, times in the academy's zone.
@@ -1863,21 +1865,23 @@ async function attemptOn(
       userId: dl.recipientUserId as never,
       revokedAt: null,
     });
-    const copy = await channelText(em, n, "push", context);
-    const out = await limited("expo", async () => {
-      if (devices.length) dispatchHooks.providerCall(dl.id, "push", dl.id);
-      return sendPush({
-        // One key per recipient × channel: the delivery id (the same on a re-send, ACA-2242).
-        idempotencyKey: dl.id,
-        tokens: devices.map((x) => x.token),
-        title: copy.title,
-        academyLabel: devices.length ? await pushLabel(tenantId, dl.recipientUserId) : null,
-        platforms: Object.fromEntries(devices.map((x) => [x.token, x.platform])),
-        body: copy.body,
-        data: pushData(tenantId, n),
-        inbox: { tenantId, userId: dl.recipientUserId as string },
-      });
-    });
+    const copy = await timed("render", () => channelText(em, n, "push", context, tenantId));
+    const out = await timed("providerSend", () =>
+      limited("expo", async () => {
+        if (devices.length) dispatchHooks.providerCall(dl.id, "push", dl.id);
+        return sendPush({
+          // One key per recipient × channel: the delivery id (the same on a re-send, ACA-2242).
+          idempotencyKey: dl.id,
+          tokens: devices.map((x) => x.token),
+          title: copy.title,
+          academyLabel: devices.length ? await pushLabel(tenantId, dl.recipientUserId) : null,
+          platforms: Object.fromEntries(devices.map((x) => [x.token, x.platform])),
+          body: copy.body,
+          data: pushData(tenantId, n),
+          inbox: { tenantId, userId: dl.recipientUserId as string },
+        });
+      }),
+    );
     for (const x of devices) if (out.deadTokens.includes(x.token)) x.revokedAt = now;
     return out;
   }
@@ -1895,12 +1899,18 @@ async function attemptOn(
     // `{{defaultBody}}`, the message preview) never replaces them.
     const copy = NO_EMAIL_OVERRIDE.has(`${n.category}.${n.kind}`)
       ? { title: n.title, body: n.body, overridden: false }
-      : await renderCopy(em, n, "email", async () => ({
-          locale: c.locale,
-          academyName: academy.name,
-          timeZone: await academyZone(tenantId),
-          digits: c.digits ?? ("latn" as const),
-        }));
+      : await renderCopy(
+          em,
+          n,
+          "email",
+          async () => ({
+            locale: c.locale,
+            academyName: academy.name,
+            timeZone: await academyZone(tenantId),
+            digits: c.digits ?? ("latn" as const),
+          }),
+          tenantId,
+        );
     // An academy's own email copy goes out in the announcement frame (headline + intro) instead
     // of the kind's built-in layout; attachments (calendar invite, invoice PDF) are unchanged.
     const mail = await emailFor(
@@ -2522,6 +2532,11 @@ export interface DispatchOptions {
   concurrency?: number;
   /** Stop after this many sends (default 100). */
   maxRows?: number;
+  /**
+   * Reads the sends need that are still running when the claim is made (the fan-out's batch reads,
+   * ACA-2249): the claim does not wait for them, the sends do. It never rejects (`readTogether`).
+   */
+  ready?: Promise<void>;
 }
 
 /**
@@ -2570,9 +2585,14 @@ export async function dispatchDue(tenantId: string, opts: DispatchOptions = {}):
       : scoped
         ? 50
         : Math.min(Math.max(1, opts.batch ?? 1), maxRows - n);
-    const claimed = await claimDue(tenantId, { ...opts, notificationIds: group }, now, seen, limit);
+    const claimed = await timed("claim", () =>
+      claimDue(tenantId, { ...opts, notificationIds: group }, now, seen, limit),
+    );
     if (!claimed.length) break;
     for (const c of claimed) seen.push(c.id);
+    // The batch's reads, made while the claim ran, are in before any send reads from the scope.
+    const ready = opts.ready;
+    if (ready) await timed("readsWait", () => ready);
     // The claim's push labels in one read (inside a batch), not one identity call per push.
     await prefetchMultiAcademy(
       tenantId,
@@ -2600,7 +2620,49 @@ export const dispatchHooks = {
   providerCall: (_deliveryId: string, _channel: string, _idempotencyKey: string): void => {},
   /** A test stands in for the provider's answer (identity outside tests). */
   outcome: (_deliveryId: string, out: SendOutcome): SendOutcome => out,
+  /**
+   * Test-only stage timings (ACA-2249): how many milliseconds one stage of a hand-off or of one
+   * send took. A stage name and a number only (no id, no person, never logged); a no-op outside
+   * tests.
+   */
+  stage: (_stage: DispatchStage, _ms: number): void => {},
 };
+
+/**
+ * The stages `dispatchHooks.stage` reports. Per chunk of a fan-out, one after the other:
+ * `prepare` (the reads before the write), `inboxWrite` (the chunk's transaction), `dispatch` (the
+ * inline sends, claim included), `tail` (what the chunk still waits for after its sends), `wake`
+ * (waking the lanes). Alongside them: `realtime` (the inbox refresh publishes), `reads` (the
+ * batch reads), `claim`, `readsWait` (a claim waiting for the reads). Per send, summed over sends
+ * that run at once: `pacingWait` (the provider's token), `slotWait`, `mark` (the provider-call
+ * mark), `sendTx` (the send's transaction), and inside it for a push `render` and `providerSend`.
+ */
+export type DispatchStage =
+  | "prepare"
+  | "inboxWrite"
+  | "realtime"
+  | "reads"
+  | "dispatch"
+  | "tail"
+  | "wake"
+  | "claim"
+  | "readsWait"
+  | "pacingWait"
+  | "slotWait"
+  | "mark"
+  | "sendTx"
+  | "render"
+  | "providerSend";
+
+/** `fn`, reported to `dispatchHooks.stage` as `stage`; its result and any throw are unchanged. */
+export async function timed<T>(stage: DispatchStage, fn: () => Promise<T>): Promise<T> {
+  const started = performance.now();
+  try {
+    return await fn();
+  } finally {
+    dispatchHooks.stage(stage, performance.now() - started);
+  }
+}
 
 /**
  * Sends in flight per instance, across every dispatcher run (ACA-2242): half the connection pool.
@@ -2689,9 +2751,14 @@ async function sendClaimed(
       channel === "email" && knownWithoutAddress(tenantId, recipientUserId)
         ? null
         : await sendPaceKey(tenantId, channel).catch(() => null);
-    if (pace) await takeToken(pace, paceFor(pace, await dispatchPaceEntries()));
+    if (pace)
+      await timed("pacingWait", async () =>
+        takeToken(pace, paceFor(pace, await dispatchPaceEntries())),
+      );
+    const asked = performance.now();
     const sent = await withPrepaidToken(pace, () =>
       withSendSlot(priority <= URGENT_MAX_PRIORITY, async () => {
+        dispatchHooks.stage("slotWait", performance.now() - asked);
         // "The provider is about to be called", committed in its own transaction BEFORE the send's
         // transaction opens and locks the row: if this process dies from here on, the reaper knows
         // the provider could have seen it (ACA-2185; every row since ACA-2242). Marked inside the
@@ -2699,8 +2766,9 @@ async function sendClaimed(
         // transaction that waits for the mark (ACA-2211), and one send would hold one connection
         // while waiting for another. A row taken back since the claim (its lease ran out) is not
         // marked and not sent.
-        marked = await markProviderCall(tenantId, id, now);
+        marked = await timed("mark", () => markProviderCall(tenantId, id, now));
         if (!marked) return false;
+        const sendStarted = performance.now();
         return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
           // Locked for the send (ACA-2211): a member erasure waits for it, then clears what it
           // wrote; one that ran first left the row no longer `sending`, or the member erased.
@@ -2759,7 +2827,7 @@ async function sendClaimed(
           await em.flush();
           afterCommit = takeAfterSend(em);
           return true;
-        });
+        }).finally(() => dispatchHooks.stage("sendTx", performance.now() - sendStarted));
       }),
     );
     // Committed and the connection given back: now the notices the send handed on (ACA-2272).

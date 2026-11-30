@@ -12,7 +12,14 @@ import { identity, people, settings } from "~encore/clients";
 import { announce, memberChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordChanged } from "../live/events";
-import { batchScope, mapLimit, withBatchScope } from "./batch-reads";
+import {
+  batchScope,
+  chunkReadTargets,
+  mapLimit,
+  readTogether,
+  withBatchScope,
+  type ChunkRow,
+} from "./batch-reads";
 import {
   academySwitches,
   aiHintFor,
@@ -24,10 +31,12 @@ import {
   familyWords,
   loadDefaults,
   mergePreference,
+  prefetchMultiAcademy,
   recipientDigits,
   recordNoDevicePushes,
   rememberTenant,
   sandboxNonStaffRecipient,
+  timed,
   URGENT_MAX_PRIORITY,
   type DeliverResult,
 } from "./core";
@@ -50,7 +59,10 @@ import { getOrm } from "./orm";
  *     transaction per chunk of `ROWS_PER_TRANSACTION` intents;
  *   - then, per chunk, the same realtime refresh and `dispatchDue` per notification as before;
  *     a bulk sender (announcements, marketing: `lanes`) instead wakes the dispatch lanes
- *     (dispatcher.ts, ACA-2242), so its call answers once the rows are committed.
+ *     (dispatcher.ts, ACA-2242), so its call answers once the rows are committed;
+ *   - once a chunk is written, what follows does not queue (ACA-2249): its realtime publishes,
+ *     its batch reads (addresses and languages, then digits; the emergency pushes' labels) and
+ *     its claim start together, and only the sends wait for the reads.
  *
  * Every recipient gets exactly the rows `deliverIntent` writes (the characterisation test
  * `fanout-rows.test.ts` pins them). A message intent keeps the per-recipient path: its hourly
@@ -77,7 +89,8 @@ const EMERGENCY_PUSH = deliveryPriority("safeguarding", "push");
 
 /**
  * Dispatch these notifications `DISPATCH_GROUP` at a time: one claim per group (only rows of
- * `maxPriority` or more urgent, when given), then up to `concurrency` sends at once.
+ * `maxPriority` or more urgent, when given), then up to `concurrency` sends at once. `ready`: reads
+ * the sends need, still running; each claim is made meanwhile and its sends wait for them.
  */
 async function dispatchGroups(
   tenantId: string,
@@ -85,6 +98,7 @@ async function dispatchGroups(
   now: Date,
   concurrency: number,
   maxPriority?: number,
+  ready?: Promise<void>,
 ): Promise<void> {
   for (let g = 0; g < ids.length; g += DISPATCH_GROUP)
     await dispatchDue(tenantId, {
@@ -92,13 +106,11 @@ async function dispatchGroups(
       now,
       concurrency,
       ...(maxPriority === undefined ? {} : { maxPriority }),
+      ...(ready ? { ready } : {}),
     });
 }
-interface Created {
+interface Created extends ChunkRow {
   notificationId: string;
-  recipientUserId: string;
-  /** An email is planned to go now: the chunk reads the addresses for it in one call. */
-  mails: boolean;
   /** A delivery other than the inbox is due now (not a digest, not deferred). */
   due: boolean;
   /** One of those is urgent (safeguarding, `URGENT_MAX_PRIORITY`): the urgent lane sends it. */
@@ -344,6 +356,7 @@ async function recordChunk(
       // digest, not deferred); only then is there anything for `dispatchDue` to claim.
       let due = false;
       let urgent = false;
+      let emergencyPush = false;
       for (const d of p.plan.decisions) {
         if (d.action === "skip") continue;
         const inbox = d.channel === "in_app";
@@ -354,6 +367,8 @@ async function recordChunk(
         if (!inbox && mode !== "digest" && sendAt.getTime() <= now.getTime()) {
           due = true;
           if (priority <= URGENT_MAX_PRIORITY) urgent = true;
+          // What the chunk's inline claim (`EMERGENCY_PUSH`) takes: its label is read beforehand.
+          if (d.channel === "push" && priority <= EMERGENCY_PUSH) emergencyPush = true;
         }
         em.create(DeliveryRow, {
           id: newPublicId("delivery"),
@@ -377,6 +392,7 @@ async function recordChunk(
         notificationId: p.notificationId,
         recipientUserId: p.intent.recipientUserId,
         mails: p.plan.decisions.some((d) => d.channel === "email" && d.action === "send"),
+        emergencyPush,
         due,
         urgent,
       });
@@ -452,56 +468,87 @@ export async function deliverIntents(
       }));
       // Reads outside the transaction, as `deliverIntent` makes them: the same helpers, with the
       // academy's side read once (batch scope) and the per-recipient side a few at a time.
-      const users = [...new Set(slice.map((s) => s.intent.recipientUserId))];
-      const nonStaff = new Map<string, boolean>();
-      await mapLimit(users, READS_AT_ONCE, async (u) =>
-        nonStaff.set(u, await sandboxNonStaffRecipient(tenantId, u)),
-      );
-      // Only a kind with built-in family wording needs the recipient's language and digits now.
-      const familyUsers = slice
-        .filter((s) => hasFamilyCopy(s.intent.category, s.intent.kind))
-        .map((s) => s.intent.recipientUserId);
-      if (familyUsers.length) {
-        await prefetchPeople(tenantId, familyUsers);
-        await warmDigits(tenantId, familyUsers);
-      }
-      const prepared = await mapLimit(slice, READS_AT_ONCE, async (s) => ({
-        index: s.index,
-        intent: s.intent,
-        sandboxNonStaff: nonStaff.get(s.intent.recipientUserId) ?? false,
-        hint: await aiHintFor(tenantId, s.intent),
-        words: await familyWords(tenantId, s.intent),
-        switches: await academySwitches(tenantId, s.intent),
-      }));
+      const prepared = await timed("prepare", async () => {
+        const users = [...new Set(slice.map((s) => s.intent.recipientUserId))];
+        const nonStaff = new Map<string, boolean>();
+        await mapLimit(users, READS_AT_ONCE, async (u) =>
+          nonStaff.set(u, await sandboxNonStaffRecipient(tenantId, u)),
+        );
+        // Only a kind with built-in family wording needs the recipient's language and digits now.
+        const familyUsers = slice
+          .filter((s) => hasFamilyCopy(s.intent.category, s.intent.kind))
+          .map((s) => s.intent.recipientUserId);
+        if (familyUsers.length) {
+          await prefetchPeople(tenantId, familyUsers);
+          await warmDigits(tenantId, familyUsers);
+        }
+        return mapLimit(slice, READS_AT_ONCE, async (s) => ({
+          index: s.index,
+          intent: s.intent,
+          sandboxNonStaff: nonStaff.get(s.intent.recipientUserId) ?? false,
+          hint: await aiHintFor(tenantId, s.intent),
+          words: await familyWords(tenantId, s.intent),
+          switches: await academySwitches(tenantId, s.intent),
+        }));
+      });
 
       const retried: string[] = [];
-      const created = await recordChunk(tenantId, prepared, now, results, retried);
+      const created = await timed("inboxWrite", () =>
+        recordChunk(tenantId, prepared, now, results, retried),
+      );
 
-      // Their open console and app refetch the inbox and the badge at once (best effort).
-      await mapLimit(created, READS_AT_ONCE, (c) =>
-        announce(
-          recordChanged.publish(
-            memberChange(tenantId, c.recipientUserId, "notification", c.notificationId, "create"),
+      // Their open console and app refetch the inbox and the badge at once (best effort). Not on
+      // the sends' path (ACA-2249): the publishes run alongside the reads and the sends, and the
+      // chunk waits for them before it ends; a throw still fails the call, once they are done.
+      const realtime = timed("realtime", () =>
+        mapLimit(created, READS_AT_ONCE, (c) =>
+          announce(
+            recordChanged.publish(
+              memberChange(tenantId, c.recipientUserId, "notification", c.notificationId, "create"),
+            ),
           ),
         ),
+      ).then(
+        () => null,
+        (error: unknown) => ({ error }),
       );
-      // The mail that goes now needs the recipients' addresses: one read for the chunk.
-      const mailed = created.flatMap((c) => (c.mails ? [c.recipientUserId] : []));
-      if (mailed.length) {
-        await prefetchPeople(tenantId, mailed);
-        // Digits are read only for the recipients that have an address here (an email without
-        // one ends "no address" before the digits are asked, today and now).
-        const scope = batchScope(tenantId);
-        await warmDigits(
-          tenantId,
-          mailed.filter((u) => scope?.contacts?.get(u)),
-        );
-      }
       // A bulk sender leaves the sends to the lanes: urgent rows to the urgent lane, the rest (and a
       // retry's earlier rows, whatever they are) to the bulk lane, which takes every due row. So
       // does any sender while a provider is paused (a 429 / throttle, up to 30 s; ACA-2242 read-6):
       // the request answers instead of waiting on it, and the urgent lane still sends at once.
-      if (opts.lanes || anyProviderPaused()) {
+      const toLanes = Boolean(opts.lanes) || anyProviderPaused();
+      // The chunk's reads, all at once (ACA-2249), each still one call for the chunk: the mail that
+      // goes now needs its recipients' addresses and languages, then the digits of those with an
+      // address (an email without one ends "no address" before the digits are asked); the
+      // emergency pushes sent here need their labels (V.18). They used to run one after another,
+      // and after the claim; now the claim runs meanwhile and only the sends wait for them.
+      const { mailed, pushed } = chunkReadTargets(created);
+      const ready = timed("reads", () =>
+        readTogether([
+          async () => {
+            if (!mailed.length) return;
+            await prefetchPeople(tenantId, mailed);
+            const scope = batchScope(tenantId);
+            await warmDigits(
+              tenantId,
+              mailed.filter((u) => scope?.contacts?.get(u)),
+            );
+          },
+          async () => {
+            if (!toLanes && pushed.length) await prefetchMultiAcademy(tenantId, pushed);
+          },
+        ]),
+      );
+      /** The chunk's reads and publishes are done (neither rejects). */
+      const settle = () => timed("tail", () => Promise.all([ready, realtime]));
+      /** A publish that threw fails the call, as it did before the publishes ran alongside. */
+      const publishFailure = async () => {
+        const failed = await realtime;
+        if (failed) throw failed.error;
+      };
+      if (toLanes) {
+        await settle();
+        await publishFailure();
         for (const c of created) if (c.due) lanes.add(c.urgent ? "urgent" : "bulk");
         if (retried.length) lanes.add("bulk");
         continue;
@@ -510,8 +557,18 @@ export async function deliverIntents(
       // Everything else (its emails and texts, a retry's earlier rows) waits until every chunk's
       // pushes are out, so 1,200 emails paced at the email provider's rate never hold back a push.
       const urgent = created.filter((c) => c.due && c.urgent).map((c) => c.notificationId);
-      if (urgent.length)
-        await dispatchGroups(tenantId, urgent, now, await sendsAtOnce(), EMERGENCY_PUSH);
+      try {
+        if (urgent.length) {
+          const sendsAtOnceNow = await sendsAtOnce();
+          await timed("dispatch", () =>
+            dispatchGroups(tenantId, urgent, now, sendsAtOnceNow, EMERGENCY_PUSH, ready),
+          );
+        }
+      } finally {
+        // A failed dispatch still lets the chunk's reads and publishes finish first.
+        await settle();
+      }
+      await publishFailure();
       // The emergency hand-off leaves the rest of the chunk to the lanes, as a bulk sender does: an
       // urgent notification's email or text to the urgent lane, anything else and a retry's earlier
       // rows to the bulk lane. They are woken once the call has committed (below).
@@ -541,6 +598,6 @@ export async function deliverIntents(
   });
   // Committed: wake the lanes (urgent first). A wake-up that is lost loses nothing (the rows stay
   // `queued` for the deliveries cron).
-  if (lanes.size) await requestDispatch(tenantId, [...lanes]);
+  if (lanes.size) await timed("wake", () => requestDispatch(tenantId, [...lanes]));
   return out;
 }

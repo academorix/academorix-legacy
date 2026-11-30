@@ -65,6 +65,7 @@ afterEach(() => {
   dispatchHooks.beforeSend = async () => {};
   dispatchHooks.afterAttempt = () => {};
   dispatchHooks.providerCall = () => {};
+  dispatchHooks.stage = () => {};
   overrideEmailSender(null);
   vi.restoreAllMocks();
 });
@@ -263,6 +264,14 @@ describe("1,200-recipient emergency hand-off (ACA-2249)", () => {
       digits: vi.spyOn(settings, "memberDigitsInternal"),
       multiAcademy: vi.spyOn(identity, "multiAcademyMembers"),
     };
+    // Where each call's time goes (ACA-2249, test-only stage timings), in ms summed over the calls.
+    // The chunk stages run one after another (`other` is the hand-off's time outside them); the
+    // reads, publishes and claim run alongside; the per-send stages are summed over the sends that
+    // run at once, so they can add up to more than the time they took.
+    const stages: Record<string, number> = {};
+    dispatchHooks.stage = (stage, ms) => {
+      stages[stage] = (stages[stage] ?? 0) + ms;
+    };
     let calls = 0;
     const t0 = performance.now();
     for (let from = 0, n = 0; from < intents.length; n++) {
@@ -289,9 +298,33 @@ describe("1,200-recipient emergency hand-off (ACA-2249)", () => {
     expect(lanes).toContainEqual({ tenantId: A.tenantId, lane: "urgent" });
     const firstMs = Math.min(...pushTimes) - t0;
     const allMs = Math.max(...pushTimes) - t0;
+    const ms = (stage: string) => Math.round(stages[stage] ?? 0);
+    const inCall = ["prepare", "inboxWrite", "dispatch", "tail", "wake"];
+    const stageMs = {
+      inboxWrite: ms("inboxWrite"),
+      render: ms("render"),
+      providerSend: ms("providerSend"),
+      pacingWait: ms("pacingWait"),
+      other: Math.round(handOffMs - inCall.reduce((sum, stage) => sum + (stages[stage] ?? 0), 0)),
+      prepare: ms("prepare"),
+      dispatch: ms("dispatch"),
+      tail: ms("tail"),
+      wake: ms("wake"),
+      alongside: {
+        realtime: ms("realtime"),
+        reads: ms("reads"),
+        claim: ms("claim"),
+        readsWait: ms("readsWait"),
+      },
+      perSend: {
+        slotWait: ms("slotWait"),
+        mark: ms("mark"),
+        sendTx: ms("sendTx"),
+      },
+    };
     // Proof numbers for box 2's isolated run: stated bounds, asserted.
     console.info(
-      `ACA-2249 load: 1,200 recipients in ${calls} hand-off calls, first push ${Math.round(firstMs)} ms, every push ${Math.round(allMs)} ms, hand-off ${Math.round(handOffMs)} ms, reads ${JSON.stringify(readCalls)}`,
+      `ACA-2249 load: 1,200 recipients in ${calls} hand-off calls, first push ${Math.round(firstMs)} ms, every push ${Math.round(allMs)} ms, hand-off ${Math.round(handOffMs)} ms, reads ${JSON.stringify(readCalls)}, stages ${JSON.stringify(stageMs)}`,
     );
     expect(firstMs).toBeLessThanOrEqual(10_000);
     expect(allMs).toBeLessThanOrEqual(30_000);

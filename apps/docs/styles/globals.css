@@ -1643,6 +1643,20 @@ h1,
   }
 }
 
+/* the 404's role pills (HelpNotFound): taller, the role's round picture at the start */
+.help-role-pill {
+  height: 44px;
+  gap: 10px;
+  font-size: 14px;
+  padding-inline: 6px 14px;
+}
+.help-role-pic[data-size="sm"] {
+  --help-icon-size: 18px;
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
 /* the 404's popular rows: the title takes the room, the chevron is quiet */
 .help-srow-title {
   min-width: 0;

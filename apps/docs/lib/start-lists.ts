@@ -1,13 +1,37 @@
+import type { HelpPictogram } from "@/components/pictogram";
+
 import { guideEntry, helpFolder } from "./catalog";
 import { POPULAR } from "./guides";
 import { langPath, type Lang } from "./i18n";
+import { folderIcon, PAGE_ICONS } from "./nav-icons";
+import { roleSlug } from "./role-photos";
 
 /** The role pages and the editor's Popular list, in one language (the 404 and the search dialog). */
 export interface StartLists {
   home: string;
   contact: string;
-  roles: { title: string; url: string }[];
-  popular: { title: string; url: string; product: string; section: string }[];
+  /** The role pages: `slug` picks the role's picture (lib/role-photos.ts). */
+  roles: { title: string; url: string; slug: string }[];
+  /** `icon` is the page's pictogram (lib/nav-icons.ts), the tile of the 404's row. */
+  popular: {
+    title: string;
+    url: string;
+    product: string;
+    section: string;
+    icon: HelpPictogram;
+  }[];
+}
+
+/**
+ * An article's pictogram, as the menu draws it: its own (PAGE_ICONS), else its section's, else
+ * its product's (lib/nav-icons.ts). HelpNotFound's Popular rows carry it in their tile.
+ *
+ * @param path - The article's path without the language (`/academorix/attendance/registers`).
+ * @returns The pictogram name; `ui-info` when neither the page nor its folders have one.
+ */
+export function pageIcon(path: string): HelpPictogram {
+  const slugs = path.split("/").filter(Boolean);
+  return PAGE_ICONS[slugs.join("/")] ?? folderIcon(slugs.slice(0, 2).join("/")) ?? "ui-info";
 }
 
 /**
@@ -22,7 +46,7 @@ export function startLists(lang: Lang): StartLists {
     contact: langPath("/start/contact-support/contact-support", lang),
     roles: roles.flatMap((node) =>
       node.type === "page" && typeof node.name === "string"
-        ? [{ title: node.name, url: node.url }]
+        ? [{ title: node.name, url: node.url, slug: roleSlug(node.url) }]
         : [],
     ),
     popular: POPULAR.flatMap((path) => {
@@ -34,6 +58,7 @@ export function startLists(lang: Lang): StartLists {
               url: entry.url,
               product: entry.product,
               section: entry.sectionTitle,
+              icon: pageIcon(entry.path),
             },
           ]
         : [];

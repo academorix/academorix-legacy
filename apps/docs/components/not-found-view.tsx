@@ -11,7 +11,8 @@ import type { StartLists } from "@/lib/start-lists";
 
 import { GuideFrame } from "./guide-frame";
 import { LineIcon } from "./line-icons";
-import { ProductMark } from "./product-mark";
+import { Pictogram } from "./pictogram";
+import { RolePicture } from "./role-picture";
 
 /** The 404's lists: the role pages and the Popular list (lib/start-lists.ts). */
 export type NotFoundData = StartLists;
@@ -20,7 +21,8 @@ export type NotFoundData = StartLists;
  * The branded 404 (Help canvas v3 "page not found"), in the language of the address: the error
  * drawing in the ONE guide frame with its caption, "Error 404", the title, one line, the big
  * search (Fumadocs' search dialog), "Back to the Help Centre" (the one main action, with the
- * ledge) and "Contact support", then the role pages as tags and the editor's Popular pages.
+ * ledge) and "Contact support", then the role pages as pills with the role's picture (the home's
+ * faces, lib/role-photos.ts) and the editor's Popular pages, each with its own pictogram.
  */
 export function NotFoundView({ data }: { data: Record<Lang, NotFoundData> }) {
   const first = usePathname()?.split("/")[1];
@@ -75,7 +77,8 @@ export function NotFoundView({ data }: { data: Record<Lang, NotFoundData> }) {
           <ul className="help-tags">
             {lists.roles.map((r) => (
               <li key={r.url}>
-                <Link className="help-pill help-row" href={r.url}>
+                <Link className="help-pill help-row help-role-pill" href={r.url}>
+                  <RolePicture size={32} slug={r.slug} />
                   {r.title}
                 </Link>
               </li>
@@ -91,7 +94,7 @@ export function NotFoundView({ data }: { data: Record<Lang, NotFoundData> }) {
               <li key={p.url}>
                 <Link className="help-srow help-row" href={p.url}>
                   <span className="help-pic" data-size="sm">
-                    <ProductMark product={p.product} />
+                    <Pictogram name={p.icon} />
                   </span>
                   <span className="help-srow-title">{p.title}</span>
                   <LineIcon className="help-srow-chev" name="chevronEnd" />

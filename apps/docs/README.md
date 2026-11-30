@@ -89,7 +89,8 @@ repository (`imagery/CAST.md`), 256 px WebP in `public/people`: the staff offici
 Noor front desk, Yusuf finance, Omar coach, Leila medical), the athlete's 3D head
 (`_assets/mobile-char-layla-head-256.webp`) and the support person (`_assets/mobile-support-qossai.webp`,
 with the verified mark). The parent tile keeps the brand guardian pictogram (CTO ruling 29 Nov: no
-realistic guardian photo as a profile picture).
+realistic guardian photo as a profile picture). The branded 404's role pills (HelpNotFound) show the
+same faces at 32 px, from the one table in `lib/role-photos.ts`.
 
 ## Search, SEO, privacy
 

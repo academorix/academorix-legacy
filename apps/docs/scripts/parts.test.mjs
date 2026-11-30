@@ -4,7 +4,8 @@
 //   - callouts: the feedback family, one edge, an icon and a title, no side bar
 //   - the More menu: lit and named after the open More product; Planner never in it
 //   - the role path: ticks start empty on the server, "Next for you" on the first page
-//   - the branded 404 and the review-pending banner (which can't be closed)
+//   - the branded 404 (role pills with the home's faces) and the review-pending banner (which can't
+//     be closed)
 //   - the help figure: a real capture on the stage at scale 1 from its region, never a drawing
 //   - the numbered step: "STEP n" counted by Steps, in the reader's language
 import "./tsx-hooks.mjs";
@@ -164,12 +165,17 @@ test("the branded 404 leads to search, home, support, the roles and the popular 
   const lists = {
     home: "/en",
     contact: "/en/start/contact-support/contact-support",
-    roles: [{ title: "Owner", url: "/en/start/choose-your-role/owner" }],
+    roles: [
+      { title: "Owner", url: "/en/start/choose-your-role/owner", slug: "owner" },
+      { title: "Parent", url: "/en/start/choose-your-role/parent", slug: "parent" },
+    ],
     popular: [
       {
         title: "Taking attendance",
         url: "/en/academorix/attendance/registers",
         product: "academorix",
+        section: "Attendance",
+        icon: "attendance",
       },
     ],
   };
@@ -180,8 +186,48 @@ test("the branded 404 leads to search, home, support, the roles and the popular 
   assert.match(words, /Old links to articles still work/);
   assert.match(markup, /href="\/en"/);
   assert.match(markup, /href="\/en\/start\/contact-support\/contact-support"/);
-  assert.match(words, /Or start with your role Owner/);
+  assert.match(words, /Or start with your role Owner Parent/);
   assert.match(words, /Popular pages Taking attendance/);
+  // HelpNotFound: each role pill carries the home's face for the role, decorative, at 32 px; the
+  // parent keeps the guardian pictogram (CTO 29 Nov), never a photo.
+  const pills = [
+    ...markup.matchAll(/<a [^>]*class="help-pill help-row help-role-pill"[^>]*>[\s\S]*?<\/a>/g),
+  ];
+  assert.equal(pills.length, 2);
+  assert.match(pills[0][0], /<span class="help-role-pic" data-photo="true" data-size="sm">/);
+  assert.match(
+    pills[0][0],
+    /<img alt="" decoding="async" height="32" loading="lazy" src="\/people\/staff-khalid\.webp" width="32"\/>/,
+  );
+  assert.doesNotMatch(pills[1][0], /<img/);
+  assert.match(pills[1][0], /class="help-picto"/);
+  // A Popular row's tile is the page's pictogram, not the product mark.
+  assert.match(
+    markup,
+    /<span class="help-pic" data-size="sm"><svg aria-hidden="true" class="help-picto"/,
+  );
+});
+
+test("the home's tiles and the 404's pills show one face per role", async () => {
+  const { ROLE_PHOTOS, roleSlug } = await import("../lib/role-photos.ts");
+  const { RolePicture } = await import("../components/role-picture.tsx");
+  assert.equal(roleSlug("/ar/start/choose-your-role/front-desk"), "front-desk");
+  assert.equal(roleSlug("/en/start/choose-your-role/owner#first-week"), "owner");
+  assert.equal(roleSlug(""), "");
+  assert.equal(ROLE_PHOTOS.parent, undefined, "no realistic guardian photo (CTO 29 Nov)");
+  const { existsSync } = await import("node:fs");
+  for (const [slug, src] of Object.entries(ROLE_PHOTOS)) {
+    assert.match(src, /^\/people\/[a-z-]+\.webp$/, slug);
+    assert.ok(
+      existsSync(new URL(`../public${src}`, import.meta.url)),
+      `${slug}: ${src} is missing`,
+    );
+    const tile = html(h(RolePicture, { slug }));
+    const pill = html(h(RolePicture, { slug, size: 32 }));
+    assert.match(tile, new RegExp(`height="56"[^>]*src="${src}" width="56"`), slug);
+    assert.match(pill, new RegExp(`height="32"[^>]*src="${src}" width="32"`), slug);
+    assert.doesNotMatch(tile, /data-size/);
+  }
 });
 
 test("the review-pending banner says why and cannot be closed", () => {

@@ -14,44 +14,12 @@ import { source } from "@/lib/source";
 
 import { HeroSearch } from "./hero-search";
 import { LineIcon } from "./line-icons";
-import { Pictogram } from "./pictogram";
 import { ProductMark } from "./product-mark";
+import { RolePicture } from "./role-picture";
 import { ProductStageBadge } from "./status-badge";
-
-/**
- * Each role page's picture (Help Centre style v2 "People"; HelpV2Home): staff roles show a
- * fictional staff member's official photo, round, with no tick on a role tile; the athlete shows
- * the 3D character's head; the parent keeps the brand guardian pictogram by ruling (CTO 29 Nov: no
- * realistic guardian photo as a profile picture). The pictures are decorative (the tile's words
- * name the role), from the design repository's cast (public/people/; sources in apps/docs/README.md).
- */
-const ROLE_PHOTOS: Record<string, string> = {
-  owner: "/people/staff-khalid.webp",
-  admin: "/people/staff-mariam.webp",
-  staff: "/people/staff-dalia.webp",
-  "front-desk": "/people/staff-noor.webp",
-  finance: "/people/staff-yusuf.webp",
-  coach: "/people/staff-omar.webp",
-  medical: "/people/staff-leila.webp",
-  athlete: "/people/athlete-layla-head.webp",
-};
 
 /** The support person on "Still need help?": the official photo with the verified mark. */
 const SUPPORT_PHOTO = "/people/support-qossai.webp";
-
-/** A role tile's picture: the role's photo, or the guardian pictogram for the parent. */
-function RolePicture({ slug }: { slug: string }) {
-  const photo = ROLE_PHOTOS[slug];
-  return (
-    <span className="help-role-pic" data-photo={photo ? true : undefined}>
-      {photo ? (
-        <img alt="" decoding="async" height={56} loading="lazy" src={photo} width={56} />
-      ) : (
-        <Pictogram name="guardian" />
-      )}
-    </span>
-  );
-}
 
 /** The role pages' paths, read from their own `<RolePath>` at build time (next.config.mjs). */
 const ROLE_PATHS = parseRolePaths(process.env.HELP_ROLE_PATHS);

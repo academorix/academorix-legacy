@@ -112,17 +112,21 @@ test("the home's people, role feet and section links follow the HelpV2Home board
   const { rolePathSteps, rolePaths } = await import("../lib/role-path-facts.mjs");
   const { parseRolePaths, rolePathFor } = await import("../lib/role-paths.ts");
   const home = readFileSync(join(app, "components", "help-home.tsx"), "utf8");
+  // The faces live in one table (lib/role-photos.ts) the home's tiles and the 404's pills share.
+  const photos = readFileSync(join(app, "lib", "role-photos.ts"), "utf8");
+  const picture = readFileSync(join(app, "components", "role-picture.tsx"), "utf8");
+  assert.match(home, /<RolePicture slug=\{slug\} \/>/);
   // Staff roles show an official photo, the athlete the 3D head, the parent the pictogram only.
   const roles = join(app, "content", "docs", "start", "choose-your-role");
   for (const slug of ["owner", "admin", "staff", "front-desk", "finance", "coach", "medical"]) {
-    const photo = new RegExp(`"?${slug}"?: "/people/(staff-[a-z]+\\.webp)"`).exec(home);
+    const photo = new RegExp(`"?${slug}"?: "/people/(staff-[a-z]+\\.webp)"`).exec(photos);
     assert.ok(photo, `${slug} has a staff photo`);
     assert.ok(existsSync(join(app, "public", "people", photo[1])), `${photo[1]} is shipped`);
     assert.ok(existsSync(join(roles, `${slug}.mdx`)), `${slug} is a role page`);
   }
-  assert.match(home, /athlete: "\/people\/athlete-layla-head\.webp"/);
-  assert.doesNotMatch(home, /parent: "\/people\//, "no realistic guardian photo (CTO 29 Nov)");
-  assert.match(home, /<Pictogram name="guardian" \/>/);
+  assert.match(photos, /athlete: "\/people\/athlete-layla-head\.webp"/);
+  assert.doesNotMatch(photos, /parent: "\/people\//, "no realistic guardian photo (CTO 29 Nov)");
+  assert.match(picture, /<Pictogram name="guardian" \/>/);
   // The support person: the official photo, "<name>, official photo", the verified mark.
   assert.ok(existsSync(join(app, "public", "people", "support-qossai.webp")));
   assert.match(home, /alt=\{words\.supportPhoto\}/);

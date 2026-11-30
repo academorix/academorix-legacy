@@ -215,6 +215,7 @@ holds the detail; the section wins if a line here reads differently.
 | Tag | Rule | See |
 | --- | --- | --- |
 | MUST | Record lists are `ResourceTable` (card list on phones, `ListScreen` on mobile); fixed tables are `SummaryTable` | [5g.7](#5g7-data-display), [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
+| MUST | A sheet typed row by row is a data-entry table: HeroUI `Table`, one labelled input per row, Enter and arrow-down move down the column, a totals row, light and dark | [5g.7](#5g7-data-display) |
 | MUST | Page sizes 10 / 20 / 50 / 100; widths, order, page, search, filters and sort remembered | [5g.7](#5g7-data-display) |
 | MUST | Record lists page; feeds load more on scroll with a "Load more" button | [5g.7](#5g7-data-display) |
 | MUST | Sortable headers show direction with an arrow and `aria-sort` | [5g.7](#5g7-data-display) |
@@ -482,7 +483,8 @@ Stackra as a dependency (path B) is the owner's call, not a build lane's.
 
 Fixed choices: lists → `ResourceTable` (mobile: a list that grows with the academy — roster, register,
 schedule, messages, notifications, orders — is a virtualised `ListScreen` from `components/ui/screen`,
-not `Screen` + `.map()`); fixed small tables → `SummaryTable`; create/edit → `CreateFlow`
+not `Screen` + `.map()`); fixed small tables → `SummaryTable`; a sheet typed row by row (a stocktake
+count) → the data-entry table (5g.7); create/edit → `CreateFlow`
 + route drawers (narrow 560, standard 760, wide 1040, full: 5g.5; the old `sm` 440 goes with the revamp); the last step of a drawer or wizard → `SuccessState` (§5); toasts → `notify`; tips, inline notices and shell banners → `Notice` (a HeroUI `Alert` in the shared feedback look; kind `tip · info · success · warning · danger · ai · loading`, icon + word + soft tint and one fine edge, never a bar, optional dismiss; `info`, the light-bulb `tip`, `ai` (the sparkle) and `loading` (a spinner) are the neutral
 surface with an icon, never a colour of its own (owner decision 14 Nov, on recommendation); never a hand-styled `bg-*-soft` strip); status → `LifecycleChip` / `EligibilityChip` /
 `AttentionChip`; dashboards → `DashboardStudio` (widget registry + grid + customiser, per-widget data `settings` such as a period, layouts in the
@@ -3532,6 +3534,37 @@ for the anatomy, the athlete row and the calendar event) and the phone's `Mobile
   values. A download carries the new-tab mark.
 - **Truncation.** **MUST** A long name truncates at its own end on one line with the full text available (tooltip
   and accessible name); numbers, money, dates and button labels never truncate.
+
+**Data-entry tables** (CTO ruling, 30 Nov 2026, ACA-776). A sheet where the person types one value per row down
+a column (a stocktake count, marks, a tally) is neither a record list nor read-only, so it is not a `ResourceTable`
+or a `SummaryTable`; it is this pattern.
+
+- **MUST** Built on the HeroUI `Table` primitive: `Table` › `Table.ScrollContainer` › `Table.Content` with an
+  accessible name, the first column `isRowHeader`, `Table.Body` with `renderEmptyState` for "nothing matches".
+  Never a raw `<table>`. It sits on the surface like every table (no class needed), scrolls sideways below its
+  minimum width on a phone and does not page.
+- **MUST** One labelled input per row in the entry column: a HeroUI `TextField` + `Input` whose accessible name
+  names the row ("Count for Training shirt (M)"), end-aligned tabular figures, the right `inputMode` and
+  `enterKeyHint="next"`. A wrong value marks its own box invalid and is said in words under the table ("Boxes
+  to fix: 2"), never by colour alone.
+- **MUST** Enter and arrow-down move to the same column's next row, Shift+Enter and arrow-up to the previous one,
+  selecting the value so it can be typed over; at the first or last row nothing moves. Tab follows the page order;
+  typing, left and right, Home and End stay in the box; shortcuts with Cmd or Ctrl and Escape go on as usual. The
+  HeroUI table is a react-aria grid, which would otherwise take the arrows from the box (moving between cells) and
+  search the rows as the person types, so a wrapper around the table handles the entry boxes' keys in the capture
+  phase (`onKeyDownCapture`), for those boxes only; every other cell keeps the grid's keys.
+- **MUST** A totals row is the last row (row header "Total" with the number of rows it adds up), for the rows
+  shown, in the same columns. A total of a column that is hidden (a blind count's shelf level) is hidden with it;
+  nothing entered yet reads "—", never 0. Differences read in words and sign ("3 short"), never colour alone.
+- **MUST** Light and dark from the table and field tokens only; the page states (loading, error, no access) are
+  the page's own, around the table.
+- **MUST** The console's platform check exempts the table, never its file: the file is listed under `dataEntry` in
+  `apps/console/scripts/check-platform.mjs`, and only the `Table` and its row components sit between
+  `{/* check-platform: data-entry-table begin */}` and `{/* check-platform: data-entry-table end */}` (a plain
+  `/* … */` pair around row components). A HeroUI `Table` outside that region, a raw `<table>` anywhere, an unpaired
+  marker or a marker in an unlisted file still fails `pnpm --filter @academorix/console lint`.
+- Example: the Shop's stocktake count sheet (`apps/console/src/components/dashboard/inventory/stocktakes-view.tsx`;
+  the key rule and the totals are `entryKey` and `sheetTotals` in `stocktake-model.ts`, tested on their own).
 
 **Cards.** **MUST** A card is `surface` with `surface-shadow`, 6 px corners, 16 or 20 padding; a whole-card link is
 one target (HeroUI `Card` pressable) with no second button inside it; cards in a row keep one height.

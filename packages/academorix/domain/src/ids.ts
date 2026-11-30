@@ -229,6 +229,10 @@ export const ID_PREFIX = {
   purchaseOrder: "bpo",
   /** Commerce: a Shop collection (a named, ordered group of catalogue products). */
   shopCollection: "shc",
+  /** Commerce: one Shop stock movement (received, adjusted, counted, transferred, sold, returned). */
+  shopStockMovement: "ssm",
+  /** Commerce: a Shop stocktake (a whole-branch count of kit stock, ACA-776). */
+  shopStocktake: "sst",
   /** Commerce: a saved card (brand / last4 / expiry + provider ref only). */
   paymentMethod: "pmt",
   /** Commerce: a provider payment attempt (Stripe PaymentIntent) for an invoice. */

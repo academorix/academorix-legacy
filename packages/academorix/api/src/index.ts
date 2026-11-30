@@ -36,6 +36,7 @@ export * from "./invites";
 export * from "./scheduling";
 export * from "./safety";
 export * from "./commerce";
+export * from "./shop";
 export * from "./session-units";
 export * from "./wearables";
 export * from "./video";

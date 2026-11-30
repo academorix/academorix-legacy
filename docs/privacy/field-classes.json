@@ -12,7 +12,7 @@
   "services": 46,
   "servicesWithClasses": 10,
   "entities": 420,
-  "fields": 4974,
+  "fields": 4976,
   "classed": 1116,
   "missing": 0,
   "unknown": 0,
@@ -703,7 +703,7 @@
   "academy/people": {
    "file": null,
    "entities": 24,
-   "fields": 341
+   "fields": 343
   },
   "academy/planner": {
    "file": null,

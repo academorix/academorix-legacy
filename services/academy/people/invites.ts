@@ -46,6 +46,12 @@ import { holdWhileNotLive } from "./held-rule";
 import { sendInviteText } from "./invite-text";
 import { limitPublic } from "./rate-limit";
 import { gate } from "./gate";
+import {
+  attestationAuditChange,
+  attestationOrRefuse,
+  guardianAttestationOn,
+  type GuardianAttestationWire,
+} from "./guardian-attestation";
 
 /*
  * Family invites (spec 052, docs/specs/052-athlete-invite/plan.md). A staff-typed guardian
@@ -390,6 +396,7 @@ export async function inviteGuardians(
         updatedAt: now,
         acceptedAt: null,
         revokedAt: null,
+        guardianAttestation: null,
       });
       em.create(FamilyInviteInboxRow, {
         inviteId: invite.id,
@@ -552,6 +559,13 @@ interface AcceptRequest extends Idem {
   id: string;
   /** Optional proof: one of the children's dates of birth (YYYY-MM-DD). */
   dateOfBirth?: string;
+  /**
+   * ACA-2550: the guardian's "I am 18 or older and can act for this child" (`GUARDIAN_ATTESTATION_TEXT`,
+   * both ticked, and the text version shown). When the acceptance claims a guardian link: required
+   * while `people.guardianAttestation` is on, stored as evidence whenever valid. An own login that
+   * claims no guardian link is never asked.
+   */
+  guardianAttestation?: GuardianAttestationWire | null;
 }
 
 /**
@@ -571,6 +585,7 @@ export const acceptFamilyInvite = api(
           "people_dateofbirth_must_be_yyyy_mm_dd",
           "dateOfBirth must be YYYY-MM-DD",
         );
+      const attestationRequired = await guardianAttestationOn();
       return idempotent(
         idempotencyStore,
         {
@@ -604,6 +619,26 @@ export const acceptFamilyInvite = api(
                 }
                 throw coded.notFound("people_invite_not_found", "invite not found");
               }
+              // ACA-2550: accepting claims every pending guardian link of this address here, so an
+              // acceptance that claims any (a guardian invite, or an own-login invite with guardian
+              // links pending) needs the 18+ and authority attestation while the flag is on: refused
+              // after not_found (nothing leaks) and before anything is written. The evidence goes on
+              // every invite this acceptance claims.
+              const claimsGuardian =
+                invite.kind === "guardian" ||
+                (await em.count(GuardianLinkRow, {
+                  userId: a.userID as never,
+                  status: "pending_claim",
+                })) > 0;
+              const attestation = claimsGuardian
+                ? attestationOrRefuse(
+                    req.guardianAttestation,
+                    attestationRequired,
+                    a.userID,
+                    "family_invite",
+                    now,
+                  )
+                : null;
               const needsDob = invite.kind === "athlete_self";
               if (needsDob && !req.dateOfBirth)
                 throw coded.invalidArgument(
@@ -637,6 +672,7 @@ export const acceptFamilyInvite = api(
                 o.status = "accepted";
                 o.acceptedAt = now;
                 o.updatedAt = now;
+                if (attestation) o.guardianAttestation = attestation;
               }
               await em.flush();
               return { inv: invite, fresh: true, scopePath: athletesScope };
@@ -649,7 +685,11 @@ export const acceptFamilyInvite = api(
               action: "family_invite.accepted",
               scopePath,
               target: { type: "family_invite", id: inv.id, label: null },
-              changes: [{ field: "children", after: inv.athleteIds.length, class: "internal" }],
+              changes: [
+                { field: "children", after: inv.athleteIds.length, class: "internal" },
+                // ACA-2550: the attestation text version agreed to (who and when are the audit's own).
+                ...attestationAuditChange(inv.guardianAttestation),
+              ],
               idempotencyKey: req.idempotencyKey,
             });
             await liveInvite(tenantId, scopePath, inv.id);

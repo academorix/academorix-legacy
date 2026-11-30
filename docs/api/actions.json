@@ -39170,7 +39170,10 @@
    "permissionChecks": [],
    "guards": [
     "assertPlanRoom",
-    "assertStaffLoginRoom"
+    "assertStaffLoginRoom",
+    "requireFresh",
+    "requireFreshStrongSecondFactor",
+    "requireOwnerChangeProof"
    ],
    "roleGates": [],
    "risk": "L4",
@@ -40355,8 +40358,14 @@
    ],
    "permissionSource": "literal",
    "permissionChecks": [],
-   "guards": [],
-   "roleGates": [],
+   "guards": [
+    "requireFresh",
+    "requireFreshStrongSecondFactor",
+    "requireOwnerChangeProof"
+   ],
+   "roleGates": [
+    "role ==="
+   ],
    "risk": "L4",
    "idempotency": "none",
    "audit": [
@@ -40772,7 +40781,11 @@
    ],
    "permissionSource": "literal",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireFresh",
+    "requireFreshStrongSecondFactor",
+    "requireOwnerChangeProof"
+   ],
    "roleGates": [],
    "risk": "L4",
    "idempotency": "required",

@@ -239,7 +239,8 @@ describe("organization ownership transfer", () => {
     expect(await offer((await person("o-outsider")).userId)).toBe(
       "tenancy_ownership_recipient_not_found",
     );
-    expect(await offer(admin.userId, O.founder.auth)).toBe("step_up_required");
+    // No fresh strong step-up: refused (the founder has no authenticator or passkey to prove).
+    expect(await offer(admin.userId, O.founder.auth)).toBe("step_up_authenticator_required");
     const open = await tenancy.offerOrganizationOwnership(
       { idempotencyKey: idem(), id: O.orgId, toUserId: admin.userId },
       { authData: fresh(O.founder.auth) },
@@ -256,7 +257,7 @@ describe("organization ownership transfer", () => {
     // The offerer can't accept their own offer; another admin can't take it; no step-up, no accept.
     expect(await accept(fresh(O.founder.auth))).toBe("tenancy_ownership_transfer_not_found");
     expect(await accept(fresh(other.auth))).toBe("tenancy_ownership_transfer_not_found");
-    expect(await accept(admin.auth)).toBe("step_up_required");
+    expect(await accept(admin.auth)).toBe("step_up_authenticator_required");
     // A viewer of the organization doesn't see the open offer.
     expect(
       (await tenancy.organizationOwnershipView({ id: O.orgId }, { authData: viewer.auth }))

@@ -92,13 +92,24 @@ grant facts are `ownership-grants.ts` (pure); an organization's transfer is tena
   is never a grant of its own, never in a custom role and never reaches an API key
   (`@academorix/iam` role-only.ts `OWNER_ONLY_PERMISSIONS`; a direct grant given before is dropped at
   resolve). Before, an admin (who holds `iam.grants.manage`) could give themself the owner role or
-  that permission, or take the owner's grant away.
+  that permission, or take the owner's grant away. Giving, editing or removing an owner grant asks
+  what a transfer asks: a person signed in as themself (never a support session, an API key or a
+  job: `iam_ownership_person_only`) with a fresh strong step-up (`step_up_required`, or
+  `step_up_authenticator_required` for an account with no authenticator or passkey). AuthData the
+  server built itself (a seed, a test world: a session method with no session id, which the
+  authHandler never produces) has no person to prove a factor and passes, as for the enrolment rule.
+  A given or removed owner grant is told by security mail (identity `ownership-change.ts`): the
+  person (`ownership.received` / `ownership.removed`) and every other owner of the academy
+  (`ownership.owners_changed`).
 - **Account deletion** (identity `account-deletion.ts`) is refused only for the SOLE owner of an
   academy (`rootOwners`) or an organization (tenancy `soleOrganizationOwner`).
 
 **Threat model.** A stolen session, or a mailbox alone, hands the academy away: refused (a strong
-step-up on both sides; never in a support session, with an API key or a job's AuthData). An admin
-makes themself owner: refused on every grant path. The offerer approves their own offer, or a
+step-up on both sides; never in a support session, with an API key or a job's AuthData). The same
+stolen session adds an owner through the grant form and then, from that owner's own session,
+removes the real one: refused (the owner-role grant paths ask the same strong step-up), and the real
+owners are told by security mail of any owner given or removed. An admin makes themself owner:
+refused on every grant path. The offerer approves their own offer, or a
 stranger takes it: only the person offered it, by the session's own user id; anyone else is told
 not found. A replay or a race: the idempotency key answers a replay; the offer row is locked and
 must still be pending in the deciding transaction; one open offer per academy. A guest receives

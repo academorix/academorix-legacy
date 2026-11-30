@@ -57,8 +57,9 @@ import { getOrm } from "./orm";
  *
  * Threat model (services/platform/iam/README.md "Ownership transfer"): a stolen session or a
  * mailbox alone hands an academy away (refused: a strong step-up on both sides, never the emailed
- * code, never in a support session or with an API key); an admin makes themself owner (refused: the
- * owner role and `settings.ownership.transfer` are never given as grants, api.ts); the offerer
+ * code, never in a support session or with an API key; the owner role's ordinary grant paths ask
+ * the same, api.ts); an admin makes themself owner (refused: only an owner gives, edits or removes
+ * the owner role, and `settings.ownership.transfer` is never a grant of its own, api.ts); the offerer
  * accepts their own offer, or someone else accepts it (refused: only the person offered it, by the
  * session's own id; anyone else is told not found); a replayed or raced accept (the offer row is
  * locked and must still be pending in the same transaction; one open offer per academy, a unique
@@ -93,8 +94,11 @@ async function requireOwnershipTransfer(): Promise<void> {
   if (!(await ownershipGate.flag())) throw coded.notFound("iam_ownership_unavailable", "not found");
 }
 
-/** A person, signed in as themself: never a support session, an API key or a job's AuthData. */
-function refuseNonPerson(a: AuthData): void {
+/**
+ * A person, signed in as themself: never a support session, an API key or a job's AuthData. Also
+ * the owner role's ordinary grant paths (api.ts `requireOwnerChangeProof`).
+ */
+export function refuseNonPerson(a: AuthData): void {
   if (a.actingFor || a.method === "api_key" || a.readOnly === true || a.purpose)
     throw coded.permissionDenied(
       "iam_ownership_person_only",
@@ -496,7 +500,8 @@ export const offerOwnership = api(
           "afterwards is admin or leave",
         );
       // Authorise before anything about the person is read: the owner's own right to hand the academy
-      // over, then (from the grants themselves) a direct owner.
+      // over (anyone else, an admin too, is refused `missing_permission`), then (from the grants
+      // themselves) a direct owner.
       requirePermission(a, "settings.ownership.transfer", null);
       const root = await tenancy.rootScope();
       const before = await withTenant(await getOrm(), a, (em) => grantFacts(em));

@@ -1,4 +1,5 @@
 import { fromPublicId, withTenant } from "@academorix/db";
+import { SQLDatabase } from "encore.dev/storage/sqldb";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, tenancy } from "~encore/clients";
 
@@ -12,15 +13,53 @@ import { ownershipGate } from "./ownership-transfer";
  * run in CI). Offer, accept, decline, cancel and a lapsed offer; the refusals (not the owner, a
  * non-admin as a guest always is, an unverified address, yourself, a second offer, a stranger or
  * the offerer accepting, no fresh strong step-up, a replay); the owner role guarded on the ordinary
- * grant paths; deletion after the handover; and isolation between academies.
+ * grant paths (only an owner, a person with a fresh strong step-up, and the owners told); deletion
+ * after the handover; and isolation between academies.
  */
+
+const identityDb = SQLDatabase.named("identity");
+
+/** A minute ago, as a second factor's proof time. */
+const aMinuteAgo = () => new Date(Date.now() - 60_000).toISOString();
 
 /** The caller proved an authenticator app a minute ago (lib/step-up.ts). */
 const fresh = (a: AuthData): AuthData => ({
   ...a,
   secondFactor: "totp",
-  secondFactorAt: new Date(Date.now() - 60_000).toISOString(),
+  secondFactorAt: aMinuteAgo(),
 });
+
+/**
+ * A real sign-in: the authHandler always sets the session's id. The server-built AuthData `authAs`
+ * makes has none (a seed's or a test world's), which the owner-role grant paths let through.
+ */
+const session = (a: AuthData): AuthData => ({ ...a, sessionID: "ses_owner_change_test" });
+
+/** A support session acting as the member. */
+const SUPPORT: NonNullable<AuthData["actingFor"]> = {
+  operatorUserID: "usr_operator",
+  operatorName: "Support",
+  grantID: "sag_test",
+  grantScope: "academy",
+  sessionID: "ims_test",
+  special: false,
+  expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+};
+
+/** The account has an authenticator app turned on (identity `secondFactorEnrolled` answers yes). */
+async function enrol(userId: string): Promise<void> {
+  await identityDb.exec`UPDATE "user" SET "twoFactorEnabled" = true
+    WHERE id = ${fromPublicId("user", userId)}`;
+}
+
+/** The security events on the person's own account (identity), newest first. */
+async function securityActions(userId: string): Promise<string[]> {
+  const { events } = await identity.mySecurityEvents(
+    {},
+    { authData: authAs({ tenantID: null, userID: userId }) },
+  );
+  return events.map((e) => e.action);
+}
 
 async function person(label: string, verified = true) {
   const u = await identity.createUser({
@@ -214,38 +253,28 @@ describe("academy ownership transfer", () => {
     const unverified = await A.staff("unver", "admin", false);
     const offer = (to: string, by: AuthData = fresh(A.owner)) =>
       outcomeOf(iam.offerOwnership({ idempotencyKey: idem(), toUserId: to }, { authData: by }));
-    // An admin can't hand over what they don't own.
-    expect(await offer(coach.userId, fresh(admin.auth))).toBe("iam_ownership_not_owner");
+    // An admin can't hand over what they don't own (the owner-only permission comes first).
+    expect(await offer(coach.userId, fresh(admin.auth))).toBe("missing_permission");
     // Only an admin receives it: a coach, and a branch manager (all a guest may be), are refused.
     expect(await offer(coach.userId)).toBe("iam_ownership_recipient_not_admin");
     expect(await offer(manager.userId)).toBe("iam_ownership_recipient_not_admin");
     expect(await offer(unverified.userId)).toBe("iam_ownership_recipient_unverified");
     expect(await offer(A.founderId)).toBe("iam_ownership_self");
     expect(await offer(await person("stranger"))).toBe("iam_ownership_recipient_not_found");
-    // No fresh strong step-up: refused; the emailed code never counts.
-    expect(await offer(admin.userId, A.owner)).toBe("step_up_required");
+    // No fresh strong step-up: refused, and the founder (no authenticator or passkey yet) is told
+    // to turn one on; the emailed code never counts.
+    expect(await offer(admin.userId, A.owner)).toBe("step_up_authenticator_required");
     expect(
       await offer(admin.userId, {
         ...A.owner,
         secondFactor: "email_code",
-        secondFactorAt: new Date(Date.now() - 60_000).toISOString(),
+        secondFactorAt: aMinuteAgo(),
       }),
-    ).toBe("step_up_required");
+    ).toBe("step_up_authenticator_required");
     // Never inside a support session.
-    expect(
-      await offer(admin.userId, {
-        ...fresh(A.owner),
-        actingFor: {
-          operatorUserID: "usr_operator",
-          operatorName: "Support",
-          grantID: "sag_test",
-          grantScope: "academy",
-          sessionID: "ims_test",
-          special: false,
-          expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
-        },
-      }),
-    ).toBe("iam_ownership_person_only");
+    expect(await offer(admin.userId, { ...fresh(A.owner), actingFor: SUPPORT })).toBe(
+      "iam_ownership_person_only",
+    );
     // One open offer at a time.
     const open = await iam.offerOwnership(
       { idempotencyKey: idem(), toUserId: admin.userId },
@@ -268,7 +297,13 @@ describe("academy ownership transfer", () => {
     // The offerer can't approve their own offer; another admin can't take it.
     expect(await accept(fresh(A.owner))).toBe("iam_ownership_transfer_not_found");
     expect(await accept(fresh(stranger.auth))).toBe("iam_ownership_transfer_not_found");
+    // No fresh strong step-up: told to turn a factor on, then (with one) to confirm it's them.
+    expect(await accept(admin.auth)).toBe("step_up_authenticator_required");
+    await enrol(admin.userId);
     expect(await accept(admin.auth)).toBe("step_up_required");
+    expect(
+      await accept({ ...admin.auth, secondFactor: "email_code", secondFactorAt: aMinuteAgo() }),
+    ).toBe("step_up_required");
     // A stranger can't see it either.
     expect((await iam.ownershipView({ authData: stranger.auth })).transfer).toBeNull();
     const key = idem();
@@ -345,6 +380,73 @@ describe("academy ownership transfer", () => {
       ),
     ).toBe("iam_owner_never_ends");
     expect(await A.owners()).toEqual([A.founderId]);
+  });
+
+  it("the owner role's grant paths: a person with a fresh strong step-up, and the owners told", async () => {
+    const D = await academy("coown");
+    const heir = await D.staff("co", "admin");
+    const give = (by: AuthData) =>
+      outcomeOf(
+        iam.createGrant(
+          { idempotencyKey: idem(), subjectUserId: heir.userId, role: "owner", scopeId: D.root.id },
+          { authData: by },
+        ),
+      );
+    // A stolen owner session with no fresh factor can't add an owner (this owner has none to prove,
+    // so is told to turn one on); the emailed code never counts; never a support session.
+    expect(await give(session(D.owner))).toBe("step_up_authenticator_required");
+    expect(
+      await give({ ...session(D.owner), secondFactor: "email_code", secondFactorAt: aMinuteAgo() }),
+    ).toBe("step_up_authenticator_required");
+    expect(await give({ ...fresh(session(D.owner)), actingFor: SUPPORT })).toBe(
+      "iam_ownership_person_only",
+    );
+    await enrol(D.founderId);
+    expect(await give(session(D.owner))).toBe("step_up_required");
+    // The transfer asks the same of an enrolled owner who has not just proved it.
+    expect(
+      await outcomeOf(
+        iam.offerOwnership(
+          { idempotencyKey: idem(), toUserId: heir.userId },
+          { authData: session(D.owner) },
+        ),
+      ),
+    ).toBe("step_up_required");
+    expect(await D.owners()).toEqual([D.founderId]);
+
+    // With it: a co-owner, told on their own account, and the other owner told too.
+    expect(await give(fresh(session(D.owner)))).toBe("ok");
+    expect([...(await D.owners())].sort()).toEqual([D.founderId, heir.userId].sort());
+    expect(await securityActions(heir.userId)).toContain("ownership.received");
+    expect(await securityActions(D.founderId)).toContain("ownership.owners_changed");
+
+    // Editing or removing an owner grant asks the same.
+    const { items } = await iam.listGrants({ subjectUserId: heir.userId }, { authData: D.owner });
+    const coGrant = items.find((x) => x.role === "owner");
+    expect(coGrant).toBeDefined();
+    const id = coGrant ? coGrant.id : "";
+    const edit = (by: AuthData) =>
+      outcomeOf(
+        iam.updateGrant({ idempotencyKey: idem(), id, note: "co-owner" }, { authData: by }),
+      );
+    expect(await edit(session(D.owner))).toBe("step_up_required");
+    expect(await edit({ ...fresh(session(D.owner)), actingFor: SUPPORT })).toBe(
+      "iam_ownership_person_only",
+    );
+    expect(await edit(fresh(session(D.owner)))).toBe("ok");
+    const revoke = (by: AuthData) => outcomeOf(iam.revokeGrant({ id }, { authData: by }));
+    expect(await revoke(session(D.owner))).toBe("step_up_required");
+    expect(await revoke({ ...fresh(session(D.owner)), actingFor: SUPPORT })).toBe(
+      "iam_ownership_person_only",
+    );
+    // An admin is refused before any step-up is asked.
+    expect(await revoke(fresh(session(D.as(heir.userId, "admin"))))).toBe(
+      "iam_owner_change_needs_owner",
+    );
+    expect(await D.owners()).toContain(heir.userId);
+    expect(await revoke(fresh(session(D.owner)))).toBe("ok");
+    expect(await D.owners()).toEqual([D.founderId]);
+    expect(await securityActions(heir.userId)).toContain("ownership.removed");
   });
 
   it("account deletion: refused for the sole owner, allowed once ownership is handed over", async () => {

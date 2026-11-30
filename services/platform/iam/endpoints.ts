@@ -11,10 +11,13 @@ import {
   withTenant,
 } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { identity, notifications, tenancy } from "~encore/clients";
 
+import type { AuthData } from "../../lib/auth-data";
 import { sendIntents } from "../../lib/notify-intents";
+import { requireFreshStrongSecondFactor, secondFactorRuleApplies } from "../../lib/step-up";
 import { roleChangeIntents } from "./role-notices";
 import { scopeChanged, type ScopeChangedV1 } from "../tenancy/events";
 import { recordAudit } from "./audit-publish";
@@ -55,6 +58,7 @@ import {
   type GrantFact,
   type OwnerGrantRefusal,
 } from "./ownership-grants";
+import { refuseNonPerson } from "./ownership-transfer";
 import { rebaseParams, rebaseSql } from "../../lib/ltree";
 
 /*
@@ -63,7 +67,73 @@ import { rebaseParams, rebaseSql } from "../../lib/ltree";
  * academy's last owner is never removed (ownership is handed over with a transfer,
  * ownership-transfer.ts); the owner-only permission is never a grant of its own. Before, an admin
  * (who holds iam.grants.manage) could give themself the owner role or take the owner's away.
+ *
+ * Giving, editing or removing an owner grant asks what a transfer asks (`requireOwnerChangeProof`):
+ * a person signed in as themself with a fresh strong second factor. A given or removed owner grant
+ * is told by security mail to the person and to every other owner (`tellOwnerChange`), so a stolen
+ * owner session can neither add an owner and remove the real one quietly nor do it at all without
+ * the owner's own authenticator or passkey.
  */
+
+/**
+ * ACA-2774: the proof an owner-role change needs, as an ownership transfer's offer and accept do: a
+ * person signed in as themself (never a support session, an API key, a read-only or a job's
+ * AuthData: `iam_ownership_person_only`), with a fresh strong second factor (an authenticator code,
+ * a backup code or a passkey, never the emailed code: `step_up_required`, or
+ * `step_up_authenticator_required` when the account has none to prove). AuthData the server built
+ * itself (a seed, a test world: a session method with no session id, which the authHandler never
+ * produces) has no person to prove a factor and passes, as for the enrolment rule
+ * (lib/step-up.ts `secondFactorRuleApplies`). Called after the permission and owner checks, so a
+ * caller who may not change the owner role learns nothing about it.
+ */
+async function requireOwnerChangeProof(a: AuthData): Promise<void> {
+  refuseNonPerson(a);
+  if (!secondFactorRuleApplies(a)) return;
+  await requireFreshStrongSecondFactor(a, () => identity.secondFactorEnrolled());
+}
+
+/** The users who own the academy now (an active owner grant on its root, either way). */
+async function rootOwnerIds(a: { tenantID: string }, rootId: string): Promise<string[]> {
+  const rows = await withTenant(await getOrm(), a, (em) =>
+    em.find(GrantRow, { role: "owner", revokedAt: null }, { filters: { scope: false } }),
+  );
+  return [...ownersAt(rows.map(factOfRow), rootId, new Date())];
+}
+
+/**
+ * ACA-2774: an owner grant given or removed, told on the accounts it touches by security mail
+ * (identity ownership-change.ts): the person it was given to on the root ("received") or taken from
+ * ("removed"), and every other owner of the academy ("owners_changed"). Best effort, after the
+ * change committed: a failed hand-off never fails the grant. The grant's id and the change are the
+ * dedupe, so a retry tells once.
+ */
+async function tellOwnerChange(
+  a: { tenantID: string; userID: string },
+  change: "given" | "revoked",
+  g: { id: string; subjectUserId: string; scopeId: string },
+  rootId: string,
+): Promise<void> {
+  const dedupe = `${g.id}:${change}`;
+  const tellOne = async (userId: string, event: "received" | "removed" | "owners_changed") => {
+    try {
+      await identity.ownershipChange({ userId, event, dedupe, actorUserId: a.userID });
+    } catch (e) {
+      warn("owner grant: account change not told", {
+        event,
+        error: e instanceof Error ? e.name : "error",
+      });
+    }
+  };
+  if (g.scopeId === rootId)
+    await tellOne(g.subjectUserId, change === "given" ? "received" : "removed");
+  let owners: string[] = [];
+  try {
+    owners = await rootOwnerIds(a, rootId);
+  } catch (e) {
+    warn("owner grant: owners not read", { error: e instanceof Error ? e.name : "error" });
+  }
+  for (const u of owners) if (u !== g.subjectUserId) await tellOne(u, "owners_changed");
+}
 const OWNER_GRANT_REFUSALS: Record<OwnerGrantRefusal, () => Error> = {
   owner_by_transfer_only: () =>
     coded.failedPrecondition(
@@ -211,6 +281,8 @@ export const createGrant = api(
       });
       if (ownerProblem) throw OWNER_GRANT_REFUSALS[ownerProblem]();
       requirePermission(a, "iam.grants.manage", scope.path);
+      // A co-owner hands control of the academy: a person with a fresh strong second factor.
+      if (req.role === "owner") await requireOwnerChangeProof(a);
       // The business type sets the grantable roles (row 2.49, as on invites): a gym has no
       // head coach. The tenant comes from AuthData, never the request.
       let customPermissions: string[] | null = null;
@@ -326,6 +398,8 @@ export const createGrant = api(
           });
           await publishGrant(a.tenantID, "given", g);
           await tellSubject(a, "granted", g, `grant.given:${g.id}`);
+          if (g.role === "owner")
+            await tellOwnerChange(a, "given", g, (await tenancy.rootScope()).id);
           return grantWire(g);
         },
       );
@@ -366,6 +440,7 @@ export const updateGrant = api(
         conditions: req.conditions ?? held.conditions,
       });
       if (editProblem) throw OWNER_GRANT_REFUSALS[editProblem]();
+      if (held.role === "owner") await requireOwnerChangeProof(a);
       return idempotent(
         idempotencyStore,
         {
@@ -454,6 +529,16 @@ export const revokeGrant = api(
       const a = tenantCaller();
       const orm = await getOrm();
       const root = await tenancy.rootScope();
+      // An owner grant asks for the proof before anything changes (a grant's role never changes, so
+      // the read before the transaction holds); the owner rules are checked again inside it.
+      const live: Record<string, unknown> = { id, revokedAt: null };
+      const held = await withScope(orm, a, (em) => em.findOne(GrantRow, live));
+      if (held?.role === "owner") {
+        requirePermission(a, "iam.grants.manage", held.scopePath);
+        if (!can(a, "settings.ownership.transfer", held.scopePath))
+          throw OWNER_GRANT_REFUSALS.owner_change_needs_owner();
+        await requireOwnerChangeProof(a);
+      }
       const { g, changed } = await withScope(orm, a, async (em) => {
         const gInner = await em.findOne(GrantRow, { id: id as never });
         if (!gInner) throw coded.notFound("iam_grant_not_found", "grant not found");
@@ -508,6 +593,7 @@ export const revokeGrant = api(
       if (changed) {
         await publishGrant(a.tenantID, "revoked", g);
         await tellSubject(a, "revoked", g, `grant.revoked:${g.id}`);
+        if (g.role === "owner") await tellOwnerChange(a, "revoked", g, root.id);
       }
       return grantWire(g);
     }),

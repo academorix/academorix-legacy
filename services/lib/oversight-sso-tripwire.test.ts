@@ -35,6 +35,18 @@ import { describe, expect, it } from "vitest";
  * Limits of a text check (for the CTO, auth realm r4): a guard inside a closure that is never
  * called (variant H), or inside a branch that never runs (`if (false)`, variant I), still passes.
  * Only a review or a runtime test of the endpoint catches those.
+ *
+ * Not built yet (CTO option A, r4c-22d, 30 Nov 2026; the CTO's explicit exception to the no-skips
+ * rule): the five named-record routes are unbuilt, not unguarded. Building them, guarded, is
+ * ACA-2880 (HIGH; it waits on platform/files accepting an owner that isn't a tenant). Until then
+ * each route's own case is skipped with its reason (`ACA_2880_PENDING`), one case per route, and
+ * every other check stays live:
+ *   - a declared named-record endpoint must call `requireFreshSsoStepUp`, pending or not;
+ *   - a named-record route that is not pending must be declared (a new one in the contract fails);
+ *   - a pending route that becomes declared FAILS ("ACA-2880 route X is declared: remove its
+ *     skip"), so the change that builds a route takes it out of `ACA_2880_PENDING`, which turns its
+ *     case back on, in the same change;
+ *   - a pending entry that is not a named-record route of the contract fails (no stale skip).
  */
 
 const repo = path.resolve(import.meta.dirname, "../..");
@@ -195,7 +207,7 @@ const routeKey = (verb: string, p: string) => `${verb} ${p}`;
 function namedRecordGaps(
   routes: readonly Route[],
   files: readonly { file: string; source: string }[],
-): { missing: string[]; unguarded: string[] } {
+): { missing: string[]; unguarded: string[]; declared: string[] } {
   const wanted = new Set(routes.map((r) => routeKey(r.verb, r.path)));
   const found = new Set<string>();
   const unguarded: string[] = [];
@@ -212,7 +224,71 @@ function namedRecordGaps(
       if (!/\brequireFreshSsoStepUp\s*\(/.test(blankStrings(call)))
         unguarded.push(`${verb ? routeKey(verb, p) : routeKey("*", p)} (${f.file})`);
     }
-  return { missing: [...wanted].filter((k) => !found.has(k)).sort(), unguarded };
+  return {
+    missing: [...wanted].filter((k) => !found.has(k)).sort(),
+    unguarded,
+    declared: [...found].sort(),
+  };
+}
+
+/** A named-record route not built yet: the contract method it is, and why its case is skipped. */
+interface Pending {
+  method: string;
+  reason: string;
+}
+
+/** The skip reason every pending route carries, with what it waits on. */
+const notBuilt = (waitsOn: string) =>
+  `ACA-2880: route not built yet (${waitsOn}); remove this skip in the change that adds the route`;
+
+/**
+ * The named-record routes ACA-2880 builds (`VERB path` → method and reason). Each one's case is
+ * skipped while it is listed here; take a route out in the change that declares it.
+ */
+const ACA_2880_PENDING: Readonly<Record<string, Pending>> = {
+  "POST /oversight/requests": {
+    method: "createRequest",
+    reason: notBuilt("the records-request lifecycle"),
+  },
+  "GET /oversight/requests/:requestId/view": {
+    method: "getRequestView",
+    reason: notBuilt("the academy-side share of a records request"),
+  },
+  "POST /oversight/requests/:requestId/openings": {
+    method: "openRequestView",
+    reason: notBuilt("the academy-side share and platform/files for an authority owner"),
+  },
+  "POST /oversight/evidence/:itemId/openings": {
+    method: "openEvidenceDocument",
+    reason: notBuilt("the evidence review queue and platform/files for an authority owner"),
+  },
+  "POST /oversight/academies/:academyId/documents/:documentId/open": {
+    method: "openAcademyDocument",
+    reason: notBuilt("the academy documents register and platform/files for an authority owner"),
+  },
+};
+
+/**
+ * What the pending list gets wrong: a pending route some endpoint declares (its skip must go in
+ * the same change), and a pending entry that is no named-record route of the contract under the
+ * method it names (a stale skip). Nothing while services/oversight is absent, but a stale entry.
+ */
+function pendingProblems(
+  pending: Readonly<Record<string, Pending>>,
+  routes: readonly Route[],
+  files: readonly { file: string; source: string }[] | null,
+): string[] {
+  const named = new Map(routes.map((r) => [routeKey(r.verb, r.path), r.method]));
+  const stale = Object.entries(pending)
+    .filter(([key, p]) => named.get(key) !== p.method)
+    .map(([key, p]) => `ACA-2880 pending ${key} is not the contract's named-record ${p.method}`);
+  const declared = files === null ? [] : namedRecordGaps(routes, files).declared;
+  return [
+    ...stale,
+    ...declared
+      .filter((key) => key in pending)
+      .map((key) => `ACA-2880 route ${key} is declared: remove its skip`),
+  ];
 }
 
 /** What the tripwire reports: nothing while the service is absent, else its gaps. */
@@ -259,14 +335,38 @@ describe("Oversight tripwire: named records call requireFreshSsoStepUp", () => {
     }
   });
 
-  it("passes while services/oversight is absent; once it exists, every named-record path is declared and guarded", () => {
-    const files = existsSync(SERVICE)
-      ? sourceFiles(SERVICE).map((file) => ({
-          file: path.relative(repo, file),
-          source: readFileSync(file, "utf8"),
-        }))
-      : null;
-    expect(tripwireProblems(routes, files)).toEqual([]);
+  const files = existsSync(SERVICE)
+    ? sourceFiles(SERVICE).map((file) => ({
+        file: path.relative(repo, file),
+        source: readFileSync(file, "utf8"),
+      }))
+    : null;
+
+  // One case per named-record route: declared and guarded. A route ACA-2880 has not built yet is
+  // skipped (Vitest reports it as skipped) with its reason in the title; the case "a route pending
+  // on ACA-2880 is not declared" below fails once that route is declared.
+  const cases = routes.map((route) => {
+    const key = routeKey(route.verb, route.path);
+    const pending = ACA_2880_PENDING[key];
+    return {
+      route,
+      skip: pending !== undefined,
+      title: `${route.method} (${key}) is declared and calls requireFreshSsoStepUp${pending ? `: ${pending.reason}` : ""}`,
+    };
+  });
+  for (const c of cases)
+    it.skipIf(c.skip)(`${c.title}`, () => {
+      expect(tripwireProblems([c.route], files)).toEqual([]);
+    });
+
+  it("every declared named-record endpoint calls requireFreshSsoStepUp, pending or not; every route not pending is declared", () => {
+    const live = routes.filter((r) => !(routeKey(r.verb, r.path) in ACA_2880_PENDING));
+    expect(tripwireProblems(live, files)).toEqual([]);
+    expect(files === null ? [] : namedRecordGaps(routes, files).unguarded).toEqual([]);
+  });
+
+  it("a route pending on ACA-2880 is not declared while its case is skipped, and every pending entry is a named-record route", () => {
+    expect(pendingProblems(ACA_2880_PENDING, routes, files)).toEqual([]);
   });
 });
 
@@ -377,6 +477,55 @@ describe("the tripwire's detector (the verifier's variants, auth realm r3)", () 
         { file: "services/oversight/b.ts", source: guarded(OPEN, "'") },
       ]),
     ).toEqual([]);
+  });
+
+  describe("the ACA-2880 pending list (CTO option A, r4c-22d)", () => {
+    const P: Record<string, Pending> = {
+      [`GET ${VIEW}`]: { method: "getRequestView", reason: "ACA-2880: route not built yet" },
+    };
+
+    it("a pending route nobody declares passes, and so does no service at all", () => {
+      expect(pendingProblems(P, R, one(guarded(OPEN)))).toEqual([]);
+      expect(pendingProblems(P, R, null)).toEqual([]);
+    });
+
+    it("a pending route that becomes declared fails, guarded or not: its skip must go", () => {
+      for (const source of [guarded(VIEW), bare(VIEW), guarded(VIEW, "'") + guarded(OPEN)])
+        expect(pendingProblems(P, R, one(source))).toEqual([
+          `ACA-2880 route GET ${VIEW} is declared: remove its skip`,
+        ]);
+      // Declared under any verb ("*") counts as declared too.
+      expect(pendingProblems(P, R, one(bare(VIEW, '"', "*")))).toEqual([
+        `ACA-2880 route GET ${VIEW} is declared: remove its skip`,
+      ]);
+    });
+
+    it("another verb on a pending path is not that route", () => {
+      expect(pendingProblems(P, R, one(bare(VIEW, '"', "POST")))).toEqual([]);
+    });
+
+    it("a pending entry that is no named-record route of the contract, or names another method, fails", () => {
+      const stale = { ...P, "POST /oversight/gone": { method: "gone", reason: "ACA-2880" } };
+      expect(pendingProblems(stale, R, null)).toEqual([
+        "ACA-2880 pending POST /oversight/gone is not the contract's named-record gone",
+      ]);
+      const renamed = { [`GET ${VIEW}`]: { method: "viewRequest", reason: "ACA-2880" } };
+      expect(pendingProblems(renamed, R, null)).toEqual([
+        `ACA-2880 pending GET ${VIEW} is not the contract's named-record viewRequest`,
+      ]);
+    });
+
+    it("a declared pending route that is unguarded still fails the guard rule", () => {
+      expect(namedRecordGaps(R, one(bare(VIEW))).unguarded).toEqual([`GET ${VIEW} ${FILE}`]);
+    });
+
+    it("every real pending entry names ACA-2880 and says when its skip goes", () => {
+      expect(Object.keys(ACA_2880_PENDING)).toHaveLength(5);
+      for (const p of Object.values(ACA_2880_PENDING)) {
+        expect(p.reason.startsWith("ACA-2880: route not built yet")).toBe(true);
+        expect(p.reason).toContain("remove this skip in the change that adds the route");
+      }
+    });
   });
 
   it("blanks strings, keeping their quotes, positions and line breaks", () => {

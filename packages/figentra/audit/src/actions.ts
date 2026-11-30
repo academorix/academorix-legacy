@@ -606,6 +606,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "shop.stocktake_opened": a("Shop stocktake opened", "billing", "settings", "create"),
   "shop.stocktake_posted": a("Shop stocktake posted", "billing", "settings", "transition"),
   "shop.stocktake_cancelled": a("Shop stocktake cancelled", "billing", "settings", "transition"),
+  // Kit handed out from stock at registration (ACA-1912, services/money/commerce/shop/kit-issues.ts):
+  // ids and counts only, never the note, a size or a name
+  "shop.kit_issued": a("Kit handed out at registration", "billing", "registration", "create"),
+  "shop.kit_issue_reversed": a(
+    "Registration kit put back",
+    "billing",
+    "registration",
+    "transition",
+  ),
   // money services (agent-be-money): the Encore commerce / notifications services
   "invoice.issued": a("Invoice issued", "billing", "invoice", "create", "financial"),
   "invoice.reminder_sent": a("Invoice reminder sent", "billing", "invoice", "update", "financial"),

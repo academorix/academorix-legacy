@@ -228,6 +228,7 @@ export const SERVICE_ERROR_CODES = [
   "commerce_shop_collection_slug_taken",
   "commerce_shop_collection_too_many_products",
   "commerce_shop_collection_version_conflict",
+  "commerce_shop_kit_items_invalid",
   "commerce_shop_product_unavailable",
   "commerce_shop_stock_insufficient",
   "commerce_shop_stock_not_stocked",

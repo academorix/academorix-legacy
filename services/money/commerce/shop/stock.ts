@@ -2,7 +2,8 @@
  * Shop stock per branch (ACA-774, P28 slice 2; re-cut onto development for ACA-776): the one stock
  * ledger of the academy Shop. A kit product (and each of its sizes) has a level per node: how many
  * the branch holds. Every change is one append-only movement (received, adjusted, counted, a
- * transfer between two nodes; `sold` / `returned` are written by the order flow through
+ * transfer between two nodes; `sold` / `returned` are written by the order flow and `issued` /
+ * `issue_reversed` by kit handed out at registration (ACA-1912, `kit-issues.ts`), all through
  * `applyStockMove`), committed in the same transaction as the level it changed, so the level always
  * equals the sum of its movements and never goes below zero. Quantities are whole numbers.
  *
@@ -81,6 +82,12 @@ export interface MovementRow {
   transfer_id: string | null;
   order_id: string | null;
   stocktake_id: string | null;
+  /** The registration kit was handed out for (`issued` / `issue_reversed`, ACA-1912). */
+  registration_id: string | null;
+  /** The member the kit was handed to, when the registration already names one. */
+  athlete_id: string | null;
+  /** The `issued` movement an `issue_reversed` movement compensates. */
+  reverses_id: string | null;
   note: string | null;
   actor_user_id: string | null;
   created_at: Date | string;
@@ -99,7 +106,8 @@ const LEVEL_COLUMNS = `s.product_id::text AS product_id, p.name AS product_name,
 const MOVEMENT_COLUMNS = `id::text AS id, product_id::text AS product_id, variant,
   scope_id::text AS scope_id, scope_path::text AS scope_path, reason, delta, on_hand_after,
   transfer_id::text AS transfer_id, order_id::text AS order_id,
-  stocktake_id::text AS stocktake_id, note,
+  stocktake_id::text AS stocktake_id, registration_id::text AS registration_id,
+  athlete_id::text AS athlete_id, reverses_id::text AS reverses_id, note,
   actor_user_id::text AS actor_user_id, created_at`;
 
 /** "Running low": a threshold is set and the shelf is at or below it. */
@@ -145,7 +153,8 @@ const levelWire = (r: LevelRow, nodes: Map<string, ScopeNodeWire>): ShopStockLev
   };
 };
 
-const movementWire = (r: MovementRow): ShopStockMovementWire => ({
+/** One movement as the stock history shows it (public ids only). */
+export const movementWire = (r: MovementRow): ShopStockMovementWire => ({
   id: toPublicId("shopStockMovement", r.id),
   productId: toPublicId("product", r.product_id),
   variant: r.variant || null,
@@ -156,6 +165,9 @@ const movementWire = (r: MovementRow): ShopStockMovementWire => ({
   transferId: r.transfer_id ? toPublicId("shopStockMovement", r.transfer_id) : null,
   orderId: r.order_id ? toPublicId("order", r.order_id) : null,
   stocktakeId: r.stocktake_id ? toPublicId("shopStocktake", r.stocktake_id) : null,
+  registrationId: r.registration_id ? toPublicId("registration", r.registration_id) : null,
+  athleteId: r.athlete_id ? toPublicId("athlete", r.athlete_id) : null,
+  reversesId: r.reverses_id ? toPublicId("shopStockMovement", r.reverses_id) : null,
   note: r.note,
   byUserId: r.actor_user_id ? toPublicId("user", r.actor_user_id) : null,
   createdAt: new Date(r.created_at).toISOString(),
@@ -204,7 +216,7 @@ export function visibleNodes(
 }
 
 /** The kit product and the size a movement names ('' for a product without sizes). */
-async function stockItem(
+export async function stockItem(
   em: EntityManager,
   productId: string,
   variant: string | null | undefined,
@@ -301,6 +313,12 @@ export interface StockMove {
   orderUuid?: string | null;
   /** The stocktake a `counted` movement was posted from (ACA-776). */
   stocktakeUuid?: string | null;
+  /** The registration kit was handed out for (`issued` / `issue_reversed`, ACA-1912). */
+  registrationUuid?: string | null;
+  /** The member the kit was handed to, when known. */
+  athleteUuid?: string | null;
+  /** The `issued` movement an `issue_reversed` movement compensates. */
+  reversesUuid?: string | null;
   note?: string | null;
 }
 
@@ -344,8 +362,10 @@ export async function applyStockMove(
   const [movement] = await tx.em.execute<MovementRow[]>(
     `INSERT INTO shop_stock_movements
        (id, tenant_id, product_id, variant, scope_id, scope_path, reason, delta, on_hand_after,
-        transfer_id, order_id, stocktake_id, note, actor_user_id, created_at)
-     VALUES (?::uuid, ?::uuid, ?::uuid, ?, ?::uuid, ?::ltree, ?, ?, ?, ?::uuid, ?::uuid, ?::uuid, ?, ?::uuid, ?)
+        transfer_id, order_id, stocktake_id, registration_id, athlete_id, reverses_id, note,
+        actor_user_id, created_at)
+     VALUES (?::uuid, ?::uuid, ?::uuid, ?, ?::uuid, ?::ltree, ?, ?, ?, ?::uuid, ?::uuid, ?::uuid,
+             ?::uuid, ?::uuid, ?::uuid, ?, ?::uuid, ?)
      RETURNING ${MOVEMENT_COLUMNS}`,
     [
       movementUuid,
@@ -360,6 +380,9 @@ export async function applyStockMove(
       m.transferUuid ?? null,
       m.orderUuid ?? null,
       m.stocktakeUuid ?? null,
+      m.registrationUuid ?? null,
+      m.athleteUuid ?? null,
+      m.reversesUuid ?? null,
       m.note ?? null,
       actor ? fromPublicId("user", actor) : null,
       tx.now,

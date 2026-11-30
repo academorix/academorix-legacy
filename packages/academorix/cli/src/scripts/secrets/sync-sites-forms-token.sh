@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Give the academy sites Worker the token it sends with every form request: Worker secret
 # SITES_FORMS_TOKEN = the API's secret SitesFormsToken (Infisical /services/backend). See
-# services/academorix/marketing/src/modules/site/actions/site-forms.ts and apps/sites/components/site/booking-forms/api.ts.
+# services/academorix/marketing/src/modules/site/actions/site-forms.action.ts and apps/sites/components/site/booking-forms/api.ts.
 #
 # A HUMAN runs this. The value flows Infisical -> stdin of the Worker secret command; it is never
 # printed, written to a file, or put on a command line.

@@ -7,11 +7,11 @@ import type { AuthData } from "#lib/auth-data";
 import { bufferedStepSocket, remoteModel, type RemoteStepDone } from "#lib/ai/remote-model";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { getOrm as configOrm } from "../../../config/src/database/orm";
-import { AI_PLATFORM_OFF, BEDROCK_OFF } from "../modules/ai/actions/api";
+import { AI_PLATFORM_OFF, BEDROCK_OFF } from "../modules/ai/actions/api.action";
 import { AiUsageRow } from "../database/entities/entities";
 import { fakeAi } from "./fake-ai";
 import { getOrm } from "../database/orm";
-import { NOT_WITH_PROVIDER } from "../modules/provider/functions/provider-features";
+import { NOT_WITH_PROVIDER } from "../modules/provider/functions/provider-features.function";
 
 /*
  * Amazon Bedrock (Z.ai GLM-5 in eu-north-1) as the second provider, through the real endpoints

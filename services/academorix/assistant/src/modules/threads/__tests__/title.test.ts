@@ -8,7 +8,7 @@ import {
   threadTitle,
   titleRequest,
   wantsModelTitle,
-} from "../functions/title";
+} from "../functions/title.function";
 
 describe("thread titles", () => {
   it("a short question is its own title, whitespace collapsed", () => {

@@ -7,12 +7,12 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { careFiles } from "../services/bucket";
+import { careFiles } from "../services/bucket.service";
 import { FileRow } from "../../../database/entities/entities";
 import { fakeScan } from "../../../__tests__/fake-scan";
 import { fileQuarantined } from "../../../infra/topics";
 import { getOrm } from "../../../database/orm";
-import { signV4 } from "../functions/s3";
+import { signV4 } from "../functions/s3.function";
 import {
   applyVerdict,
   enqueueScan,
@@ -27,7 +27,7 @@ import {
   sweepScans,
   type ScanStore,
   type ScanProvider,
-} from "../actions/scan";
+} from "../actions/scan.action";
 
 /* Virus scanning (S.62): every state — scanning, clean, infected, unscannable, overdue. */
 

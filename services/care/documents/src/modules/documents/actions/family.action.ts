@@ -12,7 +12,7 @@ import { guard } from "#lib/errors";
 import type { ActionContext, Caller } from "#lib/kit/action";
 import { DocRow, RequestRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import type { QueueDocumentWire, SignatureRequestWire } from "../functions/wire";
+import type { QueueDocumentWire, SignatureRequestWire } from "../functions/wire.function";
 import { careAthletes, queueRows, requestWire, today } from "../services/views.service";
 
 /*

@@ -3,10 +3,10 @@ import { identity } from "~encore/clients";
 
 import { envConfig } from "#lib/env-config";
 import { testSlug } from "#lib/testing";
-import { getAuth, isTrustedHostname } from "../services/better-auth";
+import { getAuth, isTrustedHostname } from "../services/better-auth.service";
 import { settings } from "~encore/clients";
 import { db } from "../../../infra/database";
-import { devOutboxEntry } from "../services/mailer";
+import { devOutboxEntry } from "../services/mailer.service";
 import {
   TURNSTILE_DEFAULTS,
   checkTurnstile,
@@ -17,7 +17,7 @@ import {
   type TurnstilePolicy,
   type TurnstileVerdict,
   type TurnstileVerifier,
-} from "../services/turnstile";
+} from "../services/turnstile.service";
 
 /*
  * Cloudflare Turnstile in front of sign-up and the web sign-in link (ACA-2430). The verifier is mocked: nothing here

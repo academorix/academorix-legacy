@@ -5,7 +5,7 @@
 // Governing contract: docs/plans/member-standard-2026-11.md
 import { warn } from "encore.dev/log";
 
-import { articlesFor } from "../../support/functions/help-articles";
+import { articlesFor } from "../../support/functions/help-articles.function";
 
 /*
  * Data-driven help library (056 §5, row 12.38): the published `helpTopic` documents from the

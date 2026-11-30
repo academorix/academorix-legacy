@@ -12,8 +12,8 @@ import {
   providerHostOf,
   splitHost,
   type DomainConnectDeps,
-} from "../actions/domain-connect";
-import { recordsOf, txtValueOf, type Resolver } from "../../tenancy/actions/domains";
+} from "../actions/domain-connect.action";
+import { recordsOf, txtValueOf, type Resolver } from "../../tenancy/actions/domains.action";
 import { getOrm } from "../../../database/orm";
 
 /*

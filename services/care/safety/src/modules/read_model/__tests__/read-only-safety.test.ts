@@ -17,7 +17,7 @@ import {
   sessionLaterToday,
   soonSession,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { intentsPort } from "../services/core";
+import { intentsPort } from "../services/core.service";
 import { careWorld, code, dutyCoach, settled, type CareWorld } from "../../../__tests__/test-world";
 
 /*

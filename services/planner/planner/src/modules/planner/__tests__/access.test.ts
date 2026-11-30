@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { auditMessage } from "#lib/audit";
-import { canPlan } from "../functions/access";
+import { canPlan } from "../functions/access.function";
 import { plannerWorld } from "../../../__tests__/test-world";
 
 /*

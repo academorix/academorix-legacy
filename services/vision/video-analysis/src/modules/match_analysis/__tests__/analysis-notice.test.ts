@@ -10,8 +10,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { notifications, video_analysis } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload";
-import { noticeCoach } from "../services/analysis-notice.function";
+import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
+import { noticeCoach } from "../functions/analysis-notice.function";
 import { VideoJobRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { setTenantFlag, videoWorld, type VideoWorld } from "../../../__tests__/test-world";

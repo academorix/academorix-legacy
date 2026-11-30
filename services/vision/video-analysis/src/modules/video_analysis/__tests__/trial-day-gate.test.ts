@@ -21,7 +21,7 @@ import {
   moduleOverride,
   outcomeOf,
 } from "#lib/testing";
-import { gate } from "../functions/gate";
+import { gate } from "../functions/gate.function";
 import { setTenantFlag } from "../../../__tests__/test-world";
 
 /*

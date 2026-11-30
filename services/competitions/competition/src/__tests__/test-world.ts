@@ -4,8 +4,12 @@ import { competition, development, tenancy } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { seedEnrollment } from "../../../../academorix/development/src/__tests__/test-world";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { applyAthlete, applyGuardian, applySquad } from "../modules/competition/actions/internal";
-import type { Em } from "../modules/competition/functions/model";
+import {
+  applyAthlete,
+  applyGuardian,
+  applySquad,
+} from "../modules/competition/actions/internal.action";
+import type { Em } from "../modules/competition/functions/model.function";
 import { getOrm } from "../database/orm";
 
 /*

@@ -4,9 +4,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
 import { idem, testSlug } from "#lib/testing";
-import { resolveAuth } from "../../identity/services/auth";
-import { getAuth } from "../../identity/services/better-auth";
-import { redeemHandoff } from "../services/console-handoff-redeem";
+import { resolveAuth } from "../../identity/services/auth.service";
+import { getAuth } from "../../identity/services/better-auth.service";
+import { redeemHandoff } from "../services/console-handoff-redeem.service";
 
 // A throwaway credential minted per run — never a fixed value in a file.
 const password = randomBytes(18).toString("base64url");

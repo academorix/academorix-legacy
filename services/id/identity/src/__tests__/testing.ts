@@ -1,5 +1,5 @@
-import { getAuth } from "../modules/identity/services/better-auth";
-import { devOutboxEntry } from "../modules/identity/services/mailer";
+import { getAuth } from "../modules/identity/services/better-auth.service";
+import { devOutboxEntry } from "../modules/identity/services/mailer.service";
 
 /*
  * Test helpers for the identity service's own and its neighbours' tests (never imported by

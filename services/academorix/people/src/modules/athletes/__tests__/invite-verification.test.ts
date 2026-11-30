@@ -3,9 +3,9 @@ import { SQLDatabase } from "encore.dev/storage/sqldb";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { iam, identity, people } from "~encore/clients";
 
-import { afterGuardianLinked } from "../services/core";
+import { afterGuardianLinked } from "../services/core.service";
 import { guardianLinked } from "../../../infra/topics";
-import { onEmailVerified } from "../listeners/subscriptions";
+import { onEmailVerified } from "../listeners/subscriptions.listener";
 import { buildTestWorld, draft, idem, type TestWorld } from "../../../__tests__/testing";
 
 const identityDb = SQLDatabase.named("identity");

@@ -8,17 +8,17 @@ export const tagMapEvent = defineAction({
   idempotency: { op: "tagMapEvent" },
   audit: null,
   prepare: {
-    file: "../../event_maps/actions/event-map",
+    file: "../../event_maps/actions/event-map.action",
     export: "prepareTagMapEvent",
     caller: true,
   },
-  before: { file: "../../event_maps/actions/event-map", export: "beforeTagMapEvent" },
-  finish: { file: "../../event_maps/actions/event-map", export: "finishTagMapEvent" },
+  before: { file: "../../event_maps/actions/event-map.action", export: "beforeTagMapEvent" },
+  finish: { file: "../../event_maps/actions/event-map.action", export: "finishTagMapEvent" },
   input: "TagRequest",
   output: "MapEventWire",
   typeImports: [
-    { from: "../../event_maps/actions/event-map", names: ["MapEventWire", "TagRequest"] },
+    { from: "../../event_maps/actions/event-map.action", names: ["MapEventWire", "TagRequest"] },
   ],
-  handler: { file: "../../event_maps/actions/event-map", export: "tagMapEventHandler" },
+  handler: { file: "../../event_maps/actions/event-map.action", export: "tagMapEventHandler" },
   meta: { module: "studio", risk: "L1", app: null, sensitive: false },
 });

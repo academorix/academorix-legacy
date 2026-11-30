@@ -10,7 +10,11 @@ import {
 import type { FixtureChangedV1 } from "../../../../../../competitions/competition/src/infra/topics";
 import { EventRow, RosterRow, RsvpRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { onEnrollmentChanged, onFixtureChanged, onMedicalStatus } from "../listeners/subscriptions";
+import {
+  onEnrollmentChanged,
+  onFixtureChanged,
+  onMedicalStatus,
+} from "../listeners/subscriptions.listener";
 import { oneOff, opsWorld, type OpsWorld } from "../../../__tests__/test-world";
 
 /*

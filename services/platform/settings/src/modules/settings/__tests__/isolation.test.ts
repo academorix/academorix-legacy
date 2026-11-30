@@ -8,7 +8,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { settings } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { db, tenancyDb } from "../services/db";
+import { db, tenancyDb } from "../services/db.service";
 import { getOrm } from "../../../database/orm";
 import { installTestDefinitions, provisionAcademy } from "../../../__tests__/test-fixtures";
 

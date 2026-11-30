@@ -11,11 +11,11 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { specialTerms } from "../academorix/assistant/src/modules/capabilities/functions/checks";
+import { specialTerms } from "../academorix/assistant/src/modules/capabilities/functions/checks.function";
 import {
   buildHelpCorpus,
   HELP_LOCALES,
-} from "../academorix/assistant/src/modules/help/functions/help-corpus-build";
+} from "../academorix/assistant/src/modules/help/functions/help-corpus-build.function";
 import { readHelpArticles } from "./help-articles";
 
 const here = dirname(fileURLToPath(import.meta.url));

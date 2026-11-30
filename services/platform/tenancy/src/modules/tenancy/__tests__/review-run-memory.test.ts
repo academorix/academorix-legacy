@@ -4,8 +4,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { collectGarbage } from "#lib/seed/breathe";
-import type { DemoRunState } from "../../../database/seeders/demo-run-types";
-import { reviewStepNames, runReviewStep } from "../actions/review-run";
+import type { DemoRunState } from "../../../database/seeders/demo-run-types.seeder";
+import { reviewStepNames, runReviewStep } from "../actions/review-run.action";
 
 /*
  * Memory budget of the App Store review run (opt-in, REVIEW_SEED=1 — it seeds through every

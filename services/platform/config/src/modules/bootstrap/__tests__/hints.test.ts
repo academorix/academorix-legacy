@@ -2,7 +2,7 @@ import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam } from "~encore/clients";
 
-import { bootstrapSources, serveBootstrap } from "../../config/actions/api";
+import { bootstrapSources, serveBootstrap } from "../../config/actions/api.action";
 import { hintCounters } from "../../../infra/cache";
 import {
   BOOTSTRAP_RULE,
@@ -12,7 +12,7 @@ import {
   resolveHint,
   withinLimit,
   type HintOwners,
-} from "../services/hints";
+} from "../services/hints.service";
 import { configAcademy, type ConfigAcademy } from "../../../__tests__/test-world";
 
 /* Property 7 and Requirement 3: single, ordered, non-disclosing hint resolution. */

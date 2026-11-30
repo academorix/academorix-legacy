@@ -5,7 +5,7 @@ import { ai, config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { AI_MONTHLY_BUDGET_REACHED } from "../services/budget";
+import { AI_MONTHLY_BUDGET_REACHED } from "../services/budget.service";
 import {
   budgetAlertCopy,
   notifyBudgetAlert,
@@ -13,7 +13,7 @@ import {
   setBudgetAlertDepsForTests,
   usd,
   type BudgetAlertDeps,
-} from "../services/budget-alerts";
+} from "../services/budget-alerts.service";
 import { getOrm } from "../../../database/orm";
 
 /*

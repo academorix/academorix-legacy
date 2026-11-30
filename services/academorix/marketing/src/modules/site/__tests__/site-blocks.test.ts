@@ -13,14 +13,14 @@ import type { HopAnswer } from "#lib/guarded-fetch";
 import { idem } from "#lib/testing";
 import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__/test-world";
 import { getOrm } from "../../../database/orm";
-import { publicSite } from "../actions/site";
-import { brandedAppOf } from "../actions/site-app";
-import { SHOW_ME_KEY } from "../services/site-coaches";
+import { publicSite } from "../actions/site.action";
+import { brandedAppOf } from "../actions/site-app.action";
+import { SHOW_ME_KEY } from "../services/site-coaches.service";
 import {
   serveSiteDownload,
   shownDownloadKeys,
   sweepSiteDownloads,
-} from "../actions/site-downloads";
+} from "../actions/site-downloads.action";
 import {
   fetchLinkPicture,
   fromOembed,
@@ -28,8 +28,8 @@ import {
   oembedUrl,
   ogImage,
   pictureMime,
-} from "../actions/site-links";
-import { branchKeysOf, liveData, publicKey } from "../actions/site-v2";
+} from "../actions/site-links.action";
+import { branchKeysOf, liveData, publicKey } from "../actions/site-v2.action";
 import { declareStaff, publishSiteV2 } from "../../../__tests__/test-fixtures";
 
 /*

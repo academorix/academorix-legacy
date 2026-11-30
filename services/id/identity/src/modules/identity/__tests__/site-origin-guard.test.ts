@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveAuth } from "../services/auth";
-import { isTrustedCallbackURL } from "../services/better-auth";
+import { resolveAuth } from "../services/auth.service";
+import { isTrustedCallbackURL } from "../services/better-auth.service";
 import {
   apiOriginRule,
   isSiteOrigin,
   queryFields,
   siteRefusal,
-} from "../functions/site-origin-guard";
+} from "../functions/site-origin-guard.function";
 
 /*
  * Review S1 (ADR-0021 §4): academy websites live under academorix.com for now, inside the

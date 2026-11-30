@@ -10,24 +10,24 @@ import { safety, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket";
-import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload";
-import { VideoBlurRow } from "../modules/blur/functions/blur-entities";
+import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket.service";
+import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
+import { VideoBlurRow } from "../modules/blur/functions/blur-entities.function";
 import {
   BLUR_TTL_MS,
   BLUR_VERSION,
   CURRENT_BLUR_PARAMS_SHA256,
-} from "../modules/blur/functions/blur-rules";
+} from "../modules/blur/functions/blur-rules.function";
 import {
   FAKE_CLOUD_RUN_TARGET,
   FakeCloudRunClient,
-} from "../modules/cloudrun/functions/cloudrun-client";
-import { setCloudRunRuntimeForTests } from "../modules/cloudrun/services/cloudrun-config";
+} from "../modules/cloudrun/functions/cloudrun-client.function";
+import { setCloudRunRuntimeForTests } from "../modules/cloudrun/services/cloudrun-config.service";
 import { VideoJobRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
-import { SkillAttemptRow } from "../modules/skills_challenges/functions/skills-entities";
-import { onSkillsConsentChanged } from "../modules/skills_challenges/actions/skills-internal";
-import { purgeClip } from "../modules/skills_challenges/services/skills-pipeline";
+import { SkillAttemptRow } from "../modules/skills_challenges/functions/skills-entities.function";
+import { onSkillsConsentChanged } from "../modules/skills_challenges/actions/skills-internal.action";
+import { purgeClip } from "../modules/skills_challenges/services/skills-pipeline.service";
 import { setTenantFlag, skillsWorld, type SkillsWorld } from "./test-world";
 
 let w: SkillsWorld;

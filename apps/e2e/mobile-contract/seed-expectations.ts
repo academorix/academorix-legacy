@@ -5,7 +5,7 @@ import { asRecord, type ApiClient } from "../api/support/api-client";
  * backend, as API reads per persona account. `journeys.setup.ts` runs every check before the
  * contract specs (and before a Maestro run) and fails with the list of missing data, so an empty
  * screen is traced to the seed, not guessed at. Data comes from
- * services/platform/tenancy/src/database/seeders/dev-seed-world.ts and the demo-world areas (demo-world-*.ts).
+ * services/platform/tenancy/src/database/seeders/dev-seed-world.seeder.ts and the demo-world areas (demo-world-*.ts).
  */
 
 export const JOURNEY_ACCOUNTS = {
@@ -65,7 +65,7 @@ export function isRealName(name: unknown): boolean {
 
 /**
  * The seed makes "today's sessions" when its step runs: they start 20 minutes after that moment and last an hour
- * (services/platform/tenancy/src/database/seeders/dev-seed-world.ts, "soon"). The world is dumped and restored hours later, so the
+ * (services/platform/tenancy/src/database/seeders/dev-seed-world.seeder.ts, "soon"). The world is dumped and restored hours later, so the
  * wall clock at the check says nothing about the seed: train 12 restored it 76 minutes after the dump, 4 minutes
  * past the 80 minutes this window leaves, and failed at 04:17 with nothing wrong in the data.
  */

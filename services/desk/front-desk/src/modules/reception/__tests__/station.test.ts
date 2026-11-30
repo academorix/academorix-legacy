@@ -14,7 +14,7 @@ import {
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { ArrivalRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { stationLookups } from "../services/station-cache";
+import { stationLookups } from "../services/station-cache.service";
 
 /*
  * The check-in station's own endpoints (review H3 + M2): a counts-only board, a lookup by first

@@ -5,10 +5,10 @@ import { iam, identity, marketing, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { SHOW_ME_KEY } from "../services/site-coaches";
+import { SHOW_ME_KEY } from "../services/site-coaches.service";
 import { declareStaff } from "../../../__tests__/test-fixtures";
-import { academyMarkOf, coachVerified } from "../services/site-marks";
-import { liveData, publicKey } from "../actions/site-v2";
+import { academyMarkOf, coachVerified } from "../services/site-marks.service";
+import { liveData, publicKey } from "../actions/site-v2.action";
 
 /*
  * The marks reach the live payload (board VerifiedMarksPublic): only a coach who is SHOWN (their own

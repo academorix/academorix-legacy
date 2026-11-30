@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { billingActions, billingFacts } from "../functions/context";
+import { billingActions, billingFacts } from "../functions/context.function";
 
 /*
  * Spec 058 E.42: the billing assistant's facts are an allow-list over the payer's own wallet

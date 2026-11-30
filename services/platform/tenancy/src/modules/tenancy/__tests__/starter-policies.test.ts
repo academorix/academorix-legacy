@@ -2,9 +2,9 @@ import { withGlobal } from "@academorix/db";
 import { beforeEach, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { approvedTemplate, etagOf } from "../actions/starter-policies";
+import { approvedTemplate, etagOf } from "../actions/starter-policies.action";
 import { getOrm } from "../../../database/orm";
-import { SEED_TEMPLATES } from "../functions/policy-templates";
+import { SEED_TEMPLATES } from "../functions/policy-templates.function";
 
 /*
  * The starter policy records (move 6): the draft, the two-person approval, and what academies are

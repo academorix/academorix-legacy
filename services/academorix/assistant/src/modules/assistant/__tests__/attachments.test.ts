@@ -10,12 +10,12 @@ import { authAs, idem } from "#lib/testing";
 import { bufferedStepSocket } from "#lib/ai/remote-model";
 import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__/test-world";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
-import { FAKE_ATTACHMENT_TOKENS } from "../../../../../../platform/ai/src/modules/ai/functions/engine";
+import { FAKE_ATTACHMENT_TOKENS } from "../../../../../../platform/ai/src/modules/ai/functions/engine.function";
 import { fakeAi } from "../../../../../../platform/ai/src/__tests__/fake-ai";
-import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket";
-import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan";
-import { agentSession, setStepOpenerForTests } from "../../chat/services/chat-agent";
-import type { ChatInFrame, ChatOutFrame } from "../../chat/functions/chat-dispatch";
+import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket.service";
+import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan.action";
+import { agentSession, setStepOpenerForTests } from "../../chat/services/chat-agent.service";
+import type { ChatInFrame, ChatOutFrame } from "../../chat/functions/chat-dispatch.function";
 
 /*
  * Attachments on a chat question (ACA-1513), end to end through the files service, the chat agent

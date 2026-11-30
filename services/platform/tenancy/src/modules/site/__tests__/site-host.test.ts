@@ -7,7 +7,7 @@ import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
-import { parseSiteHost, primarySiteHost } from "../services/site-host";
+import { parseSiteHost, primarySiteHost } from "../services/site-host.service";
 
 /*
  * Website hosts (ADR-0021, row 15.22): `<slug>.<apex>` and verified *website* custom domains

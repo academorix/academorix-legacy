@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { authAs, grant } from "#lib/testing";
 import { FollowRow } from "../../../database/entities/entities";
-import { followersOf } from "../services/notify";
+import { followersOf } from "../services/notify.service";
 import { getOrm } from "../../../database/orm";
 import { communityWorld, setFacts, type CommunityWorld } from "../../../__tests__/test-world";
 

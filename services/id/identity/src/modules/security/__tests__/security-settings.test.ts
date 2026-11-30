@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { academySecurityValues } from "../services/security-settings";
+import { academySecurityValues } from "../services/security-settings.service";
 
 /*
  * S.63 (spec 044 Req 5.8 / 7.5, spec 049): an academy's stricter password minimum and shorter

@@ -6,7 +6,7 @@ import { ai, assistant, support } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
 import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__/test-world";
-import { groupFeedback, sessionFeedback } from "../actions/operator-feedback";
+import { groupFeedback, sessionFeedback } from "../actions/operator-feedback.action";
 
 /*
  * Operator feedback review (`GET /assistant/operator/feedback`, plan ai-full-scope §11): members

@@ -7,12 +7,16 @@ import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics
 import { buildTestWorld, type TestWorld } from "../../../../../people/src/__tests__/testing";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
-import { profileOf } from "../../chat/functions/profile";
+import { profileOf } from "../../chat/functions/profile.function";
 import { toolsFor } from "../../agent/functions";
-import { aiPermissionsFor, assertCapabilityPermitted, NOT_PERMITTED } from "../actions/permissions";
-import { agentSession } from "../../chat/services/chat-agent";
-import type { ChatOutFrame } from "../../chat/functions/chat-dispatch";
-import { handleMcp } from "../../connectors/actions/mcp";
+import {
+  aiPermissionsFor,
+  assertCapabilityPermitted,
+  NOT_PERMITTED,
+} from "../actions/permissions.action";
+import { agentSession } from "../../chat/services/chat-agent.service";
+import type { ChatOutFrame } from "../../chat/functions/chat-dispatch.function";
+import { handleMcp } from "../../connectors/actions/mcp.action";
 import { fakeAi } from "../../../../../../platform/ai/src/__tests__/fake-ai";
 
 /*

@@ -30,7 +30,7 @@
  * unavailable", so they left the list. The list is exact both ways: a new Ireland line fails, and a
  * reworded key must leave the list. It also expires from the code, not a date (CTO ruling,
  * FIG-88): the guard parses `VIDEO_GPU_REGION` out of
- * `services/vision/video-analysis/src/modules/match_analysis/services/batch-config.ts`, fails loudly when the file or the constant
+ * `services/vision/video-analysis/src/modules/match_analysis/services/batch-config.service.ts`, fails loudly when the file or the constant
  * moves (so the check never goes blind), and fails once the region reads "europe-west4" while any
  * pending entry remains.
  *
@@ -76,7 +76,7 @@ export const PENDING = new Map();
 /** Where the video GPU region is declared, and the region at which `PENDING` expires. */
 const BATCH_CONFIG = join(
   ROOT,
-  "services/vision/video-analysis/src/modules/match_analysis/services/batch-config.ts",
+  "services/vision/video-analysis/src/modules/match_analysis/services/batch-config.service.ts",
 );
 export const PENDING_EXPIRES_AT = "europe-west4";
 
@@ -95,7 +95,7 @@ export function readBatchConfig(path = BATCH_CONFIG) {
 /** Where `GPU_REGIONS` (the GPU job's regions, by place) is declared. */
 const CLOUD_RUN_CLIENT = join(
   ROOT,
-  "services/vision/video-analysis/src/modules/cloudrun/functions/cloudrun-client.ts",
+  "services/vision/video-analysis/src/modules/cloudrun/functions/cloudrun-client.function.ts",
 );
 
 /** The region `GPU_REGIONS.<place>` names in `client` (cloudrun-client.ts), or null. */

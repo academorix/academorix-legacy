@@ -11,16 +11,16 @@ import {
 } from "../../../../../packages/academorix/footbar/src/__recorded__/recorded";
 import { authAs, grant, idem } from "#lib/testing";
 import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";
-import { handleFootbarCallback } from "../modules/wearables/actions/connect";
+import { handleFootbarCallback } from "../modules/wearables/actions/connect.action";
 import { ConnectionRow, ConsentRow, EptsRow, SessionRow } from "../database/entities/entities";
-import { EptsNotReady, runEptsJob } from "../modules/wearables/actions/epts";
+import { EptsNotReady, runEptsJob } from "../modules/wearables/actions/epts.action";
 import {
   advisoryLock,
   budgetNow,
   tokenStore,
 } from "../modules/wearables/services/footbar-client.service";
 import { getOrm } from "../database/orm";
-import type { EventSource } from "../modules/wearables/services/sessions";
+import type { EventSource } from "../modules/wearables/services/sessions.service";
 import {
   fakeFootbar,
   scriptedClient,
@@ -198,7 +198,7 @@ describe("connect (OAuth + PKCE, server-side exchange)", () => {
 
 describe("matching", () => {
   it("matches a Footbar session to the team's scheduled match", async () => {
-    const { importSession } = await import("../modules/wearables/services/sessions");
+    const { importSession } = await import("../modules/wearables/services/sessions.service");
     const { SESSION_DETAIL } = await import("../contracts/testing/test-world");
     const detail = (await import("@academorix/footbar")).sessionDetailSchema.parse(SESSION_DETAIL);
     const eventId = "evt_" + "0".repeat(26);

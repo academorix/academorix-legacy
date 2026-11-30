@@ -73,7 +73,7 @@ import { HIRE_ROUTES } from "./routes-hire";
  *
  * Adding one when a backend agent lands an endpoint:
  *   1. `pnpm --filter @academorix/backend gen:client` (the generated client gains the method);
- *   2. the service's wire type is checked against the contract in `services/platform/service-kit/contracts.test.ts`;
+ *   2. the service's wire type is checked against the contract in `services/platform/service-kit/__tests__/contracts.test.ts`;
  *   3. one entry below, then `pnpm academorix api coverage`.
  *
  * Wire types widen branded ids and literal unions to `string`; the contract check (2) is what
@@ -337,7 +337,7 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
-  // --- academy closure (docs/policies/tenant-erasure.md) — `services/platform/tenancy/src/modules/erasure/actions/erasure.ts`
+  // --- academy closure (docs/policies/tenant-erasure.md) — `services/platform/tenancy/src/modules/erasure/actions/erasure.action.ts`
   academyClosure: {
     service: "tenancy",
     endpoint: "GET /tenancy/close",
@@ -531,7 +531,7 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /tenancy/billing/video-top-up",
     impl: (c) => (input) => wire(c.enc.tenancy.buyVideoTopUp({ ...input })),
   },
-  // --- access grants (services/platform/iam/src/modules/grants/actions/api.ts) — Settings → Users & access ------------------
+  // --- access grants (services/platform/iam/src/modules/grants/actions/api.action.ts) — Settings → Users & access ------------------
   accessGrants: {
     service: "iam",
     endpoint: "GET /iam/grants",
@@ -590,7 +590,7 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "DELETE /iam/custom-roles/:id",
     impl: (c) => (id) => wire(c.enc.iam.deleteCustomRole(id)),
   },
-  // --- theming (spec 043: services/platform/tenancy/src/modules/theme/actions/theme.ts, services/id/identity/src/modules/identity/actions/appearance.ts) -----
+  // --- theming (spec 043: services/platform/tenancy/src/modules/theme/actions/theme.action.ts, services/id/identity/src/modules/identity/actions/appearance.action.ts) -----
   tenantTheme: {
     service: "tenancy",
     endpoint: "GET /tenancy/theme",
@@ -660,7 +660,7 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /identity/security/sign-ins",
     impl: (c) => (q) => wire(c.enc.identity.academySignIns({ ...q })),
   },
-  // --- account + business entities (services/platform/tenancy/src/modules/tenancy/actions/account.ts) ------------------------
+  // --- account + business entities (services/platform/tenancy/src/modules/tenancy/actions/account.action.ts) ------------------------
   account: {
     service: "tenancy",
     endpoint: "GET /account",
@@ -689,7 +689,7 @@ export const HTTP_ROUTES: HttpRoutes = {
         ).values,
       ),
   },
-  // --- policy texts (services/platform/tenancy/src/modules/tenancy/actions/policies.ts) --------------------------------------
+  // --- policy texts (services/platform/tenancy/src/modules/tenancy/actions/policies.action.ts) --------------------------------------
   policies: {
     service: "tenancy",
     endpoint: "GET /policies",
@@ -1718,7 +1718,7 @@ export const HTTP_ROUTES: HttpRoutes = {
       ),
   },
 
-  // --- gate check-in credentials (blueprint §13.7) — `services/academorix/attendance/src/modules/attendance/actions/credentials.ts`
+  // --- gate check-in credentials (blueprint §13.7) — `services/academorix/attendance/src/modules/attendance/actions/credentials.action.ts`
   accessCredentials: {
     service: "attendance",
     endpoint: "GET /attendance/credentials",

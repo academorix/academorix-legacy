@@ -7,20 +7,20 @@ import { idem } from "#lib/testing";
 import { FileRow } from "../../../../../../platform/files/src/database/entities/entities";
 import { fakeScan } from "../../../../../../platform/files/src/__tests__/fake-scan";
 import { getOrm as filesOrm } from "../../../../../../platform/files/src/database/orm";
-import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan";
-import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload";
+import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan.action";
+import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
 import {
   HighlightClipRow,
   HighlightPersonRow,
   HighlightReelRow,
-} from "../functions/highlight-entities";
+} from "../functions/highlight-entities.function";
 import {
   _setClipRunner,
   LocalFakeClipRunner,
   type HighlightClipRunner,
-} from "../services/highlight-runner";
-import { HIGHLIGHT_NOTIFICATION, runHighlightRetention } from "../services/highlights";
-import { onHighlightConsentChanged } from "../actions/highlights-internal";
+} from "../services/highlight-runner.service";
+import { HIGHLIGHT_NOTIFICATION, runHighlightRetention } from "../services/highlights.service";
+import { onHighlightConsentChanged } from "../actions/highlights-internal.action";
 import { getOrm } from "../../../database/orm";
 import { setTenantFlag, videoWorld, type VideoWorld } from "../../../__tests__/test-world";
 

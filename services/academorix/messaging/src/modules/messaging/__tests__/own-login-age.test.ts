@@ -9,12 +9,12 @@ import {
   code,
   type CareWorld,
 } from "../../../../../../care/safety/src/__tests__/test-world";
-import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket";
-import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan";
-import { hub } from "../listeners/fanout";
-import type { ThreadEvent } from "../functions/hub";
-import { unfurlMessage, type UnfurlNetwork } from "../listeners/unfurl";
-import { onWhatsappInbound } from "../listeners/whatsapp-inbound";
+import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket.service";
+import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan.action";
+import { hub } from "../listeners/fanout.listener";
+import type { ThreadEvent } from "../functions/hub.function";
+import { unfurlMessage, type UnfurlNetwork } from "../listeners/unfurl.listener";
+import { onWhatsappInbound } from "../listeners/whatsapp-inbound.listener";
 
 /*
  * G-1 (ACA-2244 layer 3): an own login never below 13, in messaging too. A thread row of kind

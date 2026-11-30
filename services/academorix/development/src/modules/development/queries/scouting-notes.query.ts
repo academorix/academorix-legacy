@@ -10,7 +10,7 @@ export const scoutingNotes = defineQuery({
     id: Query<"id">;
   }`,
   output: "{ notes: ScoutingNoteViewWire[] }",
-  typeImports: [{ from: "../functions/wire", names: ["ScoutingNoteViewWire"] }],
-  handler: { file: "../actions/api-scouting", export: "scoutingNotesHandler" },
+  typeImports: [{ from: "../functions/wire.function", names: ["ScoutingNoteViewWire"] }],
+  handler: { file: "../actions/api-scouting.action", export: "scoutingNotesHandler" },
   meta: { risk: "L0", app: null, module: "pathways", sensitive: false },
 });

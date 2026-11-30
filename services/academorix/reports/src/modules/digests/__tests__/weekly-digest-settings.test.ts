@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import notificationSettings from "../../../../../../platform/notifications/src/modules/notifications/functions/settings-definitions";
-import { isModulePrefix } from "../../../../../../platform/settings/src/modules/settings/functions/module-prefix";
-import { DIGEST_SETTING_KEYS, DIGEST_SETTINGS_PREFIX } from "../functions/weekly-digest-settings";
+import notificationSettings from "../../../../../../platform/notifications/src/modules/notifications/functions/settings-definitions.function";
+import { isModulePrefix } from "../../../../../../platform/settings/src/modules/settings/functions/module-prefix.function";
+import {
+  DIGEST_SETTING_KEYS,
+  DIGEST_SETTINGS_PREFIX,
+} from "../functions/weekly-digest-settings.function";
 
 /*
  * The weekly digest read its schedule with the prefix `notifications.weeklyDigest.`, which the

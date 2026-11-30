@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { inferenceGeoFrom } from "../functions/inference-geo";
+import { inferenceGeoFrom } from "../functions/inference-geo.function";
 
 describe("Claude API inference location (owner decision: US)", () => {
   it("is us unless the operator sets global with the revised assessment acknowledged", () => {

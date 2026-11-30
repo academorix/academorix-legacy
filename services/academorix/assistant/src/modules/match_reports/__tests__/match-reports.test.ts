@@ -12,7 +12,7 @@ import { giveFamilyConsent } from "../../../../../../care/safety/src/__tests__/t
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem } from "#lib/testing";
 import { MatchReportRow } from "../../../database/entities/entities";
-import { reportRetainUntil } from "../../data_lifecycle/actions/match-report-retention";
+import { reportRetainUntil } from "../../data_lifecycle/actions/match-report-retention.action";
 import { getOrm } from "../../../database/orm";
 
 /*

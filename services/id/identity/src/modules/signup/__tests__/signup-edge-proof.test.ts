@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { clientIpFrom, hit, type RateLimitRule } from "#lib/rate-limit";
 import { signupAttempts } from "../../../infra/cache";
-import { limitSignup, SIGNUP_LIMITS } from "../actions/signup";
+import { limitSignup, SIGNUP_LIMITS } from "../actions/signup.action";
 
 /*
  * With a valid (32+ character) edge proof, sign-up counts per VISITOR address, not on the shared

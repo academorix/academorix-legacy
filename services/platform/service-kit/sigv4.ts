@@ -2,7 +2,7 @@ import { createHash, createHmac } from "node:crypto";
 
 /*
  * AWS Signature V4 over `fetch`, no SDK (ADR 0004, ADR 0024): the S3 scan client
- * (platform/files/src/modules/files/functions/s3.ts) and the Textract adapter (platform/ocr/src/modules/ocr/drivers/textract.driver.ts) sign with this.
+ * (platform/files/src/modules/files/functions/s3.function.ts) and the Textract adapter (platform/ocr/src/modules/ocr/drivers/textract.driver.ts) sign with this.
  */
 
 const hmac = (k: string | Buffer, s: string) => createHmac("sha256", k).update(s).digest();

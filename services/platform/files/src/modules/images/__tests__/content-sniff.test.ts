@@ -4,7 +4,7 @@ import {
   contentMatchesType,
   looksLikePicture,
   looksLikeRecording,
-} from "../functions/content-sniff";
+} from "../functions/content-sniff.function";
 
 /*
  * ACA-2218 (security finding F-15): the declared type is checked against the file's magic bytes.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PLATFORM_CAPABILITIES, platformRefusal } from "../functions/platform-rule";
+import { PLATFORM_CAPABILITIES, platformRefusal } from "../functions/platform-rule.function";
 
 /* Platform AI calls (phase 4): closed buckets and capabilities, bounded input, no tools. */
 

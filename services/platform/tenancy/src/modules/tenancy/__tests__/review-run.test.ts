@@ -8,17 +8,17 @@ import { tenancy } from "~encore/clients";
 
 import { purgeReviewTenantRows } from "#lib/seed/purge-all";
 import { REVIEW_TENANT } from "#lib/seed/review-world";
-import { DEMO_SEEDED_FLAG } from "../../../database/seeders/dev-seed";
+import { DEMO_SEEDED_FLAG } from "../../../database/seeders/dev-seed.seeder";
 import { ScopeConfigRow, ScopeRow, TenantRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import type { DemoRunState } from "../../../database/seeders/demo-run-types";
+import type { DemoRunState } from "../../../database/seeders/demo-run-types.seeder";
 import {
   deleteReviewAcademy,
   reviewRunResult,
   reviewStepNames,
   runReviewStep,
   runReviewWorld,
-} from "../actions/review-run";
+} from "../actions/review-run.action";
 
 /** A throwaway test password (not a secret): production uses the DemoAccountPassword secret. */
 const WITH_PASSWORD = { password: "review-test-password-1", useDemoPasswordSecret: false };

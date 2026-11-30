@@ -10,15 +10,15 @@ import {
 } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { addOnEndsOnPlanChange } from "../../add_on/functions/add-on-downgrade-rule";
-import { trialRefusal } from "../../add_on/functions/add-on-trial-rule";
+import { addOnEndsOnPlanChange } from "../../add_on/functions/add-on-downgrade-rule.function";
+import { trialRefusal } from "../../add_on/functions/add-on-trial-rule.function";
 import {
   CODE_PLAN_APP_TABLE,
   kindOnFrom,
   planAppKind,
   planAppTableFrom,
   type PlanAppKind,
-} from "../functions/plan-app-table-rule";
+} from "../functions/plan-app-table-rule.function";
 
 /*
  * The plan-to-app table as a setting (PL-5c, ACA-984): the approved catalogue version in force

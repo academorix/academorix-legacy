@@ -3,7 +3,7 @@ import { ERROR_CODES } from "@academorix/domain";
 import { commerce, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { endedRecently, offerStatus, offerTypeOf } from "../actions/site-offers";
+import { endedRecently, offerStatus, offerTypeOf } from "../actions/site-offers.action";
 
 /*
  * Offers on the website (wave 3g): public terms only, never a code or a name; an offer past its end

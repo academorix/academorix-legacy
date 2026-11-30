@@ -9,8 +9,12 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { careFiles, variantKey } from "../services/bucket";
-import { SITE_IMAGE_VARIANTS, deriveFile, isDerivable } from "../../images/listeners/derive";
+import { careFiles, variantKey } from "../services/bucket.service";
+import {
+  SITE_IMAGE_VARIANTS,
+  deriveFile,
+  isDerivable,
+} from "../../images/listeners/derive.listener";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

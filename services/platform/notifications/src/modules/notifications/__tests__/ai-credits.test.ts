@@ -4,7 +4,11 @@ import { notifications } from "~encore/clients";
 import { makeWorld, type World } from "../../../../../../pay/commerce/src/__tests__/test-world";
 import { authAs, grant, idem } from "#lib/testing";
 import type { AiCreditAlertV1 } from "../../../../../ai/src/infra/topics";
-import { aiCreditAlertCopy, aiCreditAlertIntent, onAiCreditAlert } from "../listeners/ai-credits";
+import {
+  aiCreditAlertCopy,
+  aiCreditAlertIntent,
+  onAiCreditAlert,
+} from "../listeners/ai-credits.listener";
 
 /*
  * The AI credit alerts (ADR 0038 §9): `ai.ai-credit-alert` → account.ai_credits_low (80%) /

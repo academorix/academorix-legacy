@@ -5,8 +5,8 @@ import {
   resolveNumbering,
   seriesFor,
   type EntryLike,
-} from "../modules/commerce/services/numbering";
-import { DEFAULT_SETTINGS, type Settings } from "../modules/settings/functions/settings";
+} from "../modules/commerce/services/numbering.service";
+import { DEFAULT_SETTINGS, type Settings } from "../modules/settings/functions/settings.function";
 
 const legacy: Settings = {
   ...DEFAULT_SETTINGS,

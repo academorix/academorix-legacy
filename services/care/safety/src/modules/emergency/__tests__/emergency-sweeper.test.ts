@@ -5,15 +5,15 @@ import { safety } from "~encore/clients";
 import { authAs, grant, idem } from "#lib/testing";
 import { soonSession } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { getOrm as notificationsOrm } from "../../../../../../platform/notifications/src/database/orm";
-import { emitIntentsOrThrow, intentsPort } from "../../read_model/services/core";
+import { emitIntentsOrThrow, intentsPort } from "../../read_model/services/core.service";
 import {
   chunksFor,
   HANDOFF_CHUNK,
   handedOffAfter,
   handoffHooks,
   runHandOff,
-} from "../listeners/emergency-handoff";
-import { sweepTenant } from "../actions/emergency-sweeper";
+} from "../listeners/emergency-handoff.listener";
+import { sweepTenant } from "../actions/emergency-sweeper.action";
 import { emergencyHandoff } from "../../../infra/topics";
 import { RecipientRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

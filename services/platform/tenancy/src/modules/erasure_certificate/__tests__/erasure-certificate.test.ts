@@ -5,10 +5,13 @@ import { tenancy } from "~encore/clients";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
 import { TenantRow } from "../../../database/entities/entities";
-import { onErasureHandled } from "../../erasure/actions/erasure";
-import { issueErasureCertificate } from "../actions/erasure-certificate";
-import { certificateKeptUntil, certificateModel } from "../functions/erasure-certificate-model";
-import { ERASURE_SERVICES } from "../../erasure/functions/erasure-services";
+import { onErasureHandled } from "../../erasure/actions/erasure.action";
+import { issueErasureCertificate } from "../actions/erasure-certificate.action";
+import {
+  certificateKeptUntil,
+  certificateModel,
+} from "../functions/erasure-certificate-model.function";
+import { ERASURE_SERVICES } from "../../erasure/functions/erasure-services.function";
 import { getOrm } from "../../../database/orm";
 
 /*

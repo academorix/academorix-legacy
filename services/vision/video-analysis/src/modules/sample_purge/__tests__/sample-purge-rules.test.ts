@@ -8,7 +8,7 @@ import {
   sampleVideoKeys,
   type PurgeAttemptFacts,
   type PurgeMatchFacts,
-} from "../functions/sample-purge-rules";
+} from "../functions/sample-purge-rules.function";
 
 /*
  * What the sample-results purge may touch (sample-purge-rules.ts), pure: only keys a sample

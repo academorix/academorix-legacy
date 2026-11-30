@@ -6,7 +6,7 @@ import { commerce, tenancy } from "~encore/clients";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { TenantRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { sandboxSlug, themeForLive } from "../actions/sandbox";
+import { sandboxSlug, themeForLive } from "../actions/sandbox.action";
 
 /*
  * Sandbox academy (row 20.28): slug and theme rules, create-or-return, permissions, refusal

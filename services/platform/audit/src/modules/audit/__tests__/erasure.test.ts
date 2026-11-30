@@ -2,7 +2,7 @@ import { newPublicId } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
 import type { TenantErasureRequestedV1 } from "../../../../../tenancy/src/infra/topics";
-import { onTenantErasure } from "../listeners/erasure";
+import { onTenantErasure } from "../listeners/erasure.listener";
 
 /*
  * audit's tenant-erasure handler: the audit log is never erased with the academy (its own

@@ -139,7 +139,7 @@ contract by `lib/contracts.test.ts`. Cross-tenant misses are `not_found`. Lists 
 paginated (limit ≤ 100). Writes take an `Idempotency-Key` header, deduped for 24h per tenant
 in the cache (best effort; money keeps its own durable table).
 
-**Money** is a double-entry ledger in integer minor units (`services/pay/commerce/src/modules/commerce/services/ledger.ts`): no
+**Money** is a double-entry ledger in integer minor units (`services/pay/commerce/src/modules/commerce/services/ledger.service.ts`): no
 entity stores a balance or an amount paid; both are sums over the ledger.
 
 **Services ↔ packages.** Rules live in packages (`@academorix/domain`, `iam`, `audit`,

@@ -14,7 +14,7 @@ import {
   bedrockOffered,
   bedrockOfferRefused,
   bedrockRegionFrom,
-} from "../../ai/functions/bedrock-policy";
+} from "../../ai/functions/bedrock-policy.function";
 import {
   CAPABILITY_MATRIX,
   NOT_WITH_PROVIDER,
@@ -22,7 +22,7 @@ import {
   missingFeature,
   parseNeeds,
   supports,
-} from "../functions/provider-features";
+} from "../functions/provider-features.function";
 import {
   BEDROCK_NOTICE_FROM,
   byCapabilityFrom,
@@ -36,7 +36,7 @@ import {
   resolveProvider,
   selectableChoices,
   selectableProviders,
-} from "../functions/provider-policy";
+} from "../functions/provider-policy.function";
 
 const AI_PROVIDERS = ["bedrock", "anthropic"] as const; // config.ts, without Encore
 const off = { bedrockAllowed: false, platformDefault: "bedrock" as const, byCapability: {} };

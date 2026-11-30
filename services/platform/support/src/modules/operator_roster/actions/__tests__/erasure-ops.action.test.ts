@@ -5,7 +5,7 @@ import { support, tenancy } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { OperatorTenantLogRow } from "../../../../database/entities/entities";
-import { cancelRefusalOf, exitDeadlineOf } from "../../../support/actions/erasure-ops";
+import { cancelRefusalOf, exitDeadlineOf } from "../../../support/actions/erasure-ops.action";
 import { getOrm } from "../../../../database/orm";
 import { operatorWithCapabilities, supportWorld } from "../../../../contracts/testing/test-world";
 

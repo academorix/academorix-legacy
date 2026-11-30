@@ -15,41 +15,44 @@ import { idem } from "#lib/testing";
 import type { TrialVideoConsentChangedV1 } from "../../../../../../academorix/people/src/infra/topics";
 import type { ConsentChangedV1 } from "../../../../../../care/safety/src/infra/topics";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
-import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket";
-import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload";
+import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket.service";
+import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
 import {
   setVideoAllowanceForTests,
   type VideoAllowanceHook,
-} from "../../match_analysis/services/allowance";
-import { handleWorkerCall, sweepJobOutputs } from "../../match_analysis/services/batch-runner";
-import { purgeBlursOf } from "../../blur/services/blur";
-import { VideoBlurRow } from "../../blur/functions/blur-entities";
+} from "../../match_analysis/services/allowance.service";
+import {
+  handleWorkerCall,
+  sweepJobOutputs,
+} from "../../match_analysis/services/batch-runner.service";
+import { purgeBlursOf } from "../../blur/services/blur.service";
+import { VideoBlurRow } from "../../blur/functions/blur-entities.function";
 import {
   BLUR_TTL_MS,
   BLUR_VERSION,
   CURRENT_BLUR_PARAMS_SHA256,
-} from "../../blur/functions/blur-rules";
+} from "../../blur/functions/blur-rules.function";
 import {
   FAKE_CLOUD_RUN_TARGET,
   FAKE_GPU_EU_TARGET,
   FakeCloudRunClient,
-} from "../../cloudrun/functions/cloudrun-client";
+} from "../../cloudrun/functions/cloudrun-client.function";
 import {
   cloudRunExecutions,
   setCloudRunRuntimeForTests,
   setGpuRuntimesForTests,
   type CloudRunRuntime,
-} from "../../cloudrun/services/cloudrun-config";
-import { CONSENT_PURGE_ACTION } from "../functions/consent-purge-rules";
+} from "../../cloudrun/services/cloudrun-config.service";
+import { CONSENT_PURGE_ACTION } from "../functions/consent-purge-rules.function";
 import { VideoJobRow, VideoMatchRow } from "../../../database/entities/entities";
-import { onConsentChanged } from "../../match_analysis/actions/internal";
+import { onConsentChanged } from "../../match_analysis/actions/internal.action";
 // Registers the kinds' loaders (the blur's among them) as the worker endpoint does.
-import "../../kind/functions/kind-loaders";
+import "../../kind/functions/kind-loaders.function";
 import { getOrm } from "../../../database/orm";
 import { setTenantFlag, videoWorld, type VideoWorld } from "../../../__tests__/test-world";
-import { onTrialVideoConsentChanged } from "../../trial_day/actions/trial-day-api";
-import { TrialVideoSessionRow } from "../../trial_day/functions/trial-entities";
-import { signWorkerCall } from "../../match_analysis/functions/worker-auth";
+import { onTrialVideoConsentChanged } from "../../trial_day/actions/trial-day-api.action";
+import { TrialVideoSessionRow } from "../../trial_day/functions/trial-entities.function";
+import { signWorkerCall } from "../../match_analysis/functions/worker-auth.function";
 
 const SECRET = "test-video-callback-secret-consent-purge";
 const CALLBACK = "https://api.example.test/video/worker/callback";

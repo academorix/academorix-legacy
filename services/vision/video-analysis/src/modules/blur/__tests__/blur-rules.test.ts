@@ -25,7 +25,7 @@ import {
   parseBlurResult,
   reusableBlur,
   type BlurFacts,
-} from "../functions/blur-rules";
+} from "../functions/blur-rules.function";
 
 /** The hash worker/face_blur.py computes for face-blur-1 (tests/test_face_blur.py pins the same). */
 const FACE_BLUR_1_SHA256 = "58e0e9ed39c94a3530807d2d2d4e6e7ca9cbe801f67ecb9dbfffa2853c92afd4";

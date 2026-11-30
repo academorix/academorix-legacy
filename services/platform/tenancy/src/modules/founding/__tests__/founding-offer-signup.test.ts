@@ -11,8 +11,8 @@ import { identity, tenancy } from "~encore/clients";
 import type * as EnvConfigModule from "#lib/env-config";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
-import { SIGNUP_CLOSED_MESSAGE } from "../../../../../../id/identity/src/modules/signup/services/signup-gate";
-import { overrideSignupInviteOnly } from "../../../../../../id/identity/src/modules/signup/actions/signup-policy";
+import { SIGNUP_CLOSED_MESSAGE } from "../../../../../../id/identity/src/modules/signup/services/signup-gate.service";
+import { overrideSignupInviteOnly } from "../../../../../../id/identity/src/modules/signup/actions/signup-policy.action";
 import { db } from "../../../infra/database";
 import { accountNotice, trialReminder } from "../../../infra/topics";
 import { fakeStripeBilling } from "../../../__tests__/fake-stripe-billing";
@@ -20,8 +20,8 @@ import {
   claimFoundingPlace,
   overrideAutoFounding,
   overrideOfferClock,
-} from "../services/founding-grants";
-import { overrideFoundingTerms } from "../services/founding-terms";
+} from "../services/founding-grants.service";
+import { overrideFoundingTerms } from "../services/founding-terms.service";
 import { getOrm } from "../../../database/orm";
 
 /*

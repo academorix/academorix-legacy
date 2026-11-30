@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { ERASURE_SERVICES } from "../functions/erasure-services";
+import { ERASURE_SERVICES } from "../functions/erasure-services.function";
 
 /*
  * Every service that reports a tenant-erasure receipt is on the list tenancy waits for, and the

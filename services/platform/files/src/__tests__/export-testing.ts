@@ -1,11 +1,11 @@
 import { withTenant } from "@academorix/db";
 
 import type { AuthData } from "#lib/auth-data";
-import { careFiles } from "../modules/files/services/bucket";
+import { careFiles } from "../modules/files/services/bucket.service";
 import { FileRow } from "../database/entities/entities";
-import { EXPORT_PURPOSE } from "../modules/files/actions/exports";
+import { EXPORT_PURPOSE } from "../modules/files/actions/exports.action";
 import { getOrm } from "../database/orm";
-import { onFileUploaded } from "../modules/files/actions/scan";
+import { onFileUploaded } from "../modules/files/actions/scan.action";
 
 /*
  * Test helper for queued exports (row 20.14). `encore test` doesn't deliver Pub/Sub, so a queued

@@ -14,7 +14,7 @@ import {
   moduleOverride,
   outcomeOf,
 } from "#lib/testing";
-import { gate } from "../../people/functions/gate";
+import { gate } from "../../people/functions/gate.function";
 import { buildTestWorld, idem, type TestWorld } from "../../../__tests__/testing";
 
 /*
@@ -32,7 +32,7 @@ const FILES = [
 ];
 const TRIAL_DAY = join(
   __dirname,
-  "../../../../../../vision/video-analysis/src/modules/trial_day/actions/trial-day-api.ts",
+  "../../../../../../vision/video-analysis/src/modules/trial_day/actions/trial-day-api.action.ts",
 );
 const as = (authData: AuthData) => ({ authData });
 

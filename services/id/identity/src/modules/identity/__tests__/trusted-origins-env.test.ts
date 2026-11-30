@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { assertNoTrustedOriginsEnv, TRUSTED_ORIGINS_ENV } from "../functions/trusted-origins-env";
+import {
+  assertNoTrustedOriginsEnv,
+  TRUSTED_ORIGINS_ENV,
+} from "../functions/trusted-origins-env.function";
 
 describe("BETTER_AUTH_TRUSTED_ORIGINS (F72)", () => {
   it("refuses to start outside a local run while the variable is set, even blank", () => {

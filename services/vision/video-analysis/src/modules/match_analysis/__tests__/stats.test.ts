@@ -11,8 +11,8 @@ import { video_analysis } from "~encore/clients";
 import { idem } from "#lib/testing";
 import { MetricReadingRow } from "../../../../../../academorix/development/src/database/entities/entities";
 import { getOrm as devOrm } from "../../../../../../academorix/development/src/database/orm";
-import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload";
-import { coachedFixture } from "../services/access";
+import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
+import { coachedFixture } from "../services/access.service";
 import {
   VideoEventRow,
   VideoPlayerMetricRow,
@@ -20,16 +20,16 @@ import {
   VideoTrackIdentityRow,
   VideoVenueCalibrationRow,
 } from "../../../database/entities/entities";
-import { onConsentChanged } from "../actions/internal";
+import { onConsentChanged } from "../actions/internal.action";
 import { getOrm } from "../../../database/orm";
-import { jobSpecFor, startWorkflow } from "../services/pipeline";
+import { jobSpecFor, startWorkflow } from "../services/pipeline.service";
 import {
   LOCAL_ONLY,
   LocalWorkerRunner,
   runnerFor,
   type Spawner,
   type VideoJobRunner,
-} from "../services/runner";
+} from "../services/runner.service";
 import {
   asRealEngineResult,
   setTenantFlag,

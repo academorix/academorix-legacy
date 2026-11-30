@@ -344,7 +344,7 @@ export function reasonOfCode(code: string): string | undefined {
 
 /**
  * The code an answer carries when it has no reason, one per family, so every 4xx names a code of
- * the catalogue (`services/platform/service-kit/error-codes-coverage.test.ts`). Where the platform has a code for
+ * the catalogue (`services/platform/service-kit/__tests__/error-codes-coverage.test.ts`). Where the platform has a code for
  * the situation it is used; the other three are Oversight's own (`oversight_*`).
  */
 export const FAMILY_DEFAULT_CODES: Readonly<Record<ApiErrorCode, string | null>> = {

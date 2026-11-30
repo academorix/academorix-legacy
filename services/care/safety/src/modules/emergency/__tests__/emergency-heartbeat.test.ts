@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, withGlobal } from "@academorix/db";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { emergencyPathReady } from "#lib/heartbeat";
-import { emergencyHeartbeat, stuckEmergencyHandoffs } from "../actions/emergency-heartbeat";
+import { emergencyHeartbeat, stuckEmergencyHandoffs } from "../actions/emergency-heartbeat.action";
 import { getOrm } from "../../../database/orm";
 
 /*

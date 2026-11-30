@@ -5,7 +5,7 @@ import {
   methodBlocker,
   refundCancelPolicyFrom,
   refundWindowBlocker,
-} from "../functions/refund-cancel-rules";
+} from "../functions/refund-cancel-rules.function";
 
 const e = (key: string, value: unknown) => ({ key, value });
 

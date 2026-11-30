@@ -6,7 +6,7 @@ import {
   hintOfLink,
   renderAuthEmail,
   type AuthEmail,
-} from "../services/mailer";
+} from "../services/mailer.service";
 
 /*
  * Spec 057 V.14: verify-email, magic-link and reset-password take the academy frame only when

@@ -3,7 +3,7 @@
 
 import { CronJob } from "encore.dev/cron";
 
-import { runLinkExpiry } from "../modules/person_registry/actions/registry";
+import { runLinkExpiry } from "../modules/person_registry/actions/registry.action";
 
 export const _expiry = new CronJob("person-registry-link-expiry", {
   title: "Expire Academorix ID link requests unanswered for 14 days",

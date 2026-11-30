@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import identitySettings from "../functions/settings";
+import identitySettings from "../functions/settings.function";
 
 /*
  * LANG-L01d (ACA-2070): a member's language (`appearance.locale`, user scope) offers the fifteen

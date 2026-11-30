@@ -6,9 +6,9 @@ import { config, finance } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, endpointsGatedAs, idem, moduleEndpoints, moduleFiles } from "#lib/testing";
-import { flagEnvForTest } from "../../../../../../platform/config/src/modules/flags/services/store";
+import { flagEnvForTest } from "../../../../../../platform/config/src/modules/flags/services/store.service";
 import { makeWorld, type World } from "../../../../../commerce/src/__tests__/test-world";
-import { moneyGate } from "../functions/gate";
+import { moneyGate } from "../functions/gate.function";
 
 /*
  * The money pilot gate (owner decision D2, ACA-2011; ACA-2235): with the `expenses` module off for

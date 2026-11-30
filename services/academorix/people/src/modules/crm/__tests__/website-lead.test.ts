@@ -5,7 +5,7 @@ import { people } from "~encore/clients";
 
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import { LeadRow, TrialBookingRow } from "../../../database/entities/entities";
-import { applyTrialSession } from "../../athletes/actions/internal";
+import { applyTrialSession } from "../../athletes/actions/internal.action";
 import { getOrm } from "../../../database/orm";
 import { buildTestWorld, type TestWorld } from "../../../__tests__/testing";
 import {
@@ -13,7 +13,7 @@ import {
   purgeWebsiteLeadsOf,
   splitName,
   websiteLeadId,
-} from "../actions/website-lead";
+} from "../actions/website-lead.action";
 
 /*
  * A confirmed website form becomes a lead (plan sites-builder Stage 4 §9.12, open decision B): a

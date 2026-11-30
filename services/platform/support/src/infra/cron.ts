@@ -2,8 +2,8 @@
 import { CronJob } from "encore.dev/cron";
 import { expirySweep } from "../modules/support_access/actions/internal.action";
 import { opsBootstrap } from "../modules/support_access/actions/ops-bootstrap.action";
-import { apiKeyRequestRetention } from "../modules/support/actions/api-key-requests";
-import { sampleHealth } from "../modules/support/actions/health-history";
+import { apiKeyRequestRetention } from "../modules/support/actions/api-key-requests.action";
+import { sampleHealth } from "../modules/support/actions/health-history.action";
 
 export const _healthSample = new CronJob("support-health-sample", {
   title: "Keep an hourly sample of the platform health counts for the ops dashboard",

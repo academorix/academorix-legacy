@@ -29,7 +29,7 @@ import {
  *      environment's Access applications (`cfAccess.*` in env-config.ts). Unset config refuses.
  *
  * A refusal is null; the endpoint answers `not_found`, as if the path didn't exist (never 403).
- * The ACA-2189 repo check (platform/service-kit/dev-endpoints-local-only.test.ts) requires every `/dev/` endpoint
+ * The ACA-2189 repo check (platform/service-kit/__tests__/dev-endpoints-local-only.test.ts) requires every `/dev/` endpoint
  * to call this or a local-only guard first.
  */
 

@@ -12,11 +12,11 @@ import {
   NO_EMAIL_OVERRIDE,
   notificationLink,
   sessionIcs,
-} from "../services/core";
-import { checkSave } from "../actions/copy-api";
-import { overrideEmailSender, type EmailInput } from "../services/channels";
-import { onLeadMessage } from "../listeners/lead-messages";
-import { NOTIFICATION_TEMPLATES } from "../functions/templates";
+} from "../services/core.service";
+import { checkSave } from "../actions/copy-api.action";
+import { overrideEmailSender, type EmailInput } from "../services/channels.service";
+import { onLeadMessage } from "../listeners/lead-messages.listener";
+import { NOTIFICATION_TEMPLATES } from "../functions/templates.function";
 
 /*
  * Notification → email: every catalog kind that emails renders its own branded template, in the

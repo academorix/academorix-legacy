@@ -8,25 +8,31 @@ import {
   draft,
   type TestWorld,
 } from "../../../../academorix/people/src/__tests__/testing";
-import { missingKeyOutcome } from "../modules/notifications/services/channels";
-import { dispatchDue, rememberTenant } from "../modules/notifications/services/core";
+import { missingKeyOutcome } from "../modules/notifications/services/channels.service";
+import { dispatchDue, rememberTenant } from "../modules/notifications/services/core.service";
 import {
   handleResendWebhook,
   svixSignature,
   verifySvix,
-} from "../modules/notifications/actions/email-webhooks";
+} from "../modules/notifications/actions/email-webhooks.action";
 import { DeliveryRow, NotificationRow } from "../database/entities/entities";
-import { onLeadMessage } from "../modules/notifications/listeners/lead-messages";
+import { onLeadMessage } from "../modules/notifications/listeners/lead-messages.listener";
 import { getOrm } from "../database/orm";
-import { emailSuppressed } from "../modules/notifications/services/suppressions";
-import { ProviderError, setProviderFetchForTests } from "../modules/providers/services/sms";
+import { emailSuppressed } from "../modules/notifications/services/suppressions.service";
+import { ProviderError, setProviderFetchForTests } from "../modules/providers/services/sms.service";
 import {
   templateText,
   whatsappCloud,
   whatsappSignature,
-} from "../modules/providers/functions/whatsapp";
-import { handleWhatsAppWebhook, verifySubscription } from "../modules/whatsapp/actions/whatsapp";
-import { sendWhatsApp, setWhatsAppForTests } from "../modules/whatsapp/services/whatsapp-send";
+} from "../modules/providers/functions/whatsapp.function";
+import {
+  handleWhatsAppWebhook,
+  verifySubscription,
+} from "../modules/whatsapp/actions/whatsapp.action";
+import {
+  sendWhatsApp,
+  setWhatsAppForTests,
+} from "../modules/whatsapp/services/whatsapp-send.service";
 
 /*
  * S.69 / S.70 / S.72 / S.74: a missing ResendApiKey fails loudly outside local / test; the

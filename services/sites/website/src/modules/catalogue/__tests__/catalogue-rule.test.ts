@@ -30,9 +30,9 @@ import {
   validateBook,
   versionInForce,
   versionShownState,
-} from "../functions/catalogue-rule";
-import { catalogueWire, formatFixed } from "../functions/catalogue-wire";
-import { placeholderValues } from "../../promotions/functions/placeholders";
+} from "../functions/catalogue-rule.function";
+import { catalogueWire, formatFixed } from "../functions/catalogue-wire.function";
+import { placeholderValues } from "../../promotions/functions/placeholders.function";
 
 /*
  * The versioned price catalogue, pure: the code book validates, a bad draft is blocked by the SAME

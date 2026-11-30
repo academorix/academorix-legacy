@@ -1,7 +1,7 @@
 import { Reconnector, type SocketOpener } from "@academorix/collaboration";
 
 /*
- * The messaging stream `/messaging/stream` (`api.streamOut`, services/academorix/messaging/src/modules/messaging/actions/stream.ts):
+ * The messaging stream `/messaging/stream` (`api.streamOut`, services/academorix/messaging/src/modules/messaging/actions/stream.action.ts):
  * `hello` on connect, then a `message`, `read`, `delivered` or `update` frame (thread id,
  * message id — ids only) for each committed write in a thread the caller is a member of
  * (`delivered` goes to the senders whose messages reached a device), and `ping` as a keep-alive. The

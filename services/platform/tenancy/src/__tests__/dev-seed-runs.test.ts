@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import type { DemoRunResult } from "../database/seeders/demo-run-types";
+import type { DemoRunResult } from "../database/seeders/demo-run-types.seeder";
 import {
   devRunOf,
   resetDevRunsForTests,
   startDevRun,
   type DevWorldRunner,
-} from "../database/seeders/dev-seed-runs";
+} from "../database/seeders/dev-seed-runs.seeder";
 
 /*
  * The start-and-poll seed (dev-seed-runs.ts): the run goes on after the start answered, the poll

@@ -7,7 +7,7 @@ import { impersonationGuard } from "#lib/impersonation";
 import { principalGuard } from "#lib/principal-guard";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
 
-import { supportRecorder } from "./src/modules/documents/functions/support-recorder";
+import { supportRecorder } from "./src/modules/documents/functions/support-recorder.function";
 
 /**
  * documents — the document review queue (over people's records, which people owns), reject

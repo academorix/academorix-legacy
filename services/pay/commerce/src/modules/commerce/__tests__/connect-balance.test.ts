@@ -16,8 +16,8 @@ import {
   withPayout,
   statusWire,
   type StatementRow,
-} from "../actions/api-connect";
-import { post } from "../services/ledger";
+} from "../actions/api-connect.action";
+import { post } from "../services/ledger.service";
 import { getOrm } from "../../../database/orm";
 import {
   fakeStripeState,
@@ -25,7 +25,7 @@ import {
   payoutDetailsOf,
   payoutFailureCode,
   type ConnectPayout,
-} from "../services/stripe";
+} from "../services/stripe.service";
 import { makeWorld, type World } from "../../../__tests__/test-world";
 
 /*

@@ -1,7 +1,7 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { saveGuardian } from "../services/core";
+import { saveGuardian } from "../services/core.service";
 import { GuardianRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { buildTestWorld, type TestWorld } from "../../../__tests__/testing";

@@ -11,43 +11,46 @@ import { config, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket";
-import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload";
+import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket.service";
+import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
 import {
   setVideoAllowanceForTests,
   VIDEO_ALLOWANCE_MISSING,
   type VideoAllowanceHook,
-} from "../modules/match_analysis/services/allowance";
-import { handleWorkerCall } from "../modules/match_analysis/services/batch-runner";
+} from "../modules/match_analysis/services/allowance.service";
+import { handleWorkerCall } from "../modules/match_analysis/services/batch-runner.service";
 import {
   FAKE_CLOUD_RUN_TARGET,
   FakeCloudRunClient,
-} from "../modules/cloudrun/functions/cloudrun-client";
+} from "../modules/cloudrun/functions/cloudrun-client.function";
 import {
   setCloudRunRuntimeForTests,
   type CloudRunRuntime,
-} from "../modules/cloudrun/services/cloudrun-config";
+} from "../modules/cloudrun/services/cloudrun-config.service";
 import {
   CloudRunJobRunner,
   pollCloudRunTenant,
-} from "../modules/cloudrun/services/cloudrun-runner";
+} from "../modules/cloudrun/services/cloudrun-runner.service";
 import { VideoJobRow } from "../database/entities/entities";
-import { clipRunnerFor, CloudRunClipRunner } from "../modules/highlights/services/highlight-runner";
-import { submitCloudRunKindJob } from "../modules/kind/services/kind-jobs";
-import "../modules/kind/functions/kind-loaders";
+import {
+  clipRunnerFor,
+  CloudRunClipRunner,
+} from "../modules/highlights/services/highlight-runner.service";
+import { submitCloudRunKindJob } from "../modules/kind/services/kind-jobs.service";
+import "../modules/kind/functions/kind-loaders.function";
 import { getOrm } from "../database/orm";
-import { MAX_OPEN_BATCH_JOBS } from "../modules/match_analysis/services/pipeline";
-import { runnerFor } from "../modules/match_analysis/services/runner";
+import { MAX_OPEN_BATCH_JOBS } from "../modules/match_analysis/services/pipeline.service";
+import { runnerFor } from "../modules/match_analysis/services/runner.service";
 import {
   CLOUDRUN_NEEDS_ASSESSMENT,
   CLOUDRUN_UNAVAILABLE,
-} from "../modules/match_analysis/functions/runner-choice";
+} from "../modules/match_analysis/functions/runner-choice.function";
 import {
   CloudRunSkillRunner,
   skillRunnerFor,
-} from "../modules/skills_challenges/services/skills-runner";
+} from "../modules/skills_challenges/services/skills-runner.service";
 import { operatorAuth, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
-import { signWorkerCall } from "../modules/match_analysis/functions/worker-auth";
+import { signWorkerCall } from "../modules/match_analysis/functions/worker-auth.function";
 
 /*
  * ADR 0073 decisions 13 and 14: highlight cuts, skills clips and a trial day's analysis and clips

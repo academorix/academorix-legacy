@@ -26,12 +26,12 @@ import { authAs, grant, idem } from "#lib/testing";
 import {
   fakeEngine,
   overrideEngine,
-} from "../../../../../../platform/ai/src/modules/ai/functions/engine";
-import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket";
+} from "../../../../../../platform/ai/src/modules/ai/functions/engine.function";
+import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket.service";
 import { AiDraftRow, StoryDraftRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { wireCommunityStories } from "../functions/community";
-import { onStoryAward, onStoryMatchEvent } from "../listeners/subscribers";
+import { wireCommunityStories } from "../functions/community.function";
+import { onStoryAward, onStoryMatchEvent } from "../listeners/subscribers.listener";
 
 /*
  * Auto stories (plan ai-full-scope §17): drafts from the match log and milestones, the photo consent

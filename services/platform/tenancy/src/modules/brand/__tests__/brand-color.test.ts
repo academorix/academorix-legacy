@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { brandColorOf } from "../functions/brand-color";
+import { brandColorOf } from "../functions/brand-color.function";
 
 describe("brandColorOf (#18)", () => {
   it("answers the theme primary over the sign-up default", () => {

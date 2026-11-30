@@ -14,15 +14,15 @@ import { describe, expect, it } from "vitest";
  */
 const ROOT = fileURLToPath(new URL("../../../..", import.meta.url));
 const ALLOWED = new Set([
-  "care/safety/src/modules/read_model/actions/member-erasure.ts", // the definition
-  "care/medical/src/modules/medical/listeners/member-erasure.ts", // which athlete is the erased user themself
+  "care/safety/src/modules/read_model/actions/member-erasure.action.ts", // the definition
+  "care/medical/src/modules/medical/listeners/member-erasure.listener.ts", // which athlete is the erased user themself
   // ACA-2104 (186565ebac): reports masks an erased adult athlete's own `rpt_athletes` row (name,
   // photo) and needs the same link; it uses ids and ages only, from its account-erased handler.
-  "academorix/reports/src/modules/reports/listeners/member-erasure.ts",
+  "academorix/reports/src/modules/reports/listeners/member-erasure.listener.ts",
 ]);
 /** The callers (everything allowed but the definition): each is an account-erased handler. */
 const CALLERS = [...ALLOWED].filter(
-  (f) => f !== "care/safety/src/modules/read_model/actions/member-erasure.ts",
+  (f) => f !== "care/safety/src/modules/read_model/actions/member-erasure.action.ts",
 );
 const SKIP_DIRS = new Set(["node_modules", "encore.gen", ".encore", "dist", ".turbo"]);
 

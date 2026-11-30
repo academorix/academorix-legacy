@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, testSlug } from "#lib/testing";
-import { consoleRoleOf, domainRole, meConsoleRole, staffPersona } from "../actions/me";
+import { consoleRoleOf, domainRole, meConsoleRole, staffPersona } from "../actions/me.action";
 
 describe("GET /identity/me", () => {
   it("returns the user, memberships with academy summaries, the active tenant, personas, grants and console role", async () => {

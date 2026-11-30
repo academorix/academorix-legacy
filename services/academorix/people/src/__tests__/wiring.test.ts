@@ -5,13 +5,13 @@ import { people } from "~encore/clients";
 import { EnrollmentRow, OfferRow, TrialSessionRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { RATE_LIMITED, retryAfterOf } from "#lib/rate-limit";
-import { limitPublic, PUBLIC_LIMITS } from "../modules/crm/services/rate-limit";
+import { limitPublic, PUBLIC_LIMITS } from "../modules/crm/services/rate-limit.service";
 import {
   onCardUpdated,
   onMedicalStatus,
   onRegistrationInvoiced,
   onTrialSessionChanged,
-} from "../modules/athletes/listeners/subscriptions";
+} from "../modules/athletes/listeners/subscriptions.listener";
 import { buildTestWorld, draft, type TestWorld } from "./testing";
 
 /*

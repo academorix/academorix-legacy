@@ -3,7 +3,7 @@ import type { LanguageModel } from "ai";
 /*
  * The remote model adapter (docs/plans/ai-assistant-phases-2026-11-11.md §2.2). A product service
  * runs its tool loop with the AI SDK (`streamText` + tools) AS THE CALLER, but the model step
- * itself must go through the engine (`ai.step`, services/platform/ai/src/modules/ai/actions/step.ts), which owns the
+ * itself must go through the engine (`ai.step`, services/platform/ai/src/modules/ai/actions/step.action.ts), which owns the
  * provider key, the switches, redaction, the question's budget and metering. This adapter is the
  * `LanguageModelV4` the loop is given: each `doStream` opens one `ai.step` stream, sends the call
  * options as JSON and turns the engine's `part` frames back into stream parts. A failure (an

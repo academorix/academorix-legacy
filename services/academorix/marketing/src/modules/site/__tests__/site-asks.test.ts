@@ -21,10 +21,10 @@ import {
   requireQuotesApproved,
   withoutGuardianWords,
   withoutRevokedQuotes,
-} from "../actions/site-asks";
-import { ERASED_QUOTE, onAccountErasedSiteAsks } from "../listeners/site-asks-erasure";
-import { SHOW_ME_KEY } from "../services/site-coaches";
-import { tid } from "../../campaigns/services/tenant-sql";
+} from "../actions/site-asks.action";
+import { ERASED_QUOTE, onAccountErasedSiteAsks } from "../listeners/site-asks-erasure.listener";
+import { SHOW_ME_KEY } from "../services/site-coaches.service";
+import { tid } from "../../campaigns/services/tenant-sql.service";
 
 /*
  * The website asks (boards CoachConsent and QuotePermission). Ask more staff reaches only staff

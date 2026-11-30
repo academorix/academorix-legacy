@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { requirementRows, type RequirementItemState } from "@academorix/domain";
 
-import { computeSteps, goLiveBlocker, type ReadinessFacts } from "../functions/readiness-rules";
+import {
+  computeSteps,
+  goLiveBlocker,
+  type ReadinessFacts,
+} from "../functions/readiness-rules.function";
 
 /** The requirement rows of an academy that takes card payments, with `states` applied (the rest `todo`). */
 const rowsWith = (states: RequirementItemState[], foundingOffer = false) =>

@@ -7,14 +7,22 @@ export const forkStudioDrill = defineAction({
   permission: "member",
   idempotency: { op: "forkStudioDrill" },
   audit: { action: "drill.saved" },
-  prepare: { file: "../../library/actions/drills", export: "prepareForkStudioDrill", caller: true },
-  finish: { file: "../../library/actions/drills", export: "finishForkStudioDrill", caller: true },
+  prepare: {
+    file: "../../library/actions/drills.action",
+    export: "prepareForkStudioDrill",
+    caller: true,
+  },
+  finish: {
+    file: "../../library/actions/drills.action",
+    export: "finishForkStudioDrill",
+    caller: true,
+  },
   input: `{
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
   }`,
   output: "StudioDrillViewWire",
-  typeImports: [{ from: "../functions/wire", names: ["StudioDrillViewWire"] }],
-  handler: { file: "../../library/actions/drills", export: "forkStudioDrillHandler" },
+  typeImports: [{ from: "../functions/wire.function", names: ["StudioDrillViewWire"] }],
+  handler: { file: "../../library/actions/drills.action", export: "forkStudioDrillHandler" },
   meta: { module: "studio", risk: "L1", app: null, sensitive: false },
 });

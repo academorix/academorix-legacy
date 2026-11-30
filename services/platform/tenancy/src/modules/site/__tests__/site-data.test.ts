@@ -4,7 +4,7 @@ import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
-import { availabilityOf } from "../actions/site-data";
+import { availabilityOf } from "../actions/site-data.action";
 
 /*
  * The website's internal reads of tenancy (plan sites-builder §6, review F1 / F6): numbers and

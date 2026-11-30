@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { CertificateViewWire } from "../../development/functions/wire";
-import { renderCertificatesPdf } from "../functions/certificates-pdf";
+import type { CertificateViewWire } from "../../development/functions/wire.function";
+import { renderCertificatesPdf } from "../functions/certificates-pdf.function";
 
 const certificate = (over: Partial<CertificateViewWire>): CertificateViewWire => ({
   awardId: "awd_test",

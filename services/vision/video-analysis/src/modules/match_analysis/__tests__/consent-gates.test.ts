@@ -12,7 +12,7 @@ import { idem } from "#lib/testing";
 import { giveFamilyConsent } from "../../../../../../care/safety/src/__tests__/test-world";
 import { MetricReadingRow } from "../../../../../../academorix/development/src/database/entities/entities";
 import { getOrm as devOrm } from "../../../../../../academorix/development/src/database/orm";
-import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload";
+import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
 import {
   VideoEventRow,
   VideoPlayerMetricRow,
@@ -20,7 +20,7 @@ import {
   VideoTrackIdentityRow,
   VideoTrackPathRow,
 } from "../../../database/entities/entities";
-import { onConsentChanged } from "../actions/internal";
+import { onConsentChanged } from "../actions/internal.action";
 import { getOrm } from "../../../database/orm";
 import { setTenantFlag, videoWorld, type VideoWorld } from "../../../__tests__/test-world";
 

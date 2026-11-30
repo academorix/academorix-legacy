@@ -11,7 +11,7 @@ import {
   failureEmail,
   reconcileScheduleDue,
   runDueSchedule,
-} from "../actions/site-schedule";
+} from "../actions/site-schedule.action";
 import { publishSiteV2 } from "../../../__tests__/test-fixtures";
 
 /*

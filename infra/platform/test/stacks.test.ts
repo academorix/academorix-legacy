@@ -481,7 +481,7 @@ describe("no secret values in templates", () => {
 
 describe("upload malware scanning", () => {
   const scanTs = readFileSync(
-    join(repoRoot, "services/platform/files/src/modules/files/actions/scan.ts"),
+    join(repoRoot, "services/platform/files/src/modules/files/actions/scan.action.ts"),
     "utf8",
   );
 
@@ -511,7 +511,7 @@ describe("upload malware scanning", () => {
         JSON.stringify(p.Properties.ProtectedResource.S3Bucket.BucketName),
       );
       for (const b of discovered) expect(protectedNames).toContain(JSON.stringify(b));
-      // The app reads this tag (services/platform/files/src/modules/files/actions/scan.ts).
+      // The app reads this tag (services/platform/files/src/modules/files/actions/scan.action.ts).
       expect(scanTs).toContain('GUARDDUTY_TAG = "GuardDutyMalwareScanStatus"');
     });
 

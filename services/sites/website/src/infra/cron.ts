@@ -1,7 +1,7 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { purgeWebsiteContentCounts } from "../modules/content/actions/content-activity";
-import { publishDueWebsitePages } from "../modules/content/actions/content-pages";
+import { purgeWebsiteContentCounts } from "../modules/content/actions/content-activity.action";
+import { publishDueWebsitePages } from "../modules/content/actions/content-pages.action";
 
 /**
  * Publish the pages an operator scheduled, when their time has come (only while the operator who

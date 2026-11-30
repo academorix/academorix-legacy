@@ -5,8 +5,8 @@ import { ai, assistant, config, people, safety } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem } from "#lib/testing";
-import { AI_CONSENT_MISSING } from "../../ai_consent/functions/ai-consent-rule";
-import { onConsentChanged } from "../../ai_consent/listeners/consent-withdrawal";
+import { AI_CONSENT_MISSING } from "../../ai_consent/functions/ai-consent-rule.function";
+import { onConsentChanged } from "../../ai_consent/listeners/consent-withdrawal.listener";
 import { letters } from "../../../../../people/src/__tests__/testing";
 import {
   opsWorld,
@@ -14,7 +14,7 @@ import {
   type OpsWorld,
 } from "../../../../../scheduling/src/__tests__/test-world";
 import { giveFamilyConsent } from "../../../../../../care/safety/src/__tests__/test-world";
-import { parseAttributeSuggestions } from "../functions/capabilities";
+import { parseAttributeSuggestions } from "../functions/capabilities.function";
 
 /*
  * AI capabilities (run.ts): context is read from the owning services as the caller and only

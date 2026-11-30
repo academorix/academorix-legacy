@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
 import { testSlug } from "#lib/testing";
-import { signupPostRefusal } from "../modules/signup/actions/signup";
+import { signupPostRefusal } from "../modules/signup/actions/signup.action";
 import { cookiePair } from "./testing";
 import {
   TURNSTILE_DEFAULTS,
   takeNewAccountSlot,
   turnstileForTest,
-} from "../modules/identity/services/turnstile";
-import { signupNonceCookieName } from "../modules/identity/services/unproven-access";
+} from "../modules/identity/services/turnstile.service";
+import { signupNonceCookieName } from "../modules/identity/services/unproven-access.service";
 
 /*
  * Sign-up answers the same for every address (ACA-2430): the body shape, the status and the

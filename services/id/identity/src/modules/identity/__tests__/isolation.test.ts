@@ -5,8 +5,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { identity, iam, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { resolveAuth } from "../services/auth";
-import { getAuth } from "../services/better-auth";
+import { resolveAuth } from "../services/auth.service";
+import { getAuth } from "../services/better-auth.service";
 import { MembershipRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

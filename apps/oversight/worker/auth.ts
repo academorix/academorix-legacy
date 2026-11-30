@@ -1,5 +1,5 @@
 // The sign-in round trip of an authority host (the Oversight twin of apps/console/worker/custom-host.ts;
-// the API half is services/id/identity/src/modules/identity/actions/custom-host-sign-in.ts, `/identity/realm-host/*`).
+// the API half is services/id/identity/src/modules/identity/actions/custom-host-sign-in.action.ts, `/identity/realm-host/*`).
 //
 //   GET /auth/start?next=/x[&method=sso|passkey&provider=key]
 //        the host must be an authority's (the API's sign-in context says so); PKCE verifier, state and the

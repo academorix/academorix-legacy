@@ -34,7 +34,7 @@ export interface AdAttribution {
   gclid?: string;
 }
 
-// The same shapes the server accepts (services/platform/tenancy/src/modules/tenancy/functions/signup-conversion.ts).
+// The same shapes the server accepts (services/platform/tenancy/src/modules/tenancy/functions/signup-conversion.function.ts).
 const FBP = /^fb\.\d\.\d{10,13}\.\d{1,20}$/;
 const FBC = /^fb\.\d\.\d{10,13}\.[A-Za-z0-9_-]{1,500}$/;
 const GA_CLIENT_ID = /^\d{1,20}\.\d{1,20}$/;

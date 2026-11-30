@@ -1,5 +1,5 @@
-import { specialTerms } from "../../capabilities/functions/checks";
-import type { AgentModel, ModelCallOptions, ModelPart } from "../../chat/functions/types";
+import { specialTerms } from "../../capabilities/functions/checks.function";
+import type { AgentModel, ModelCallOptions, ModelPart } from "../../chat/functions/types.function";
 import { runCase, type EvalCase } from "./harness";
 
 /*

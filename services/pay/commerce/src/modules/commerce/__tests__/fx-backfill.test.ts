@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { overrideEcbFetch } from "../services/fx";
+import { overrideEcbFetch } from "../services/fx.service";
 import { getOrm } from "../../../database/orm";
 import { makeWorld, type World } from "../../../__tests__/test-world";
 

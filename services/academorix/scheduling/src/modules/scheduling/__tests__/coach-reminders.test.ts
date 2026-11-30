@@ -2,7 +2,12 @@ import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { scheduling } from "~encore/clients";
 
-import { leadDue, leadMinutesOf, remindCoaches, rsvpCounts } from "../actions/coach-reminders";
+import {
+  leadDue,
+  leadMinutesOf,
+  remindCoaches,
+  rsvpCounts,
+} from "../actions/coach-reminders.action";
 import { at, oneOff, opsWorld, type OpsWorld } from "../../../__tests__/test-world";
 
 /* Spec 057 V.27 / C2: a coach's session reminder and RSVP summary at their own lead, once each. */

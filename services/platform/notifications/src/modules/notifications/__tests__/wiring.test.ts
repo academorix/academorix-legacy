@@ -3,10 +3,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
 import { makeWorld, type World } from "../../../../../../pay/commerce/src/__tests__/test-world";
-import { preferenceOf } from "../services/core";
+import { preferenceOf } from "../services/core.service";
 import { getOrm } from "../../../database/orm";
-import { fakeEmail } from "../../providers/functions/fake-email";
-import { onGuardianLinks } from "../listeners/subscriptions";
+import { fakeEmail } from "../../providers/functions/fake-email.function";
+import { onGuardianLinks } from "../listeners/subscriptions.listener";
 import {
   onAward,
   onCoachNoteShared,
@@ -14,7 +14,7 @@ import {
   onReportDigest,
   onWearableConnection,
   onWeeklyDigest,
-} from "../listeners/wiring";
+} from "../listeners/wiring.listener";
 
 let W: World;
 beforeAll(async () => {

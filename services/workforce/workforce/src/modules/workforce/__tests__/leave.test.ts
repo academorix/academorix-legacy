@@ -5,7 +5,7 @@ import { config, iam, scheduling, tenancy, workforce } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { _resetModuleCache } from "../functions/authz";
+import { _resetModuleCache } from "../functions/authz.function";
 
 /*
  * W4, availability and leave with balances: a person replaces their own windows and the windows

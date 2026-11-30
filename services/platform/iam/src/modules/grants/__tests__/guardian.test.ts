@@ -4,7 +4,7 @@ import { iam, tenancy } from "~encore/clients";
 
 import type { GuardianLinkedV1 } from "../../../../../../academorix/people/src/infra/topics";
 import { testSlug } from "#lib/testing";
-import { onGuardianLinked } from "../listeners/subscriptions";
+import { onGuardianLinked } from "../listeners/subscriptions.listener";
 
 async function provision() {
   return tenancy.provisionTenant({

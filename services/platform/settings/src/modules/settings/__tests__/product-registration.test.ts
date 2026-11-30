@@ -10,7 +10,7 @@ import {
   PRODUCT_DEFINITIONS,
   SETTINGS_PRODUCTS,
   type SettingsProduct,
-} from "../functions/definitions";
+} from "../functions/definitions.function";
 
 /*
  * PL-8j / ACA-1024 (lead ruling 19 Nov 2026): how products register their own settings. A

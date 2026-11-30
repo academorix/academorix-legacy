@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { boundedInt, operatorSessionState } from "../functions/operator-session-rule";
+import { boundedInt, operatorSessionState } from "../functions/operator-session-rule.function";
 
 /* The operator session policy as a pure rule: maximum age, idle timeout, lock and unlock. */
 

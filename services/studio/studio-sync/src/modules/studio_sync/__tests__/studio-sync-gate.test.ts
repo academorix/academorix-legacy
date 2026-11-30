@@ -6,7 +6,7 @@ import {
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { gateTestOperator, moduleOverride } from "#lib/testing";
-import { gate } from "../functions/gate";
+import { gate } from "../functions/gate.function";
 
 /*
  * Live Boards' module gate (ACA-2583): the `/studio/sync/:boardId` handshake asks this gate for

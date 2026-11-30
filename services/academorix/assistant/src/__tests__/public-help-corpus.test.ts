@@ -6,18 +6,18 @@ import { DOCS as DEMO_DOCS } from "../../../../../apps/landing/lib/marketing/con
 import { DOCS as PLATFORM_DOCS } from "../../../../../apps/landing/lib/marketing/content/docs/land/platform";
 import { PRICING_PAGES } from "../../../../../apps/landing/lib/marketing/content/docs/land/pricing";
 import { DOCS as SAFETY_DOCS } from "../../../../../apps/landing/lib/marketing/content/docs/land/safety";
-import { specialTerms } from "../modules/capabilities/functions/checks";
+import { specialTerms } from "../modules/capabilities/functions/checks.function";
 import { PUBLIC_HELP_CORPUS } from "../modules/assistant/generated/public-help-corpus";
 import {
   buildPublicHelpCorpus,
   PUBLIC_HELP_MAX,
-} from "../modules/help/functions/public-help-build";
+} from "../modules/help/functions/public-help-build.function";
 import {
   asPublicLocale,
   cleanQuestion,
   publicHelpSystem,
   visitorKey,
-} from "../modules/help/functions/public-help-rule";
+} from "../modules/help/functions/public-help-rule.function";
 
 /** The page documents of a land area (its `DOCS` also hold other document types). */
 const pagesOf = (docs: { _type: string }[]): PageDoc[] =>

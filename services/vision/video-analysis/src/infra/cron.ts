@@ -1,10 +1,10 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { highlightRetentionDaily } from "../modules/highlights/actions/highlights-internal";
-import { retentionDaily } from "../modules/match_analysis/actions/internal";
-import { batchPoll } from "../modules/match_analysis/actions/worker-api";
-import { skillsRetentionDaily } from "../modules/skills_challenges/actions/skills-internal";
-import { trialRetentionDaily } from "../modules/trial_day/actions/trial-day-api";
+import { highlightRetentionDaily } from "../modules/highlights/actions/highlights-internal.action";
+import { retentionDaily } from "../modules/match_analysis/actions/internal.action";
+import { batchPoll } from "../modules/match_analysis/actions/worker-api.action";
+import { skillsRetentionDaily } from "../modules/skills_challenges/actions/skills-internal.action";
+import { trialRetentionDaily } from "../modules/trial_day/actions/trial-day-api.action";
 
 export const _highlightRetention = new CronJob("video-highlights-retention", {
   title: "Video highlights: delete reels after the season ends",

@@ -10,8 +10,8 @@ import { testSlug } from "#lib/testing";
 import {
   dunningCopy,
   onDunningStage,
-} from "../../../../../notifications/src/modules/notifications/listeners/dunning";
-import { handleBillingWebhook } from "../../billing/actions/billing";
+} from "../../../../../notifications/src/modules/notifications/listeners/dunning.listener";
+import { handleBillingWebhook } from "../../billing/actions/billing.action";
 import { getOrm } from "../../../database/orm";
 
 /*

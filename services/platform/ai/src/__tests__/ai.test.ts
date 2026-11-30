@@ -14,17 +14,20 @@ import {
   PROVIDER_FAILED,
   callsByCapability,
   creditSource,
-} from "../modules/ai/actions/api";
-import { FAKE_PREFIX } from "../modules/ai/functions/engine";
+} from "../modules/ai/actions/api.action";
+import { FAKE_PREFIX } from "../modules/ai/functions/engine.function";
 import { fakeAi } from "./fake-ai";
-import { AI_MODEL_UNAVAILABLE, AI_REFUSED } from "../modules/provider/functions/provider-status";
+import {
+  AI_MODEL_UNAVAILABLE,
+  AI_REFUSED,
+} from "../modules/provider/functions/provider-status.function";
 import { AiUsageMonthlyRow, AiUsageRow } from "../database/entities/entities";
-import { ERASED_USER, onAccountErased } from "../modules/ai/listeners/member-erasure";
+import { ERASED_USER, onAccountErased } from "../modules/ai/listeners/member-erasure.listener";
 import { getOrm } from "../database/orm";
 import {
   flagEnvForTest,
   flagStoreUnreachableForTest,
-} from "../../../config/src/modules/flags/services/store";
+} from "../../../config/src/modules/flags/services/store.service";
 
 /*
  * The engine (api.ts): off until an admin turns it on, settings need settings.tenant.edit,

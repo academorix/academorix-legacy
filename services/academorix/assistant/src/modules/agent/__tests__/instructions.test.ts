@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { agentInstructions, DRAFT_LINE, draftSignOffLine } from "../../chat/functions/instructions";
-import { NO_PROFILE } from "../../chat/functions/profile";
+import {
+  agentInstructions,
+  DRAFT_LINE,
+  draftSignOffLine,
+} from "../../chat/functions/instructions.function";
+import { NO_PROFILE } from "../../chat/functions/profile.function";
 
 /*
  * Answer preferences in the system text (plan ai-full-scope §4, `ai.preferences`): absent

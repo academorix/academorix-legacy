@@ -8,9 +8,9 @@ import {
   parseName,
   parseOptions,
   parsePlot,
-} from "../functions/plan-input";
+} from "../functions/plan-input.function";
 import { SAMPLE } from "../../../__tests__/test-world";
-import { holdsAPerson } from "../functions/text-guard";
+import { holdsAPerson } from "../functions/text-guard.function";
 
 /*
  * What a plan may hold (P3): real sizes, whole minor units, short words with no person in them, and no key the service

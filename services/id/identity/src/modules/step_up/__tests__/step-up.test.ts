@@ -14,12 +14,17 @@ import {
   STEP_UP_AUTHENTICATOR_REQUIRED,
 } from "#lib/step-up";
 import { idem, testSlug } from "#lib/testing";
-import { resolveAuth } from "../../identity/services/auth";
-import { getAuth } from "../../identity/services/better-auth";
+import { resolveAuth } from "../../identity/services/auth.service";
+import { getAuth } from "../../identity/services/better-auth.service";
 import { stepUpCodes } from "../../../infra/cache";
 import { db } from "../../../infra/database";
-import { judgeRealmSession } from "../../identity/services/realm-policy";
-import { STEP_UP_NO_FACTOR, devStepUpCode, emailCodeBarred, maskEmail } from "../actions/step-up";
+import { judgeRealmSession } from "../../identity/services/realm-policy.service";
+import {
+  STEP_UP_NO_FACTOR,
+  devStepUpCode,
+  emailCodeBarred,
+  maskEmail,
+} from "../actions/step-up.action";
 
 /*
  * Step-up (row 7.10): a signed-in member proves a second factor again and the session's

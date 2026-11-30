@@ -1,7 +1,7 @@
 import { newPublicId } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
-import { onMatchEvents } from "../listeners/match-notices";
+import { onMatchEvents } from "../listeners/match-notices.listener";
 
 /*
  * Match Day alerts: who gets what is tested purely in the domain (match/notices.test.ts: no

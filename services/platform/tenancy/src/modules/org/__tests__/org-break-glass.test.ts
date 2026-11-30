@@ -6,7 +6,7 @@ import {
   BREAK_GLASS_AUDIT_ACTION,
   breakGlassAuditMessages,
   breakGlassNotices,
-} from "../functions/org-break-glass";
+} from "../functions/org-break-glass.function";
 
 /* Who hears about a break-glass sign-in, and where (org-break-glass.ts). */
 

@@ -159,7 +159,7 @@ URL, so a remote page, were one ever loaded, could call no command.
      `/desktop/authorize?state=…&code_challenge=…&code_challenge_method=S256`.
   2. The browser signs in the normal way and shows which account and academy will be used
      (`../src/routes/desktop-authorize.tsx`). On Continue the server mints a one-time code (60 s, once,
-     hashes only: `services/id/identity/src/modules/identity/actions/desktop-sign-in.ts`) and the page opens
+     hashes only: `services/id/identity/src/modules/identity/actions/desktop-sign-in.action.ts`) and the page opens
      `academorix://auth/callback?code=…&state=…`, the only address a code is ever sent to; "Open
      Academorix" is the fallback. The server mints only for a browser sign-in (read from the session
      rows, not from how the request came: an app's own session, a phone's, a console session handed
@@ -204,7 +204,7 @@ URL, so a remote page, were one ever loaded, could call no command.
     the window); a line points to the browser.
 - **The marker.** The webview's user agent ends in `AcademorixDesktop/<version>` (`shell::user_agent`;
   the app's name and version, nothing about the device). The server labels such a sign-in "Academorix
-  desktop app" (`services/id/identity/src/modules/sign_in/services/sign-in-alert.ts`), and the web console reads the member's
+  desktop app" (`services/id/identity/src/modules/sign_in/services/sign-in-alert.service.ts`), and the web console reads the member's
   sign-in history to know they use the app. Nothing is stored that was not stored before.
 - **In a computer's browser** (`../src/components/dashboard/apps/open-in-app.tsx`): for someone who
   uses the app, a slim bar "Open in Academorix for Mac" (`academorix:///<path>`) with "Always open

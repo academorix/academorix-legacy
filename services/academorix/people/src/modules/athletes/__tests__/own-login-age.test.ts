@@ -4,9 +4,13 @@ import { people, settings } from "~encore/clients";
 
 import { authAs } from "#lib/testing";
 import { AthleteRow } from "../../../database/entities/entities";
-import { ownLoginMinAge } from "../actions/internal";
+import { ownLoginMinAge } from "../actions/internal.action";
 import { getOrm } from "../../../database/orm";
-import { OWN_LOGIN_MIN_AGE_FLOOR, ownLoginAgeReached, selfLoginOf } from "../functions/self-access";
+import {
+  OWN_LOGIN_MIN_AGE_FLOOR,
+  ownLoginAgeReached,
+  selfLoginOf,
+} from "../functions/self-access.function";
 import { buildTestWorld, draft, idem, type TestWorld } from "../../../__tests__/testing";
 
 /*

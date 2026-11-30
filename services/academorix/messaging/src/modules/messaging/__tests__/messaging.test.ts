@@ -10,7 +10,7 @@ import {
 } from "../../../../../../care/safety/src/__tests__/test-world";
 import { MessageRow, ThreadRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { purgeTenant } from "../actions/api";
+import { purgeTenant } from "../actions/api.action";
 
 /* Ported from the retired fixture adapter's messaging tests. */
 

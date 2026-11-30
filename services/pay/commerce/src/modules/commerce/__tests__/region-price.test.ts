@@ -1,7 +1,7 @@
 import { newPublicId } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
-import { checkRegionPrices, regionalPlanPrice } from "../functions/region-price";
+import { checkRegionPrices, regionalPlanPrice } from "../functions/region-price.function";
 
 /* Row 20.18: a membership plan's price per commercial region. */
 

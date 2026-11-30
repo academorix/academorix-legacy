@@ -6,7 +6,7 @@ import { notifications, people } from "~encore/clients";
 import { BackgroundJobRow } from "../../../../../../platform/notifications/src/database/entities/entities";
 import { getOrm as notificationsOrm } from "../../../../../../platform/notifications/src/database/orm";
 import { legacyJobInputs } from "../../../infra/cache";
-import { jobInputs } from "../actions/job-inputs";
+import { jobInputs } from "../actions/job-inputs.action";
 import { getOrm as peopleOrm } from "../../../database/orm";
 import { buildTestWorld, idem, letters, type TestWorld } from "../../../__tests__/testing";
 

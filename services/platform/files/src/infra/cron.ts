@@ -1,8 +1,8 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { exportPurge } from "../modules/files/actions/exports";
-import { objectCleanupSweep } from "../modules/files/actions/object-cleanup";
-import { scanSweep } from "../modules/files/actions/scan";
+import { exportPurge } from "../modules/files/actions/exports.action";
+import { objectCleanupSweep } from "../modules/files/actions/object-cleanup.action";
+import { scanSweep } from "../modules/files/actions/scan.action";
 
 export const _exportPurge = new CronJob("files-export-purge", {
   title: "Remove export files a day after they were made",

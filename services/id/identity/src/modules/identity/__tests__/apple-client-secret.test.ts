@@ -1,6 +1,9 @@
 import { generateKeyPairSync, verify } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { APPLE_CLIENT_SECRET_TTL_S, mintAppleClientSecret } from "../functions/apple-client-secret";
+import {
+  APPLE_CLIENT_SECRET_TTL_S,
+  mintAppleClientSecret,
+} from "../functions/apple-client-secret.function";
 
 describe("apple client secret", () => {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });

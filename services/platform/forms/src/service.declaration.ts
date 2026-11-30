@@ -60,7 +60,10 @@ tenant-owned table — form definitions are the academy's own content. \`request
       request: null,
       response: "{ items: FormSummaryWire[]; assignments: FormAssignmentWire[] }",
       typeImports: [
-        { from: "./modules/forms/services/wire", names: ["FormAssignmentWire", "FormSummaryWire"] },
+        {
+          from: "./modules/forms/services/wire.service",
+          names: ["FormAssignmentWire", "FormSummaryWire"],
+        },
       ],
       handler: {
         file: "./modules/forms/services/forms-handlers.service",
@@ -87,7 +90,7 @@ tenant-owned table — form definitions are the academy's own content. \`request
       },
       request: "{ key: string }",
       response: "FormVersionWire",
-      typeImports: [{ from: "./modules/forms/services/wire", names: ["FormVersionWire"] }],
+      typeImports: [{ from: "./modules/forms/services/wire.service", names: ["FormVersionWire"] }],
       handler: {
         file: "./modules/forms/services/forms-handlers.service",
         export: "getDraftHandler",
@@ -116,7 +119,10 @@ tenant-owned table — form definitions are the academy's own content. \`request
       request: "SaveDraftRequest",
       response: "FormVersionWire",
       typeImports: [
-        { from: "./modules/forms/services/wire", names: ["FormVersionWire", "SaveDraftRequest"] },
+        {
+          from: "./modules/forms/services/wire.service",
+          names: ["FormVersionWire", "SaveDraftRequest"],
+        },
       ],
       handler: {
         file: "./modules/forms/services/forms-handlers.service",
@@ -146,7 +152,10 @@ tenant-owned table — form definitions are the academy's own content. \`request
       request: "PublishRequest",
       response: "FormVersionWire",
       typeImports: [
-        { from: "./modules/forms/services/wire", names: ["FormVersionWire", "PublishRequest"] },
+        {
+          from: "./modules/forms/services/wire.service",
+          names: ["FormVersionWire", "PublishRequest"],
+        },
       ],
       handler: {
         file: "./modules/forms/services/forms-handlers.service",
@@ -167,7 +176,7 @@ tenant-owned table — form definitions are the academy's own content. \`request
       response: "FormVersionWire",
       typeImports: [
         {
-          from: "./modules/forms/services/wire",
+          from: "./modules/forms/services/wire.service",
           names: ["FormVersionWire", "GetPublishedRequest"],
         },
       ],
@@ -198,7 +207,7 @@ tenant-owned table — form definitions are the academy's own content. \`request
       },
       request: "PublishRequest",
       response: "{ key: string; version: number }",
-      typeImports: [{ from: "./modules/forms/services/wire", names: ["PublishRequest"] }],
+      typeImports: [{ from: "./modules/forms/services/wire.service", names: ["PublishRequest"] }],
       handler: {
         file: "./modules/forms/services/forms-handlers.service",
         export: "discardDraftHandler",
@@ -226,7 +235,7 @@ tenant-owned table — form definitions are the academy's own content. \`request
       },
       request: "AssignRequest",
       response: "{ target: string; formKey: string | null }",
-      typeImports: [{ from: "./modules/forms/services/wire", names: ["AssignRequest"] }],
+      typeImports: [{ from: "./modules/forms/services/wire.service", names: ["AssignRequest"] }],
       handler: {
         file: "./modules/forms/services/forms-handlers.service",
         export: "assignFormHandler",

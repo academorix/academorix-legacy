@@ -13,7 +13,7 @@ import {
 import { fakeAi } from "../../../../../../platform/ai/src/__tests__/fake-ai";
 import { AiDraftRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { runTermReports, termReportsForCoach } from "../actions/term-reports";
+import { runTermReports, termReportsForCoach } from "../actions/term-reports.action";
 
 /*
  * Term report drafts (plan ai-full-scope §11), Encore test. Off (the default): the run reads

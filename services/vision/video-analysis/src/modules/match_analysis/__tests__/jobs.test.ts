@@ -3,9 +3,9 @@ import { video_analysis } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { coachedFixture } from "../services/access";
-import { startWorkflow } from "../services/pipeline";
-import { LocalFakeRunner } from "../services/runner";
+import { coachedFixture } from "../services/access.service";
+import { startWorkflow } from "../services/pipeline.service";
+import { LocalFakeRunner } from "../services/runner.service";
 import { setTenantFlag, videoWorld, type VideoWorld } from "../../../__tests__/test-world";
 
 /*

@@ -1,6 +1,6 @@
 /*
  * The academy's policy texts (row E10): terms, refund and privacy, each with a working Draft and
- * published Versions (who, when). Served by services/platform/tenancy/src/modules/tenancy/actions/policies.ts; owners and admins
+ * published Versions (who, when). Served by services/platform/tenancy/src/modules/tenancy/actions/policies.action.ts; owners and admins
  * only (`settings.tenant.view` / `settings.tenant.edit`).
  */
 

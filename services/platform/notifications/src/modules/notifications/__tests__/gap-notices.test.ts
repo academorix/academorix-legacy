@@ -10,10 +10,10 @@ import type {
   AccountNoticeV1,
   TenantErasureRequestedV1,
 } from "../../../../../tenancy/src/infra/topics";
-import { accountNoticeIntents, closureIntents } from "../listeners/account-notices";
-import { eventNoticeOf, deliverIntent } from "../services/core";
-import { commerceNoticeIntents } from "../listeners/money-notices";
-import { privateBookingIntents } from "../listeners/scheduling-notices";
+import { accountNoticeIntents, closureIntents } from "../listeners/account-notices.listener";
+import { eventNoticeOf, deliverIntent } from "../services/core.service";
+import { commerceNoticeIntents } from "../listeners/money-notices.listener";
+import { privateBookingIntents } from "../listeners/scheduling-notices.listener";
 
 /*
  * Notification gaps audit, second pass: who is told what, on which channel, once, and never across

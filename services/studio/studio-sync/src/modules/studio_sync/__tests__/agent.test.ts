@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 
 import { RoomRelay, type RelayMessage } from "#lib/realtime/relay";
 import { relayLog, relaySeq } from "../../../infra/cache";
-import { BoardHub, type BoardEvent, type DocOutFrame } from "../services/hub";
+import { BoardHub, type BoardEvent, type DocOutFrame } from "../services/hub.service";
 
 /*
  * Academorix AI on a Live Board (ADR 0039), the sync side: relayed `update` frames carry `from`

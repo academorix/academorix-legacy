@@ -12,7 +12,7 @@ import {
   trackShapeReason,
   whenReason,
   whereReason,
-} from "../functions/events-rules";
+} from "../functions/events-rules.function";
 
 describe("event rules", () => {
   it("kind: only the shared kinds", () => {

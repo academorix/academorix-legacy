@@ -1,9 +1,9 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { sweepOwedFacts } from "../modules/athletes/actions/facts-sweep";
-import { sweepPeopleJobInputs } from "../modules/athletes/actions/job-inputs";
-import { sweep } from "../modules/crm/actions/sweep";
-import { purgeWebsiteLeads } from "../modules/crm/actions/website-lead";
+import { sweepOwedFacts } from "../modules/athletes/actions/facts-sweep.action";
+import { sweepPeopleJobInputs } from "../modules/athletes/actions/job-inputs.action";
+import { sweep } from "../modules/crm/actions/sweep.action";
+import { purgeWebsiteLeads } from "../modules/crm/actions/website-lead.action";
 
 export const _factsSweep = new CronJob("people-facts-sweep", {
   title:

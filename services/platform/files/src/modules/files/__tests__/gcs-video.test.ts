@@ -33,7 +33,7 @@ import {
   VIDEO_GCS_LOCATION,
   type FetchLike,
   type GcsVideoSource,
-} from "../functions/gcs-video";
+} from "../functions/gcs-video.function";
 
 const BUCKET = "academorix-video-test-doha";
 const DOHA = { bucket: BUCKET, location: VIDEO_GCS_LOCATION };

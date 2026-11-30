@@ -8,8 +8,8 @@ import { authAs, grant, idem } from "#lib/testing";
 import { runExportJob } from "../../../../platform/files/src/__tests__/export-testing";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { buildTestWorld, draft, type TestWorld } from "../../../people/src/__tests__/testing";
-import { unsubscribe, unsubscribeByToken } from "../modules/consent/actions/api-consent";
-import { dispatchTenant } from "../modules/campaigns/services/campaigns";
+import { unsubscribe, unsubscribeByToken } from "../modules/consent/actions/api-consent.action";
+import { dispatchTenant } from "../modules/campaigns/services/campaigns.service";
 import { getOrm } from "../database/orm";
 
 /*

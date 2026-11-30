@@ -5,10 +5,10 @@ import { commerce } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
-import { compareBalances, reconcileTenant, unmatchedPayouts } from "../services/reconcile";
-import { fakeStripeState, signStripePayload, type ConnectPayout } from "../services/stripe";
+import { compareBalances, reconcileTenant, unmatchedPayouts } from "../services/reconcile.service";
+import { fakeStripeState, signStripePayload, type ConnectPayout } from "../services/stripe.service";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { handleStripeWebhook } from "../actions/webhook";
+import { handleStripeWebhook } from "../actions/webhook.action";
 
 /*
  * Row 2.46 — Stripe ↔ ledger reconciliation (reconcile.ts) against the fake provider, whose

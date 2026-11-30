@@ -20,7 +20,7 @@ import {
   onStaffPhotoGrantChanged,
   sweepStaffPhotoPurge,
   type StaffPhotoRacePoint,
-} from "../actions/staff-photos";
+} from "../actions/staff-photos.action";
 
 /*
  * Staff official photos (staff-photos.ts) against the real handlers: submit (own uploads only, a

@@ -4,7 +4,7 @@ import { support } from "~encore/clients";
 
 import { ImpersonationRequestRow } from "../../../../database/entities/entities";
 import { getOrm } from "../../../../database/orm";
-import { isSpecialRoute } from "../../../support/functions/policy";
+import { isSpecialRoute } from "../../../support/functions/policy.function";
 import { supportWorld, type SupportWorld } from "../../../../contracts/testing/test-world";
 
 /*

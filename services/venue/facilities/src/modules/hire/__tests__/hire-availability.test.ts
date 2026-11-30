@@ -7,7 +7,7 @@ import type {
 } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { availabilityRuns } from "../actions/hire-availability";
+import { availabilityRuns } from "../actions/hire-availability.action";
 
 /*
  * The public "free / not available" answer (ACA-1239) is pure over the clash-check context: these cases pin what a

@@ -3,7 +3,7 @@ import type Client from "../generated/encore-client";
 
 /*
  * Type-level drift check for `HTTP_ROUTES` (runs in `pnpm typecheck`, like the backend's
- * `services/platform/service-kit/contracts.test.ts`): every http-backed method's contract result must fit the
+ * `services/platform/service-kit/__tests__/contracts.test.ts`): every http-backed method's contract result must fit the
  * wire type its endpoint returns, field for field (the wire only widens branded ids and
  * literal unions to strings). When a backend change breaks one, either fix the wire or move
  * the method back to the fixture in `routes.ts`. Regenerate the client first:

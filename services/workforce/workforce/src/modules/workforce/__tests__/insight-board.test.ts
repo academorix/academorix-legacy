@@ -5,7 +5,7 @@ import { config, safety, scheduling, tenancy, workforce } from "~encore/clients"
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, testSlug } from "#lib/testing";
-import { _resetModuleCache } from "../functions/authz";
+import { _resetModuleCache } from "../functions/authz.function";
 import { AssignmentRow, ClockEventRow, ShiftRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

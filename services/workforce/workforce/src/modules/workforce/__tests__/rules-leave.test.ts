@@ -14,7 +14,7 @@ import {
   usedDays,
   yearsOf,
   type LeaveSpan,
-} from "../functions/rules-leave";
+} from "../functions/rules-leave.function";
 
 /* W4 pure rules: stored-window validation, leave fields, notice, year split and balance maths. */
 

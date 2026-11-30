@@ -5,13 +5,16 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { configFor } from "#lib/env-config";
-import { isTrustedUrlFor, trustedOriginsFor } from "../modules/identity/services/better-auth";
-import { isAcademyLabel } from "../modules/sign_in/functions/sign-in-hosts";
+import {
+  isTrustedUrlFor,
+  trustedOriginsFor,
+} from "../modules/identity/services/better-auth.service";
+import { isAcademyLabel } from "../modules/sign_in/functions/sign-in-hosts.function";
 import {
   apiOriginRule,
   isSiteOrigin,
   siteRefusal,
-} from "../modules/identity/functions/site-origin-guard";
+} from "../modules/identity/functions/site-origin-guard.function";
 
 /*
  * Better Auth's trusted origins per environment (docs/runbooks/review-loop.md). Pinned in full for

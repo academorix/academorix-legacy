@@ -18,7 +18,7 @@ import {
   onGuardianLinked,
   onScopeChanged,
   onTeamChanged,
-} from "../listeners/subscriptions";
+} from "../listeners/subscriptions.listener";
 
 describe("competition ← people/tenancy events", () => {
   it("onAthleteRegistered creates athlete, guardians and squad", async () => {

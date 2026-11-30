@@ -1,0 +1,410 @@
+import { normalizeEmail } from "@academorix/identity";
+import { fromPublicId, newPublicId, toPublicId, uuidv7 } from "@academorix/db";
+import { api, type Header } from "encore.dev/api";
+import { tenancy } from "~encore/clients";
+
+import type { AuthData } from "#lib/auth-data";
+import type { TenancySnapshotWire } from "#lib/contracts/tenancy";
+import { caller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { hit, hitIp, type RateLimitRule } from "#lib/rate-limit";
+import { envConfig } from "#lib/env-config";
+import {
+  expireLegacySessionCookies,
+  isSessionRoute,
+  legacyCookieExpiries,
+} from "../functions/legacy-session-cookie.function";
+import { mirrorRetryAfter, stampClientIp } from "../services/auth-rate-limit.service";
+import { authDataFor } from "../services/auth.service";
+import {
+  enabledSocialProviders,
+  getAuth,
+  isTrustedCallbackURL,
+} from "../services/better-auth.service";
+import { handleOneTimeLink } from "../functions/one-time-links.function";
+import { linkChecks } from "../services/one-time-link-browser.service";
+import { idempotencyStore, signupAttempts } from "../../../infra/cache";
+import {
+  CREDENTIAL_REFUSAL,
+  isCredentialRoute,
+  isImpersonatedRequest,
+} from "./impersonation.action";
+import { db } from "../../../infra/database";
+import { MembershipRow, PersonRow } from "../../../database/entities/entities";
+import { activeMembershipsOf, membershipOf, withUser } from "../services/membership-store.service";
+import { demoAccountAllowed } from "../../../database/seeders/demo-accounts.seeder";
+import { consolePage } from "../services/mailer.service";
+import { getOrm } from "../../../database/orm";
+import { withSignupAllowed } from "../../signup/services/signup-gate.service";
+import { markOwnVerification, purgeUnprovenAccess } from "../services/unproven-access.service";
+import {
+  queryFields,
+  SITE_CALLBACK_REFUSAL,
+  SITE_ORIGIN_REFUSAL,
+  siteRefusal,
+} from "../functions/site-origin-guard.function";
+
+/** Better Auth, mounted at /auth (sign-in, sign-up, sessions, passkeys, 2FA, magic link, JWKS). */
+export const betterAuth = api.raw(
+  { expose: true, auth: false, method: "*", path: "/auth/*path", sensitive: true },
+  async (req, resp) => {
+    // ACA-2199: a one-time link is never consumed by a GET: the page's button (POST) is the only way.
+    // ACA-2233: and a sign-in link a browser asked for is confirmed only by that browser.
+    if (
+      await handleOneTimeLink(req, resp, {
+        isTrustedOrigin: isTrustedCallbackURL,
+        links: linkChecks,
+      })
+    )
+      return;
+    // Support access (spec 046): an Impersonation Session never changes a credential.
+    if (isCredentialRoute(req.url ?? "") && (await isImpersonatedRequest(req.headers))) {
+      resp.writeHead(412, { "content-type": "application/json" });
+      resp.end(JSON.stringify({ code: "failed_precondition", message: CREDENTIAL_REFUSAL }));
+      return;
+    }
+    // ADR-0021 §4: an academy website is never an Origin of sign-in, nor where one may land
+    // (a verification / magic link's `callbackURL`). Bodies are checked by the auth plugin.
+    const refused = siteRefusal({
+      origin: [req.headers.origin].flat()[0],
+      cookie: req.headers.cookie,
+      query: queryFields(req.url),
+    });
+    if (refused) {
+      resp.writeHead(403, { "content-type": "application/json" });
+      resp.end(
+        JSON.stringify({
+          code: "permission_denied",
+          message: refused === "origin" ? SITE_ORIGIN_REFUSAL : SITE_CALLBACK_REFUSAL,
+        }),
+      );
+      return;
+    }
+    stampClientIp(req.headers);
+    mirrorRetryAfter(resp);
+    // A host-only cookie from before the domain-wide one would be read first (see the file).
+    if (isSessionRoute(req.url ?? ""))
+      expireLegacySessionCookies(resp, legacyCookieExpiries(envConfig().sessionCookieDomain));
+    const { toNodeHandler } = await import("better-auth/node");
+    await toNodeHandler(getAuth())(req, resp);
+  },
+);
+
+/** `POST /identity/lookup`: per address and per network (hashed keys, `signupAttempts`). */
+export const LOOKUP_LIMITS = {
+  email: { bucket: "lookup-email", max: 10, windowMs: 60_000 },
+  ip: { bucket: "lookup-ip", max: 30, windowMs: 60_000 },
+} as const satisfies Record<string, RateLimitRule>;
+
+interface LookupRequest {
+  email: string;
+}
+
+interface LookupResult {
+  email: string;
+  methods: string[];
+  socialProviders: string[];
+  workspaces: {
+    tenantId: string;
+    slug: string;
+    name: string;
+    logoUrl: string | null;
+    brandColor: string;
+    role: string | null;
+    lastActiveAt: string | null;
+    available: boolean;
+  }[];
+  audience: string;
+  firstName: string | null;
+}
+
+/**
+ * Identifier-first lookup. Public and rate-limited; the answer has the same shape whether or
+ * not the address exists (no enumeration). The real workspace list goes to the inbox.
+ */
+export const lookup = api(
+  { expose: true, auth: false, method: "POST", path: "/identity/lookup" },
+  async (req: LookupRequest): Promise<LookupResult> =>
+    guard(async () => {
+      const email = normalizeEmail(req.email ?? "");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)
+        throw coded.invalidArgument(
+          "identity_enter_valid_email_address",
+          "enter a valid email address",
+        );
+      await hitIp(signupAttempts, LOOKUP_LIMITS.ip);
+      await hit(signupAttempts, LOOKUP_LIMITS.email, email);
+      const social = enabledSocialProviders();
+      return {
+        email,
+        methods: social.length
+          ? ["password", "passkey", "magic_link", "social"]
+          : ["password", "passkey", "magic_link"],
+        socialProviders: social,
+        workspaces: [],
+        audience: "unknown",
+        firstName: null,
+      };
+    }),
+);
+
+interface SwitchTenantRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  /** A hint: checked against the caller's memberships. Anything else is not_found. */
+  tenantId: string;
+}
+
+/**
+ * Set the session's active tenant after a membership check, and return the new tenancy
+ * snapshot. Any tenant the caller is not an active member of answers `not_found`.
+ */
+export const switchTenant = api(
+  { expose: true, auth: true, method: "POST", path: "/identity/switch-tenant" },
+  async (req: SwitchTenantRequest): Promise<TenancySnapshotWire> =>
+    guard(async () => {
+      const a = caller();
+      // A cookie / bearer session, or the mobile app's JWT (its `sid` claim names the session
+      // it was minted from). An API key or a JWT without `sid` has no session to switch.
+      if (!a.sessionID)
+        throw coded.failedPrecondition(
+          "identity_switching_needs_session_sign_in_again",
+          "switching needs a session; sign in again to get a new token",
+        );
+      // Authorise before the helper (C-37): a replay never runs the callback.
+      // An academy-scope Impersonation Session stays inside its academy (spec 046).
+      if (a.actingFor?.grantScope === "academy" && req.tenantId !== a.tenantID)
+        throw coded.notFound("identity_academy_not_found", "academy not found");
+      const m = req.tenantId.startsWith("ten_") ? await membershipOf(a.userID, req.tenantId) : null;
+      if (!m) throw coded.notFound("identity_academy_not_found", "academy not found");
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `switchTenant:${a.userID}`,
+          key: req.idempotencyKey,
+        },
+        async () => {
+          // Only a live session of this user: a JWT can outlive its session (sign-out,
+          // revocation) by up to its own lifetime, and then there is nothing to switch.
+          const moved = await db.queryRow<{ id: string }>`
+            UPDATE session SET "activeTenantId" = ${req.tenantId}
+            WHERE id = ${a.sessionID} AND "userId" = ${fromPublicId("user", a.userID)}
+              AND "expiresAt" > now()
+            RETURNING id`;
+          if (!moved)
+            throw coded.unauthenticated(
+              "identity_session_has_ended_sign_in_again",
+              "the session has ended; sign in again",
+            );
+          await withUser(a.userID, (em) =>
+            em.nativeUpdate(MembershipRow, { id: m.id }, { lastActiveAt: new Date() }),
+          );
+          const next: AuthData = await authDataFor(
+            {
+              method: a.method,
+              userUuid: fromPublicId("user", a.userID),
+              name: a.displayName,
+              personID: a.personID,
+              sessionID: a.sessionID,
+              activeTenantId: req.tenantId,
+              impersonationId: a.actingFor?.sessionID ?? null,
+            },
+            null,
+          );
+          return tenancy.context({ authData: next });
+        },
+      );
+    }),
+);
+
+/** Internal: the caller's active memberships (tenant switcher, tenancy snapshot). */
+export const myMemberships = api(
+  { expose: false, auth: true, method: "GET", path: "/internal/identity/my-memberships" },
+  async (): Promise<{ memberships: { tenantId: string; personas: string[] }[] }> =>
+    guard(async () => {
+      const a = caller();
+      const rows = await activeMembershipsOf(a.userID);
+      return {
+        memberships: rows.map((m) => ({ tenantId: m.tenantId, personas: [...m.personas] })),
+      };
+    }),
+);
+
+interface AddMembershipRequest {
+  userId: string;
+  tenantId: string;
+  personas: string[];
+  /**
+   * Default true: the membership is active only if the user's email is verified, else it stays
+   * `pending` (inert). Pass false only when the caller already knows who the user is (the
+   * signed-in owner/staff, the dev seed).
+   */
+  requireVerified?: boolean;
+  /**
+   * The demo / review seed only: restart the member's second-factor grace period (BL 3.1) so the
+   * demo staff don't lock themselves out every 14 days. Honoured only for an address of the demo
+   * world (`demoAccountAllowed`, which also applies the seed policy); ignored for anyone else.
+   */
+  restartFactorGrace?: boolean;
+}
+
+/** Whether the user's email is one of the demo / review world's accounts in this environment. */
+async function isDemoWorldUser(userUuid: string): Promise<boolean> {
+  const row = await db.queryRow<{ email: string }>`SELECT email FROM "user" WHERE id = ${userUuid}`;
+  return !!row && demoAccountAllowed(normalizeEmail(row.email));
+}
+
+/** Internal: make a user a member of an academy (invites, onboarding, the dev seed). Idempotent. */
+export const addMembership = api(
+  { expose: false, method: "POST", path: "/internal/identity/memberships" },
+  async (req: AddMembershipRequest): Promise<{ id: string; active: boolean }> =>
+    guard(async () => {
+      fromPublicId("tenant", req.tenantId);
+      const mustVerify = req.requireVerified !== false;
+      const u = mustVerify
+        ? await db.queryRow<{ emailVerified: boolean }>`
+            SELECT "emailVerified" FROM "user" WHERE id = ${fromPublicId("user", req.userId)}`
+        : null;
+      const pending = mustVerify && !u?.emailVerified;
+      const restartGrace =
+        req.restartFactorGrace === true &&
+        (await isDemoWorldUser(fromPublicId("user", req.userId)));
+      return withUser(req.userId, async (em) => {
+        await em.execute("select set_config('app.tenant_id', ?, true)", [
+          fromPublicId("tenant", req.tenantId),
+        ]);
+        const existing = await em.findOne(MembershipRow, {
+          userId: req.userId as never,
+          tenantId: req.tenantId as never,
+        });
+        if (existing) {
+          existing.personas = [...new Set([...existing.personas, ...req.personas])];
+          if (!pending) existing.status = "active";
+          // Cleared, not stamped: the next check that finds the policy applying starts a fresh one.
+          if (restartGrace) existing.factorGraceStartedAt = null;
+          await em.flush();
+          return { id: existing.id, active: existing.status === "active" };
+        }
+        const row = em.create(MembershipRow, {
+          id: newPublicId("tenantMember"),
+          tenantId: req.tenantId as never,
+          userId: req.userId as never,
+          personas: req.personas,
+          // `pending` is inert: every membership read filters status = 'active'.
+          status: pending ? "pending" : "active",
+          lastActiveAt: null,
+          createdAt: new Date(),
+        });
+        await em.flush();
+        return { id: row.id, active: !pending };
+      });
+    }),
+);
+
+/** Internal: drop a still-`pending` membership (the unverified invitee has no child left here). */
+export const removePendingMembership = api(
+  { expose: false, method: "DELETE", path: "/internal/identity/memberships/pending" },
+  async (req: { userId: string; tenantId: string }): Promise<void> =>
+    guard(async () => {
+      fromPublicId("tenant", req.tenantId);
+      await withUser(req.userId, async (em) => {
+        await em.execute("select set_config('app.tenant_id', ?, true)", [
+          fromPublicId("tenant", req.tenantId),
+        ]);
+        await em.nativeDelete(MembershipRow, {
+          userId: req.userId as never,
+          tenantId: req.tenantId as never,
+          status: "pending",
+        });
+      });
+    }),
+);
+
+interface CreateUserRequest {
+  email: string;
+  name: string;
+  /** A password for the account; null creates a passwordless account (magic link / passkey). */
+  password?: string | null;
+  givenName: string;
+  familyName: string;
+  /**
+   * Default true (dev seed, own account). An address typed by staff (a guardian invite) passes
+   * false: the account stays unverified and gets a verification email.
+   */
+  verified?: boolean;
+  /**
+   * Default true. With `verified: false` and no password the account is mailed a verification
+   * link; an invitation whose own email is the one that matters (staff invite, academy invite)
+   * passes false, so the invitee gets no second, confusing message. They verify by signing in
+   * with a magic link.
+   */
+  sendVerification?: boolean;
+}
+
+/** Internal: create a user + person (the dev seed; invites). Idempotent on email. */
+export const createUser = api(
+  { expose: false, method: "POST", path: "/internal/identity/users" },
+  async (req: CreateUserRequest): Promise<{ userId: string; personId: string }> =>
+    guard(async () => {
+      const email = normalizeEmail(req.email);
+      const found = await db.queryRow<{
+        id: string;
+        personId: string | null;
+        emailVerified: boolean;
+      }>`SELECT id, "personId", "emailVerified" FROM "user" WHERE email = ${email}`;
+      // An account that exists but was never verified may have been made by someone else with a
+      // password of their own (wherever sign-up is open, ACA-2430). An invite proves nothing about who made it,
+      // and the invitee confirms the address next (their own link, or by us), so nothing from before
+      // may survive: purged here, BEFORE the early return below, so an unverified account that
+      // already has a person is purged too.
+      if (found && !found.emailVerified) await purgeUnprovenAccess(found.id);
+      if (found?.personId)
+        return { userId: toPublicId("user", found.id), personId: found.personId };
+      let uuid = found?.id;
+      // true only when THIS call made the account with this password (the caller's own, not an
+      // earlier stranger's): marking it verified below must not purge it.
+      let madeWithPassword = false;
+      if (!uuid && req.password) {
+        // Internal (invites, dev seed): an invitation is the one way in while sign-up is closed.
+        const password = req.password; // narrowed here; the closure below would lose it
+        const r = await withSignupAllowed(() =>
+          getAuth().api.signUpEmail({ body: { email, name: req.name, password } }),
+        );
+        uuid = r.user.id;
+        madeWithPassword = true;
+      } else if (!uuid) {
+        // Passwordless: the account signs in with a magic link or a passkey.
+        uuid = uuidv7();
+        await db.exec`INSERT INTO "user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
+                      VALUES (${uuid}, ${req.name}, ${email}, ${req.verified !== false}, now(), now())`;
+      }
+      const orm = await getOrm();
+      // guard-queries: global persons are global by design (identity)
+      const person = await orm.em.fork().transactional(async (em) => {
+        const p = em.create(PersonRow, {
+          id: newPublicId("person"),
+          givenName: req.givenName,
+          familyName: req.familyName,
+          createdAt: new Date(),
+        });
+        await em.flush();
+        return p;
+      });
+      if (req.verified === false) {
+        await db.exec`UPDATE "user" SET "personId" = ${person.id} WHERE id = ${uuid}`;
+        // A password sign-up already mailed the link; a passwordless account needs one.
+        if (!req.password && req.sendVerification !== false)
+          await getAuth()
+            .api.sendVerificationEmail({ body: { email, callbackURL: consolePage("/") } })
+            .catch(() => undefined);
+      } else {
+        // The account this call just made with its own password is its own proof; anything older
+        // is purged by the trigger on the write below (unproven-access.ts).
+        if (madeWithPassword) await markOwnVerification(uuid);
+        await db.exec`UPDATE "user" SET "emailVerified" = true, "personId" = ${person.id} WHERE id = ${uuid}`;
+      }
+      return { userId: toPublicId("user", uuid), personId: person.id };
+    }),
+);

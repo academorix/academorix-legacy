@@ -1,6 +1,6 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { meterPortraitJobs, runPortraitJob } from "../modules/mediaday/actions/api";
+import { meterPortraitJobs, runPortraitJob } from "../modules/mediaday/actions/api.action";
 
 /** Media day: run the queued portrait jobs (the local fake provider only). */
 export const _runPortraitJobs = new CronJob("mediaday-run-jobs", {

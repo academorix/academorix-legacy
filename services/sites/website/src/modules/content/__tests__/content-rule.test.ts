@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fixtureDocs } from "../functions/content-fixture";
+import { fixtureDocs } from "../functions/content-fixture.function";
 import {
   actionOf,
   addressOf,
@@ -29,7 +29,7 @@ import {
   type ContentDoc,
   type DocLite,
   type RedirectRow,
-} from "../functions/content-rule";
+} from "../functions/content-rule.function";
 import {
   applyEdits,
   barWarnings,
@@ -38,7 +38,7 @@ import {
   structureOf,
   type NavDoc,
   type NavDocs,
-} from "../functions/content-structure";
+} from "../functions/content-structure.function";
 
 const lite = (d: ContentDoc): DocLite => ({
   _id: d._id,

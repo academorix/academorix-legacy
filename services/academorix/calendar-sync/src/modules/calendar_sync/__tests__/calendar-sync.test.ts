@@ -4,15 +4,15 @@ import { calendar_sync } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { disconnectCore, handleCalendarCallback, onStaffChanged } from "../actions/api";
-import { setCalendarFetchForTests } from "../services/config";
+import { disconnectCore, handleCalendarCallback, onStaffChanged } from "../actions/api.action";
+import { setCalendarFetchForTests } from "../services/config.service";
 import {
   accessToken,
   ReconnectRequired,
   runSync,
   type BusyFeed,
   type BusySink,
-} from "../services/core";
+} from "../services/core.service";
 import {
   BusyItemRow,
   CalendarConnectionRow,
@@ -33,7 +33,7 @@ import {
   pushSession,
   renewChannels,
   type SessionFacts,
-} from "../actions/workers";
+} from "../actions/workers.action";
 
 /*
  * calendar-sync with recorded Google / Graph payloads: no network, fake tokens, no secrets.
@@ -281,7 +281,7 @@ describe("tokens", () => {
       ),
     );
     // Expire the sealed copy too: rewrite it through the same sealing path.
-    const { sealTokens } = await import("../services/core");
+    const { sealTokens } = await import("../services/core.service");
     await withTenant(orm, { tenantID: tenantId }, (em) =>
       em.nativeUpdate(
         CalendarConnectionRow,

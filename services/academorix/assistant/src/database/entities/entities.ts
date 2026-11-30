@@ -9,8 +9,8 @@ import type {
   StoryMediaRef,
 } from "@academorix/domain";
 
-import type { AssistantBlockWire, GuideWire } from "../../modules/chat/functions/blocks";
-import type { DraftChecks } from "../../modules/capabilities/functions/checks";
+import type { AssistantBlockWire, GuideWire } from "../../modules/chat/functions/blocks.function";
+import type { DraftChecks } from "../../modules/capabilities/functions/checks.function";
 
 /*
  * assistant's tables: interest capture (migrations/1_assistant.up.sql), AI drafts + feedback

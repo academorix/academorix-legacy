@@ -5,7 +5,7 @@ import { makeWorld } from "../../../../../commerce/src/__tests__/test-world";
 import { getOrm as commerceOrm } from "../../../../../commerce/src/database/orm";
 import { VendorRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { onWearableCost } from "../listeners/subscriptions";
+import { onWearableCost } from "../listeners/subscriptions.listener";
 
 describe("finance ← wearables.wearable-cost-incurred", () => {
   it("accrues the Footbar pass-through cost once on the academy ledger, owed to one platform vendor", async () => {

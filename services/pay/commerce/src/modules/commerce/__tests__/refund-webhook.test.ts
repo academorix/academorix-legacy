@@ -5,9 +5,9 @@ import { commerce } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
-import { fakeStripeState, signStripePayload } from "../services/stripe";
+import { fakeStripeState, signStripePayload } from "../services/stripe.service";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { handleStripeWebhook } from "../actions/webhook";
+import { handleStripeWebhook } from "../actions/webhook.action";
 
 /*
  * Stripe refund webhooks (S.77): `refund.created` / `refund.updated` / `refund.failed` and

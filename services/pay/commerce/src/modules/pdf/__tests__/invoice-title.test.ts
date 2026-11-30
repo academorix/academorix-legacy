@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { InvoiceDocument, type InvoicePdfData } from "../functions/invoice-document";
+import { InvoiceDocument, type InvoicePdfData } from "../functions/invoice-document.function";
 
 /* Money audit D-L2: "Tax Invoice" only when VAT is charged; no VAT row for an unregistered supplier. */
 

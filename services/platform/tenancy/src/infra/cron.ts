@@ -1,22 +1,22 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { recoverDemoSeed } from "../database/seeders/demo-ops";
-import { domainHealthSweep } from "../modules/domain/actions/domain-health";
-import { erasureCertificateSweep } from "../modules/erasure_certificate/actions/erasure-certificate";
-import { erasureSweep } from "../modules/erasure/actions/erasure";
-import { erasureTombstoneSweep } from "../modules/erasure/actions/erasure-tombstones";
-import { foundingNoticeSweep } from "../modules/founding/actions/founding-notice";
-import { backfillOrganizationOwners } from "../modules/org/actions/org-jobs";
-import { staffTransferSweep } from "../modules/staff/actions/staff-assignments";
-import { staffPhotoPurgeSweep } from "../modules/staff/actions/staff-photos";
-import { sweepCustomDomains } from "../modules/tenancy/actions/domains";
-import { dunningSweep } from "../modules/tenancy/actions/dunning";
-import { sweepTenancyJobInputs } from "../modules/tenancy/actions/job-inputs";
-import { runWorkflows } from "../modules/tenancy/actions/jobs";
-import { trialSweep } from "../modules/tenancy/actions/plans";
-import { sweepRealmHosts } from "../modules/tenancy/actions/realms";
-import { refreshStaleRollups } from "../modules/tenancy/actions/rollups";
-import { moveLegacyTypeOptIns } from "../modules/tenancy/actions/type-modules";
+import { recoverDemoSeed } from "../database/seeders/demo-ops.seeder";
+import { domainHealthSweep } from "../modules/domain/actions/domain-health.action";
+import { erasureCertificateSweep } from "../modules/erasure_certificate/actions/erasure-certificate.action";
+import { erasureSweep } from "../modules/erasure/actions/erasure.action";
+import { erasureTombstoneSweep } from "../modules/erasure/actions/erasure-tombstones.action";
+import { foundingNoticeSweep } from "../modules/founding/actions/founding-notice.action";
+import { backfillOrganizationOwners } from "../modules/org/actions/org-jobs.action";
+import { staffTransferSweep } from "../modules/staff/actions/staff-assignments.action";
+import { staffPhotoPurgeSweep } from "../modules/staff/actions/staff-photos.action";
+import { sweepCustomDomains } from "../modules/tenancy/actions/domains.action";
+import { dunningSweep } from "../modules/tenancy/actions/dunning.action";
+import { sweepTenancyJobInputs } from "../modules/tenancy/actions/job-inputs.action";
+import { runWorkflows } from "../modules/tenancy/actions/jobs.action";
+import { trialSweep } from "../modules/tenancy/actions/plans.action";
+import { sweepRealmHosts } from "../modules/tenancy/actions/realms.action";
+import { refreshStaleRollups } from "../modules/tenancy/actions/rollups.action";
+import { moveLegacyTypeOptIns } from "../modules/tenancy/actions/type-modules.action";
 
 export const _orgOwnerBackfill = new CronJob("tenancy-org-owner-backfill", {
   title: "Organisations with no member: the user owning every academy becomes owner",

@@ -5,8 +5,12 @@ import { config } from "~encore/clients";
 
 import { authAs, idem } from "#lib/testing";
 
-import { CloudflareStreamProvider } from "../../live/functions/cloudflare";
-import { chooseVideoProvider, fakeVideo, videoAvailable } from "../../live/services/registry";
+import { CloudflareStreamProvider } from "../../live/functions/cloudflare.function";
+import {
+  chooseVideoProvider,
+  fakeVideo,
+  videoAvailable,
+} from "../../live/services/registry.service";
 
 /*
  * The video provider choice (ADR 0034) with the platform flag `community.video.available`

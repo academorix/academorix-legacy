@@ -5,13 +5,13 @@ import { files, medical, safety, scheduling } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem } from "#lib/testing";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
-import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket";
-import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan";
+import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket.service";
+import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan.action";
 import {
   setSessionTimes,
   soonSession,
 } from "../../../../academorix/scheduling/src/__tests__/test-world";
-import { onMedicalAccessed } from "../../../safety/src/modules/read_model/actions/internal";
+import { onMedicalAccessed } from "../../../safety/src/modules/read_model/actions/internal.action";
 import { clearStaff } from "../../../safety/src/__tests__/testing";
 import {
   careWorld,

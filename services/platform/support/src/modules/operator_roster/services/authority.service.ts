@@ -11,7 +11,10 @@ import { coded } from "#lib/errors";
 import { requireOperatorStepUp } from "#lib/operator-authority";
 import { OperatorRosterRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { requireOperatorFlag, type OperatorCapability } from "../../support/functions/policy";
+import {
+  requireOperatorFlag,
+  type OperatorCapability,
+} from "../../support/functions/policy.function";
 
 /*
  * The one gate of every operator WRITE in this service (ops auth hardening):

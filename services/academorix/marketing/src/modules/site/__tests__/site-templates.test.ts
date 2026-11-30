@@ -19,7 +19,7 @@ import {
   seedStarterWords,
   seedTemplateTexts,
   topUpVersion,
-} from "../actions/site-templates";
+} from "../actions/site-templates.action";
 
 /*
  * The starter template catalogue (sites revamp wave 3g, boards OpsStarterTemplates, EditorStart):

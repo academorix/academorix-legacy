@@ -11,9 +11,9 @@ import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { operatorAuth } from "../../../../../../platform/config/src/__tests__/test-world";
 import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__/test-world";
 import { sendLimits } from "../../../infra/cache";
-import { namedRefs } from "../actions/site-references";
-import { DATA_TENANT } from "../actions/site-v2";
-import type { Caller } from "../../campaigns/services/shared";
+import { namedRefs } from "../actions/site-references.action";
+import { DATA_TENANT } from "../actions/site-v2.action";
+import type { Caller } from "../../campaigns/services/shared.service";
 import {
   DOCUMENT_HANDLE_TTL_SECONDS,
   PREVIEW_TTL_SECONDS,
@@ -26,7 +26,7 @@ import {
   tokenHash,
   type PreviewCacheOps,
   type PreviewGrant,
-} from "../actions/site-preview";
+} from "../actions/site-preview.action";
 import { publishSiteV2 } from "../../../__tests__/test-fixtures";
 
 /*

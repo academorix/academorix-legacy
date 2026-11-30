@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { sendEmail } from "../../notifications/services/channels";
-import { whatsappCredentials } from "../../whatsapp/services/whatsapp-send";
-import { fakeEmail } from "../functions/fake-email";
-import { fakeWhatsApp } from "../functions/fake-whatsapp";
-import { ProviderError } from "../services/sms";
-import { WINDOW_CLOSED, whatsappCloud, whatsappSender } from "../functions/whatsapp";
+import { sendEmail } from "../../notifications/services/channels.service";
+import { whatsappCredentials } from "../../whatsapp/services/whatsapp-send.service";
+import { fakeEmail } from "../functions/fake-email.function";
+import { fakeWhatsApp } from "../functions/fake-whatsapp.function";
+import { ProviderError } from "../services/sms.service";
+import { WINDOW_CLOSED, whatsappCloud, whatsappSender } from "../functions/whatsapp.function";
 
 /* Row 14.25 (provider-fakes brief, step 2): the WhatsApp and email fakes. Fake data only. */
 

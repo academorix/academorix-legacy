@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { signupConversion } from "../../../../../../platform/tenancy/src/modules/tenancy/functions/signup-conversion";
+import { signupConversion } from "../../../../../../platform/tenancy/src/modules/tenancy/functions/signup-conversion.function";
 import {
   adConversionRequests,
   googleAdsConversionRequest,
@@ -8,7 +8,7 @@ import {
   googleAdsTokenRequest,
   sendAdConversions,
   type AdConfig,
-} from "../listeners/ad-conversions";
+} from "../listeners/ad-conversions.listener";
 
 /*
  * Row 20.16: server-side ad conversions — consent first, hashed ids only, one send per provider

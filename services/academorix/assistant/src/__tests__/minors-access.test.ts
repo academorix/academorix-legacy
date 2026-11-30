@@ -6,8 +6,8 @@ import { ai, assistant, people } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
 import { buildTestWorld, draft, type TestWorld } from "../../../people/src/__tests__/testing";
-import { MINOR_AI_OFF } from "../modules/ai_consent/functions/minors";
-import { handleMcp, MCP_AI_OFF } from "../modules/connectors/actions/mcp";
+import { MINOR_AI_OFF } from "../modules/ai_consent/functions/minors.function";
+import { handleMcp, MCP_AI_OFF } from "../modules/connectors/actions/mcp.action";
 
 /*
  * DPIA C10: an athlete under 18 gets no Academorix AI, decided from the server's own date of

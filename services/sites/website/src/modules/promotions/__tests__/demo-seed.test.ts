@@ -10,7 +10,7 @@ import {
   hrefProblem,
   pickForPath,
   shownState,
-} from "../functions/promotion-rule";
+} from "../functions/promotion-rule.function";
 
 /*
  * The demo top-up of Academorix's own site (demo-data.ts, platform/service-kit/seed/top-up-content.ts): idempotent

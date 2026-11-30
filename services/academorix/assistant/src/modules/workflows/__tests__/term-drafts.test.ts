@@ -10,8 +10,8 @@ import {
   type CareWorld,
 } from "../../../../../../care/safety/src/__tests__/test-world";
 import { fakeAi } from "../../../../../../platform/ai/src/__tests__/fake-ai";
-import { shareTermDraft, TERM_DRAFT_MAX } from "../actions/term-drafts";
-import { termReportsForCoach } from "../actions/term-reports";
+import { shareTermDraft, TERM_DRAFT_MAX } from "../actions/term-drafts.action";
+import { termReportsForCoach } from "../actions/term-reports.action";
 
 /*
  * The coach's own term report drafts: read, edit, keep / discard, share. Only the asker reaches a

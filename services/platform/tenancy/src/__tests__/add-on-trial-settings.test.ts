@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { isModulePrefix } from "../../../settings/src/modules/settings/functions/module-prefix";
+import { isModulePrefix } from "../../../settings/src/modules/settings/functions/module-prefix.function";
 import {
   ADD_ON_TRIAL_DAYS_KEY,
   ADD_ON_TRIAL_SETTINGS_PREFIX,
-} from "../modules/add_on/functions/add-on-trial-rule";
-import tenancySettings from "../modules/tenancy/functions/settings";
+} from "../modules/add_on/functions/add-on-trial-rule.function";
+import tenancySettings from "../modules/tenancy/functions/settings.function";
 
 /*
  * An academy's add-on trial read its length with the prefix `billing.addOns.`, which the settings

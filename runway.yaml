@@ -244,4 +244,4 @@ licenses:
         reason: Non-SPDX "BSD"; the package's LICENSE file is the 3-clause BSD text.
 
 notes:
-  - The full list of providers a customer sees is the website's provider catalogue (services/sites/website/src/modules/providers/functions/provider-catalogue.ts); `managed:` lists the bought services a unit leans on and is extended as units need them.
+  - The full list of providers a customer sees is the website's provider catalogue (services/sites/website/src/modules/providers/functions/provider-catalogue.function.ts); `managed:` lists the bought services a unit leans on and is extended as units need them.

@@ -15,8 +15,8 @@ import {
   moduleOverride,
   outcomeOf,
 } from "#lib/testing";
-import { gate as financeGate } from "../../../../../finance/src/modules/finance/functions/gate";
-import { gate } from "../functions/gate";
+import { gate as financeGate } from "../../../../../finance/src/modules/finance/functions/gate.function";
+import { gate } from "../functions/gate.function";
 import { makeWorld, type World } from "../../../__tests__/test-world";
 
 /*
@@ -121,9 +121,9 @@ describe("finance-ops gate: which endpoints it covers", () => {
   it("the overview, the ledger export and the credit forecast are the map's named exceptions (openPaths), with reasons", () => {
     const row = MODULE_SERVER_GATES.financeOps;
     expect(row.openPaths).toEqual([
-      "pay/finance/src/modules/reporting/actions/overview.ts",
-      "pay/finance/src/modules/reporting/actions/journal.ts",
-      "pay/commerce/src/modules/entitlements/actions/forecast.ts",
+      "pay/finance/src/modules/reporting/actions/overview.action.ts",
+      "pay/finance/src/modules/reporting/actions/journal.action.ts",
+      "pay/commerce/src/modules/entitlements/actions/forecast.action.ts",
     ]);
     expect(row.open.financeOverview).toMatch(/Reports › Finance › Budgets/);
     expect(row.open.exportLedgerJournal).toMatch(/Reports page/);

@@ -10,7 +10,7 @@ import {
   uaePassOAuth,
   uaePassRequestParams,
   verifiedNames,
-} from "../services/uae-pass";
+} from "../services/uae-pass.service";
 
 const WEB = "urn:safelayer:tws:policies:authentication:level:low";
 const APP = "urn:digitalid:authentication:flow:mobileondevice";

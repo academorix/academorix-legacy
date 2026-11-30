@@ -29,7 +29,7 @@ import type {
   PositionRequest,
   RunRequest,
   StepRequest,
-} from "./wire";
+} from "./wire.service";
 
 /*
  * The handlers of the eight endpoints the generator writes (the wrappers are in the generated

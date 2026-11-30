@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { people, tenancy } from "~encore/clients";
 
-import { devInviteToken } from "../actions/invites";
+import { devInviteToken } from "../actions/invites.action";
 import { buildTestWorld, draft, idem, letters, type TestWorld } from "../../../__tests__/testing";
 
 /*

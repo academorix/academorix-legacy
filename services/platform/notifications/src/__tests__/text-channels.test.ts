@@ -9,11 +9,11 @@ import {
   draft,
   type TestWorld,
 } from "../../../../academorix/people/src/__tests__/testing";
-import { deliverIntent } from "../modules/notifications/services/core";
+import { deliverIntent } from "../modules/notifications/services/core.service";
 import { getOrm } from "../database/orm";
-import { setProviderFetchForTests } from "../modules/providers/services/sms";
-import { managedLimit } from "../modules/notifications/services/quota";
-import { setWhatsAppForTests } from "../modules/whatsapp/services/whatsapp-send";
+import { setProviderFetchForTests } from "../modules/providers/services/sms.service";
+import { managedLimit } from "../modules/notifications/services/quota.service";
+import { setWhatsAppForTests } from "../modules/whatsapp/services/whatsapp-send.service";
 
 /*
  * FOLLOWUP-G (SMS / WhatsApp per kind, kind-only words, quota), FOLLOWUP-B (the academy's "Urgent

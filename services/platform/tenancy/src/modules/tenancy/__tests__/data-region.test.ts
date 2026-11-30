@@ -9,7 +9,7 @@ import { withGlobal } from "@academorix/db";
 import { currentRegion } from "#lib/env-config";
 import { authAs, idem, testSlug } from "#lib/testing";
 import { TenantRow } from "../../../database/entities/entities";
-import { DATA_REGIONS, dataRegionProblem } from "../actions/internal";
+import { DATA_REGIONS, dataRegionProblem } from "../actions/internal.action";
 import { getOrm } from "../../../database/orm";
 
 /*

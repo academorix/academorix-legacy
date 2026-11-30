@@ -7,10 +7,10 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { brandAssets, careFiles } from "../../files/services/bucket";
+import { brandAssets, careFiles } from "../../files/services/bucket.service";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { applyVerdict, enqueueScan, onFileUploaded } from "../../files/actions/scan";
+import { applyVerdict, enqueueScan, onFileUploaded } from "../../files/actions/scan.action";
 
 /*
  * `publicBrandAsset`: the public address of an academy's uploaded logo / favicon for the academy

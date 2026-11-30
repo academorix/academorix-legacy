@@ -12,7 +12,7 @@ import {
   seedAcademy,
   userUuid,
   WORKFORCE_TABLES,
-} from "../services/test-seed";
+} from "../services/test-seed.service";
 
 /*
  * ACA-1965, tenant isolation in the database: one academy never reads, changes or writes into

@@ -6,10 +6,10 @@ import { code } from "../../../../care/safety/src/__tests__/test-world";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { idem } from "#lib/testing";
 import { LiveRow } from "../database/entities/entities";
-import { purgeTenant } from "../modules/data_lifecycle/actions/lifecycle";
+import { purgeTenant } from "../modules/data_lifecycle/actions/lifecycle.action";
 import { getOrm } from "../database/orm";
 import { communityWorld, setFacts, setSetting, type CommunityWorld } from "./test-world";
-import { fakeVideo, fakeVideoAllowed } from "../modules/live/services/registry";
+import { fakeVideo, fakeVideoAllowed } from "../modules/live/services/registry.service";
 
 /*
  * Live sessions against the fake video provider (ADR 0034): who may start, the camera

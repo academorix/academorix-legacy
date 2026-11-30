@@ -7,7 +7,7 @@ import { toPublicId } from "@academorix/db";
 import { hostMap } from "#lib/host-map";
 import { authAs, idem, testSlug } from "#lib/testing";
 import { db } from "../../../infra/database";
-import { scimForTests } from "../../identity/actions/scim";
+import { scimForTests } from "../../identity/actions/scim.action";
 import {
   beginSso,
   connectionForEmail,
@@ -22,7 +22,7 @@ import {
   recordTest,
   authnContextsOf,
   secureClaimedAccount,
-} from "../actions/sso";
+} from "../actions/sso.action";
 
 /*
  * Sign-in by realm, step d: single sign-on per realm.

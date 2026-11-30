@@ -18,7 +18,7 @@ import { idempotent, idempotencyActor } from "#lib/idempotency";
 import type { ActionContext } from "#lib/kit/action";
 import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
-import { recordAudit } from "../functions/audit-publish";
+import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import {
   RequestRow,
@@ -40,7 +40,7 @@ import {
   today,
   versionOf,
 } from "../services/views.service";
-import type { SignableDocumentWire, SignatureRequestWire } from "../functions/wire";
+import type { SignableDocumentWire, SignatureRequestWire } from "../functions/wire.function";
 
 /*
  * E-signature requests. `signatureRequests` and `signatureRequest` are generated. The four writes

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { statusNotices, statusRecipients, statusWordChange } from "../functions/status-notices";
+import {
+  statusNotices,
+  statusRecipients,
+  statusWordChange,
+} from "../functions/status-notices.function";
 
 /*
  * NL8, special category: an injury or clearance tells the family and the athlete's coaches the

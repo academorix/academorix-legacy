@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { checkValue } from "@academorix/settings";
 import { describe, expect, it } from "vitest";
 
-import defs from "../functions/settings-definitions";
+import defs from "../functions/settings-definitions.function";
 import {
   branchManagersSeeAllOf,
   DEFAULT_SETTINGS,
@@ -15,7 +15,7 @@ import {
   noticeDaysOf,
   placeRadiusOf,
   SETTING_KEYS,
-} from "../listeners/settings-read";
+} from "../listeners/settings-read.listener";
 
 /*
  * ACA-1965, the workforce settings: the registry and the reader agree on keys and defaults, the

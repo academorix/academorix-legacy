@@ -13,15 +13,15 @@ import {
   deleteDraftRow,
   requirePrivacyPolicy,
   writeDraftContent,
-} from "../actions/site-policies";
+} from "../actions/site-policies.action";
 import {
   POLICY_TEMPLATE_SEED,
   policySeedContent,
   withPolicyLanguages,
-} from "../functions/site-policy-seed";
-import { tid } from "../../campaigns/services/tenant-sql";
-import { dropWordsExtras } from "../functions/site-words-cache";
-import { siteExtrasFor } from "../actions/site-words";
+} from "../functions/site-policy-seed.function";
+import { tid } from "../../campaigns/services/tenant-sql.service";
+import { dropWordsExtras } from "../functions/site-words-cache.function";
+import { siteExtrasFor } from "../actions/site-words.action";
 
 /*
  * The academy's policies (sites revamp wave 3g, board SitePolicies): each starts from the platform

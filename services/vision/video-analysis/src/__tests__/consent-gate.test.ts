@@ -11,25 +11,25 @@ import { config, safety, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket";
-import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload";
+import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket.service";
+import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
 import {
   setVideoAllowanceForTests,
   type VideoAllowanceHook,
-} from "../modules/match_analysis/services/allowance";
-import { handleWorkerCall } from "../modules/match_analysis/services/batch-runner";
+} from "../modules/match_analysis/services/allowance.service";
+import { handleWorkerCall } from "../modules/match_analysis/services/batch-runner.service";
 import {
   FAKE_CLOUD_RUN_TARGET,
   FakeCloudRunClient,
-} from "../modules/cloudrun/functions/cloudrun-client";
+} from "../modules/cloudrun/functions/cloudrun-client.function";
 import {
   setCloudRunRuntimeForTests,
   type CloudRunRuntime,
-} from "../modules/cloudrun/services/cloudrun-config";
+} from "../modules/cloudrun/services/cloudrun-config.service";
 import { VideoJobRow, VideoTrackIdentityRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
-import { signWorkerCall } from "../modules/match_analysis/functions/worker-auth";
+import { signWorkerCall } from "../modules/match_analysis/functions/worker-auth.function";
 
 /*
  * In the test world P0 (#1) and P1 (#2) have no video consent; P2 (#3, an adult, for themself), P3

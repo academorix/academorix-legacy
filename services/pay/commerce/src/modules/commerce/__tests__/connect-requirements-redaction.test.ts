@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { accountState } from "../services/stripe";
+import { accountState } from "../services/stripe.service";
 
 /*
  * Stripe requirement VALUES never leave Stripe through us (ACA-2444): the one seam where a Stripe

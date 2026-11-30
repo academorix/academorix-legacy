@@ -6,9 +6,9 @@ import { identity } from "~encore/clients";
 
 import { envConfig } from "#lib/env-config";
 import { testSlug } from "#lib/testing";
-import { getAuth } from "../services/better-auth";
+import { getAuth } from "../services/better-auth.service";
 import { db } from "../../../infra/database";
-import { devOutboxEntry } from "../services/mailer";
+import { devOutboxEntry } from "../services/mailer.service";
 import { clickVerificationLink } from "../../../__tests__/testing";
 import {
   clearOwnVerificationForToken,
@@ -17,7 +17,7 @@ import {
   markOwnVerification,
   noncesFromCookie,
   signupNonceCookieName,
-} from "../services/unproven-access";
+} from "../services/unproven-access.service";
 
 /*
  * Pre-account takeover (ACA-2430). Sign-up is open in every environment, so an attacker can

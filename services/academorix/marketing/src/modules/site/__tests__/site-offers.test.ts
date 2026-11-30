@@ -9,10 +9,10 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../scheduling/src/__tests__/test-world";
-import { chosenFees, dayIn, offerItems, publicOffer, scopeOf } from "../actions/site-offers";
+import { chosenFees, dayIn, offerItems, publicOffer, scopeOf } from "../actions/site-offers.action";
 import { getOrm } from "../../../database/orm";
-import { recordSiteVersion } from "../functions/site-version-store";
-import { dropSiteData } from "../actions/site-v2";
+import { recordSiteVersion } from "../functions/site-version-store.function";
+import { dropSiteData } from "../actions/site-v2.action";
 import { publishSiteV2 } from "../../../__tests__/test-fixtures";
 
 /*

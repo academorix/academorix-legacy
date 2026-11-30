@@ -3,7 +3,7 @@ import { Service } from "encore.dev/service";
 import { impersonationGuard } from "#lib/impersonation";
 import { retryAfterHeader } from "#lib/rate-limit";
 import { humanOnly, readOnlyGuard } from "#lib/read-only";
-import { supportRecorder } from "./src/modules/community/functions/support-recorder";
+import { supportRecorder } from "./src/modules/community/functions/support-recorder.function";
 import { principalGuard } from "#lib/principal-guard";
 
 /**

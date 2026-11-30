@@ -4,7 +4,7 @@ import { forms, identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import type { FormDocumentWire } from "../modules/forms/services/wire";
+import type { FormDocumentWire } from "../modules/forms/services/wire.service";
 import { getOrm } from "../database/orm";
 
 /*

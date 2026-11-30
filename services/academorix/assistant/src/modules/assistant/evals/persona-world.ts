@@ -1,13 +1,13 @@
 import { RecordHandle } from "@academorix/domain";
 import { z } from "zod";
 
-import { assertConfirmed } from "../../chat/functions/confirm-rule";
+import { assertConfirmed } from "../../chat/functions/confirm-rule.function";
 import {
   cleanCheckInNote,
   CHECKIN_REFUSED,
   checkInSubject,
   ownGoalFacts,
-} from "../../agent/functions/athlete-rule";
+} from "../../agent/functions/athlete-rule.function";
 import {
   cleanNote,
   missedFacts,
@@ -15,16 +15,16 @@ import {
   noteSubjectOf,
   teamGoalFacts,
   type GoalLike,
-} from "../../agent/functions/coach-rule";
-import { familyTasks } from "../../agent/functions/family-rule";
+} from "../../agent/functions/coach-rule.function";
+import { familyTasks } from "../../agent/functions/family-rule.function";
 import {
   overdueFacts,
   remindable,
   reminderSubject,
   type AdminInvoiceLike,
-} from "../../agent/functions/finance-rule";
-import { trendFacts } from "../../agent/functions/owner-rule";
-import type { AgentTool } from "../../chat/functions/types";
+} from "../../agent/functions/finance-rule.function";
+import { trendFacts } from "../../agent/functions/owner-rule.function";
+import type { AgentTool } from "../../chat/functions/types.function";
 
 /*
  * The phase 4 persona tools for the eval harness (evals/harness.ts): the real pure rules

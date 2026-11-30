@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { limitedShare, SHARE_MISS_LIMIT } from "../actions/api-shares";
-import type { ShareSnapshotWire } from "../functions/wire";
+import { limitedShare, SHARE_MISS_LIMIT } from "../actions/api-shares.action";
+import type { ShareSnapshotWire } from "../functions/wire.function";
 
 /*
  * `GET /public/shares/:token` counts only misses per address: a guesser is refused, valid links

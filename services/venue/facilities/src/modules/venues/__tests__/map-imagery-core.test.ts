@@ -18,7 +18,7 @@ import {
   upstreamFor,
   withToken,
   withoutToken,
-} from "../functions/map-imagery-core";
+} from "../functions/map-imagery-core.function";
 
 describe("imageryAllowedFor", () => {
   it("allows https on academorix.com and .online and their subdomains, and http on localhost", () => {

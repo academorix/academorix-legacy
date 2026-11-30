@@ -1,7 +1,7 @@
 import { eligibilityClearance, type Clearance } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { clearanceStandings, type ClearanceFacts } from "../functions/clearance-standing";
+import { clearanceStandings, type ClearanceFacts } from "../functions/clearance-standing.function";
 
 /* N6-3 (ACA-1131): replacedBy, inForce and expired on every clearance row. */
 

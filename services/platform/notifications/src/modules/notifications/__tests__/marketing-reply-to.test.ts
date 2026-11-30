@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { marketingReplyTo } from "../services/core";
+import { marketingReplyTo } from "../services/core.service";
 
 /*
  * ACA-2179: a marketing campaign's Reply-To needs the same verification as the branding one

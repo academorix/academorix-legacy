@@ -122,7 +122,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "academy",
     note: "Off until the academy turns it on, and available only after the data protection sign-off. Processing is pinned to the United States (inference_geo us); nothing is stored there.",
-    evidence: "services/platform/ai/src/modules/ai/functions/inference-geo.ts",
+    evidence: "services/platform/ai/src/modules/ai/functions/inference-geo.function.ts",
     regionKey: "anthropic",
   }),
   E({
@@ -137,7 +137,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "A platform flag, off; the same recorded exception as Anthropic.",
-    evidence: "services/platform/ai/src/modules/ai/functions/bedrock-policy.ts",
+    evidence: "services/platform/ai/src/modules/ai/functions/bedrock-policy.function.ts",
     regionKey: "bedrock",
   }),
   E({
@@ -158,7 +158,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "operator",
     note: "Behind the video.analysis flag. The CPU job runs in Doha (GCP me-central1) on the raw footage. The GPU job (europe-west4, the Netherlands) reads only the copy whose faces were blurred in Doha first, and stays off (the production GPU switch is off) until that blur pass and the GPU transfer assessment are in; a declared US fallback (us-central1) runs only while video.gpu.usFallback is on. Only consented athletes are identified; no face recognition.",
     evidence:
-      "docs/adr/0073-video-analysis-cpu-doha.md, infra/gcp-vision, services/vision/video-analysis/src/modules/match_analysis/services/batch-config.ts (VIDEO_GPU_REGION = GPU_REGIONS.eu)",
+      "docs/adr/0073-video-analysis-cpu-doha.md, infra/gcp-vision, services/vision/video-analysis/src/modules/match_analysis/services/batch-config.service.ts (VIDEO_GPU_REGION = GPU_REGIONS.eu)",
   }),
   // --- payments ---------------------------------------------------------------------------------------------
   E({
@@ -194,7 +194,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "Safeguarding emails carry no child's name or detail.",
-    evidence: "services/platform/notifications/src/modules/notifications/services/channels.ts",
+    evidence:
+      "services/platform/notifications/src/modules/notifications/services/channels.service.ts",
     regionKey: "resend",
   }),
   E({
@@ -223,7 +224,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "Off for the pilot until its DPA is in place (E-7).",
-    evidence: "services/platform/notifications/src/modules/notifications/services/sms-config.ts",
+    evidence:
+      "services/platform/notifications/src/modules/notifications/services/sms-config.service.ts",
     regionKey: "twilio",
   }),
   E({
@@ -239,7 +241,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "academy",
     note: "An academy sends texts only once its SMS provider is set up and verified; a text names no child.",
     evidence:
-      "services/platform/notifications/src/modules/notifications/services/sms-config.ts, services/sites/website/src/modules/providers/functions/provider-catalogue.ts",
+      "services/platform/notifications/src/modules/notifications/services/sms-config.service.ts, services/sites/website/src/modules/providers/functions/provider-catalogue.function.ts",
   }),
   E({
     key: "whatsapp",
@@ -253,7 +255,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "Coded and marked coming: it turns on when Academorix's WhatsApp number is configured. Region not yet confirmed.",
-    evidence: "services/platform/notifications/src/modules/whatsapp/services/whatsapp-send.ts",
+    evidence:
+      "services/platform/notifications/src/modules/whatsapp/services/whatsapp-send.service.ts",
   }),
   E({
     key: "expoPush",
@@ -267,7 +270,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "member",
     note: "A member's phone registers itself; a push names no child's detail.",
-    evidence: "services/platform/notifications/src/modules/notifications/services/channels.ts",
+    evidence:
+      "services/platform/notifications/src/modules/notifications/services/channels.service.ts",
   }),
   E({
     key: "webPush",
@@ -281,7 +285,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "when_configured",
     turnedOnBy: "operator",
     note: "Live once the VAPID key is set. Region not yet confirmed.",
-    evidence: "services/platform/notifications/src/modules/notifications/functions/web-push.ts",
+    evidence:
+      "services/platform/notifications/src/modules/notifications/functions/web-push.function.ts",
   }),
   // --- identity ---------------------------------------------------------------------------------------------
   E({
@@ -316,7 +321,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "operator",
     note: "Run by the UAE government. On only where an operator has set the UAE PASS client keys for that environment; then a member chooses it at sign-in. Only a verified account (SOP2 or SOP3) signs in; the Emirates ID number is never read or kept.",
     evidence:
-      "services/id/identity/src/modules/identity/services/uae-pass.ts, services/id/identity/src/modules/identity/services/secrets.ts, docs/adr/0011",
+      "services/id/identity/src/modules/identity/services/uae-pass.service.ts, services/id/identity/src/modules/identity/services/secrets.service.ts, docs/adr/0011",
   }),
   E({
     key: "socialSignIn",
@@ -330,7 +335,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "member",
     note: "A member chooses it at sign-in. Region not yet confirmed.",
-    evidence: "services/id/identity/src/modules/identity/services/secrets.ts",
+    evidence: "services/id/identity/src/modules/identity/services/secrets.service.ts",
   }),
   E({
     key: "betterAuthDash",
@@ -344,7 +349,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "when_configured",
     turnedOnBy: "operator",
     note: "Only if the BetterAuthApiKey is set. Region not yet confirmed.",
-    evidence: "services/id/identity/src/modules/identity/services/better-auth.ts",
+    evidence: "services/id/identity/src/modules/identity/services/better-auth.service.ts",
   }),
   E({
     key: "haveIBeenPwned",
@@ -358,7 +363,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "k-anonymity: only a 5-character hash prefix leaves.",
-    evidence: "services/id/identity/src/modules/identity/actions/breach-check.ts",
+    evidence: "services/id/identity/src/modules/identity/actions/breach-check.action.ts",
   }),
   // --- calendar, wallet, OCR --------------------------------------------------------------------------------
   E({
@@ -373,7 +378,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "member",
     note: "A staff member connects their own calendar.",
-    evidence: "services/academorix/calendar-sync/src/modules/calendar_sync/services/config.ts",
+    evidence:
+      "services/academorix/calendar-sync/src/modules/calendar_sync/services/config.service.ts",
   }),
   E({
     key: "microsoftOutlook",
@@ -387,7 +393,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "member",
     note: "A staff member connects their own calendar.",
-    evidence: "services/academorix/calendar-sync/src/modules/calendar_sync/services/config.ts",
+    evidence:
+      "services/academorix/calendar-sync/src/modules/calendar_sync/services/config.service.ts",
   }),
   E({
     key: "appleWallet",
@@ -447,7 +454,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "always",
     note: "Runs inside the region.",
     evidence:
-      "services/platform/files/src/modules/files/actions/scan.ts, infra/platform/src/upload-scan-stack.ts",
+      "services/platform/files/src/modules/files/actions/scan.action.ts, infra/platform/src/upload-scan-stack.ts",
     regionKey: "fileScan",
   }),
   E({
@@ -494,7 +501,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "always",
     note: "Every web request passes through it.",
     evidence:
-      "services/platform/tenancy/src/modules/tenancy/services/cloudflare.ts, docs/adr/0044 §4",
+      "services/platform/tenancy/src/modules/tenancy/services/cloudflare.service.ts, docs/adr/0044 §4",
   }),
   E({
     key: "cloudflareStream",
@@ -508,7 +515,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "Behind community.video.available; off for UAE until Cloudflare confirms in-region processing (owner, 12 Nov). A child appears only with a video yes from a guardian.",
-    evidence: "services/community/community/src/modules/live/services/registry.ts, docs/adr/0034",
+    evidence:
+      "services/community/community/src/modules/live/services/registry.service.ts, docs/adr/0034",
     regionKey: "cloudflareStream",
   }),
   // --- monitoring -------------------------------------------------------------------------------------------
@@ -598,7 +606,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "visitor_consent",
     note: "Only after the visitor's Analytics / Advertising yes.",
     evidence:
-      "adapters/ga4.ts, services/academorix/marketing/src/modules/conversions/listeners/ad-conversions.ts",
+      "adapters/ga4.ts, services/academorix/marketing/src/modules/conversions/listeners/ad-conversions.listener.ts",
   }),
   E({
     key: "metaPixel",
@@ -641,7 +649,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "academy",
     note: "Off by default (community.externalPublishing); the academy connects its own Buffer key; every tagged athlete needs photo and marketing consent. Community is off in production.",
-    evidence: "services/community/community/src/modules/external_publishing/services/registry.ts",
+    evidence:
+      "services/community/community/src/modules/external_publishing/services/registry.service.ts",
   }),
   E({
     key: "contextDev",
@@ -655,7 +664,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "Flag off everywhere; it receives only the academy's public website domain.",
-    evidence: "services/platform/tenancy/src/modules/brand/services/brand-provider.ts",
+    evidence: "services/platform/tenancy/src/modules/brand/services/brand-provider.service.ts",
   }),
   E({
     key: "carto",
@@ -697,7 +706,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "No academy data.",
-    evidence: "services/sites/website/src/modules/content/services/content-sanity.ts",
+    evidence: "services/sites/website/src/modules/content/services/content-sanity.service.ts",
   }),
   // --- support and CRM (self-hosted) -----------------------------------------------------------------------
   E({
@@ -727,7 +736,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "Flag marketing.crm.twenty, off by default; website visitors only, never an academy's members.",
-    evidence: "services/academorix/marketing/src/modules/website_leads/actions/crm-twenty.ts",
+    evidence:
+      "services/academorix/marketing/src/modules/website_leads/actions/crm-twenty.action.ts",
   }),
   // --- accounting, integrations, wearables, CI, secrets ----------------------------------------------------
   E({

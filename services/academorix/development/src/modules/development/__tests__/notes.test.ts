@@ -3,9 +3,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { development } from "~encore/clients";
 
 import { authAs, grant, idem } from "#lib/testing";
-import { notePreview, validateNote } from "../actions/api-notes";
+import { notePreview, validateNote } from "../actions/api-notes.action";
 import { CoachNoteRow } from "../../../database/entities/entities";
-import { assessmentsDueByTeam, noteCountsByUser } from "../actions/internal";
+import { assessmentsDueByTeam, noteCountsByUser } from "../actions/internal.action";
 import { getOrm } from "../../../database/orm";
 import { code, devWorld, type DevWorld } from "../../../__tests__/test-world";
 

@@ -1,8 +1,8 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { deliverPending } from "../modules/finance/actions/op";
-import { retentionSweep } from "../modules/finance/actions/retention";
-import { sweepFinanceJobInputs } from "../modules/reporting/actions/job-inputs";
+import { deliverPending } from "../modules/finance/actions/op.action";
+import { retentionSweep } from "../modules/finance/actions/retention.action";
+import { sweepFinanceJobInputs } from "../modules/reporting/actions/job-inputs.action";
 
 export const _deliver = new CronJob("finance-deliver", {
   title: "Deliver finance's pending audit events and ledger postings",

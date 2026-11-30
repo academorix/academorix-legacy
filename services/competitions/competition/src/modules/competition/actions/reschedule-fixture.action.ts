@@ -7,13 +7,13 @@ export const rescheduleFixture = defineAction({
   permission: "member",
   idempotency: { op: "rescheduleFixture" },
   audit: { action: "fixture.scheduled" },
-  finish: { file: "./endpoints", export: "finishRescheduleFixture", caller: true },
+  finish: { file: "./endpoints.action", export: "finishRescheduleFixture", caller: true },
   input: "RescheduleRequest",
   output: "FixtureDetailWire",
   typeImports: [
-    { from: "../functions/wire", names: ["FixtureDetailWire"] },
-    { from: "./endpoints", names: ["RescheduleRequest"] },
+    { from: "../functions/wire.function", names: ["FixtureDetailWire"] },
+    { from: "./endpoints.action", names: ["RescheduleRequest"] },
   ],
-  handler: { file: "./endpoints", export: "rescheduleFixtureHandler" },
+  handler: { file: "./endpoints.action", export: "rescheduleFixtureHandler" },
   meta: { risk: "L1", app: null, module: "competition", sensitive: false },
 });

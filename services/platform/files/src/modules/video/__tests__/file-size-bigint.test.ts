@@ -8,7 +8,7 @@ import {
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE } from "../services/video-storage";
+import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE } from "../services/video-storage.service";
 
 /*
  * `files.size_bytes` is a 64-bit column (migration 9): a full 1080p match recording is about

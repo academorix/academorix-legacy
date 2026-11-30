@@ -8,8 +8,11 @@ import {
   type TestWorld,
 } from "../../../../academorix/people/src/__tests__/testing";
 import { authAs } from "#lib/testing";
-import { fakeEmail } from "../modules/providers/functions/fake-email";
-import { onGuardianLinks, onSessions } from "../modules/notifications/listeners/subscriptions";
+import { fakeEmail } from "../modules/providers/functions/fake-email.function";
+import {
+  onGuardianLinks,
+  onSessions,
+} from "../modules/notifications/listeners/subscriptions.listener";
 
 /*
  * Notification gaps audit, item 6: a moved or cancelled session also reaches the session's

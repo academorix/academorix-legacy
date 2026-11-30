@@ -4,7 +4,7 @@ import { HEARTBEAT_MS, isContentFree, parseRoom, type RoomId } from "@academorix
 import { describe, expect, it } from "vitest";
 
 import { RoomRelay } from "#lib/realtime/relay";
-import { admitter } from "../functions/admission";
+import { admitter } from "../functions/admission.function";
 import { participants, relayLog, relaySeq, roomMembers } from "../../../infra/cache";
 import {
   PresenceHub,
@@ -12,7 +12,7 @@ import {
   roomKey,
   type PresenceOutFrame,
   type RoomEvent,
-} from "../services/hub";
+} from "../services/hub.service";
 
 /*
  * Re-admission (plan sites-builder-2026-11-12 §3): a joined Room is asked again on the member's

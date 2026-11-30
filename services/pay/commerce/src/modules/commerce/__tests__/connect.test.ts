@@ -10,11 +10,11 @@ import {
   connectOAuthReturnLocation,
   kybGate,
   payFeeBps,
-} from "../actions/api-connect";
+} from "../actions/api-connect.action";
 import { getOrm } from "../../../database/orm";
-import { signStripePayload } from "../services/stripe";
+import { signStripePayload } from "../services/stripe.service";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { handleStripeWebhook } from "../actions/webhook";
+import { handleStripeWebhook } from "../actions/webhook.action";
 
 /*
  * Stripe Connect onboarding skeleton (api-connect.ts): the connected account is created once per

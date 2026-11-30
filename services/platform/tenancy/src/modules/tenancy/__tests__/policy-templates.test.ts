@@ -9,7 +9,7 @@ import {
   STARTER_NOTICE,
   starterText,
   unknownPlaceholders,
-} from "../functions/policy-templates";
+} from "../functions/policy-templates.function";
 
 const facts = {
   name: "Northside Football Academy",

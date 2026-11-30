@@ -5,7 +5,7 @@ import {
   aiAccessLine,
   aiAccessTargets,
   isAiAccessSource,
-} from "../functions/ai-access";
+} from "../functions/ai-access.function";
 
 /* The family access-log line for Academorix AI (plan ai-full-scope §11), the pure part. */
 

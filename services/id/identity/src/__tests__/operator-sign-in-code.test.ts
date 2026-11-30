@@ -4,12 +4,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { identity, support } from "~encore/clients";
 
 import { testSlug } from "#lib/testing";
-import { getAuth } from "../modules/identity/services/better-auth";
+import { getAuth } from "../modules/identity/services/better-auth.service";
 import { db } from "../infra/database";
 import {
   issueOperatorSignIn,
   OPERATOR_CODE_MAX_ATTEMPTS,
-} from "../modules/operator/services/operator-sign-in";
+} from "../modules/operator/services/operator-sign-in.service";
 
 /*
  * The wired Ops code route (`POST /auth/operator-sign-in/code`) after the code check moved into the

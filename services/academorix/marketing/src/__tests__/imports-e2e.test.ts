@@ -12,11 +12,11 @@ import {
   letters,
   type TestWorld,
 } from "../../../people/src/__tests__/testing";
-import { dispatchTenant } from "../modules/campaigns/services/campaigns";
-import { effectiveFor } from "../modules/consent/services/consent";
-import { confirmByToken, sendConfirmations } from "../modules/consent/actions/imports";
+import { dispatchTenant } from "../modules/campaigns/services/campaigns.service";
+import { effectiveFor } from "../modules/consent/services/consent.service";
+import { confirmByToken, sendConfirmations } from "../modules/consent/actions/imports.action";
 import { getOrm } from "../database/orm";
-import { tid } from "../modules/campaigns/services/tenant-sql";
+import { tid } from "../modules/campaigns/services/tenant-sql.service";
 
 /*
  * ACA-2248: two end-to-end guards on the CSV contact import (spec 048 row 2.75), through the real

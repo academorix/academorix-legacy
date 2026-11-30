@@ -5,7 +5,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { RoomRelay, type RelayMessage } from "#lib/realtime/relay";
 import { participants, relayLog, relaySeq, roomMembers } from "../../../infra/cache";
-import { PresenceHub, roomKey, type PresenceOutFrame, type RoomEvent } from "../services/hub";
+import {
+  PresenceHub,
+  roomKey,
+  type PresenceOutFrame,
+  type RoomEvent,
+} from "../services/hub.service";
 
 /*
  * Spec 047 Phase 1 against the real cache: two hubs with their own relays stand in for two

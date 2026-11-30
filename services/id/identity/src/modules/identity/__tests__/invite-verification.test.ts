@@ -4,9 +4,9 @@ import { identity, tenancy } from "~encore/clients";
 
 import { authAs } from "#lib/synthetic-auth";
 import { testSlug } from "#lib/testing";
-import { getAuth } from "../services/better-auth";
+import { getAuth } from "../services/better-auth.service";
 import { db } from "../../../infra/database";
-import { reconcilePendingMemberships } from "../actions/pending-reconcile";
+import { reconcilePendingMemberships } from "../actions/pending-reconcile.action";
 
 /*
  * A staff-typed address: the account is created unverified, the academy membership stays

@@ -6,15 +6,15 @@ import { commerce, settings } from "~encore/clients";
 
 import type { AttendanceRecordedV1 } from "../../../../../../academorix/attendance/src/infra/topics";
 import { idem } from "#lib/testing";
-import { systemActor, writeOp } from "../../commerce/services/op";
+import { systemActor, writeOp } from "../../commerce/services/op.service";
 import { getOrm } from "../../../database/orm";
-import { signStripePayload } from "../../commerce/services/stripe";
+import { signStripePayload } from "../../commerce/services/stripe.service";
 import { linkFamily } from "../../../../../../academorix/people/src/__tests__/testing";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { handleStripeWebhook } from "../../commerce/actions/webhook";
-import { onAttendanceRecorded } from "../listeners/consumption";
-import type { FundingQuoteRequest } from "../actions/funding";
-import { grantUnits } from "../services/units";
+import { handleStripeWebhook } from "../../commerce/actions/webhook.action";
+import { onAttendanceRecorded } from "../listeners/consumption.listener";
+import type { FundingQuoteRequest } from "../actions/funding.action";
+import { grantUnits } from "../services/units.service";
 
 /*
  * The SOW's acceptance scenarios (v1.0 §14) at the service layer, where the conformance report

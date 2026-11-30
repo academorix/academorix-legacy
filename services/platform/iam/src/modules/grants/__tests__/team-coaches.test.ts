@@ -8,7 +8,11 @@ import type {
   TeamCoachV1,
   TeamSnapshotV1,
 } from "../../../../../tenancy/src/infra/topics";
-import { onTeamCoachesChanged, planCoachGrants, wantedCoaches } from "../services/team-coaches";
+import {
+  onTeamCoachesChanged,
+  planCoachGrants,
+  wantedCoaches,
+} from "../services/team-coaches.service";
 
 const coach = (userId: string | null, role: TeamCoachV1["role"]): TeamCoachV1 => ({
   staffId: newPublicId("staff"),

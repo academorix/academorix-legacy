@@ -41,8 +41,8 @@ await engine.completeStep(stepKey(runId, "whatsapp"), { delivered: true });     
    then add the service to `WORKFLOW_SERVICES` in `@academorix/api` (the console's Settings →
    Background processes lists every service's stuck runs).
 
-Adopters: `services/platform/notifications/src/modules/notifications/services/workflows.ts` (`message-fallback`, the reference) and
-`services/platform/tenancy/src/modules/tenancy/services/workflows.ts` (`provision-scope-node`).
+Adopters: `services/platform/notifications/src/modules/notifications/services/workflows.service.ts` (`message-fallback`, the reference) and
+`services/platform/tenancy/src/modules/tenancy/services/workflows.service.ts` (`provision-scope-node`).
 
 ## Branches, parallel steps, sub-workflows, hooks
 

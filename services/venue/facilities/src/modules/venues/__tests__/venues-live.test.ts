@@ -16,7 +16,7 @@ import {
   groupLine,
   type LiveBooking,
   type LiveSession,
-} from "../functions/venue-live-state";
+} from "../functions/venue-live-state.function";
 
 /*
  * Venue in 3D, the live page (L1 to L3): the state of each drawn space at a moment, from sessions, hires,

@@ -7,7 +7,7 @@ export const testSessions = defineQuery({
   permission: "member",
   input: '{ teamId?: Query<"teamId"> }',
   output: "{ sessions: TestSessionRowWire[] }",
-  typeImports: [{ from: "../functions/wire", names: ["TestSessionRowWire"] }],
-  handler: { file: "../actions/api-tests", export: "testSessionsHandler" },
+  typeImports: [{ from: "../functions/wire.function", names: ["TestSessionRowWire"] }],
+  handler: { file: "../actions/api-tests.action", export: "testSessionsHandler" },
   meta: { risk: "L0", app: null, module: "performance", sensitive: false },
 });

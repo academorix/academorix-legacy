@@ -11,19 +11,23 @@ import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
 import { MetricReadingRow } from "../../../../../../academorix/development/src/database/entities/entities";
 import { getOrm as devOrm } from "../../../../../../academorix/development/src/database/orm";
-import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload";
+import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
 import { FileRow } from "../../../../../../platform/files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../../../platform/files/src/database/orm";
 import { ConsentRow } from "../../../../../../care/safety/src/database/entities/entities";
 import { getOrm as safetyOrm } from "../../../../../../care/safety/src/database/orm";
 import { getOrm } from "../../../database/orm";
-import { countShortVideo } from "../functions/skills-allowance";
-import { SkillAttemptRow, SkillChallengeRow } from "../functions/skills-entities";
-import { onSkillsConsentChanged, runSkillsRetention } from "../actions/skills-internal";
-import { MAX_ATTEMPTS_PER_DAY } from "../actions/skills-api";
-import { ingestSkillResult } from "../services/skills-pipeline";
-import { BatchSkillRunner, LocalFakeSkillRunner, skillRunnerFor } from "../services/skills-runner";
-import { forgetSkillsSettings } from "../listeners/skills-settings";
+import { countShortVideo } from "../functions/skills-allowance.function";
+import { SkillAttemptRow, SkillChallengeRow } from "../functions/skills-entities.function";
+import { onSkillsConsentChanged, runSkillsRetention } from "../actions/skills-internal.action";
+import { MAX_ATTEMPTS_PER_DAY } from "../actions/skills-api.action";
+import { ingestSkillResult } from "../services/skills-pipeline.service";
+import {
+  BatchSkillRunner,
+  LocalFakeSkillRunner,
+  skillRunnerFor,
+} from "../services/skills-runner.service";
+import { forgetSkillsSettings } from "../listeners/skills-settings.listener";
 import { setAi, setTenantFlag, skillsWorld, type SkillsWorld } from "../../../__tests__/test-world";
 
 /*

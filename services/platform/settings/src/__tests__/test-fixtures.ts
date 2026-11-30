@@ -3,7 +3,7 @@ import { defineSettings } from "@academorix/settings";
 import { support, tenancy } from "~encore/clients";
 
 import { authAs, grant, testSlug } from "#lib/testing";
-import { addTestDefinitions } from "../modules/settings/services/registry";
+import { addTestDefinitions } from "../modules/settings/services/registry.service";
 
 /*
  * Test-only keys (`encore test` only): the product declares no secret, pii, plan-gated or

@@ -2,16 +2,16 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { onStaffChanged as calendarStaff } from "../../../../../../academorix/calendar-sync/src/modules/calendar_sync/actions/api";
+import { onStaffChanged as calendarStaff } from "../../../../../../academorix/calendar-sync/src/modules/calendar_sync/actions/api.action";
 import { StaffLinkRow } from "../../../../../../academorix/calendar-sync/src/database/entities/entities";
 import { getOrm as calendarOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
-import { onTeamChanged as competitionTeam } from "../../../../../../competitions/competition/src/modules/competition/listeners/subscriptions";
+import { onTeamChanged as competitionTeam } from "../../../../../../competitions/competition/src/modules/competition/listeners/subscriptions.listener";
 import { CompTeamRow } from "../../../../../../competitions/competition/src/database/entities/entities";
 import { getOrm as competitionOrm } from "../../../../../../competitions/competition/src/database/orm";
 import {
   onSeasonChanged as devSeason,
   onTeamChanged as devTeam,
-} from "../../../../../../academorix/development/src/modules/development/listeners/subscriptions";
+} from "../../../../../../academorix/development/src/modules/development/listeners/subscriptions.listener";
 import { DevTeamRow } from "../../../../../../academorix/development/src/database/entities/entities";
 import { getOrm as devOrm } from "../../../../../../academorix/development/src/database/orm";
 import type { AuthData } from "#lib/auth-data";
@@ -23,7 +23,7 @@ import {
   onSeasonChanged,
   onTeamChanged as peopleTeam,
   onWindowChanged,
-} from "../../../../../../academorix/people/src/modules/enrollment/listeners/structure";
+} from "../../../../../../academorix/people/src/modules/enrollment/listeners/structure.listener";
 import {
   RptPersonRow,
   RptTeamRow,
@@ -32,10 +32,10 @@ import { getOrm as reportsOrm } from "../../../../../../academorix/reports/src/d
 import {
   onStaffChanged as reportsStaff,
   onTeamChanged as reportsTeam,
-} from "../../../../../../academorix/reports/src/modules/read_models/listeners/subscriptions";
+} from "../../../../../../academorix/reports/src/modules/read_models/listeners/subscriptions.listener";
 import { StaffRow } from "../../../../../../care/safety/src/database/entities/entities";
 import { getOrm as safetyOrm } from "../../../../../../care/safety/src/database/orm";
-import { onStaffChanged as safetyStaff } from "../../../../../../care/safety/src/modules/read_model/listeners/wiring";
+import { onStaffChanged as safetyStaff } from "../../../../../../care/safety/src/modules/read_model/listeners/wiring.listener";
 import {
   TeamRow,
   PersonLinkRow,
@@ -44,7 +44,7 @@ import { getOrm as schedulingOrm } from "../../../../../../academorix/scheduling
 import {
   onStaffChanged as schedulingStaff,
   onTeamChanged as schedulingTeam,
-} from "../../../../../../academorix/scheduling/src/modules/scheduling/listeners/subscriptions";
+} from "../../../../../../academorix/scheduling/src/modules/scheduling/listeners/subscriptions.listener";
 import type { StaffChangedV1, TeamChangedV1, TeamSnapshotV1 } from "../../../infra/topics";
 
 let tenantId: string;

@@ -1,6 +1,6 @@
 import { fakeRecorder } from "@academorix/backend-kit/fake-recorder";
 
-import { overrideScanProvider, type Verdict } from "../modules/files/actions/scan";
+import { overrideScanProvider, type Verdict } from "../modules/files/actions/scan.action";
 
 /*
  * Virus-scan fake for `encore test` (provider-fakes brief, step 2): every `scan(objectKey)` is

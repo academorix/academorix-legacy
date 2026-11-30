@@ -15,12 +15,12 @@ import {
   AssistantWorkflowOptInRow,
   AssistantWorkflowRunRow,
 } from "../database/entities/entities";
-import { hashConnectorToken } from "../modules/connectors/actions/connectors";
-import { onAccountErased } from "../modules/data_lifecycle/listeners/member-erasure";
+import { hashConnectorToken } from "../modules/connectors/actions/connectors.action";
+import { onAccountErased } from "../modules/data_lifecycle/listeners/member-erasure.listener";
 import { getOrm } from "../database/orm";
-import { beginThreadTurn, answerMessage } from "../modules/threads/functions/thread-turns";
-import { threadStore } from "../modules/threads/actions/threads";
-import { NEW_CHAT } from "../modules/threads/functions/title";
+import { beginThreadTurn, answerMessage } from "../modules/threads/functions/thread-turns.function";
+import { threadStore } from "../modules/threads/actions/threads.action";
+import { NEW_CHAT } from "../modules/threads/functions/title.function";
 
 /*
  * Interest capture (api.ts): the denial rule, the caller's own requests only, the launch list,

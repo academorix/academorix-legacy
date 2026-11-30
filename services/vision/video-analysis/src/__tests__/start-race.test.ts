@@ -11,21 +11,21 @@ import { config, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload";
+import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
 import {
   setVideoAllowanceForTests,
   type VideoAllowanceHook,
-} from "../modules/match_analysis/services/allowance";
-import { handleWorkerCall } from "../modules/match_analysis/services/batch-runner";
+} from "../modules/match_analysis/services/allowance.service";
+import { handleWorkerCall } from "../modules/match_analysis/services/batch-runner.service";
 import {
   FAKE_CLOUD_RUN_TARGET,
   FakeCloudRunClient,
-} from "../modules/cloudrun/functions/cloudrun-client";
-import { setCloudRunRuntimeForTests } from "../modules/cloudrun/services/cloudrun-config";
+} from "../modules/cloudrun/functions/cloudrun-client.function";
+import { setCloudRunRuntimeForTests } from "../modules/cloudrun/services/cloudrun-config.service";
 import { VideoJobRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { videoWorld, type VideoWorld } from "./test-world";
-import { signWorkerCall } from "../modules/match_analysis/functions/worker-auth";
+import { signWorkerCall } from "../modules/match_analysis/functions/worker-auth.function";
 
 const SECRET = "test-video-callback-secret-start-race";
 

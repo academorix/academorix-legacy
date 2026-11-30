@@ -9,8 +9,8 @@ import {
   onGoalNudged,
   onGoalProposed,
   onGoalStatusChanged,
-} from "../listeners/goals";
-import { onGuardianLinks } from "../listeners/subscriptions";
+} from "../listeners/goals.listener";
+import { onGuardianLinks } from "../listeners/subscriptions.listener";
 
 let W: World;
 beforeAll(async () => {

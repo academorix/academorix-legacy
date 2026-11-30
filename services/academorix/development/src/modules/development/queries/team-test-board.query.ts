@@ -7,7 +7,7 @@ export const teamTestBoard = defineQuery({
   permission: "member",
   input: "{ teamId: string }",
   output: "TeamTestBoardWire",
-  typeImports: [{ from: "../functions/wire", names: ["TeamTestBoardWire"] }],
-  handler: { file: "../actions/api-tests", export: "teamTestBoardHandler" },
+  typeImports: [{ from: "../functions/wire.function", names: ["TeamTestBoardWire"] }],
+  handler: { file: "../actions/api-tests.action", export: "teamTestBoardHandler" },
   meta: { risk: "L0", app: null, module: "performance", sensitive: false },
 });

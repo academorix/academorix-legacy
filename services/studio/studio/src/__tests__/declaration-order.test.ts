@@ -10,8 +10,8 @@ import {
   type OpsWorld,
 } from "../../../../academorix/scheduling/src/__tests__/test-world";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
-import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket";
-import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan";
+import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket.service";
+import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan.action";
 
 /*
  * V3: what a conversion of this service to a declaration (service.declaration.ts, actions and

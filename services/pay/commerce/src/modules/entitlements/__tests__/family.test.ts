@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { getOrm } from "../../../database/orm";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { childEntitlements } from "../actions/family";
+import { childEntitlements } from "../actions/family.action";
 
 /*
  * Spec 058 E.23: the family wallet's session units. Rows are seeded the way the funding engine

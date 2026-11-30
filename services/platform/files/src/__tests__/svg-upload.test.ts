@@ -8,14 +8,14 @@ import {
   type OpsWorld,
 } from "../../../../academorix/scheduling/src/__tests__/test-world";
 import { authAs, idem } from "#lib/testing";
-import { brandAssets, careFiles, variantKey } from "../modules/files/services/bucket";
-import { deriveFile, removeVariants } from "../modules/images/listeners/derive";
+import { brandAssets, careFiles, variantKey } from "../modules/files/services/bucket.service";
+import { deriveFile, removeVariants } from "../modules/images/listeners/derive.listener";
 import { FileRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
-import { onFileUploaded } from "../modules/files/actions/scan";
-import { LOGO_ICON_VARIANTS } from "../modules/images/functions/svg-raster";
-import { isSanitizedSvg } from "../modules/images/functions/svg-sanitize";
-import { storeUpload } from "../modules/files/actions/upload";
+import { onFileUploaded } from "../modules/files/actions/scan.action";
+import { LOGO_ICON_VARIANTS } from "../modules/images/functions/svg-raster.function";
+import { isSanitizedSvg } from "../modules/images/functions/svg-sanitize.function";
+import { storeUpload } from "../modules/files/actions/upload.action";
 
 /*
  * SVG academy logos end to end (backlog V10): flag gate, sanitise-before-storage on the upload

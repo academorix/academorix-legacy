@@ -1,8 +1,8 @@
 import { AI_TURN_BUDGET_MESSAGE } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import { TURN_BUDGET_SPENT } from "../../../../../../platform/ai/src/modules/ai/functions/step-call";
-import { TURN_BUDGET } from "../functions/turn";
+import { TURN_BUDGET_SPENT } from "../../../../../../platform/ai/src/modules/ai/functions/step-call.function";
+import { TURN_BUDGET } from "../functions/turn.function";
 
 /*
  * ACA-2435: the apps tell a question's budget stop apart from a rate limit by this exact message

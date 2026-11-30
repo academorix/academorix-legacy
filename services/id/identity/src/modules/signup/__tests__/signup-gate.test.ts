@@ -3,9 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { settings } from "~encore/clients";
 
 import type * as EnvConfigModule from "#lib/env-config";
-import { SIGNUP_LIMITS, SIGNUP_STATUS_LIMITS } from "../actions/signup";
-import { signupAllowed, withSignupAllowed } from "../services/signup-gate";
-import { forgetSignupPolicy } from "../actions/signup-policy";
+import { SIGNUP_LIMITS, SIGNUP_STATUS_LIMITS } from "../actions/signup.action";
+import { signupAllowed, withSignupAllowed } from "../services/signup-gate.service";
+import { forgetSignupPolicy } from "../actions/signup-policy.action";
 
 /*
  * The sign-up gate. Sign-up is open in every environment by default (ACA-2170, owner decision 23

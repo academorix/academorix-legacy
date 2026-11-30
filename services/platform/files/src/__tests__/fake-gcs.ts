@@ -7,7 +7,7 @@
 import { createHash } from "node:crypto";
 
 import { encodeRfc3986 } from "#lib/sigv4";
-import type { FetchLike, GcsIdentity } from "../modules/files/functions/gcs-video";
+import type { FetchLike, GcsIdentity } from "../modules/files/functions/gcs-video.function";
 
 export const FAKE_GCS_TOKEN = "fake-gcs-token-never-real";
 export const FAKE_GCS_EMAIL = "video-store@academorix-test.iam.gserviceaccount.com";

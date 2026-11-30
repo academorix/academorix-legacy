@@ -8,8 +8,8 @@ import { GrantRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 
 // Subscription handlers (direct call, no Pub/Sub delivery in `encore test`)
-import { onGuardianLinked, onInviteeVerified } from "../listeners/subscriptions";
-import { onScopeMoved } from "../actions/api";
+import { onGuardianLinked, onInviteeVerified } from "../listeners/subscriptions.listener";
+import { onScopeMoved } from "../actions/api.action";
 
 /** Helper to provision a tenant with minimal viable parameters. */
 async function provisionTenant(label: string) {

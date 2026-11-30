@@ -11,16 +11,16 @@ import { marketing, people } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { buildTestWorld, draft, type TestWorld } from "../../../people/src/__tests__/testing";
-import { dispatchTenant } from "../modules/campaigns/services/campaigns";
-import { effectiveFor } from "../modules/consent/services/consent";
+import { dispatchTenant } from "../modules/campaigns/services/campaigns.service";
+import { effectiveFor } from "../modules/consent/services/consent.service";
 import {
   confirmationEmail,
   confirmByToken,
   planImport,
   sendConfirmations,
-} from "../modules/consent/actions/imports";
+} from "../modules/consent/actions/imports.action";
 import { getOrm } from "../database/orm";
-import { tid } from "../modules/campaigns/services/tenant-sql";
+import { tid } from "../modules/campaigns/services/tenant-sql.service";
 
 /*
  * Marketing Phase 2 (spec 048) through the real endpoints: the CSV contact import never counts

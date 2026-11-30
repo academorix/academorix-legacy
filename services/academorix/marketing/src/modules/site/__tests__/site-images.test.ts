@@ -13,7 +13,7 @@ import { files, iam, marketing, people, safety, settings, tenancy } from "~encor
 import { idem } from "#lib/testing";
 import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__/test-world";
 import { getOrm } from "../../../database/orm";
-import { coachPhotoKey, SHOW_ME_KEY } from "../services/site-coaches";
+import { coachPhotoKey, SHOW_ME_KEY } from "../services/site-coaches.service";
 import {
   answersFrom,
   ATHLETE_LIST_CAP,
@@ -26,7 +26,7 @@ import {
   siteImageLookup,
   sweepSiteImages,
   unregisteredSiteImages,
-} from "../actions/site-images";
+} from "../actions/site-images.action";
 import { declareStaff, publishSiteV2 } from "../../../__tests__/test-fixtures";
 
 /*

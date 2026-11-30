@@ -12,30 +12,30 @@ import { config, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket";
-import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload";
+import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket.service";
+import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
 import {
   setVideoAllowanceForTests,
   type VideoAllowanceHook,
-} from "../modules/match_analysis/services/allowance";
+} from "../modules/match_analysis/services/allowance.service";
 import {
   handleWorkerCall,
   OUTPUTS_SWEEP_GRACE_MS,
   sweepJobOutputs,
-} from "../modules/match_analysis/services/batch-runner";
+} from "../modules/match_analysis/services/batch-runner.service";
 import {
   FAKE_CLOUD_RUN_TARGET,
   FakeCloudRunClient,
-} from "../modules/cloudrun/functions/cloudrun-client";
+} from "../modules/cloudrun/functions/cloudrun-client.function";
 import {
   setCloudRunRuntimeForTests,
   type CloudRunRuntime,
-} from "../modules/cloudrun/services/cloudrun-config";
-import { pollCloudRunTenant } from "../modules/cloudrun/services/cloudrun-runner";
+} from "../modules/cloudrun/services/cloudrun-config.service";
+import { pollCloudRunTenant } from "../modules/cloudrun/services/cloudrun-runner.service";
 import { VideoJobRow, VideoTrackIdentityRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
-import { signWorkerCall } from "../modules/match_analysis/functions/worker-auth";
+import { signWorkerCall } from "../modules/match_analysis/functions/worker-auth.function";
 
 const SECRET = "test-video-callback-secret-protocol";
 const code = async (p: Promise<unknown>) => {

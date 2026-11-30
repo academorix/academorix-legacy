@@ -10,20 +10,23 @@ import {
   draft,
   type TestWorld,
 } from "../../../../academorix/people/src/__tests__/testing";
-import { dispatchDue, sendDigests } from "../modules/notifications/services/core";
+import { dispatchDue, sendDigests } from "../modules/notifications/services/core.service";
 import { DeliveryRow, NotificationRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
-import { setProviderFetchForTests, type WebhookRequest } from "../modules/providers/services/sms";
-import { twilio, twilioSignature } from "../modules/providers/functions/twilio";
-import { whatsappSignature } from "../modules/providers/functions/whatsapp";
-import { handleWhatsAppWebhook } from "../modules/whatsapp/actions/whatsapp";
-import { setWhatsAppForTests } from "../modules/whatsapp/services/whatsapp-send";
-import { unifonic, unifonicSignature } from "../modules/providers/functions/unifonic";
-import { handleSmsWebhook, stopSender } from "../modules/notifications/actions/webhooks";
-import { smsCredentialsKey } from "../modules/notifications/functions/settings-definitions";
-import { readSecret } from "../modules/notifications/services/sms-config";
-import { onAccountErased } from "../modules/notifications/listeners/member-erasure";
-import { textSuppressed } from "../modules/notifications/services/text-suppressions";
+import {
+  setProviderFetchForTests,
+  type WebhookRequest,
+} from "../modules/providers/services/sms.service";
+import { twilio, twilioSignature } from "../modules/providers/functions/twilio.function";
+import { whatsappSignature } from "../modules/providers/functions/whatsapp.function";
+import { handleWhatsAppWebhook } from "../modules/whatsapp/actions/whatsapp.action";
+import { setWhatsAppForTests } from "../modules/whatsapp/services/whatsapp-send.service";
+import { unifonic, unifonicSignature } from "../modules/providers/functions/unifonic.function";
+import { handleSmsWebhook, stopSender } from "../modules/notifications/actions/webhooks.action";
+import { smsCredentialsKey } from "../modules/notifications/functions/settings-definitions.function";
+import { readSecret } from "../modules/notifications/services/sms-config.service";
+import { onAccountErased } from "../modules/notifications/listeners/member-erasure.listener";
+import { textSuppressed } from "../modules/notifications/services/text-suppressions.service";
 
 /*
  * The SMS port (spec 048): adapters, the academy's provider config with write-only encrypted

@@ -9,7 +9,7 @@ import {
   type CoverFacts,
   type InsightClock,
   type InsightShift,
-} from "../functions/rules-insight-board";
+} from "../functions/rules-insight-board.function";
 
 /* W13 (ACA-1358): the pure insight board rules. Ids, counts and whole minutes only. */
 

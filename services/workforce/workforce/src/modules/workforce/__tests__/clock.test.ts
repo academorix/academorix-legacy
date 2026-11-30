@@ -5,8 +5,8 @@ import { config, iam, scheduling, tenancy, workforce } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import * as clockApi from "../actions/api-clock";
-import { _resetModuleCache } from "../functions/authz";
+import * as clockApi from "../actions/api-clock.action";
+import { _resetModuleCache } from "../functions/authz.function";
 import { AssignmentRow, ClockEventRow, ShiftRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

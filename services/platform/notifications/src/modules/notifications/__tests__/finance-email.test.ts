@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { financeEmailPolicyFrom } from "../functions/finance-email";
+import { financeEmailPolicyFrom } from "../functions/finance-email.function";
 
 const set = [
   { key: "emails.finance.copyTo", value: ["acc@x.com", "Me@x.com"] },

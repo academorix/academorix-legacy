@@ -7,7 +7,7 @@ import {
   orgSsoVerdict,
   type OrgSsoAttempt,
   type OrgSsoMembership,
-} from "../functions/org-sso-rule";
+} from "../functions/org-sso-rule.function";
 
 /* The organization single sign-on rule on its own (CTO ruling, 28 Nov 2026; org-sso-rule.ts). */
 

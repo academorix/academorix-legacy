@@ -5,10 +5,10 @@ export const matchEventLog = defineQuery({
   doc: null,
   endpoint: { method: "GET", path: "/competition/fixtures/:fixtureId/events" },
   permission: "member",
-  prepare: { file: "../events/match-events", export: "prepareMatchEventLog", async: true },
+  prepare: { file: "../events/match-events.event", export: "prepareMatchEventLog", async: true },
   input: "{ fixtureId: string }",
   output: "MatchLogWire",
-  typeImports: [{ from: "../../competition/functions/wire", names: ["MatchLogWire"] }],
-  handler: { file: "../events/match-events", export: "matchEventLogHandler" },
+  typeImports: [{ from: "../../competition/functions/wire.function", names: ["MatchLogWire"] }],
+  handler: { file: "../events/match-events.event", export: "matchEventLogHandler" },
   meta: { risk: "L0", app: null, module: "competition", sensitive: false },
 });

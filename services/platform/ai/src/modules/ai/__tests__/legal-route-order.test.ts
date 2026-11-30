@@ -7,7 +7,7 @@ import {
   legalVersionRouteProblem,
   liveLegalVersion,
   type ApprovedRoute,
-} from "../functions/bedrock-route-gate";
+} from "../functions/bedrock-route-gate.function";
 
 /*
  * The legal switch order (CTO ruling 28 Nov, ACA-2623 switch-on step): LEGAL_VERSION

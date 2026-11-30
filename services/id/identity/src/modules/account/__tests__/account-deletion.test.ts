@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { iam, identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { OWNER_DELETION_REFUSED } from "../actions/account-deletion";
+import { OWNER_DELETION_REFUSED } from "../actions/account-deletion.action";
 
 /*
  * Spec 054 B9: an academy owner can't delete their account (the academy would be left without

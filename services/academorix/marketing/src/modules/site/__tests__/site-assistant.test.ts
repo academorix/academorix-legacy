@@ -13,7 +13,7 @@ import {
   sectionFacts,
   textsToTranslate,
   tidyDraft,
-} from "../actions/site-assistant";
+} from "../actions/site-assistant.action";
 
 /*
  * The Assistant in the Website editor (canvas EditorAssistant, decision 06-K): a section draft

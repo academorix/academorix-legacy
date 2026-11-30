@@ -1,21 +1,21 @@
 import type { AuthData } from "#lib/auth-data";
 import type { AiPermissionId } from "@academorix/domain";
 
-import { permittedTools, type AgentProfile } from "../../chat/functions/profile";
-import { selectTools } from "../../chat/functions/rows";
-import type { AgentTool } from "../../chat/functions/types";
-import { athleteTools } from "./athlete";
-import { bookingTools } from "./billing";
-import { coachTools } from "./coach";
-import { familyTools } from "./family";
-import { financeTools } from "./finance";
-import { NO_PERSONAS, type PersonaKey } from "./names";
-import { ownerTools } from "./owner";
-import { readTools } from "./read";
-import { studioTools } from "./studio";
-import { videoTools } from "./video";
-import { venueTools } from "./venue";
-import { videoAskTools } from "./video-ask";
+import { permittedTools, type AgentProfile } from "../../chat/functions/profile.function";
+import { selectTools } from "../../chat/functions/rows.function";
+import type { AgentTool } from "../../chat/functions/types.function";
+import { athleteTools } from "./athlete.function";
+import { bookingTools } from "./billing.function";
+import { coachTools } from "./coach.function";
+import { familyTools } from "./family.function";
+import { financeTools } from "./finance.function";
+import { NO_PERSONAS, type PersonaKey } from "./names.function";
+import { ownerTools } from "./owner.function";
+import { readTools } from "./read.function";
+import { studioTools } from "./studio.function";
+import { videoTools } from "./video.function";
+import { venueTools } from "./venue.function";
+import { videoAskTools } from "./video-ask.function";
 
 /*
  * Every tool the chat agent has, bound to the caller (their AuthData travels with each call),
@@ -32,7 +32,7 @@ import { videoAskTools } from "./video-ask";
 
 type Caller = AuthData & { tenantID: string; userID: string };
 
-export { AGENT_TOOL_NAMES, PERSONA_TOOL_NAMES } from "./names";
+export { AGENT_TOOL_NAMES, PERSONA_TOOL_NAMES } from "./names.function";
 
 const PERSONA_TOOLS: Record<PersonaKey, (a: Caller, o: { studio: boolean }) => AgentTool[]> = {
   coach: (a, o) => coachTools(a, o),

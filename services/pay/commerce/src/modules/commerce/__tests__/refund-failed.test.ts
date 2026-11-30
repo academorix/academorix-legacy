@@ -4,14 +4,14 @@ import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, frontdesk, notifications } from "~encore/clients";
 
-import { onRefundChanged } from "../../../../../../desk/front-desk/src/modules/approvals/actions/approvals";
+import { onRefundChanged } from "../../../../../../desk/front-desk/src/modules/approvals/actions/approvals.action";
 import { idem } from "#lib/testing";
-import { onRefunds } from "../../../../../../platform/notifications/src/modules/notifications/listeners/subscriptions";
+import { onRefunds } from "../../../../../../platform/notifications/src/modules/notifications/listeners/subscriptions.listener";
 import type { RefundChangedV1 } from "../../../infra/topics";
 import { getOrm } from "../../../database/orm";
-import { signStripePayload } from "../services/stripe";
+import { signStripePayload } from "../services/stripe.service";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { handleStripeWebhook } from "../actions/webhook";
+import { handleStripeWebhook } from "../actions/webhook.action";
 
 /*
  * S.77 — `refund.failed` after a processed card refund, in one transaction: the ledger nets back

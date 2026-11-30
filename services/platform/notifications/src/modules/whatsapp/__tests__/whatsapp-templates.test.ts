@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { parseTemplates } from "../../providers/functions/whatsapp";
-import { readiness } from "../actions/whatsapp-templates";
+import { parseTemplates } from "../../providers/functions/whatsapp.function";
+import { readiness } from "../actions/whatsapp-templates.action";
 
 describe("whatsapp template catalogue", () => {
   it("parses Meta's list and drops incomplete entries", () => {

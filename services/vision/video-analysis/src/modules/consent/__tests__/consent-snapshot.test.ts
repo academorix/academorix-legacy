@@ -16,7 +16,7 @@ import {
   TRIAL_ANALYSIS_NEEDS_CONSENT,
   trialAnalysisRefusal,
   trialConsentSnapshot,
-} from "../functions/consent-snapshot";
+} from "../functions/consent-snapshot.function";
 
 const id = (n: number) => `ath_${String(n).padStart(26, "0")}`;
 /** P0..P4 as a fixed tuple, so each one is a string (no non-null assertion). */

@@ -7,7 +7,7 @@ import { identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { getOrm as marketingOrm } from "../../../../../../academorix/marketing/src/database/orm";
-import { rootPathOf } from "../services/org-access";
+import { rootPathOf } from "../services/org-access.service";
 import { getOrm } from "../../../database/orm";
 
 /*

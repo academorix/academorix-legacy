@@ -3,7 +3,11 @@ import { config, settings } from "~encore/clients";
 
 import { authAs, idem } from "#lib/testing";
 import { asOperator, provisionAcademy } from "../../../__tests__/test-fixtures";
-import { EXTERNAL_PUBLISHING_OFF, MODULE_OFF_SETTING, settingModule } from "../services/write";
+import {
+  EXTERNAL_PUBLISHING_OFF,
+  MODULE_OFF_SETTING,
+  settingModule,
+} from "../services/write.service";
 
 /*
  * Review 2026-11-12, F2 (server side): a `community.*` setting is not written while the

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { connectCountriesForTest, connectCountryOn } from "../functions/connect-countries";
+import { connectCountriesForTest, connectCountryOn } from "../functions/connect-countries.function";
 
 /*
  * The card-payment (Stripe Connect) countries as a platform setting (`markets.connect.countries`).

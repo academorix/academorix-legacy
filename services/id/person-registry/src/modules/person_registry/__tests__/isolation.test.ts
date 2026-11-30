@@ -9,7 +9,7 @@ import {
   draft,
   type TestWorld,
 } from "../../../../../../academorix/people/src/__tests__/testing";
-import { setRegistryRelationsForTests } from "../actions/registry";
+import { setRegistryRelationsForTests } from "../actions/registry.action";
 
 /*
  * Cross-academy isolation for the Academorix ID registry. Its tables are global by design (no

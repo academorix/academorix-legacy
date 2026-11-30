@@ -4,9 +4,9 @@ import { afterAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
 import { authAs, grant, testSlug } from "#lib/testing";
-import { overrideStoredCatalogue } from "../modules/billing/services/billing-catalogue";
+import { overrideStoredCatalogue } from "../modules/billing/services/billing-catalogue.service";
 import { getOrm } from "../database/orm";
-import { overridePriceClock } from "../modules/tenancy/actions/plans";
+import { overridePriceClock } from "../modules/tenancy/actions/plans.action";
 
 /*
  * ACA-1543: what the plan view quotes and how long a new trial runs follow the stored catalogue.

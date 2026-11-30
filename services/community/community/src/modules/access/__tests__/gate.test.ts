@@ -12,16 +12,16 @@ import {
 } from "../../../../../../care/safety/src/__tests__/test-world";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
-import { flagStoreUnreachableForTest } from "../../../../../../platform/config/src/modules/flags/services/store";
+import { flagStoreUnreachableForTest } from "../../../../../../platform/config/src/modules/flags/services/store.service";
 import { AthleteFactRow, LiveRow, PostRow } from "../../../database/entities/entities";
-import { hub } from "../../realtime/listeners/fanout";
-import { communityOnForAcademy, gateKey, resetGateCache } from "../services/gate";
+import { hub } from "../../realtime/listeners/fanout.listener";
+import { communityOnForAcademy, gateKey, resetGateCache } from "../services/gate.service";
 import {
   onAthleteUpdated,
   onConsentChanged,
   onFlagOverrideChanged,
   onGrantChanged,
-} from "../../data_lifecycle/actions/lifecycle";
+} from "../../data_lifecycle/actions/lifecycle.action";
 import { getOrm } from "../../../database/orm";
 import {
   communityWorld,
@@ -30,7 +30,7 @@ import {
   setFacts,
   type CommunityWorld,
 } from "../../../__tests__/test-world";
-import { fakeVideo } from "../../live/services/registry";
+import { fakeVideo } from "../../live/services/registry.service";
 
 /*
  * The release gate, at the service level (PR 874 review: finding 9, finding 10, release-gate

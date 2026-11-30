@@ -24,7 +24,7 @@ import {
   trialDayRefusal,
   VIDEO_RUNNER_KINDS,
   type VideoRunnerKind,
-} from "../functions/runner-choice";
+} from "../functions/runner-choice.function";
 
 describe("one runner flag per kind of video work (ADR 0073)", () => {
   it("each kind has its own global flag; match keeps video.analysis.runner", () => {

@@ -1,11 +1,11 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { emergencyHeartbeat } from "../modules/emergency/actions/emergency-heartbeat";
-import { runEmergencySweep } from "../modules/emergency/actions/emergency-sweeper";
-import { credentialExpiryDaily } from "../modules/read_model/actions/internal";
-import { noLeadReminderCron } from "../modules/safeguarding/actions/no-lead";
-import { retentionSweep } from "../modules/safeguarding/actions/retention";
-import { latePickupsNow } from "../modules/session_safety/actions/late-pickup";
+import { emergencyHeartbeat } from "../modules/emergency/actions/emergency-heartbeat.action";
+import { runEmergencySweep } from "../modules/emergency/actions/emergency-sweeper.action";
+import { credentialExpiryDaily } from "../modules/read_model/actions/internal.action";
+import { noLeadReminderCron } from "../modules/safeguarding/actions/no-lead.action";
+import { retentionSweep } from "../modules/safeguarding/actions/retention.action";
+import { latePickupsNow } from "../modules/session_safety/actions/late-pickup.action";
 
 export const _emergencyHeartbeat = new CronJob("safety-emergency-betterstack-heartbeat", {
   title:

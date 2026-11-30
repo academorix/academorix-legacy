@@ -7,7 +7,7 @@ export const athleteAssessments = defineQuery({
   permission: "member",
   input: "{ athleteId: string }",
   output: "{ assessments: AssessmentWire[] }",
-  typeImports: [{ from: "../functions/wire", names: ["AssessmentWire"] }],
-  handler: { file: "../actions/api-cards", export: "athleteAssessmentsHandler" },
+  typeImports: [{ from: "../functions/wire.function", names: ["AssessmentWire"] }],
+  handler: { file: "../actions/api-cards.action", export: "athleteAssessmentsHandler" },
   meta: { risk: "L0", app: null, sensitive: false },
 });

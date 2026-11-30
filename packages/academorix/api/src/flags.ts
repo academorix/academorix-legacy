@@ -448,7 +448,7 @@ export type FlagFormat =
 export const ANTHROPIC_MODEL_ID = "^claude-[a-z0-9]+(?:[.-][a-z0-9]+){0,11}$";
 /**
  * Model ids offered on Bedrock: derived from the allow-list in bedrock-offers.ts (`BEDROCK_MODELS`),
- * the same list the server checks (services/platform/ai/src/modules/ai/functions/bedrock-policy.ts).
+ * the same list the server checks (services/platform/ai/src/modules/ai/functions/bedrock-policy.function.ts).
  */
 export { BEDROCK_MODEL_ID };
 /**
@@ -711,7 +711,7 @@ export const CAPABILITY_FLAGS = {
   /**
    * Website leads to the CRM: the landing's demo and DPA requests are sent to the
    * self-hosted Twenty CRM (crm.academorix.com, UAE) as a Person plus an Opportunity
-   * (`services/academorix/marketing/src/modules/website_leads/actions/crm-twenty.ts`). Server-side only, off everywhere; it also needs
+   * (`services/academorix/marketing/src/modules/website_leads/actions/crm-twenty.action.ts`). Server-side only, off everywhere; it also needs
    * the secrets `TwentyApiKey` and `TwentyBaseUrl`. Global only: a lead has no academy.
    */
   "marketing.crm.twenty": {
@@ -723,7 +723,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Passwordless sign-in to Ops by an emailed link or code (`services/id/identity/src/modules/operator/services/operator-sign-in.ts`,
+   * Passwordless sign-in to Ops by an emailed link or code (`services/id/identity/src/modules/operator/services/operator-sign-in.service.ts`,
    * audit `handover/reports/operator-signin-audit-2026-11-17.md`). ON in every environment from day 1 (owner rule,
    * 20 Nov: every feature ships enabled, its switch an Ops setting; ACA-1976): the Ops sign-in screen asks only for
    * the emailed code. A Platform Operator can still turn it off for the whole platform (a kill switch). Read per
@@ -848,7 +848,7 @@ export const CAPABILITY_FLAGS = {
    * `fast` (Haiku-class: summaries, labels, classification, short translations), and `vision`
    * (Idris r2: any call that carries an image, whatever its capability; Kimi K2.5 only, the one
    * allow-listed model that takes images). Which capability runs on which text tier is code
-   * (services/platform/ai/src/modules/ai/functions/routing.ts `TIER_MAP`). Each value must be on
+   * (services/platform/ai/src/modules/ai/functions/routing.function.ts `TIER_MAP`). Each value must be on
    * its tier's allow-list (bedrock-offers.ts `MODEL_TIER_ALLOW`), so the Ops selector offers those
    * only; empty means the tier's default. The server also refuses a model with no offer (so no
    * price) in the Region in effect, at the Ops write and on every call. Global only. Replaces
@@ -1207,7 +1207,7 @@ export const CAPABILITY_FLAGS = {
   "ai.credits.tokenPriced": onFromLaunch("Academorix AI: credits priced from tokens", true),
   /**
    * The platform's AI spend ceiling a calendar month (UTC), in micro-US$ of provider cost, across
-   * every academy and the platform buckets (services/platform/ai/src/modules/ai/services/budget.ts). Reached: every new
+   * every academy and the platform buckets (services/platform/ai/src/modules/ai/services/budget.service.ts). Reached: every new
    * question answers resource_exhausted `ai_monthly_budget_reached` until the 1st; a question
    * already under way finishes. Operators get a log alert at 80% and 100%. 0 = no ceiling.
    * Production US$200 (200,000,000; CTO 2026-11-25, the owner's Anthropic workspace limit). Global.
@@ -1265,7 +1265,7 @@ export const CAPABILITY_FLAGS = {
   "ai.publicHelp": onFromLaunch("Academorix AI: public help chat", false),
   /**
    * The public help chat's cost cap: credits (US$0.01 of provider cost each) a UTC day, for every
-   * visitor together (services/platform/ai/src/modules/ai/services/budget.ts `assertPublicDailyCap`, checked before every
+   * visitor together (services/platform/ai/src/modules/ai/services/budget.service.ts `assertPublicDailyCap`, checked before every
    * public-bucket model call). Reached: every public question answers resource_exhausted until
    * 00:00 UTC. 0 = no public question reaches a model. On top of the per visitor limit (10 an
    * hour) and the bucket's 600 an hour. Global only. 200 everywhere (owner decision 28 Nov 2026,
@@ -1342,7 +1342,7 @@ export const CAPABILITY_FLAGS = {
    * are "fake" in every environment. An operator may override one for ONE academy (the Vision pilot,
    * ACA-2506, docs/runbooks/vision-pilot.md); never per member. "cloudrun" (the CPU Cloud Run job in
    * me-central1, Doha) is refused by the video service at selection unless
-   * `video.privacy.assessmentSigned` is on (services/vision/video-analysis/src/modules/match_analysis/functions/runner-choice.ts).
+   * `video.privacy.assessmentSigned` is on (services/vision/video-analysis/src/modules/match_analysis/functions/runner-choice.function.ts).
    * "cloudrun-gpu" (the GPU Cloud Run job in europe-west4, the EU; ADR 0073 addendum, owner decision
    * 27 Nov 2026: storage stays in Doha, processing in the EU is always disclosed; it reads only the
    * face-blurred copy made in Doha first, ADR 0073 phase B) also needs
@@ -1415,7 +1415,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Where a match video's bytes are stored (`services/platform/files/src/modules/video/services/video-storage.ts`): "fake"
+   * Where a match video's bytes are stored (`services/platform/files/src/modules/video/services/video-storage.service.ts`): "fake"
    * (the local fake: parts in the private `care-files` bucket), "gcs" (the Doha bucket in GCP
    * me-central1, ADR 0073: one resumable upload session per video, short signed reads, keyless)
    * or "s3" (the superseded AWS me-central-1 bucket, refused everywhere; browser uploads in parts).
@@ -1490,7 +1490,7 @@ export const CAPABILITY_FLAGS = {
   /**
    * Sidekick credit packs (500 / 2,000 / 10,000) on sale; needs `ai.credits.tokenPriced` too. On
    * from day 1 (owner decision 2026-11-25): sold on the platform Stripe account, granted only by the
-   * signed webhook for a paid session (services/platform/tenancy/src/modules/billing/actions/billing.ts). Nothing goes on sale
+   * signed webhook for a paid session (services/platform/tenancy/src/modules/billing/actions/billing.action.ts). Nothing goes on sale
    * while `ai.credits.tokenPriced` is off (pack-offer.ts reads both; the answer packs stay on sale).
    */
   "billing.packs.sidekick": onFromLaunch("Billing: Sidekick credit packs on sale", true),
@@ -1850,7 +1850,7 @@ export function overrideRefusal(
 /**
  * Flags renamed after values may have been stored under their old key (ACA-2616): the store reads
  * an old key's global override as the new key's (`moveLegacyOverrides`) until the new key is
- * written, and a write of the new key removes the old row (services/platform/config/src/modules/flags/services/store.ts).
+ * written, and a write of the new key removes the old row (services/platform/config/src/modules/flags/services/store.service.ts).
  * Nothing is copied by a migration, so the old row and its history stay as they were.
  */
 export const LEGACY_FLAG_MOVES = [

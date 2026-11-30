@@ -7,7 +7,7 @@ import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { FileRow } from "../../../../../files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../../files/src/database/orm";
-import { photoNoticeId } from "../services/staff-photo-notices";
+import { photoNoticeId } from "../services/staff-photo-notices.service";
 
 /*
  * ACA-1470: staff official photo notices through notifications.emitIntents. A submit tells every

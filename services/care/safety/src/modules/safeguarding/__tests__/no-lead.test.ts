@@ -5,14 +5,14 @@ import { iam, safety } from "~encore/clients";
 import { newPublicId } from "@academorix/db";
 
 import { idem } from "#lib/testing";
-import * as core from "../../read_model/services/core";
-import * as internal from "../../read_model/actions/internal";
+import * as core from "../../read_model/services/core.service";
+import * as internal from "../../read_model/actions/internal.action";
 import {
   LEADLESS_BATCH,
   NO_LEAD_RECIPIENT_PERMISSION,
   NO_LEAD_ROUTED_TO,
   tellOwnersNoLead,
-} from "../actions/no-lead";
+} from "../actions/no-lead.action";
 import { careWorld, code, type CareWorld } from "../../../__tests__/test-world";
 
 /*

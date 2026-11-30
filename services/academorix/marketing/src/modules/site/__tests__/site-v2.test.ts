@@ -10,9 +10,9 @@ import {
   weekdayOf,
   type OpsWorld,
 } from "../../../../../scheduling/src/__tests__/test-world";
-import { liveDocument } from "../actions/site";
-import { onPlanChanged } from "../listeners/site-sources";
-import { publicKey, wallTime } from "../actions/site-v2";
+import { liveDocument } from "../actions/site.action";
+import { onPlanChanged } from "../listeners/site-sources.listener";
+import { publicKey, wallTime } from "../actions/site-v2.action";
 import { publishSiteV2 } from "../../../__tests__/test-fixtures";
 
 /*

@@ -19,7 +19,7 @@ import {
   moduleOverride,
   outcomeOf,
 } from "#lib/testing";
-import { gate } from "../functions/gate";
+import { gate } from "../functions/gate.function";
 
 /*
  * The Coach Studio module gate (ACA-2583): with `studio` off for an academy, boards, drills,

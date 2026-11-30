@@ -11,10 +11,10 @@ import {
 import type { OpsWorld } from "../../../../../scheduling/src/__tests__/test-world";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
-import { hashConnectorToken, purgeConnectorGrants } from "../actions/connectors";
+import { hashConnectorToken, purgeConnectorGrants } from "../actions/connectors.action";
 import { AssistantConnectorGrantRow } from "../../../database/entities/entities";
-import { handleMcp, MCP_CONSENT_REQUIRED, SCOPE_MISSING } from "../actions/mcp";
-import { onAccountErased } from "../../data_lifecycle/listeners/member-erasure";
+import { handleMcp, MCP_CONSENT_REQUIRED, SCOPE_MISSING } from "../actions/mcp.action";
+import { onAccountErased } from "../../data_lifecycle/listeners/member-erasure.listener";
 import { getOrm } from "../../../database/orm";
 
 /*

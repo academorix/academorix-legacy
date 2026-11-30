@@ -11,8 +11,8 @@ import {
   visibleTo,
   type LiveFrame,
   type Viewer,
-} from "../functions/filter";
-import { ChangeHub, type ChangeRelay } from "../functions/hub";
+} from "../functions/filter.function";
+import { ChangeHub, type ChangeRelay } from "../functions/hub.function";
 
 /*
  * The grant filter and the hub, without Encore: no cache, no topic. The relay is a fake that

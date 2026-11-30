@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { people, structure } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { onCardUpdated } from "../../athletes/listeners/subscriptions";
+import { onCardUpdated } from "../../athletes/listeners/subscriptions.listener";
 import { buildTestWorld, draft, type TestWorld } from "../../../__tests__/testing";
 
 /*

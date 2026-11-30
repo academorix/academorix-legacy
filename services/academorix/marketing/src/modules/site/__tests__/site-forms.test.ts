@@ -17,7 +17,7 @@ import {
   weekdayOf,
   type OpsWorld,
 } from "../../../../../scheduling/src/__tests__/test-world";
-import { fakeChallenge } from "../functions/challenge-provider";
+import { fakeChallenge } from "../functions/challenge-provider.function";
 import { getOrm } from "../../../database/orm";
 import {
   checkStamp,
@@ -35,7 +35,7 @@ import {
   START_SMS_TENANT,
   START_TENANT,
   viewOf,
-} from "../actions/site-forms";
+} from "../actions/site-forms.action";
 import {
   bodyBytes,
   requireBodyWithin,
@@ -43,9 +43,9 @@ import {
   SITE_START_BODY_LIMIT,
   SITE_STEP_BODY_LIMIT,
   workerAuthorised,
-} from "../services/site-worker-auth";
-import { publicKey } from "../actions/site-v2";
-import { catalogueSeed } from "../services/site-words-store";
+} from "../services/site-worker-auth.service";
+import { publicKey } from "../actions/site-v2.action";
+import { catalogueSeed } from "../services/site-words-store.service";
 import { publishSiteV2 } from "../../../__tests__/test-fixtures";
 
 /*

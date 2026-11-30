@@ -45,7 +45,7 @@ BLOCKED on the data-residency decision: every endpoint answers failed_preconditi
   idempotency: { keyspace: "idempotencyStore", hours: 24 },
   audit: { recorders: ["recordAudit", "recordSystemAudit"] },
   erasure: { mode: "hand" },
-  gate: { file: "./modules/person_registry/actions/registry", export: "registryGate" },
+  gate: { file: "./modules/person_registry/actions/registry.action", export: "registryGate" },
   generated: {
     crons: [
       {
@@ -53,7 +53,10 @@ BLOCKED on the data-residency decision: every endpoint answers failed_preconditi
         export: "_expiry",
         title: "Expire Academorix ID link requests unanswered for 14 days",
         schedule: "15 3 * * *",
-        endpoint: { file: "./modules/person_registry/actions/registry", export: "runLinkExpiry" },
+        endpoint: {
+          file: "./modules/person_registry/actions/registry.action",
+          export: "runLinkExpiry",
+        },
       },
     ],
   },
@@ -67,17 +70,17 @@ BLOCKED on the data-residency decision: every endpoint answers failed_preconditi
       idempotency: { op: "registerPerson" },
       audit: { action: "global_person.registered" },
       prepare: {
-        file: "./modules/person_registry/services/links",
+        file: "./modules/person_registry/services/links.service",
         export: "prepareRegisterPerson",
         phase: "beforePermission",
       },
       request: "RegisterRequest",
       response: "{ academorixId: string; created: boolean }",
       typeImports: [
-        { from: "./modules/person_registry/services/wire", names: ["RegisterRequest"] },
+        { from: "./modules/person_registry/services/wire.service", names: ["RegisterRequest"] },
       ],
       handler: {
-        file: "./modules/person_registry/services/links",
+        file: "./modules/person_registry/services/links.service",
         export: "registerPersonHandler",
       },
       meta: { risk: "L2", module: "globalIds" },
@@ -96,9 +99,12 @@ BLOCKED on the data-residency decision: every endpoint answers failed_preconditi
       request: null,
       response: "{ links: LinkRequestWire[] }",
       typeImports: [
-        { from: "./modules/person_registry/services/wire", names: ["LinkRequestWire"] },
+        { from: "./modules/person_registry/services/wire.service", names: ["LinkRequestWire"] },
       ],
-      handler: { file: "./modules/person_registry/services/links", export: "sentLinksHandler" },
+      handler: {
+        file: "./modules/person_registry/services/links.service",
+        export: "sentLinksHandler",
+      },
       meta: { risk: "L1", module: "globalIds" },
     },
     {
@@ -115,7 +121,7 @@ BLOCKED on the data-residency decision: every endpoint answers failed_preconditi
       idempotency: { op: "decideLink:{req.id}" },
       audit: { action: "person_link.decided" },
       prepare: {
-        file: "./modules/person_registry/services/links",
+        file: "./modules/person_registry/services/links.service",
         export: "authoriseDecideLink",
         caller: true,
         async: true,
@@ -124,12 +130,12 @@ BLOCKED on the data-residency decision: every endpoint answers failed_preconditi
       response: "LinkRequestWire",
       typeImports: [
         {
-          from: "./modules/person_registry/services/wire",
+          from: "./modules/person_registry/services/wire.service",
           names: ["DecideRequest", "LinkRequestWire"],
         },
       ],
       handler: {
-        file: "./modules/person_registry/services/links",
+        file: "./modules/person_registry/services/links.service",
         export: "decideLinkRequestHandler",
       },
       meta: { risk: "L3", module: "globalIds" },
@@ -148,7 +154,7 @@ BLOCKED on the data-residency decision: every endpoint answers failed_preconditi
       idempotency: { op: "endLink:{req.id}" },
       audit: { action: "person_link.ended" },
       prepare: {
-        file: "./modules/person_registry/services/links",
+        file: "./modules/person_registry/services/links.service",
         export: "authoriseEndLink",
         caller: true,
         async: true,
@@ -156,10 +162,10 @@ BLOCKED on the data-residency decision: every endpoint answers failed_preconditi
       request: '{ idempotencyKey?: Header<"Idempotency-Key">; id: string }',
       response: "LinkRequestWire",
       typeImports: [
-        { from: "./modules/person_registry/services/wire", names: ["LinkRequestWire"] },
+        { from: "./modules/person_registry/services/wire.service", names: ["LinkRequestWire"] },
       ],
       handler: {
-        file: "./modules/person_registry/services/links",
+        file: "./modules/person_registry/services/links.service",
         export: "endLinkRequestHandler",
       },
       meta: { risk: "L2", module: "globalIds" },
@@ -167,15 +173,15 @@ BLOCKED on the data-residency decision: every endpoint answers failed_preconditi
   ],
   handWritten: {
     endpoints: [
-      { export: "lookupPerson", file: "./modules/person_registry/actions/registry" },
-      { export: "requestLink", file: "./modules/person_registry/actions/registry" },
-      { export: "receivedLinks", file: "./modules/person_registry/actions/registry" },
-      { export: "runLinkExpiry", file: "./modules/person_registry/actions/registry" },
-      { export: "linksOverview", file: "./modules/person_registry/actions/views" },
-      { export: "sharedRecord", file: "./modules/person_registry/actions/views" },
-      { export: "myAcademorixIds", file: "./modules/person_registry/actions/views" },
-      { export: "purgeAll", file: "./database/seeders/demo-purge" },
-      { export: "purgeReviewTenant", file: "./database/seeders/demo-purge" },
+      { export: "lookupPerson", file: "./modules/person_registry/actions/registry.action" },
+      { export: "requestLink", file: "./modules/person_registry/actions/registry.action" },
+      { export: "receivedLinks", file: "./modules/person_registry/actions/registry.action" },
+      { export: "runLinkExpiry", file: "./modules/person_registry/actions/registry.action" },
+      { export: "linksOverview", file: "./modules/person_registry/actions/views.action" },
+      { export: "sharedRecord", file: "./modules/person_registry/actions/views.action" },
+      { export: "myAcademorixIds", file: "./modules/person_registry/actions/views.action" },
+      { export: "purgeAll", file: "./database/seeders/demo-purge.seeder" },
+      { export: "purgeReviewTenant", file: "./database/seeders/demo-purge.seeder" },
     ],
   },
 });

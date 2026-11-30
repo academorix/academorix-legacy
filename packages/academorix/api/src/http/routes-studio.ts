@@ -6,7 +6,7 @@ import type { HttpRoutes } from "./routes";
  * session has attached, and the athlete's "my role" cards. Spread into `HTTP_ROUTES`.
  *
  * Every method of `StudioApi` is mapped, so the "studio" service is coherent over http. The
- * wire types are checked against the contract in `services/platform/service-kit/contracts.test.ts`.
+ * wire types are checked against the contract in `services/platform/service-kit/__tests__/contracts.test.ts`.
  */
 
 type Writable<T> = T extends string | number | boolean | null | undefined

@@ -7,10 +7,10 @@ import { config, tenancy } from "~encore/clients";
 import { signStripePayload } from "@academorix/backend-kit/stripe-signature";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { handleBillingWebhook } from "../modules/billing/actions/billing";
-import { topUpSessionForm } from "../modules/billing/services/billing-provider";
+import { handleBillingWebhook } from "../modules/billing/actions/billing.action";
+import { topUpSessionForm } from "../modules/billing/services/billing-provider.service";
 import { getOrm } from "../database/orm";
-import { VIDEO_PACKS_OFF } from "../modules/tenancy/actions/video-top-ups";
+import { VIDEO_PACKS_OFF } from "../modules/tenancy/actions/video-top-ups.action";
 
 /*
  * The two allowances' packs (owner decision 2026-11-12, AI-OWNER-DECISIONS items 3 and 7):

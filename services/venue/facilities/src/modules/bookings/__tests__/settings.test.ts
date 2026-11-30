@@ -8,8 +8,8 @@ import {
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { getOrm } from "../../../database/orm";
-import { settingsFrom } from "../services/settings";
-import { DEFAULT_CURRENCY } from "../functions/settings-definitions";
+import { settingsFrom } from "../services/settings.service";
+import { DEFAULT_CURRENCY } from "../functions/settings-definitions.function";
 
 /*
  * Row 2.8: facility settings live in the Settings Service (`facilities.*` keys). A former

@@ -4,7 +4,7 @@ import { iam, identity, notifications } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
-import { tellReviewers } from "../services/suggestion-hand-off";
+import { tellReviewers } from "../services/suggestion-hand-off.service";
 import { devWorld, type DevWorld } from "../../../__tests__/test-world";
 
 /*

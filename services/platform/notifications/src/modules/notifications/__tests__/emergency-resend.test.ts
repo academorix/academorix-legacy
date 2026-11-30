@@ -9,13 +9,13 @@ import {
   overrideUndeliveredPublisher,
   reapInterruptedDeliveries,
   reportUndeliveredEmergencies,
-} from "../services/core";
-import { overrideDispatchPublisher } from "../services/dispatch-request";
-import { drainLane } from "../listeners/dispatcher";
+} from "../services/core.service";
+import { overrideDispatchPublisher } from "../services/dispatch-request.service";
+import { drainLane } from "../listeners/dispatcher.listener";
 import type { EmergencyDeliveryFailedV1 } from "../../../infra/topics";
-import { deliverIntents } from "../services/fanout";
+import { deliverIntents } from "../services/fanout.service";
 import { getOrm } from "../../../database/orm";
-import { resetProviderLimits } from "../services/rate-limits";
+import { resetProviderLimits } from "../services/rate-limits.service";
 
 /*
  * ACA-2242, CTO ruling (25 Nov): an emergency push (priority 0) the provider may have seen — its

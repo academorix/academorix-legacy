@@ -1,6 +1,6 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { goalsDaily, relayOutbox } from "../modules/development/actions/api-goals";
+import { goalsDaily, relayOutbox } from "../modules/development/actions/api-goals.action";
 
 /** Goals: achieve met goals, miss unmet ones past their due date, and warn 7 days ahead. */
 export const _goalsDaily = new CronJob("development-goals-daily", {

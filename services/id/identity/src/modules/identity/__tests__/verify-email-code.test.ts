@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { codeHash, same, sha256, verifyEmailCode } from "../functions/verify-email-code";
+import { codeHash, same, sha256, verifyEmailCode } from "../functions/verify-email-code.function";
 
 /*
  * The emailed sign-in code's check as a pure rule (ACA-1050, CN-12): right, wrong, expired, reused

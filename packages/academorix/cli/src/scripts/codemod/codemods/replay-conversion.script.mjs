@@ -52,9 +52,9 @@ const BUNDLE = join(here, "../../../config/codemod/codemods/conversions");
 const patchName = (id) => `${id.replace("/", "__")}.patch`;
 /** Test files outside the services that import a type a conversion moved (their one-line import fixes). */
 const LIB_PATHS = [
-  "services/platform/service-kit/contracts-ocr.test.ts",
-  "services/platform/service-kit/contracts-verification.test.ts",
-  "services/platform/service-kit/contracts.test.ts",
+  "services/platform/service-kit/__tests__/contracts-ocr.test.ts",
+  "services/platform/service-kit/__tests__/contracts-verification.test.ts",
+  "services/platform/service-kit/__tests__/contracts.test.ts",
 ];
 
 function run(cmd, args, opts = {}) {

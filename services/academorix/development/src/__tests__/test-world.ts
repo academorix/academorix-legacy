@@ -7,7 +7,7 @@ import {
   applyEnrollment,
   applyGuardian,
   type DevEnrollmentSync,
-} from "../modules/development/actions/internal";
+} from "../modules/development/actions/internal.action";
 import { getOrm } from "../database/orm";
 
 /*

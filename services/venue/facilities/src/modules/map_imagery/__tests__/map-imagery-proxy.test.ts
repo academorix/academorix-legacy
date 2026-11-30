@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { IMAGERY_PROXY_MAX_PER_MINUTE } from "../../venues/functions/map-imagery-core";
+import { IMAGERY_PROXY_MAX_PER_MINUTE } from "../../venues/functions/map-imagery-core.function";
 import {
   ImageryCache,
   type ImageryProxyDeps,
   type UpstreamAnswer,
   serveImagery,
-} from "../functions/map-imagery-proxy";
+} from "../functions/map-imagery-proxy.function";
 
 /*
  * The custom-domain imagery proxy (ACA-1914) with every outside piece faked: Esri answers from a table, tenancy from a map,

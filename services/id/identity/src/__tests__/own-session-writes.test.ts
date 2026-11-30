@@ -15,11 +15,11 @@ import { identity } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { envConfig } from "#lib/env-config";
 import { grant, idem, testSlug } from "#lib/testing";
-import { resolveAuth } from "../modules/identity/services/auth";
-import { getAuth } from "../modules/identity/services/better-auth";
+import { resolveAuth } from "../modules/identity/services/auth.service";
+import { getAuth } from "../modules/identity/services/better-auth.service";
 import { db } from "../infra/database";
-import type { NativePasskeyAssertionWire } from "../modules/identity/actions/passkey-sign-in";
-import { forgetSessionLock } from "../modules/session_lock/services/session-lock";
+import type { NativePasskeyAssertionWire } from "../modules/identity/actions/passkey-sign-in.action";
+import { forgetSessionLock } from "../modules/session_lock/services/session-lock.service";
 
 /*
  * The three self-service writes of the 22 line (ACA-2654, declared "own" in

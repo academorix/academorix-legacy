@@ -6,8 +6,8 @@
  * Secrets: forbidden
  */
 import { describe, expect, it } from "vitest";
-import { localDate } from "../services/core";
-import { startsLocalToday } from "../functions/views";
+import { localDate } from "../services/core.service";
+import { startsLocalToday } from "../functions/views.function";
 
 describe("today's sessions follow the academy's local day", () => {
   // 23:50 UTC on 16 Oct is 03:50 on 17 Oct in Dubai.

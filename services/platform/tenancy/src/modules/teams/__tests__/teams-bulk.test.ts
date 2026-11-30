@@ -4,7 +4,7 @@ import { tenancy } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { clearStaff } from "../../../../../../care/safety/src/__tests__/testing";
-import { applyTeamField } from "../actions/teams-bulk";
+import { applyTeamField } from "../actions/teams-bulk.action";
 
 /*
  * Bulk "change one field" for teams (teams-bulk.ts, backlog T19): per-id outcomes, the same

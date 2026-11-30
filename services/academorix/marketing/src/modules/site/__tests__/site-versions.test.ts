@@ -11,8 +11,8 @@ import { marketing, tenancy } from "~encore/clients";
 import { idem } from "#lib/testing";
 import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__/test-world";
 import { getOrm } from "../../../database/orm";
-import { SITE_VERSIONS_KEPT, recordSiteVersion } from "../functions/site-version-store";
-import { withoutGone } from "../actions/site-versions";
+import { SITE_VERSIONS_KEPT, recordSiteVersion } from "../functions/site-version-store.function";
+import { withoutGone } from "../actions/site-versions.action";
 import { publishSiteV2 } from "../../../__tests__/test-fixtures";
 
 /*

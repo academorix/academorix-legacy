@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
 import { authAs, idem, testSlug } from "#lib/testing";
-import { DnsLookupUnknown, type Resolver } from "../actions/domains";
+import { DnsLookupUnknown, type Resolver } from "../actions/domains.action";
 import { getOrm } from "../../../database/orm";
 import {
   resolveRealm,
@@ -13,8 +13,8 @@ import {
   verifyRealmHost,
   SWEEP_FAILURES,
   type HostCheckDeps,
-} from "../actions/realms";
-import { slugAvailability } from "../actions/signup";
+} from "../actions/realms.action";
+import { slugAvailability } from "../actions/signup.action";
 
 /*
  * Sign-in by realm, step a: the realm registry and the public sign-in context.

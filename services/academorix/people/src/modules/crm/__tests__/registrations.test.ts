@@ -3,11 +3,16 @@ import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
-import type { Caller } from "../../athletes/services/access";
+import type { Caller } from "../../athletes/services/access.service";
 import { GuardianRow, LeadRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { buildTestWorld, idem, letters, type TestWorld } from "../../../__tests__/testing";
-import { answersMayTravel, leadFor, submit, type SubmitRequest } from "../actions/registrations";
+import {
+  answersMayTravel,
+  leadFor,
+  submit,
+  type SubmitRequest,
+} from "../actions/registrations.action";
 
 /*
  * A website lead's answers (an academy can ask about allergies) reach a registration only for the

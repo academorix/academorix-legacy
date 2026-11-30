@@ -2,7 +2,7 @@ import { fromPublicId, toPublicId } from "@academorix/db";
 
 /*
  * Erasure tombstones (Legal v2.2 T09 "restored backup tombstones"; docs/policies/tenant-erasure.md).
- * Pure: files stores them (platform/files/src/modules/files/actions/erasure-tombstones.ts), tenancy acts on them
+ * Pure: files stores them (platform/files/src/modules/files/actions/erasure-tombstones.action.ts), tenancy acts on them
  * (tenancy/erasure-tombstones.ts), and this module says what a tombstone is and what it asks for.
  *
  * A tombstone is written when an academy's erasure starts (`due`), to object storage outside every

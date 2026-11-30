@@ -9,11 +9,11 @@ import { envConfig } from "#lib/env-config";
 import { consume } from "#lib/rate-limit";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
-import { resolveAuth, sessionTooOld } from "../services/auth";
-import { getAuth } from "../services/better-auth";
+import { resolveAuth, sessionTooOld } from "../services/auth.service";
+import { getAuth } from "../services/better-auth.service";
 import { signupAttempts } from "../../../infra/cache";
-import { redeemHandoff } from "../../console/services/console-handoff-redeem";
-import { onCustomDomainRemoved } from "../actions/custom-host-sign-in";
+import { redeemHandoff } from "../../console/services/console-handoff-redeem.service";
+import { onCustomDomainRemoved } from "../actions/custom-host-sign-in.action";
 import { db } from "../../../infra/database";
 import {
   DESKTOP_AUTHORIZE_LIMIT,
@@ -31,16 +31,16 @@ import {
   exchangeDesktopCode,
   isBrowserSignIn,
   type DesktopOriginRules,
-} from "../actions/desktop-sign-in";
-import { devOutboxEntry } from "../services/mailer";
-import { withUser } from "../services/membership-store";
+} from "../actions/desktop-sign-in.action";
+import { devOutboxEntry } from "../services/mailer.service";
+import { withUser } from "../services/membership-store.service";
 import {
   deviceLabel,
   DESKTOP_APP_LABEL,
   markAppSession,
   sendSignInAlert,
   sessionClientOf,
-} from "../../sign_in/services/sign-in-alert";
+} from "../../sign_in/services/sign-in-alert.service";
 
 /*
  * Desktop sign-in through the system browser (backlog 3D.4). The browser's session mints a

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { billingProvider } from "../services/billing-provider";
+import { billingProvider } from "../services/billing-provider.service";
 import { fakeStripeBilling } from "../../../__tests__/fake-stripe-billing";
 
 /* Row 14.25 (provider-fakes brief, step 2): the Stripe Billing fake behind `billingProvider()`. */

@@ -2,7 +2,7 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, facilities, frontdesk } from "~encore/clients";
 
-import { onRefundChanged } from "../../../../../../desk/front-desk/src/modules/approvals/actions/approvals";
+import { onRefundChanged } from "../../../../../../desk/front-desk/src/modules/approvals/actions/approvals.action";
 import { BookingRow } from "../../../../../../venue/facilities/src/database/entities/entities";
 import { getOrm as facilitiesOrm } from "../../../../../../venue/facilities/src/database/orm";
 import { idem } from "#lib/testing";
@@ -12,14 +12,14 @@ import {
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { InvoiceRow, MembershipRow, OrderRow } from "../../../database/entities/entities";
-import { runDunningFor } from "../actions/internal";
+import { runDunningFor } from "../actions/internal.action";
 import { getOrm } from "../../../database/orm";
 import {
   onAthleteRegistered,
   onBookingCancelled,
   onBookingCreated,
   onHirePaid,
-} from "../listeners/subscriptions";
+} from "../listeners/subscriptions.listener";
 import { makeWorld, type World } from "../../../__tests__/test-world";
 
 /*

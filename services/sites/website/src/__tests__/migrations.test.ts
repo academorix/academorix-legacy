@@ -7,9 +7,9 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { describe, expect, it } from "vitest";
 
 import { getOrm } from "../database/orm";
-import { PROVIDERS } from "../modules/providers/functions/provider-catalogue";
-import { LOCATION_FROM_SOURCE } from "../modules/providers/functions/provider-locations";
-import { codeCeiling } from "../modules/status_chips/functions/status-rule";
+import { PROVIDERS } from "../modules/providers/functions/provider-catalogue.function";
+import { LOCATION_FROM_SOURCE } from "../modules/providers/functions/provider-locations.function";
+import { codeCeiling } from "../modules/status_chips/functions/status-rule.function";
 import { isTestKey } from "./test-world";
 
 /** The ten sports with an `#ai-and-analysis` topic chip on their page (seeded Coming by migration 1). */

@@ -8,7 +8,7 @@ import {
 import { cluster } from "#lib/cache-cluster";
 import type { IdempotencyKey, IdempotencyRecord } from "#lib/idempotency";
 import type { RateLimitKey } from "#lib/rate-limit";
-import type { ModelStatus } from "../modules/provider/functions/provider-status";
+import type { ModelStatus } from "../modules/provider/functions/provider-status.function";
 
 /** Replay store for the settings write (not money — best effort is enough here). */
 export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRecord>(cluster, {

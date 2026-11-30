@@ -1,14 +1,14 @@
 import { ACADEMORIX_PERMISSIONS } from "@academorix/iam";
 import { describe, expect, it } from "vitest";
 
-import { expandCustom } from "../../grants/services/grants";
+import { expandCustom } from "../../grants/services/grants.service";
 import {
   allowedInCustomRole,
   customRoleKey,
   expandGroups,
   isCustomRole,
   validateCustomRole,
-} from "../functions/custom-roles-core";
+} from "../functions/custom-roles-core.function";
 
 const everyGroup = Object.fromEntries(
   ACADEMORIX_PERMISSIONS.groups()

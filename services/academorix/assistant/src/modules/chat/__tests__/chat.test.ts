@@ -4,7 +4,7 @@ import {
   capabilityDef,
   chatContext,
   MESSAGES_OFF,
-} from "../../capabilities/functions/capabilities";
+} from "../../capabilities/functions/capabilities.function";
 import { APIError } from "encore.dev/api";
 
 import {
@@ -15,8 +15,8 @@ import {
   ENGINE_MAX_PROMPT,
   transcript,
   type ChatDeps,
-} from "../actions/chat";
-import { MINOR_AI_OFF } from "../../ai_consent/functions/minors";
+} from "../actions/chat.action";
+import { MINOR_AI_OFF } from "../../ai_consent/functions/minors.function";
 
 /*
  * The console chat (chat.ts). The stream itself is a WebSocket the `encore test` client cannot

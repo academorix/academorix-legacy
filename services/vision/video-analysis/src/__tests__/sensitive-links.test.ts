@@ -13,37 +13,43 @@ const services = join(__dirname, "../../../..");
 
 /** [file, the endpoint's path] for every endpoint that answers with a signed upload or download link. */
 const LINK_ENDPOINTS: [file: string, path: string][] = [
-  ["vision/video-analysis/src/modules/match_analysis/actions/api.ts", "/video/matches/:id/upload"],
   [
-    "vision/video-analysis/src/modules/skills_challenges/actions/skills-api.ts",
+    "vision/video-analysis/src/modules/match_analysis/actions/api.action.ts",
+    "/video/matches/:id/upload",
+  ],
+  [
+    "vision/video-analysis/src/modules/skills_challenges/actions/skills-api.action.ts",
     "/video/skills/attempts/:id/upload",
   ],
   [
-    "vision/video-analysis/src/modules/trial_day/actions/trial-day-api.ts",
+    "vision/video-analysis/src/modules/trial_day/actions/trial-day-api.action.ts",
     "/video/trials/sessions/:id/upload",
   ],
   [
-    "vision/video-analysis/src/modules/highlights/actions/highlights-api.ts",
+    "vision/video-analysis/src/modules/highlights/actions/highlights-api.action.ts",
     "/video/highlights/:id/play",
   ],
   [
-    "vision/video-analysis/src/modules/trial_day/actions/trial-day-api.ts",
+    "vision/video-analysis/src/modules/trial_day/actions/trial-day-api.action.ts",
     "/video/trials/clips/:id/play",
   ],
-  ["platform/files/src/modules/files/actions/api.ts", "/internal/files/owned-url"],
-  ["platform/files/src/modules/files/actions/api.ts", "/internal/files/owned-urls"],
-  ["platform/files/src/modules/video/actions/video-upload.ts", "/internal/files/video-uploads"],
+  ["platform/files/src/modules/files/actions/api.action.ts", "/internal/files/owned-url"],
+  ["platform/files/src/modules/files/actions/api.action.ts", "/internal/files/owned-urls"],
   [
-    "platform/files/src/modules/video/actions/video-upload.ts",
+    "platform/files/src/modules/video/actions/video-upload.action.ts",
+    "/internal/files/video-uploads",
+  ],
+  [
+    "platform/files/src/modules/video/actions/video-upload.action.ts",
     "/internal/files/video-uploads/resign",
   ],
-  ["platform/files/src/modules/video/actions/skill-clip.ts", "/internal/files/skill-clips"],
+  ["platform/files/src/modules/video/actions/skill-clip.action.ts", "/internal/files/skill-clips"],
   [
-    "platform/files/src/modules/video/actions/video-job-files.ts",
+    "platform/files/src/modules/video/actions/video-job-files.action.ts",
     "/internal/files/video-jobs/input",
   ],
   [
-    "platform/files/src/modules/video/actions/video-job-files.ts",
+    "platform/files/src/modules/video/actions/video-job-files.action.ts",
     "/internal/files/video-jobs/outputs",
   ],
 ];

@@ -10,7 +10,7 @@ import {
   nextAllowed,
   onDataExportRequested,
   purgeExpiredExports,
-} from "../actions/data-export";
+} from "../actions/data-export.action";
 import { db } from "../../../infra/database";
 
 /*

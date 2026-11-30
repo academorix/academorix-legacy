@@ -10,14 +10,14 @@ import {
   firstChunkSize,
   HANDOFF_CHUNK,
   handedOffAfter,
-} from "../modules/emergency/listeners/emergency-handoff";
+} from "../modules/emergency/listeners/emergency-handoff.listener";
 import defs, {
   FIRST_CHUNK_DEFAULT,
   FIRST_CHUNK_KEY,
   FIRST_CHUNK_MAX,
   FIRST_CHUNK_MIN,
   firstChunkFrom,
-} from "../modules/safety_admin/functions/settings-definitions";
+} from "../modules/safety_admin/functions/settings-definitions.function";
 
 /*
  * `safety.emergency.firstChunkSize` (lead ruling EM-4, ACA-911): the first chunk of a fresh

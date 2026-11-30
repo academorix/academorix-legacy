@@ -49,7 +49,7 @@ The in-app assistant answers how-to questions from a help corpus
 (`services/academorix/assistant/src/modules/assistant/generated/help-corpus.ts`). That corpus is built from two public
 sources: the console's in-product help (`help.page.*` / `help.field.*` in the i18n catalogs, which
 the Help panel shows) and **these MDX articles**. `services/scripts/help-articles.ts` reads them
-in the Help Centre's order; `services/academorix/assistant/src/modules/help/functions/help-corpus-build.ts` turns each into a plain-text section with its
+in the Help Centre's order; `services/academorix/assistant/src/modules/help/functions/help-corpus-build.function.ts` turns each into a plain-text section with its
 public URL, leaving out special-category lines exactly as it does for the catalogs. An Arabic or
 Russian article joins its language's corpus only once it is translated.
 
@@ -86,7 +86,7 @@ docs/standards/ui.md applies: Fumadocs UI is themed only with the brand's tokens
   Authorization (the console's session cookie is `Domain=academorix.com`), removes any Set-Cookie,
   and sets CSP, HSTS and `X-Robots-Tag: noindex` outside production (`lib/edge.mjs`). Theme and
   language choices stay in the browser.
-- **In-app links**: `/<lang>/articles/<id>` (the ids in `services/platform/support/src/modules/support/functions/help-articles.ts`)
+- **In-app links**: `/<lang>/articles/<id>` (the ids in `services/platform/support/src/modules/support/functions/help-articles.function.ts`)
   redirect to the matching article (`lib/article-ids.mjs`).
 
 ## Environment

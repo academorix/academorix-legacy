@@ -1,8 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { configFor, envConfig } from "#lib/env-config";
-import { displayName, fromFor, fromPlain, fromWithName, replyToFor } from "../functions/email";
-import { resendEmail } from "../functions/resend";
+import {
+  displayName,
+  fromFor,
+  fromPlain,
+  fromWithName,
+  replyToFor,
+} from "../functions/email.function";
+import { resendEmail } from "../functions/resend.function";
 
 /*
  * ACA-2163: academy mail sends from the sending subdomain; account mail stays on the root. The

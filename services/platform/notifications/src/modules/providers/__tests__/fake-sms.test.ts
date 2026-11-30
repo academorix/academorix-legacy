@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { fakeSms } from "../functions/fake-sms";
-import { smsProvider } from "../functions/registry";
-import { ProviderError } from "../services/sms";
+import { fakeSms } from "../functions/fake-sms.function";
+import { smsProvider } from "../functions/registry.function";
+import { ProviderError } from "../services/sms.service";
 
 const input = {
   to: "+97150000001",

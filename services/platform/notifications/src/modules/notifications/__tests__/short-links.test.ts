@@ -5,7 +5,7 @@ import { notifications } from "~encore/clients";
 import { makeWorld, type World } from "../../../../../../pay/commerce/src/__tests__/test-world";
 import { idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
-import { countsScans, resolveShortLink, shorten } from "../actions/short-links";
+import { countsScans, resolveShortLink, shorten } from "../actions/short-links.action";
 
 const codeOf = (url: string) => url.split("/").pop()!;
 const TARGET = "http://localhost:3200/notifications";

@@ -9,7 +9,7 @@ import {
   type MemberSources,
   type PaymentAnswer,
   type PlanAnswer,
-} from "../services/compose";
+} from "../services/compose.service";
 
 /* Properties 3 and 9; Requirements 2.3, 2.4, 2.6 — with fake owners (no network). */
 

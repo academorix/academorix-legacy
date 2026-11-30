@@ -16,7 +16,7 @@ import {
   newMarker,
   normaliseInviteCode,
   sha256,
-} from "../functions/invite-pass";
+} from "../functions/invite-pass.function";
 
 /* ACA-2144: the short invite code and the pending-invite cookie (pure helpers). */
 

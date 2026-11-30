@@ -8,7 +8,7 @@ import {
   DATA_MIGRATION_ALLOWLIST,
   dataWriteViolations,
   insertTargets,
-} from "../functions/migration-data-guard";
+} from "../functions/migration-data-guard.function";
 import { getOrm } from "../../../database/orm";
 import { servicesDir } from "../../../__tests__/test-world";
 

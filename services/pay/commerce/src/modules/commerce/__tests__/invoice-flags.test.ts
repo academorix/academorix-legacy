@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
 import { authAs, grant, idem } from "#lib/testing";
-import { billingPausedFor, canDecideInvoice } from "../functions/invoice-flags";
+import { billingPausedFor, canDecideInvoice } from "../functions/invoice-flags.function";
 import { makeWorld, type World } from "../../../__tests__/test-world";
 
 /*

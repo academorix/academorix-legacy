@@ -7,7 +7,7 @@ import {
   expireLegacySessionCookies,
   isSessionRoute,
   legacyCookieExpiries,
-} from "../functions/legacy-session-cookie";
+} from "../functions/legacy-session-cookie.function";
 
 function response(): ServerResponse {
   return new ServerResponse(new IncomingMessage(new Socket()));

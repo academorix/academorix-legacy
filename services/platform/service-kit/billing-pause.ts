@@ -3,7 +3,7 @@ import { warn } from "encore.dev/log";
 /*
  * Is an academy's NEW billing paused? (owner decisions 2026-11-14, D6.) Paused while it is
  * read-only (trial lapsed, closing), suspended, or unpaid past the read-only threshold
- * (`staffReadOnly`). Commerce raises no new charge then (`pay/commerce/src/modules/billing/services/billing-pause.ts`).
+ * (`staffReadOnly`). Commerce raises no new charge then (`pay/commerce/src/modules/billing/services/billing-pause.service.ts`).
  *
  * The answer that counts is the one AT THE MOMENT OF THE ACT — the register mark, the cancel — not
  * when a subscriber later handles its message: a mark taken while paused stays unbilled even if the

@@ -3,10 +3,10 @@ import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { config } from "~encore/clients";
 
-import { serveMember } from "../modules/config/actions/api";
+import { serveMember } from "../modules/config/actions/api.action";
 import { FlagOverrideTenantRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
-import { tenantOverrides } from "../modules/flags/services/store";
+import { tenantOverrides } from "../modules/flags/services/store.service";
 import { configAcademy, idem, operatorAuth, type ConfigAcademy } from "./test-world";
 
 /*

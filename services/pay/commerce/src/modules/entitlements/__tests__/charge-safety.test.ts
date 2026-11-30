@@ -14,26 +14,31 @@ import type { SessionBookingChangedV1 } from "../../../../../../academorix/sched
 import { idem } from "#lib/testing";
 import { GuardianLinkRow } from "../../../../../../academorix/people/src/database/entities/entities";
 import { getOrm as peopleOrm } from "../../../../../../academorix/people/src/database/orm";
-import { applyPayment, syncInvoiceUnderLock } from "../../billing/functions/billing";
+import { applyPayment, syncInvoiceUnderLock } from "../../billing/functions/billing.function";
 import { InvoiceRow, ReturnRow } from "../../../database/entities/entities";
-import { systemActor, writeOp } from "../../commerce/services/op";
+import { systemActor, writeOp } from "../../commerce/services/op.service";
 import { getOrm } from "../../../database/orm";
-import { createRefund } from "../../commerce/services/refunds";
-import { loadSettings } from "../../settings/functions/settings";
-import { signStripePayload } from "../../commerce/services/stripe";
+import { createRefund } from "../../commerce/services/refunds.service";
+import { loadSettings } from "../../settings/functions/settings.function";
+import { signStripePayload } from "../../commerce/services/stripe.service";
 import {
   linkFamily,
   linkedAthletes,
 } from "../../../../../../academorix/people/src/__tests__/testing";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { handleStripeWebhook } from "../../commerce/actions/webhook";
-import { heldInvoiceRefusal, sweepUnresolved } from "../actions/exceptions";
+import { handleStripeWebhook } from "../../commerce/actions/webhook.action";
+import { heldInvoiceRefusal, sweepUnresolved } from "../actions/exceptions.action";
 import {
   onAttendanceCorrected,
   onAttendanceRecorded,
   onSessionBookingChanged,
-} from "../listeners/consumption";
-import { expireHold, expireHolds, PAY_SHEET, type FundingQuoteRequest } from "../actions/funding";
+} from "../listeners/consumption.listener";
+import {
+  expireHold,
+  expireHolds,
+  PAY_SHEET,
+  type FundingQuoteRequest,
+} from "../actions/funding.action";
 
 /*
  * Billing day 1, slice 1 (owner decisions 2026-11-14): charge safety and pay as you go.

@@ -1,16 +1,16 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { runDispatch } from "../modules/campaigns/actions/api-campaigns";
-import { sweepMarketingJobInputs } from "../modules/campaigns/actions/job-inputs";
-import { runSiteDownloadSweep } from "../modules/site/actions/site-downloads";
-import { sweepSiteForms } from "../modules/site/actions/site-forms";
-import { runSiteImageSweep } from "../modules/site/actions/site-images";
-import { runSitePostCheck } from "../modules/site/actions/site-post-checks";
-import { runSiteSchedules } from "../modules/site/actions/site-schedule";
-import { runConnectRequestSweep } from "../modules/site/actions/site-widget-connect";
-import { runWidgetKeySweep } from "../modules/site/actions/site-widget-keys";
-import { syncCrmLeads } from "../modules/website_leads/actions/crm-twenty";
-import { retryWebsiteLeads } from "../modules/website_leads/actions/website-leads";
+import { runDispatch } from "../modules/campaigns/actions/api-campaigns.action";
+import { sweepMarketingJobInputs } from "../modules/campaigns/actions/job-inputs.action";
+import { runSiteDownloadSweep } from "../modules/site/actions/site-downloads.action";
+import { sweepSiteForms } from "../modules/site/actions/site-forms.action";
+import { runSiteImageSweep } from "../modules/site/actions/site-images.action";
+import { runSitePostCheck } from "../modules/site/actions/site-post-checks.action";
+import { runSiteSchedules } from "../modules/site/actions/site-schedule.action";
+import { runConnectRequestSweep } from "../modules/site/actions/site-widget-connect.action";
+import { runWidgetKeySweep } from "../modules/site/actions/site-widget-keys.action";
+import { syncCrmLeads } from "../modules/website_leads/actions/crm-twenty.action";
+import { retryWebsiteLeads } from "../modules/website_leads/actions/website-leads.action";
 
 export const _dispatch = new CronJob("marketing-dispatch", {
   title: "Send due marketing campaigns (quiet hours, caps, per-tenant batches)",

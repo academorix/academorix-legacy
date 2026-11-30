@@ -1,7 +1,12 @@
 import { ADD_ONS } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { ADD_ON_CHIPS, codeCeiling, noteProblem, statusRefusal } from "../functions/status-rule";
+import {
+  ADD_ON_CHIPS,
+  codeCeiling,
+  noteProblem,
+  statusRefusal,
+} from "../functions/status-rule.function";
 
 /** The price book with one add-on set back to a state, to prove the rule on pure inputs. */
 const withState = (id: keyof typeof ADD_ONS, launchState: string) =>

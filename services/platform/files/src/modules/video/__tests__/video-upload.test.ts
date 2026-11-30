@@ -6,16 +6,16 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { careFiles } from "../../files/services/bucket";
+import { careFiles } from "../../files/services/bucket.service";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { storeUpload } from "../../files/actions/upload";
+import { storeUpload } from "../../files/actions/upload.action";
 import {
   FAKE_PART_BYTES,
   MATCH_VIDEO_PURPOSE,
   S3MultipartVideoStorage,
   VIDEO_STORAGE_NOT_CONFIGURED,
-} from "../services/video-storage";
+} from "../services/video-storage.service";
 
 /*
  * The `match_video` slot (video analysis phase 5a, ADR 0041): a signed, single-use multipart

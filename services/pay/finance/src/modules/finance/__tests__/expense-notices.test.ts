@@ -5,7 +5,7 @@ import {
   expenseOutcomeIntents,
   expenseSubmittedIntents,
   reviewPermission,
-} from "../functions/expense-notices";
+} from "../functions/expense-notices.function";
 
 /* NL5: a claim tells its reviewers when submitted and its claimant when decided or paid; ids only. */
 

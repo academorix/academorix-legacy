@@ -7,11 +7,11 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import type { AuthData } from "#lib/auth-data";
-import { profileOf } from "../../chat/functions/profile";
+import { profileOf } from "../../chat/functions/profile.function";
 import { toolsFor } from "../functions";
-import { guideTool } from "../functions/guide";
-import { AGENT_TOOL_NAMES } from "../functions/names";
-import { uiToolsFor } from "../functions/ui";
+import { guideTool } from "../functions/guide.function";
+import { AGENT_TOOL_NAMES } from "../functions/names.function";
+import { uiToolsFor } from "../functions/ui.function";
 import {
   CORE_TOOLS,
   DROPPED_MESSAGE,
@@ -28,9 +28,9 @@ import {
   TOOL_CAP_BY_ENGINE,
   pageToolNames,
   type ToolPage,
-} from "../../chat/functions/tool-cap";
-import { toolDefinitions } from "../../chat/functions/turn";
-import type { AgentTool } from "../../chat/functions/types";
+} from "../../chat/functions/tool-cap.function";
+import { toolDefinitions } from "../../chat/functions/turn.function";
+import type { AgentTool } from "../../chat/functions/types.function";
 
 /*
  * ACA-2131: no request carries more tools than the engine allows ("at most 12 tools"), on any

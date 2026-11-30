@@ -8,8 +8,8 @@ import {
 } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
-import type { RegionPriceJson } from "../../modules/commerce/functions/region-price";
-import type { InvoiceSnapshot } from "../../modules/commerce/functions/snapshot";
+import type { RegionPriceJson } from "../../modules/commerce/functions/region-price.function";
+import type { InvoiceSnapshot } from "../../modules/commerce/functions/snapshot.function";
 
 /*
  * commerce entities (defineEntity, no decorators). Money columns are bigint minor units; no

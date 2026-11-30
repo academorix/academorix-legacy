@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { attendance, notifications, people } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
-import { onGuardianLinks } from "../../../../platform/notifications/src/modules/notifications/listeners/subscriptions";
+import { onGuardianLinks } from "../../../../platform/notifications/src/modules/notifications/listeners/subscriptions.listener";
 import { idem } from "#lib/testing";
 import { draft } from "../../../people/src/__tests__/testing";
 import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";

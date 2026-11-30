@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { redactPii } from "../functions/redact";
+import { redactPii } from "../functions/redact.function";
 
 describe("redactPii", () => {
   it("replaces e-mails, phone / document numbers and IBANs, and counts them", () => {

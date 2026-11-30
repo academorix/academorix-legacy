@@ -6,8 +6,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { MembershipRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { recentSuspensions } from "../listeners/consumption";
-import { announceSuspensions } from "../services/suspension";
+import { recentSuspensions } from "../listeners/consumption.listener";
+import { announceSuspensions } from "../services/suspension.service";
 
 /*
  * Notification gaps audit, item 9 (producer side): the payer of a membership dunning suspended is

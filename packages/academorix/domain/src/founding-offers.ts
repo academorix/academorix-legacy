@@ -13,7 +13,7 @@ import type { PriceBookId } from "./price-books";
  * to an academy invite.
  *
  * The terms are Ops-global settings (policy choices are settings, never constants), declared in
- * `services/platform/tenancy/src/modules/tenancy/functions/settings.ts` under `FOUNDING_OFFER_SETTING_KEYS` and read by the server
+ * `services/platform/tenancy/src/modules/tenancy/functions/settings.function.ts` under `FOUNDING_OFFER_SETTING_KEYS` and read by the server
  * through `foundingOfferFromSettings`. `FOUNDING_OFFER_DEFAULTS` are those settings' defaults, and
  * the only values a screen without a server answer may show:
  *

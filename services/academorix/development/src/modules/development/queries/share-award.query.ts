@@ -7,7 +7,7 @@ export const shareAward = defineQuery({
   permission: "member",
   input: "{ awardId: string }",
   output: "AwardShareWire",
-  typeImports: [{ from: "../functions/wire", names: ["AwardShareWire"] }],
-  handler: { file: "../actions/api-awards", export: "shareAwardHandler" },
+  typeImports: [{ from: "../functions/wire.function", names: ["AwardShareWire"] }],
+  handler: { file: "../actions/api-awards.action", export: "shareAwardHandler" },
   meta: { risk: "L0", app: null, module: "awards", sensitive: false },
 });

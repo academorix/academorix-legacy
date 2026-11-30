@@ -1,20 +1,30 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { resolveBlocks } from "../../chat/functions/blocks";
-import { disclosureOf, foldDisclosure, NO_DISCLOSURE } from "../functions/disclosure";
-import { Handles } from "../../chat/functions/handles";
+import { resolveBlocks } from "../../chat/functions/blocks.function";
+import { disclosureOf, foldDisclosure, NO_DISCLOSURE } from "../functions/disclosure.function";
+import { Handles } from "../../chat/functions/handles.function";
 import {
   answerProcessedIn,
   farthestAbroad,
   placedToolResult,
   processedAbroad,
   toolProcessedIn,
-} from "../functions/processed-in-facts";
-import { advance, newTurn, type TurnDeps, type TurnState } from "../../chat/functions/turn";
-import type { AgentModel, ModelCallOptions, ModelPart, ReadTool } from "../../chat/functions/types";
-import { videoAskFacts, type VideoAskRead } from "../../chat/functions/video-ask-facts";
-import { videoStatsFacts, type VideoStatsRead } from "../functions/video-stats-facts";
+} from "../functions/processed-in-facts.function";
+import {
+  advance,
+  newTurn,
+  type TurnDeps,
+  type TurnState,
+} from "../../chat/functions/turn.function";
+import type {
+  AgentModel,
+  ModelCallOptions,
+  ModelPart,
+  ReadTool,
+} from "../../chat/functions/types.function";
+import { videoAskFacts, type VideoAskRead } from "../../chat/functions/video-ask-facts.function";
+import { videoStatsFacts, type VideoStatsRead } from "../functions/video-stats-facts.function";
 
 /*
  * "Analysed on secure servers in the EU" in the assistant (ADR 0073 EU GPU addendum: every video

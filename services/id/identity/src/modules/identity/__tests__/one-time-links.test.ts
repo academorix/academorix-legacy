@@ -15,7 +15,7 @@ import {
   type LinkBrowser,
   verifyUrlFor,
   type LinkKind,
-} from "../functions/one-time-links";
+} from "../functions/one-time-links.function";
 
 /*
  * ACA-2199: a one-time link is never consumed by a GET. One block per link type (magic link, email

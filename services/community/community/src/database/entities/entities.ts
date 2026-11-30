@@ -1,7 +1,7 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
-import type { StickerJson } from "../../modules/feed/functions/stickers";
+import type { StickerJson } from "../../modules/feed/functions/stickers.function";
 
 const ts = () => p.datetime().columnType("timestamptz");
 

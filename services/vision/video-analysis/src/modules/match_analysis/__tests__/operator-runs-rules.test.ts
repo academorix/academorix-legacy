@@ -18,8 +18,8 @@ import {
   runnerMicrosPerHour,
   tallyFailures,
   type RunGroup,
-} from "../functions/operator-runs-rules";
-import type { VideoRunsKindWire } from "../functions/operator-runs-wire";
+} from "../functions/operator-runs-rules.function";
+import type { VideoRunsKindWire } from "../functions/operator-runs-wire.function";
 
 const g = (over: Partial<RunGroup>): RunGroup => ({
   status: "succeeded",

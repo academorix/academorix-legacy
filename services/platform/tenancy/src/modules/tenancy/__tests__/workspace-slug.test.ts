@@ -5,7 +5,7 @@ import { tenancy } from "~encore/clients";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { TenantRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { redirectUntilFrom, SLUG_REDIRECT_DAYS } from "../actions/workspace-slug";
+import { redirectUntilFrom, SLUG_REDIRECT_DAYS } from "../actions/workspace-slug.action";
 
 /*
  * Workspace address change (row 20.15, ADR 0014 §2): owners only, sign-up's slug rules, a

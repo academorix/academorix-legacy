@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { AthleteRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { upsertAthlete } from "../actions/internal";
-import { onAthleteUpdated } from "../listeners/wiring";
+import { upsertAthlete } from "../actions/internal.action";
+import { onAthleteUpdated } from "../listeners/wiring.listener";
 
 /*
  * people.athlete-updated → safety learns the athlete's own login (`selfUserId`), which messaging's

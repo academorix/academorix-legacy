@@ -7,7 +7,7 @@ import {
   parseAssistant,
   questionRefusal,
   type AssistAcademy,
-} from "../../../ops/functions/ops-assistant-rule";
+} from "../../../ops/functions/ops-assistant-rule.function";
 
 /*
  * The Ops assistant's pure rules (ACA-1048): the offered actions follow the caller's roster

@@ -2,12 +2,12 @@ import { withGlobal } from "@academorix/db";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
-import { COPY_CHANNELS } from "../services/copy";
-import { NO_EMAIL_OVERRIDE } from "../services/core";
+import { COPY_CHANNELS } from "../services/copy.service";
+import { NO_EMAIL_OVERRIDE } from "../services/core.service";
 import { getOrm } from "../../../database/orm";
-import { clearPlatformCopyCache, publishedPlatformCopy } from "../functions/platform-copy";
-import { fixedTextWording } from "../services/quota";
-import { NOTIFICATION_TEMPLATES } from "../functions/templates";
+import { clearPlatformCopyCache, publishedPlatformCopy } from "../functions/platform-copy.function";
+import { fixedTextWording } from "../services/quota.service";
+import { NOTIFICATION_TEMPLATES } from "../functions/templates.function";
 
 /*
  * The platform's default wording from the operator's side (HARDCODED-SCAN-PLAN move 7): the

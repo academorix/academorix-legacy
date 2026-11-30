@@ -8,8 +8,8 @@ import { idem } from "#lib/testing";
 import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__/test-world";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import { getOrm } from "../../../database/orm";
-import { onAccountErasedSiteAsks } from "../listeners/site-asks-erasure";
-import { coachesLive, SHOW_ME_KEY } from "../services/site-coaches";
+import { onAccountErasedSiteAsks } from "../listeners/site-asks-erasure.listener";
+import { coachesLive, SHOW_ME_KEY } from "../services/site-coaches.service";
 import { publishSiteV2 } from "../../../__tests__/test-fixtures";
 
 /*

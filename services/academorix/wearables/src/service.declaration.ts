@@ -111,7 +111,7 @@ nothing. Idempotent: a redelivery deletes zero rows.`,
           file: "./modules/wearables/events/wearable-events.event",
           export: "eptsJobRequested",
         },
-        handler: { file: "./modules/wearables/actions/epts", export: "handleEptsJob" }, // the inline arrow, named
+        handler: { file: "./modules/wearables/actions/epts.action", export: "handleEptsJob" }, // the inline arrow, named
         retryPolicy: { minBackoff: "30s", maxBackoff: "10m", maxRetries: 20 },
       },
       {
@@ -152,17 +152,20 @@ nothing. Idempotent: a redelivery deletes zero rows.`,
   ],
   handWritten: {
     endpoints: [
-      { export: "connectFootbar", file: "./modules/wearables/actions/connect" },
-      { export: "footbarCallback", file: "./modules/wearables/actions/connect" },
-      { export: "confirmFootbarConnect", file: "./modules/wearables/actions/connect" },
-      { export: "quoteEpts", file: "./modules/wearables/actions/epts" },
+      { export: "connectFootbar", file: "./modules/wearables/actions/connect.action" },
+      { export: "footbarCallback", file: "./modules/wearables/actions/connect.action" },
+      { export: "confirmFootbarConnect", file: "./modules/wearables/actions/connect.action" },
+      { export: "quoteEpts", file: "./modules/wearables/actions/epts.action" },
       { export: "footbarWebhook", file: "./modules/wearables/actions/footbar-webhook.action" },
-      { export: "demoCoverage", file: "./database/seeders/demo-data" },
-      { export: "seedDemoFootbarSandbox", file: "./database/seeders/demo-data" },
+      { export: "demoCoverage", file: "./database/seeders/demo-data.seeder" },
+      { export: "seedDemoFootbarSandbox", file: "./database/seeders/demo-data.seeder" },
       { export: "purgeAll", file: "./modules/wearables/actions/demo-purge.action" },
       { export: "purgeReviewTenant", file: "./modules/wearables/actions/demo-purge.action" },
       { export: "purgeSample", file: "./modules/wearables/actions/demo-purge.action" },
-      { export: "wearableAssistantFacts", file: "./modules/wearables/actions/assistant-facts" },
+      {
+        export: "wearableAssistantFacts",
+        file: "./modules/wearables/actions/assistant-facts.action",
+      },
     ],
   },
 });

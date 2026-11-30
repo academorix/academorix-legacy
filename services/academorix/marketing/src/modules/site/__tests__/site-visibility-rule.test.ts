@@ -13,7 +13,7 @@ import {
   signSiteAccess,
   siteAccessValid,
   visibilityAuditChanges,
-} from "../functions/site-visibility-rule";
+} from "../functions/site-visibility-rule.function";
 
 /*
  * The pure half of website visibility: the signed access value a right password earns (its

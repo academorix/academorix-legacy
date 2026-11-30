@@ -4,7 +4,7 @@ import { ai, config } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
 import { opsWorld } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { AI_PLATFORM_OFF } from "../actions/api";
+import { AI_PLATFORM_OFF } from "../actions/api.action";
 
 /*
  * "Check now" in Settings → AI (POST /ai/settings/check): owners / admins only, refused while the

@@ -3,9 +3,9 @@ import { config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { flagStoreUnreachableForTest } from "../../../../../config/src/modules/flags/services/store";
-import { BRAND_IMPORT_FAILED, BRAND_IMPORT_FLAG } from "../actions/brand-import";
-import { BrandProviderError, overrideBrandProvider } from "../services/brand-provider";
+import { flagStoreUnreachableForTest } from "../../../../../config/src/modules/flags/services/store.service";
+import { BRAND_IMPORT_FAILED, BRAND_IMPORT_FLAG } from "../actions/brand-import.action";
+import { BrandProviderError, overrideBrandProvider } from "../services/brand-provider.service";
 import { fakeBrandLookups } from "../../../__tests__/fake-brand";
 
 /*

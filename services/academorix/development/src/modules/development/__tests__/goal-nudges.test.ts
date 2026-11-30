@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { goalNudges, type NudgeGoal } from "../functions/goal-nudges";
+import { goalNudges, type NudgeGoal } from "../functions/goal-nudges.function";
 
 /* Spec 057 V.44: fortnightly check-in prompts and one "nearly there", positive only. */
 

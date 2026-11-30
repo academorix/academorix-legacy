@@ -5,9 +5,9 @@ import { identity, tenancy } from "~encore/clients";
 import type * as EnvConfigModule from "#lib/env-config";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { db } from "../infra/database";
-import { overrideOfferClock } from "../modules/founding/services/founding-grants";
-import { overrideFoundingTerms } from "../modules/founding/services/founding-terms";
-import { RULES } from "../modules/tenancy/actions/signup";
+import { overrideOfferClock } from "../modules/founding/services/founding-grants.service";
+import { overrideFoundingTerms } from "../modules/founding/services/founding-terms.service";
+import { RULES } from "../modules/tenancy/actions/signup.action";
 
 // The offer's rules are judged on the offer clock, fixed inside the offer window (as the
 // founding-offer sign-up tests do), so these tests run the same on any date.

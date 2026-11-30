@@ -6,7 +6,10 @@ import { testSlug } from "#lib/testing";
 import type { StaffTransferCompletedV1 } from "../../../../../tenancy/src/infra/topics";
 import { GrantRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { onStaffTransferCompleted, planTransferGrants } from "../services/staff-transfer-grants";
+import {
+  onStaffTransferCompleted,
+  planTransferGrants,
+} from "../services/staff-transfer-grants.service";
 
 /*
  * ACA-448 (row 2.13 / G.1): a completed staff transfer moves the staff member's coach grants from

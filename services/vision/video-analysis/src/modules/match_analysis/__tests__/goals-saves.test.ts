@@ -17,12 +17,12 @@ import { video_analysis } from "~encore/clients";
 import { idem } from "#lib/testing";
 import { MetricReadingRow } from "../../../../../../academorix/development/src/database/entities/entities";
 import { getOrm as devOrm } from "../../../../../../academorix/development/src/database/orm";
-import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload";
-import { coachedFixture } from "../services/access";
+import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
+import { coachedFixture } from "../services/access.service";
 import { VideoPlayerMetricRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { startWorkflow } from "../services/pipeline";
-import type { VideoJobRunner } from "../services/runner";
+import { startWorkflow } from "../services/pipeline.service";
+import type { VideoJobRunner } from "../services/runner.service";
 import {
   asRealEngineResult,
   setTenantFlag,

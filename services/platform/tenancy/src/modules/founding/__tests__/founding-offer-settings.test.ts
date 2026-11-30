@@ -8,7 +8,7 @@ import {
   OPERATOR_REASON,
   rosterOperator,
 } from "../../../../../settings/src/__tests__/test-fixtures";
-import { forgetFoundingTerms } from "../services/founding-terms";
+import { forgetFoundingTerms } from "../services/founding-terms.service";
 
 /*
  * ACA-2135: the Founding Academies offer's terms are Ops-global settings, not constants. Their

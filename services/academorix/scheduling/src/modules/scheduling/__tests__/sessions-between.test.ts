@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { scheduling } from "~encore/clients";
 
 import { EventRow } from "../../../database/entities/entities";
-import { SESSIONS_BETWEEN_CEILING } from "../actions/internal";
+import { SESSIONS_BETWEEN_CEILING } from "../actions/internal.action";
 import { getOrm } from "../../../database/orm";
 import { copySessions, opsWorld, soonSession } from "../../../__tests__/test-world";
 

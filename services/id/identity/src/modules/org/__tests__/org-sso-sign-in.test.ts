@@ -6,8 +6,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
 import { idem, testSlug } from "#lib/testing";
-import { resolveAuth } from "../../identity/services/auth";
-import { getAuth } from "../../identity/services/better-auth";
+import { resolveAuth } from "../../identity/services/auth.service";
+import { getAuth } from "../../identity/services/better-auth.service";
 import { db } from "../../../infra/database";
 import {
   enforceOrganizationSso,
@@ -18,7 +18,7 @@ import {
   setOrgSsoDepsForTests,
   type OrgSsoCall,
   type OrgSsoDeps,
-} from "../services/org-sso-sign-in";
+} from "../services/org-sso-sign-in.service";
 
 /*
  * An organization that requires single sign-on (CTO ruling, 28 Nov 2026; org-sso-sign-in.ts):

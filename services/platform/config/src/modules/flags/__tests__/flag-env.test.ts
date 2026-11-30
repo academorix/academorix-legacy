@@ -2,7 +2,7 @@ import { FLAG_CATALOGUE, layerFlags } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
 import { selectEnvName } from "#lib/env-config";
-import { flagEnvFor } from "../services/store";
+import { flagEnvFor } from "../services/store.service";
 
 /*
  * Which catalogue environment each Encore environment reads (by name and by type), and the

@@ -18,7 +18,7 @@ const on = () => true;
 const definitions = readFileSync(
   resolve(
     import.meta.dirname,
-    "../../../services/community/community/src/modules/community/functions/settings-definitions.ts",
+    "../../../services/community/community/src/modules/community/functions/settings-definitions.function.ts",
   ),
   "utf8",
 );

@@ -13,7 +13,7 @@ import {
   recordProcessedIn,
   resultProcessedIn,
   type PlacedKindJob,
-} from "../functions/processing-place";
+} from "../functions/processing-place.function";
 
 const exec = (region: string, project = "academorix-prod") =>
   `projects/${project}/locations/${region}/jobs/academorix-vision-gpu/executions/academorix-vision-gpu-abc12`;

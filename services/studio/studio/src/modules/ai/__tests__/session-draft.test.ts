@@ -15,8 +15,8 @@ import {
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { giveFamilyConsent } from "../../../../../../care/safety/src/__tests__/test-world";
-import { sessionDraftSystemPrompt } from "../actions/session-draft";
-import type { BoardContentWire } from "../../studio/functions/wire";
+import { sessionDraftSystemPrompt } from "../actions/session-draft.action";
+import type { BoardContentWire } from "../../studio/functions/wire.function";
 
 /*
  * POST /studio/ai/session-draft (`ai.studio.sessionDraft`, off everywhere): not_found while the

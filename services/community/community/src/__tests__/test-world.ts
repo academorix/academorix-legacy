@@ -7,9 +7,9 @@ import {
   onAthleteUpdated,
   onConsentChanged,
   onEnrollmentChanged,
-} from "../modules/data_lifecycle/actions/lifecycle";
-import { resetReadinessCache } from "../modules/access/actions/readiness";
-import { forgetSettings } from "../modules/access/listeners/settings-read";
+} from "../modules/data_lifecycle/actions/lifecycle.action";
+import { resetReadinessCache } from "../modules/access/actions/readiness.action";
+import { forgetSettings } from "../modules/access/listeners/settings-read.listener";
 
 /*
  * Test world for community: the care world (an academy, a branch, U10 + U12 with rosters, a head

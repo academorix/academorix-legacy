@@ -9,7 +9,7 @@ import { dayFromNow, opsWorld, weekdayOf, type OpsWorld } from "./test-world";
  * academy's real sessions. A training series that was cancelled for good must leave the public
  * timetable. Found live on the Ace demo site: cancelling "all" from the series' first session
  * cancelled every session but left the series' rule, and the weekly time stayed on the site
- * until the rule's natural end (services/academorix/scheduling/src/modules/site/actions/site-data.ts, siteWeeklySlots).
+ * until the rule's natural end (services/academorix/scheduling/src/modules/site/actions/site-data.action.ts, siteWeeklySlots).
  */
 
 const RSVP = { required: false, opensDaysBefore: 7, closesHoursBefore: 2, reminderHoursBefore: 24 };

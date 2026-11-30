@@ -54,7 +54,7 @@
   undeclared endpoint fails `--check`. Why: the register and credential writes use `durable()` (a row of this service's
   own database, taken under an advisory lock and committed with the write; replays work for days), not the cache
   `idempotent()` the wrapper writes; they read scheduling / people / settings BEFORE the key is looked at and decide the
-  permission from what scheduling answered; and `services/platform/service-kit/read-only.test.ts` pins the file of each tagged endpoint.
+  permission from what scheduling answered; and `services/platform/service-kit/__tests__/read-only.test.ts` pins the file of each tagged endpoint.
   `order.test.ts` pins the order of the writes, the topics and the audit lines.
 - The topics and their payload types stay in `events.ts`. The gate tap debounce keyspace (`attendance/tap/...`) lives in
   `tap-debounce.ts`, not in the generated `cache.ts`, which holds only `idempotencyStore`.

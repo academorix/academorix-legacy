@@ -11,7 +11,7 @@ import { seedAllowed } from "./policy";
  * (`expose: false`) endpoints in `<service>/demo-data.ts`:
  *
  *   countTenantRows  — rows per tenant-owned table for the given demo tenants (the seed coverage
- *                      check, services/platform/service-kit/seed/coverage.test.ts). Counts only, never content.
+ *                      check, services/platform/service-kit/seed/__tests__/coverage.test.ts). Counts only, never content.
  *   purgeTenantRows  — one tenant's rows, for the full wipe (`purgeAll`, ./purge-all.ts).
  *
  * Both run inside `withTenant` (RLS stays ENABLE + FORCE; the policy limits every statement to

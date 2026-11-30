@@ -3,7 +3,7 @@ import { scheduling } from "~encore/clients";
 
 import { authAs, grant, idem } from "#lib/testing";
 import { dayFromNow, opsWorld, weekdayOf, type OpsWorld } from "../../../__tests__/test-world";
-import { weeklySlots } from "../actions/site-data";
+import { weeklySlots } from "../actions/site-data.action";
 
 /*
  * The website's internal reads of scheduling (plan sites-builder §6, review F1 / F6): weekdays,

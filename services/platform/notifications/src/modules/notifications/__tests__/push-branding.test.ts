@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { brandPush } from "../services/channels";
-import { pushLabelFor, type AcademyInfo } from "../services/core";
+import { brandPush } from "../services/channels.service";
+import { pushLabelFor, type AcademyInfo } from "../services/core.service";
 
 /*
  * Spec 057 V.18: a member of two or more academies sees which academy a push is from — iOS in

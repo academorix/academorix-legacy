@@ -9,8 +9,8 @@ import {
   OPERATOR_REASON,
   rosterOperator,
 } from "../../../../../../platform/settings/src/__tests__/test-fixtures";
-import { SIGNUP_CLOSED_MESSAGE } from "../services/signup-gate";
-import { forgetSignupPolicy } from "../actions/signup-policy";
+import { SIGNUP_CLOSED_MESSAGE } from "../services/signup-gate.service";
+import { forgetSignupPolicy } from "../actions/signup-policy.action";
 
 /*
  * ACA-2135 (owner scope, 23 Nov 2026): "Sign-up by invitation only" is the Ops-global setting

@@ -4,7 +4,7 @@ import { tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { firstNameOf } from "../actions/site-staff";
+import { firstNameOf } from "../actions/site-staff.action";
 
 /*
  * The website's staff read (sites revamp, content contract §4): first name, user id and the sport

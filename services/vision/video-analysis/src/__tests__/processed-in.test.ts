@@ -10,11 +10,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { video_analysis } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload";
+import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
 import { VideoJobRow } from "../database/entities/entities";
-import type { VideoJobKind } from "../modules/kind/functions/kind-jobs-rules";
+import type { VideoJobKind } from "../modules/kind/functions/kind-jobs-rules.function";
 import { getOrm } from "../database/orm";
-import { placesOf } from "../modules/video_analysis/functions/processed-in-reads";
+import { placesOf } from "../modules/video_analysis/functions/processed-in-reads.function";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 
 /*

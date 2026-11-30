@@ -10,11 +10,11 @@ import {
   quoteValidMaxDaysOf,
   UNIT_MINOR_MAX,
   validUntilProblem,
-} from "../functions/hire-quote-input";
+} from "../functions/hire-quote-input.function";
 import {
   QUOTE_VALID_LIMIT_DAYS,
   QUOTE_VALID_MAX_DAYS,
-} from "../../bookings/functions/settings-definitions";
+} from "../../bookings/functions/settings-definitions.function";
 
 const hirer = {
   hirerName: "Rashid Ali",

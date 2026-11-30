@@ -11,16 +11,16 @@ import {
   ERASED_LAST_NAME,
   erasedEmail,
   onAccountErased,
-} from "../listeners/member-erasure";
+} from "../listeners/member-erasure.listener";
 import { getOrm } from "../../../database/orm";
 import { buildTestWorld, draft, type TestWorld } from "../../../__tests__/testing";
-import type * as AuditPublish from "../../people/functions/audit-publish";
+import type * as AuditPublish from "../../people/functions/audit-publish.function";
 
 // Every audit this handler publishes is recorded (key + attempt); a test can make the next
 // publish throw to stand in for an outage between two academies.
 const published: string[] = [];
 const publishPlan: { failAt: number | null; calls: number } = { failAt: null, calls: 0 };
-vi.mock("../../people/functions/audit-publish", async (orig) => {
+vi.mock("../../people/functions/audit-publish.function", async (orig) => {
   const m = await orig<typeof AuditPublish>();
   return {
     ...m,

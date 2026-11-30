@@ -15,8 +15,11 @@ import {
   moduleOverride,
   outcomeOf,
 } from "#lib/testing";
-import { gate } from "../modules/marketing/functions/gate";
-import { resolveShortCode, shortLinkHttpStatus } from "../modules/short_links/actions/short-links";
+import { gate } from "../modules/marketing/functions/gate.function";
+import {
+  resolveShortCode,
+  shortLinkHttpStatus,
+} from "../modules/short_links/actions/short-links.action";
 
 /*
  * The marketing module gate (ACA-2583): with `marketing` off for an academy, every exposed

@@ -14,21 +14,21 @@ import {
   releaseDueAnnouncements,
   runDeliveryCycle,
   sweepStuckAnnouncements,
-} from "../listeners/announcement-fanout";
-import { overrideEmailSender, type EmailInput } from "../services/channels";
+} from "../listeners/announcement-fanout.listener";
+import { overrideEmailSender, type EmailInput } from "../services/channels.service";
 import {
   deliverIntent,
   dispatchDue,
   reapInterruptedDeliveries,
   sendingStuckMinutes,
-} from "../services/core";
+} from "../services/core.service";
 import { AnnouncementRow, DeliveryRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 
 // The audit rows the notifications service publishes are captured (and still published).
 const audits: { action: string; target: { id: string } }[] = [];
-vi.mock("../functions/audit-publish", async (orig) => {
-  const m = await orig<typeof import("../functions/audit-publish")>();
+vi.mock("../functions/audit-publish.function", async (orig) => {
+  const m = await orig<typeof import("../functions/audit-publish.function")>();
   return {
     ...m,
     recordAudit: vi.fn(async (...args: Parameters<typeof m.recordAudit>) => {

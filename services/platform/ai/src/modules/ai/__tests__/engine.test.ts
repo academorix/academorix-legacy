@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { BEDROCK_MODEL, BEDROCK_REGION } from "../functions/bedrock-policy";
-import { MODEL_ID } from "../services/config";
-import { providerFailure } from "../functions/engine";
+import { BEDROCK_MODEL, BEDROCK_REGION } from "../functions/bedrock-policy.function";
+import { MODEL_ID } from "../services/config.service";
+import { providerFailure } from "../functions/engine.function";
 
 /*
  * The owner's provider set (2026-11-12): the Claude API through `@ai-sdk/anthropic`, and Z.ai

@@ -14,14 +14,14 @@ export const fetchEpts = defineAction({
   permission: "member", // requireForAthlete(wearables.epts.fetch) inside the transaction, inside the replay
   idempotency: { op: "fetchEpts" },
   audit: { action: "epts_request.confirmed" },
-  prepare: { file: "./epts", export: "prepareFetchRequest" },
-  afterCommit: { file: "./epts", export: "publishEptsJob" },
+  prepare: { file: "./epts.action", export: "prepareFetchRequest" },
+  afterCommit: { file: "./epts.action", export: "publishEptsJob" },
   input: "FetchEptsRequest",
   output: "EptsTimelineWire",
   typeImports: [
-    { from: "./epts", names: ["FetchEptsRequest"] },
-    { from: "../functions/epts-view", names: ["EptsTimelineWire"] },
+    { from: "./epts.action", names: ["FetchEptsRequest"] },
+    { from: "../functions/epts-view.function", names: ["EptsTimelineWire"] },
   ],
-  handler: { file: "./epts", export: "fetchEptsHandler" },
+  handler: { file: "./epts.action", export: "fetchEptsHandler" },
   meta: { risk: "L2", module: "wearables" }, // gate first (ACA-2583)
 });

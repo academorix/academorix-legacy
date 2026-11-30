@@ -6,11 +6,11 @@ import { code } from "../../../../care/safety/src/__tests__/test-world";
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
 import { ClipUploadRow } from "../database/entities/entities";
-import { onTenantErasure } from "../modules/community/listeners/erasure";
-import { onAccountErased, purgeTenant } from "../modules/data_lifecycle/actions/lifecycle";
+import { onTenantErasure } from "../modules/community/listeners/erasure.listener";
+import { onAccountErased, purgeTenant } from "../modules/data_lifecycle/actions/lifecycle.action";
 import { getOrm } from "../database/orm";
 import { communityWorld, type CommunityWorld } from "./test-world";
-import { fakeVideo } from "../modules/live/services/registry";
+import { fakeVideo } from "../modules/live/services/registry.service";
 
 /*
  * PR 874 review, finding 2: a clip reference is bound to the member and academy it was issued

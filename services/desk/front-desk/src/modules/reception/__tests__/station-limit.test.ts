@@ -6,7 +6,7 @@ import {
   STATION_LOOKUP_HOURLY_RULE,
   STATION_LOOKUP_RULE,
   stationLookupRules,
-} from "../actions/station";
+} from "../actions/station.action";
 
 /* The station lookup's limits (re-review P7): per minute AND per hour, and closed when the counter is down. */
 

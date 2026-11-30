@@ -10,11 +10,11 @@ import {
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { careFiles } from "../services/bucket";
+import { careFiles } from "../services/bucket.service";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { REUSE_WINDOW_MS } from "../functions/reuse";
-import { onFileUploaded } from "../actions/scan";
+import { REUSE_WINDOW_MS } from "../functions/reuse.function";
+import { onFileUploaded } from "../actions/scan.action";
 
 /*
  * M10: `GET /files/:fileId/status` answers where a file stands for whoever may read it, without

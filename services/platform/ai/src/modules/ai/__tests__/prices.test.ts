@@ -12,8 +12,8 @@ import {
   priceVersionAt,
   GPU_SECOND_MICROS_L4,
   gpuCostMicros,
-} from "../functions/prices";
-import { BEDROCK_OFFERS } from "../functions/bedrock-policy";
+} from "../functions/prices.function";
+import { BEDROCK_OFFERS } from "../functions/bedrock-policy.function";
 
 describe("AI price table (ADR 0038 §2)", () => {
   it("prices every default model id and stamps a version with its source date", () => {

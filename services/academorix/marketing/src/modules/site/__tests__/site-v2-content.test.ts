@@ -9,8 +9,8 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../scheduling/src/__tests__/test-world";
-import { choosableDraft } from "../actions/site-preview";
-import { liveData } from "../actions/site-v2";
+import { choosableDraft } from "../actions/site-preview.action";
+import { liveData } from "../actions/site-v2.action";
 import { declareStaff, publishSiteV2 } from "../../../__tests__/test-fixtures";
 
 /*

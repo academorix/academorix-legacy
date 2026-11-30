@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { idem } from "#lib/testing";
 import { DevAthleteRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { onAthleteUpdated } from "../listeners/subscriptions";
+import { onAthleteUpdated } from "../listeners/subscriptions.listener";
 import { devWorld, type DevWorld } from "../../../__tests__/test-world";
 
 /*

@@ -8,9 +8,9 @@ import {
 } from "../../../../../../care/safety/src/__tests__/test-world";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
-import { resetGateCache } from "../services/gate";
-import * as notify from "../../feed/services/notify";
-import { resetReadinessCache } from "../actions/readiness";
+import { resetGateCache } from "../services/gate.service";
+import * as notify from "../../feed/services/notify.service";
+import { resetReadinessCache } from "../actions/readiness.action";
 import { acceptRules, makeReady, post, setSetting } from "../../../__tests__/test-world";
 
 /*

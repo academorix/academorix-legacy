@@ -57,6 +57,6 @@ const { subject, html, text } = await renderEmail("payment-failed", { ...props, 
 
 ## Sending
 
-`services/platform/notifications/src/modules/notifications/services/channels.ts` `sendEmail()` (Resend). The API key is an **application
+`services/platform/notifications/src/modules/notifications/services/channels.service.ts` `sendEmail()` (Resend). The API key is an **application
 secret named `ResendApiKey`**, declared with `secret("ResendApiKey")` in the service; a human sets
 the value per environment. It is never written into this package, a test, or a fixture.

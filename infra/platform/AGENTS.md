@@ -14,7 +14,7 @@ Read ADR 0044 and `docs/runbooks/infra-platform.md` first.
 - **Every bucket goes through `SecureBucket`** (public access blocked, KMS or SSE-S3, versioned, lifecycle,
   access logs, TLS-only). Every container image is pinned by version and digest in `src/constructs/images.ts`.
 - **Names are contracts**: secret names (`src/config.ts` ↔ `scripts/sync-secrets.sh` ↔ the runbook), the scan
-  bucket names (↔ `SCAN_BUCKET_BY_ENV_NAME` in `services/platform/files/src/modules/files/actions/scan.ts`), stack ids (↔ the workflow).
+  bucket names (↔ `SCAN_BUCKET_BY_ENV_NAME` in `services/platform/files/src/modules/files/actions/scan.action.ts`), stack ids (↔ the workflow).
 - **A new Encore bucket** (`new Bucket("…")` in `services/`) must be added to `ENCORE_UPLOAD_BUCKETS` or
   `ENCORE_NON_UPLOAD_BUCKETS` in `src/config.ts`; the test fails until it is.
 - **OIDC trust is built from `githubSubPrefix`** (the repository's immutable subject) and the deploy roles pin

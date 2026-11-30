@@ -6,14 +6,14 @@ import { authAs, grant, idem, testSlug } from "#lib/testing";
 import type {
   CaseStatus,
   IndividualVerificationProvider,
-} from "../../../verification/functions/domain";
+} from "../../../verification/functions/domain.function";
 import {
   VerificationAttemptRow,
   VerificationCaseRow,
 } from "../../../../database/entities/entities";
 import { getOrm } from "../../../../database/orm";
 import { DEFAULT_VERIFICATION_POLICY, KYB_GATES } from "../../../cases/functions/policy.function";
-import { handleVerificationWebhook } from "../../../verification/actions/webhook";
+import { handleVerificationWebhook } from "../../../verification/actions/webhook.action";
 
 /*
  * KYB (17.4): owner / admin only, isolated per academy, and the business case is verified only

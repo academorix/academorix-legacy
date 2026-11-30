@@ -14,8 +14,8 @@ import {
   coachVerified,
   marksSourceInUse,
   siteMarksOf,
-} from "../services/site-marks";
-import { demoMarksSource } from "../services/site-marks-demo";
+} from "../services/site-marks.service";
+import { demoMarksSource } from "../services/site-marks-demo.service";
 
 /*
  * The verification marks in the live data (board VerifiedMarksPublic): one reader, the default

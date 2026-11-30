@@ -34,7 +34,7 @@ vi.mock("#lib/env-config", () => ({
   envConfig: () => ({ consoleUrl: "https://console.test" }),
 }));
 
-import { mailDomainNotice } from "../services/domain-notices";
+import { mailDomainNotice } from "../services/domain-notices.service";
 
 const facts = {
   hostname: "club.example.org",

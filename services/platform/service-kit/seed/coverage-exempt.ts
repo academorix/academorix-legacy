@@ -1,6 +1,6 @@
 /*
  * Tenant-owned tables the demo world leaves empty ON PURPOSE, each with the reason. The seed
- * coverage check (tenancy/demo-run.ts `demoCoverage`, services/platform/service-kit/seed/coverage.test.ts) skips
+ * coverage check (tenancy/demo-run.ts `demoCoverage`, services/platform/service-kit/seed/__tests__/coverage.test.ts) skips
  * them; every other tenant-owned table must hold demo rows. Only a table no honest demo can fill
  * belongs here (it needs a real provider, secret or network call, or is a legacy / bookkeeping
  * table) — never one that is merely unseeded. coverage.test.ts fails on an entry that is no

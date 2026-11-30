@@ -13,7 +13,7 @@ import {
   SHIFT_MAX_HOURS,
   weekdayOf,
   windowsOverlap,
-} from "../functions/rules";
+} from "../functions/rules.function";
 import {
   type AvailabilityWindow,
   leaveRangeOfShift,
@@ -21,7 +21,7 @@ import {
   shiftAvailable,
   shiftDaySegments,
   windowsForDate,
-} from "../functions/rules-eligibility";
+} from "../functions/rules-eligibility.function";
 
 /*
  * ACA-1965, the shared workforce rules (rules.ts) and the availability rules every area leans on

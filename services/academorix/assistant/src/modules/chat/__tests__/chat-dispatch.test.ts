@@ -6,7 +6,7 @@ import {
   type ChatInFrame,
   type ChatOutFrame,
   type ChatSession,
-} from "../functions/chat-dispatch";
+} from "../functions/chat-dispatch.function";
 
 /*
  * `/assistant/chat` routing (chat-dispatch.ts). With `ai.agent` off the endpoint answers exactly

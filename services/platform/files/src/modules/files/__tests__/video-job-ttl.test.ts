@@ -6,7 +6,11 @@
 
 import { describe, expect, it } from "vitest";
 
-import { INPUT_URL_TTL_S, inputUrlTtl, MIN_INPUT_URL_TTL_S } from "../functions/video-job-ttl";
+import {
+  INPUT_URL_TTL_S,
+  inputUrlTtl,
+  MIN_INPUT_URL_TTL_S,
+} from "../functions/video-job-ttl.function";
 
 describe("a video job's input URL lifetime", () => {
   it("is the hour unless a job asks for less", () => {

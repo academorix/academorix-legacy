@@ -3,7 +3,7 @@
 
 import { CronJob } from "encore.dev/cron";
 
-import { redactVisitorsDaily } from "../modules/visitors/actions/visitors";
+import { redactVisitorsDaily } from "../modules/visitors/actions/visitors.action";
 
 export const _visitorRetention = new CronJob("frontdesk-visitor-retention", {
   title: "Redact visitor names 30 days after sign-out",

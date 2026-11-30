@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
 import { TrialCandidateRow, TrialSlotRow } from "../../../database/entities/entities";
-import { applyTrialSession } from "../../athletes/actions/internal";
+import { applyTrialSession } from "../../athletes/actions/internal.action";
 import { getOrm } from "../../../database/orm";
 import { buildTestWorld, idem, letters, type TestWorld } from "../../../__tests__/testing";
 

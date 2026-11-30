@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { scanProviderFor, scannerConfiguredFor } from "../actions/scan";
+import { scanProviderFor, scannerConfiguredFor } from "../actions/scan.action";
 import {
   GCP_NOT_CONFIGURED,
   GCP_REGION_BY_ENV_NAME,
@@ -12,7 +12,7 @@ import {
   scannerVerdict,
   type GcpScanDeps,
   type GcpScanner,
-} from "../services/scan-gcp";
+} from "../services/scan-gcp.service";
 
 /*
  * ACA-2103 piece 1: the Google Cloud scan provider. Fail-closed, exact environment selection,

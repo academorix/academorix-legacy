@@ -4,9 +4,9 @@ import { notifications } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { makeWorld, type World } from "../../../../../../pay/commerce/src/__tests__/test-world";
-import { renderCopy } from "../services/copy";
+import { renderCopy } from "../services/copy.service";
 import { getOrm } from "../../../database/orm";
-import { clearPlatformCopyCache, publishedPlatformCopy } from "../functions/platform-copy";
+import { clearPlatformCopyCache, publishedPlatformCopy } from "../functions/platform-copy.function";
 
 /*
  * The platform's default wording (HARDCODED-SCAN-PLAN move 7), read side: `publishedPlatformCopy`

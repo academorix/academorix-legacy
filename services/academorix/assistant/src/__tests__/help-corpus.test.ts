@@ -4,9 +4,9 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { agentInstructions } from "../modules/chat/functions/instructions";
-import { specialTerms } from "../modules/capabilities/functions/checks";
-import { helpCorpus, wantsHelp } from "../modules/help/functions/help";
+import { agentInstructions } from "../modules/chat/functions/instructions.function";
+import { specialTerms } from "../modules/capabilities/functions/checks.function";
+import { helpCorpus, wantsHelp } from "../modules/help/functions/help.function";
 import { HELP_CORPUS } from "../modules/assistant/generated/help-corpus";
 import { readHelpArticles, splitFrontmatter } from "../../../../scripts/help-articles";
 import {
@@ -16,8 +16,8 @@ import {
   HELP_LOCALES,
   looksLikeHowTo,
   mdxToHelpLines,
-} from "../modules/help/functions/help-corpus-build";
-import { NO_PROFILE } from "../modules/chat/functions/profile";
+} from "../modules/help/functions/help-corpus-build.function";
+import { NO_PROFILE } from "../modules/chat/functions/profile.function";
 
 /*
  * The help corpus (docs/plans/ai-assistant-phases-2026-11-11.md item 7): public help only (the

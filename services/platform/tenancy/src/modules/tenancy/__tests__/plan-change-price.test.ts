@@ -5,7 +5,7 @@ import { tenancy } from "~encore/clients";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { fakeStripeBilling } from "../../../__tests__/fake-stripe-billing";
 import { getOrm } from "../../../database/orm";
-import { overridePriceClock } from "../actions/plans";
+import { overridePriceClock } from "../actions/plans.action";
 
 /*
  * Pricing review 2026-11-14. H1: the plan view shows exactly what `subscribeAcademyPlan` charges

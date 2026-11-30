@@ -1,7 +1,7 @@
 import type { SessionDraft } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { checkedSessionDraft, draftOpsOk } from "../functions/session-draft-checks";
+import { checkedSessionDraft, draftOpsOk } from "../functions/session-draft-checks.function";
 
 /* The session draft's output checks (LOW finding: ratings, language and op labels were unchecked). */
 

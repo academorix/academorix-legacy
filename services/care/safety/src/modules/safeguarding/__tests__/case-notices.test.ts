@@ -5,7 +5,7 @@ import {
   caseUpdateNotices,
   caseUpdateRecipients,
   type CaseReaders,
-} from "../functions/case-notices";
+} from "../functions/case-notices.function";
 
 /*
  * NL7, special category: a safeguarding case update tells only the people who may read the case

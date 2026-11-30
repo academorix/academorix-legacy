@@ -15,16 +15,16 @@ import { authAs, idem } from "#lib/testing";
 import {
   flagEnvForTest,
   flagStoreUnreachableForTest,
-} from "../../../../../../platform/config/src/modules/flags/services/store";
+} from "../../../../../../platform/config/src/modules/flags/services/store.service";
 import { MessageRow, ThreadRow } from "../../../database/entities/entities";
 import {
   gateKey,
   messagingOnForAcademy,
   requireMessaging,
   resetGateCache,
-} from "../functions/gate";
+} from "../functions/gate.function";
 import { getOrm } from "../../../database/orm";
-import { onWhatsappInbound } from "../listeners/whatsapp-inbound";
+import { onWhatsappInbound } from "../listeners/whatsapp-inbound.listener";
 
 /*
  * The pilot gate (owner decision D2, ACA-2011): with the `messages` module off for an academy,

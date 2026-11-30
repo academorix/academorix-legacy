@@ -80,7 +80,9 @@ every tenant-owned table — endpoint configs and delivery records are operation
       db: false,
       request: null,
       response: "CatalogResponse",
-      typeImports: [{ from: "./modules/webhooks/services/wire", names: ["CatalogResponse"] }],
+      typeImports: [
+        { from: "./modules/webhooks/services/wire.service", names: ["CatalogResponse"] },
+      ],
       handler: {
         file: "./modules/webhooks/services/webhook-handlers.service",
         export: "catalogHandler",
@@ -102,7 +104,9 @@ every tenant-owned table — endpoint configs and delivery records are operation
       },
       request: null,
       response: "{ items: WebhookEndpointWire[] }",
-      typeImports: [{ from: "./modules/webhooks/services/wire", names: ["WebhookEndpointWire"] }],
+      typeImports: [
+        { from: "./modules/webhooks/services/wire.service", names: ["WebhookEndpointWire"] },
+      ],
       handler: {
         file: "./modules/webhooks/services/webhook-handlers.service",
         export: "listEndpointsHandler",
@@ -132,7 +136,7 @@ every tenant-owned table — endpoint configs and delivery records are operation
       response: "WebhookEndpointWire",
       typeImports: [
         {
-          from: "./modules/webhooks/services/wire",
+          from: "./modules/webhooks/services/wire.service",
           names: ["UpdateEndpointRequest", "WebhookEndpointWire"],
         },
       ],
@@ -191,7 +195,7 @@ every tenant-owned table — endpoint configs and delivery records are operation
       response: "{ items: WebhookDeliveryWire[]; nextCursor: string | null }",
       typeImports: [
         {
-          from: "./modules/webhooks/services/wire",
+          from: "./modules/webhooks/services/wire.service",
           names: ["ListDeliveriesRequest", "WebhookDeliveryWire"],
         },
       ],
@@ -226,7 +230,9 @@ every tenant-owned table — endpoint configs and delivery records are operation
       },
       request: '{ id: string; idempotencyKey: Header<"Idempotency-Key"> }',
       response: "WebhookDeliveryWire",
-      typeImports: [{ from: "./modules/webhooks/services/wire", names: ["WebhookDeliveryWire"] }],
+      typeImports: [
+        { from: "./modules/webhooks/services/wire.service", names: ["WebhookDeliveryWire"] },
+      ],
       handler: {
         file: "./modules/webhooks/services/webhook-handlers.service",
         export: "replayDeliveryHandler",

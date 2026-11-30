@@ -7,7 +7,7 @@ import {
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { ApprovalRow } from "../../../database/entities/entities";
-import { lockApproval, onRefundChanged } from "../actions/approvals";
+import { lockApproval, onRefundChanged } from "../actions/approvals.action";
 import { getOrm } from "../../../database/orm";
 
 let w: OpsWorld;

@@ -1,13 +1,13 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { eraseDeletedAccounts } from "../modules/account/actions/account-erase-job";
-import { breachRecheck } from "../modules/identity/actions/breach-check";
-import { purgeExpiredExportsNow } from "../modules/identity/actions/data-export";
-import { pendingReconcile } from "../modules/identity/actions/pending-reconcile";
-import { checkVerifyCodeLength } from "../modules/identity/actions/verify-code-length";
-import { purgeSecurityEvents } from "../modules/security/events/security-events";
-import { purgeSignInResidue } from "../modules/sign_in/actions/sign-in-residue";
-import { sweepSsoDomains } from "../modules/sso/actions/sso";
+import { eraseDeletedAccounts } from "../modules/account/actions/account-erase-job.action";
+import { breachRecheck } from "../modules/identity/actions/breach-check.action";
+import { purgeExpiredExportsNow } from "../modules/identity/actions/data-export.action";
+import { pendingReconcile } from "../modules/identity/actions/pending-reconcile.action";
+import { checkVerifyCodeLength } from "../modules/identity/actions/verify-code-length.action";
+import { purgeSecurityEvents } from "../modules/security/events/security-events.event";
+import { purgeSignInResidue } from "../modules/sign_in/actions/sign-in-residue.action";
+import { sweepSsoDomains } from "../modules/sso/actions/sso.action";
 
 /** Breached-password re-checks queued while the lookup was unavailable (spec 044, 5.4). */
 export const _breachRecheckHourly = new CronJob("identity-breach-recheck", {

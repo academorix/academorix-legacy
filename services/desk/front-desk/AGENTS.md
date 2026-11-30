@@ -30,7 +30,7 @@
   `till.ts` and `approvals.ts`, their wire types in `wire.ts`. The order in each wrapper is fixed by the declaration and
   pinned by `order.test.ts`.
 - Everything else is written by hand and listed under `handWritten`: the visitor log, the check-in station and the desk
-  check-in (child-safety tags: `services/platform/service-kit/read-only.test.ts` pins the file of each, so they stay in `visitors.ts`,
+  check-in (child-safety tags: `services/platform/service-kit/__tests__/read-only.test.ts` pins the file of each, so they stay in `visitors.ts`,
   `station.ts`, `reception.ts`), the writes that call another service between or inside transactions (`sellDayPass`,
   `takeTillPayment`, `raiseApprovalRequest`, `decideApprovals`), the till writes with a dynamic audit action or a second
   transaction, and the internal endpoints.

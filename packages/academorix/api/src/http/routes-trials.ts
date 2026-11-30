@@ -1,7 +1,7 @@
 import type { HttpRoutes } from "./routes";
 
 /*
- * Teams › Trials (`TrialsApi`) over people's endpoints (`services/academorix/people/src/modules/trials/actions/trials.ts`).
+ * Teams › Trials (`TrialsApi`) over people's endpoints (`services/academorix/people/src/modules/trials/actions/trials.action.ts`).
  * Spread into `HTTP_ROUTES` (routes.ts) — its own file so parallel lanes don't edit the same
  * table. All six methods are mapped, so they ride the `people` switch with the rest of the
  * enrollment pipeline (converting files a registration people already serves). The wire cast

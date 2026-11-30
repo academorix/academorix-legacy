@@ -4,7 +4,7 @@ import {
   leadUnsubscribeUrl,
   signLeadUnsubscribe,
   verifyLeadUnsubscribe,
-} from "../actions/lead-unsubscribe";
+} from "../actions/lead-unsubscribe.action";
 
 /* The signed lead unsubscribe link (row 2.36): tests use the fixed development key. */
 describe("lead unsubscribe link", () => {

@@ -1,13 +1,13 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { purgeConnectorGrantsDaily } from "../modules/connectors/actions/connectors";
-import { purgeOldMatchReportsDaily } from "../modules/data_lifecycle/actions/match-report-retention";
-import { purgeOldPromptsDaily } from "../modules/data_lifecycle/actions/retention";
-import { purgeOldStoryDraftsDaily } from "../modules/data_lifecycle/actions/stories-retention";
-import { purgeOldThreadsDaily } from "../modules/data_lifecycle/actions/thread-retention";
-import { purgeOldDraftsDaily } from "../modules/drafts/actions/drafts";
-import { purgeOldWorkflowRunsDaily } from "../modules/workflows/actions/api";
-import { runCoachBriefDaily, runFamilyWeekly } from "../modules/workflows/actions/runner";
+import { purgeConnectorGrantsDaily } from "../modules/connectors/actions/connectors.action";
+import { purgeOldMatchReportsDaily } from "../modules/data_lifecycle/actions/match-report-retention.action";
+import { purgeOldPromptsDaily } from "../modules/data_lifecycle/actions/retention.action";
+import { purgeOldStoryDraftsDaily } from "../modules/data_lifecycle/actions/stories-retention.action";
+import { purgeOldThreadsDaily } from "../modules/data_lifecycle/actions/thread-retention.action";
+import { purgeOldDraftsDaily } from "../modules/drafts/actions/drafts.action";
+import { purgeOldWorkflowRunsDaily } from "../modules/workflows/actions/api.action";
+import { runCoachBriefDaily, runFamilyWeekly } from "../modules/workflows/actions/runner.action";
 
 /** AI drafts are kept 90 days (docs/standards/AI.md §2.10); their feedback goes with them. */
 export const _draftRetention = new CronJob("assistant-draft-retention", {

@@ -5,10 +5,10 @@ export const goalSettings = defineQuery({
   doc: null,
   endpoint: { method: "GET", path: "/development/settings/goals" },
   permission: "member",
-  prepare: { file: "../actions/api-goals", export: "prepareGoalSettings", caller: true },
+  prepare: { file: "../actions/api-goals.action", export: "prepareGoalSettings", caller: true },
   input: null,
   output: "GoalSettingsViewWire",
-  typeImports: [{ from: "../functions/wire", names: ["GoalSettingsViewWire"] }],
-  handler: { file: "../actions/api-goals", export: "goalSettingsHandler" },
+  typeImports: [{ from: "../functions/wire.function", names: ["GoalSettingsViewWire"] }],
+  handler: { file: "../actions/api-goals.action", export: "goalSettingsHandler" },
   meta: { risk: "L0", app: null, module: "goals", sensitive: false },
 });

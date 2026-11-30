@@ -7,10 +7,14 @@ caller covers, how many were assessed lately, and the latest assessments. Staff 
 never leave here.`,
   endpoint: { method: "GET", path: "/development/overview" },
   permission: "member",
-  prepare: { file: "../actions/api-cards", export: "prepareDevelopmentOverview", caller: true },
+  prepare: {
+    file: "../actions/api-cards.action",
+    export: "prepareDevelopmentOverview",
+    caller: true,
+  },
   input: null,
   output: "DevelopmentOverviewWire",
-  typeImports: [{ from: "../functions/wire", names: ["DevelopmentOverviewWire"] }],
-  handler: { file: "../actions/api-cards", export: "developmentOverviewHandler" },
+  typeImports: [{ from: "../functions/wire.function", names: ["DevelopmentOverviewWire"] }],
+  handler: { file: "../actions/api-cards.action", export: "developmentOverviewHandler" },
   meta: { risk: "L0", app: null, sensitive: false },
 });

@@ -1,10 +1,10 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-import { linkContact } from "../services/contact-members";
-import { onAccountErased } from "../listeners/member-erasure";
+import { linkContact } from "../services/contact-members.service";
+import { onAccountErased } from "../listeners/member-erasure.listener";
 import { getOrm } from "../../../database/orm";
-import type * as AuditPublish from "../functions/audit-publish";
+import type * as AuditPublish from "../functions/audit-publish.function";
 
 /*
  * Account erased: the member's push device tokens and marketing-consent read model are deleted,
@@ -22,7 +22,7 @@ import type * as AuditPublish from "../functions/audit-publish";
  */
 // The audit each academy's erasure publishes is captured (and still published).
 const audits: { action: string; dedupeKey?: string; target: unknown; changes?: unknown[] }[] = [];
-vi.mock("../functions/audit-publish", async (orig) => {
+vi.mock("../functions/audit-publish.function", async (orig) => {
   const m = await orig<typeof AuditPublish>();
   return {
     ...m,

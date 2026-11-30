@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { foldUsage, usageCutoff } from "../functions/usage-fold";
+import { foldUsage, usageCutoff } from "../functions/usage-fold.function";
 
 describe("AI usage retention (DPIA C7)", () => {
   it("keeps whole months of detail: 13 by default, never fewer", () => {
@@ -74,7 +74,7 @@ describe("the fold keeps credits and cost (ADR 0038)", () => {
 
 describe("credits per question (C2)", () => {
   it("a one-shot call and the first step of a question are one credit each; later steps are free", async () => {
-    const { countsAsCredit, CREDIT_ROWS } = await import("../functions/usage-fold");
+    const { countsAsCredit, CREDIT_ROWS } = await import("../functions/usage-fold.function");
     expect(countsAsCredit(null)).toBe(true);
     expect(countsAsCredit(undefined)).toBe(true);
     expect(countsAsCredit(1)).toBe(true);

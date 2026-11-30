@@ -83,7 +83,7 @@ const PUBLIC_LINK_DIRS = ["services/academorix/marketing"];
 
 /** Real exceptions, repo-relative path → reason. */
 export const ALLOW = {
-  "services/platform/tenancy/src/database/seeders/demo-world-platform.ts":
+  "services/platform/tenancy/src/database/seeders/demo-world-platform.seeder.ts":
     "demo data: a public QR short link for a trial campaign (Marketing → Short links), not a transactional link",
 };
 

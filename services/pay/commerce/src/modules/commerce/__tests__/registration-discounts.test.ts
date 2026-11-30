@@ -4,7 +4,7 @@ import { commerce } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { overrideInstalmentPlans } from "../services/instalments";
+import { overrideInstalmentPlans } from "../services/instalments.service";
 
 /*
  * Row 12.17: a discount that targets `registration` comes off the first membership invoice of

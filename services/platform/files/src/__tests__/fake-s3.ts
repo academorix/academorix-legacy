@@ -7,8 +7,8 @@
 import { createHash } from "node:crypto";
 
 import { canonicalQuery, encodeRfc3986, presignV4, signV4 } from "#lib/sigv4";
-import { s3Host } from "../modules/files/functions/s3";
-import type { FetchLike } from "../modules/files/functions/s3-multipart";
+import { s3Host } from "../modules/files/functions/s3.function";
+import type { FetchLike } from "../modules/files/functions/s3-multipart.function";
 
 /*
  * An in-memory S3 for tests only (video-storage.test.ts, the files tests): it understands exactly

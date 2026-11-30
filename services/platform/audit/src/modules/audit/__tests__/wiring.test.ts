@@ -1,11 +1,11 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
-import { appendAuditEvent } from "../services/chain";
+import { appendAuditEvent } from "../services/chain.service";
 import { AuditEventRow } from "../../../database/entities/entities";
 import type { AuditRecordedV1 } from "../../../infra/topics";
 import { getOrm } from "../../../database/orm";
-import "../listeners/subscriptions";
+import "../listeners/subscriptions.listener";
 
 function msg(
   tenantId: string,

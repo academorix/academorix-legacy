@@ -4,9 +4,17 @@ import { settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
-import { syncReplyTo } from "../actions/reply-to";
-import { CODE_TTL_MINUTES, MAX_ATTEMPTS, MAX_SENDS_PER_HOUR } from "../functions/reply-to-rules";
-import { confirmReplyToCode, issueReplyToCode, replyToRow } from "../services/reply-to-store";
+import { syncReplyTo } from "../actions/reply-to.action";
+import {
+  CODE_TTL_MINUTES,
+  MAX_ATTEMPTS,
+  MAX_SENDS_PER_HOUR,
+} from "../functions/reply-to-rules.function";
+import {
+  confirmReplyToCode,
+  issueReplyToCode,
+  replyToRow,
+} from "../services/reply-to-store.service";
 
 /*
  * Spec 057 §4.3 (V.7, row 15.20): the academy's Reply-To reaches its mail only once a code

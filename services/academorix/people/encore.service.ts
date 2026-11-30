@@ -3,7 +3,7 @@ import { Service } from "encore.dev/service";
 import { impersonationGuard } from "#lib/impersonation";
 import { registerEdgeProof, retryAfterHeader } from "#lib/rate-limit";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
-import { supportRecorder } from "./src/modules/people/functions/support-recorder";
+import { supportRecorder } from "./src/modules/people/functions/support-recorder.function";
 import { readAppSecret } from "#lib/secrets";
 import { principalGuard } from "#lib/principal-guard";
 import { edgeWorkerSharedSecret } from "./src/infra/secrets";

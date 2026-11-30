@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { assertRouteApproved, engineFor, FAKE_PREFIX } from "../functions/engine";
+import { assertRouteApproved, engineFor, FAKE_PREFIX } from "../functions/engine.function";
 import { FAKE_BEDROCK_PREFIX } from "#lib/ai/bedrock-mantle-fake";
 import { fakeAi } from "../../../__tests__/fake-ai";
 

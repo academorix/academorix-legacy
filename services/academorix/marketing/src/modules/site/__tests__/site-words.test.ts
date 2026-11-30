@@ -18,14 +18,14 @@ import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__
 import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
 import { asOperator } from "../../../../../../platform/settings/src/__tests__/test-fixtures";
-import { dropWordsExtras } from "../functions/site-words-cache";
+import { dropWordsExtras } from "../functions/site-words-cache.function";
 import { getOrm } from "../../../database/orm";
 import {
   effectiveOverrides,
   platformExtras,
   servedTerms,
   siteExtrasFor,
-} from "../actions/site-words";
+} from "../actions/site-words.action";
 import {
   RETIRED_WORD_KEYS,
   catalogueSeed,
@@ -34,7 +34,7 @@ import {
   planSeed,
   replayVersions,
   resetCatalogueMemory,
-} from "../services/site-words-store";
+} from "../services/site-words-store.service";
 import { publishSiteV2 } from "../../../__tests__/test-fixtures";
 
 /*

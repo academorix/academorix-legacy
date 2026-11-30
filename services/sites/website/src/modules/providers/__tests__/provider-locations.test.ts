@@ -3,9 +3,9 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { PROVIDERS } from "../functions/provider-catalogue";
-import { LOCATION_FROM_SOURCE, locationSourceOf } from "../functions/provider-locations";
-import { LOCATION_MAX } from "../functions/provider-rule";
+import { PROVIDERS } from "../functions/provider-catalogue.function";
+import { LOCATION_FROM_SOURCE, locationSourceOf } from "../functions/provider-locations.function";
+import { LOCATION_MAX } from "../functions/provider-rule.function";
 
 /*
  * ACA-1088: every location read from a provider page names its source and the day it was read, fits the

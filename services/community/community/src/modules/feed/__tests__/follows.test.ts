@@ -3,7 +3,7 @@ import { community, iam, people } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import * as notify from "../services/notify";
+import * as notify from "../services/notify.service";
 import { communityWorld, post, type CommunityWorld } from "../../../__tests__/test-world";
 
 /*

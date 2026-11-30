@@ -4,11 +4,15 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { support, website } from "~encore/clients";
 
 import { authAs, idem } from "#lib/testing";
-import { purgeCounts } from "../actions/content-activity";
-import { publishPage, runDuePages } from "../actions/content-pages";
-import { LOCALES } from "../functions/content-rule";
-import { fakeContent, resetFakeContent, type ContentStore } from "../functions/content-store";
-import type { NavDoc } from "../functions/content-structure";
+import { purgeCounts } from "../actions/content-activity.action";
+import { publishPage, runDuePages } from "../actions/content-pages.action";
+import { LOCALES } from "../functions/content-rule.function";
+import {
+  fakeContent,
+  resetFakeContent,
+  type ContentStore,
+} from "../functions/content-store.function";
+import type { NavDoc } from "../functions/content-structure.function";
 import { getOrm } from "../../../database/orm";
 import {
   REASON,

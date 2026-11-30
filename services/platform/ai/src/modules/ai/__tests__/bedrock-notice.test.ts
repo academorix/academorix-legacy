@@ -5,9 +5,9 @@ import { ai, config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { BEDROCK_NOTICE_FIRST } from "../actions/api";
+import { BEDROCK_NOTICE_FIRST } from "../actions/api.action";
 import { fakeAi } from "../../../__tests__/fake-ai";
-import { saveAiConfig } from "../actions/settings-read";
+import { saveAiConfig } from "../actions/settings-read.action";
 
 /*
  * Bedrock stays off until the AI notice names it (ai-consent-texts.md A9, DPIA addendum

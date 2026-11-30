@@ -9,8 +9,8 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 
-import { recordSystemAudit } from "../../verification/functions/audit-publish";
-import type { IndividualVerificationProvider } from "../../verification/functions/domain";
+import { recordSystemAudit } from "../../verification/functions/audit-publish.function";
+import type { IndividualVerificationProvider } from "../../verification/functions/domain.function";
 import { getOrm } from "../../../database/orm";
 import { providerByKey } from "../drivers/provider-registry.driver";
 

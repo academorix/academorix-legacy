@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
 import { getOrm } from "../../../database/orm";
-import { clearOutbox, listOutbox, recordOutbox } from "../services/test-outbox";
+import { clearOutbox, listOutbox, recordOutbox } from "../services/test-outbox.service";
 
 /*
  * The recorded inbox (row 14.25) is tenant-owned: RLS ENABLE + FORCE, a message of no academy

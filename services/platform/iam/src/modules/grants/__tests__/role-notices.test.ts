@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { roleChangeIntents } from "../functions/role-notices";
+import { roleChangeIntents } from "../functions/role-notices.function";
 
 /* Role-change notices: the subject is told, the role key only, and never about their own action. */
 

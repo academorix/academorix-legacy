@@ -7,12 +7,12 @@ import {
   supportWorld,
   type SupportWorld,
 } from "../../../../../../platform/support/src/contracts/testing/test-world";
-import { resolveAuth } from "../services/auth";
+import { resolveAuth } from "../services/auth.service";
 import {
   forgetSupportCaches,
   isCredentialRoute,
   isImpersonatedRequest,
-} from "../actions/impersonation";
+} from "../actions/impersonation.action";
 
 /*
  * Support access end to end (spec 046): grant → operator enters → identity mints a session with

@@ -2,7 +2,7 @@ import { toIsoDate } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
-import { replacementProblem } from "../actions/documents";
+import { replacementProblem } from "../actions/documents.action";
 import { buildTestWorld, draft, idem, type TestWorld } from "../../../__tests__/testing";
 
 /* Replace an expired or rejected document with a new copy (spec 056 §12, row 2.62). */

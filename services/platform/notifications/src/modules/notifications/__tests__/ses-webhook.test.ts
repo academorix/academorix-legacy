@@ -9,7 +9,7 @@ import {
   draft,
   type TestWorld,
 } from "../../../../../../academorix/people/src/__tests__/testing";
-import { rememberTenant } from "../services/core";
+import { rememberTenant } from "../services/core.service";
 import { DeliveryRow, NotificationRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import {
@@ -18,8 +18,8 @@ import {
   snsCertUrl,
   snsStringToSign,
   type SesWebhookDeps,
-} from "../actions/ses-webhook";
-import { emailHash, emailSuppressed } from "../services/suppressions";
+} from "../actions/ses-webhook.action";
+import { emailHash, emailSuppressed } from "../services/suppressions.service";
 
 const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const PEM = publicKey.export({ type: "spki", format: "pem" }).toString();

@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { safety, settings } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { dropConsentPolicy, photoPolicyFrom } from "../services/consent-policy";
+import { dropConsentPolicy, photoPolicyFrom } from "../services/consent-policy.service";
 import { ConsentRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { careWorld, type CareWorld } from "../../../__tests__/test-world";

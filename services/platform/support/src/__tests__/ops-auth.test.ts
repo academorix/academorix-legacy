@@ -8,8 +8,8 @@ import { config, identity, support } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { idem, testSlug } from "#lib/testing";
 import { getOrm } from "../database/orm";
-import { keyMatches } from "../modules/ops/actions/ops-platform";
-import { requireOperatorFlag } from "../modules/support/functions/policy";
+import { keyMatches } from "../modules/ops/actions/ops-platform.action";
+import { requireOperatorFlag } from "../modules/support/functions/policy.function";
 import {
   operatorWithCapabilities,
   supportWorld,

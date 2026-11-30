@@ -2,7 +2,10 @@ import { newPublicId } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { reports } from "~encore/clients";
 
-import { onAttendanceHistoryImported, onSessionHistoryImported } from "../listeners/subscriptions";
+import {
+  onAttendanceHistoryImported,
+  onSessionHistoryImported,
+} from "../listeners/subscriptions.listener";
 import { reportsWorld } from "../../../__tests__/test-world";
 
 /*

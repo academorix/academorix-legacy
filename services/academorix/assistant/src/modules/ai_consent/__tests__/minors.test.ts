@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isMinorAthlete } from "../functions/minors-rule";
+import { isMinorAthlete } from "../functions/minors-rule.function";
 
 describe("athletes under 18 get no AI (DPIA C10)", () => {
   it("refuses an athlete record under 18, allows 18 and over and callers with no athlete record", () => {

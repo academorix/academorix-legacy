@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { copyableKeys } from "../actions/internal";
-import { REGISTRY } from "../services/registry";
+import { copyableKeys } from "../actions/internal.action";
+import { REGISTRY } from "../services/registry.service";
 
 /*
  * Sandbox → live settings copy (row 20.28): only plain academy-scope keys are copyable. Secrets,

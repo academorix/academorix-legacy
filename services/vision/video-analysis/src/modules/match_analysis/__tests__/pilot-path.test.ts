@@ -10,10 +10,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { notifications, video_analysis } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket";
+import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket.service";
 import { FileRow } from "../../../../../../platform/files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../../../platform/files/src/database/orm";
-import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload";
+import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
 import {
   VideoEventRow,
   VideoJobRow,
@@ -21,7 +21,7 @@ import {
   VideoPlayerMetricRow,
   VideoTrackIdentityRow,
 } from "../../../database/entities/entities";
-import { runRetention } from "../actions/internal";
+import { runRetention } from "../actions/internal.action";
 import { getOrm } from "../../../database/orm";
 import { setTenantFlag, videoWorld, type VideoWorld } from "../../../__tests__/test-world";
 

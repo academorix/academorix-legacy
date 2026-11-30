@@ -7,7 +7,7 @@ import {
   operatorAuth,
   type ConfigAcademy,
 } from "../../../__tests__/test-world";
-import { flagStoreUnreachableForTest } from "../services/store";
+import { flagStoreUnreachableForTest } from "../services/store.service";
 
 /*
  * Module switches survive a config-store outage (owner review 2026-11-15, S1). With the store
@@ -15,8 +15,8 @@ import { flagStoreUnreachableForTest } from "../services/store";
  * must then be "off", or an academy an operator switched the community off for would get it back.
  *
  * The modules with a server gate that reads this answer, and so fail closed here:
- *   - `community`: every exposed endpoint (`services/community/community/src/modules/access/services/gate.ts`), and the settings
- *     write for `community.*` keys (`services/platform/settings/src/modules/settings/services/write.ts`, MODULE_SETTING_PREFIXES);
+ *   - `community`: every exposed endpoint (`services/community/community/src/modules/access/services/gate.service.ts`), and the settings
+ *     write for `community.*` keys (`services/platform/settings/src/modules/settings/services/write.service.ts`, MODULE_SETTING_PREFIXES);
  *   - the notification categories a module owns (`NOTIFICATION_CATEGORY_MODULES`: community only).
  * Every other module is a client-side switch (nav, mobile entries); the server's own protection
  * for those is permissions and each owner's checks, not this flag.

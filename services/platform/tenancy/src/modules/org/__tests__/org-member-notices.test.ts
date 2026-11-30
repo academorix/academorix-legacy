@@ -1,7 +1,7 @@
 import { kindChannels } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { orgMemberNotice } from "../functions/org-member-notices";
+import { orgMemberNotice } from "../functions/org-member-notices.function";
 
 /* NL1: an organization member hears they were added or removed; ids and the role key only. */
 

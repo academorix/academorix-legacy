@@ -3,8 +3,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
 import type { SeasonRefV1 } from "../../../../../../platform/tenancy/src/infra/topics";
-import { applySeasonRollover, RolloverTargetPending } from "../services/rollover";
-import { onSeasonChanged } from "../listeners/structure";
+import { applySeasonRollover, RolloverTargetPending } from "../services/rollover.service";
+import { onSeasonChanged } from "../listeners/structure.listener";
 import { buildTestWorld, draft, type TestWorld } from "../../../__tests__/testing";
 
 /*

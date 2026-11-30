@@ -14,8 +14,8 @@ import {
   SuggestionRow,
 } from "../../../../../../academorix/development/src/database/entities/entities";
 import { getOrm as devOrm } from "../../../../../../academorix/development/src/database/orm";
-import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload";
-import { LOCAL_WORKER } from "../services/runner";
+import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
+import { LOCAL_WORKER } from "../services/runner.service";
 import { setTenantFlag, videoWorld, type VideoWorld } from "../../../__tests__/test-world";
 
 /*

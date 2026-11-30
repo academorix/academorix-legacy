@@ -19,7 +19,7 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { gate } from "../functions/gate";
+import { gate } from "../functions/gate.function";
 
 /*
  * The facility bookings module gate (ACA-2583): with `bookings` off for an academy, the staff

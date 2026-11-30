@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { checkDraft, languageCheck, leakedTerms, ratingPhrases } from "../functions/checks";
+import {
+  checkDraft,
+  languageCheck,
+  leakedTerms,
+  ratingPhrases,
+} from "../functions/checks.function";
 
 describe("checkDraft", () => {
   const ok = { pass: true, expected: "en", foreignWords: 0 };
@@ -80,7 +85,7 @@ describe("leakedTerms", () => {
 
 describe("specialTerms (the server's free-text guard, C6 / C7)", () => {
   it("finds health and safeguarding words in EN / AR / RU; ordinary questions pass", async () => {
-    const { specialTerms } = await import("../functions/checks");
+    const { specialTerms } = await import("../functions/checks.function");
     expect(specialTerms("Is Maya's asthma better?")).toEqual(["asthma"]);
     expect(specialTerms("هل الإصابة خطيرة؟").length).toBeGreaterThan(0);
     expect(specialTerms("У него травма колена").length).toBeGreaterThan(0);

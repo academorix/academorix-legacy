@@ -8,8 +8,11 @@ import {
   provisionAcademy,
   rosterOperator,
 } from "../../../../../settings/src/__tests__/test-fixtures";
-import { ADD_ON_TRIAL_DAYS_DEFAULT, ADD_ON_TRIAL_DAYS_KEY } from "../functions/add-on-trial-rule";
-import { addOnTrialDays } from "../actions/add-on-trials";
+import {
+  ADD_ON_TRIAL_DAYS_DEFAULT,
+  ADD_ON_TRIAL_DAYS_KEY,
+} from "../functions/add-on-trial-rule.function";
+import { addOnTrialDays } from "../actions/add-on-trials.action";
 
 /*
  * An academy's add-on trial runs for the platform's `billing.addOns.trialDays`, read through the

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { specialTerms } from "../../capabilities/functions/checks";
+import { specialTerms } from "../../capabilities/functions/checks.function";
 import {
   eligible,
   hasSomethingToSay,
@@ -11,7 +11,7 @@ import {
   WORKFLOW_FLAG,
   WORKFLOW_KINDS,
   workflowIntents,
-} from "../functions/rules";
+} from "../functions/rules.function";
 
 /*
  * Scheduled AI workflows (docs/plans/ai-assistant-phases-2026-11-11.md item 9): the pure rules —

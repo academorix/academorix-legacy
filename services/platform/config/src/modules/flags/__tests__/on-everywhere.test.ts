@@ -5,7 +5,7 @@ import { config } from "~encore/clients";
 
 import { outcomeOf } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
-import { effectiveFlags } from "../services/store";
+import { effectiveFlags } from "../services/store.service";
 import {
   configAcademy,
   idem,

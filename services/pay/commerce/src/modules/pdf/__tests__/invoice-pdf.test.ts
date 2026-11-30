@@ -8,8 +8,8 @@ import {
   logoFormat,
   zatcaQrOf,
   zatcaQrPath,
-} from "../functions/invoice-document";
-import { renderInvoicePdf, type InvoicePdfData } from "../functions/invoice-pdf";
+} from "../functions/invoice-document.function";
+import { renderInvoicePdf, type InvoicePdfData } from "../functions/invoice-pdf.function";
 
 const data: InvoicePdfData = {
   number: "INV-0002",

@@ -4,7 +4,7 @@ import {
   BrandProviderError,
   CONTEXT_DEV_BASE,
   contextDevProvider,
-} from "../functions/brand-context-dev";
+} from "../functions/brand-context-dev.function";
 
 /*
  * The context.dev client with an injected fetch (plan 2026-11-11 item 12): no network, no real

@@ -7,7 +7,7 @@ import {
   policySeedContent,
   withoutRetiredPolicyLines,
   withPolicyLanguages,
-} from "../functions/site-policy-seed";
+} from "../functions/site-policy-seed.function";
 
 /*
  * SI29: the starting refunds template no longer promises card refunds, a payment time or credits that

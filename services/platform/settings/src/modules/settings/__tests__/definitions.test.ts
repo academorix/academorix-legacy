@@ -14,7 +14,7 @@ import {
   expiryReminderDaysError,
   expiryReminderDaysOf,
 } from "../../../../../../care/documents/src/modules/documents/functions/settings-definitions.function";
-import { DEFINITION_FILES } from "../functions/definitions";
+import { DEFINITION_FILES } from "../functions/definitions.function";
 
 // Spec 057 V.23: notification preferences are 049 keys on the notifications page.
 describe("spec 057 notification keys", () => {

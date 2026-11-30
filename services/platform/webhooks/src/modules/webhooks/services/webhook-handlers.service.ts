@@ -9,13 +9,13 @@ import type { AuthData } from "#lib/auth-data";
 import { requirePermission, tenantCaller } from "#lib/authz";
 import { coded } from "#lib/errors";
 import type { ActionContext, ActionResult, Caller, Em } from "#lib/kit/action";
-import { fanOut, queue } from "../listeners/dispatch";
+import { fanOut, queue } from "../listeners/dispatch.listener";
 import {
   endpointUrlProblem,
   normalizeEvents,
   WEBHOOK_EVENTS,
   type DeliveryStatus,
-} from "../functions/domain";
+} from "../functions/domain.function";
 import {
   WebhookDeliveryRow,
   WebhookEndpointRow,
@@ -28,7 +28,7 @@ import type {
   UpdateEndpointRequest,
   WebhookDeliveryWire,
   WebhookEndpointWire,
-} from "./wire";
+} from "./wire.service";
 
 /*
  * Settings → Integrations → Webhooks (BL 20.29, ADR 0022). Tenant from AuthData only; viewing

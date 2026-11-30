@@ -226,7 +226,7 @@ export interface EnvConfig {
     readonly provider: EmailProviderId;
     /**
      * The bare From addresses (no display name), the only place a sender address is written
-     * (`EMAIL_ACADEMY_DOMAIN` below; guard test `platform/service-kit/mail-sender-guard.test.ts`).
+     * (`EMAIL_ACADEMY_DOMAIN` below; guard test `platform/service-kit/__tests__/mail-sender-guard.test.ts`).
      *  - `account`: Academorix's own mail (sign-in, verification, founder, billing to an academy), on the root domain.
      *  - `academy`: mail sent for an academy (notifications, digests, campaigns, lead and family mail),
      *    on the sending subdomain, so a spam complaint can't reach root-domain mail (ACA-2163).

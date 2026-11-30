@@ -6,8 +6,8 @@ import { iam, identity, medical, messaging, safety, support, tenancy } from "~en
 import { can } from "#lib/authz";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { resolveAuth } from "../services/auth";
-import { getAuth } from "../services/better-auth";
+import { resolveAuth } from "../services/auth.service";
+import { getAuth } from "../services/better-auth.service";
 import { getOrm } from "../../../database/orm";
 
 /*

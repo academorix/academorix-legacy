@@ -15,7 +15,7 @@ import {
   refusedWhileLocked,
   reportedOrigin,
   sessionLockedNow,
-} from "../functions/session-lock-rule";
+} from "../functions/session-lock-rule.function";
 
 /*
  * The member session lock's pure rules (session-lock-rule.ts): a lock holds until a factor is

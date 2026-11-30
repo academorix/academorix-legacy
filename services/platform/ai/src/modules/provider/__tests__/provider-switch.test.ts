@@ -5,8 +5,8 @@ import {
   BEDROCK_REGIONS,
   MODEL_TIER_DEFAULT,
   bedrockOffered,
-} from "../../ai/functions/bedrock-policy";
-import { BEDROCK_NOTICE_FROM } from "../functions/provider-policy";
+} from "../../ai/functions/bedrock-policy.function";
+import { BEDROCK_NOTICE_FROM } from "../functions/provider-policy.function";
 import {
   byCapabilityText,
   SWITCH_KEYS,
@@ -22,7 +22,7 @@ import {
   type OpsProviderSwitch,
   type SwitchInput,
   type TierModels,
-} from "../functions/provider-switch";
+} from "../functions/provider-switch.function";
 
 /*
  * ACA-1386: the Ops provider switch's rules, pure. Bedrock can't be switched on while the AI notice

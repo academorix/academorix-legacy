@@ -4,8 +4,12 @@ import { iam, marketing, people, scheduling, tenancy } from "~encore/clients";
 import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 
 import { authAs, grant } from "#lib/testing";
-import { alreadyDone } from "../database/seeders/dev-seed-world";
-import { DEMO_SEEDED_FLAG, DEMO_WORLD_FLAG, TEST_ACADEMY } from "../database/seeders/dev-seed";
+import { alreadyDone } from "../database/seeders/dev-seed-world.seeder";
+import {
+  DEMO_SEEDED_FLAG,
+  DEMO_WORLD_FLAG,
+  TEST_ACADEMY,
+} from "../database/seeders/dev-seed.seeder";
 import { TenantRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 

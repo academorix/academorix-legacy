@@ -8,9 +8,13 @@ import {
   SECOND_FACTOR_ENROLMENT_REQUIRED,
 } from "#lib/step-up";
 import { testSlug } from "#lib/testing";
-import { resolveAuth } from "../services/auth";
-import { getAuth } from "../services/better-auth";
-import { devSessionFactor, devSessionFreshFactor, devSignInAllowed } from "../actions/dev-sign-in";
+import { resolveAuth } from "../services/auth.service";
+import { getAuth } from "../services/better-auth.service";
+import {
+  devSessionFactor,
+  devSessionFreshFactor,
+  devSignInAllowed,
+} from "../actions/dev-sign-in.action";
 
 describe("POST /dev/sign-in (local smoke-test sessions)", () => {
   it("is allowed only on Encore's local cloud in a development or test environment", () => {

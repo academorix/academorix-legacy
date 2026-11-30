@@ -6,11 +6,11 @@ import { ai, config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { PROVIDER_FAILED } from "../actions/api";
-import { promptFor } from "../functions/engine";
+import { PROVIDER_FAILED } from "../actions/api.action";
+import { promptFor } from "../functions/engine.function";
 import { AiUsageRow } from "../../../database/entities/entities";
 import { fakeAi } from "../../../__tests__/fake-ai";
-import { IMAGE_NOT_READ_SYSTEM, type AiImageInput } from "../functions/image-input";
+import { IMAGE_NOT_READ_SYSTEM, type AiImageInput } from "../functions/image-input.function";
 import { getOrm } from "../../../database/orm";
 
 /*

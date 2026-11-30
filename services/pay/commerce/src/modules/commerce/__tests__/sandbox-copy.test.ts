@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { eligibilityForLive } from "../actions/sandbox-copy";
+import { eligibilityForLive } from "../actions/sandbox-copy.action";
 
 /*
  * Sandbox → live catalogue copy (row 20.28): what a copied price version keeps. The sandbox's

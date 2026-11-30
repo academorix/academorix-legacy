@@ -1,8 +1,8 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { runCoachRemindersNow } from "../modules/scheduling/actions/coach-reminders";
-import { runSmartRemindersNow } from "../modules/scheduling/actions/smart-reminder";
-import { sweepSessionWaitlists } from "../modules/scheduling/actions/waitlist";
+import { runCoachRemindersNow } from "../modules/scheduling/actions/coach-reminders.action";
+import { runSmartRemindersNow } from "../modules/scheduling/actions/smart-reminder.action";
+import { sweepSessionWaitlists } from "../modules/scheduling/actions/waitlist.action";
 
 export const _coachReminders = new CronJob("scheduling-coach-reminders", {
   title: "Coach session reminders and RSVP summaries, at each coach's own lead",

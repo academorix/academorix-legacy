@@ -12,9 +12,9 @@ import {
   type TestEnvDeps,
 } from "#lib/test-env-only";
 import { auditRecorded, type AuditRecordedV1 } from "../../../../platform/audit/src/infra/topics";
-import { getAuth } from "../modules/identity/services/better-auth";
+import { getAuth } from "../modules/identity/services/better-auth.service";
 import { db } from "../infra/database";
-import { handoffHash } from "../modules/console/services/console-handoff-redeem";
+import { handoffHash } from "../modules/console/services/console-handoff-redeem.service";
 import {
   accessIdentityHash,
   isSeedAccount,
@@ -23,8 +23,8 @@ import {
   SEED_SIGN_IN_PATH,
   seedSignIn,
   SeedSignInRefused,
-} from "../database/seeders/dev-seed-sign-in";
-import { activeMembershipsOf } from "../modules/identity/services/membership-store";
+} from "../database/seeders/dev-seed-sign-in.seeder";
+import { activeMembershipsOf } from "../modules/identity/services/membership-store.service";
 
 /*
  * Dev tools "Sign in now" (dev-seed-sign-in.ts): seed accounts only, test environments only,

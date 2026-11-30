@@ -15,7 +15,7 @@ import {
   moduleOverride,
   outcomeOf,
 } from "#lib/testing";
-import { gate } from "../functions/gate";
+import { gate } from "../functions/gate.function";
 import { world, type World } from "../../../__tests__/test-world";
 
 /*

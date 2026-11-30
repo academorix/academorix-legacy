@@ -18,7 +18,7 @@ import {
   targetsOverlap,
   type RankedPromotion,
   type Targets,
-} from "../functions/promotion-rule";
+} from "../functions/promotion-rule.function";
 
 /*
  * Promotions, the pure rules: paths and targets, time windows, the one-live-bar rule, clash

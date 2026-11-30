@@ -12,7 +12,7 @@ import { idempotencyActor, idempotent } from "#lib/idempotency";
 import type {
   OpsRequirementDetailWire,
   OpsRequirementRowWire,
-} from "../../../../../tenancy/src/modules/requirements/actions/requirements-ops";
+} from "../../../../../tenancy/src/modules/requirements/actions/requirements-ops.action";
 import { operatorWith } from "../services/authority.service";
 import { idempotencyStore } from "../../../infra/cache";
 import { logOperatorActionQuietly } from "../services/trail.service";

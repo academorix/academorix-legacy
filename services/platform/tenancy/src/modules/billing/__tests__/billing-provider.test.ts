@@ -5,7 +5,7 @@ import {
   priceForm,
   priceLookupKey,
   topUpSessionForm,
-} from "../services/billing-provider";
+} from "../services/billing-provider.service";
 
 /*
  * Row 20.13: the Checkout Session turns on wallets (dynamic methods) and the trial. No tax on

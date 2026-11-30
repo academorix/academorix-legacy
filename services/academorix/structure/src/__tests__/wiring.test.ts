@@ -21,7 +21,7 @@ describe("structure wiring", () => {
   });
 
   it("exports API endpoints", async () => {
-    const api = await import("../modules/structure/actions/api");
+    const api = await import("../modules/structure/actions/api.action");
 
     const { declaration } = await import("../service.declaration");
 

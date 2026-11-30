@@ -6,19 +6,19 @@ import { commerce, people, scheduling, settings, tenancy } from "~encore/clients
 
 import { forgetIdempotency, idempotencyActor } from "#lib/idempotency";
 import { idem } from "#lib/testing";
-import { onAttendanceRecorded } from "../../../../../../pay/commerce/src/modules/entitlements/listeners/consumption";
+import { onAttendanceRecorded } from "../../../../../../pay/commerce/src/modules/entitlements/listeners/consumption.listener";
 import {
   expireHolds,
   PAY_SHEET,
-} from "../../../../../../pay/commerce/src/modules/entitlements/actions/funding";
+} from "../../../../../../pay/commerce/src/modules/entitlements/actions/funding.action";
 import type { SessionBookingReleaseV1 } from "../../../../../../pay/commerce/src/infra/topics";
-import { onSessionBookingRelease } from "../actions/bookings";
+import { onSessionBookingRelease } from "../actions/bookings.action";
 import { idempotencyStore } from "../../../infra/cache";
 import { SessionWaitlistRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { getOrm as commerceOrm } from "../../../../../../pay/commerce/src/database/orm";
 import { oneOff, opsWorld, type OpsWorld } from "../../../__tests__/test-world";
-import { offerFreeSeats } from "../actions/waitlist";
+import { offerFreeSeats } from "../actions/waitlist.action";
 
 /*
  * Billing day 1 (owner decisions 2026-11-14) through the booking endpoints:

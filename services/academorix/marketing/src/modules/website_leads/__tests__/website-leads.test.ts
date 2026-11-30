@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { marketing } from "~encore/clients";
 
 import { getOrm } from "../../../database/orm";
-import { acknowledgement, acknowledgeVisitor, EMAIL_LIMIT } from "../actions/website-leads";
+import { acknowledgement, acknowledgeVisitor, EMAIL_LIMIT } from "../actions/website-leads.action";
 
 /*
  * The landing's form fallback: a submission is kept until emailed (in `encore test` there is no

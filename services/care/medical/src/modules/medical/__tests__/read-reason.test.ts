@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { READ_NOTE_MAX, cleanReadNote, readReason } from "../functions/read-reason";
+import { READ_NOTE_MAX, cleanReadNote, readReason } from "../functions/read-reason.function";
 
 describe("readReason (F-11)", () => {
   it("is the server's basis alone when the client sends nothing", () => {

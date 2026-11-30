@@ -16,10 +16,10 @@ import { authAs, grant, idem, testSlug } from "#lib/testing";
 import {
   onTrialReminder,
   trialReminderCopy,
-} from "../../../../../notifications/src/modules/notifications/listeners/trial";
+} from "../../../../../notifications/src/modules/notifications/listeners/trial.listener";
 import { ScopeRow, TenantPlanRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { planOf, planRecordOf, planStatusWire, trialKindOf } from "../actions/plans";
+import { planOf, planRecordOf, planStatusWire, trialKindOf } from "../actions/plans.action";
 import { UNKNOWN_PLAN_STATUS } from "#lib/app-gate";
 
 /*

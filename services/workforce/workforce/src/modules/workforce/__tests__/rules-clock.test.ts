@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { haversineMeters, type GeoPoint } from "../functions/rules";
+import { haversineMeters, type GeoPoint } from "../functions/rules.function";
 import {
   CLOCK_WORDS,
   PHONE_FUTURE_SKEW_MS,
@@ -18,7 +18,7 @@ import {
   type ClockShift,
   type ClockTimes,
   type PhoneClockInput,
-} from "../functions/rules-clock";
+} from "../functions/rules-clock.function";
 
 /* The pure clock rules (W6): place verdict, flags, offline marker, shift choice, manager entry. */
 

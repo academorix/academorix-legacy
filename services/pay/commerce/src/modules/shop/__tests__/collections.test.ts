@@ -3,7 +3,7 @@ import { commerce } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { slugFrom } from "../actions/collections";
+import { slugFrom } from "../actions/collections.action";
 
 /*
  * Shop collections and the family catalogue read (ACA-774, P28 slice 1): staff group catalogue

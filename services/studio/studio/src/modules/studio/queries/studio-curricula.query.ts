@@ -7,7 +7,7 @@ the level / age group when set); drafts are listed for academy editors only.`,
   endpoint: { method: "GET", path: "/studio/curricula" },
   permission: "member",
   prepare: {
-    file: "../../library/actions/curricula",
+    file: "../../library/actions/curricula.action",
     export: "prepareStudioCurricula",
     caller: true,
     async: true,
@@ -17,7 +17,7 @@ the level / age group when set); drafts are listed for academy editors only.`,
     teamId?: Query<"teamId">;
   }`,
   output: "{ curricula: CurriculumSummaryWire[] }",
-  typeImports: [{ from: "../functions/wire", names: ["CurriculumSummaryWire"] }],
-  handler: { file: "../../library/actions/curricula", export: "studioCurriculaHandler" },
+  typeImports: [{ from: "../functions/wire.function", names: ["CurriculumSummaryWire"] }],
+  handler: { file: "../../library/actions/curricula.action", export: "studioCurriculaHandler" },
   meta: { module: "studio", risk: "L0", app: null, sensitive: false },
 });

@@ -6,7 +6,7 @@ import { assistant, config, tenancy } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { AssistantSavedGuideRow } from "../../../database/entities/entities";
-import { checkSavedGuide, guideFor } from "../actions/guides";
+import { checkSavedGuide, guideFor } from "../actions/guides.action";
 import { getOrm } from "../../../database/orm";
 
 /*

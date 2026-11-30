@@ -7,10 +7,10 @@ import { identity, tenancy } from "~encore/clients";
 import { testSlug } from "#lib/testing";
 
 import { PREVIEW_OPERATOR } from "#lib/seed/preview-operator";
-import { getAuth } from "../services/better-auth";
-import { demoAccountAllowed } from "../../../database/seeders/demo-accounts";
+import { getAuth } from "../services/better-auth.service";
+import { demoAccountAllowed } from "../../../database/seeders/demo-accounts.seeder";
 import { db } from "../../../infra/database";
-import { withUser } from "../services/membership-store";
+import { withUser } from "../services/membership-store.service";
 
 /*
  * The demo accounts' credential (identity/demo-accounts.ts): only demo-world addresses, an email

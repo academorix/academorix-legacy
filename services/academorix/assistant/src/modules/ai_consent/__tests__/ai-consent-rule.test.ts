@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { namesAny, splitByConsent, withoutNames } from "../functions/ai-consent-rule";
+import { namesAny, splitByConsent, withoutNames } from "../functions/ai-consent-rule.function";
 
 describe("per-child AI consent (C9)", () => {
   const marks = [

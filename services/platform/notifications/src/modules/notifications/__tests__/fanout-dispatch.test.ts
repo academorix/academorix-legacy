@@ -3,9 +3,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { tenancy } from "~encore/clients";
 
 import { testSlug } from "#lib/testing";
-import type * as Channels from "../services/channels";
-import { dispatchDue } from "../services/core";
-import { deliverIntents } from "../services/fanout";
+import type * as Channels from "../services/channels.service";
+import { dispatchDue } from "../services/core.service";
+import { deliverIntents } from "../services/fanout.service";
 import { getOrm } from "../../../database/orm";
 
 /*
@@ -16,7 +16,7 @@ import { getOrm } from "../../../database/orm";
  */
 
 const probe: { calls: number } = { calls: 0 };
-vi.mock("../services/channels", async (orig) => {
+vi.mock("../services/channels.service", async (orig) => {
   const m = await orig<typeof Channels>();
   return {
     ...m,

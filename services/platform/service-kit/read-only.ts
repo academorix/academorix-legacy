@@ -45,7 +45,7 @@ import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-
  *     refused.
  *     The billing rule (owner decision 2026-11-14): no NEW charge is created while the academy is
  *     paused — commerce raises no new extra or pay-as-you-go invoice for a register marked then
- *     (`pay/commerce/src/modules/billing/services/billing-pause.ts`) — but releases and credits still happen: an excused
+ *     (`pay/commerce/src/modules/billing/services/billing-pause.service.ts`) — but releases and credits still happen: an excused
  *     mark or a correction may void an unpaid pay-as-you-go invoice, credit a paid one or grant a
  *     make-up, because they favour the family and record the truth of the session. An emergency
  *     alert's "cancel sessions" is NOT done while read-only although a cancel also gives back:

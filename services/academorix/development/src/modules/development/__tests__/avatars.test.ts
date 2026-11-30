@@ -5,13 +5,13 @@ import { development, files } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket";
-import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan";
-import { _setAvatarProvider } from "../actions/api-avatars";
+import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket.service";
+import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan.action";
+import { _setAvatarProvider } from "../actions/api-avatars.action";
 import { CardAvatarRow, DevAthleteRow } from "../../../database/entities/entities";
-import { setFamilyConsentForTests } from "../services/family-consent";
+import { setFamilyConsentForTests } from "../services/family-consent.service";
 import { getOrm } from "../../../database/orm";
-import { onAthleteUpdated } from "../listeners/subscriptions";
+import { onAthleteUpdated } from "../listeners/subscriptions.listener";
 import { code, devWorld, type DevWorld } from "../../../__tests__/test-world";
 
 let W: DevWorld;

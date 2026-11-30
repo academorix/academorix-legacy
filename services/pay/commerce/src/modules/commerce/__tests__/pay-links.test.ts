@@ -6,10 +6,10 @@ import { commerce } from "~encore/clients";
 
 import { authAs, idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
-import { hashPayToken, linkLive, newPayToken, payLinkUrl } from "../actions/pay-links";
-import { signStripePayload } from "../services/stripe";
+import { hashPayToken, linkLive, newPayToken, payLinkUrl } from "../actions/pay-links.action";
+import { signStripePayload } from "../services/stripe.service";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { handleStripeWebhook } from "../actions/webhook";
+import { handleStripeWebhook } from "../actions/webhook.action";
 
 /*
  * Hosted invoice payment links (row 2.59): a guardian without the app pays an open invoice; a

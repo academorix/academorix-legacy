@@ -1,7 +1,7 @@
 import { deepLinkFor, kindChannels } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { suggestionNotices } from "../functions/suggestion-notices";
+import { suggestionNotices } from "../functions/suggestion-notices.function";
 
 /*
  * NL10: new player-card suggestions tell the team's approving coaches, once per team per batch,

@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
 import { authAs, grant, idem } from "#lib/testing";
-import { policyInEffect } from "../../entitlements/services/units";
+import { policyInEffect } from "../../entitlements/services/units.service";
 import { getOrm } from "../../../database/orm";
 import { makeWorld, type World } from "../../../__tests__/test-world";
 

@@ -13,8 +13,8 @@ import { takeNetworkAttempt, type RateLimitKey } from "#lib/rate-limit";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import { sendLimits } from "../../../infra/cache";
 import { getOrm } from "../../../database/orm";
-import { VIEW_HANDLE_TTL_SECONDS, previewViews, tokenHash } from "../actions/site-preview";
-import { SITE_ACCESS_IP, SITE_ACCESS_IP_SITE } from "../functions/site-visibility-rule";
+import { VIEW_HANDLE_TTL_SECONDS, previewViews, tokenHash } from "../actions/site-preview.action";
+import { SITE_ACCESS_IP, SITE_ACCESS_IP_SITE } from "../functions/site-visibility-rule.function";
 import { publishSiteV2 } from "../../../__tests__/test-fixtures";
 
 /*

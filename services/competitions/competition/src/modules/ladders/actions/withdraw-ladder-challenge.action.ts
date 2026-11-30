@@ -7,13 +7,13 @@ export const withdrawLadderChallenge = defineAction({
   permission: "member",
   idempotency: { op: "withdrawLadderChallenge" },
   audit: { action: "ladder_challenge.withdrawn" },
-  finish: { file: "./ladders", export: "finishWithdrawLadderChallenge", caller: true },
+  finish: { file: "./ladders.action", export: "finishWithdrawLadderChallenge", caller: true },
   input: "LadderWithdrawRequest",
   output: "LadderDetailWire",
   typeImports: [
-    { from: "../../competition/functions/wire", names: ["LadderDetailWire"] },
-    { from: "./ladders", names: ["LadderWithdrawRequest"] },
+    { from: "../../competition/functions/wire.function", names: ["LadderDetailWire"] },
+    { from: "./ladders.action", names: ["LadderWithdrawRequest"] },
   ],
-  handler: { file: "./ladders", export: "withdrawLadderChallengeHandler" },
+  handler: { file: "./ladders.action", export: "withdrawLadderChallengeHandler" },
   meta: { risk: "L1", app: null, module: "competition", sensitive: false },
 });

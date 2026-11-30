@@ -6,18 +6,18 @@ import { identity, support } from "~encore/clients";
 
 import { operatorFactorPresent, operatorFactorSatisfied } from "#lib/support-access";
 import { idem, testSlug } from "#lib/testing";
-import { resolveAuth } from "../../identity/services/auth";
-import { getAuth } from "../../identity/services/better-auth";
+import { resolveAuth } from "../../identity/services/auth.service";
+import { getAuth } from "../../identity/services/better-auth.service";
 import { operatorSessionMarks } from "../../../infra/cache";
 import { db } from "../../../infra/database";
-import { forgetSupportCaches } from "../../identity/actions/impersonation";
+import { forgetSupportCaches } from "../../identity/actions/impersonation.action";
 import {
   forgetOperatorSession,
   lockOperatorSession,
   operatorSessionInfo,
   operatorSessionPolicy,
   operatorSessionPolicyForTest,
-} from "../services/operator-session";
+} from "../services/operator-session.service";
 
 /*
  * The operator session policy through the real authHandler: a roster member's session loses

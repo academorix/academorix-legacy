@@ -7,8 +7,8 @@ import { commerce, config } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { gateKey } from "#lib/module-gate";
 import { authAs, endpointsGatedAs, idem, moduleEndpoints, moduleFiles } from "#lib/testing";
-import { flagEnvForTest } from "../../../../../../platform/config/src/modules/flags/services/store";
-import { moneyGate } from "../functions/gate";
+import { flagEnvForTest } from "../../../../../../platform/config/src/modules/flags/services/store.service";
+import { moneyGate } from "../functions/gate.function";
 import { makeWorld, type World } from "../../../__tests__/test-world";
 
 /*

@@ -10,7 +10,7 @@ import {
   onInvoices,
   onRegistrationDecided,
   onSessions,
-} from "../listeners/subscriptions";
+} from "../listeners/subscriptions.listener";
 
 /*
  * Ported from the retired fixture adapter's notifications tests: intents → inbox + delivery log

@@ -4,7 +4,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { attendedPerMonth, monthStart, onAttendanceSubmitted } from "../actions/recommendations";
+import {
+  attendedPerMonth,
+  monthStart,
+  onAttendanceSubmitted,
+} from "../actions/recommendations.action";
 import { makeWorld, type World } from "../../../__tests__/test-world";
 
 /*

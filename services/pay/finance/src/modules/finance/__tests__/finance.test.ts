@@ -2,8 +2,8 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, files, finance, tenancy } from "~encore/clients";
 
-import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan";
-import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket";
+import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan.action";
+import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket.service";
 import type { AuthData } from "#lib/auth-data";
 import { makeWorld, type World } from "../../../../../commerce/src/__tests__/test-world";
 import { idem } from "#lib/testing";
@@ -881,7 +881,7 @@ describe("the durable idempotency row is per caller (C-37, review M3)", () => {
   });
 
   it("the wearable-cost subscription (a system caller) replays its own redelivery", async () => {
-    const { onWearableCost } = await import("../listeners/subscriptions");
+    const { onWearableCost } = await import("../listeners/subscriptions.listener");
     const msg = {
       version: 1,
       tenantId: W.tenantId,

@@ -1,8 +1,8 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { runDueDigests } from "../modules/digests/actions/cron";
-import { sweepReportsJobInputs } from "../modules/digests/actions/job-inputs";
-import { runWeeklyDigestsNow } from "../modules/digests/actions/weekly-digest";
+import { runDueDigests } from "../modules/digests/actions/cron.action";
+import { sweepReportsJobInputs } from "../modules/digests/actions/job-inputs.action";
+import { runWeeklyDigestsNow } from "../modules/digests/actions/weekly-digest.action";
 
 export const _digests = new CronJob("reports-digests", {
   title: "Send scheduled report digests",

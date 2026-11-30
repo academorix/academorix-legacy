@@ -319,7 +319,7 @@ export const AI_TURN_BUDGET_MESSAGE = "This question used its AI budget";
 
 /**
  * Idris r2: a photo that may show a child goes to AI only when every athlete in it has BOTH a photo
- * consent in force AND a current AI consent (services/platform/ai/src/modules/ai/functions/image-input.ts). One message for
+ * consent in force AND a current AI consent (services/platform/ai/src/modules/ai/functions/image-input.function.ts). One message for
  * both refusals (a photo that names nobody, a photo of someone without both consents), so the
  * answer never says which child or which consent.
  */

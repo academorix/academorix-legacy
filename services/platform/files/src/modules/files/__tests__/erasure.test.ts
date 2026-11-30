@@ -8,17 +8,17 @@ import {
   tenantErasureHandled,
   type TenantErasureRequestedV1,
 } from "../../../../../tenancy/src/infra/topics";
-import { brandAssets, careFiles, variantKey } from "../services/bucket";
-import { SITE_IMAGE_VARIANTS } from "../../images/listeners/derive";
-import { ErasureStorageIncomplete, onTenantErasure } from "../listeners/erasure";
+import { brandAssets, careFiles, variantKey } from "../services/bucket.service";
+import { SITE_IMAGE_VARIANTS } from "../../images/listeners/derive.listener";
+import { ErasureStorageIncomplete, onTenantErasure } from "../listeners/erasure.listener";
 import { FakeS3 } from "../../../__tests__/fake-s3";
 import { getOrm } from "../../../database/orm";
-import { VIDEO_BUCKET_REGION } from "../../video/services/video-bucket";
+import { VIDEO_BUCKET_REGION } from "../../video/services/video-bucket.service";
 import {
   S3MultipartVideoStorage,
   setVideoStorageForTests,
   type VideoS3Source,
-} from "../../video/services/video-storage";
+} from "../../video/services/video-storage.service";
 
 /*
  * files' tenant-erasure handler: `due` removes the academy's objects (a missing key is ignored),

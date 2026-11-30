@@ -1,7 +1,7 @@
 import type { BlockInput } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { Handles } from "../functions/handles";
+import { Handles } from "../functions/handles.function";
 import {
   STUDIO_INSTRUCTION_MAX,
   blockWords,
@@ -10,7 +10,7 @@ import {
   readPath,
   resolveBlocks,
   studioInstruction,
-} from "../functions/blocks";
+} from "../functions/blocks.function";
 
 /*
  * Answer blocks resolved on the server (blocks.ts; docs/plans/ai-assistant-phases-2026-11-11.md

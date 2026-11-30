@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { observedAtOrNow } from "../actions/reception";
+import { observedAtOrNow } from "../actions/reception.action";
 
 describe("observedAtOrNow (offline check-in time)", () => {
   const now = Date.parse("2026-10-15T10:00:00Z");

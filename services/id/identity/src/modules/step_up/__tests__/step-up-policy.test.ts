@@ -1,10 +1,10 @@
 import { buildRegistry } from "@academorix/settings";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { DEFINITION_FILES } from "../../../../../../platform/settings/src/modules/settings/functions/definitions";
-import { STEP_UP_NUMBERS, stepUpNumberProblem } from "../../identity/functions/settings";
-import { STEP_UP_CODE_RESEND_SECONDS, STEP_UP_CODE_SEND_LIMIT } from "../actions/step-up";
-import { policyFrom, stepUpPolicy, stepUpPolicyForTest } from "../services/step-up-policy";
+import { DEFINITION_FILES } from "../../../../../../platform/settings/src/modules/settings/functions/definitions.function";
+import { STEP_UP_NUMBERS, stepUpNumberProblem } from "../../identity/functions/settings.function";
+import { STEP_UP_CODE_RESEND_SECONDS, STEP_UP_CODE_SEND_LIMIT } from "../actions/step-up.action";
+import { policyFrom, stepUpPolicy, stepUpPolicyForTest } from "../services/step-up-policy.service";
 
 /*
  * The emailed step-up code's resend wait and send limit as platform settings (ID-D11, ACA-1447): the

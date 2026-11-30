@@ -4,8 +4,8 @@ import { files, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { careFiles } from "../../../../../files/src/modules/files/services/bucket";
-import { onFileUploaded } from "../../../../../files/src/modules/files/actions/scan";
+import { careFiles } from "../../../../../files/src/modules/files/services/bucket.service";
+import { onFileUploaded } from "../../../../../files/src/modules/files/actions/scan.action";
 
 /*
  * Settings → Organization against the real handlers: the account above the academy, its

@@ -9,22 +9,22 @@ import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { ExternalPublicationRow, PostRow } from "../database/entities/entities";
-import { reconcileExternal } from "../modules/external_publishing/services/external-records";
+import { reconcileExternal } from "../modules/external_publishing/services/external-records.service";
 import {
   fakeExternal,
   resetExternalChannels,
-} from "../modules/external_publishing/services/registry";
+} from "../modules/external_publishing/services/registry.service";
 import {
   onAccountErased,
   onAthleteUpdated,
   onConsentChanged,
   reconcileConsents,
-} from "../modules/data_lifecycle/actions/lifecycle";
-import * as notify from "../modules/feed/services/notify";
+} from "../modules/data_lifecycle/actions/lifecycle.action";
+import * as notify from "../modules/feed/services/notify.service";
 import { getOrm } from "../database/orm";
-import { enforceRateLimitsInTests } from "../modules/feed/services/rate";
-import { resetReadinessCache } from "../modules/access/actions/readiness";
-import { EXTERNAL_TOKEN_KEY } from "../modules/community/functions/settings-definitions";
+import { enforceRateLimitsInTests } from "../modules/feed/services/rate.service";
+import { resetReadinessCache } from "../modules/access/actions/readiness.action";
+import { EXTERNAL_TOKEN_KEY } from "../modules/community/functions/settings-definitions.function";
 import {
   communityWorld,
   makeReady,

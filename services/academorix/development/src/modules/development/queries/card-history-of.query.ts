@@ -10,7 +10,7 @@ export const cardHistoryOf = defineQuery({
     sportKey?: Query<"sportKey">;
   }`,
   output: "{ sportKey: string; history: CardHistoryEntryWire[] }",
-  typeImports: [{ from: "../functions/wire", names: ["CardHistoryEntryWire"] }],
-  handler: { file: "../actions/api-cards", export: "cardHistoryOfHandler" },
+  typeImports: [{ from: "../functions/wire.function", names: ["CardHistoryEntryWire"] }],
+  handler: { file: "../actions/api-cards.action", export: "cardHistoryOfHandler" },
   meta: { risk: "L0", app: null, sensitive: false },
 });

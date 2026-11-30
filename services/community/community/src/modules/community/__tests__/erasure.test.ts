@@ -8,8 +8,8 @@ import type {
   TenantErasureRequestedV1,
 } from "../../../../../../platform/tenancy/src/infra/topics";
 import { TENANT_TABLES } from "../../../database/entities/entities";
-import { eraseCommunityTenant, onTenantErasure } from "../listeners/erasure";
-import { onAccountErased } from "../../data_lifecycle/actions/lifecycle";
+import { eraseCommunityTenant, onTenantErasure } from "../listeners/erasure.listener";
+import { onAccountErased } from "../../data_lifecycle/actions/lifecycle.action";
 import { getOrm } from "../../../database/orm";
 import {
   acceptRules,
@@ -18,7 +18,7 @@ import {
   setSetting,
   type CommunityWorld,
 } from "../../../__tests__/test-world";
-import { fakeVideo } from "../../live/services/registry";
+import { fakeVideo } from "../../live/services/registry.service";
 
 /*
  * Erasure. Academy erasure (`due`) hard-deletes this academy's rows and only them — the

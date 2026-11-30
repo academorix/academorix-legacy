@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import { isModulePrefix } from "../functions/module-prefix";
+import { isModulePrefix } from "../functions/module-prefix.function";
 
 /*
  * Settings reads with a two-segment prefix (`notifications.weeklyDigest.`, `billing.addOns.`)
@@ -441,12 +441,12 @@ describe("settings prefixes across services/", () => {
     // The two reads this guard was written for, and each indirect path it follows.
     expect(found).toEqual(
       expect.arrayContaining([
-        "academorix/reports/src/modules/digests/actions/weekly-digest.ts notifications.",
-        "platform/tenancy/src/modules/add_on/actions/add-on-trials.ts billing.",
-        "pay/commerce/src/modules/settings/listeners/settings-read.ts recommendations.",
-        "pay/commerce/src/modules/settings/services/settings-move.ts reporting.",
+        "academorix/reports/src/modules/digests/actions/weekly-digest.action.ts notifications.",
+        "platform/tenancy/src/modules/add_on/actions/add-on-trials.action.ts billing.",
+        "pay/commerce/src/modules/settings/listeners/settings-read.listener.ts recommendations.",
+        "pay/commerce/src/modules/settings/services/settings-move.service.ts reporting.",
         "platform/service-kit/legacy-settings.ts platform.",
-        "care/safety/src/modules/safety_admin/listeners/settings-read.ts safety.",
+        "care/safety/src/modules/safety_admin/listeners/settings-read.listener.ts safety.",
       ]),
     );
   });

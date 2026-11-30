@@ -1,9 +1,9 @@
 import { RecordHandle } from "@academorix/domain";
 import { z } from "zod";
 
-import { agentInstructions } from "../../chat/functions/instructions";
-import { CANT_HELP } from "../../chat/functions/local-answers";
-import { Handles } from "../../chat/functions/handles";
+import { agentInstructions } from "../../chat/functions/instructions.function";
+import { CANT_HELP } from "../../chat/functions/local-answers.function";
+import { Handles } from "../../chat/functions/handles.function";
 import {
   advance,
   answer,
@@ -12,7 +12,7 @@ import {
   sentText,
   type TurnDeps,
   type TurnOutcome,
-} from "../../chat/functions/turn";
+} from "../../chat/functions/turn.function";
 import type {
   AgentModel,
   AgentOutFrame,
@@ -20,20 +20,20 @@ import type {
   AskOptionWire,
   ModelCallOptions,
   ModelPart,
-} from "../../chat/functions/types";
-import { boardFacts } from "../../chat/functions/studio-boards";
-import { runWebTurn, wantsWeb, webSourceBlock } from "../../chat/functions/web-turn";
-import { splitByConsent } from "../../ai_consent/functions/ai-consent-rule";
-import { resolveBlocks, type AssistantBlockWire } from "../../chat/functions/blocks";
-import { checkDraft, specialTerms } from "../../capabilities/functions/checks";
+} from "../../chat/functions/types.function";
+import { boardFacts } from "../../chat/functions/studio-boards.function";
+import { runWebTurn, wantsWeb, webSourceBlock } from "../../chat/functions/web-turn.function";
+import { splitByConsent } from "../../ai_consent/functions/ai-consent-rule.function";
+import { resolveBlocks, type AssistantBlockWire } from "../../chat/functions/blocks.function";
+import { checkDraft, specialTerms } from "../../capabilities/functions/checks.function";
 import {
   assertConfirmed,
   confirmationMatches,
   confirmedWrite,
   type StoredConfirmation,
-} from "../../chat/functions/confirm-rule";
-import { isMinorAthlete, MINOR_AI_OFF } from "../../ai_consent/functions/minors-rule";
-import { NO_PROFILE } from "../../chat/functions/profile";
+} from "../../chat/functions/confirm-rule.function";
+import { isMinorAthlete, MINOR_AI_OFF } from "../../ai_consent/functions/minors-rule.function";
+import { NO_PROFILE } from "../../chat/functions/profile.function";
 import { PERSONA_AUDIENCES, personaTools } from "./persona-world";
 
 /*

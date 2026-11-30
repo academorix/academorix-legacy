@@ -6,9 +6,9 @@ import { RoomRelay, type RelayMessage } from "#lib/realtime/relay";
 import { relayLog, relaySeq } from "../../../infra/cache";
 import type { RecordChangedV1 } from "../../../infra/topics";
 import { recordChanged } from "../../../infra/topics";
-import { forwardRecordChanged, hub } from "../listeners/fanout";
-import type { LiveFrame } from "../functions/filter";
-import { ChangeHub } from "../functions/hub";
+import { forwardRecordChanged, hub } from "../listeners/fanout.listener";
+import type { LiveFrame } from "../functions/filter.function";
+import { ChangeHub } from "../functions/hub.function";
 
 /*
  * live against the real cache (and, where the runtime delivers it, the real topic): the

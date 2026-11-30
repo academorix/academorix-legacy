@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { fakeScan } from "../../../__tests__/fake-scan";
-import { scanProvider } from "../actions/scan";
+import { scanProvider } from "../actions/scan.action";
 
 /* Row 14.25 (provider-fakes brief, step 2): the virus-scan fake behind `scanProvider()`. */
 

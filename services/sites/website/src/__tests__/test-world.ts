@@ -5,7 +5,7 @@ import { config } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
 import { getOrm } from "../database/orm";
-import { LOCATION_FROM_SOURCE } from "../modules/providers/functions/provider-locations";
+import { LOCATION_FROM_SOURCE } from "../modules/providers/functions/provider-locations.function";
 import { operatorWithCapabilities } from "../../../../platform/support/src/contracts/testing/test-world";
 
 /*

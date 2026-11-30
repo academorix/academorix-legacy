@@ -4,12 +4,12 @@ import { identity, support } from "~encore/clients";
 
 import { idem, testSlug } from "#lib/testing";
 import { supportWorld } from "../../../../../../platform/support/src/contracts/testing/test-world";
-import { getAuth, opsOrigin, resetPageURLFor } from "../services/better-auth";
+import { getAuth, opsOrigin, resetPageURLFor } from "../services/better-auth.service";
 import { db } from "../../../infra/database";
-import { devOutboxEntry, renderAuthEmail, type AuthEmail } from "../services/mailer";
-import { RESET_LIMITS } from "../actions/password-reset";
+import { devOutboxEntry, renderAuthEmail, type AuthEmail } from "../services/mailer.service";
+import { RESET_LIMITS } from "../actions/password-reset.action";
 import { clickVerificationLink, cookiePair } from "../../../__tests__/testing";
-import { deviceHash, deviceLabel, noteSignIn } from "../../sign_in/services/sign-in-alert";
+import { deviceHash, deviceLabel, noteSignIn } from "../../sign_in/services/sign-in-alert.service";
 
 /*
  * Account email end to end: the mailer's kinds render with the React Email templates (EN + AR);

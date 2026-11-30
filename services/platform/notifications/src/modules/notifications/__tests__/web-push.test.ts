@@ -9,7 +9,7 @@ import {
 
 import { describe, expect, it } from "vitest";
 
-import { mergePushOutcomes } from "../services/channels";
+import { mergePushOutcomes } from "../services/channels.service";
 import {
   encryptPayload,
   isWebPushToken,
@@ -17,7 +17,7 @@ import {
   vapidAuthorization,
   vapidPublicKey,
   webPushToken,
-} from "../functions/web-push";
+} from "../functions/web-push.function";
 
 const b64u = (b: Uint8Array) => Buffer.from(b).toString("base64url");
 

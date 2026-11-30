@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { BEDROCK_REGION, MODEL_TIER_DEFAULT } from "../functions/bedrock-policy";
+import { BEDROCK_REGION, MODEL_TIER_DEFAULT } from "../functions/bedrock-policy.function";
 import {
   LEGAL_AI_ROUTES,
   approvedRoutes,
@@ -18,15 +18,15 @@ import {
   routeRefusal,
   routeRefusalOf,
   type ApprovedRoute,
-} from "../functions/bedrock-route-gate";
-import { environmentDefaultProvider } from "../../provider/functions/provider-policy";
+} from "../functions/bedrock-route-gate.function";
+import { environmentDefaultProvider } from "../../provider/functions/provider-policy.function";
 import {
   bedrockRouteProblems,
   switchFromOverrides,
   switchOnlyWrite,
   switchRefusal,
   type OpsProviderSwitch,
-} from "../../provider/functions/provider-switch";
+} from "../../provider/functions/provider-switch.function";
 
 /*
  * The AI route gate (ACA-2523, reshaped by ACA-2616 r3, Idris's rulings 28 Nov): where each AI

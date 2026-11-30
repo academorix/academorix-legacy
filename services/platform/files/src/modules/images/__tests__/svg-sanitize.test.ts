@@ -9,7 +9,7 @@ import {
   MAX_SVG_BYTES,
   sanitizeSvg,
   type SvgRefusal,
-} from "../functions/svg-sanitize";
+} from "../functions/svg-sanitize.function";
 
 /*
  * Hostile SVGs (backlog V10). Pure: no Encore runtime, no database, so this file also runs with a

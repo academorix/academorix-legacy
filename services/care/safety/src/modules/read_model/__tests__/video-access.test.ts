@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { safety } from "~encore/clients";
 
 import { careWorld, type CareWorld } from "../../../__tests__/test-world";
-import { VIDEO_ACCESS_RESOURCE, videoAccessLine } from "../functions/video-access";
+import { VIDEO_ACCESS_RESOURCE, videoAccessLine } from "../functions/video-access.function";
 
 /*
  * The family access-log line for an owner's or admin's view of a team's match video

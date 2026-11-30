@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, frontdesk, people, safety, scheduling, tenancy } from "~encore/clients";
 
-import { onGuardianLinked as onSafetyGuardianLinked } from "../../../../../../care/safety/src/modules/read_model/actions/internal";
-import { onRosterChanged } from "../../../../../../care/safety/src/modules/read_model/listeners/wiring";
+import { onGuardianLinked as onSafetyGuardianLinked } from "../../../../../../care/safety/src/modules/read_model/actions/internal.action";
+import { onRosterChanged } from "../../../../../../care/safety/src/modules/read_model/listeners/wiring.listener";
 
 import { authAs, grant, idem } from "#lib/testing";
 import {
@@ -19,7 +19,7 @@ import {
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { VisitorRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { redactVisitors } from "../actions/visitors";
+import { redactVisitors } from "../actions/visitors.action";
 import { withTenant } from "@academorix/db";
 
 /* Ported from the retired fixture adapter's front-desk tests, against the real services. */

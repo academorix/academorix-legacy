@@ -7,13 +7,13 @@ import {
   emergencyDeliveriesHealthy,
   markUndelivered,
   undeliveredUnacknowledged,
-} from "../modules/safety/listeners/emergency-delivery";
+} from "../modules/safety/listeners/emergency-delivery.listener";
 import { BroadcastRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
-import { emergencyPathState } from "../modules/emergency/actions/emergency-heartbeat";
+import { emergencyPathState } from "../modules/emergency/actions/emergency-heartbeat.action";
 import { careWorld, code, type CareWorld } from "./test-world";
 import { idem } from "#lib/testing";
-import { broadcastView } from "../modules/read_model/functions/views";
+import { broadcastView } from "../modules/read_model/functions/views.function";
 
 /*
  * ACA-2242, CTO ruling (25 Nov): an emergency push that failed for good (notifications' one

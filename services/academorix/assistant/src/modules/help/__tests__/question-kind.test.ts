@@ -5,7 +5,7 @@ import {
   classifyWithModel,
   helpByKind,
   parseQuestionKind,
-} from "../functions/question-kind";
+} from "../functions/question-kind.function";
 
 /* Help vs records on the small model, with the local guess as the fallback. */
 

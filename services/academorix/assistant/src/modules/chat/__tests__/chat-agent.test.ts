@@ -15,19 +15,19 @@ import {
 } from "../../../../../scheduling/src/__tests__/test-world";
 import { giveFamilyConsent } from "../../../../../../care/safety/src/__tests__/test-world";
 import { fakeAi } from "../../../../../../platform/ai/src/__tests__/fake-ai";
-import { CACHED_CONTEXT_HEADER } from "../../../../../../platform/ai/src/modules/ai/functions/step-call";
-import { REQUEST_TOOL_CAP } from "../functions/tool-cap";
+import { CACHED_CONTEXT_HEADER } from "../../../../../../platform/ai/src/modules/ai/functions/step-call.function";
+import { REQUEST_TOOL_CAP } from "../functions/tool-cap.function";
 import {
   agentFlag,
   agentSession,
   CANT_HELP,
   draftAcademyNameFor,
   setStepOpenerForTests,
-} from "../services/chat-agent";
-import type { ChatInFrame, ChatOutFrame } from "../functions/chat-dispatch";
+} from "../services/chat-agent.service";
+import type { ChatInFrame, ChatOutFrame } from "../functions/chat-dispatch.function";
 import { AssistantThreadRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { NEW_CHAT } from "../../threads/functions/title";
+import { NEW_CHAT } from "../../threads/functions/title.function";
 
 /*
  * The chat agent over protocol v2 (chat-agent.ts), driven directly (the encore test client
@@ -36,7 +36,7 @@ import { NEW_CHAT } from "../../threads/functions/title";
  * the engine's step (switches, budget, redaction, metering), so these assert what a provider
  * would see, the per-step usage rows and the one credit per question. `encore test` can't open
  * the authenticated `ai.step` stream either, so each step goes to its buffered twin
- * `ai.stepOnce` (the same `runStep`, platform/ai/src/modules/ai/actions/step.ts) through `bufferedStepSocket`.
+ * `ai.stepOnce` (the same `runStep`, platform/ai/src/modules/ai/actions/step.action.ts) through `bufferedStepSocket`.
  *
  * The family tools read the guardian's children from people, so the booking test has its own
  * family: a child people registered (guardian invite claimed), on U10's roster in scheduling with

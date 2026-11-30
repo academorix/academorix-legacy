@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pdfTextFrom } from "../functions/pdf-text";
+import { pdfTextFrom } from "../functions/pdf-text.function";
 
 const entries = [
   { key: "documents.pdf.footerText", value: { en: " Reg. 123 ", ar: "" } },

@@ -1,7 +1,7 @@
 import { ERROR_CODE_FIELD } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { isInviteRefusal } from "../functions/invite-refusal";
+import { isInviteRefusal } from "../functions/invite-refusal.function";
 
 /** What `coded.*` makes: an error whose details carry the stable code (no Encore runtime needed). */
 const codedError = (code: string) =>

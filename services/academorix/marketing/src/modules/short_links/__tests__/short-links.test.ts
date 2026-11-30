@@ -4,8 +4,8 @@ import { marketing } from "~encore/clients";
 import { idem } from "#lib/testing";
 import { buildTestWorld, type TestWorld } from "../../../../../people/src/__tests__/testing";
 import { db } from "../../../infra/database";
-import { isSignedShortCode, newShortCode } from "../services/short-link-codes";
-import { resolveShortCode } from "../actions/short-links";
+import { isSignedShortCode, newShortCode } from "../services/short-link-codes.service";
+import { resolveShortCode } from "../actions/short-links.action";
 
 /*
  * Short links (11.7 slice 2): signed codes, UTM applied at creation, scans counted per UTC day

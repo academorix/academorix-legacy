@@ -1,7 +1,7 @@
 import { fakeCalls } from "@academorix/backend-kit/fake-recorder";
 import { APIError } from "encore.dev/api";
 
-import { fakeProvider, overridePaymentProvider } from "../modules/commerce/services/stripe";
+import { fakeProvider, overridePaymentProvider } from "../modules/commerce/services/stripe.service";
 
 /*
  * Stripe (Academorix Pay) fake for `encore test` (provider-fakes brief, step 2): every call to

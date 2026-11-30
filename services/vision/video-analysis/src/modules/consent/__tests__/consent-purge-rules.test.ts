@@ -13,7 +13,7 @@ import {
   squadShows,
   trialPurgeChanges,
   WITHDRAWAL_LOOKBACK_MS,
-} from "../functions/consent-purge-rules";
+} from "../functions/consent-purge-rules.function";
 
 const P3 = "ath_0000000000p3";
 const P4 = "ath_0000000000p4";

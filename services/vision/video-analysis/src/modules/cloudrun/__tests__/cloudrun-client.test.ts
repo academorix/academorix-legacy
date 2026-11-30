@@ -27,7 +27,7 @@ import {
   withCapacityFallback,
   type CloudRunTarget,
   type FetchLike,
-} from "../functions/cloudrun-client";
+} from "../functions/cloudrun-client.function";
 
 const T: CloudRunTarget = {
   project: "academorix-prod-doha",

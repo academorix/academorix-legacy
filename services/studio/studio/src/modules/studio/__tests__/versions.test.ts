@@ -7,7 +7,7 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { MAX_VERSIONS } from "../actions/versions";
+import { MAX_VERSIONS } from "../actions/versions.action";
 
 /*
  * Board version history (row 5): every save keeps the board as it left it, the history lists

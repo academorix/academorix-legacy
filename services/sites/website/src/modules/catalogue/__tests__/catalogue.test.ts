@@ -13,13 +13,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, website } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { catalogueInForce } from "../services/catalogue-resolver";
+import { catalogueInForce } from "../services/catalogue-resolver.service";
 import {
   dubaiMonthStart,
   earliestEffectiveDate,
   effectiveDateProblem,
-} from "../functions/catalogue-rule";
-import { catalogueWire } from "../functions/catalogue-wire";
+} from "../functions/catalogue-rule.function";
+import { catalogueWire } from "../functions/catalogue-wire.function";
 import { getOrm } from "../../../database/orm";
 import {
   REASON,

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   consentFeatureAnswersFrom,
   type ConsentFeatureReads,
-} from "../functions/consent-features-rule";
+} from "../functions/consent-features-rule.function";
 
 /*
  * The pure part of D3 with the CTO ruling on ACA-2588 (28 Nov 2026): the "ai" consent kind

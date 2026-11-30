@@ -1,4 +1,7 @@
-import type { BrandLookup, BrandProvider } from "../modules/brand/functions/brand-context-dev";
+import type {
+  BrandLookup,
+  BrandProvider,
+} from "../modules/brand/functions/brand-context-dev.function";
 
 /*
  * The fake brand provider (docs/plans/ai-assistant-phases-2026-11-11.md item 12): the only one

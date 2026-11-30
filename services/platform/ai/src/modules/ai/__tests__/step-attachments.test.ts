@@ -8,7 +8,7 @@ import {
   parseStepCall,
   withAttachments,
   type StepPrompt,
-} from "../functions/step-call";
+} from "../functions/step-call.function";
 
 /*
  * ACA-1513, the engine's pure part: a step names its attachments by file id only, the engine adds

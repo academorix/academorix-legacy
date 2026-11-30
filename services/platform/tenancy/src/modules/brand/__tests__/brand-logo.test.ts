@@ -4,9 +4,9 @@ import { config, files, tenancy } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { allPublic, type Hop, type HopAnswer } from "#lib/guarded-fetch";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { BRAND_IMPORT_FLAG, BRAND_IMPORT_LOGO_REFUSED } from "../actions/brand-import";
-import { BRAND_LOGO_MAX_BYTES, fetchBrandLogo } from "../functions/brand-logo";
-import { overrideBrandLogoHop, overrideBrandProvider } from "../services/brand-provider";
+import { BRAND_IMPORT_FLAG, BRAND_IMPORT_LOGO_REFUSED } from "../actions/brand-import.action";
+import { BRAND_LOGO_MAX_BYTES, fetchBrandLogo } from "../functions/brand-logo.function";
+import { overrideBrandLogoHop, overrideBrandProvider } from "../services/brand-provider.service";
 
 /*
  * Brand import's logo copy (safety finding #26), Encore test. The server, never the member's

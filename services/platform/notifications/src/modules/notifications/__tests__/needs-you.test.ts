@@ -10,8 +10,8 @@ import { notifications } from "~encore/clients";
 
 import { makeWorld, type World } from "../../../../../../pay/commerce/src/__tests__/test-world";
 import { idem } from "#lib/testing";
-import { academyZone } from "../services/core";
-import { NOTIFICATION_TEMPLATES } from "../functions/templates";
+import { academyZone } from "../services/core.service";
+import { NOTIFICATION_TEMPLATES } from "../functions/templates.function";
 
 /*
  * R1-08 server: "Needs you" is derived from the kind (`NEEDS_YOU`, domain), never stored. The

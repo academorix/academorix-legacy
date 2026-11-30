@@ -5,8 +5,8 @@ import { identity, tenancy } from "~encore/clients";
 
 import { rateLimitKey, type RateLimitRule } from "#lib/rate-limit";
 import { idem, testSlug } from "#lib/testing";
-import { resolveAuth } from "../../identity/services/auth";
-import { getAuth } from "../../identity/services/better-auth";
+import { resolveAuth } from "../../identity/services/auth.service";
+import { getAuth } from "../../identity/services/better-auth.service";
 import { signupAttempts } from "../../../infra/cache";
 import { db } from "../../../infra/database";
 import {
@@ -15,7 +15,7 @@ import {
   SIGNUP_CLAIM_TTL_MS,
   SIGNUP_LIMITS,
   SIGNUP_STATUS_LIMITS,
-} from "../actions/signup";
+} from "../actions/signup.action";
 
 /*
  * Self-serve sign-up end to end on the backend: register → the "emailed" link (the local dev

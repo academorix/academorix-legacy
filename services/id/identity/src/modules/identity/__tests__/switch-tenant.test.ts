@@ -4,8 +4,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
 import { idem, testSlug } from "#lib/testing";
-import { resolveAuth } from "../services/auth";
-import { getAuth } from "../services/better-auth";
+import { resolveAuth } from "../services/auth.service";
+import { getAuth } from "../services/better-auth.service";
 
 /*
  * One account, two academies, one person in both (ported from the retired fixture suite):

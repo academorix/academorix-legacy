@@ -14,7 +14,7 @@ import {
   sendsInWindow,
   verifiedReplyTo,
   type ReplyToRow,
-} from "../functions/reply-to-rules";
+} from "../functions/reply-to-rules.function";
 
 /*
  * Spec 057 §4.3 (V.7, row 15.20): the pure rules of the Reply-To verification — which address

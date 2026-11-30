@@ -12,7 +12,7 @@ import type {
   SessionChangedV1,
 } from "../../../../../../academorix/scheduling/src/infra/topics";
 import { MembershipRow } from "../../../database/entities/entities";
-import { systemActor, writeOp } from "../../commerce/services/op";
+import { systemActor, writeOp } from "../../commerce/services/op.service";
 import { getOrm } from "../../../database/orm";
 import { makeWorld, type World } from "../../../__tests__/test-world";
 import {
@@ -22,7 +22,7 @@ import {
   onAttendanceRecorded,
   onSessionBookingChanged,
   onSessionChanged,
-} from "../listeners/consumption";
+} from "../listeners/consumption.listener";
 
 /*
  * Spec 058 E.14 / E.15: attendance consumes, corrections reverse and re-apply, cancels follow the

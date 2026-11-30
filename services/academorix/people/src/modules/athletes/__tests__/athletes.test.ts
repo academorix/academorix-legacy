@@ -15,7 +15,7 @@ import {
   linkFamily,
   type TestWorld,
 } from "../../../__tests__/testing";
-import { timelineOf, type Bundle } from "../services/views";
+import { timelineOf, type Bundle } from "../services/views.service";
 
 /*
  * Port of the retired fixture adapter's athletes tests to the Encore service: reads (console +

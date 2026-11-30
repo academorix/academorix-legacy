@@ -6,10 +6,10 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { commerce, scheduling } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { systemActor, writeOp } from "../../commerce/services/op";
+import { systemActor, writeOp } from "../../commerce/services/op.service";
 import { getOrm } from "../../../database/orm";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { grantUnits } from "../services/units";
+import { grantUnits } from "../services/units.service";
 
 /*
  * Spec 058 E.37: a staff freeze / injury pause moves the membership's period and the athlete's

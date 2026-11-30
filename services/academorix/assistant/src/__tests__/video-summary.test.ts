@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { capabilityDef, CAPABILITIES } from "../modules/capabilities/functions/capabilities";
-import { AGENT_TOOL_NAMES } from "../modules/agent/functions/names";
+import {
+  capabilityDef,
+  CAPABILITIES,
+} from "../modules/capabilities/functions/capabilities.function";
+import { AGENT_TOOL_NAMES } from "../modules/agent/functions/names.function";
 
 /*
  * video.match-summary (phase 5a): a capability of its own, about a fixture, whose numbers come

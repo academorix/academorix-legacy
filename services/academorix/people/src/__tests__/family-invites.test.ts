@@ -4,13 +4,13 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { iam, people, settings, tenancy } from "~encore/clients";
 
 import { verifyReplyTo } from "#lib/reply-to-testing";
-import { replyToFor } from "../../../../platform/notifications/src/modules/providers/functions/email";
+import { replyToFor } from "../../../../platform/notifications/src/modules/providers/functions/email.function";
 import { envConfig } from "#lib/env-config";
-import { fakeEmail } from "../../../../platform/notifications/src/modules/providers/functions/fake-email";
+import { fakeEmail } from "../../../../platform/notifications/src/modules/providers/functions/fake-email.function";
 import { FamilyInviteRow } from "../database/entities/entities";
-import { devInviteToken } from "../modules/family_invites/actions/invites";
+import { devInviteToken } from "../modules/family_invites/actions/invites.action";
 import { getOrm } from "../database/orm";
-import { quickAddGuardian } from "../modules/athletes/actions/quick-add";
+import { quickAddGuardian } from "../modules/athletes/actions/quick-add.action";
 import { buildTestWorld, draft, idem, letters, type TestWorld } from "./testing";
 
 const identityDb = SQLDatabase.named("identity");

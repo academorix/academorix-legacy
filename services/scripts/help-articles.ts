@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
 import type {
   HelpArticle,
   HelpLocale,
-} from "../academorix/assistant/src/modules/help/functions/help-corpus-build";
+} from "../academorix/assistant/src/modules/help/functions/help-corpus-build.function";
 
 /** The Help Centre's content folder, from the repository root. */
 export const HELP_ARTICLES_DIR = "apps/docs/content/docs";

@@ -2,13 +2,13 @@ import { newPublicId, toPublicId, uuidv7 } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
 import { testSlug } from "#lib/testing";
-import { addMembership } from "../actions/api";
+import { addMembership } from "../actions/api.action";
 import { db } from "../../../infra/database";
 import {
   recordUaePassProfile,
   verifiedIdentitiesOf,
   verifiedUsers,
-} from "../actions/uae-pass-verification";
+} from "../actions/uae-pass-verification.action";
 
 /* 16.6: the UAE PASS level is kept per uuid, never lowered, and read only through a linked account. */
 

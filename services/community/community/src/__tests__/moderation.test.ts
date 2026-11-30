@@ -8,11 +8,11 @@ import { idem } from "#lib/testing";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { FileRow } from "../../../../platform/files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../platform/files/src/database/orm";
-import { handOffConcern, reconcileConcerns } from "../modules/moderation/services/concerns";
+import { handOffConcern, reconcileConcerns } from "../modules/moderation/services/concerns.service";
 import { PostRow, ReportRow } from "../database/entities/entities";
-import * as fanout from "../modules/realtime/listeners/fanout";
-import * as notify from "../modules/feed/services/notify";
-import { resetReadinessCache } from "../modules/access/actions/readiness";
+import * as fanout from "../modules/realtime/listeners/fanout.listener";
+import * as notify from "../modules/feed/services/notify.service";
+import { resetReadinessCache } from "../modules/access/actions/readiness.action";
 import { getOrm } from "../database/orm";
 import { communityWorld, post, setFacts, setSetting, type CommunityWorld } from "./test-world";
 

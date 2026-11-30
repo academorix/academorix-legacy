@@ -7,7 +7,7 @@ import {
   supportWorld,
   type SupportWorld,
 } from "../../../../../../platform/support/src/contracts/testing/test-world";
-import { resolveAuth } from "../services/auth";
+import { resolveAuth } from "../services/auth.service";
 
 /*
  * Review item 6: an operator inside a support session cannot change the entity's VAT status, tax number

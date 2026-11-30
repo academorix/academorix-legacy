@@ -9,7 +9,7 @@ import {
   signInValuesFromOlder,
   stricterFactor,
   tightenToFloor,
-} from "../functions/sign-in-policy-rules";
+} from "../functions/sign-in-policy-rules.function";
 
 // ACA-1463 (ID-D13): security.signIn.* as a realm policy; overrides only tighten the floor.
 

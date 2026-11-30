@@ -4,11 +4,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
 import { authAs, grant, idem } from "#lib/testing";
-import { billMemberships } from "../../commerce/actions/internal";
+import { billMemberships } from "../../commerce/actions/internal.action";
 import { getOrm } from "../../../database/orm";
-import { signStripePayload } from "../../commerce/services/stripe";
+import { signStripePayload } from "../../commerce/services/stripe.service";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { handleStripeWebhook } from "../../commerce/actions/webhook";
+import { handleStripeWebhook } from "../../commerce/actions/webhook.action";
 
 /*
  * Pilot billing (api-billing.ts, api-wallets.ts): Finance › Invoices (issue, void, remind, a

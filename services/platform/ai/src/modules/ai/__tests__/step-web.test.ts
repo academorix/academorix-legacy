@@ -6,8 +6,8 @@ import { ai, config, tenancy } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { bufferedStepSocket, remoteModel } from "#lib/ai/remote-model";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { flagStoreUnreachableForTest } from "../../../../../config/src/modules/flags/services/store";
-import { AI_PLATFORM_OFF } from "../actions/api";
+import { flagStoreUnreachableForTest } from "../../../../../config/src/modules/flags/services/store.service";
+import { AI_PLATFORM_OFF } from "../actions/api.action";
 import { AiUsageRow } from "../../../database/entities/entities";
 import { fakeAi } from "../../../__tests__/fake-ai";
 import { getOrm } from "../../../database/orm";
@@ -16,7 +16,7 @@ import {
   WEB_FETCH_TOOL_ID,
   WEB_OFF,
   WEB_SEARCH_TOOL_ID,
-} from "../functions/step-call";
+} from "../functions/step-call.function";
 
 /*
  * ai.step's web mode (docs/plans/ai-assistant-phases-2026-11-11.md item 11), through the real

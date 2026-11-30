@@ -7,9 +7,9 @@ import {
   confirmedWrite,
   type ConfirmBinding,
   type StoredConfirmation,
-} from "../../chat/functions/confirm-rule";
+} from "../../chat/functions/confirm-rule.function";
 import { RecordHandle } from "@academorix/domain";
-import type { Handles } from "../../chat/functions/handles";
+import type { Handles } from "../../chat/functions/handles.function";
 import {
   advance,
   answer,
@@ -35,7 +35,7 @@ import {
   type TurnDeps,
   type TurnOutcome,
   type TurnState,
-} from "../../chat/functions/turn";
+} from "../../chat/functions/turn.function";
 import type {
   AgentModel,
   AgentOutFrame,
@@ -45,7 +45,7 @@ import type {
   ModelPart,
   ReadTool,
   WriteTool,
-} from "../../chat/functions/types";
+} from "../../chat/functions/types.function";
 
 /*
  * The chat agent's loop core (agent/turn.ts) with a scripted model: read tools, the step budget,

@@ -1,7 +1,7 @@
 import { kindChannels } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { transferAudience, transferNoticeIntents } from "../functions/transfer-notices";
+import { transferAudience, transferNoticeIntents } from "../functions/transfer-notices.function";
 
 /* NL3: a transfer request reaches its approvers, an approved move the family; the team name only. */
 

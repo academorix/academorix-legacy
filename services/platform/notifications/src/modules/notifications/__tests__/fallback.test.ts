@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { SendOutcome } from "../services/channels";
-import { fallbackOrder, withFallback, type FallbackChannel } from "../services/core";
+import type { SendOutcome } from "../services/channels.service";
+import { fallbackOrder, withFallback, type FallbackChannel } from "../services/core.service";
 
 /* Backlog 13.2: WhatsApp → SMS → email, transactional only, first success ends the chain. */
 const now = new Date("2026-10-15T10:00:00Z");

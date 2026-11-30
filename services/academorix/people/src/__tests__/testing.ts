@@ -5,7 +5,7 @@ import { people, tenancy } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { GuardianLinkRow } from "../database/entities/entities";
-import type { TeamSyncWire } from "../modules/athletes/actions/internal";
+import type { TeamSyncWire } from "../modules/athletes/actions/internal.action";
 import { getOrm as peopleOrm } from "../database/orm";
 
 /*

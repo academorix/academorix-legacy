@@ -7,7 +7,7 @@ import {
   validBody,
   validCounsel,
   validNote,
-} from "../functions/starter-policy-rules";
+} from "../functions/starter-policy-rules.function";
 
 const code = (fn: () => unknown) => {
   try {

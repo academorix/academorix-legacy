@@ -4,7 +4,7 @@ import {
   DATA_MIGRATION_ALLOWLIST,
   dataWriteViolations,
   insertTargets,
-} from "../functions/migration-data-guard";
+} from "../functions/migration-data-guard.function";
 
 /*
  * The config "no migration inserts data" guard against fixture migrations: SQL text held here

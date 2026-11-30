@@ -8,7 +8,7 @@ import {
   onTransferChanged,
   onDocumentChanged,
   onInvoiceChanged,
-} from "../actions/approvals";
+} from "../actions/approvals.action";
 
 describe("frontdesk ← commerce.refund-changed (approvals inbox)", () => {
   it("requested creates a pending approval; processed closes it; redelivery does not duplicate", async () => {

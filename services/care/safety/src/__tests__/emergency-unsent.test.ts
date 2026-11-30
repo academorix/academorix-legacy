@@ -7,17 +7,20 @@ import { forgetIdempotency, idempotencyActor } from "#lib/idempotency";
 import { authAs, grant, idem } from "#lib/testing";
 import { soonSession } from "../../../../academorix/scheduling/src/__tests__/test-world";
 import { idempotencyStore } from "../infra/cache";
-import { emitIntentsOrThrow, intentsPort } from "../modules/read_model/services/core";
-import { cancelAfterAlert, runCancelIfDue } from "../modules/emergency/services/emergency-cancel";
+import { emitIntentsOrThrow, intentsPort } from "../modules/read_model/services/core.service";
+import {
+  cancelAfterAlert,
+  runCancelIfDue,
+} from "../modules/emergency/services/emergency-cancel.service";
 import {
   chunksFor,
   handoffHooks,
   onEmergencyHandoff,
-} from "../modules/emergency/listeners/emergency-handoff";
+} from "../modules/emergency/listeners/emergency-handoff.listener";
 import { emergencyHandoff } from "../infra/topics";
 import { BroadcastRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
-import { sweepTenant } from "../modules/emergency/actions/emergency-sweeper";
+import { sweepTenant } from "../modules/emergency/actions/emergency-sweeper.action";
 import { careWorld, code, settled, type CareWorld } from "./test-world";
 
 /*

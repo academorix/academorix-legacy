@@ -12,26 +12,26 @@ import { config, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket";
-import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload";
-import { runnerChoice } from "../modules/match_analysis/services/access";
+import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket.service";
+import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
+import { runnerChoice } from "../modules/match_analysis/services/access.service";
 import {
   setVideoAllowanceForTests,
   type VideoAllowanceHook,
-} from "../modules/match_analysis/services/allowance";
-import { handleWorkerCall } from "../modules/match_analysis/services/batch-runner";
-import { VideoBlurRow } from "../modules/blur/functions/blur-entities";
+} from "../modules/match_analysis/services/allowance.service";
+import { handleWorkerCall } from "../modules/match_analysis/services/batch-runner.service";
+import { VideoBlurRow } from "../modules/blur/functions/blur-entities.function";
 import {
   FAKE_CLOUD_RUN_TARGET,
   FAKE_GPU_EU_TARGET,
   FakeCloudRunClient,
-} from "../modules/cloudrun/functions/cloudrun-client";
+} from "../modules/cloudrun/functions/cloudrun-client.function";
 import {
   cloudRunExecutions,
   setCloudRunRuntimeForTests,
   setGpuRuntimesForTests,
   type CloudRunRuntime,
-} from "../modules/cloudrun/services/cloudrun-config";
+} from "../modules/cloudrun/services/cloudrun-config.service";
 import { VideoJobRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import {
@@ -39,9 +39,9 @@ import {
   GPU_NEEDS_TRANSFER_ASSESSMENT,
   RUNNER_FLAGS,
   VIDEO_RUNNER_KINDS,
-} from "../modules/match_analysis/functions/runner-choice";
+} from "../modules/match_analysis/functions/runner-choice.function";
 import { videoWorld, type VideoWorld } from "./test-world";
-import { signWorkerCall } from "../modules/match_analysis/functions/worker-auth";
+import { signWorkerCall } from "../modules/match_analysis/functions/worker-auth.function";
 
 /*
  * The pilot academy (A) gets two tenant overrides, exactly as docs/runbooks/vision-pilot.md sets

@@ -118,7 +118,7 @@ export const useSetStaffPhoto = () => {
   });
 };
 
-// --- staff official photos (2026-11-14, services/platform/tenancy/src/modules/staff/actions/staff-photos.ts) -----------------
+// --- staff official photos (2026-11-14, services/platform/tenancy/src/modules/staff/actions/staff-photos.action.ts) -----------------
 
 /*
  * Server links live 5 minutes, so every photo read is fresh for 4 and refetched every 4 while

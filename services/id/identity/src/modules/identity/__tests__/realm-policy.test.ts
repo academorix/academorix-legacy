@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { refusedForRealmFactor } from "#lib/principal-guard";
 import { hasFreshSecondFactor } from "#lib/step-up";
-import { signInMethodForPath } from "../../sign_in/functions/sign-in-method";
-import { judgeRealmSession, realmFactorProved } from "../services/realm-policy";
+import { signInMethodForPath } from "../../sign_in/functions/sign-in-method.function";
+import { judgeRealmSession, realmFactorProved } from "../services/realm-policy.service";
 
 /*
  * Sign-in by realm, step e: a realm's policy on a session bound to its host (pure rules; the

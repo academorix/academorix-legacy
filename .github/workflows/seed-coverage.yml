@@ -1,4 +1,4 @@
-# seed-coverage — the demo world's coverage check (services/platform/service-kit/seed/coverage.test.ts): a reset,
+# seed-coverage — the demo world's coverage check (services/platform/service-kit/seed/__tests__/coverage.test.ts): a reset,
 # a second idempotent run and a reset over the populated world, each asserting that every
 # tenant-owned table holds demo rows (except the reasoned exemptions in lib/seed/coverage-exempt.ts).
 #

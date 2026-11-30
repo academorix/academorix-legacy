@@ -12,16 +12,16 @@ import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__
 import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
 import { asOperator } from "../../../../../../platform/settings/src/__tests__/test-fixtures";
-import { withRequestId } from "../services/site-ops-auth";
-import { wordsPurgeRequest } from "../services/site-purge";
-import { platformExtras } from "../actions/site-words";
+import { withRequestId } from "../services/site-ops-auth.service";
+import { wordsPurgeRequest } from "../services/site-purge.service";
+import { platformExtras } from "../actions/site-words.action";
 import {
   limitsFromStored,
   planSeed,
   resetCatalogueMemory,
   type CatalogueEntry,
   type WordMeta,
-} from "../services/site-words-store";
+} from "../services/site-words-store.service";
 import { withPrivacyPolicy } from "../../../__tests__/test-fixtures";
 
 /*

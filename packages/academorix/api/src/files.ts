@@ -33,7 +33,7 @@ import {
 import { ApiError, isApiError, stableErrorCode } from "./errors";
 import { newIdempotencyKey, type Idempotent } from "./idempotency";
 
-/** What a file is for — the service rejects any other value (`services/platform/files/src/modules/files/actions/api.ts` PURPOSES). */
+/** What a file is for — the service rejects any other value (`services/platform/files/src/modules/files/actions/api.action.ts` PURPOSES). */
 export const UPLOAD_PURPOSES = [
   "document",
   "message",
@@ -86,7 +86,7 @@ export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 
 /**
  * The media library (ACA-893): the consented purposes it lists, and nothing else
- * (`services/platform/files/src/modules/files/actions/media-library.ts` MEDIA_LIBRARY_PURPOSES).
+ * (`services/platform/files/src/modules/files/actions/media-library.action.ts` MEDIA_LIBRARY_PURPOSES).
  */
 export const MEDIA_LIBRARY_PURPOSES = [
   "community_media",

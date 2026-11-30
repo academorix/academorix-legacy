@@ -4,14 +4,14 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { settings } from "~encore/clients";
 
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
-import { brandAssets, careFiles } from "../services/bucket";
+import { brandAssets, careFiles } from "../services/bucket.service";
 import {
   backoffMs,
   recordCleanup,
   removeObjectsStrict,
   STUCK_ATTEMPTS,
   sweepObjectCleanup,
-} from "../actions/object-cleanup";
+} from "../actions/object-cleanup.action";
 import { getOrm } from "../../../database/orm";
 
 /*

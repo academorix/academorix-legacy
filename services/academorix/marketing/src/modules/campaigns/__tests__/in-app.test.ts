@@ -5,7 +5,7 @@ import { marketing, notifications, people, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem } from "#lib/testing";
 import { buildTestWorld, draft, type TestWorld } from "../../../../../people/src/__tests__/testing";
-import { dispatchTenant } from "../services/campaigns";
+import { dispatchTenant } from "../services/campaigns.service";
 import { getOrm } from "../../../database/orm";
 
 /*

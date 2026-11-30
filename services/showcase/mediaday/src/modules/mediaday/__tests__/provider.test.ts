@@ -6,9 +6,9 @@ import {
 import { APIError } from "encore.dev/api";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { refusalCode } from "../services/credits";
-import { PORTRAIT_FAILURE_CODES, isRetryableFailure } from "../functions/failure";
-import { _setPortraitProvider, portraitProvider } from "../functions/provider";
+import { refusalCode } from "../services/credits.service";
+import { PORTRAIT_FAILURE_CODES, isRetryableFailure } from "../functions/failure.function";
+import { _setPortraitProvider, portraitProvider } from "../functions/provider.function";
 
 const input = {
   reference: { mime: "image/png", bytes: new Uint8Array([1, 2, 3]) },

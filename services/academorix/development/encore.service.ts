@@ -10,7 +10,7 @@ import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/r
 import { readAppSecret } from "#lib/secrets";
 
 import { edgeWorkerSharedSecret } from "./src/infra/secrets";
-import { supportRecorder } from "./src/modules/development/functions/support-recorder";
+import { supportRecorder } from "./src/modules/development/functions/support-recorder.function";
 
 registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));
 

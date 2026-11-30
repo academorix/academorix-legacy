@@ -41,9 +41,9 @@ import {
   WEBSITE_PROMOTIONS,
 } from "#lib/seed/top-up-content";
 import { authAs, grant, idem } from "#lib/testing";
-import { opsAdmitted, opsAllowed, seedModeOf } from "../database/seeders/demo-ops";
-import { demoStepNames, demoTenants } from "../database/seeders/demo-run";
-import { runTopUpStep } from "../database/seeders/demo-topup";
+import { opsAdmitted, opsAllowed, seedModeOf } from "../database/seeders/demo-ops.seeder";
+import { demoStepNames, demoTenants } from "../database/seeders/demo-run.seeder";
+import { runTopUpStep } from "../database/seeders/demo-topup.seeder";
 
 /*
  * The demo top-up (platform/service-kit/seed/top-up.ts, tenancy/demo-topup*.ts): a mode of the demo-world run that
@@ -291,12 +291,12 @@ describe("top-up: one run over a seeded demo world", () => {
     // `encore test` registers a Pub/Sub subscriber only once its module is imported: the ones the
     // top-up's services read through (competition's teams, safety's rota and families, the
     // community's athlete facts and settings, video's consents), as coverage.test.ts does for all.
-    await import("../../../../competitions/competition/src/modules/competition/listeners/subscriptions");
-    await import("../../../../care/safety/src/modules/read_model/listeners/wiring");
-    await import("../../../../care/safety/src/modules/read_model/actions/internal");
-    await import("../../../../community/community/src/modules/data_lifecycle/actions/lifecycle");
-    await import("../../../../community/community/src/modules/access/listeners/settings-read");
-    await import("../../../../vision/video-analysis/src/modules/match_analysis/actions/internal");
+    await import("../../../../competitions/competition/src/modules/competition/listeners/subscriptions.listener");
+    await import("../../../../care/safety/src/modules/read_model/listeners/wiring.listener");
+    await import("../../../../care/safety/src/modules/read_model/actions/internal.action");
+    await import("../../../../community/community/src/modules/data_lifecycle/actions/lifecycle.action");
+    await import("../../../../community/community/src/modules/access/listeners/settings-read.listener");
+    await import("../../../../vision/video-analysis/src/modules/match_analysis/actions/internal.action");
     const seeded = await tenancy.seed({});
     ids = Object.fromEntries(seeded.tenants.map((t) => [t.slug, t.tenantId]));
     const reem = seeded.users.find((u) => u.email === "reem@elite.academy")!.userId;

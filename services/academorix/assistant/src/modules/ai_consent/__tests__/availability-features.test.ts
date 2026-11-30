@@ -6,7 +6,7 @@ import { ai, assistant, config } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem } from "#lib/testing";
 import { buildTestWorld, type TestWorld } from "../../../../../people/src/__tests__/testing";
-import { aiRoleExcluded, ROLE_AI_OFF } from "../functions/role-rule";
+import { aiRoleExcluded, ROLE_AI_OFF } from "../functions/role-rule.function";
 
 /*
  * `GET /assistant/availability` `features` (AI slice s1-foundations): every field is read from a

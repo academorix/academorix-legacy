@@ -7,7 +7,7 @@ import {
 } from "../../../../../../platform/live/src/infra/topics";
 import { people } from "~encore/clients";
 
-import { onMedicalStatus } from "../listeners/subscriptions";
+import { onMedicalStatus } from "../listeners/subscriptions.listener";
 import { buildTestWorld, draft } from "../../../__tests__/testing";
 
 /*

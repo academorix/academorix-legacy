@@ -7,7 +7,7 @@ import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem } from "#lib/testing";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";
-import { handleFootbarCallback } from "../modules/wearables/actions/connect";
+import { handleFootbarCallback } from "../modules/wearables/actions/connect.action";
 import { ConnectionRow, ConsentRow, EptsRow, SessionRow } from "../database/entities/entities";
 import {
   eptsJobRequested,

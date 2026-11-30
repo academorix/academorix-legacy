@@ -8,7 +8,7 @@ import { config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { ENGINE_FLAG_KEYS } from "../functions/flag-reads";
+import { ENGINE_FLAG_KEYS } from "../functions/flag-reads.function";
 
 /*
  * ACA-2368: the engine reads its flags with one flag-store read per request. The list must hold

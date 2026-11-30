@@ -20,7 +20,7 @@ import {
   moduleOverride,
   outcomeOf,
 } from "#lib/testing";
-import { gate } from "../functions/gate";
+import { gate } from "../functions/gate.function";
 
 /*
  * The Global IDs module gate (ACA-2583): with `globalIds` off for an academy, every exposed

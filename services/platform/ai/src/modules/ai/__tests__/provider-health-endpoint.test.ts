@@ -11,7 +11,7 @@ import {
   supportWorld,
   type SupportWorld,
 } from "../../../../../support/src/contracts/testing/test-world";
-import { AI_PROVIDERS } from "../services/config";
+import { AI_PROVIDERS } from "../services/config.service";
 import { fakeAi } from "../../../__tests__/fake-ai";
 
 /*

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { GUARDDUTY_OVERDUE_CHECK, overdueCheck } from "../actions/scan";
+import { GUARDDUTY_OVERDUE_CHECK, overdueCheck } from "../actions/scan.action";
 import {
   GCP_OVERDUE_CHECK,
   GCS_GENERATION,
@@ -8,7 +8,7 @@ import {
   scannerOrigin,
   type GcpScanDeps,
   type GcpScanner,
-} from "../services/scan-gcp";
+} from "../services/scan-gcp.service";
 
 /*
  * ACA-2150 (reader 2 on ACA-2103 piece 1): the ID-token audience is the scanner's origin, an ID

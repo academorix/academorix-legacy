@@ -23,7 +23,7 @@ import {
   type SiteEvent,
   type SiteOutFrame,
   type SiteSave,
-} from "../services/hub";
+} from "../services/hub.service";
 
 /*
  * The website's shared live draft (plan sites-builder-2026-11-12 §18) against the real cache: two

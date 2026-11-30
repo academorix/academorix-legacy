@@ -6,7 +6,7 @@ import {
   reuseFingerprint,
   reuseSince,
   sha256Of,
-} from "../functions/reuse";
+} from "../functions/reuse.function";
 
 const sha = sha256Of(Buffer.from("hello"));
 const now = new Date("2026-11-11T12:00:00Z");

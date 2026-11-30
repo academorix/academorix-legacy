@@ -9,11 +9,17 @@ vi.mock("encore.dev/log", () => ({
 }));
 
 import { configFor, emailEnvKey } from "#lib/env-config";
-import { emailRoute, sendEmail } from "../../notifications/services/channels";
-import type { EmailInput } from "../functions/email";
-import { fakeSes, FAKE_SES_CONFIG } from "../functions/fake-ses";
-import { buildMime, buildSesRequest, encodeWords, mapSesError, sesSend } from "../services/ses";
-import { signV4 } from "../functions/sigv4";
+import { emailRoute, sendEmail } from "../../notifications/services/channels.service";
+import type { EmailInput } from "../functions/email.function";
+import { fakeSes, FAKE_SES_CONFIG } from "../functions/fake-ses.function";
+import {
+  buildMime,
+  buildSesRequest,
+  encodeWords,
+  mapSesError,
+  sesSend,
+} from "../services/ses.service";
+import { signV4 } from "../functions/sigv4.function";
 
 const base: EmailInput = {
   to: "parent@example.test",
@@ -223,11 +229,11 @@ describe("SES errors map to ProviderError codes and outcomes", () => {
   it("an unreachable region is a provider error, with nothing sensitive logged", async () => {
     ses = fakeSes();
     ses.restore();
-    const { setProviderFetchForTests } = await import("../services/sms");
+    const { setProviderFetchForTests } = await import("../services/sms.service");
     setProviderFetchForTests(async () => {
       throw Object.assign(new TypeError("fetch failed"), { cause: { code: "ENOTFOUND" } });
     });
-    const { sesEmail } = await import("../services/ses");
+    const { sesEmail } = await import("../services/ses.service");
     const out = await sesEmail.send(base, FAKE_SES_CONFIG);
     setProviderFetchForTests(null);
     expect(out).toEqual({ status: "failed", error: "ses:region_unavailable" });

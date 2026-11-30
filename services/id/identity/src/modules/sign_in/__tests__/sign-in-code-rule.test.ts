@@ -1,7 +1,7 @@
 import { emailOTP } from "better-auth/plugins";
 import { describe, expect, it } from "vitest";
 
-import { AUTH_EMAIL_LIMITS, emailRuleFor } from "../../identity/services/auth-rate-limit";
+import { AUTH_EMAIL_LIMITS, emailRuleFor } from "../../identity/services/auth-rate-limit.service";
 import {
   CODE_SIGN_IN_PATH,
   CODE_TRIES_PER_BROWSER,
@@ -15,7 +15,7 @@ import {
   SIGN_IN_CODE_LENGTH,
   SIGN_IN_CODE_TRIES,
   SIGN_IN_CODE_TTL_SECONDS,
-} from "../functions/sign-in-code-rule";
+} from "../functions/sign-in-code-rule.function";
 
 describe("sign-in code rule", () => {
   it("is six digits, ten minutes, five wrong tries (owner decision, R1-07)", () => {

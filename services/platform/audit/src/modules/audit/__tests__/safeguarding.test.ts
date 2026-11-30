@@ -9,8 +9,8 @@ import {
   notSafeguardingSql,
   redactSafeguardingView,
   withholdReporter,
-} from "../functions/safeguarding";
-import type { AuditEventViewWire } from "../functions/wire";
+} from "../functions/safeguarding.function";
+import type { AuditEventViewWire } from "../functions/wire.function";
 
 const view = (over: Partial<AuditEventViewWire> = {}): AuditEventViewWire => ({
   id: "aud_1",

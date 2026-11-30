@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { files, marketing, tenancy } from "~encore/clients";
 
 import { idem, testSlug } from "#lib/testing";
-import { publicFavicon } from "../actions/site";
+import { publicFavicon } from "../actions/site.action";
 import { buildTestWorld, type TestWorld } from "../../../../../people/src/__tests__/testing";
 
 /*

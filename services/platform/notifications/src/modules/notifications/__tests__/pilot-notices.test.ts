@@ -6,8 +6,8 @@ import { notifications } from "~encore/clients";
 import { makeWorld, type World } from "../../../../../../pay/commerce/src/__tests__/test-world";
 import type { MembershipSuspendedV1 } from "../../../../../../pay/commerce/src/infra/topics";
 import { authAs, grant, idem } from "#lib/testing";
-import { deliverIntent } from "../services/core";
-import { onMembershipSuspended } from "../listeners/subscriptions";
+import { deliverIntent } from "../services/core.service";
+import { onMembershipSuspended } from "../listeners/subscriptions.listener";
 
 /*
  * Notification gaps audit, items 7 and 9 at the delivery layer: who gets which channel, once.

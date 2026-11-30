@@ -6,7 +6,7 @@ import { commerce } from "~encore/clients";
 
 import { getOrm } from "../../../database/orm";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { CREDIT_FORECAST_WEEKS, weeklySeries } from "../actions/forecast";
+import { CREDIT_FORECAST_WEEKS, weeklySeries } from "../actions/forecast.action";
 
 /*
  * Spec 058 E.43: the credit burn forecast reads the tenant's own ledger (counts only), leaves

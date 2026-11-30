@@ -4,10 +4,10 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { Handles } from "../../chat/functions/handles";
-import { agentInstructions } from "../../chat/functions/instructions";
-import { boardFacts, MY_BOARDS_MAX } from "../../chat/functions/studio-boards";
-import { NO_PROFILE } from "../../chat/functions/profile";
+import { Handles } from "../../chat/functions/handles.function";
+import { agentInstructions } from "../../chat/functions/instructions.function";
+import { boardFacts, MY_BOARDS_MAX } from "../../chat/functions/studio-boards.function";
+import { NO_PROFILE } from "../../chat/functions/profile.function";
 
 /*
  * Coach Studio proposals from the assistant (plan 2026-11-11 item 13, `ai.studio.agent`, off):

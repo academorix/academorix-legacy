@@ -29,7 +29,7 @@
 #     licensed RF-DETR Small only; the football fine-tunes are refused by validation (CTO ruling, 27 Nov).
 
 locals {
-  # The Encore secret that signs the worker's callbacks (services/vision/video-analysis/src/modules/match_analysis/services/batch-config.ts).
+  # The Encore secret that signs the worker's callbacks (services/vision/video-analysis/src/modules/match_analysis/services/batch-config.service.ts).
   # The owner sets its value with `encore secret set`; this root only names it (output callback_secret_name).
   callback_secret_name = "VideoWorkerCallbackSecret"
 

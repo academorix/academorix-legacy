@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { SanityContentStore, type SanityConfig } from "../services/content-sanity";
-import { ContentUnavailable } from "../functions/content-store";
+import { SanityContentStore, type SanityConfig } from "../services/content-sanity.service";
+import { ContentUnavailable } from "../functions/content-store.function";
 
 /*
  * The Sanity store's requests, checked against an injected `fetch`: the URL, the credentials header and

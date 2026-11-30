@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { parseTools } from "../actions/api";
-import { fakeToolCalls } from "../functions/engine";
+import { parseTools } from "../actions/api.action";
+import { fakeToolCalls } from "../functions/engine.function";
 
 /*
  * Row 12.12: product-defined tools on ai.generate. Definitions are validated here (names,

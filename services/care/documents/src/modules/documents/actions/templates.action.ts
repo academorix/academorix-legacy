@@ -13,7 +13,7 @@ import { idempotent, idempotencyActor } from "#lib/idempotency";
 import type { ActionContext } from "#lib/kit/action";
 import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
-import { recordAudit } from "../functions/audit-publish";
+import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import {
   RequestRow,
@@ -23,7 +23,7 @@ import {
 } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { iso, rememberTenant, templateWire, versionOf } from "../services/views.service";
-import type { TemplateVersionWire, TemplateWire } from "../functions/wire";
+import type { TemplateVersionWire, TemplateWire } from "../functions/wire.function";
 
 /*
  * The template library. `documentTemplates` and `documentTemplateVersions` are generated;

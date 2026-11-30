@@ -9,7 +9,7 @@ import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import { getOrm } from "../../../database/orm";
-import { setRegistryRelationsForTests } from "../actions/registry";
+import { setRegistryRelationsForTests } from "../actions/registry.action";
 
 /*
  * The order of the registry's writes, pinned through what a caller, the tables and the audit topic

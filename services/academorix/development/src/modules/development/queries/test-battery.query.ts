@@ -7,7 +7,7 @@ export const testBattery = defineQuery({
   permission: "member",
   input: "{ teamId: string }",
   output: "TestBatteryViewWire",
-  typeImports: [{ from: "../functions/wire", names: ["TestBatteryViewWire"] }],
-  handler: { file: "../actions/api-tests", export: "testBatteryHandler" },
+  typeImports: [{ from: "../functions/wire.function", names: ["TestBatteryViewWire"] }],
+  handler: { file: "../actions/api-tests.action", export: "testBatteryHandler" },
   meta: { risk: "L0", app: null, module: "performance", sensitive: false },
 });

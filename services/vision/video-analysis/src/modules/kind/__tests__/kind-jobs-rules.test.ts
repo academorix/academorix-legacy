@@ -21,8 +21,8 @@ import {
   type VideoJobKind,
   outputNamesRefusal,
   VIDEO_JOB_KINDS,
-} from "../functions/kind-jobs-rules";
-import { RUNNER_FLAGS } from "../../match_analysis/functions/runner-choice";
+} from "../functions/kind-jobs-rules.function";
+import { RUNNER_FLAGS } from "../../match_analysis/functions/runner-choice.function";
 
 const cut = {
   cut: {

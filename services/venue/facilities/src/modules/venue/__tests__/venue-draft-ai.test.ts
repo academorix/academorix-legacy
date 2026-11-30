@@ -9,7 +9,7 @@ import {
   fakeEngine,
   overrideEngine,
   type EngineRequest,
-} from "../../../../../../platform/ai/src/modules/ai/functions/engine";
+} from "../../../../../../platform/ai/src/modules/ai/functions/engine.function";
 import {
   opsWorld,
   type OpsWorld,
@@ -25,8 +25,8 @@ import {
   venueDraftSystemPrompt,
   venueDraftToolSchema,
   VENUE_DRAFT_TOOL,
-} from "../../venues/functions/venue-draft-core";
-import { DESCRIBED_VENUES } from "../functions/venue-draft-ai.fixtures";
+} from "../../venues/functions/venue-draft-core.function";
+import { DESCRIBED_VENUES } from "../functions/venue-draft-ai-fixtures.function";
 
 /*
  * Venue in 3D, wave 2 (E5). A fake AI client answers with a known plan: the endpoint expands and validates it,
@@ -166,7 +166,7 @@ describe("the compact plan (pure)", () => {
 
   it("tells the model the kinds, their sizes and rules, and fits the AI service's limits", () => {
     const system = venueDraftSystemPrompt();
-    expect(system.length).toBeLessThan(8_000); // MAX_SYSTEM in services/platform/ai/src/modules/ai/actions/api.ts
+    expect(system.length).toBeLessThan(8_000); // MAX_SYSTEM in services/platform/ai/src/modules/ai/actions/api.action.ts
     expect(system).toContain("padel = Padel court, usual 20 x 10 m");
     expect(system).toContain("International Padel Federation");
     expect(kindsCatalogue().length).toBeGreaterThan(20);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { campaignReadiness } from "../functions/readiness";
+import { campaignReadiness } from "../functions/readiness.function";
 
 describe("campaignReadiness", () => {
   it("fails without content and without reachable recipients", () => {

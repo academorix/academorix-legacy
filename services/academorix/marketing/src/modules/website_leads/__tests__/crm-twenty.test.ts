@@ -17,9 +17,9 @@ import {
   type CrmLead,
   type FetchLike,
   type TwentyConfig,
-} from "../actions/crm-twenty";
+} from "../actions/crm-twenty.action";
 import { getOrm } from "../../../database/orm";
-import { HANDOFF_EMAIL_LIMIT, leadPolicy } from "../actions/website-leads";
+import { HANDOFF_EMAIL_LIMIT, leadPolicy } from "../actions/website-leads.action";
 
 /*
  * Website leads → Twenty CRM. Twenty is never called: every sync here runs against an in-memory

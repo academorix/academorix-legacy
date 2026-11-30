@@ -7,9 +7,9 @@ import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { FileRow } from "../../../../../files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../../files/src/database/orm";
 import { AcademyRollupRow, ScopeRow } from "../../../database/entities/entities";
-import { markRollupDirty, recordConcern } from "../actions/rollups";
+import { markRollupDirty, recordConcern } from "../actions/rollups.action";
 import { getOrm } from "../../../database/orm";
-import { provisionRunId } from "../services/workflows";
+import { provisionRunId } from "../services/workflows.service";
 
 /*
  * Tenant isolation, both layers: tenant B gets zero rows / not_found for tenant A's data on

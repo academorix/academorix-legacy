@@ -7,11 +7,11 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { brandAssets, careFiles, variantKey } from "../services/bucket";
+import { brandAssets, careFiles, variantKey } from "../services/bucket.service";
 import { FileRow } from "../../../database/entities/entities";
-import { sweepObjectCleanup } from "../actions/object-cleanup";
+import { sweepObjectCleanup } from "../actions/object-cleanup.action";
 import { getOrm } from "../../../database/orm";
-import { enqueueScan, onFileUploaded } from "../actions/scan";
+import { enqueueScan, onFileUploaded } from "../actions/scan.action";
 
 /*
  * C-12 step 3 (ACA-1779), on the F34 shape (ACA-1700): the callers try the removal with no

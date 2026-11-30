@@ -16,7 +16,7 @@ const KEY = "mobile.messages.summary.unread";
 describe("unread count label", () => {
   it("the number is a sum of each thread's unread messages", () => {
     const server = readFileSync(
-      join(root, "services/academorix/messaging/src/modules/messaging/actions/api.ts"),
+      join(root, "services/academorix/messaging/src/modules/messaging/actions/api.action.ts"),
       "utf8",
     );
     expect(server).toContain("unread: out.reduce((n, t) => n + t.unread, 0)");

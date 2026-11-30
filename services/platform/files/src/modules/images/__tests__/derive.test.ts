@@ -10,7 +10,7 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { careFiles, variantKey } from "../../files/services/bucket";
+import { careFiles, variantKey } from "../../files/services/bucket.service";
 import {
   deriveFile,
   isDerivable,
@@ -20,7 +20,7 @@ import {
   renderVariant,
   renderWidthVariant,
   type Pixels,
-} from "../listeners/derive";
+} from "../listeners/derive.listener";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

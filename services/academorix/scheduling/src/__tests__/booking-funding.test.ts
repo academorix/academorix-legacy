@@ -3,8 +3,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { scheduling, settings } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { grantUnits } from "../../../../pay/commerce/src/modules/entitlements/services/units";
-import { systemActor, writeOp } from "../../../../pay/commerce/src/modules/commerce/services/op";
+import { grantUnits } from "../../../../pay/commerce/src/modules/entitlements/services/units.service";
+import {
+  systemActor,
+  writeOp,
+} from "../../../../pay/commerce/src/modules/commerce/services/op.service";
 import { getOrm as commerceOrm } from "../../../../pay/commerce/src/database/orm";
 import { oneOff, opsWorld, type OpsWorld } from "./test-world";
 

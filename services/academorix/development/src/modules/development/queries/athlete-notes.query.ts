@@ -9,9 +9,9 @@ guardians and the athlete see \`family\` notes only. Anyone else: not found.`,
   input: "NoteListQuery & { athleteId: string }",
   output: "CoachNoteListWire",
   typeImports: [
-    { from: "../functions/wire", names: ["CoachNoteListWire"] },
-    { from: "../actions/api-notes", names: ["NoteListQuery"] },
+    { from: "../functions/wire.function", names: ["CoachNoteListWire"] },
+    { from: "../actions/api-notes.action", names: ["NoteListQuery"] },
   ],
-  handler: { file: "../actions/api-notes", export: "athleteNotesHandler" },
+  handler: { file: "../actions/api-notes.action", export: "athleteNotesHandler" },
   meta: { risk: "L0", app: null, sensitive: false },
 });

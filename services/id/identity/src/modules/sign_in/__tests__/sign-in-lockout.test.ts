@@ -7,7 +7,7 @@ import {
   recordFailedSignIn,
   SIGN_IN_LOCKOUT,
   signInLockoutPlugin,
-} from "../services/sign-in-lockout";
+} from "../services/sign-in-lockout.service";
 
 /* Per-account lockout (7.13): counted per hashed email, fixed 15-minute window. */
 

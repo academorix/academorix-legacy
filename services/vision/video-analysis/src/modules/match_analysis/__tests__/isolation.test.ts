@@ -5,7 +5,7 @@ import { video_analysis } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { coachedFixture } from "../services/access";
+import { coachedFixture } from "../services/access.service";
 import {
   VideoMatchRow,
   VideoTrackHeatmapRow,
@@ -14,8 +14,8 @@ import {
   VideoVenueCalibrationRow,
 } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { startWorkflow } from "../services/pipeline";
-import type { VideoJobRunner } from "../services/runner";
+import { startWorkflow } from "../services/pipeline.service";
+import type { VideoJobRunner } from "../services/runner.service";
 import { setTenantFlag, videoWorld, type VideoWorld } from "../../../__tests__/test-world";
 
 /*

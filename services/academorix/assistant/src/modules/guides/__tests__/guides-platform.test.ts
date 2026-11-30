@@ -16,7 +16,7 @@ import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem } from "#lib/testing";
 import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__/test-world";
 import { operatorWithCapabilities } from "../../../../../../platform/support/src/contracts/testing/test-world";
-import { changedFields, checkPlatformGuide, overlayTours } from "../actions/guides-platform";
+import { changedFields, checkPlatformGuide, overlayTours } from "../actions/guides-platform.action";
 import { PLATFORM_TOURS_SEED } from "../../assistant/generated/platform-tours-seed";
 
 /*

@@ -9,7 +9,7 @@ import {
 import type { MatchEventsV1 } from "../../../../../../competitions/competition/src/infra/topics";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
-import { onMatchEvents } from "../listeners/match-stats";
+import { onMatchEvents } from "../listeners/match-stats.listener";
 
 /*
  * Real-time profiles (plan ai-full-scope §16): development's match-events subscriber. Stats come

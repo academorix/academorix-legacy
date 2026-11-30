@@ -12,19 +12,23 @@ import {
 import { describe, expect, it } from "vitest";
 
 import type { AuthData } from "#lib/auth-data";
-import { CAPABILITIES } from "../../capabilities/functions/capabilities";
-import { CAPABILITY as CHAT_CAPABILITY } from "../../chat/services/chat-agent";
-import { MCP_TOOLS } from "../../connectors/actions/mcp";
-import { audiencesOf } from "../../sidekick/actions/permissions";
-import { TITLE_CAPABILITY } from "../../threads/functions/title";
-import { WORKFLOW_CAPABILITY } from "../../workflows/functions/rules";
-import { Handles } from "../../chat/functions/handles";
-import { agentInstructions } from "../../chat/functions/instructions";
-import { offered, permittedTools, profileOf } from "../../chat/functions/profile";
+import { CAPABILITIES } from "../../capabilities/functions/capabilities.function";
+import { CAPABILITY as CHAT_CAPABILITY } from "../../chat/services/chat-agent.service";
+import { MCP_TOOLS } from "../../connectors/actions/mcp.action";
+import { audiencesOf } from "../../sidekick/actions/permissions.action";
+import { TITLE_CAPABILITY } from "../../threads/functions/title.function";
+import { WORKFLOW_CAPABILITY } from "../../workflows/functions/rules.function";
+import { Handles } from "../../chat/functions/handles.function";
+import { agentInstructions } from "../../chat/functions/instructions.function";
+import { offered, permittedTools, profileOf } from "../../chat/functions/profile.function";
 import { AGENT_TOOL_NAMES, PERSONA_TOOL_NAMES, toolsFor } from "../functions";
-import { NO_PERSONAS, PERSONA_KEYS } from "../functions/names";
-import { canonicalArgs, confirmedWrite, NOT_CONFIRMED } from "../../chat/functions/confirm-rule";
-import { WEB_CAPABILITY } from "../../chat/functions/web-turn";
+import { NO_PERSONAS, PERSONA_KEYS } from "../functions/names.function";
+import {
+  canonicalArgs,
+  confirmedWrite,
+  NOT_CONFIRMED,
+} from "../../chat/functions/confirm-rule.function";
+import { WEB_CAPABILITY } from "../../chat/functions/web-turn.function";
 
 /*
  * Which tools the chat agent offers a caller (agent/profile.ts), decided from their grants on

@@ -49,7 +49,7 @@ const CASES: { file: string; calls: RegExp[]; name?: string }[] = [
   },
   // The family invite (academorix/people) goes through the internal transactional door.
   {
-    file: "../../../../academorix/people/src/modules/family_invites/actions/invites.ts",
+    file: "../../../../academorix/people/src/modules/family_invites/actions/invites.action.ts",
     name: "notifications\\.sendTransactionalEmail",
     // The sender class and the academy's verified reply-to (the branding read above it).
     calls: [/(?=[\s\S]*sender:\s*"academy")(?=[\s\S]*replyTo:\s*branding\?\.email\.replyTo)/],
@@ -74,7 +74,7 @@ describe("sender class at every send path (ACA-2163)", () => {
  * complaints own. This scans every non-test source that calls the door.
  */
 const ACADEMY_CALLERS = new Set(
-  ["academorix/people/src/modules/family_invites/actions/invites.ts"].map((p) =>
+  ["academorix/people/src/modules/family_invites/actions/invites.action.ts"].map((p) =>
     p.split("/").join(sep),
   ),
 );
@@ -97,16 +97,16 @@ describe("account mail stays on the root (ACA-2163)", () => {
   it("finds the known callers (so the scan cannot go quiet)", () => {
     const rels = callers.map((c) => c.rel.split(sep).join("/"));
     for (const known of [
-      "platform/iam/src/modules/staff_invites/actions/invites.ts",
-      "platform/iam/src/modules/staff_invites/actions/invite-reminders.ts",
-      "id/identity/src/modules/identity/services/mailer.ts",
+      "platform/iam/src/modules/staff_invites/actions/invites.action.ts",
+      "platform/iam/src/modules/staff_invites/actions/invite-reminders.action.ts",
+      "id/identity/src/modules/identity/services/mailer.service.ts",
       "platform/support/src/modules/support_access/services/notify.service.ts",
-      "platform/support/src/modules/support/actions/help.ts",
-      "platform/support/src/modules/support/actions/operator-console.ts",
-      "platform/support/src/modules/support/actions/academy-invites.ts",
-      "platform/tenancy/src/modules/reply_to/actions/reply-to.ts",
-      "platform/tenancy/src/modules/tenancy/actions/signup.ts",
-      "academorix/people/src/modules/family_invites/actions/invites.ts",
+      "platform/support/src/modules/support/actions/help.action.ts",
+      "platform/support/src/modules/support/actions/operator-console.action.ts",
+      "platform/support/src/modules/support/actions/academy-invites.action.ts",
+      "platform/tenancy/src/modules/reply_to/actions/reply-to.action.ts",
+      "platform/tenancy/src/modules/tenancy/actions/signup.action.ts",
+      "academorix/people/src/modules/family_invites/actions/invites.action.ts",
     ])
       expect(rels, known).toContain(known);
   });
@@ -124,7 +124,7 @@ describe("account mail stays on the root (ACA-2163)", () => {
       .map((c) => c.rel);
     expect(
       offenders,
-      "only academorix/people/src/modules/family_invites/actions/invites.ts may send academy-class mail here",
+      "only academorix/people/src/modules/family_invites/actions/invites.action.ts may send academy-class mail here",
     ).toEqual([]);
   });
 

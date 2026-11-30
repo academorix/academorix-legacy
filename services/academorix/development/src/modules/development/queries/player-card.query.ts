@@ -7,7 +7,7 @@ export const playerCard = defineQuery({
   permission: "member",
   input: "{ enrollmentId: string }",
   output: "CardViewWire",
-  typeImports: [{ from: "../functions/wire", names: ["CardViewWire"] }],
-  handler: { file: "../actions/api-cards", export: "playerCardHandler" },
+  typeImports: [{ from: "../functions/wire.function", names: ["CardViewWire"] }],
+  handler: { file: "../actions/api-cards.action", export: "playerCardHandler" },
   meta: { risk: "L0", app: null, sensitive: false },
 });

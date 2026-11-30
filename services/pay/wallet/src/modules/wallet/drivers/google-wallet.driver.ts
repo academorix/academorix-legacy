@@ -5,7 +5,7 @@
 // Governing contract: docs/plans/member-standard-2026-11.md
 import { importPKCS8, SignJWT } from "jose";
 
-import { googleSavePayload, type PassFace } from "../functions/domain";
+import { googleSavePayload, type PassFace } from "../functions/domain.function";
 import type { GoogleWalletConfig } from "../services/secrets.service";
 
 /** The "Add to Google Wallet" link: a `savetopay` JWT signed by the issuer's service account. */

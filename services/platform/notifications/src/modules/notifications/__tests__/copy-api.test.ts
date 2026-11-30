@@ -4,7 +4,7 @@ import { notifications } from "~encore/clients";
 
 import { makeWorld, type World } from "../../../../../../pay/commerce/src/__tests__/test-world";
 import { idem } from "#lib/testing";
-import { renderCopy } from "../services/copy";
+import { renderCopy } from "../services/copy.service";
 import { getOrm } from "../../../database/orm";
 
 const KEY = "schedule.session_changed";

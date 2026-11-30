@@ -1,7 +1,11 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
-import { MIN_PUBLIC_TEAM_CAPACITY, publicAgeGroup, submittedAudit } from "../actions/registrations";
+import {
+  MIN_PUBLIC_TEAM_CAPACITY,
+  publicAgeGroup,
+  submittedAudit,
+} from "../actions/registrations.action";
 import { buildTestWorld, idem, letters, type TestWorld } from "../../../__tests__/testing";
 
 /*

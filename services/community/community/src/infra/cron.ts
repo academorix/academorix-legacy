@@ -1,6 +1,9 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { purgeHourly, reconcileConsentsAll } from "../modules/data_lifecycle/actions/lifecycle";
+import {
+  purgeHourly,
+  reconcileConsentsAll,
+} from "../modules/data_lifecycle/actions/lifecycle.action";
 
 export const _consentReconcile = new CronJob("community-consent-reconcile", {
   title:

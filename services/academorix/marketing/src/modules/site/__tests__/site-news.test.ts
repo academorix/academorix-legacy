@@ -7,8 +7,8 @@ import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem } from "#lib/testing";
 import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__/test-world";
 import { getOrm } from "../../../database/orm";
-import { SHOW_ME_KEY } from "../services/site-coaches";
-import { serveSiteImage, sweepSiteImages } from "../actions/site-images";
+import { SHOW_ME_KEY } from "../services/site-coaches.service";
+import { serveSiteImage, sweepSiteImages } from "../actions/site-images.action";
 import { declareStaff, publishSiteV2 } from "../../../__tests__/test-fixtures";
 
 /*

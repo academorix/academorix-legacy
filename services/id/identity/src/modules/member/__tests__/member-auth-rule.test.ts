@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MEMBER_AUTH_PURPOSES, memberAuthRefusal } from "../functions/member-auth-rule";
+import { MEMBER_AUTH_PURPOSES, memberAuthRefusal } from "../functions/member-auth-rule.function";
 
 /* C10: a person's request can never borrow another member's grants. */
 describe("memberAuthRefusal", () => {

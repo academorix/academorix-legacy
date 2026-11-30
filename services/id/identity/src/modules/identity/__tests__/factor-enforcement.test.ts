@@ -5,10 +5,10 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { iam, identity, settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { resolveAuth } from "../services/auth";
-import { getAuth } from "../services/better-auth";
+import { resolveAuth } from "../services/auth.service";
+import { getAuth } from "../services/better-auth.service";
 import { db } from "../../../infra/database";
-import { resetFactorEnforcement } from "../services/factor-enforcement";
+import { resetFactorEnforcement } from "../services/factor-enforcement.service";
 
 /*
  * BL 3.1 — the academy's second-factor policy, enforced by the authHandler: a covered role past

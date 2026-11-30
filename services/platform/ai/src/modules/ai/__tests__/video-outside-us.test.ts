@@ -5,13 +5,13 @@ import { ai, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { AI_VIDEO_WORDING_REQUIRED } from "../actions/api";
+import { AI_VIDEO_WORDING_REQUIRED } from "../actions/api.action";
 import {
   resolveAiConfig,
   VIDEO_OUTSIDE_US_WORDING_VERSION,
   videoOutsideUsOn,
   videoWordingOutdated,
-} from "../actions/settings-read";
+} from "../actions/settings-read.action";
 
 /*
  * Match video AI outside the US (CTO decision 26 Nov 2026 on ACA-1422): `ai.video.ask.outsideUs`

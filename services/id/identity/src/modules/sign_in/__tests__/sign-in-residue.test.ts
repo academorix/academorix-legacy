@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import { testSlug } from "#lib/testing";
 import { db } from "../../../infra/database";
-import { codeBrowserIdentifier, codeIdentifier } from "../functions/sign-in-code-rule";
-import { eraseSignInResidue, purgeSignInResidue } from "../actions/sign-in-residue";
+import { codeBrowserIdentifier, codeIdentifier } from "../functions/sign-in-code-rule.function";
+import { eraseSignInResidue, purgeSignInResidue } from "../actions/sign-in-residue.action";
 
 /*
  * ACA-1450 (ID-D12 follow-ups 13, 108, 122, 128, 131): Better Auth's one-time rows and the Ops

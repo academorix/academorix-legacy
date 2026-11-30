@@ -4,8 +4,8 @@ import { people, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem } from "#lib/testing";
 import { countTenantRows } from "#lib/seed/tenant-data";
-import { SERVICES } from "../../../database/seeders/demo-run";
-import { sampleRecordTotal } from "../actions/sample";
+import { SERVICES } from "../../../database/seeders/demo-run.seeder";
+import { sampleRecordTotal } from "../actions/sample.action";
 import { getOrm } from "../../../database/orm";
 
 /* S.66: the sample engine creates real rows across services and removal takes them all back. */

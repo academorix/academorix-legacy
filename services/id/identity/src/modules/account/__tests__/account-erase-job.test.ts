@@ -2,7 +2,7 @@ import { uuidv7 } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
 import { testSlug } from "#lib/testing";
-import { ERASE_AFTER_DAYS, eraseDeletedAccounts } from "../actions/account-erase-job";
+import { ERASE_AFTER_DAYS, eraseDeletedAccounts } from "../actions/account-erase-job.action";
 import { db } from "../../../infra/database";
 
 /*

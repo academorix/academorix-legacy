@@ -167,7 +167,7 @@ export type AuditTargetType =
   | "support_grant"
   | "support_session"
   | "support_ticket"
-  // the desktop app's own session (backlog 3D.4, services/id/identity/src/modules/identity/actions/desktop-sign-in.ts)
+  // the desktop app's own session (backlog 3D.4, services/id/identity/src/modules/identity/actions/desktop-sign-in.action.ts)
   | "desktop_session"
   // marketing (spec 048)
   | "campaign"
@@ -446,7 +446,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "athlete.status_changed": a("Athlete status changed", "athletes", "athlete", "transition"),
   "athlete_login.unlinked": a("Athlete's own login unlinked", "athletes", "athlete", "delete"),
   // A member's account erased: their contact details cleared from the academy's people records
-  // (services/academorix/people/src/modules/guardians/listeners/member-erasure.ts); ids and counts only.
+  // (services/academorix/people/src/modules/guardians/listeners/member-erasure.listener.ts); ids and counts only.
   "people_member.erased": a("Member's contact details erased", "athletes", "user", "delete"),
   // Same account erasure in the other services: ids and counts only, never a value.
   "messaging_member.erased": a(
@@ -478,7 +478,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "user",
     "delete",
   ),
-  // The member's website asks, quotes and documents erased (academorix/marketing/src/modules/site/listeners/site-asks-erasure.ts):
+  // The member's website asks, quotes and documents erased (academorix/marketing/src/modules/site/listeners/site-asks-erasure.listener.ts):
   // counts only
   "site_asks.account_erased": a("Member's website asks erased", "settings", "user", "delete"),
   "special_card.awarded": a("Special card awarded", "development", "athlete", "create"),
@@ -595,7 +595,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "financial",
   ),
   "dispute.accepted": a("Dispute accepted", "billing", "dispute", "transition", "financial"),
-  // Shop collections (ACA-774, services/pay/commerce/src/modules/shop/actions/collections.ts): ids and counts only
+  // Shop collections (ACA-774, services/pay/commerce/src/modules/shop/actions/collections.action.ts): ids and counts only
   "shop.collection_saved": a("Shop collection saved", "billing", "settings", "update"),
   "shop.collection_published": a("Shop collection published", "billing", "settings", "transition"),
   // money services (agent-be-money): the Encore commerce / notifications services
@@ -821,7 +821,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "payment_method.updated": a("Card updated", "billing", "payment_method", "update", "financial"),
   "payment_method.removed": a("Card removed", "billing", "payment_method", "delete", "financial"),
   // A member's account erased: saved-card details and the provider customer reference cleared
-  // (services/pay/commerce/src/modules/commerce/listeners/member-erasure.ts); ids and counts only. Financial records stay.
+  // (services/pay/commerce/src/modules/commerce/listeners/member-erasure.listener.ts); ids and counts only. Financial records stay.
   "commerce_member.erased": a(
     "Member's saved payment details erased",
     "billing",
@@ -1159,7 +1159,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "ai_settings.changed": a("AI settings changed", "settings", "ai_settings", "update"),
   // AI credits (ADR 0038): an owner set one member's monthly cap (ids and numbers only)
   "ai_member_cap.changed": a("Member AI credit cap changed", "settings", "ai_settings", "update"),
-  // The academy's own AI provider key (ACA-1390 / AI-D11, services/platform/ai/src/modules/ai/actions/academy-key.ts): the
+  // The academy's own AI provider key (ACA-1390 / AI-D11, services/platform/ai/src/modules/ai/actions/academy-key.action.ts): the
   // provider and the field name or test status only, never the key
   "ai.academy_key_set": a("Own AI key set", "settings", "ai_settings", "update"),
   "ai.academy_key_removed": a("Own AI key removed", "settings", "ai_settings", "delete"),
@@ -1180,7 +1180,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "create",
   ),
   // A member opted in to (or out of) a scheduled AI workflow for themself: the workflow kind and
-  // the optedIn flag only (services/academorix/assistant/src/modules/workflows/actions/api.ts)
+  // the optedIn flag only (services/academorix/assistant/src/modules/workflows/actions/api.action.ts)
   "assistant.workflow_opted_in": a(
     "AI workflow turned on",
     "settings",
@@ -1194,7 +1194,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
   ),
   // A member chose what the assistant may do (preset + switches) and an owner set the academy's AI
-  // ceiling: field names and values of the choice only (services/academorix/assistant/src/modules/sidekick/actions/permissions.ts)
+  // ceiling: field names and values of the choice only (services/academorix/assistant/src/modules/sidekick/actions/permissions.action.ts)
   "assistant.permissions_changed": a(
     "AI assistant permissions changed",
     "settings",
@@ -1208,7 +1208,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
   ),
   // An outside AI app was connected, disconnected or used a tool with the member's consent: client
-  // name, scopes, expiry and tool name only (services/academorix/assistant/src/modules/connectors/actions/connectors.ts)
+  // name, scopes, expiry and tool name only (services/academorix/assistant/src/modules/connectors/actions/connectors.action.ts)
   "assistant.connector_granted": a("AI app connected", "settings", "ai_connector_grant", "create"),
   "assistant.connector_revoked": a(
     "AI app disconnected",
@@ -1391,7 +1391,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "lead.moved": a("Lead moved", "enrollment", "lead", "transition"),
   "lead.messaged": a("Leads messaged", "enrollment", "lead", "create"),
   // Unconverted website leads past the retention period deleted by the daily purge
-  // (academorix/people/src/modules/crm/actions/website-lead.ts, follow-up 38): the count and the months only
+  // (academorix/people/src/modules/crm/actions/website-lead.action.ts, follow-up 38): the count and the months only
   "website_lead.purged": a("Website leads purged (retention)", "enrollment", "lead", "delete"),
   "trial_booking.saved": a("Trial booked / recorded", "enrollment", "trial_booking", "update"),
   "registration.submitted": a("Registration requested", "enrollment", "registration", "create"),
@@ -1670,7 +1670,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "report.saved": a("Saved report changed", "reports", "report", "update"),
   "report_schedule.saved": a("Report schedule changed", "reports", "report_schedule", "update"),
   // A member's account erased: reports' directory row, saved-report owner name and an adult
-  // athlete's own row masked (services/academorix/reports/src/modules/reports/listeners/member-erasure.ts, ACA-2104); counts only.
+  // athlete's own row masked (services/academorix/reports/src/modules/reports/listeners/member-erasure.listener.ts, ACA-2104); counts only.
   "reports_member.erased": a("Member's name in reports erased", "reports", "user", "delete"),
   // messaging (M10) — safeguarding evidence: kept with the thread's retention
   "message_thread.created": a(
@@ -2386,7 +2386,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "security",
   ),
   // Dev tools "Sign in now" on a test environment (dev, preview, staging; never production): a
-  // seed account was signed in without its password (services/id/identity/src/database/seeders/dev-seed-sign-in.ts).
+  // seed account was signed in without its password (services/id/identity/src/database/seeders/dev-seed-sign-in.seeder.ts).
   // Ids, the environment and the salted hash of the Cloudflare Access identity only.
   "auth.dev_sign_in": a(
     "Seed account signed in from Dev tools",
@@ -2396,7 +2396,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "security",
   ),
   // A scheduled AI workflow was handed a member's read-only AuthData (a system action,
-  // services/id/identity/src/modules/member/actions/member-auth.ts): the member id and the purpose only.
+  // services/id/identity/src/modules/member/actions/member-auth.action.ts): the member id and the purpose only.
   "identity.member_auth_issued": a(
     "Member access issued to an AI workflow",
     "access",
@@ -2593,7 +2593,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "workflow_run",
     "transition",
   ),
-  // services/platform/notifications/src/modules/notifications/actions/jobs.ts: the member discards a failed queued job, deleting
+  // services/platform/notifications/src/modules/notifications/actions/jobs.action.ts: the member discards a failed queued job, deleting
   // the input kept for "Try again" (ACA-2467). Ids only.
   "background_job.discarded": a(
     "Failed background job discarded",

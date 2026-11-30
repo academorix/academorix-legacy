@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { coachesOf, isTermKey, termIntents, termPeriod } from "../functions/term-reports-rule";
+import {
+  coachesOf,
+  isTermKey,
+  termIntents,
+  termPeriod,
+} from "../functions/term-reports-rule.function";
 
 /* Term report drafts (plan ai-full-scope §11), the pure rules. */
 

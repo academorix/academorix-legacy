@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { commerce, config, frontdesk, tenancy } from "~encore/clients";
 
 import { authAs, idem } from "#lib/testing";
-import { moneyGate } from "../../../../pay/commerce/src/modules/commerce/functions/gate";
+import { moneyGate } from "../../../../pay/commerce/src/modules/commerce/functions/gate.function";
 import {
   dayFromNow,
   opsWorld,

@@ -4,8 +4,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
 import { idem, testSlug } from "#lib/testing";
-import { resolveAuth } from "../services/auth";
-import { getAuth } from "../services/better-auth";
+import { resolveAuth } from "../services/auth.service";
+import { getAuth } from "../services/better-auth.service";
 import {
   authorizeRealmHost,
   exchangeRealmHostCode,
@@ -13,7 +13,7 @@ import {
   onRealmHostRemoved,
   type HostRealm,
   type RealmHostDeps,
-} from "../actions/custom-host-sign-in";
+} from "../actions/custom-host-sign-in.action";
 import { db } from "../../../infra/database";
 
 /*

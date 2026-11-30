@@ -9,8 +9,8 @@ import {
   venuePictureSystemPrompt,
   type PicturePlan,
   type ScaleMark,
-} from "../functions/venue-draft-picture";
-import { expandProposal } from "../functions/venue-draft-core";
+} from "../functions/venue-draft-picture.function";
+import { expandProposal } from "../functions/venue-draft-core.function";
 
 // 100 px = 40 m: 0.4 m per pixel
 const MARK: ScaleMark = { a: [100, 100], b: [200, 100], metres: 40 };

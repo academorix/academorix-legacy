@@ -43,9 +43,9 @@ import type {
   ReportWire,
   SettingsViewWire,
   TemplateViewWire,
-} from "../../../academorix/marketing/src/modules/marketing/functions/wire";
-import type { ContactImportWire } from "../../../academorix/marketing/src/modules/consent/actions/imports";
-import type { SmsProviderViewWire } from "../../notifications/src/modules/notifications/actions/sms-api";
+} from "../../../academorix/marketing/src/modules/marketing/functions/wire.function";
+import type { ContactImportWire } from "../../../academorix/marketing/src/modules/consent/actions/imports.action";
+import type { SmsProviderViewWire } from "../../notifications/src/modules/notifications/actions/sms-api.action";
 
 /*
  * Contract drift check for marketing (spec 048, type level, like contracts.test.ts): every

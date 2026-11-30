@@ -3,10 +3,10 @@ import { randomUUID } from "node:crypto";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { systemActor, writeOp } from "../../commerce/services/op";
+import { systemActor, writeOp } from "../../commerce/services/op.service";
 import { getOrm } from "../../../database/orm";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { expireUnits, noticeExpiringUnits } from "../functions/expiry";
+import { expireUnits, noticeExpiringUnits } from "../functions/expiry.function";
 
 /*
  * Spec 058 E.18: lots past their last day expire (available only; reserved stays), once per day,

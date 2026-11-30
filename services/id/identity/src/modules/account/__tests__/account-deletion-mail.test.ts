@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   overrideEmailSender,
   type EmailInput,
-} from "../../../../../../platform/notifications/src/modules/notifications/services/channels";
-import { sendDeletionMail } from "../services/account-deletion-mail";
+} from "../../../../../../platform/notifications/src/modules/notifications/services/channels.service";
+import { sendDeletionMail } from "../services/account-deletion-mail.service";
 
 /*
  * The two account-deletion emails (request received, account erased): one mail to the member's

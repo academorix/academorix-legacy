@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { fakeStripe } from "../../../__tests__/fake-stripe";
-import { paymentProvider } from "../services/stripe";
+import { paymentProvider } from "../services/stripe.service";
 
 /* Row 14.25 (provider-fakes brief, step 2): the Stripe fake behind `paymentProvider()`. Fake data only. */
 

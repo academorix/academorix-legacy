@@ -7,7 +7,7 @@ export const athleteGradings = defineQuery({
   permission: "member",
   input: "{ athleteId: string }",
   output: "{ entries: GradingHistoryEntryWire[] }",
-  typeImports: [{ from: "../functions/wire", names: ["GradingHistoryEntryWire"] }],
-  handler: { file: "../actions/api-gradings", export: "athleteGradingsHandler" },
+  typeImports: [{ from: "../functions/wire.function", names: ["GradingHistoryEntryWire"] }],
+  handler: { file: "../actions/api-gradings.action", export: "athleteGradingsHandler" },
   meta: { risk: "L0", app: null, sensitive: false },
 });

@@ -267,7 +267,7 @@ describe("typed validation of text flags", () => {
       "x-claude-1",
     ])
       expect(a.test(bad), bad).toBe(false);
-    // Bedrock runs offered models only (services/platform/ai/src/modules/ai/functions/bedrock-policy.ts).
+    // Bedrock runs offered models only (services/platform/ai/src/modules/ai/functions/bedrock-policy.function.ts).
     const b = new RegExp(BEDROCK_MODEL_ID);
     for (const ok of [
       "zai.glm-5",

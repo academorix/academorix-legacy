@@ -11,15 +11,19 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
 import { testSlug } from "#lib/testing";
-import { betterAuth } from "../actions/api";
-import { getAuth } from "../services/better-auth";
+import { betterAuth } from "../actions/api.action";
+import { getAuth } from "../services/better-auth.service";
 import { db } from "../../../infra/database";
 import {
   isMagicLinkLive,
   linkBrowserCookieName,
   magicLinkIdentifier,
-} from "../services/one-time-link-browser";
-import { CONFIRM_ROUTE, CONSUMING_GET_ROUTES, nonceCookieFor } from "../functions/one-time-links";
+} from "../services/one-time-link-browser.service";
+import {
+  CONFIRM_ROUTE,
+  CONSUMING_GET_ROUTES,
+  nonceCookieFor,
+} from "../functions/one-time-links.function";
 
 /*
  * ACA-2199 against the REAL Better Auth: the emailed link (from the local dev outbox) is opened by GET any

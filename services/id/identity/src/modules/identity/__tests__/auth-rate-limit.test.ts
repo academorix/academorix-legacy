@@ -33,12 +33,12 @@ import {
   PHONE_SEND_GLOBAL_LIMIT,
   PHONE_SEND_USER_LIMITS,
   stampClientIp,
-} from "../services/auth-rate-limit";
-import { createAuthForTest, getAuth } from "../services/better-auth";
+} from "../services/auth-rate-limit.service";
+import { createAuthForTest, getAuth } from "../services/better-auth.service";
 import { phoneSendUserAttempts, signupAttempts } from "../../../infra/cache";
-import { isE164 } from "../services/phone-verify";
-import { LOOKUP_LIMITS } from "../actions/api";
-import { PASSWORD_POLICY_LIMIT } from "../actions/password-policy";
+import { isE164 } from "../services/phone-verify.service";
+import { LOOKUP_LIMITS } from "../actions/api.action";
+import { PASSWORD_POLICY_LIMIT } from "../actions/password-policy.action";
 
 /*
  * Better Auth's `/auth/*` limiter on the shared cache, the address it is keyed on, and the

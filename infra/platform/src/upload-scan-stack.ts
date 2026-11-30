@@ -26,7 +26,7 @@ import { LogBucket, SecureBucket } from "./constructs/secure-bucket.ts";
  *
  * 1. The scan-staging bucket the files service copies each upload into today
  *    (`academorix-scan-<staging|prod>-aws`, the names in SCAN_BUCKET_BY_ENV_NAME,
- *    services/platform/files/src/modules/files/actions/scan.ts): private, TLS only, SSE-S3, versioned, every object and
+ *    services/platform/files/src/modules/files/actions/scan.action.ts): private, TLS only, SSE-S3, versioned, every object and
  *    version gone after a day, access-logged; GuardDuty Malware Protection with tagging on
  *    (`GuardDutyMalwareScanStatus`, the tag scan.ts reads).
  * 2. GuardDuty Malware Protection on every Encore upload bucket of the environment

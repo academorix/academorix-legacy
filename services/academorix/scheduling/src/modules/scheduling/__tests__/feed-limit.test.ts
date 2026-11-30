@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { FEED_LIMITS, limitedFeedIcs } from "../actions/feeds";
+import { FEED_LIMITS, limitedFeedIcs } from "../actions/feeds.action";
 
 /*
  * `GET /feeds/:feedId/:file`: misses are counted per address (a guesser), fetches per feed id

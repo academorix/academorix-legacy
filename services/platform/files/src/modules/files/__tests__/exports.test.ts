@@ -2,8 +2,8 @@ import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/d
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { careFiles, variantKey } from "../services/bucket";
-import { purgeExpiredExports } from "../actions/exports";
+import { careFiles, variantKey } from "../services/bucket.service";
+import { purgeExpiredExports } from "../actions/exports.action";
 import { getOrm } from "../../../database/orm";
 
 /*

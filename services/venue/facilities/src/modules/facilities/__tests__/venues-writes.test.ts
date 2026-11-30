@@ -18,7 +18,7 @@ import {
   cleanVersionNote,
   DRAFT_AUDIT_WINDOW_MS,
   supportReason,
-} from "../actions/venues";
+} from "../actions/venues.action";
 
 /*
  * Venue in 3D, the writes (ADR 0058): every write is audited and idempotent, a stale or racing save never

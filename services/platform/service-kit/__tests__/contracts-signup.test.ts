@@ -13,17 +13,17 @@ import { describe, expect, it } from "vitest";
 import type {
   RegisterAccountResponse,
   SignupOutboxResponse,
-} from "../../../id/identity/src/modules/signup/actions/signup";
-import type { BuyTopUpResponse } from "../../tenancy/src/modules/tenancy/actions/ai-top-ups";
+} from "../../../id/identity/src/modules/signup/actions/signup.action";
+import type { BuyTopUpResponse } from "../../tenancy/src/modules/tenancy/actions/ai-top-ups.action";
 import type {
   AcademyBillingWire,
   SubscribeResponse,
-} from "../../tenancy/src/modules/billing/actions/billing";
-import type { AcademyPlanWire } from "../../tenancy/src/modules/tenancy/actions/plans";
+} from "../../tenancy/src/modules/billing/actions/billing.action";
+import type { AcademyPlanWire } from "../../tenancy/src/modules/tenancy/actions/plans.action";
 import type {
   CreatedAcademyWire,
   SlugAvailabilityWire,
-} from "../../tenancy/src/modules/tenancy/actions/signup";
+} from "../../tenancy/src/modules/tenancy/actions/signup.action";
 
 /*
  * Contract drift check for self-serve sign-up (type level, like contracts.test.ts): every

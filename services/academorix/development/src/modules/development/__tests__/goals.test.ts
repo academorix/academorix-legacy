@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { development } from "~encore/clients";
 
 import { authAs, grant, idem } from "#lib/testing";
-import { runGoalsFor, seedGoalsFor } from "../actions/api-goals";
+import { runGoalsFor, seedGoalsFor } from "../actions/api-goals.action";
 import {
   code,
   daysAgo,

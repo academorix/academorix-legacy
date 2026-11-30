@@ -7,13 +7,13 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { brandAssets, careFiles } from "../services/bucket";
+import { brandAssets, careFiles } from "../services/bucket.service";
 import { forgetIdempotency, idempotencyActor } from "#lib/idempotency";
 import { idempotencyStore } from "../../../infra/cache";
 import { FileRow } from "../../../database/entities/entities";
-import { onFileUploaded } from "../actions/scan";
+import { onFileUploaded } from "../actions/scan.action";
 import { getOrm } from "../../../database/orm";
-import { issueUploadUrl, storeUpload } from "../actions/upload";
+import { issueUploadUrl, storeUpload } from "../actions/upload.action";
 
 const code = async (p: Promise<unknown>) => {
   try {

@@ -9,10 +9,10 @@ import {
   onAccountErased,
   purgeTenant,
   STALE_LIVE_HOURS,
-} from "../modules/data_lifecycle/actions/lifecycle";
+} from "../modules/data_lifecycle/actions/lifecycle.action";
 import { getOrm } from "../database/orm";
 import { communityWorld, post, setFacts, type CommunityWorld } from "./test-world";
-import { fakeVideo } from "../modules/live/services/registry";
+import { fakeVideo } from "../modules/live/services/registry.service";
 
 /*
  * PR 874 review, findings 7 and 8: safeguarding evidence is never lost to a job, and media goes

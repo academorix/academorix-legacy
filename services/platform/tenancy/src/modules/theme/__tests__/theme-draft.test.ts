@@ -4,7 +4,7 @@ import { config, files, tenancy } from "~encore/clients";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
 import { operatorAuth } from "../../../../../config/src/__tests__/test-world";
-import { canonicalJson, readDraft, startsStagingSession } from "../actions/theme-draft";
+import { canonicalJson, readDraft, startsStagingSession } from "../actions/theme-draft.action";
 
 /*
  * The staged theme of the Website editor's Brand tab (plan sites-builder-2026-11-12 §7.2, review

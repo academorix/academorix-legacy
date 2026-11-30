@@ -3,11 +3,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { files, finance } from "~encore/clients";
 
 import { makeWorld, type World } from "../../../../../commerce/src/__tests__/test-world";
-import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan";
-import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket";
+import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan.action";
+import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket.service";
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { expiryStatus } from "../actions/staff-file";
+import { expiryStatus } from "../actions/staff-file.action";
 
 /*
  * The staff file (Staff 360 / Coach 360): documents, experience, benefits, achievements, the pay

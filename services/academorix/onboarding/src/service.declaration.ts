@@ -63,7 +63,9 @@ every tenant-owned table — journey runs and sample loads are operational data.
       permission: "member",
       request: "{ runId: string }",
       response: "JourneyRunWire",
-      typeImports: [{ from: "./modules/onboarding/services/wire", names: ["JourneyRunWire"] }],
+      typeImports: [
+        { from: "./modules/onboarding/services/wire.service", names: ["JourneyRunWire"] },
+      ],
       handler: {
         file: "./modules/onboarding/services/run-handlers.service",
         export: "readRunHandler",
@@ -84,7 +86,10 @@ every tenant-owned table — journey runs and sample loads are operational data.
       request: "DraftRequest",
       response: "JourneyRunWire",
       typeImports: [
-        { from: "./modules/onboarding/services/wire", names: ["DraftRequest", "JourneyRunWire"] },
+        {
+          from: "./modules/onboarding/services/wire.service",
+          names: ["DraftRequest", "JourneyRunWire"],
+        },
       ],
       handler: {
         file: "./modules/onboarding/services/run-handlers.service",
@@ -112,7 +117,7 @@ every tenant-owned table — journey runs and sample loads are operational data.
       response: "JourneyRunWire",
       typeImports: [
         {
-          from: "./modules/onboarding/services/wire",
+          from: "./modules/onboarding/services/wire.service",
           names: ["CompleteRequest", "JourneyRunWire"],
         },
       ],
@@ -137,7 +142,10 @@ every tenant-owned table — journey runs and sample loads are operational data.
       request: "StepRequest",
       response: "JourneyRunWire",
       typeImports: [
-        { from: "./modules/onboarding/services/wire", names: ["StepRequest", "JourneyRunWire"] },
+        {
+          from: "./modules/onboarding/services/wire.service",
+          names: ["StepRequest", "JourneyRunWire"],
+        },
       ],
       handler: {
         file: "./modules/onboarding/services/run-handlers.service",
@@ -160,7 +168,10 @@ every tenant-owned table — journey runs and sample loads are operational data.
       request: "RunRequest",
       response: "JourneyRunWire",
       typeImports: [
-        { from: "./modules/onboarding/services/wire", names: ["RunRequest", "JourneyRunWire"] },
+        {
+          from: "./modules/onboarding/services/wire.service",
+          names: ["RunRequest", "JourneyRunWire"],
+        },
       ],
       handler: {
         file: "./modules/onboarding/services/run-handlers.service",
@@ -180,7 +191,7 @@ never change, and a complete run ignores it. Same ownership as every other run w
       response: "JourneyRunWire",
       typeImports: [
         {
-          from: "./modules/onboarding/services/wire",
+          from: "./modules/onboarding/services/wire.service",
           names: ["PositionRequest", "JourneyRunWire"],
         },
       ],
@@ -203,7 +214,7 @@ never change, and a complete run ignores it. Same ownership as every other run w
       response: "JourneyFunnelWire",
       typeImports: [
         {
-          from: "./modules/onboarding/services/wire",
+          from: "./modules/onboarding/services/wire.service",
           names: ["AnalyticsRequest", "JourneyFunnelWire"],
         },
       ],
@@ -220,17 +231,19 @@ never change, and a complete run ignores it. Same ownership as every other run w
       permission: "member",
       request: null,
       response: "SampleStateWire",
-      typeImports: [{ from: "./modules/onboarding/actions/sample", names: ["SampleStateWire"] }],
-      handler: { file: "./modules/onboarding/actions/sample", export: "sampleStateHandler" },
+      typeImports: [
+        { from: "./modules/onboarding/actions/sample.action", names: ["SampleStateWire"] },
+      ],
+      handler: { file: "./modules/onboarding/actions/sample.action", export: "sampleStateHandler" },
     },
   ],
   handWritten: {
     endpoints: [
-      { export: "startOnboardingRun", file: "./modules/onboarding/actions/start" },
-      { export: "onboardingSummary", file: "./modules/onboarding/actions/summary" },
-      { export: "loadOnboardingSample", file: "./modules/onboarding/actions/sample" },
-      { export: "removeOnboardingSample", file: "./modules/onboarding/actions/sample" },
-      { export: "internalOnboardingSummary", file: "./modules/onboarding/actions/internal" },
+      { export: "startOnboardingRun", file: "./modules/onboarding/actions/start.action" },
+      { export: "onboardingSummary", file: "./modules/onboarding/actions/summary.action" },
+      { export: "loadOnboardingSample", file: "./modules/onboarding/actions/sample.action" },
+      { export: "removeOnboardingSample", file: "./modules/onboarding/actions/sample.action" },
+      { export: "internalOnboardingSummary", file: "./modules/onboarding/actions/internal.action" },
     ],
   },
 });

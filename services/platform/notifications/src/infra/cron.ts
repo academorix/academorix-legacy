@@ -1,9 +1,9 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { runDeliveries, runDigests } from "../modules/notifications/actions/api";
-import { notificationsHeartbeat } from "../modules/notifications/actions/betterstack-heartbeat";
-import { runWorkflows, sweepBackgroundJobs } from "../modules/notifications/actions/jobs";
-import { runWhatsAppTemplateSync } from "../modules/whatsapp/actions/whatsapp-templates";
+import { runDeliveries, runDigests } from "../modules/notifications/actions/api.action";
+import { notificationsHeartbeat } from "../modules/notifications/actions/betterstack-heartbeat.action";
+import { runWorkflows, sweepBackgroundJobs } from "../modules/notifications/actions/jobs.action";
+import { runWhatsAppTemplateSync } from "../modules/whatsapp/actions/whatsapp-templates.action";
 
 export const _deliveries = new CronJob("notifications-deliveries", {
   title:

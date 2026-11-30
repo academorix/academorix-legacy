@@ -7,7 +7,7 @@ export const scoutingOverview = defineQuery({
   permission: "member",
   input: null,
   output: "ScoutingOverviewWire",
-  typeImports: [{ from: "../functions/wire", names: ["ScoutingOverviewWire"] }],
-  handler: { file: "../actions/api-scouting", export: "scoutingOverviewHandler" },
+  typeImports: [{ from: "../functions/wire.function", names: ["ScoutingOverviewWire"] }],
+  handler: { file: "../actions/api-scouting.action", export: "scoutingOverviewHandler" },
   meta: { risk: "L0", app: null, module: "pathways", sensitive: false },
 });

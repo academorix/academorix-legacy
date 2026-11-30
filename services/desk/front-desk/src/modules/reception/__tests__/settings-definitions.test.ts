@@ -1,7 +1,7 @@
 import { checkValue } from "@academorix/settings";
 import { describe, expect, it } from "vitest";
 
-import defs, { validateDeskDevices } from "../functions/settings-definitions";
+import defs, { validateDeskDevices } from "../functions/settings-definitions.function";
 
 const ID = "4f1c2d3e-0000-4000-8000-000000000001";
 

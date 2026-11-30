@@ -6,10 +6,10 @@ import { commerce, settings } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
-import { signStripePayload } from "../services/stripe";
+import { signStripePayload } from "../services/stripe.service";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { handleStripeWebhook } from "../actions/webhook";
-import { overrideInstalmentPlans } from "../services/instalments";
+import { handleStripeWebhook } from "../actions/webhook.action";
+import { overrideInstalmentPlans } from "../services/instalments.service";
 
 /*
  * Ported from the retired fixture adapter's commerce tests + desk-payment.test.ts: VAT by entity,

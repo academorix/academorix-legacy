@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isStaleAthleteFact } from "../functions/athlete-facts";
+import { isStaleAthleteFact } from "../functions/athlete-facts.function";
 
 describe("athlete facts ordering (X15)", () => {
   const t = (s: string) => new Date(`2026-11-11T${s}Z`);

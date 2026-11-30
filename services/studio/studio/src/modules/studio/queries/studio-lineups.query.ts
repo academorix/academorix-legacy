@@ -6,14 +6,14 @@ export const studioLineups = defineQuery({
   endpoint: { method: "GET", path: "/studio/lineups" },
   permission: "member",
   prepare: {
-    file: "../../planning/actions/lineups",
+    file: "../../planning/actions/lineups.action",
     export: "prepareStudioLineups",
     caller: true,
     async: true,
   },
   input: '{ teamId?: Query<"teamId"> }',
   output: "{ lineups: StudioLineupSummaryWire[] }",
-  typeImports: [{ from: "../functions/wire", names: ["StudioLineupSummaryWire"] }],
-  handler: { file: "../../planning/actions/lineups", export: "studioLineupsHandler" },
+  typeImports: [{ from: "../functions/wire.function", names: ["StudioLineupSummaryWire"] }],
+  handler: { file: "../../planning/actions/lineups.action", export: "studioLineupsHandler" },
   meta: { risk: "L0", app: null, sensitive: false },
 });

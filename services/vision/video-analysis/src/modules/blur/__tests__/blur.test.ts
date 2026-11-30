@@ -12,15 +12,15 @@ import { config, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket";
-import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload";
+import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket.service";
+import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
 import {
   setVideoAllowanceForTests,
   type VideoAllowanceHook,
-} from "../../match_analysis/services/allowance";
-import { failBatchJob, handleWorkerCall } from "../../match_analysis/services/batch-runner";
-import { settleHeldGpuJobs, sweepBlurs } from "../services/blur";
-import { VideoBlurRow, type VideoBlurStatus } from "../functions/blur-entities";
+} from "../../match_analysis/services/allowance.service";
+import { failBatchJob, handleWorkerCall } from "../../match_analysis/services/batch-runner.service";
+import { settleHeldGpuJobs, sweepBlurs } from "../services/blur.service";
+import { VideoBlurRow, type VideoBlurStatus } from "../functions/blur-entities.function";
 import {
   BLUR_TTL_MS,
   BLUR_UNAVAILABLE,
@@ -29,25 +29,28 @@ import {
   CURRENT_BLUR_PARAMS_SHA256,
   HELD_SPEC_MISSING,
   HELD_SPEC_WAIT_MS,
-} from "../functions/blur-rules";
+} from "../functions/blur-rules.function";
 import {
   FAKE_CLOUD_RUN_TARGET,
   FAKE_GPU_EU_TARGET,
   FakeCloudRunClient,
-} from "../../cloudrun/functions/cloudrun-client";
+} from "../../cloudrun/functions/cloudrun-client.function";
 import {
   cloudRunExecutions,
   setCloudRunRuntimeForTests,
   setGpuRuntimesForTests,
   type CloudRunRuntime,
-} from "../../cloudrun/services/cloudrun-config";
+} from "../../cloudrun/services/cloudrun-config.service";
 import { VideoJobRow, VideoMatchRow } from "../../../database/entities/entities";
 // Registers the kinds' loaders (the blur's among them) as the worker endpoint does.
-import "../../kind/functions/kind-loaders";
-import { SWITCHED_OFF } from "../../video_analysis/functions/kill-switch-rules";
+import "../../kind/functions/kind-loaders.function";
+import { SWITCHED_OFF } from "../../video_analysis/functions/kill-switch-rules.function";
 import { getOrm } from "../../../database/orm";
 import { setTenantFlag, videoWorld, type VideoWorld } from "../../../__tests__/test-world";
-import { deriveEnrolKey, signWorkerCall } from "../../match_analysis/functions/worker-auth";
+import {
+  deriveEnrolKey,
+  signWorkerCall,
+} from "../../match_analysis/functions/worker-auth.function";
 
 /*
  * ADR 0073 phase B, owner ruling 28 Nov 2026: no GPU job outside Doha reads an original. Tests run

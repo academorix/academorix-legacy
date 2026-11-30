@@ -5,7 +5,7 @@ import { person_registry } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
-import { expireLinks, setRegistryRelationsForTests } from "../actions/registry";
+import { expireLinks, setRegistryRelationsForTests } from "../actions/registry.action";
 
 /*
  * The Academorix ID registry against the real service (enabled in tests; blocked elsewhere

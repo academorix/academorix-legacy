@@ -7,7 +7,7 @@ export const gradingReadiness = defineQuery({
   permission: "member",
   input: "{ teamId: string }",
   output: "GradingReadinessListWire",
-  typeImports: [{ from: "../functions/wire", names: ["GradingReadinessListWire"] }],
-  handler: { file: "../actions/api-gradings", export: "gradingReadinessHandler" },
+  typeImports: [{ from: "../functions/wire.function", names: ["GradingReadinessListWire"] }],
+  handler: { file: "../actions/api-gradings.action", export: "gradingReadinessHandler" },
   meta: { risk: "L0", app: null, sensitive: false },
 });

@@ -1,6 +1,6 @@
 /**
  * Link previews (2.70, spec 054 OD-3). Pure rules only; the fetch lives in
- * `services/academorix/messaging/src/modules/messaging/listeners/unfurl.ts`.
+ * `services/academorix/messaging/src/modules/messaging/listeners/unfurl.listener.ts`.
  *
  * - only `https://` links on the default port, with a public-looking host name, are previewed;
  * - the first `MAX_LINKS_PER_MESSAGE` distinct links of a message;

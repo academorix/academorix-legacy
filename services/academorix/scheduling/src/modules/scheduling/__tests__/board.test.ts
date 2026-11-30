@@ -4,7 +4,7 @@ import { scheduling } from "~encore/clients";
 
 import { clearStaff } from "../../../../../../care/safety/src/__tests__/testing";
 import { authAs, grant, idem } from "#lib/testing";
-import { renderFeedIcs } from "../actions/feeds";
+import { renderFeedIcs } from "../actions/feeds.action";
 import {
   at,
   dayFromNow,
@@ -14,7 +14,7 @@ import {
   weekdayOf,
   type OpsWorld,
 } from "../../../__tests__/test-world";
-import type { SessionDraftWire } from "../functions/wire";
+import type { SessionDraftWire } from "../functions/wire.function";
 
 /*
  * The console schedule against the real handlers (ported from the retired fixture suite): the

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { parseStoryStickers, STORY_STICKER_MAX, stickersWire } from "../functions/stickers";
+import {
+  parseStoryStickers,
+  STORY_STICKER_MAX,
+  stickersWire,
+} from "../functions/stickers.function";
 
 describe("story stickers (ACA-699)", () => {
   it("accepts coded stickers on a story and normalises their place", () => {

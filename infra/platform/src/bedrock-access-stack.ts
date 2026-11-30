@@ -16,7 +16,7 @@ import { BEDROCK_MODEL_IDS, BEDROCK_REGION, BEDROCK_USER } from "./config.ts";
  *   bedrock-mantle:CallWithBearerToken);
  * - list foundation models in eu-north-1.
  *
- * Which model a Mantle call may name is the app's allow-list (services/platform/ai/src/modules/ai/functions/bedrock-policy.ts,
+ * Which model a Mantle call may name is the app's allow-list (services/platform/ai/src/modules/ai/functions/bedrock-policy.function.ts,
  * checked before any call). The `bedrock-mantle:Model` condition key can narrow CreateInference to
  * the same ids once its value format is confirmed against a staging call (the tier smoke check).
  *

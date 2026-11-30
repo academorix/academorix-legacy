@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canonical, etagOf, notModified } from "../functions/etag";
+import { canonical, etagOf, notModified } from "../functions/etag.function";
 
 /* Property 5: the ETag is a function of content (Requirements 5.1, 5.2, 4.7). */
 

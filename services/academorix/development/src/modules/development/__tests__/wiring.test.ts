@@ -4,7 +4,7 @@ import { development } from "~encore/clients";
 
 import { DevAthleteRow, DevEnrollmentRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { onAthleteRegistered, onAthleteUpdated } from "../listeners/subscriptions";
+import { onAthleteRegistered, onAthleteUpdated } from "../listeners/subscriptions.listener";
 import { devWorld } from "../../../__tests__/test-world";
 
 describe("development ← people.athlete-updated", () => {

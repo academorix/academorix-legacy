@@ -3,8 +3,8 @@ import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { safety } from "~encore/clients";
 
-import { applyAthleteRegistered, applyPerson } from "../../read_models/actions/internal";
-import { ERASED_NAME, onAccountErased } from "../listeners/member-erasure";
+import { applyAthleteRegistered, applyPerson } from "../../read_models/actions/internal.action";
+import { ERASED_NAME, onAccountErased } from "../listeners/member-erasure.listener";
 import { getOrm } from "../../../database/orm";
 
 /*
@@ -19,8 +19,8 @@ const audits: {
   dedupeKey?: string;
   changes?: { field: string; after?: unknown }[];
 }[] = [];
-vi.mock("../functions/audit-publish", async (orig) => {
-  const m = await orig<typeof import("../functions/audit-publish")>();
+vi.mock("../functions/audit-publish.function", async (orig) => {
+  const m = await orig<typeof import("../functions/audit-publish.function")>();
   return {
     ...m,
     recordSystemAudit: vi.fn(async (...args: Parameters<typeof m.recordSystemAudit>) => {

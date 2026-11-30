@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { Handles } from "../../chat/functions/handles";
-import { selectTools, withHandles } from "../../chat/functions/rows";
-import type { AgentTool } from "../../chat/functions/types";
-import { NO_PROFILE } from "../../chat/functions/profile";
+import { Handles } from "../../chat/functions/handles.function";
+import { selectTools, withHandles } from "../../chat/functions/rows.function";
+import type { AgentTool } from "../../chat/functions/types.function";
+import { NO_PROFILE } from "../../chat/functions/profile.function";
 
 /* agent/rows.ts: handles on listed items (ids stay on the server) and the tools a caller gets. */
 

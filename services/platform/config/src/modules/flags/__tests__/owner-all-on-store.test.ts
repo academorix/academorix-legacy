@@ -13,7 +13,7 @@ import { config } from "~encore/clients";
 
 import { authAs } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
-import { flagEnvForTest, globalOverrides } from "../services/store";
+import { flagEnvForTest, globalOverrides } from "../services/store.service";
 import {
   configAcademy,
   idem,

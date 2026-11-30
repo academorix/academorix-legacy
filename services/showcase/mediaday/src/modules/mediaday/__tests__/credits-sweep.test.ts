@@ -6,7 +6,7 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { meterUnmetered } from "../services/credits";
+import { meterUnmetered } from "../services/credits.service";
 import { getOrm } from "../../../database/orm";
 
 /*

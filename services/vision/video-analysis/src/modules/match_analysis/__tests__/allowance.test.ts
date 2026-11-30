@@ -9,7 +9,7 @@ import {
   allowanceFor,
   videoAllowance,
   videoAllowanceRegistered,
-} from "../services/allowance";
+} from "../services/allowance.service";
 
 /*
  * The Video Analytics allowance wiring (integration item a): the video service's hook is the real

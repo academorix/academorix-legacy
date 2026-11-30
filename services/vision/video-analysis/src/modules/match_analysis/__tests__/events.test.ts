@@ -10,10 +10,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { competition, video_analysis } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload";
+import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
 import { VideoEventRow, VideoTrackIdentityRow } from "../../../database/entities/entities";
-import { MAX_EVENTS } from "../actions/events-api";
-import { runRetention } from "../actions/internal";
+import { MAX_EVENTS } from "../actions/events-api.action";
+import { runRetention } from "../actions/internal.action";
 import { getOrm } from "../../../database/orm";
 import { setTenantFlag, videoWorld, type VideoWorld } from "../../../__tests__/test-world";
 

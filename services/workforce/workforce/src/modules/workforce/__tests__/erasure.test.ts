@@ -3,15 +3,15 @@ import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { TenantErasureRequestedV1 } from "../../../../../../platform/tenancy/src/infra/topics";
-import type * as AuditPublish from "../functions/audit-publish";
-import { onTenantErasure } from "../listeners/erasure";
-import { eraseMemberIn, onAccountErased, totalOf } from "../listeners/member-erasure";
+import type * as AuditPublish from "../functions/audit-publish.function";
+import { onTenantErasure } from "../listeners/erasure.listener";
+import { eraseMemberIn, onAccountErased, totalOf } from "../listeners/member-erasure.listener";
 import { getOrm } from "../../../database/orm";
-import { countsIn, type SeededAcademy, seedAcademy, userUuid } from "../services/test-seed";
+import { countsIn, type SeededAcademy, seedAcademy, userUuid } from "../services/test-seed.service";
 
 // Every audit the member erasure publishes is recorded by its dedupe key.
 const published: { key: string; action: string }[] = [];
-vi.mock("../functions/audit-publish", async (orig) => {
+vi.mock("../functions/audit-publish.function", async (orig) => {
   const m = await orig<typeof AuditPublish>();
   return {
     ...m,

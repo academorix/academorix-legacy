@@ -9,12 +9,16 @@ import {
   giveFamilyConsent,
 } from "../../../../../../care/safety/src/__tests__/test-world";
 import type { AuthData } from "#lib/auth-data";
-import { BOOKING_NOT_FOUND, cancelSubject, runCancel } from "../../agent/functions/billing";
-import { canonicalArgs } from "../../chat/functions/confirm-rule";
-import { consumeConfirmation, issueConfirmation } from "../../chat/services/confirmations";
-import { AI_CONSENT_MISSING } from "../../ai_consent/functions/ai-consent";
-import { handleMcp, MCP_AI_OFF, MCP_PROTOCOL_VERSION } from "../actions/mcp";
-import { flagStoreUnreachableForTest } from "../../../../../../platform/config/src/modules/flags/services/store";
+import {
+  BOOKING_NOT_FOUND,
+  cancelSubject,
+  runCancel,
+} from "../../agent/functions/billing.function";
+import { canonicalArgs } from "../../chat/functions/confirm-rule.function";
+import { consumeConfirmation, issueConfirmation } from "../../chat/services/confirmations.service";
+import { AI_CONSENT_MISSING } from "../../ai_consent/functions/ai-consent.function";
+import { handleMcp, MCP_AI_OFF, MCP_PROTOCOL_VERSION } from "../actions/mcp.action";
+import { flagStoreUnreachableForTest } from "../../../../../../platform/config/src/modules/flags/services/store.service";
 
 /*
  * Spec 058 E.42: the billing MCP tool server. It speaks JSON-RPC (initialize, tools/list,

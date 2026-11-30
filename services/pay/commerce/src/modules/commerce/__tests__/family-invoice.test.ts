@@ -6,7 +6,7 @@ import { commerce, settings } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { InvoiceRow, MembershipRow } from "../../../database/entities/entities";
-import { billMemberships } from "../actions/internal";
+import { billMemberships } from "../actions/internal.action";
 import { getOrm } from "../../../database/orm";
 import { makeWorld, type World } from "../../../__tests__/test-world";
 

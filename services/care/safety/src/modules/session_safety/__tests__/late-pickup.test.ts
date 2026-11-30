@@ -7,7 +7,7 @@ import {
   latePickupsFor,
   waitingAfterScheduledEnd,
   waitingBySession,
-} from "../actions/late-pickup";
+} from "../actions/late-pickup.action";
 import { getOrm } from "../../../database/orm";
 
 /* Spec 057 V.45: children still waiting after their session ended — a count per session. */

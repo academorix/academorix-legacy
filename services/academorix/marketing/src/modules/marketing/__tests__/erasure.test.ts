@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import type { TenantErasureRequestedV1 } from "../../../../../../platform/tenancy/src/infra/topics";
-import { onTenantErasure } from "../listeners/erasure";
+import { onTenantErasure } from "../listeners/erasure.listener";
 import { getOrm } from "../../../database/orm";
 
 /*

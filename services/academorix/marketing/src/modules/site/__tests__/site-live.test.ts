@@ -14,7 +14,7 @@ import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { operatorAuth } from "../../../../../../platform/config/src/__tests__/test-world";
 import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__/test-world";
-import { COMPACT_MIN_BYTES, liveState } from "../actions/site-live";
+import { COMPACT_MIN_BYTES, liveState } from "../actions/site-live.action";
 
 /*
  * The website's shared live draft, marketing's side (plan sites-builder-2026-11-12 §18): who is

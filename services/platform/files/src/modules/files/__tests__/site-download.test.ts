@@ -9,12 +9,12 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { careFiles } from "../services/bucket";
+import { careFiles } from "../services/bucket.service";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { onFileUploaded } from "../actions/scan";
-import { hasPdfMagic, NOT_A_PDF_CODE } from "../functions/pdf-magic";
-import { storeUpload } from "../actions/upload";
+import { onFileUploaded } from "../actions/scan.action";
+import { hasPdfMagic, NOT_A_PDF_CODE } from "../functions/pdf-magic.function";
+import { storeUpload } from "../actions/upload.action";
 
 /*
  * Academy website downloads (`site_download`, sites revamp wave 3f): a PDF only, at most 10 MB,

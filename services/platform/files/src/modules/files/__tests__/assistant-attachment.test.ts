@@ -11,10 +11,10 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { careFiles } from "../services/bucket";
-import { purgeExpiredExports } from "../actions/exports";
+import { careFiles } from "../services/bucket.service";
+import { purgeExpiredExports } from "../actions/exports.action";
 import { getOrm } from "../../../database/orm";
-import { onFileUploaded } from "../actions/scan";
+import { onFileUploaded } from "../actions/scan.action";
 
 /*
  * The `assistant_attachment` slot (ACA-1513): the server's own hash, the verdict per file (as the

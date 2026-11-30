@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { smsBody } from "../actions/site-form-mail";
+import { smsBody } from "../actions/site-form-mail.action";
 
 /*
  * The text message that carries a website form's code (sites revamp, fifteen languages): marketing

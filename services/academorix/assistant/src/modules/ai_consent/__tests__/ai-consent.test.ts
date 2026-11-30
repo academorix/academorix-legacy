@@ -8,7 +8,7 @@ import {
   giveFamilyConsent,
   type CareWorld,
 } from "../../../../../../care/safety/src/__tests__/test-world";
-import { assertAiConsent } from "../functions/ai-consent";
+import { assertAiConsent } from "../functions/ai-consent.function";
 
 /*
  * C9 and the first-use family consent (owner decision of 27 Nov 2026; round-1 review D5): a

@@ -6,8 +6,8 @@ import { tenancy } from "~encore/clients";
 
 import { signStripePayload } from "@academorix/backend-kit/stripe-signature";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { handleBillingWebhook } from "../../billing/actions/billing";
-import { topUpSessionForm } from "../../billing/services/billing-provider";
+import { handleBillingWebhook } from "../../billing/actions/billing.action";
+import { topUpSessionForm } from "../../billing/services/billing-provider.service";
 import { getOrm } from "../../../database/orm";
 
 /*

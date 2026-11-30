@@ -8,8 +8,8 @@ import {
   world,
   type World,
 } from "../../../../../../competitions/competition/src/__tests__/test-world";
-import { latestResultsLive, resultsLive, resultsRefsOf } from "../functions/site-results";
-import { publicKey, wallTime } from "../actions/site-v2";
+import { latestResultsLive, resultsLive, resultsRefsOf } from "../functions/site-results.function";
+import { publicKey, wallTime } from "../actions/site-v2.action";
 
 /*
  * Fixtures and results in `/sites/data` (decision 06-E): the academy's labels, public keys

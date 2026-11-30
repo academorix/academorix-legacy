@@ -7,14 +7,18 @@ export const archiveStudioProp = defineAction({
   permission: "member",
   idempotency: { op: "archiveStudioProp" },
   audit: { action: "studio_prop.archived" },
-  prepare: { file: "../../props/actions/props", export: "prepareArchiveStudioProp", caller: true },
-  finish: { file: "../../props/actions/props", export: "finishArchiveStudioProp" },
+  prepare: {
+    file: "../../props/actions/props.action",
+    export: "prepareArchiveStudioProp",
+    caller: true,
+  },
+  finish: { file: "../../props/actions/props.action", export: "finishArchiveStudioProp" },
   input: `{
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
   }`,
   output: "{ archived: boolean }",
   typeImports: [],
-  handler: { file: "../../props/actions/props", export: "archiveStudioPropHandler" },
+  handler: { file: "../../props/actions/props.action", export: "archiveStudioPropHandler" },
   meta: { module: "studio", risk: "L1", app: null, sensitive: false },
 });

@@ -12,8 +12,8 @@ import {
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import { idem } from "#lib/testing";
-import { onSessionBookingChanged } from "../../../../../../pay/commerce/src/modules/entitlements/listeners/consumption";
-import { grantUnits } from "../../../../../../pay/commerce/src/modules/entitlements/services/units";
+import { onSessionBookingChanged } from "../../../../../../pay/commerce/src/modules/entitlements/listeners/consumption.listener";
+import { grantUnits } from "../../../../../../pay/commerce/src/modules/entitlements/services/units.service";
 import {
   entitlementNotice,
   type EntitlementNoticeV1,
@@ -21,10 +21,10 @@ import {
 import {
   systemActor,
   writeOp,
-} from "../../../../../../pay/commerce/src/modules/commerce/services/op";
+} from "../../../../../../pay/commerce/src/modules/commerce/services/op.service";
 import { getOrm as commerceOrm } from "../../../../../../pay/commerce/src/database/orm";
-import { onSessionBooking } from "../listeners/scheduling-notices";
-import { onEntitlementNotice, onGuardianLinks } from "../listeners/subscriptions";
+import { onSessionBooking } from "../listeners/scheduling-notices.listener";
+import { onEntitlementNotice, onGuardianLinks } from "../listeners/subscriptions.listener";
 
 /*
  * One booking notice per booking (owner decision, run2/15-18 merge). Scheduling's seat notice and

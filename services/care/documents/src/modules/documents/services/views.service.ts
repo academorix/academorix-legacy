@@ -36,7 +36,7 @@ import type {
   SignableDocumentWire,
   SignatureRequestWire,
   TemplateWire,
-} from "../functions/wire";
+} from "../functions/wire.function";
 
 /*
  * What the handlers of this service share: the cross-service helpers (care context, notification

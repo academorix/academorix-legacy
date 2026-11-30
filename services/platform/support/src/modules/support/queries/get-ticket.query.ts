@@ -5,10 +5,10 @@ export const getTicket = defineQuery({
   doc: null,
   endpoint: { method: "GET", path: "/support/tickets/:id" },
   permission: "member",
-  prepare: { file: "../actions/tickets", export: "prepareGetTicket", caller: true },
+  prepare: { file: "../actions/tickets.action", export: "prepareGetTicket", caller: true },
   input: "{ id: string }",
   output: "SupportTicketDetailWire",
-  typeImports: [{ from: "../functions/wire", names: ["SupportTicketDetailWire"] }],
-  handler: { file: "../actions/tickets", export: "getTicketHandler" },
+  typeImports: [{ from: "../functions/wire.function", names: ["SupportTicketDetailWire"] }],
+  handler: { file: "../actions/tickets.action", export: "getTicketHandler" },
   meta: { risk: "L0", app: null, sensitive: false },
 });

@@ -7,7 +7,7 @@ import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics
 import { getOrm } from "../../../database/orm";
 import { linkFamily } from "../../../../../../academorix/people/src/__tests__/testing";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import type { FundingQuoteRequest } from "../actions/funding";
+import type { FundingQuoteRequest } from "../actions/funding.action";
 
 /*
  * Spec 058 E.41: session reports — utilisation and earned revenue per group from the session

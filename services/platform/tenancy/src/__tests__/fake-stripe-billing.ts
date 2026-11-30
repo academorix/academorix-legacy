@@ -4,7 +4,7 @@ import { APIError } from "encore.dev/api";
 import {
   fakeBillingProvider,
   overrideBillingProvider,
-} from "../modules/billing/services/billing-provider";
+} from "../modules/billing/services/billing-provider.service";
 
 /*
  * Stripe Billing fake for `encore test` (provider-fakes brief, step 2): every call to

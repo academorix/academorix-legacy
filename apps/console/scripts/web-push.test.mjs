@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Row 11.17: the console encodes a browser PushSubscription in the token format the API's
- * services/platform/notifications/src/modules/notifications/functions/web-push.ts parses, and decodes the VAPID key to raw bytes.
+ * services/platform/notifications/src/modules/notifications/functions/web-push.function.ts parses, and decodes the VAPID key to raw bytes.
  *
  *   node --test scripts/*.test.mjs    (= `pnpm --filter @academorix/console test`)
  */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { academyInfoOf } from "../services/core";
+import { academyInfoOf } from "../services/core.service";
 
 /*
  * Spec 057 V.21, academy email + push: the plan gate is tenancy's `brandingFor` alone (an academy

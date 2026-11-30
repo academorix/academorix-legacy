@@ -9,12 +9,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { notifications, settings, video_analysis } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload";
-import { MAX_ANALYSIS_ATTEMPTS } from "../modules/match_analysis/actions/api";
-import { setVideoAllowanceForTests } from "../modules/match_analysis/services/allowance";
+import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
+import { MAX_ANALYSIS_ATTEMPTS } from "../modules/match_analysis/actions/api.action";
+import { setVideoAllowanceForTests } from "../modules/match_analysis/services/allowance.service";
 import { VideoJobRow, VideoMatchRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
-import { forgetSkillsSettings } from "../modules/skills_challenges/listeners/skills-settings";
+import { forgetSkillsSettings } from "../modules/skills_challenges/listeners/skills-settings.listener";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 
 /*

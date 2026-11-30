@@ -8,7 +8,7 @@ import {
   questionCredits,
   questionRows,
   rowCredits,
-} from "../functions/credits";
+} from "../functions/credits.function";
 
 const sum = (xs: number[]) => xs.reduce((n, x) => n + x, 0);
 

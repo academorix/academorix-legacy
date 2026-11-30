@@ -5,15 +5,15 @@ import { identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem, testSlug } from "#lib/testing";
-import { resolveAuth } from "../services/auth";
-import { createAuthorityInvitation } from "../actions/authority-members";
-import { getAuth } from "../services/better-auth";
+import { resolveAuth } from "../services/auth.service";
+import { createAuthorityInvitation } from "../actions/authority-members.action";
+import { getAuth } from "../services/better-auth.service";
 import {
   authorizeRealmHost,
   exchangeRealmHostCode,
   liveRealmHostDeps,
   type RealmHostDeps,
-} from "../actions/custom-host-sign-in";
+} from "../actions/custom-host-sign-in.action";
 import { db } from "../../../infra/database";
 
 /*

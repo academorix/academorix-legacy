@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { marketing, tenancy } from "~encore/clients";
 
 import { testSlug } from "#lib/testing";
-import { marksSourceInUse, siteMarksOf } from "../services/site-marks";
+import { marksSourceInUse, siteMarksOf } from "../services/site-marks.service";
 import { NO_MARKS_SOURCE } from "#lib/site-marks-source";
 
 /*

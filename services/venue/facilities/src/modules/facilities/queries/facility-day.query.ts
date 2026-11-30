@@ -5,7 +5,7 @@ export const facilityDay = defineQuery({
   doc: "The day board: open hours and everything on each space. `facilities.view`.",
   endpoint: { method: "GET", path: "/facilities/day" },
   permission: { key: "facilities.view", scope: null },
-  prepare: { file: "../actions/endpoints", export: "prepareFacilityDay" },
+  prepare: { file: "../actions/endpoints.action", export: "prepareFacilityDay" },
   input: `{
     date: Query<"date">;
     branchScopeId?: Query<"branchScopeId">;
@@ -28,6 +28,6 @@ export const facilityDay = defineQuery({
     }[];
   }`,
   typeImports: [],
-  handler: { file: "../actions/endpoints", export: "facilityDayHandler" },
+  handler: { file: "../actions/endpoints.action", export: "facilityDayHandler" },
   meta: { risk: "L0", app: null, sensitive: false },
 });

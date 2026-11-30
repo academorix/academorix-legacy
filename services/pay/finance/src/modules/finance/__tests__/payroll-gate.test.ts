@@ -14,7 +14,7 @@ import {
   outcomeOf,
 } from "#lib/testing";
 import { makeWorld, type World } from "../../../../../commerce/src/__tests__/test-world";
-import { gate } from "../functions/gate";
+import { gate } from "../functions/gate.function";
 
 /*
  * The payroll module gate (ACA-2583): with `payroll` off for an academy, pay profiles, the payroll

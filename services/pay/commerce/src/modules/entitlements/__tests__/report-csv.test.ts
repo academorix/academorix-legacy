@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { REPORT_PARTS, sessionReportCsv, sessionReportFilename } from "../functions/report-csv";
-import type { SessionReportWire } from "../actions/reports";
+import {
+  REPORT_PARTS,
+  sessionReportCsv,
+  sessionReportFilename,
+} from "../functions/report-csv.function";
+import type { SessionReportWire } from "../actions/reports.action";
 
 /* Spec 058 E.41: the session report as CSV (pure). */
 

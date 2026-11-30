@@ -6,7 +6,7 @@ import { idem } from "#lib/testing";
 import { ConsentRow } from "../../../../../../care/safety/src/database/entities/entities";
 import { getOrm as safetyOrm } from "../../../../../../care/safety/src/database/orm";
 import { AthleteFactRow, PostRow } from "../../../database/entities/entities";
-import { onAthleteUpdated, onConsentChanged, reconcileConsents } from "../actions/lifecycle";
+import { onAthleteUpdated, onConsentChanged, reconcileConsents } from "../actions/lifecycle.action";
 import { getOrm } from "../../../database/orm";
 
 import { code } from "../../../../../../care/safety/src/__tests__/test-world";

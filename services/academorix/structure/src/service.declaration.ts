@@ -53,7 +53,10 @@ data. \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery del
       request: null,
       response: "{ organizations: OrganizationWire[]; regions: RegionWire[] }",
       typeImports: [
-        { from: "./modules/structure/functions/wire", names: ["OrganizationWire", "RegionWire"] },
+        {
+          from: "./modules/structure/functions/wire.function",
+          names: ["OrganizationWire", "RegionWire"],
+        },
       ],
       handler: {
         file: "./modules/structure/services/structure-tree.service",
@@ -72,10 +75,13 @@ data. \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery del
   }`,
       response: "{ items: CustomAttributeWire[]; canManage: boolean }",
       typeImports: [
-        { from: "./modules/structure/functions/custom-attributes", names: ["CustomAttributeWire"] },
+        {
+          from: "./modules/structure/functions/custom-attributes.function",
+          names: ["CustomAttributeWire"],
+        },
       ],
       handler: {
-        file: "./modules/structure/functions/custom-attributes",
+        file: "./modules/structure/functions/custom-attributes.function",
         export: "listCustomAttributesHandler",
       },
     },
@@ -88,19 +94,19 @@ data. \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery del
       idempotency: { op: "createCustomAttribute" },
       audit: { action: "custom_attribute.created" },
       prepare: {
-        file: "./modules/structure/functions/custom-attributes",
+        file: "./modules/structure/functions/custom-attributes.function",
         export: "prepareCreateCustomAttribute",
       },
       request: "Idem & CustomAttributeDraftWire",
       response: "CustomAttributeWire",
       typeImports: [
         {
-          from: "./modules/structure/functions/custom-attributes",
+          from: "./modules/structure/functions/custom-attributes.function",
           names: ["CustomAttributeDraftWire", "CustomAttributeWire"],
         },
       ],
       handler: {
-        file: "./modules/structure/functions/custom-attributes",
+        file: "./modules/structure/functions/custom-attributes.function",
         export: "createCustomAttributeHandler",
       },
     },
@@ -114,7 +120,7 @@ type and sport stay fixed; a change that could reject a stored value bumps \`ver
       idempotency: { op: "updateCustomAttribute" },
       audit: { action: "custom_attribute.updated" },
       prepare: {
-        file: "./modules/structure/functions/custom-attributes",
+        file: "./modules/structure/functions/custom-attributes.function",
         export: "prepareUpdateCustomAttribute",
       },
       request: `Idem & {
@@ -125,10 +131,13 @@ type and sport stay fixed; a change that could reject a stored value bumps \`ver
     }`,
       response: "CustomAttributeWire",
       typeImports: [
-        { from: "./modules/structure/functions/custom-attributes", names: ["CustomAttributeWire"] },
+        {
+          from: "./modules/structure/functions/custom-attributes.function",
+          names: ["CustomAttributeWire"],
+        },
       ],
       handler: {
-        file: "./modules/structure/functions/custom-attributes",
+        file: "./modules/structure/functions/custom-attributes.function",
         export: "updateCustomAttributeHandler",
       },
     },
@@ -147,16 +156,19 @@ second call is a no-op. Stored values are kept and keep rendering.`,
       idempotency: { op: "archiveCustomAttribute" },
       audit: { action: "custom_attribute.archived" },
       prepare: {
-        file: "./modules/structure/functions/custom-attributes",
+        file: "./modules/structure/functions/custom-attributes.function",
         export: "prepareArchiveCustomAttribute",
       },
       request: "Idem & { id: string }",
       response: "CustomAttributeWire",
       typeImports: [
-        { from: "./modules/structure/functions/custom-attributes", names: ["CustomAttributeWire"] },
+        {
+          from: "./modules/structure/functions/custom-attributes.function",
+          names: ["CustomAttributeWire"],
+        },
       ],
       handler: {
-        file: "./modules/structure/functions/custom-attributes",
+        file: "./modules/structure/functions/custom-attributes.function",
         export: "archiveCustomAttributeHandler",
       },
     },

@@ -12,7 +12,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { config, tenancy } from "~encore/clients";
 
 import { gateTestOperator, outcomeOf } from "#lib/testing";
-import { serveMember } from "../actions/api";
+import { serveMember } from "../actions/api.action";
 import { getOrm } from "../../../database/orm";
 import { configAcademy, operatorAuth, type ConfigAcademy } from "../../../__tests__/test-world";
 

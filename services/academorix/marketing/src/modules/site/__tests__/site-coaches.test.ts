@@ -8,7 +8,7 @@ import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { FileRow } from "../../../../../../platform/files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../../../platform/files/src/database/orm";
 import { getOrm as iamOrm } from "../../../../../../platform/iam/src/database/orm";
-import { onCoachGrantChanged, onShowMeChanged } from "../listeners/site-coach-cache";
+import { onCoachGrantChanged, onShowMeChanged } from "../listeners/site-coach-cache.listener";
 import {
   COACH_PHOTO_SIZE,
   SHOW_ME_KEY,
@@ -18,7 +18,7 @@ import {
   labelOr,
   staffDeclaredOnce,
   type CoachChoice,
-} from "../services/site-coaches";
+} from "../services/site-coaches.service";
 import { declareStaff } from "../../../__tests__/test-fixtures";
 
 /*

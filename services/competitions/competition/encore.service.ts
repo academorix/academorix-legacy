@@ -7,7 +7,7 @@ import { impersonationGuard } from "#lib/impersonation";
 import { principalGuard } from "#lib/principal-guard";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
 
-import { supportRecorder } from "./src/modules/competition/functions/support-recorder";
+import { supportRecorder } from "./src/modules/competition/functions/support-recorder.function";
 
 /**
  * competition — competitions (league, cup, gala, tournament), generated fixtures, results

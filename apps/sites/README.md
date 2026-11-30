@@ -98,7 +98,7 @@ the widgets; `SITES_WIDGETS=on` comes from `wrangler.jsonc`.
 
 The demo academies' websites come from our own backend (owner, 15 Nov), never from static files
 or Sanity. The dev seed loads them through the services, like an academy would: the website step
-(`services/platform/tenancy/src/database/seeders/dev-seed-website.ts`, content and records in
+(`services/platform/tenancy/src/database/seeders/dev-seed-website.seeder.ts`, content and records in
 `services/platform/service-kit/seed/site-world.ts` and `site-content-*.ts`, pictures in
 `services/platform/service-kit/seed/assets/site/`) adds each academy's website groups, coaches with approved
 official photos and their own "show me" yes, weekly timetable, trial dates, pictures with their
@@ -122,7 +122,7 @@ curl -s -X POST http://localhost:4000/dev/seed -H 'content-type: application/jso
 ```
 
 (`ace` has three letters, under sign-up's four-letter minimum; the resolver still reads it as a slug
-host, `services/platform/tenancy/src/modules/site/services/site-host.ts`.)
+host, `services/platform/tenancy/src/modules/site/services/site-host.service.ts`.)
 
 The local API serves a site on its slug host under the local apex, `<slug>.sites.academorix.test`
 (`envConfig().sites.apex`), so `GET /sites/resolve?host=elite.sites.academorix.test&accept=v2`
@@ -152,7 +152,7 @@ answers Elite's published site. Two ways to open the sites:
 
   `<slug>.localhost` straight to Encore needs the local resolver to take `localhost` as a local
   slug apex (`services/platform/service-kit/env-config.ts` `SITES.local`, read by
-  `services/platform/tenancy/src/modules/site/services/site-host.ts`): not wired yet; use the stand-in or the
+  `services/platform/tenancy/src/modules/site/services/site-host.service.ts`): not wired yet; use the stand-in or the
   `.sites.academorix.test` hosts until then.
 
 On a lane of the build box the ports above are the lane's own range, never the fixed ones:
@@ -207,7 +207,7 @@ Every answer carries a CSP (`connect-src 'self'`: a page cannot call the API), H
 plus `X-Robots-Tag: noindex, nofollow` outside production (`security-headers.mjs`; static assets
 from `public/_headers`). Logos, favicons and share images may not point at our own hosts
 (`httpsUrl`). On the API side a site host is never a trusted origin or callback
-(`services/id/identity/src/modules/identity/functions/site-origin-guard.ts`).
+(`services/id/identity/src/modules/identity/functions/site-origin-guard.function.ts`).
 
 A host under an apex the sites have left (`envConfig().sites.formerApexes`) answers a permanent
 redirect to the same path on the site's primary host.
@@ -223,7 +223,7 @@ A visit does not call the API: each host's `sites/resolve` answer is kept for 60
 OpenNext cache (`open-next.config.ts`: KV `NEXT_INC_CACHE_KV`, tags in D1 `NEXT_TAG_CACHE_D1`),
 tagged `site:<host>`.
 
-When an academy publishes its website, marketing (`services/academorix/marketing/src/modules/site/services/site-purge.ts`)
+When an academy publishes its website, marketing (`services/academorix/marketing/src/modules/site/services/site-purge.service.ts`)
 posts all of that academy's hosts to this Worker, and the next visit shows the new site:
 
 ```

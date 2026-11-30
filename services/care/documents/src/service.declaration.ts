@@ -79,7 +79,9 @@ Documents tab, 12.28) — a filter inside what the caller may already review, ne
       request:
         "{ state?: Query<string>; expiring?: Query<boolean>; athleteId?: Query<string>; uploadedBy?: Query<string>; }",
       response: "DocumentQueueWire",
-      typeImports: [{ from: "./modules/documents/functions/wire", names: ["DocumentQueueWire"] }],
+      typeImports: [
+        { from: "./modules/documents/functions/wire.function", names: ["DocumentQueueWire"] },
+      ],
       handler: {
         file: "./modules/documents/actions/queue.action",
         export: "documentQueueHandler",
@@ -97,7 +99,9 @@ Documents tab, 12.28) — a filter inside what the caller may already review, ne
       },
       request: "{ includeArchived?: Query<boolean> }",
       response: "{ templates: TemplateWire[] }",
-      typeImports: [{ from: "./modules/documents/functions/wire", names: ["TemplateWire"] }],
+      typeImports: [
+        { from: "./modules/documents/functions/wire.function", names: ["TemplateWire"] },
+      ],
       handler: {
         file: "./modules/documents/actions/templates.action",
         export: "documentTemplatesHandler",
@@ -115,7 +119,9 @@ Documents tab, 12.28) — a filter inside what the caller may already review, ne
       },
       request: "{ id: string }",
       response: "{ versions: TemplateVersionWire[] }",
-      typeImports: [{ from: "./modules/documents/functions/wire", names: ["TemplateVersionWire"] }],
+      typeImports: [
+        { from: "./modules/documents/functions/wire.function", names: ["TemplateVersionWire"] },
+      ],
       handler: {
         file: "./modules/documents/actions/templates.action",
         export: "templateVersionsHandler",
@@ -137,7 +143,7 @@ who is not staff still reads only the requests addressed to themselves.`,
         "{ status?: Query<string>; athleteId?: Query<string>; templateId?: Query<string>; signerUserId?: Query<string>; }",
       response: "{ requests: SignatureRequestWire[] }",
       typeImports: [
-        { from: "./modules/documents/functions/wire", names: ["SignatureRequestWire"] },
+        { from: "./modules/documents/functions/wire.function", names: ["SignatureRequestWire"] },
       ],
       handler: {
         file: "./modules/documents/actions/signatures.action",
@@ -153,7 +159,7 @@ who is not staff still reads only the requests addressed to themselves.`,
       request: "{ id: string }",
       response: "SignableDocumentWire",
       typeImports: [
-        { from: "./modules/documents/functions/wire", names: ["SignableDocumentWire"] },
+        { from: "./modules/documents/functions/wire.function", names: ["SignableDocumentWire"] },
       ],
       handler: {
         file: "./modules/documents/actions/signatures.action",
@@ -182,7 +188,7 @@ who is not staff still reads only the requests addressed to themselves.`,
   }`,
       typeImports: [
         {
-          from: "./modules/documents/functions/wire",
+          from: "./modules/documents/functions/wire.function",
           names: ["QueueDocumentWire", "SignatureRequestWire"],
         },
       ],

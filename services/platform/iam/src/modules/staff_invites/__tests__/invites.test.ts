@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, onboarding, settings, tenancy } from "~encore/clients";
 
 // Test-only: the verification link is a Better Auth call (raw `/auth/*`, no typed client).
-import { getAuth } from "../../../../../../id/identity/src/modules/identity/services/better-auth";
+import { getAuth } from "../../../../../../id/identity/src/modules/identity/services/better-auth.service";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { overrideRateLimitClock } from "#lib/rate-limit";
 import {
@@ -14,10 +14,10 @@ import {
   INVITE_OPEN_IP,
   inviteLink,
   VERIFIED_IDENTITY_REQUIRED,
-} from "../actions/invites";
+} from "../actions/invites.action";
 import { renderEmail } from "@academorix/emails";
 import { getOrm } from "../../../database/orm";
-import { onInviteeVerified } from "../../grants/listeners/subscriptions";
+import { onInviteeVerified } from "../../grants/listeners/subscriptions.listener";
 
 /** The token of the verification email identity's dev outbox holds for `email`. */
 /** Prove an invited address (the invite created the account unverified): the verification link. */

@@ -7,8 +7,8 @@ import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { FAMILY_CONSENT_KIND } from "@academorix/domain";
 
 import type { ConsentChangedV1 } from "../../../../../../care/safety/src/infra/topics";
-import { recordSystemAudit } from "../functions/audit-publish";
-import { purgeConnection } from "../actions/connect";
+import { recordSystemAudit } from "../functions/audit-publish.function";
+import { purgeConnection } from "../actions/connect.action";
 import { ConnectionRow } from "../../../database/entities/entities";
 import { wearableConnectionChanged } from "../events/wearable-events.event";
 import { familyConsented } from "../services/family-consent.service";

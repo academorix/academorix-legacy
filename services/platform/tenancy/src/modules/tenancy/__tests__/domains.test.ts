@@ -4,13 +4,13 @@ import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db
 import { identity, notifications, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import type { CustomHostnames } from "../services/cloudflare";
+import type { CustomHostnames } from "../services/cloudflare.service";
 import {
   checkLiveDomain,
   decideHealth,
   dueHealthDomains,
   nextHealthDue,
-} from "../../domain/actions/domain-health";
+} from "../../domain/actions/domain-health.action";
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
 import { customDomainRemoved } from "../../../infra/topics";
 import {
@@ -32,7 +32,7 @@ import {
   type DomainRow,
   tenantByCustomHost,
   type Resolver,
-} from "../actions/domains";
+} from "../actions/domains.action";
 import { getOrm } from "../../../database/orm";
 
 /*

@@ -6,7 +6,7 @@ import { opsWorld } from "../../../../../scheduling/src/__tests__/test-world";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
 import { asOperator } from "../../../../../../platform/settings/src/__tests__/test-fixtures";
-import { resetNativeReads } from "../actions/site-language-reads";
+import { resetNativeReads } from "../actions/site-language-reads.action";
 import { publishSiteV2 } from "../../../__tests__/test-fixtures";
 
 /*

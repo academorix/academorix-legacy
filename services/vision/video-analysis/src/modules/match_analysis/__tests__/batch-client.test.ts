@@ -10,14 +10,14 @@ import {
   SigV4BatchClient,
   type AwsCredentials,
   type FetchLike,
-} from "../functions/batch-client";
+} from "../functions/batch-client.function";
 import {
   batchTargetFor,
   SUPERSEDED_BATCH_REGION,
   VIDEO_GPU_REGION,
-} from "../services/batch-config";
-import { GPU_REGIONS } from "../../cloudrun/functions/cloudrun-client";
-import { attemptSeconds, deadlineFor } from "../functions/batch-plan";
+} from "../services/batch-config.service";
+import { GPU_REGIONS } from "../../cloudrun/functions/cloudrun-client.function";
+import { attemptSeconds, deadlineFor } from "../functions/batch-plan.function";
 
 /*
  * The SigV4 Batch client with the network faked (ADR 0045): it assumes the submit role from the

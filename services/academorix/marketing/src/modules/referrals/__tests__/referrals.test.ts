@@ -6,7 +6,7 @@ import { marketing, people, settings } from "~encore/clients";
 import { idem } from "#lib/testing";
 import { buildTestWorld, draft, type TestWorld } from "../../../../../people/src/__tests__/testing";
 import { getOrm } from "../../../database/orm";
-import { codeFor, qualify, recordReferral } from "../listeners/referrals";
+import { codeFor, qualify, recordReferral } from "../listeners/referrals.listener";
 
 /*
  * Row 15.25: a code placed with a new family records one referral; it qualifies on the new

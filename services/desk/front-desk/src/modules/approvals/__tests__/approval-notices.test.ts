@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { approverIntents, approversScope, requesterIntents } from "../functions/approval-notices";
+import {
+  approverIntents,
+  approversScope,
+  requesterIntents,
+} from "../functions/approval-notices.function";
 
 /* Approval notices: the right approvers, kind only, and nobody hears about their own action. */
 

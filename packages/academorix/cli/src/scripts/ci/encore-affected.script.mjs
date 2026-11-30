@@ -15,7 +15,7 @@
  * CI's selection, over-selecting rather than missing:
  *   1. any change to a foundation every test stands on runs the FULL suite: services/platform/service-kit/**,
  *      services/scripts/** (the test runner, the shard packing and its weights), the auth handler
- *      (services/id/identity/src/modules/identity/services/auth.ts: the one Gateway in front of every service), the app's top-level
+ *      (services/id/identity/src/modules/identity/services/auth.service.ts: the one Gateway in front of every service), the app's top-level
  *      files (encore.app, package.json, tsconfig.json, vite.config.ts …), a workspace package the
  *      backend depends on (directly or through another package), the lockfile and root manifests,
  *      backend.yml, the CI actions, and this file;
@@ -104,7 +104,7 @@ export const SMOKE_TEST = "lib/errors.test.ts";
  * The app's single authHandler and Gateway: every authenticated endpoint of every service runs behind
  * it, without importing it or calling it through ~encore/clients, so no graph reaches its tests.
  */
-export const AUTH_HANDLER = "services/id/identity/src/modules/identity/services/auth.ts";
+export const AUTH_HANDLER = "services/id/identity/src/modules/identity/services/auth.service.ts";
 /** Never selected: it runs on its own (seed-coverage.yml "encore test (seed)", SEED_COVERAGE=1). */
 export const SEPARATE = new Set(["lib/seed/coverage.test.ts"]);
 
@@ -161,7 +161,7 @@ export const READS = {
   // Pins the request tool cap below the engine guard: it reads MAX_TOOLS from the source of the
   // platform/ai step call (another service), so a change to that one file runs it.
   "academorix/assistant/src/modules/agent/__tests__/tool-cap.test.ts": [
-    "services/platform/ai/src/modules/ai/functions/step-call.ts",
+    "services/platform/ai/src/modules/ai/functions/step-call.function.ts",
   ],
   // It imports the marketing pages, whose own imports (facts, copy …) the scan of services/ never
   // follows: any change under the folder runs it.

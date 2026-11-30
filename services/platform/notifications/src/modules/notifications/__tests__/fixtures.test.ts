@@ -8,7 +8,7 @@ import {
   type TestWorld,
 } from "../../../../../../academorix/people/src/__tests__/testing";
 import { authAs } from "#lib/testing";
-import { onFixtures } from "../listeners/subscriptions";
+import { onFixtures } from "../listeners/subscriptions.listener";
 
 /*
  * Row 2.44: competition.fixture-changed → one inbox item per guardian / adult athlete / coach of

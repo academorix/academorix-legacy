@@ -1,7 +1,7 @@
 /**
  * Gate check-in credentials (blueprint §13.7, row 2.42): a wristband / card / QR a member
  * taps at a gate. The UID is not a secret, but only its last 4 ever reach a client.
- * Served by `services/academorix/attendance/src/modules/attendance/actions/credentials.ts`.
+ * Served by `services/academorix/attendance/src/modules/attendance/actions/credentials.action.ts`.
  */
 import type { Id, Iso } from "@academorix/domain";
 

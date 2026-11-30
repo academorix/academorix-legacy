@@ -9,8 +9,11 @@ import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__
 import { getOrm } from "../../../database/orm";
 import { hit } from "#lib/rate-limit";
 import { sendLimits } from "../../../infra/cache";
-import { START_ALL, sweepConnectRequests } from "../actions/site-widget-connect";
-import { SITE_CONNECT_BODY_LIMIT, SITE_POLL_BODY_LIMIT } from "../services/site-worker-auth";
+import { START_ALL, sweepConnectRequests } from "../actions/site-widget-connect.action";
+import {
+  SITE_CONNECT_BODY_LIMIT,
+  SITE_POLL_BODY_LIMIT,
+} from "../services/site-worker-auth.service";
 
 /*
  * Connecting a WordPress plugin or a Shopify app (boards EmbedWordPress, EmbedShopify;

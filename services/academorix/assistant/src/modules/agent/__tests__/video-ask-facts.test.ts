@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { AGENT_TOOL_NAMES } from "../functions/names";
+import { AGENT_TOOL_NAMES } from "../functions/names.function";
 import {
   VIDEO_ASK_MAX_EVENTS,
   videoAskFacts,
   videoAskInput,
   type VideoAskRead,
-} from "../../chat/functions/video-ask-facts";
+} from "../../chat/functions/video-ask-facts.function";
 
 /*
  * "Ask about this match" (`ai.video.ask`): the model's view of a match, pure. Names only with AI

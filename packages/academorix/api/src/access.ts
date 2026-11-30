@@ -1,6 +1,6 @@
 /*
  * Access grants — Settings → Users & access. Over http these are the iam service's
- * `/iam/grants` endpoints (`services/platform/iam/src/modules/grants/actions/api.ts`); the fixture keeps them in memory, seeded
+ * `/iam/grants` endpoints (`services/platform/iam/src/modules/grants/actions/api.action.ts`); the fixture keeps them in memory, seeded
  * from the demo world's console roles and coach assignments.
  *
  * A grant gives a role (or one permission) on a scope node and covers everything below it.

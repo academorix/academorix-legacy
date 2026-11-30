@@ -4,7 +4,7 @@ import {
   classifyProviderFailure,
   providerFailureReason,
   statusAfter,
-} from "../functions/provider-status";
+} from "../functions/provider-status.function";
 
 describe("provider failures that retrying won't fix (status and error type only)", () => {
   it("tells a rejected key, no credit and an unavailable model apart", () => {

@@ -5,7 +5,7 @@ import { config, iam, scheduling, settings, tenancy, workforce } from "~encore/c
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { _resetModuleCache } from "../functions/authz";
+import { _resetModuleCache } from "../functions/authz.function";
 import {
   AssignmentRow,
   LeaveRequestRow,

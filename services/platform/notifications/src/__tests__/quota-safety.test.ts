@@ -10,17 +10,17 @@ import {
   draft,
   type TestWorld,
 } from "../../../../academorix/people/src/__tests__/testing";
-import { deliverIntent, sendDigests } from "../modules/notifications/services/core";
+import { deliverIntent, sendDigests } from "../modules/notifications/services/core.service";
 import { getOrm } from "../database/orm";
-import { setProviderFetchForTests } from "../modules/providers/services/sms";
+import { setProviderFetchForTests } from "../modules/providers/services/sms.service";
 import {
   managedLimit,
   managedQuotaReached,
   managedUsage,
   managedUsed,
-} from "../modules/notifications/services/quota";
-import { setManagedSmsForTests } from "../modules/notifications/services/sms-config";
-import { setWhatsAppForTests } from "../modules/whatsapp/services/whatsapp-send";
+} from "../modules/notifications/services/quota.service";
+import { setManagedSmsForTests } from "../modules/notifications/services/sms-config.service";
+import { setWhatsAppForTests } from "../modules/whatsapp/services/whatsapp-send.service";
 
 /*
  * Owner rule: "registers, check-in, pickup, safeguarding, medical, incidents, emergency alerts and

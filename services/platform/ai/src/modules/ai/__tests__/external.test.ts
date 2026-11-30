@@ -9,11 +9,11 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { AI_CAP_REACHED, AI_OFF, AI_PLATFORM_OFF } from "../actions/api";
+import { AI_CAP_REACHED, AI_OFF, AI_PLATFORM_OFF } from "../actions/api.action";
 import { AiExternalUsageRow, AiUsageRow } from "../../../database/entities/entities";
-import { gpuCredits } from "../actions/external";
+import { gpuCredits } from "../actions/external.action";
 import { getOrm } from "../../../database/orm";
-import { GPU_SECOND_MICROS_L4 } from "../functions/prices";
+import { GPU_SECOND_MICROS_L4 } from "../functions/prices.function";
 
 /*
  * ai.meterExternal (video analysis, slice 10): GPU seconds of the credit-metered GPU work (skills,

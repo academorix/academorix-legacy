@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { cachedDeepCheck, jobsState, JOBS_FRESH_MS, runDeepCheck } from "../functions/deep-health";
+import {
+  cachedDeepCheck,
+  jobsState,
+  JOBS_FRESH_MS,
+  runDeepCheck,
+} from "../functions/deep-health.function";
 
 const NOW = Date.parse("2026-11-10T12:00:00.000Z");
 const ago = (ms: number) => new Date(NOW - ms).toISOString();

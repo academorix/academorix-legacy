@@ -1,20 +1,30 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { resolveBlocks } from "../../chat/functions/blocks";
-import { sampleMarks } from "../../threads/functions/thread-turns";
-import { Handles } from "../../chat/functions/handles";
-import { agentInstructions } from "../../chat/functions/instructions";
-import { NO_PROFILE } from "../../chat/functions/profile";
+import { resolveBlocks } from "../../chat/functions/blocks.function";
+import { sampleMarks } from "../../threads/functions/thread-turns.function";
+import { Handles } from "../../chat/functions/handles.function";
+import { agentInstructions } from "../../chat/functions/instructions.function";
+import { NO_PROFILE } from "../../chat/functions/profile.function";
 import {
   isSampleToolResult,
   SAMPLE_FACTS_NOTE,
   SAMPLE_THREAD_LINE,
-} from "../functions/sample-facts";
-import { advance, newTurn, type TurnDeps, type TurnState } from "../../chat/functions/turn";
-import type { AgentModel, ModelCallOptions, ModelPart, ReadTool } from "../../chat/functions/types";
-import { videoAskFacts, type VideoAskRead } from "../../chat/functions/video-ask-facts";
-import { videoStatsFacts, type VideoStatsRead } from "../functions/video-stats-facts";
+} from "../functions/sample-facts.function";
+import {
+  advance,
+  newTurn,
+  type TurnDeps,
+  type TurnState,
+} from "../../chat/functions/turn.function";
+import type {
+  AgentModel,
+  ModelCallOptions,
+  ModelPart,
+  ReadTool,
+} from "../../chat/functions/types.function";
+import { videoAskFacts, type VideoAskRead } from "../../chat/functions/video-ask-facts.function";
+import { videoStatsFacts, type VideoStatsRead } from "../functions/video-stats-facts.function";
 
 /*
  * "Sample result" in the assistant (vision engine G-15): the demo engine's video numbers reach the

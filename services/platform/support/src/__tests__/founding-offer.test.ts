@@ -14,8 +14,8 @@ import {
   overrideOfferClock,
   recordGrant,
   withOfferLock,
-} from "../../../tenancy/src/modules/founding/services/founding-grants";
-import { overrideFoundingTerms } from "../../../tenancy/src/modules/founding/services/founding-terms";
+} from "../../../tenancy/src/modules/founding/services/founding-grants.service";
+import { overrideFoundingTerms } from "../../../tenancy/src/modules/founding/services/founding-terms.service";
 
 /*
  * The offer clock is fixed here, and the terms pinned to the settings' defaults (12 months free on

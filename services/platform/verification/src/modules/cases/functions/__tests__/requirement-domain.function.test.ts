@@ -23,7 +23,7 @@ import {
   startOfUtcDay,
   trailBody,
   validReference,
-} from "../../../verification/functions/requirement-domain";
+} from "../../../verification/functions/requirement-domain.function";
 
 /*
  * The requirement register's pure rules (ACA-2444): decisions only from a waiting state, what the

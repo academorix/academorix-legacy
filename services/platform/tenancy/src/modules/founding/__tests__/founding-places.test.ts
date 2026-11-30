@@ -2,7 +2,7 @@ import { FOUNDING_OFFER_DEFAULTS } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { overrideFoundingTerms } from "../services/founding-terms";
+import { overrideFoundingTerms } from "../services/founding-terms.service";
 
 /*
  * `foundingPlaces` (internal): the places and terms the website's `{placesLeft}`, the public

@@ -18,9 +18,12 @@ import {
   privateAddress,
   publicLookup,
   sweepWidgetKeys,
-} from "../actions/site-widget-keys";
-import { setSitesWorkerTokenForTests, SITE_SEEN_BODY_LIMIT } from "../services/site-worker-auth";
-import { tid } from "../../campaigns/services/tenant-sql";
+} from "../actions/site-widget-keys.action";
+import {
+  setSitesWorkerTokenForTests,
+  SITE_SEEN_BODY_LIMIT,
+} from "../services/site-worker-auth.service";
+import { tid } from "../../campaigns/services/tenant-sql.service";
 
 /*
  * Publishable widget keys (study 03-embed-widgets §8 to §10; canvas EmbedKeys, EmbedSnippet,

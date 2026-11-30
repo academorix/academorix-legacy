@@ -30,7 +30,7 @@ import {
   WEB_SEARCH_TOOL_ID,
   webTools,
   type StepStreamPart,
-} from "../functions/step-call";
+} from "../functions/step-call.function";
 
 /*
  * ai.step's allow-list (docs/plans/ai-assistant-phases-2026-11-11.md §2.1): what a product tool

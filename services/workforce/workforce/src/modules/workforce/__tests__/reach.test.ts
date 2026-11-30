@@ -1,7 +1,7 @@
 import { resolvePermissions, type AcademorixGrant } from "@academorix/iam";
 import { describe, expect, it } from "vitest";
 
-import { computeVenueReach, inReach, type ReachVenue } from "../functions/rules-reach";
+import { computeVenueReach, inReach, type ReachVenue } from "../functions/rules-reach.function";
 
 /*
  * The pure part of the venue reach (`workforce.rota.branchManagersSeeAll`): which venue ids a

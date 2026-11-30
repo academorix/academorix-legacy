@@ -3,7 +3,7 @@ import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ai, assistant, competition, config, people, tenancy } from "~encore/clients";
 
-import { applySquad } from "../../../../../../competitions/competition/src/modules/competition/actions/internal";
+import { applySquad } from "../../../../../../competitions/competition/src/modules/competition/actions/internal.action";
 import { getOrm as competitionOrm } from "../../../../../../competitions/competition/src/database/orm";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";

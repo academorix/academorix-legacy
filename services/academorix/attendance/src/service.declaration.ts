@@ -14,7 +14,7 @@ import { defineService } from "../../../platform/service-kit/kit/declaration";
  * looked at and decide the permission from what scheduling answered (`access(a, session)`); and
  * they publish topics and audit lines after the commit only when the write was fresh. The eleven
  * tagged endpoints (`tags: ["safety-always"]`, `["safety-read"]`) stay where they are too:
- * `services/platform/service-kit/read-only.test.ts` pins the file of each owner-reviewed tag.
+ * `services/platform/service-kit/__tests__/read-only.test.ts` pins the file of each owner-reviewed tag.
  *
  * The topics stay in ./events (hand-written, their payload types beside them). The cache
  * keyspace of the gate tap debounce (`attendance/tap/...`) lives in ./tap-debounce, not in the
@@ -100,28 +100,31 @@ redelivery deletes zero rows.`,
   endpoints: [],
   handWritten: {
     endpoints: [
-      { export: "attendance", file: "./modules/attendance/actions/api" },
-      { export: "myRegistersToday", file: "./modules/attendance/actions/api" },
-      { export: "saveAttendance", file: "./modules/attendance/actions/api" },
-      { export: "markAthlete", file: "./modules/attendance/actions/api" },
-      { export: "rejectAttendance", file: "./modules/attendance/actions/api" },
-      { export: "lockAttendance", file: "./modules/attendance/actions/api" },
-      { export: "correctMark", file: "./modules/attendance/actions/api" },
-      { export: "athleteAttendance", file: "./modules/attendance/actions/api" },
-      { export: "myTrainingStreak", file: "./modules/attendance/actions/api" },
-      { export: "registerSummaries", file: "./modules/attendance/actions/api" },
-      { export: "checkedInCountsFor", file: "./modules/attendance/actions/checked-in" },
-      { export: "listCredentials", file: "./modules/attendance/actions/credentials" },
-      { export: "issueCredential", file: "./modules/attendance/actions/credentials" },
-      { export: "activateCredential", file: "./modules/attendance/actions/credentials" },
-      { export: "reportCredentialLost", file: "./modules/attendance/actions/credentials" },
-      { export: "revokeCredential", file: "./modules/attendance/actions/credentials" },
-      { export: "replaceCredential", file: "./modules/attendance/actions/credentials" },
-      { export: "listGates", file: "./modules/attendance/actions/credentials" },
-      { export: "createGate", file: "./modules/attendance/actions/credentials" },
-      { export: "checkIn", file: "./modules/attendance/actions/credentials" },
-      { export: "importAttendanceHistory", file: "./modules/attendance/actions/history-import" },
-      { export: "relayAttendanceOutbox", file: "./modules/attendance/actions/outbox" },
+      { export: "attendance", file: "./modules/attendance/actions/api.action" },
+      { export: "myRegistersToday", file: "./modules/attendance/actions/api.action" },
+      { export: "saveAttendance", file: "./modules/attendance/actions/api.action" },
+      { export: "markAthlete", file: "./modules/attendance/actions/api.action" },
+      { export: "rejectAttendance", file: "./modules/attendance/actions/api.action" },
+      { export: "lockAttendance", file: "./modules/attendance/actions/api.action" },
+      { export: "correctMark", file: "./modules/attendance/actions/api.action" },
+      { export: "athleteAttendance", file: "./modules/attendance/actions/api.action" },
+      { export: "myTrainingStreak", file: "./modules/attendance/actions/api.action" },
+      { export: "registerSummaries", file: "./modules/attendance/actions/api.action" },
+      { export: "checkedInCountsFor", file: "./modules/attendance/actions/checked-in.action" },
+      { export: "listCredentials", file: "./modules/attendance/actions/credentials.action" },
+      { export: "issueCredential", file: "./modules/attendance/actions/credentials.action" },
+      { export: "activateCredential", file: "./modules/attendance/actions/credentials.action" },
+      { export: "reportCredentialLost", file: "./modules/attendance/actions/credentials.action" },
+      { export: "revokeCredential", file: "./modules/attendance/actions/credentials.action" },
+      { export: "replaceCredential", file: "./modules/attendance/actions/credentials.action" },
+      { export: "listGates", file: "./modules/attendance/actions/credentials.action" },
+      { export: "createGate", file: "./modules/attendance/actions/credentials.action" },
+      { export: "checkIn", file: "./modules/attendance/actions/credentials.action" },
+      {
+        export: "importAttendanceHistory",
+        file: "./modules/attendance/actions/history-import.action",
+      },
+      { export: "relayAttendanceOutbox", file: "./modules/attendance/actions/outbox.action" },
       { export: "missedSessions", file: "./modules/attendance/actions/missed.action" },
       { export: "demoCoverage", file: "./database/seeders/demo-data.seeder" },
       { export: "purgeAll", file: "./database/seeders/demo-purge.seeder" },

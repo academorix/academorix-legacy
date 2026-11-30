@@ -18,9 +18,9 @@ import {
   moduleOverride,
   outcomeOf,
 } from "#lib/testing";
-import { handleFootbarCallback } from "../actions/connect";
-import { gate } from "../functions/gate";
-import type { EventSource } from "../services/sessions";
+import { handleFootbarCallback } from "../actions/connect.action";
+import { gate } from "../functions/gate.function";
+import type { EventSource } from "../services/sessions.service";
 import {
   fakeFootbar,
   wearablesWorld,

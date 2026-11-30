@@ -4,7 +4,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { safety } from "~encore/clients";
 
-import { LEGAL_HOLD_CLINICAL, onAccountErased } from "../listeners/member-erasure";
+import { LEGAL_HOLD_CLINICAL, onAccountErased } from "../listeners/member-erasure.listener";
 import { getOrm } from "../../../database/orm";
 
 /*
@@ -22,8 +22,8 @@ const audits: {
   changes?: { field: string; after?: unknown }[];
 }[] = [];
 let failAudit = false;
-vi.mock("../functions/audit-publish", async (orig) => {
-  const m = await orig<typeof import("../functions/audit-publish")>();
+vi.mock("../functions/audit-publish.function", async (orig) => {
+  const m = await orig<typeof import("../functions/audit-publish.function")>();
   return {
     ...m,
     recordSystemAudit: vi.fn(async (...args: Parameters<typeof m.recordSystemAudit>) => {

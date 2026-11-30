@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { renderAuthEmail, type AuthEmail } from "../services/mailer";
+import { renderAuthEmail, type AuthEmail } from "../services/mailer.service";
 
 /*
  * ACA-1450 (ID-D12 follow-ups 14 and 18): the two mails that carry a sign-in code. The code is in

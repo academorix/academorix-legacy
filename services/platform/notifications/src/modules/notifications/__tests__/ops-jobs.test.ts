@@ -8,7 +8,7 @@ import {
   NotificationRow,
 } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { scrubOpsError } from "../actions/ops-health";
+import { scrubOpsError } from "../actions/ops-health.action";
 
 /* ACA-505 Technical ops: the cross-academy jobs / dead-letter view and the operator retry. */
 

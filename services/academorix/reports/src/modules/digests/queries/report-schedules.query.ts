@@ -5,10 +5,12 @@ export const reportSchedules = defineQuery({
   doc: null,
   endpoint: { method: "GET", path: "/reports/schedules" },
   permission: "member",
-  prepare: { file: "../actions/endpoints", export: "prepareReportSchedules", caller: true },
+  prepare: { file: "../actions/endpoints.action", export: "prepareReportSchedules", caller: true },
   input: null,
   output: "{ schedules: ReportScheduleViewWire[] }",
-  typeImports: [{ from: "../../reports/functions/wire", names: ["ReportScheduleViewWire"] }],
-  handler: { file: "../actions/endpoints", export: "reportSchedulesHandler" },
+  typeImports: [
+    { from: "../../reports/functions/wire.function", names: ["ReportScheduleViewWire"] },
+  ],
+  handler: { file: "../actions/endpoints.action", export: "reportSchedulesHandler" },
   meta: { risk: "L3", app: null, sensitive: false },
 });

@@ -6,7 +6,7 @@ import { idem } from "#lib/testing";
 import { SessionWaitlistRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { oneOff, opsWorld, type OpsWorld } from "../../../__tests__/test-world";
-import { offerFreeSeats } from "../actions/waitlist";
+import { offerFreeSeats } from "../actions/waitlist.action";
 
 /*
  * Spec 058 E.39: a full session takes a waitlist; a freed seat is offered to the first family in

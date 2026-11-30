@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { applyCopy, fill, unknownVariables, variablesOf } from "../services/copy";
+import { applyCopy, fill, unknownVariables, variablesOf } from "../services/copy.service";
 
 const moved = {
   category: "schedule",

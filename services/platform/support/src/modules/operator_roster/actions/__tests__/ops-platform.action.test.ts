@@ -2,8 +2,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { identity, support } from "~encore/clients";
 
 import { authAs, idem, testSlug } from "#lib/testing";
-import { versionBelow } from "../../../ops/actions/ops-platform";
-import { selfLockout } from "../../../support/functions/policy";
+import { versionBelow } from "../../../ops/actions/ops-platform.action";
+import { selfLockout } from "../../../support/functions/policy.function";
 import { supportWorld, type SupportWorld } from "../../../../contracts/testing/test-world";
 
 describe("pure rules (ACA-505)", () => {

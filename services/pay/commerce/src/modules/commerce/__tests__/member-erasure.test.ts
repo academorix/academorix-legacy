@@ -2,9 +2,9 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { fakeStripe } from "../../../__tests__/fake-stripe";
-import { erasureAuditChanges, onAccountErased } from "../listeners/member-erasure";
+import { erasureAuditChanges, onAccountErased } from "../listeners/member-erasure.listener";
 import { getOrm } from "../../../database/orm";
-import { fakeStripeState } from "../services/stripe";
+import { fakeStripeState } from "../services/stripe.service";
 import { makeWorld, type World } from "../../../__tests__/test-world";
 
 /*

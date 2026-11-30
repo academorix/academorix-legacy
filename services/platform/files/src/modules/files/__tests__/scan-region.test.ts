@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { deleteObject, objectTags, s3Host } from "../functions/s3";
-import { SCAN_BUCKET_BY_ENV_NAME, scanBucketFor, scanTarget } from "../actions/scan";
+import { deleteObject, objectTags, s3Host } from "../functions/s3.function";
+import { SCAN_BUCKET_BY_ENV_NAME, scanBucketFor, scanTarget } from "../actions/scan.action";
 
 describe("scan bucket per Encore environment", () => {
   it.each([

@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { emailRuleFor } from "../services/auth-rate-limit";
-import { checkPhoneCode, isE164, startPhoneCode } from "../services/phone-verify";
+import { emailRuleFor } from "../services/auth-rate-limit.service";
+import { checkPhoneCode, isE164, startPhoneCode } from "../services/phone-verify.service";
 
-vi.mock("../services/secrets", () => ({
+vi.mock("../services/secrets.service", () => ({
   twilioVerify: () => ({ accountSid: "AC_test", authToken: "tok_test", serviceSid: "VA_test" }),
 }));
 

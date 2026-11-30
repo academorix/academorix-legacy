@@ -7,7 +7,7 @@ import { impersonationGuard } from "#lib/impersonation";
 import { principalGuard } from "#lib/principal-guard";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
 
-import { supportRecorder } from "./src/modules/structure/functions/support-recorder";
+import { supportRecorder } from "./src/modules/structure/functions/support-recorder.function";
 
 /**
  * structure — organizations, branches, teams hierarchy. Publishes structure-changed

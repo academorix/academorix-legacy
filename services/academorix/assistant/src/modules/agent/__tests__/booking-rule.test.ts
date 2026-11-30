@@ -4,14 +4,14 @@ import {
   canonicalArgs,
   confirmationMatches,
   type ConfirmBinding,
-} from "../../chat/functions/confirm-rule";
+} from "../../chat/functions/confirm-rule.function";
 import {
   bookingFromSubject,
   bookingSubject,
   quoteAmount,
   sameCharge,
   type QuoteForText,
-} from "../functions/booking-rule";
+} from "../functions/booking-rule.function";
 
 /*
  * The booking write binds the amount the approval card showed (safety review 2026-11-12): a

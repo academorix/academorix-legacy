@@ -5,7 +5,7 @@ import type { Money } from "@academorix/domain";
 
 /**
  * Hosted invoice payment links (row 2.59). Server only: the page and `/api/pay/<token>/intent`
- * call commerce's public endpoints (services/pay/commerce/src/modules/commerce/actions/pay-links.ts) on this environment's
+ * call commerce's public endpoints (services/pay/commerce/src/modules/commerce/actions/pay-links.action.ts) on this environment's
  * API with nothing but the token, the way share links resolve (`lib/share/resolve.ts`). Unknown,
  * expired, revoked, paid and void links all come back `null`.
  */

@@ -4,8 +4,8 @@ import { notifications } from "~encore/clients";
 
 import type { TransferChangedV1 } from "../../../../../../academorix/people/src/infra/topics";
 import { makeWorld, type World } from "../../../../../../pay/commerce/src/__tests__/test-world";
-import { onGuardianLinks } from "../listeners/subscriptions";
-import { onTransferChanged } from "../listeners/transfer-subscription";
+import { onGuardianLinks } from "../listeners/subscriptions.listener";
+import { onTransferChanged } from "../listeners/transfer-subscription.listener";
 
 /* NL3 through the service: who gets the inbox row, once, and nothing about the child in it. */
 

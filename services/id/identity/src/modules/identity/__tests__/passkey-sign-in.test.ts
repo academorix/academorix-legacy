@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
-import { APP_MAGIC_LINK_CALLBACK, magicLinkURL } from "../services/better-auth";
-import { sessionTokenFrom } from "../actions/passkey-sign-in";
-import { nativeOriginOf } from "../../security/actions/security";
+import { APP_MAGIC_LINK_CALLBACK, magicLinkURL } from "../services/better-auth.service";
+import { sessionTokenFrom } from "../actions/passkey-sign-in.action";
+import { nativeOriginOf } from "../../security/actions/security.action";
 
 const client = (data: unknown) => Buffer.from(JSON.stringify(data)).toString("base64url");
 

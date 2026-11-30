@@ -10,8 +10,8 @@ import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { AiUsageRow } from "../../../database/entities/entities";
 import { fakeAi } from "../../../__tests__/fake-ai";
 import { getOrm } from "../../../database/orm";
-import { costMicros, meteredTokens } from "../functions/prices";
-import { runTierSmoke } from "../actions/tier-smoke";
+import { costMicros, meteredTokens } from "../functions/prices.function";
+import { runTierSmoke } from "../actions/tier-smoke.action";
 
 /*
  * The Bedrock model tiers (ACA-2616) through the real endpoints and the REAL Mantle SDK over its

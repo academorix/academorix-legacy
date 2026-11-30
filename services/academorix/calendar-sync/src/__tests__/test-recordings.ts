@@ -4,4 +4,4 @@
  * them too (config.ts `calendarFetch`); `fakeCalendar()` (fake-calendar.ts) records and asserts
  * the calls made against them.
  */
-export * from "../modules/calendar_sync/functions/recorded-calendar";
+export * from "../modules/calendar_sync/functions/recorded-calendar.function";

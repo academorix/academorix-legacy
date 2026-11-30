@@ -5,7 +5,7 @@ import { medical } from "~encore/clients";
 import { idem } from "#lib/testing";
 import { careWorld, type CareWorld } from "../../../../../safety/src/__tests__/test-world";
 import { ClearanceReminderRow } from "../../../database/entities/entities";
-import { runClearancesFor } from "../actions/lifecycle";
+import { runClearancesFor } from "../actions/lifecycle.action";
 import { getOrm } from "../../../database/orm";
 
 /* Row 2.55: the clearance lifecycle cron — once-per-threshold reminders and the lapse. */

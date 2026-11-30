@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
-import { cleanHost, pkceMatches, sha256url } from "../actions/custom-host-sign-in";
+import { cleanHost, pkceMatches, sha256url } from "../actions/custom-host-sign-in.action";
 
 describe("custom-host sign-in helpers", () => {
   it("accepts only the S256 pre-image of the challenge", () => {

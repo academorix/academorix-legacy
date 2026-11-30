@@ -4,9 +4,13 @@ import { people } from "~encore/clients";
 
 import { DeadlockException } from "@mikro-orm/core";
 
-import { lockAthletesInOrder, publishAthleteUpdated, retryOnDeadlock } from "../services/core";
+import {
+  lockAthletesInOrder,
+  publishAthleteUpdated,
+  retryOnDeadlock,
+} from "../services/core.service";
 import { athleteUpdated, type AthleteUpdatedV1 } from "../../../infra/topics";
-import { onScopeChanged } from "../listeners/subscriptions";
+import { onScopeChanged } from "../listeners/subscriptions.listener";
 import { getOrm } from "../../../database/orm";
 import { buildTestWorld, draft, idem, type TestWorld } from "../../../__tests__/testing";
 

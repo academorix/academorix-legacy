@@ -6,8 +6,8 @@ import {
   WEARABLES_TASK,
   isCapability,
   systemPrompt,
-} from "../modules/capabilities/functions/capabilities";
-import { WEARABLES_UNITS, wearablesFacts } from "../modules/assistant/functions/context";
+} from "../modules/capabilities/functions/capabilities.function";
+import { WEARABLES_UNITS, wearablesFacts } from "../modules/assistant/functions/context.function";
 
 /*
  * The wearables facts source in the assistant (ACA-1514), pure: a capability registered only

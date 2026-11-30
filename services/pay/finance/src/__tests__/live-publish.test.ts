@@ -2,8 +2,8 @@ import { newPublicId, fromPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { files, finance } from "~encore/clients";
 
-import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan";
-import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket";
+import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan.action";
+import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket.service";
 import { makeWorld, type World } from "../../../commerce/src/__tests__/test-world";
 import { idem } from "#lib/testing";
 import { runExportJob } from "../../../../platform/files/src/__tests__/export-testing";

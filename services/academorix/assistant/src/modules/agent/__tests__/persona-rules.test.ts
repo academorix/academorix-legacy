@@ -1,14 +1,14 @@
 import { formatMoney } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { Handles } from "../../chat/functions/handles";
+import { Handles } from "../../chat/functions/handles.function";
 import {
   CHECKIN_NOTE_MAX,
   checkInSubject,
   cleanCheckInNote,
   nextSession,
   ownGoalFacts,
-} from "../functions/athlete-rule";
+} from "../functions/athlete-rule.function";
 import {
   cleanNote,
   guardianRecipients,
@@ -18,8 +18,8 @@ import {
   planFocus,
   teamGoalFacts,
   type GoalLike,
-} from "../functions/coach-rule";
-import { familyTasks, progressFacts } from "../functions/family-rule";
+} from "../functions/coach-rule.function";
+import { familyTasks, progressFacts } from "../functions/family-rule.function";
 import {
   overdueFacts,
   remindable,
@@ -27,15 +27,15 @@ import {
   unusualFacts,
   unusualInvoices,
   type AdminInvoiceLike,
-} from "../functions/finance-rule";
+} from "../functions/finance-rule.function";
 import {
   AGENT_TOOL_NAMES,
   NO_PERSONAS,
   PERSONA_KEYS,
   PERSONA_TOOL_NAMES,
   personasOn,
-} from "../functions/names";
-import { trendFacts } from "../functions/owner-rule";
+} from "../functions/names.function";
+import { trendFacts } from "../functions/owner-rule.function";
 
 /*
  * The phase 4 persona tools' pure parts (plan ai-full-scope §2): consent split (only children

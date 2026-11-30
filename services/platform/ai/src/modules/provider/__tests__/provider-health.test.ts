@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { providerHealth, STALE_AFTER_MS } from "../functions/provider-health";
+import { providerHealth, STALE_AFTER_MS } from "../functions/provider-health.function";
 
 const now = new Date("2026-11-26T12:00:00.000Z");
 const base = {

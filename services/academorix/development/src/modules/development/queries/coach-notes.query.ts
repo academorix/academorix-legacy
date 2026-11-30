@@ -8,9 +8,9 @@ export const coachNotes = defineQuery({
   input: "NoteListQuery & { teamId?: Query<string> }",
   output: "CoachNoteListWire",
   typeImports: [
-    { from: "../functions/wire", names: ["CoachNoteListWire"] },
-    { from: "../actions/api-notes", names: ["NoteListQuery"] },
+    { from: "../functions/wire.function", names: ["CoachNoteListWire"] },
+    { from: "../actions/api-notes.action", names: ["NoteListQuery"] },
   ],
-  handler: { file: "../actions/api-notes", export: "coachNotesHandler" },
+  handler: { file: "../actions/api-notes.action", export: "coachNotesHandler" },
   meta: { risk: "L0", app: null, sensitive: false },
 });

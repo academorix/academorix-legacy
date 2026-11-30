@@ -11,8 +11,8 @@ import {
   overrideStepModel,
   promptWords,
   type EngineRequest,
-} from "../modules/ai/functions/engine";
-import type { StepCallOptions, StepStreamPart } from "../modules/ai/functions/step-call";
+} from "../modules/ai/functions/engine.function";
+import type { StepCallOptions, StepStreamPart } from "../modules/ai/functions/step-call.function";
 
 /*
  * AI fake for `encore test` (provider-fakes brief, step 2): every engine request is recorded

@@ -4,15 +4,15 @@ import { join } from "node:path";
 import { ACADEMY_BRANDING_FIELDS } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import { serveMember } from "../../config/actions/api";
-import type { MemberSources } from "../services/compose";
-import { toBranding } from "../services/hints";
+import { serveMember } from "../../config/actions/api.action";
+import type { MemberSources } from "../services/compose.service";
+import { toBranding } from "../services/hints.service";
 import {
   DECLARED_SECRET_NAMES,
   SecretLeakError,
   assertNoSecret,
   findSecret,
-} from "../services/sentinel";
+} from "../services/sentinel.service";
 import { servicesDir } from "../../../__tests__/test-world";
 import { authAs } from "#lib/testing";
 import { newPublicId } from "@academorix/db";

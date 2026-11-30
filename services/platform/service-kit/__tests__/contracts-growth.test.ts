@@ -28,7 +28,7 @@ import type {
   CompetitionRowWire,
   EnterResultOutcomeWire,
   FixtureDetailWire,
-} from "../../../competitions/competition/src/modules/competition/functions/wire";
+} from "../../../competitions/competition/src/modules/competition/functions/wire.function";
 import type {
   AthletePerformanceWire,
   AwardShareWire,
@@ -40,7 +40,7 @@ import type {
   ScoutingOverviewWire,
   TeamTestBoardWire,
   TestBatteryViewWire,
-} from "../../../academorix/development/src/modules/development/functions/wire";
+} from "../../../academorix/development/src/modules/development/functions/wire.function";
 import type {
   AttendanceAnalyticsWire,
   OwnerSnapshotWire,
@@ -49,11 +49,11 @@ import type {
   ReportRunWire,
   ReportScheduleViewWire,
   SavedReportViewWire,
-} from "../../../academorix/reports/src/modules/reports/functions/wire";
+} from "../../../academorix/reports/src/modules/reports/functions/wire.function";
 
 /*
  * Contract drift check for the growth services (development, competition, reports) — the
- * same type-level `Fits` as platform/service-kit/contracts.test.ts, kept in its own file so concurrent agents
+ * same type-level `Fits` as platform/service-kit/__tests__/contracts.test.ts, kept in its own file so concurrent agents
  * don't edit one list. A renamed or missing field fails `pnpm typecheck` here.
  */
 

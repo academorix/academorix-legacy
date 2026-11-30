@@ -11,7 +11,7 @@ import {
   reminderDue,
   reminderHoursOf,
   remindTenant,
-} from "../actions/smart-reminder";
+} from "../actions/smart-reminder.action";
 import { at, oneOff, opsWorld, type OpsWorld } from "../../../__tests__/test-world";
 
 /* Spec 057 V.41: one automatic reminder, only to pending athletes who usually come. */

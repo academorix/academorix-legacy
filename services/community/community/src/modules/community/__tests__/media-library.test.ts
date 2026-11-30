@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { shownCommunityMedia } from "../actions/media-library";
+import { shownCommunityMedia } from "../actions/media-library.action";
 
 /*
  * ACA-893: the media library shows a community photo only while its post is published and every

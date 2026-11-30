@@ -3,8 +3,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { notifications, safety } from "~encore/clients";
 
 import { authAs, idem } from "#lib/testing";
-import type { Em } from "../../read_model/services/core";
-import { incidentStaffRecipients } from "../services/incident-staff";
+import type { Em } from "../../read_model/services/core.service";
+import { incidentStaffRecipients } from "../services/incident-staff.service";
 import { getOrm } from "../../../database/orm";
 import { careWorld, type CareWorld } from "../../../__tests__/test-world";
 

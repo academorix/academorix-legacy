@@ -16,7 +16,10 @@ import { guard } from "#lib/errors";
 import { chatAudience, guardianConsent, isGuardianRole } from "./intercom.query";
 import { chatwootSecret } from "../services/secrets.service";
 import { supportSettings } from "../services/settings-read.service";
-import type { ChatwootAttributes, SupportChatIdentityWire } from "../../support/functions/wire";
+import type {
+  ChatwootAttributes,
+  SupportChatIdentityWire,
+} from "../../support/functions/wire.function";
 
 /*
  * Support chat provider + Chatwoot widget identity (spec 046 criteria 6.7–6.11, applied to the

@@ -2,9 +2,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { community, tenancy } from "~encore/clients";
 
 import { idem } from "#lib/testing";
-import { staffPathsOf } from "../modules/access/services/context";
-import { hub as realHub } from "../modules/realtime/listeners/fanout";
-import type { CommunityEvent, CommunityFrame } from "../modules/realtime/functions/hub";
+import { staffPathsOf } from "../modules/access/services/context.service";
+import { hub as realHub } from "../modules/realtime/listeners/fanout.listener";
+import type { CommunityEvent, CommunityFrame } from "../modules/realtime/functions/hub.function";
 import { setup, viewerOf } from "./realtime-testing";
 import { communityWorld, post, type CommunityWorld } from "./test-world";
 

@@ -5,17 +5,17 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { identity, support } from "~encore/clients";
 
 import { testSlug } from "#lib/testing";
-import { resolveAuth } from "../services/auth";
-import { getAuth } from "../services/better-auth";
+import { resolveAuth } from "../services/auth.service";
+import { getAuth } from "../services/better-auth.service";
 import { db } from "../../../infra/database";
-import { forgetSupportCaches } from "../actions/impersonation";
-import { forgetOperatorSession } from "../../operator/services/operator-session";
+import { forgetSupportCaches } from "../actions/impersonation.action";
+import { forgetOperatorSession } from "../../operator/services/operator-session.service";
 import {
   opsAccessGranted,
   opsClaimForTest,
   opsClaimRequiredIn,
   verifyOpsClaim,
-} from "../services/ops-claim";
+} from "../services/ops-claim.service";
 
 /*
  * ACA-2141: operator authority needs the Ops Worker's signed claim for the session's own user. Unit tests of the

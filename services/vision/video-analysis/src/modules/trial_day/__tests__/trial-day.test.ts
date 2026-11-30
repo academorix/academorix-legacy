@@ -16,23 +16,23 @@ import {
 import { idem } from "#lib/testing";
 import { FileRow } from "../../../../../../platform/files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../../../platform/files/src/database/orm";
-import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload";
+import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
 import {
   _setClipRunner,
   LocalFakeClipRunner,
   type HighlightClipRunner,
-} from "../../highlights/services/highlight-runner";
+} from "../../highlights/services/highlight-runner.service";
 import { getOrm } from "../../../database/orm";
-import { TRIAL_ANALYSIS_NEEDS_CONSENT } from "../../consent/functions/consent-snapshot";
-import { excludeUnlinkedTrialTracks, runTrialRetention } from "../services/trial-day";
-import { onTrialVideoConsentChanged } from "../actions/trial-day-api";
+import { TRIAL_ANALYSIS_NEEDS_CONSENT } from "../../consent/functions/consent-snapshot.function";
+import { excludeUnlinkedTrialTracks, runTrialRetention } from "../services/trial-day.service";
+import { onTrialVideoConsentChanged } from "../actions/trial-day-api.action";
 import {
   TrialAssessmentRow,
   TrialClipRow,
   TrialVideoMetricRow,
   TrialVideoSessionRow,
   TrialVideoTrackRow,
-} from "../functions/trial-entities";
+} from "../functions/trial-entities.function";
 import { setTenantFlag } from "../../../__tests__/test-world";
 
 /*

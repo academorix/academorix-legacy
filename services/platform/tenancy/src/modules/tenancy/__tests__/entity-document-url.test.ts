@@ -3,8 +3,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { files, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { careFiles } from "../../../../../files/src/modules/files/services/bucket";
-import { onFileUploaded } from "../../../../../files/src/modules/files/actions/scan";
+import { careFiles } from "../../../../../files/src/modules/files/services/bucket.service";
+import { onFileUploaded } from "../../../../../files/src/modules/files/actions/scan.action";
 
 /*
  * Row 12.33: a business entity's legal documents download from every academy of its account

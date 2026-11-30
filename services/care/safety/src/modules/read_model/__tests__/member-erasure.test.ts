@@ -2,15 +2,15 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { files } from "~encore/clients";
 
-import { upsertAthlete } from "../actions/internal";
+import { upsertAthlete } from "../actions/internal.action";
 import {
   ERASED_NAME,
   memberErasureLinks,
   onAccountErased,
   REVOKE_REASON,
-} from "../actions/member-erasure";
+} from "../actions/member-erasure.action";
 import { getOrm } from "../../../database/orm";
-import type * as AuditPublish from "../../safety/functions/audit-publish";
+import type * as AuditPublish from "../../safety/functions/audit-publish.function";
 
 /*
  * Account erased: the member's directory name, the athlete login mirror and the pickup rows that
@@ -25,7 +25,7 @@ const audits: {
   target: unknown;
   changes?: unknown[];
 }[] = [];
-vi.mock("../../safety/functions/audit-publish", async (orig) => {
+vi.mock("../../safety/functions/audit-publish.function", async (orig) => {
   const m = await orig<typeof AuditPublish>();
   return {
     ...m,

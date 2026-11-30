@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { lateFeeMinor, policyFrom, type LateFeePolicy } from "../functions/late-fee-rules";
+import { lateFeeMinor, policyFrom, type LateFeePolicy } from "../functions/late-fee-rules.function";
 
 const fixed: LateFeePolicy = { mode: "fixed", amountMinor: 2500, percentBps: 0, graceDays: 7 };
 const pct: LateFeePolicy = { mode: "percent", amountMinor: 0, percentBps: 250, graceDays: 3 };

@@ -5,7 +5,7 @@ import {
   type CommunityEvent,
   type CommunityFrame,
   type CommunityRelay,
-} from "../modules/realtime/functions/hub";
+} from "../modules/realtime/functions/hub.function";
 
 /*
  * Test helpers for the hub without Encore: no cache, no topic. The relay is a fake that

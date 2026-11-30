@@ -5,7 +5,7 @@ import { finance, iam, identity, tenancy } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem } from "#lib/testing";
 import { makeWorld, type World } from "../../../../../commerce/src/__tests__/test-world";
-import { expenseViewPaths } from "../functions/claim-payees";
+import { expenseViewPaths } from "../functions/claim-payees.function";
 
 /*
  * MS-3 (ACA-814): `finance.expenses.vendorClaimsNeedView`. Off (the default) keeps the earlier

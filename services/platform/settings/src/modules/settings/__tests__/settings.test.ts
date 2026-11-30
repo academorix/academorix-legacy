@@ -4,9 +4,9 @@ import { settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, outcomeOf } from "#lib/testing";
 import settingsService from "../../../../encore.service";
-import { noStore } from "../services/no-store";
-import { etagOf } from "../functions/read";
-import type { ChainNode } from "../services/chain";
+import { noStore } from "../services/no-store.service";
+import { etagOf } from "../functions/read.function";
+import type { ChainNode } from "../services/chain.service";
 import {
   asOperator,
   installTestDefinitions,

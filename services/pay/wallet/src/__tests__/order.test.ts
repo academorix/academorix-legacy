@@ -6,7 +6,7 @@ import { iam, identity, tenancy, wallet } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
-import { hashToken, newPassToken } from "../modules/wallet/functions/domain";
+import { hashToken, newPassToken } from "../modules/wallet/functions/domain.function";
 import { WalletPassRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 

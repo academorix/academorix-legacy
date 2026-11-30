@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { calendarYear } from "../functions/hire-calendar";
+import { calendarYear } from "../functions/hire-calendar.function";
 
 describe("calendarYear: the year of a quote's number follows the academy's zone, not UTC", () => {
   it("Dubai (UTC+4): 31 Dec 19:59 UTC is still the old year, 20:00 UTC is the new one", () => {

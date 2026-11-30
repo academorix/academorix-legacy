@@ -15,7 +15,7 @@ import type {
   GoalSettingsViewWire,
   GoalViewWire,
   TeamGoalsOverviewWire,
-} from "../../../academorix/development/src/modules/development/functions/wire";
+} from "../../../academorix/development/src/modules/development/functions/wire.function";
 
 /*
  * Contract drift check for development's goals (type level, like contracts.test.ts): every

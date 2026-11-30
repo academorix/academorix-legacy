@@ -2,7 +2,7 @@
  * When the e2e suites may sign a persona in WITHOUT a password (apps/e2e/support/dev-session.ts).
  *
  * The fallback mints a session through the local-only `POST /dev/sign-in` (the server answers
- * `not_found` outside Encore's local cloud: services/id/identity/src/modules/identity/actions/dev-sign-in.ts and its
+ * `not_found` outside Encore's local cloud: services/id/identity/src/modules/identity/actions/dev-sign-in.action.ts and its
  * test). The client refuses on its own as well, so a run pointed at staging or production never
  * even asks:
  *   - only an API origin on this machine (localhost, 127.0.0.1, [::1]; any port, nothing else);

@@ -3,9 +3,9 @@ import { withGlobal } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { config } from "~encore/clients";
 
-import { serveMember } from "../modules/config/actions/api";
+import { serveMember } from "../modules/config/actions/api.action";
 import { getOrm } from "../database/orm";
-import { effectiveFlags } from "../modules/flags/services/store";
+import { effectiveFlags } from "../modules/flags/services/store.service";
 import { configAcademy, idem, operatorAuth, type ConfigAcademy } from "./test-world";
 
 /*

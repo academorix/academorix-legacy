@@ -8,13 +8,13 @@ import {
   resumable,
   seedKeyMatches,
   seedModeOf,
-} from "../../../database/seeders/demo-ops";
-import { reviewStepNames } from "../actions/review-run";
+} from "../../../database/seeders/demo-ops.seeder";
+import { reviewStepNames } from "../actions/review-run.action";
 
 /*
  * The demo-world trigger's guards. Tests run with no secret set, so `SeedKey` is
  * unset here: every call must answer not_found whatever key it presents (a missing secret
- * matches nothing). The full run itself is exercised by services/platform/service-kit/seed/coverage.test.ts.
+ * matches nothing). The full run itself is exercised by services/platform/service-kit/seed/__tests__/coverage.test.ts.
  */
 
 const code = async (p: Promise<unknown>): Promise<string> => {

@@ -5,18 +5,18 @@ import { ai, config, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { resetDay } from "../../credits/functions/credits";
+import { resetDay } from "../../credits/functions/credits.function";
 import { AiCreditAlertRow, AiVideoUsageRow } from "../../../database/entities/entities";
-import { ERASED_USER, onAccountErased } from "../listeners/member-erasure";
+import { ERASED_USER, onAccountErased } from "../listeners/member-erasure.listener";
 import { getOrm } from "../../../database/orm";
-import { purgeVideoUsage } from "../actions/retention";
-import { usageCutoff } from "../functions/usage-fold";
+import { purgeVideoUsage } from "../actions/retention.action";
+import { usageCutoff } from "../functions/usage-fold.function";
 import {
   expireVideoReservations,
   VIDEO_RELEASED_ALREADY,
   VIDEO_RESERVATION_TTL_MS,
   VIDEO_SETTLED_ALREADY,
-} from "../actions/video-allowance";
+} from "../actions/video-allowance.action";
 
 /*
  * The Video Analytics allowance (owner decision 2026-11-12, AI-OWNER-DECISIONS item 7): a second

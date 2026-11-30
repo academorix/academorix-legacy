@@ -54,8 +54,8 @@ every tenant-owned table — wallet passes are personal data (a holder's device 
       permission: "member",
       request: null,
       response: "{ items: WalletPassWire[] }",
-      typeImports: [{ from: "./modules/wallet/services/wire", names: ["WalletPassWire"] }],
-      handler: { file: "./modules/wallet/services/passes", export: "listPassesHandler" },
+      typeImports: [{ from: "./modules/wallet/services/wire.service", names: ["WalletPassWire"] }],
+      handler: { file: "./modules/wallet/services/passes.service", export: "listPassesHandler" },
     },
     {
       kind: "action",
@@ -66,7 +66,7 @@ every tenant-owned table — wallet passes are personal data (a holder's device 
       idempotency: { op: "revoke:{req.id}" },
       audit: { action: "wallet_pass.revoked" },
       prepare: {
-        file: "./modules/wallet/services/passes",
+        file: "./modules/wallet/services/passes.service",
         export: "prepareRevokePass",
         caller: true,
         async: true,
@@ -74,16 +74,19 @@ every tenant-owned table — wallet passes are personal data (a holder's device 
       request: "RevokeRequest",
       response: "WalletPassWire",
       typeImports: [
-        { from: "./modules/wallet/services/wire", names: ["RevokeRequest", "WalletPassWire"] },
+        {
+          from: "./modules/wallet/services/wire.service",
+          names: ["RevokeRequest", "WalletPassWire"],
+        },
       ],
-      handler: { file: "./modules/wallet/services/passes", export: "revokePassHandler" },
+      handler: { file: "./modules/wallet/services/passes.service", export: "revokePassHandler" },
     },
   ],
   handWritten: {
     endpoints: [
-      { export: "issuePass", file: "./modules/wallet/actions/issue" },
-      { export: "issueOwnPass", file: "./modules/wallet/actions/issue" },
-      { export: "resolvePass", file: "./modules/wallet/actions/resolve" },
+      { export: "issuePass", file: "./modules/wallet/actions/issue.action" },
+      { export: "issueOwnPass", file: "./modules/wallet/actions/issue.action" },
+      { export: "resolvePass", file: "./modules/wallet/actions/resolve.action" },
     ],
   },
 });

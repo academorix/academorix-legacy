@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { AGENT_TOOL_NAMES, PERSONA_TOOL_NAMES } from "../functions/names";
+import { AGENT_TOOL_NAMES, PERSONA_TOOL_NAMES } from "../functions/names.function";
 
 /*
  * The chat agent's tool list is closed (docs/plans/ai-assistant-phases-2026-11-11.md item 1

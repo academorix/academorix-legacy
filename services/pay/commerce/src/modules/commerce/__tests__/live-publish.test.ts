@@ -2,7 +2,7 @@ import type { Mock } from "vitest";
 import { newPublicId, withTenant } from "@academorix/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { flushOutbox, stage } from "../actions/outbox";
+import { flushOutbox, stage } from "../actions/outbox.action";
 import { getOrm } from "../../../database/orm";
 import {
   recordChanged,

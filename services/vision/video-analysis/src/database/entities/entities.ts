@@ -1,11 +1,11 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
-import { BLUR_ENTITIES } from "../../modules/blur/functions/blur-entities";
-import type { VideoConsentSnapshot } from "../../modules/consent/functions/consent-snapshot";
-import { HIGHLIGHT_ENTITIES } from "../../modules/highlights/functions/highlight-entities";
-import type { VideoJobKind } from "../../modules/kind/functions/kind-jobs-rules";
-import { TRIAL_ENTITIES } from "../../modules/trial_day/functions/trial-entities";
+import { BLUR_ENTITIES } from "../../modules/blur/functions/blur-entities.function";
+import type { VideoConsentSnapshot } from "../../modules/consent/functions/consent-snapshot.function";
+import { HIGHLIGHT_ENTITIES } from "../../modules/highlights/functions/highlight-entities.function";
+import type { VideoJobKind } from "../../modules/kind/functions/kind-jobs-rules.function";
+import { TRIAL_ENTITIES } from "../../modules/trial_day/functions/trial-entities.function";
 
 /*
  * video-analysis' tables (migration 1_video.up.sql), all tenant-owned (RLS ENABLE + FORCE).

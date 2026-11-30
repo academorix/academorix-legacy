@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { onAccountErasedDomains } from "../listeners/domain-erasure";
+import { onAccountErasedDomains } from "../listeners/domain-erasure.listener";
 import { getOrm } from "../../../database/orm";
 
 /*

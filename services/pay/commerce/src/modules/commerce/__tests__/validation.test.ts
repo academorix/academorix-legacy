@@ -4,7 +4,7 @@ import { commerce } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { overrideInstalmentPlans } from "../services/instalments";
+import { overrideInstalmentPlans } from "../services/instalments.service";
 
 /* Business validation answers 4xx; permission is checked before any lookup (wrong-status audit, 2026-10-10). */
 

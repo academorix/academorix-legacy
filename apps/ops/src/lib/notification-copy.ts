@@ -14,7 +14,7 @@ import type {
 export const COPY_LOCALES = ["en", "ar", "ru"] as const;
 export type CopyLocale = (typeof COPY_LOCALES)[number];
 
-/** The server's limits (`services/platform/notifications/src/modules/notifications/services/copy.ts`), mirrored to stop a doomed save early. */
+/** The server's limits (`services/platform/notifications/src/modules/notifications/services/copy.service.ts`), mirrored to stop a doomed save early. */
 export const SUBJECT_MAX = 120;
 export const BODY_MAX = 1000;
 

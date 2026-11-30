@@ -4,8 +4,8 @@ import { files, finance } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket";
-import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan";
+import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket.service";
+import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan.action";
 import { makeWorld, type World } from "../../../../../commerce/src/__tests__/test-world";
 
 /* Row 15.30: a vendor's papers and a recurring expense's contract are finance_document uploads. */

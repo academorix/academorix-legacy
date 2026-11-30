@@ -3,13 +3,13 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { identity, notifications, settings, tenancy } from "~encore/clients";
 
 import { makeWorld, type World } from "../../../../../../pay/commerce/src/__tests__/test-world";
-import { batchScope, withBatchScope } from "../functions/batch-reads";
-import { overrideEmailSender } from "../services/channels";
+import { batchScope, withBatchScope } from "../functions/batch-reads.function";
+import { overrideEmailSender } from "../services/channels.service";
 import type { NotificationIntent } from "@academorix/domain";
-import { deliveryPriority, dispatchHooks } from "../services/core";
-import { overrideDispatchPublisher, type DispatchLane } from "../services/dispatch-request";
-import { drainLane } from "../listeners/dispatcher";
-import { deliverIntents as record } from "../services/fanout";
+import { deliveryPriority, dispatchHooks } from "../services/core.service";
+import { overrideDispatchPublisher, type DispatchLane } from "../services/dispatch-request.service";
+import { drainLane } from "../listeners/dispatcher.listener";
+import { deliverIntents as record } from "../services/fanout.service";
 import { getOrm } from "../../../database/orm";
 import {
   isBackpressure,
@@ -18,7 +18,7 @@ import {
   pausedFor,
   resetProviderLimits,
   takeToken,
-} from "../services/rate-limits";
+} from "../services/rate-limits.service";
 
 /*
  * ACA-2242 on today's fan-out (`fanout.ts`, option (b)): the dispatch lanes are durable,

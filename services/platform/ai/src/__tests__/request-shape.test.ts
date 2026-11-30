@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { providerEngine, providerFailure } from "../modules/ai/functions/engine";
+import { providerEngine, providerFailure } from "../modules/ai/functions/engine.function";
 import {
   classifyProviderFailure,
   providerFailureReason,
-} from "../modules/provider/functions/provider-status";
+} from "../modules/provider/functions/provider-status.function";
 
 /*
  * The exact request each provider receives for a one-shot `ai.generate` (the shape of

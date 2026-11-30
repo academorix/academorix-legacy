@@ -7,10 +7,10 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { careFiles } from "../services/bucket";
+import { careFiles } from "../services/bucket.service";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { overrideScanProvider, scanAvailable, simulateNoScanner } from "../actions/scan";
+import { overrideScanProvider, scanAvailable, simulateNoScanner } from "../actions/scan.action";
 
 /*
  * ACA-2223: a file a service generates (an export, a link preview, an avatar, a clip, a brand

@@ -1,7 +1,7 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
-import type { IndividualVerificationProvider } from "../../../verification/functions/domain";
+import type { IndividualVerificationProvider } from "../../../verification/functions/domain.function";
 import {
   VerificationCaseRow,
   VerificationEvidenceRow,

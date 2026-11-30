@@ -12,35 +12,35 @@ import { config, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket";
-import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload";
+import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket.service";
+import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
 import {
   setVideoAllowanceForTests,
   type VideoAllowanceHook,
-} from "../modules/match_analysis/services/allowance";
-import { WORKER_URL_TTL_S } from "../modules/match_analysis/functions/batch-plan";
-import { handleWorkerCall } from "../modules/match_analysis/services/batch-runner";
+} from "../modules/match_analysis/services/allowance.service";
+import { WORKER_URL_TTL_S } from "../modules/match_analysis/functions/batch-plan.function";
+import { handleWorkerCall } from "../modules/match_analysis/services/batch-runner.service";
 import {
   FAKE_CLOUD_RUN_TARGET,
   FakeCloudRunClient,
-} from "../modules/cloudrun/functions/cloudrun-client";
+} from "../modules/cloudrun/functions/cloudrun-client.function";
 import {
   setCloudRunRuntimeForTests,
   type CloudRunRuntime,
-} from "../modules/cloudrun/services/cloudrun-config";
+} from "../modules/cloudrun/services/cloudrun-config.service";
 import {
   CloudRunJobRunner,
   pollCloudRunTenant,
-} from "../modules/cloudrun/services/cloudrun-runner";
+} from "../modules/cloudrun/services/cloudrun-runner.service";
 import { VideoJobRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
-import { runnerFor } from "../modules/match_analysis/services/runner";
+import { runnerFor } from "../modules/match_analysis/services/runner.service";
 import {
   CLOUDRUN_NEEDS_ASSESSMENT,
   CLOUDRUN_UNAVAILABLE,
-} from "../modules/match_analysis/functions/runner-choice";
+} from "../modules/match_analysis/functions/runner-choice.function";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
-import { signWorkerCall } from "../modules/match_analysis/functions/worker-auth";
+import { signWorkerCall } from "../modules/match_analysis/functions/worker-auth.function";
 
 /*
  * The Doha CPU job (ADR 0073) through the same signed worker protocol as the GPU job. Tests run by

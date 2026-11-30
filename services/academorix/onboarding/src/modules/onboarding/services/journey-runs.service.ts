@@ -32,7 +32,7 @@ import { retryOnConflict } from "@academorix/backend-kit/retry";
 import { JourneyRunRow, type JourneyRun } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { coded } from "#lib/errors";
-import type { AnswersWire, DraftWire, JourneyRunWire } from "./wire";
+import type { AnswersWire, DraftWire, JourneyRunWire } from "./wire.service";
 
 /*
  * Journey runs: load-or-create, access, the domain reducer applied under a row lock, and the

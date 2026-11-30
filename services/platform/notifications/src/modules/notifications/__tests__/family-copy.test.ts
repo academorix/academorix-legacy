@@ -5,7 +5,7 @@ import {
   formatDayOnly,
   formatInstant,
   type FamilyContext,
-} from "../functions/family-copy";
+} from "../functions/family-copy.function";
 
 const ctx = (
   locale: FamilyContext["locale"],

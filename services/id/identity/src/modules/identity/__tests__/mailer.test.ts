@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { renderAuthEmail, type AuthEmail } from "../services/mailer";
+import { renderAuthEmail, type AuthEmail } from "../services/mailer.service";
 
 /*
  * Factor-added / factor-removed emails: the mailer renders the factor-changed

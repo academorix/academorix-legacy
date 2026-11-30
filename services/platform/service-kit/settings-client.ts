@@ -92,6 +92,6 @@ export function createSettingsClient(opts: SettingsClientOptions): SettingsClien
 /** The Registry for consumers (pure: the same Definitions Files the Settings Service loads). */
 export async function consumerRegistry(): Promise<Registry> {
   const { DEFINITION_FILES } =
-    await import("../settings/src/modules/settings/functions/definitions");
+    await import("../settings/src/modules/settings/functions/definitions.function");
   return buildRegistry(DEFINITION_FILES);
 }

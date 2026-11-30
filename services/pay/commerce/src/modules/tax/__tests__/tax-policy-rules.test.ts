@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { salesPolicyFrom } from "../functions/tax-policy-rules";
+import { salesPolicyFrom } from "../functions/tax-policy-rules.function";
 
 const e = (key: string, value: unknown) => ({ key, value });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { providerEngine } from "../functions/engine";
+import { providerEngine } from "../functions/engine.function";
 
 /*
  * The US pin is actually sent (review tests): the Claude API request the SDK builds carries

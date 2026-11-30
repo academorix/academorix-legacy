@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { RptLeadRow, RptMarkRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { onLeadChanged } from "../listeners/subscriptions";
-import { applyAttendanceSubmitted } from "../actions/internal";
+import { onLeadChanged } from "../listeners/subscriptions.listener";
+import { applyAttendanceSubmitted } from "../actions/internal.action";
 
 describe("reports ← people.lead-changed / attendance marks", () => {
   it("keeps the funnel from lead-changed and the detailed register from attendance-submitted marks", async () => {

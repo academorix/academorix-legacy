@@ -8,19 +8,19 @@ import { auditRecorded } from "../../../audit/src/infra/topics";
 import {
   redeemAcademyInvite,
   releaseAcademyInvite,
-} from "../modules/tenancy/actions/academy-invites";
-import { applyCountryGuard } from "../modules/tenancy/services/country-guard";
+} from "../modules/tenancy/actions/academy-invites.action";
+import { applyCountryGuard } from "../modules/tenancy/services/country-guard.service";
 import { db } from "../infra/database";
 import { fakeStripeBilling } from "./fake-stripe-billing";
 import {
   offersHeld,
   withOfferLock,
   overrideOfferClock,
-} from "../modules/founding/services/founding-grants";
-import { OFFER_LOCKED_BY_CHECKOUT_MESSAGE } from "../modules/founding/actions/founding-offer-ops";
+} from "../modules/founding/services/founding-grants.service";
+import { OFFER_LOCKED_BY_CHECKOUT_MESSAGE } from "../modules/founding/actions/founding-offer-ops.action";
 import { getOrm } from "../database/orm";
 
-import { overrideFoundingTerms } from "../modules/founding/services/founding-terms";
+import { overrideFoundingTerms } from "../modules/founding/services/founding-terms.service";
 
 /*
  * The offer clock is fixed here, and the terms pinned to the settings' defaults (12 months free on

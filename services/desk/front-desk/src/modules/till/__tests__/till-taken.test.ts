@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { tillAmountTaken, usableMinor } from "../functions/till-taken";
+import { tillAmountTaken, usableMinor } from "../functions/till-taken.function";
 
 /*
  * MB-8 (ACA-743): the till keeps commerce's `deskTaken` only when it is a real figure. A zero, a

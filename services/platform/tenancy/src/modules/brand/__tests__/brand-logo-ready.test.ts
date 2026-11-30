@@ -3,16 +3,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { files, settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { brandAssets, careFiles } from "../../../../../files/src/modules/files/services/bucket";
+import {
+  brandAssets,
+  careFiles,
+} from "../../../../../files/src/modules/files/services/bucket.service";
 import { FileRow } from "../../../../../files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../../files/src/database/orm";
 import {
   onFileUploaded,
   overrideScanProvider,
   type Verdict,
-} from "../../../../../files/src/modules/files/actions/scan";
-import { onBrandLogoReady } from "../listeners/brand-logo-ready";
-import { THEME_KEY } from "../../theme/services/theme-store";
+} from "../../../../../files/src/modules/files/actions/scan.action";
+import { onBrandLogoReady } from "../listeners/brand-logo-ready.listener";
+import { THEME_KEY } from "../../theme/services/theme-store.service";
 
 /*
  * ACA-1081 (CTO 26 Nov): an academy logo gets no address until its virus scan says clean. A theme

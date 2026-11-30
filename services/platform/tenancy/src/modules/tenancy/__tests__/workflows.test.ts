@@ -7,8 +7,12 @@ import { tenancy } from "~encore/clients";
 import { authAs, grant, testSlug } from "#lib/testing";
 import { ScopeRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { saveNode } from "../services/tree";
-import { provisionRunId, provisionScopeNode, startProvisionIn } from "../services/workflows";
+import { saveNode } from "../services/tree.service";
+import {
+  provisionRunId,
+  provisionScopeNode,
+  startProvisionIn,
+} from "../services/workflows.service";
 
 /*
  * Crash / resume of a durable workflow run on the real Postgres store (BL 14.15,

@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { LOCALES as CONTENT_LOCALES } from "../../content/functions/content-rule";
-import { LOCALE_PREFIX, SITE_LOCALES, SITE_LOCALE_IDS } from "../functions/locales";
-import { asLocale, normalizePath } from "../../promotions/functions/promotion-rule";
+import { LOCALES as CONTENT_LOCALES } from "../../content/functions/content-rule.function";
+import { LOCALE_PREFIX, SITE_LOCALES, SITE_LOCALE_IDS } from "../functions/locales.function";
+import { asLocale, normalizePath } from "../../promotions/functions/promotion-rule.function";
 
 /*
  * The site's fifteen languages live in three places that cannot import each other: the api package
@@ -34,7 +34,7 @@ const apiUnion = (): string[] => {
 };
 
 const wireUnion = (): string[] => {
-  const src = read("services/sites/website/src/modules/website/functions/content-wire.ts");
+  const src = read("services/sites/website/src/modules/website/functions/content-wire.function.ts");
   const at = src.indexOf("export type ContentLocale");
   const end = src.indexOf(";", at);
   return [...src.slice(at, end).matchAll(/"([a-z-]+)"/g)].map((m) => m[1]!);

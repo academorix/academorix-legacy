@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { BUFFER_ENDPOINT, BufferPublisher } from "../../external_publishing/functions/buffer";
-import { ExternalPublishError } from "../../external_publishing/functions/provider";
+import {
+  BUFFER_ENDPOINT,
+  BufferPublisher,
+} from "../../external_publishing/functions/buffer.function";
+import { ExternalPublishError } from "../../external_publishing/functions/provider.function";
 
 /*
  * The Buffer adapter against a fake `fetch` shaped like Buffer's documented GraphQL API

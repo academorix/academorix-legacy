@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { checkDraft } from "../../capabilities/functions/checks";
+import { checkDraft } from "../../capabilities/functions/checks.function";
 import type {
   AgentModel,
   AgentOutFrame,
   ModelCallOptions,
   ModelPart,
-} from "../../chat/functions/types";
+} from "../../chat/functions/types.function";
 import {
   dropWebAnswers,
   guardClientHistory,
@@ -18,7 +18,7 @@ import {
   webAnswerHash,
   webInstructions,
   webSourceBlock,
-} from "../../chat/functions/web-turn";
+} from "../../chat/functions/web-turn.function";
 
 /*
  * Web questions (item 11), the pure part: a web turn carries the instructions and the question,

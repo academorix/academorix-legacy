@@ -32,7 +32,7 @@ import type {
   GetPublishedRequest,
   PublishRequest,
   SaveDraftRequest,
-} from "./wire";
+} from "./wire.service";
 
 /*
  * Academy-authored forms (row 12.37, ADR 0027). Tenant and editor come from AuthData only:

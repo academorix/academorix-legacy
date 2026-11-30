@@ -8,7 +8,7 @@ import { makeWorld, type World } from "../../../../../../pay/commerce/src/__test
 import { authAs, idem, testSlug } from "#lib/testing";
 import { NotificationRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { DELIVERY_WAIT, fallbackRunId } from "../services/workflows";
+import { DELIVERY_WAIT, fallbackRunId } from "../services/workflows.service";
 
 describe("notifications isolation", () => {
   let A: World;

@@ -5,24 +5,24 @@ import { fileURLToPath } from "node:url";
 import { createBedrockMantle } from "@ai-sdk/amazon-bedrock/mantle";
 import { describe, expect, it } from "vitest";
 
-import { BEDROCK_MODEL, BEDROCK_REGION } from "../modules/ai/functions/bedrock-policy";
+import { BEDROCK_MODEL, BEDROCK_REGION } from "../modules/ai/functions/bedrock-policy.function";
 import {
   ModelRefusedError,
   providerEngine,
   providerFailure,
   type TextEngine,
-} from "../modules/ai/functions/engine";
-import { costMicros, meteredTokens, priceOf } from "../modules/ai/functions/prices";
+} from "../modules/ai/functions/engine.function";
+import { costMicros, meteredTokens, priceOf } from "../modules/ai/functions/prices.function";
 import {
   classifyProviderFailure,
   type ProviderFailureKind,
-} from "../modules/provider/functions/provider-status";
+} from "../modules/provider/functions/provider-status.function";
 import {
   stepUsage,
   type StepCallOptions,
   type StepModel,
   type StepStreamPart,
-} from "../modules/ai/functions/step-call";
+} from "../modules/ai/functions/step-call.function";
 
 /*
  * ADAPTER CONTRACT TEST FOR AMAZON BEDROCK ON MANTLE (AI-D12, ACA-1395). Since 26 Nov 2026 the

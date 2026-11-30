@@ -7,7 +7,7 @@ import {
   readOnlyAuthInternal,
   readOnlyGuard,
 } from "#lib/read-only";
-import { supportRecorder } from "./src/modules/medical/functions/support-recorder";
+import { supportRecorder } from "./src/modules/medical/functions/support-recorder.function";
 import { principalGuard } from "#lib/principal-guard";
 
 /**

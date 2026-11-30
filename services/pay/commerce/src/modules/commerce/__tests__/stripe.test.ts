@@ -5,7 +5,7 @@ import {
   disputeEvidenceFileSlots,
   stripeKeyFor,
   stripeProvider,
-} from "../services/stripe";
+} from "../services/stripe.service";
 
 /*
  * Request shapes of the REST provider for direct charges (ADR 0006), with `fetch` stubbed — no

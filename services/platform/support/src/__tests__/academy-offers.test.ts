@@ -10,8 +10,8 @@ import { getOrm } from "../database/orm";
 import { supportWorld, type SupportWorld } from "../contracts/testing/test-world";
 
 import { fakeStripeBilling } from "../../../tenancy/src/__tests__/fake-stripe-billing";
-import { COUPON_CHECKOUT_OPEN_MESSAGE } from "../../../tenancy/src/modules/founding/actions/founding-offer-ops";
-import { overrideFoundingTerms } from "../../../tenancy/src/modules/founding/services/founding-terms";
+import { COUPON_CHECKOUT_OPEN_MESSAGE } from "../../../tenancy/src/modules/founding/actions/founding-offer-ops.action";
+import { overrideFoundingTerms } from "../../../tenancy/src/modules/founding/services/founding-terms.service";
 import { getOrm as tenancyOrm } from "../../../tenancy/src/database/orm";
 
 /*

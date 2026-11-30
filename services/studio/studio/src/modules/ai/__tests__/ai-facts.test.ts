@@ -1,7 +1,7 @@
 import { applyFormation, emptyBoardContent, type BoardContent } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { boardFacts, freeTextLabel, linkedAthleteIds } from "../functions/ai-facts";
+import { boardFacts, freeTextLabel, linkedAthleteIds } from "../functions/ai-facts.function";
 
 /*
  * Per-child AI consent on the Studio board (C9): a linked athlete's roster name reaches the model

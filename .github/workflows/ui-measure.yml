@@ -17,7 +17,7 @@
 #
 # Ports: the API gets its own port and Encore namespace (the backend refuses a port something listens on).
 # The console preview has to stay on :4200: it is one of the two local origins the API accepts
-# (services/id/identity/src/modules/identity/services/better-auth.ts), so it must not move (E2E_CONSOLE_PORT could, the API would
+# (services/id/identity/src/modules/identity/services/better-auth.service.ts), so it must not move (E2E_CONSOLE_PORT could, the API would
 # refuse the origin), and the step "Ports are
 # free" fails the job, with a message, if something already holds it (a parallel e2e run on a shared runner).
 name: ui-measure

@@ -11,31 +11,40 @@ import { describe, expect, it } from "vitest";
 
 const services = join(__dirname, "../../../..");
 const ENDPOINTS: [file: string, marker: string][] = [
-  ["platform/ai/src/modules/ai/actions/api.ts", "async (req: GenerateRequest)"],
-  ["platform/ai/src/modules/ai/actions/api.ts", 'path: "/ai/stream"'],
-  ["academorix/assistant/src/modules/capabilities/actions/run.ts", 'path: "/assistant/run"'],
-  ["academorix/assistant/src/modules/chat/actions/chat.ts", 'path: "/assistant/chat"'],
-  ["academorix/assistant/src/modules/capabilities/actions/api.ts", 'path: "/assistant/interest"'],
-  ["academorix/assistant/src/modules/capabilities/actions/api.ts", 'path: "/assistant/requests"'],
-  ["academorix/assistant/src/modules/drafts/actions/drafts.ts", 'path: "/assistant/drafts/:id"'],
+  ["platform/ai/src/modules/ai/actions/api.action.ts", "async (req: GenerateRequest)"],
+  ["platform/ai/src/modules/ai/actions/api.action.ts", 'path: "/ai/stream"'],
+  ["academorix/assistant/src/modules/capabilities/actions/run.action.ts", 'path: "/assistant/run"'],
+  ["academorix/assistant/src/modules/chat/actions/chat.action.ts", 'path: "/assistant/chat"'],
   [
-    "academorix/assistant/src/modules/drafts/actions/drafts.ts",
+    "academorix/assistant/src/modules/capabilities/actions/api.action.ts",
+    'path: "/assistant/interest"',
+  ],
+  [
+    "academorix/assistant/src/modules/capabilities/actions/api.action.ts",
+    'path: "/assistant/requests"',
+  ],
+  [
+    "academorix/assistant/src/modules/drafts/actions/drafts.action.ts",
+    'path: "/assistant/drafts/:id"',
+  ],
+  [
+    "academorix/assistant/src/modules/drafts/actions/drafts.action.ts",
     'path: "/assistant/drafts/:id/feedback"',
   ],
-  ["academorix/assistant/src/modules/connectors/actions/mcp.ts", 'path: "/assistant/mcp"'],
-  ["studio/studio/src/modules/ai/actions/ai.ts", 'path: "/studio/ai/proposals"'],
-  ["platform/ai/src/modules/ai/actions/step.ts", 'path: "/ai/step"'],
-  ["platform/ai/src/modules/ai/actions/step.ts", 'path: "/ai/step-once"'],
+  ["academorix/assistant/src/modules/connectors/actions/mcp.action.ts", 'path: "/assistant/mcp"'],
+  ["studio/studio/src/modules/ai/actions/ai.action.ts", 'path: "/studio/ai/proposals"'],
+  ["platform/ai/src/modules/ai/actions/step.action.ts", 'path: "/ai/step"'],
+  ["platform/ai/src/modules/ai/actions/step.action.ts", 'path: "/ai/step-once"'],
   [
-    "academorix/assistant/src/modules/threads/actions/threads.ts",
+    "academorix/assistant/src/modules/threads/actions/threads.action.ts",
     'path: "/assistant/threads", sensitive',
   ],
   [
-    "academorix/assistant/src/modules/threads/actions/threads.ts",
+    "academorix/assistant/src/modules/threads/actions/threads.action.ts",
     'method: "GET", path: "/assistant/threads/:id"',
   ],
   [
-    "academorix/assistant/src/modules/threads/actions/threads.ts",
+    "academorix/assistant/src/modules/threads/actions/threads.action.ts",
     'method: "PATCH", path: "/assistant/threads/:id"',
   ],
 ];

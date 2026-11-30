@@ -4,9 +4,9 @@ import { iam, identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import type { TeamCoachV1 } from "../../../../../tenancy/src/infra/topics";
-import { ownTeamRolesWith, roleSeniority } from "../actions/holders";
+import { ownTeamRolesWith, roleSeniority } from "../actions/holders.action";
 import { getOrm as iamOrm } from "../../../database/orm";
-import { onTeamCoachesChanged } from "../services/team-coaches";
+import { onTeamCoachesChanged } from "../services/team-coaches.service";
 
 /*
  * permissionHolders (holders.ts): console-role holders of a permission, per tenant; and

@@ -13,11 +13,11 @@ import type { RateLimitKey } from "#lib/rate-limit";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { FileRow } from "../../../../../files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../../files/src/database/orm";
-import { fakeEmail } from "../../../../../notifications/src/modules/providers/functions/fake-email";
+import { fakeEmail } from "../../../../../notifications/src/modules/providers/functions/fake-email.function";
 import { signupCounters } from "../../../infra/cache";
 import { ScopeRow, TenantPlanRow, TenantRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { RULES, sendWelcome, welcomeDay } from "../actions/signup";
+import { RULES, sendWelcome, welcomeDay } from "../actions/signup.action";
 
 /*
  * Self-serve sign-up, the academy half: a verified account founds an academy on a 15-day Pro
@@ -301,7 +301,7 @@ describe("POST /signup/academy", () => {
 
   /*
    * Encore's local / test cache keeps about 100 keys and drops the rest at random every few
-   * seconds (measured: 100 of 3 000 left within 6.5 s; see community/community/src/modules/feed/services/rate.ts). In the full
+   * seconds (measured: 100 of 3 000 left within 6.5 s; see community/community/src/modules/feed/services/rate.service.ts). In the full
    * suite this account's counter could vanish between two sign-ups, and the fourth then counted
    * as the first and went through (reproduced with 3 000 other keys: counter gone, fourth
    * resolved; it never fails alone or with this file). The counter therefore counts in this

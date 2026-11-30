@@ -7,8 +7,8 @@ import { ai, config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { AI_REFUSED } from "../modules/provider/functions/provider-status";
-import { PROVIDER_FAILED } from "../modules/ai/actions/api";
+import { AI_REFUSED } from "../modules/provider/functions/provider-status.function";
+import { PROVIDER_FAILED } from "../modules/ai/actions/api.action";
 import { AiUsageRow } from "../database/entities/entities";
 import { fakeAi } from "./fake-ai";
 import { getOrm } from "../database/orm";

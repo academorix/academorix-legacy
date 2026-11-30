@@ -6,7 +6,7 @@ import { idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
 import { linkFamily } from "../../../../../../academorix/people/src/__tests__/testing";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import type { FundingQuoteRequest } from "../actions/funding";
+import type { FundingQuoteRequest } from "../actions/funding.action";
 
 /*
  * Spec 058 E.35: a promotion code that targets pay-as-you-go prices a PAYG booking at quote and

@@ -6,13 +6,13 @@
 
 import { describe, expect, it } from "vitest";
 
-import { VIDEO_JOB_KINDS } from "../../kind/functions/kind-jobs-rules";
+import { VIDEO_JOB_KINDS } from "../../kind/functions/kind-jobs-rules.function";
 import {
   academySwitchesFor,
   globalSwitchAnswer,
   killSwitchReason,
   SWITCHED_OFF,
-} from "../functions/kill-switch-rules";
+} from "../functions/kill-switch-rules.function";
 
 const ALL_ON = { academyOn: true, assessmentSigned: true, gpuTransferAssessed: true };
 

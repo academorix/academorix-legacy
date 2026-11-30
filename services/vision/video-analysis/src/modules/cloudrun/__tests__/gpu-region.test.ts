@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { CLOUD_RUN_REGION, GPU_REGIONS } from "../functions/cloudrun-client";
+import { CLOUD_RUN_REGION, GPU_REGIONS } from "../functions/cloudrun-client.function";
 
 const infra = join(
   dirname(fileURLToPath(import.meta.url)),

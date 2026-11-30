@@ -8,7 +8,7 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { onRefundChanged } from "../actions/approvals";
+import { onRefundChanged } from "../actions/approvals.action";
 import { ApprovalRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

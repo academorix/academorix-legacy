@@ -18,7 +18,7 @@ import { FormField } from "@/components/ui/form-field";
  * ACA-721: the code field takes as many digits as the server says the code has (`codeLength`).
  */
 
-/** E.164, as the server's validator (`isE164` in services/id/identity/src/modules/identity/services/phone-verify.ts). */
+/** E.164, as the server's validator (`isE164` in services/id/identity/src/modules/identity/services/phone-verify.service.ts). */
 const E164 = /^\+[1-9]\d{7,14}$/;
 
 /** The line under the form for a failed send / attach. */

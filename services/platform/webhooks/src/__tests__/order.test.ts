@@ -7,7 +7,7 @@ import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../audit/src/infra/topics";
 import { deliveryRequested } from "../modules/webhooks/events/delivery-requested.event";
-import { endpointUrlProblem, normalizeEvents } from "../modules/webhooks/functions/domain";
+import { endpointUrlProblem, normalizeEvents } from "../modules/webhooks/functions/domain.function";
 import { WebhookDeliveryRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 

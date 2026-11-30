@@ -13,7 +13,7 @@ import {
   mappedTier,
   pickAnthropicModel,
   tierOf,
-} from "../functions/routing";
+} from "../functions/routing.function";
 
 /*
  * Model routing (item 8; tiers since ACA-2616): the engine, not the product, picks the model. On

@@ -5,7 +5,7 @@ import type { BootstrapConfig, MemberConfig } from "@academorix/api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config } from "~encore/clients";
 
-import { serveBootstrap, serveMember } from "../actions/api";
+import { serveBootstrap, serveMember } from "../actions/api.action";
 import {
   configAcademy,
   idem,

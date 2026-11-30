@@ -11,11 +11,11 @@ import {
   recordGrant,
   withOfferLock,
   overrideOfferClock,
-} from "../services/founding-grants";
-import { OFFER_LOCKED_BY_CHECKOUT_MESSAGE } from "../actions/founding-offer-ops";
+} from "../services/founding-grants.service";
+import { OFFER_LOCKED_BY_CHECKOUT_MESSAGE } from "../actions/founding-offer-ops.action";
 import { getOrm } from "../../../database/orm";
 
-import { overrideFoundingTerms } from "../services/founding-terms";
+import { overrideFoundingTerms } from "../services/founding-terms.service";
 
 /*
  * The offer clock is fixed here, and the terms pinned to the settings' defaults (ACA-2135) so a

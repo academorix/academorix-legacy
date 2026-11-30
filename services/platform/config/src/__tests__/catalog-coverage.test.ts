@@ -81,7 +81,7 @@ function flagReads(src: string): string[] {
 
 /**
  * `*_FLAG` constants that name something other than a config flag, so the server-read scan skips
- * them: tenancy's per-academy marks in `tenants.flags` (platform/tenancy/src/database/seeders/dev-seed.ts).
+ * them: tenancy's per-academy marks in `tenants.flags` (platform/tenancy/src/database/seeders/dev-seed.seeder.ts).
  */
 const NOT_CONFIG_FLAGS: Record<string, string> = {
   demoWorld: "tenancy dev-seed.ts DEMO_WORLD_FLAG: a mark in the academy's tenants.flags",
@@ -102,15 +102,15 @@ function undeclared(src: string, known: Set<string>): string[] {
  * Reserve a flag when intentionally unread (e.g., a future capability).
  */
 const RESERVED: Record<string, string> = {
-  // services/platform/ai/src/modules/ai/actions/api.ts modelIdFor picks the key per provider (a computed key the scan can't see).
+  // services/platform/ai/src/modules/ai/actions/api.action.ts modelIdFor picks the key per provider (a computed key the scan can't see).
   "ai.anthropic.model":
-    "Read per call by services/platform/ai/src/modules/ai/actions/api.ts modelIdFor (computed key).",
+    "Read per call by services/platform/ai/src/modules/ai/actions/api.action.ts modelIdFor (computed key).",
   "ai.anthropic.smallModel":
-    "Read per call through services/platform/ai/src/modules/ai/functions/routing.ts smallModelFlag (computed key).",
+    "Read per call through services/platform/ai/src/modules/ai/functions/routing.function.ts smallModelFlag (computed key).",
   "ai.workflows.coachBrief":
-    "Read by services/academorix/assistant/src/modules/workflows/actions/api.ts flagOn via WORKFLOW_FLAG (computed key).",
+    "Read by services/academorix/assistant/src/modules/workflows/actions/api.action.ts flagOn via WORKFLOW_FLAG (computed key).",
   "ai.workflows.familyWeekly":
-    "Read by services/academorix/assistant/src/modules/workflows/actions/api.ts flagOn via WORKFLOW_FLAG (computed key).",
+    "Read by services/academorix/assistant/src/modules/workflows/actions/api.action.ts flagOn via WORKFLOW_FLAG (computed key).",
   earlyAccess:
     "Platform switch (spec 042): support turns it on without a code change for pilot academies; no screen reads it directly at 2026-10-13.",
   "ai.personas.coach":
@@ -147,13 +147,13 @@ const RESERVED: Record<string, string> = {
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the video analysis slice (fake runner) when it lands.",
   // Read through a helper or a constant, so the literal-key scan can't see the read:
   "ai.agent.writeTools":
-    'Read by academorix/assistant/src/modules/chat/services/chat-agent.ts through its flagOn(a, "ai.agent.writeTools") helper.',
+    'Read by academorix/assistant/src/modules/chat/services/chat-agent.service.ts through its flagOn(a, "ai.agent.writeTools") helper.',
   "ai.helpDocs":
-    "Read by academorix/assistant/src/modules/chat/services/chat-agent.ts as flagOn(a, HELP_FLAG); HELP_FLAG is in academorix/assistant/src/modules/help/functions/help.ts.",
+    "Read by academorix/assistant/src/modules/chat/services/chat-agent.service.ts as flagOn(a, HELP_FLAG); HELP_FLAG is in academorix/assistant/src/modules/help/functions/help.function.ts.",
   "ai.video.summaries":
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the video summaries slice when it lands.",
   "facilities.hireIncome":
-    "Registered 2026-11-17 (venue income, wave 6, flag off everywhere); read by services/venue/facilities/src/modules/hire/functions/hire-shared.ts requireHireOn through config.capabilityFlag when the hire terms step (venue-build 10) lands.",
+    "Registered 2026-11-17 (venue income, wave 6, flag off everywhere); read by services/venue/facilities/src/modules/hire/functions/hire-shared.function.ts requireHireOn through config.capabilityFlag when the hire terms step (venue-build 10) lands.",
 };
 
 describe("flag catalogue coverage", () => {

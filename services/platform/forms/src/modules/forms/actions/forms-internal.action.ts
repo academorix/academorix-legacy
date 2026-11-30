@@ -11,7 +11,7 @@ import { checkKey, checkTarget, versionWire } from "../services/forms-handlers.s
 import { checkAnswers } from "../functions/forms-domain.function";
 import { FormAssignmentRow, FormDefinitionRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import type { CheckSubmissionRequest, FormVersionWire } from "../services/wire";
+import type { CheckSubmissionRequest, FormVersionWire } from "../services/wire.service";
 
 /*
  * The two internal endpoints of the forms service, for the target's owner (people for

@@ -11,15 +11,15 @@ import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-c
 import {
   FAMILY_CONSENT_CALLBACK_ERROR,
   handleFootbarCallback,
-} from "../modules/wearables/actions/connect";
+} from "../modules/wearables/actions/connect.action";
 import { ConnectionRow, EptsRow, SessionRow } from "../database/entities/entities";
-import { FAMILY_CONSENT_SKIPPED, runEptsJob } from "../modules/wearables/actions/epts";
+import { FAMILY_CONSENT_SKIPPED, runEptsJob } from "../modules/wearables/actions/epts.action";
 import {
   FAMILY_WITHDRAWN_REASON,
   onFamilyConsentChanged,
 } from "../modules/wearables/listeners/family-withdrawal.listener";
 import { getOrm } from "../database/orm";
-import { importSession } from "../modules/wearables/services/sessions";
+import { importSession } from "../modules/wearables/services/sessions.service";
 import {
   fakeFootbar,
   scriptedClient,

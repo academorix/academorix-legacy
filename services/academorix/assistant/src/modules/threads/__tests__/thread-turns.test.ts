@@ -13,8 +13,8 @@ import {
   turnAthletes,
   type NewThreadMessage,
   type ThreadStore,
-} from "../functions/thread-turns";
-import { NEW_CHAT } from "../functions/title";
+} from "../functions/thread-turns.function";
+import { NEW_CHAT } from "../functions/title.function";
 
 /*
  * The saved-conversation rules of a v2 turn (thread-turns.ts) over an in-memory store: new and

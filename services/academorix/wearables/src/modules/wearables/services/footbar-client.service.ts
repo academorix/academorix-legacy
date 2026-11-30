@@ -31,7 +31,7 @@ import {
 import { ConnectionRow } from "../../../database/entities/entities";
 import { wearableConnectionChanged } from "../events/wearable-events.event";
 import { getOrm } from "../../../database/orm";
-import { recordSystemAudit } from "../functions/audit-publish";
+import { recordSystemAudit } from "../functions/audit-publish.function";
 
 /*
  * Footbar wiring: the encrypted token store, the cross-instance refresh lock, the per-tenant

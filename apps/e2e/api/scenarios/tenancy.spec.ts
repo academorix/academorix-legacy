@@ -1992,7 +1992,7 @@ test.describe("account and business entities", () => {
 });
 
 // ---------------------------------------------------------------------------------------------
-/** A coded settings page (`SETTINGS_PAGES` in services/platform/tenancy/src/modules/tenancy/functions/settings.ts). */
+/** A coded settings page (`SETTINGS_PAGES` in services/platform/tenancy/src/modules/tenancy/functions/settings.function.ts). */
 const SCENARIO_PAGE = "tenant:wallets";
 
 test.describe("scope settings (/settings/:key)", () => {

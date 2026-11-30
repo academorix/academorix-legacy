@@ -6,12 +6,12 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { identity, support } from "~encore/clients";
 
 import { idem, testSlug } from "#lib/testing";
-import { resolveAuth } from "../../identity/services/auth";
-import { getAuth } from "../../identity/services/better-auth";
+import { resolveAuth } from "../../identity/services/auth.service";
+import { getAuth } from "../../identity/services/better-auth.service";
 import { db } from "../../../infra/database";
-import { forgetOperatorSession } from "../../operator/services/operator-session";
-import { forgetSessionLock, memberSessionLocked } from "../services/session-lock";
-import { refusedWhileLocked } from "../functions/session-lock-rule";
+import { forgetOperatorSession } from "../../operator/services/operator-session.service";
+import { forgetSessionLock, memberSessionLocked } from "../services/session-lock.service";
+import { refusedWhileLocked } from "../functions/session-lock-rule.function";
 
 /*
  * The member session lock (CTO 27 Nov 2026) through the real authHandler and the guard every

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { DslRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { onGrantChanged } from "../listeners/wiring";
+import { onGrantChanged } from "../listeners/wiring.listener";
 
 describe("safety ← iam.grant-changed (the DSL rota)", () => {
   it("a dsl grant joins the rota once; a revoke with nothing left in iam drops it; other roles are ignored", async () => {

@@ -27,17 +27,17 @@ import {
   linkedAthletes,
 } from "../../../../../../academorix/people/src/__tests__/testing";
 import { authAs, grant as grantOf, idem } from "#lib/testing";
-import { billMemberships, runDunningFor } from "../../commerce/actions/internal";
+import { billMemberships, runDunningFor } from "../../commerce/actions/internal.action";
 import { ScopeValueRow } from "../../../../../../platform/settings/src/database/entities/entities";
 import { getOrm as settingsOrm } from "../../../../../../platform/settings/src/database/orm";
-import { payerFactsFrom } from "../../commerce/services/guardians";
-import { settingsRows } from "../../settings/functions/settings-keys";
-import { moveSuspendAfterDays } from "../../settings/services/settings-move";
-import { dropCachedSettings } from "../../settings/functions/settings";
+import { payerFactsFrom } from "../../commerce/services/guardians.service";
+import { settingsRows } from "../../settings/functions/settings-keys.function";
+import { moveSuspendAfterDays } from "../../settings/services/settings-move.service";
+import { dropCachedSettings } from "../../settings/functions/settings.function";
 import { getOrm } from "../../../database/orm";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { onAttendanceRecorded } from "../listeners/consumption";
-import type { FundingQuoteRequest } from "../actions/funding";
+import { onAttendanceRecorded } from "../listeners/consumption.listener";
+import type { FundingQuoteRequest } from "../actions/funding.action";
 
 /*
  * Billing day 1, slice 2 (owner decisions 2026-11-14):

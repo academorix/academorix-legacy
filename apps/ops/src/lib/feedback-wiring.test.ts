@@ -47,7 +47,7 @@ test("the signed-in Ops shell mounts the bridge that hands notify its live setti
   assert.match(bridge, /configureNotify\(settings\)/);
 });
 
-// The server registry (services/platform/config/src/modules/flags/functions/settings.ts, via the Settings Service) and the shared client clamps agree on every
+// The server registry (services/platform/config/src/modules/flags/functions/settings.function.ts, via the Settings Service) and the shared client clamps agree on every
 // default and bound, so Ops can never store a time the apps would throw away.
 test("the generated settings registry and the shared clamps agree", () => {
   const shared = read("../../../../packages/academorix/ui/src/feedback.ts");

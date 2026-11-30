@@ -9,8 +9,8 @@ import {
   sanitiseFromName,
   sanitiseReplyTo,
   shortNameOf,
-} from "../actions/branding";
-import tenancySettings from "../functions/settings";
+} from "../actions/branding.action";
+import tenancySettings from "../functions/settings.function";
 
 /* Spec 057 V.6 / V.21: one branding read, plan-gated in one place, with a fallback frame. */
 

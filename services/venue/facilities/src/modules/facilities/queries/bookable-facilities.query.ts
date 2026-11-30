@@ -5,7 +5,11 @@ export const bookableFacilities = defineQuery({
   doc: "Spaces opted in to app booking, with their prices and rules.",
   endpoint: { method: "GET", path: "/facilities/bookable" },
   permission: "member",
-  prepare: { file: "../actions/endpoints", export: "prepareBookableFacilities", caller: true },
+  prepare: {
+    file: "../actions/endpoints.action",
+    export: "prepareBookableFacilities",
+    caller: true,
+  },
   input: null,
   output: `{
     enabled: boolean;
@@ -20,7 +24,7 @@ export const bookableFacilities = defineQuery({
       rules: PublicRulesWire;
     }[];
   }`,
-  typeImports: [{ from: "../actions/endpoints", names: ["PricingWire", "PublicRulesWire"] }],
-  handler: { file: "../actions/endpoints", export: "bookableFacilitiesHandler" },
+  typeImports: [{ from: "../actions/endpoints.action", names: ["PricingWire", "PublicRulesWire"] }],
+  handler: { file: "../actions/endpoints.action", export: "bookableFacilitiesHandler" },
   meta: { risk: "L0", app: null, sensitive: false },
 });

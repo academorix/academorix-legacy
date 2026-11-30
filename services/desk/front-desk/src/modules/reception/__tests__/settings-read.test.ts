@@ -1,7 +1,7 @@
 import { TILL_REVIEW_THRESHOLD_MINOR } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { reviewThresholdOf } from "../listeners/settings-read";
+import { reviewThresholdOf } from "../listeners/settings-read.listener";
 
 describe("frontDesk.till.varianceReviewMinor", () => {
   it("uses the academy's value", () => {

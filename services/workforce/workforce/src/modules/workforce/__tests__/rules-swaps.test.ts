@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SWAP_STATES, type SwapState } from "../functions/rules";
+import { SWAP_STATES, type SwapState } from "../functions/rules.function";
 import {
   checkAsk,
   effectiveState,
@@ -18,7 +18,7 @@ import {
   supersededIds,
   transition,
   visibleToSelf,
-} from "../functions/rules-swaps";
+} from "../functions/rules-swaps.function";
 
 /* The swap and cover state machine and checks (W3): pure, no I/O. */
 

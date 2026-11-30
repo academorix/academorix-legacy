@@ -3,7 +3,7 @@ import { reports } from "~encore/clients";
 
 import { newPublicId } from "@academorix/db";
 
-import { onRefundChanged } from "../listeners/subscriptions";
+import { onRefundChanged } from "../listeners/subscriptions.listener";
 import { isoDay, reportsWorld } from "../../../__tests__/test-world";
 
 /*

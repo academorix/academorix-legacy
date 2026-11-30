@@ -2,7 +2,7 @@ import { newPublicId, withGlobal } from "@academorix/db";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { getOrm } from "../../../database/orm";
-import { ERASED_NAME, onAccountErasedSiteOps } from "../listeners/site-ops-erasure";
+import { ERASED_NAME, onAccountErasedSiteOps } from "../listeners/site-ops-erasure.listener";
 
 /*
  * An erased account's name on the platform's global website content (a words change's author,

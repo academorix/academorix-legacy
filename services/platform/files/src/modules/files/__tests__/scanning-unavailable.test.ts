@@ -8,7 +8,7 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { careFiles } from "../services/bucket";
+import { careFiles } from "../services/bucket.service";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import {
@@ -17,13 +17,13 @@ import {
   scanAvailable,
   scannerConfiguredFor,
   simulateNoScanner,
-} from "../actions/scan";
+} from "../actions/scan.action";
 import {
   GCP_REGION_BY_ENV_NAME,
   GCP_SCANNER_BY_ENV_NAME,
   isScannerUrl,
-} from "../services/scan-gcp";
-import { storeUpload } from "../actions/upload";
+} from "../services/scan-gcp.service";
+import { storeUpload } from "../actions/upload.action";
 
 /*
  * ACA-2192: where no virus scanner is configured, an upload is refused before any upload URL is

@@ -5,7 +5,7 @@ import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../audit/src/infra/topics";
-import { redeemAcademyInvite } from "../modules/tenancy/actions/academy-invites";
+import { redeemAcademyInvite } from "../modules/tenancy/actions/academy-invites.action";
 import { db } from "../infra/database";
 import { fakeStripeBilling } from "./fake-stripe-billing";
 import {
@@ -15,12 +15,12 @@ import {
   overrideOfferClock,
   releaseOrphanGrant,
   withOfferLock,
-} from "../modules/founding/services/founding-grants";
+} from "../modules/founding/services/founding-grants.service";
 import {
   checkoutHoldsPrice,
   CHECKOUT_HOLD_MS,
-} from "../modules/founding/actions/founding-offer-ops";
-import { overrideFoundingTerms } from "../modules/founding/services/founding-terms";
+} from "../modules/founding/actions/founding-offer-ops.action";
+import { overrideFoundingTerms } from "../modules/founding/services/founding-terms.service";
 import { getOrm } from "../database/orm";
 
 /*

@@ -6,7 +6,7 @@ import {
   overrideChallengeProvider,
   restoreChallengeProviders,
   turnstile,
-} from "../functions/challenge-provider";
+} from "../functions/challenge-provider.function";
 
 /*
  * The visitor check's provider port (ADR 0017): the recording fake, the override seam, and the real

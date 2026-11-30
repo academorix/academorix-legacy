@@ -7,7 +7,7 @@ import { commerce } from "~encore/clients";
 import { idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { expireHolds, type FundingQuoteRequest } from "../actions/funding";
+import { expireHolds, type FundingQuoteRequest } from "../actions/funding.action";
 
 /*
  * Row 15.16 / spec 058 E.9 + E.10: a paid session pack becomes one credit lot (a replayed payment

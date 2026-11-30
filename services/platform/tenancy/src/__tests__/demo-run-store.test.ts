@@ -14,20 +14,20 @@ import {
   latestRun,
   queueRun,
   STEP_STALE_MINUTES,
-} from "../database/seeders/demo-run-store";
+} from "../database/seeders/demo-run-store.seeder";
 import type {
   DemoRunMode,
   DemoRunResult,
   DemoRunState,
   DemoSeedRunRecord,
-} from "../database/seeders/demo-run-types";
+} from "../database/seeders/demo-run-types.seeder";
 import {
   failedRunHint,
   recoverLostStep,
   runChainStep,
   STEP_RETRIES,
   type DemoStepRunner,
-} from "../database/seeders/demo-ops";
+} from "../database/seeders/demo-ops.seeder";
 import type { DemoSeedRequestedV1 } from "../infra/topics";
 import { getOrm } from "../database/orm";
 

@@ -11,8 +11,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { handleBillingWebhook } from "../modules/billing/actions/billing";
-import { customerIdempotencyKey } from "../modules/billing/services/billing-provider";
+import { handleBillingWebhook } from "../modules/billing/actions/billing.action";
+import { customerIdempotencyKey } from "../modules/billing/services/billing-provider.service";
 import { db } from "../infra/database";
 import { fakeStripeBilling } from "./fake-stripe-billing";
 import {
@@ -22,8 +22,8 @@ import {
   overrideOfferClock,
   releaseClaim,
   withOfferLock,
-} from "../modules/founding/services/founding-grants";
-import { overrideFoundingTerms } from "../modules/founding/services/founding-terms";
+} from "../modules/founding/services/founding-grants.service";
+import { overrideFoundingTerms } from "../modules/founding/services/founding-terms.service";
 import { getOrm } from "../database/orm";
 
 /*

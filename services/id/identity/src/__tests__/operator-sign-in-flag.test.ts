@@ -5,10 +5,10 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { config, identity, support } from "~encore/clients";
 
 import { idem, testSlug } from "#lib/testing";
-import { resolveAuth } from "../modules/identity/services/auth";
-import { getAuth, opsOrigin } from "../modules/identity/services/better-auth";
+import { resolveAuth } from "../modules/identity/services/auth.service";
+import { getAuth, opsOrigin } from "../modules/identity/services/better-auth.service";
 import { db } from "../infra/database";
-import { devOutboxEntry } from "../modules/identity/services/mailer";
+import { devOutboxEntry } from "../modules/identity/services/mailer.service";
 import {
   flagReadingOf,
   issueOperatorSignIn,
@@ -16,7 +16,7 @@ import {
   operatorSignInGate,
   readOperatorSignInFlag,
   resetOperatorSignInFlagCache,
-} from "../modules/operator/services/operator-sign-in";
+} from "../modules/operator/services/operator-sign-in.service";
 
 /*
  * Passwordless sign-in to Ops is ON from day 1 (owner rule, 20 Nov; ACA-1976): platform flag `identity.operatorSignIn`,

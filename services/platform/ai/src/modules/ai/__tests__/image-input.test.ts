@@ -12,7 +12,7 @@ import {
   photoSubjects,
   type AiImageInput,
   type CheckedImage,
-} from "../functions/image-input";
+} from "../functions/image-input.function";
 
 /*
  * Images in an engine call (ACA-2616 r2, Idris r2 + addendum), the pure rules: the shape check, the

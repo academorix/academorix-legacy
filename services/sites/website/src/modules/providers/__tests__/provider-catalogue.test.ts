@@ -1,7 +1,7 @@
 import { INTEGRATIONS } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { localeTextProblems, providerProblems } from "../functions/provider-rule";
+import { localeTextProblems, providerProblems } from "../functions/provider-rule.function";
 import {
   OWNER_STATUS,
   PROVIDERS,
@@ -9,7 +9,7 @@ import {
   SUBPROCESSOR_FROM_CODE,
   ownerDisagreements,
   productStatus,
-} from "../functions/provider-catalogue";
+} from "../functions/provider-catalogue.function";
 
 /*
  * Providers: the product status is read from the code (locked); the owner's rules are checked

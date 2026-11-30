@@ -16,8 +16,8 @@ import {
   footagePriceOf,
   MAX_CLOUDRUN_MICROS_PER_HOUR,
   MAX_FOOTAGE_MINOR,
-} from "../functions/metering-rules";
-import settings from "../../skills_challenges/functions/settings-definitions";
+} from "../functions/metering-rules.function";
+import settings from "../../skills_challenges/functions/settings-definitions.function";
 
 describe("the price of a footage minute (owner decision D5)", () => {
   it("neither rate has a default: both settings are null until an operator sets them", () => {

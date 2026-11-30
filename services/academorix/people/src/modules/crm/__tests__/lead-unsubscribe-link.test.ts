@@ -6,7 +6,7 @@ import { people } from "~encore/clients";
 import { LeadRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { buildTestWorld, idem, letters, type TestWorld } from "../../../__tests__/testing";
-import { signLeadUnsubscribe, unsubscribeLeadLink } from "../actions/lead-unsubscribe";
+import { signLeadUnsubscribe, unsubscribeLeadLink } from "../actions/lead-unsubscribe.action";
 
 /*
  * ACA-2199 (one-time links are not consumed by a GET): the CRM marketing email's unsubscribe link. A mail

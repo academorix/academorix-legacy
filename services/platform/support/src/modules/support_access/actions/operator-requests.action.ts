@@ -10,9 +10,9 @@ import { info } from "encore.dev/log";
 import { coded, guard } from "#lib/errors";
 import { ImpersonationRequestRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { isSpecialRoute } from "../../support/functions/policy";
-import { requireSupportOperator } from "../../support/actions/tickets";
-import type { OperatorRequestLogWire } from "../../support/functions/wire";
+import { isSpecialRoute } from "../../support/functions/policy.function";
+import { requireSupportOperator } from "../../support/actions/tickets.action";
+import type { OperatorRequestLogWire } from "../../support/functions/wire.function";
 
 /*
  * The Ops workbench's request log (ACA-2445, R1-108a follow-up): the requests support served

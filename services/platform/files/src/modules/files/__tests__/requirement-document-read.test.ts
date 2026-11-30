@@ -6,8 +6,8 @@ import { files, identity, support, tenancy, verification } from "~encore/clients
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
-import { careFiles } from "../services/bucket";
-import { onFileUploaded } from "../actions/scan";
+import { careFiles } from "../services/bucket.service";
+import { onFileUploaded } from "../actions/scan.action";
 
 /*
  * Who may read a `requirement_document` (a licence or verification document), as merged on

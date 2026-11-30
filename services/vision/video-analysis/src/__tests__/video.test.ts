@@ -6,10 +6,10 @@ import { config, files, identity, safety, video_analysis } from "~encore/clients
 import { idem } from "#lib/testing";
 import { MetricReadingRow } from "../../../../academorix/development/src/database/entities/entities";
 import { getOrm as devOrm } from "../../../../academorix/development/src/database/orm";
-import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket";
+import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket.service";
 import { FileRow } from "../../../../platform/files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../platform/files/src/database/orm";
-import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload";
+import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
 import {
   VideoEventRow,
   VideoJobRow,
@@ -17,24 +17,24 @@ import {
   VideoPlayerMetricRow,
   VideoTrackIdentityRow,
 } from "../database/entities/entities";
-import { onConsentChanged, runRetention } from "../modules/match_analysis/actions/internal";
+import { onConsentChanged, runRetention } from "../modules/match_analysis/actions/internal.action";
 import { getOrm } from "../database/orm";
-import { runnerChoice } from "../modules/match_analysis/services/access";
+import { runnerChoice } from "../modules/match_analysis/services/access.service";
 import {
   LocalFakeClipRunner,
   clipRunnerFor,
-} from "../modules/highlights/services/highlight-runner";
-import { LocalFakeRunner, runnerFor } from "../modules/match_analysis/services/runner";
+} from "../modules/highlights/services/highlight-runner.service";
+import { LocalFakeRunner, runnerFor } from "../modules/match_analysis/services/runner.service";
 import {
   BATCH_REFUSED,
   CLOUDRUN_NEEDS_ASSESSMENT,
   CLOUDRUN_UNAVAILABLE,
-} from "../modules/match_analysis/functions/runner-choice";
-import { SAMPLE_RUNNER } from "../modules/sample/functions/sample-result";
+} from "../modules/match_analysis/functions/runner-choice.function";
+import { SAMPLE_RUNNER } from "../modules/sample/functions/sample-result.function";
 import {
   LocalFakeSkillRunner,
   skillRunnerFor,
-} from "../modules/skills_challenges/services/skills-runner";
+} from "../modules/skills_challenges/services/skills-runner.service";
 import { setAi, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 
 /*

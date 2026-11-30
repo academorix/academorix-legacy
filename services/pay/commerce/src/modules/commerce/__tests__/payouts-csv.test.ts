@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { payoutsCsv } from "../functions/payouts-csv";
+import { payoutsCsv } from "../functions/payouts-csv.function";
 
 /* Spec 058 E.41: the payouts as CSV (pure). */
 

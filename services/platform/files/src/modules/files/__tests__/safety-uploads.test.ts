@@ -9,8 +9,8 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { careFiles } from "../services/bucket";
-import { SAFETY_STORAGE_MARGIN_BYTES } from "../actions/api";
+import { careFiles } from "../services/bucket.service";
+import { SAFETY_STORAGE_MARGIN_BYTES } from "../actions/api.action";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

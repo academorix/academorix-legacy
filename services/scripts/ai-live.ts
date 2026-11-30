@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 
 import { liveGate, runLive } from "../academorix/assistant/src/modules/assistant/evals/live.ts";
 import type { EvalCase } from "../academorix/assistant/src/modules/assistant/evals/harness.ts";
-import type { AgentModel } from "../academorix/assistant/src/modules/chat/functions/types.ts";
+import type { AgentModel } from "../academorix/assistant/src/modules/chat/functions/types.function.ts";
 
 const gate = liveGate(process.argv.slice(2), process.env);
 if (!gate.ok) {

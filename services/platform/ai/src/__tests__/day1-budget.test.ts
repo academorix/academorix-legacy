@@ -11,15 +11,15 @@ import { ai, config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { flagEnvForTest } from "../../../config/src/modules/flags/services/store";
+import { flagEnvForTest } from "../../../config/src/modules/flags/services/store.service";
 import {
   AI_MONTHLY_BUDGET_REACHED,
   AI_PUBLIC_DAILY_CAP_REACHED,
   budgetReached,
   platformSpend,
   utcDayStart,
-} from "../modules/ai/services/budget";
-import { resetDay } from "../modules/credits/functions/credits";
+} from "../modules/ai/services/budget.service";
+import { resetDay } from "../modules/credits/functions/credits.function";
 import { AiCreditAlertRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 

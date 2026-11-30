@@ -3,8 +3,12 @@ import { describe, expect, it } from "vitest";
 
 import { converseFetch, type ConverseSeen } from "#lib/ai/bedrock-converse-fake";
 import { mantleFetch, type MantleSeen } from "#lib/ai/bedrock-mantle-fake";
-import { MODEL_TIER_ALLOW, MODEL_TIER_PARKED, bedrockAdapterOf } from "../functions/bedrock-policy";
-import { bedrockModel } from "../functions/engine";
+import {
+  MODEL_TIER_ALLOW,
+  MODEL_TIER_PARKED,
+  bedrockAdapterOf,
+} from "../functions/bedrock-policy.function";
+import { bedrockModel } from "../functions/engine.function";
 
 /*
  * The Bedrock adapters are data (ACA-2616): every offered tier model runs on Mantle's Chat

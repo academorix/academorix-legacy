@@ -5,7 +5,7 @@ import { newPublicId } from "@academorix/db";
 
 import type { RefundChangedV1 } from "../../../../../../pay/commerce/src/infra/topics";
 import { authAs, grant } from "#lib/testing";
-import { onRefundChanged } from "../../read_models/listeners/subscriptions";
+import { onRefundChanged } from "../../read_models/listeners/subscriptions.listener";
 import { code, isoDay, reportsWorld, type ReportsWorld } from "../../../__tests__/test-world";
 
 /*

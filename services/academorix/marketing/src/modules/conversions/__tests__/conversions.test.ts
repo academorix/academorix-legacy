@@ -2,8 +2,8 @@ import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/d
 import { CONVERSION_WINDOW_DAYS } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { resultsFor } from "../../campaigns/services/campaigns";
-import { recordConversion } from "../listeners/conversions";
+import { resultsFor } from "../../campaigns/services/campaigns.service";
+import { recordConversion } from "../listeners/conversions.listener";
 import { getOrm } from "../../../database/orm";
 
 /*

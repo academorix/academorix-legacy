@@ -7,7 +7,7 @@ export const goal = defineQuery({
   permission: "member",
   input: "{ goalId: string }",
   output: "GoalDetailWire",
-  typeImports: [{ from: "../functions/wire", names: ["GoalDetailWire"] }],
-  handler: { file: "../actions/api-goals", export: "goalHandler" },
+  typeImports: [{ from: "../functions/wire.function", names: ["GoalDetailWire"] }],
+  handler: { file: "../actions/api-goals.action", export: "goalHandler" },
   meta: { risk: "L0", app: null, module: "goals", sensitive: false },
 });

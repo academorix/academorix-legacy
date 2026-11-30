@@ -7,7 +7,7 @@ import {
   SAMPLE_DETECTOR,
   SAMPLE_MOMENT_REFUSED,
   SAMPLE_RUNNER,
-} from "../functions/sample-result";
+} from "../functions/sample-result.function";
 
 /*
  * The "Sample result" marker's rule (G-15): pure, no Encore runtime. The reads that carry it are

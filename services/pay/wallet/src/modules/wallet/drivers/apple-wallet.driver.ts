@@ -6,7 +6,7 @@
 import type forgeType from "node-forge";
 
 import { lazyRequire } from "#lib/lazy-require";
-import { applePassFiles, manifestOf, zipStore, type PassFace } from "../functions/domain";
+import { applePassFiles, manifestOf, zipStore, type PassFace } from "../functions/domain.function";
 import type { AppleWalletConfig } from "../services/secrets.service";
 
 // node-forge loads when the first pass is signed, not at startup (ACA-2096).

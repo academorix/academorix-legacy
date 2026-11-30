@@ -924,7 +924,7 @@ test.describe("staff invites", () => {
       ["empty email", inviteBody({ email: "" })],
       ["short name", inviteBody({ name: "x" })],
       ["81-char name", inviteBody({ name: "n".repeat(81) })],
-      // An owner may invite an admin (J5, services/platform/iam/src/modules/staff_invites/actions/invites.ts); never an owner.
+      // An owner may invite an admin (J5, services/platform/iam/src/modules/staff_invites/actions/invites.action.ts); never an owner.
       ["role owner", inviteBody({ role: "owner" })],
       ["role viewer", inviteBody({ role: "viewer" })],
       ["role unknown", inviteBody({ role: "wizard" })],

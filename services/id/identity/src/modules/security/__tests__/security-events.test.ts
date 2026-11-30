@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
 import { authAs, testSlug } from "#lib/testing";
-import { cleanDetails, recordSecurityEvent } from "../services/security-events-store";
+import { cleanDetails, recordSecurityEvent } from "../services/security-events-store.service";
 
 /*
  * Sign-in by realm, step f: security events keep words and counts only, the person reads their

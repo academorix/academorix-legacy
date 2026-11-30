@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { applyProviderStatus } from "../functions/delivery-status";
+import { applyProviderStatus } from "../functions/delivery-status.function";
 
 type Row = Parameters<typeof applyProviderStatus>[0];
 const row = (status: string) =>

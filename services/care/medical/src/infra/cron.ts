@@ -1,7 +1,7 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { republishAlertFlags } from "../modules/medical/actions/alert-flag";
-import { clearanceLifecycleDaily } from "../modules/medical/actions/lifecycle";
+import { republishAlertFlags } from "../modules/medical/actions/alert-flag.action";
+import { clearanceLifecycleDaily } from "../modules/medical/actions/lifecycle.action";
 
 /** Pre-participation clearances: reminders at 30 / 14 / 7 / 0 days, then the lapse republish. */
 export const _clearanceLifecycle = new CronJob("medical-clearance-lifecycle", {

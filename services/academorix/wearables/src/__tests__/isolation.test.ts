@@ -4,7 +4,7 @@ import { wearables } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";
-import { handleFootbarCallback } from "../modules/wearables/actions/connect";
+import { handleFootbarCallback } from "../modules/wearables/actions/connect.action";
 import { ConnectionRow, SessionRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { fakeFootbar, wearablesWorld, type WearablesWorld } from "../contracts/testing/test-world";

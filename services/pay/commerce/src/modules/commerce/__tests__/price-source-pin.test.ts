@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { regionalPlanPrice } from "../functions/region-price";
+import { regionalPlanPrice } from "../functions/region-price.function";
 
 /*
  * What a family is charged follows the branch's region and currency (owner decision 2026-10-18),

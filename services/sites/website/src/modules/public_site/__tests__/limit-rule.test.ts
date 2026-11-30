@@ -11,7 +11,7 @@ import {
   PUBLIC_RULE,
   beaconRefusal,
   limitedAt,
-} from "../services/limit-rule";
+} from "../services/limit-rule.service";
 
 /* The public limits: the rules, and the 429 each public endpoint answers past its allowance. */
 

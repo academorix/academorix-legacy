@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createNameCache } from "../functions/team-names-cache";
+import { createNameCache } from "../functions/team-names-cache.function";
 
 describe("team names cache", () => {
   it("keeps a name for its time and forgets it after", () => {

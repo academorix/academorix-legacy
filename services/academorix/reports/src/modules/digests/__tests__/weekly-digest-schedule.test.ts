@@ -3,8 +3,11 @@ import { settings } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { provisionAcademy } from "../../../../../../platform/settings/src/__tests__/test-fixtures";
-import { DEFAULT_DIGEST_SCHEDULE, scheduleFor } from "../actions/weekly-digest";
-import { DIGEST_SETTING_KEYS, DIGEST_SETTINGS_PREFIX } from "../functions/weekly-digest-settings";
+import { DEFAULT_DIGEST_SCHEDULE, scheduleFor } from "../actions/weekly-digest.action";
+import {
+  DIGEST_SETTING_KEYS,
+  DIGEST_SETTINGS_PREFIX,
+} from "../functions/weekly-digest-settings.function";
 
 /*
  * The weekly digest's schedule comes from the academy's REAL settings: saved through the Settings

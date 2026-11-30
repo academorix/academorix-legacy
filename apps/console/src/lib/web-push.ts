@@ -6,7 +6,7 @@
  *   VITE_WEB_PUSH_PUBLIC_KEY   the VAPID public key (base64url) matching the API's
  *                              WebPushVapidPrivateKey secret. Unset ⇒ the menu entry never shows.
  *
- * The token format is shared with services/platform/notifications/src/modules/notifications/functions/web-push.ts.
+ * The token format is shared with services/platform/notifications/src/modules/notifications/functions/web-push.function.ts.
  */
 
 export const WEB_PUSH_PUBLIC_KEY =

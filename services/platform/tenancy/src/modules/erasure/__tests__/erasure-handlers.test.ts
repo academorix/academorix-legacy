@@ -3,7 +3,7 @@ import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import type { TenantErasureRequestedV1 } from "../../../infra/topics";
-import { onTenantErasure } from "../listeners/erasure-handlers";
+import { onTenantErasure } from "../listeners/erasure-handlers.listener";
 import { getOrm } from "../../../database/orm";
 
 /*

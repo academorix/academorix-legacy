@@ -3,7 +3,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { onAccountErased } from "../listeners/member-erasure";
+import { onAccountErased } from "../listeners/member-erasure.listener";
 import { getOrm } from "../../../database/orm";
 import {
   e164,
@@ -11,7 +11,7 @@ import {
   recordTextSuppression,
   suppressionHmacs,
   textSuppressed,
-} from "../services/text-suppressions";
+} from "../services/text-suppressions.service";
 
 /*
  * The SMS / WhatsApp suppression list (privacy ruling ACA-2203): a STOP is kept as an HMAC of the

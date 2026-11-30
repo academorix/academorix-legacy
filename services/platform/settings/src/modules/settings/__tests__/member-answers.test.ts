@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { settings } from "~encore/clients";
 
-import { MEMBER_ANSWER_KEYS, memberAnswerKeyAllowed } from "../actions/internal";
-import { REGISTRY } from "../services/registry";
+import { MEMBER_ANSWER_KEYS, memberAnswerKeyAllowed } from "../actions/internal.action";
+import { REGISTRY } from "../services/registry.service";
 
 /*
  * `memberAnswers` reads other members' own answers as the system, so it answers for a closed list

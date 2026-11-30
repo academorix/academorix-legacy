@@ -6,12 +6,12 @@ import { tenancy } from "~encore/clients";
 
 import { signStripePayload } from "@academorix/backend-kit/stripe-signature";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { handleBillingWebhook } from "../../billing/actions/billing";
+import { handleBillingWebhook } from "../../billing/actions/billing.action";
 import {
   fakeBillingProvider,
   overrideBillingProvider,
   type ChargeEvidence,
-} from "../../billing/services/billing-provider";
+} from "../../billing/services/billing-provider.service";
 import { getOrm } from "../../../database/orm";
 
 /*

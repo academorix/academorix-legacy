@@ -9,12 +9,12 @@ import {
   runBreachRechecks,
   setBreachRangeFetcher,
   type BreachRangeFetcher,
-} from "../actions/breach-check";
-import { getAuth } from "../services/better-auth";
+} from "../actions/breach-check.action";
+import { getAuth } from "../services/better-auth.service";
 import { db } from "../../../infra/database";
-import { devOutboxEntry } from "../services/mailer";
+import { devOutboxEntry } from "../services/mailer.service";
 import { clickVerificationLink, cookiePair } from "../../../__tests__/testing";
-import { BREACHED_MESSAGE } from "../actions/password-policy";
+import { BREACHED_MESSAGE } from "../actions/password-policy.action";
 
 /*
  * Spec 044 Requirement 5 on the backend: the Platform Minimum (8–128, common list, breach

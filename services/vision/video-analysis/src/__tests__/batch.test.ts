@@ -11,25 +11,31 @@ import { config, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload";
+import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
 import {
   setVideoAllowanceForTests,
   type VideoAllowanceHook,
-} from "../modules/match_analysis/services/allowance";
-import { FakeBatchClient } from "../modules/match_analysis/functions/batch-client";
+} from "../modules/match_analysis/services/allowance.service";
+import { FakeBatchClient } from "../modules/match_analysis/functions/batch-client.function";
 import {
   batchTargetFor,
   setBatchRuntimeForTests,
   type BatchRuntime,
-} from "../modules/match_analysis/services/batch-config";
-import { handleWorkerCall, pollTenant } from "../modules/match_analysis/services/batch-runner";
-import { BLUR_UNAVAILABLE } from "../modules/blur/functions/blur-rules";
+} from "../modules/match_analysis/services/batch-config.service";
+import {
+  handleWorkerCall,
+  pollTenant,
+} from "../modules/match_analysis/services/batch-runner.service";
+import { BLUR_UNAVAILABLE } from "../modules/blur/functions/blur-rules.function";
 import { VideoJobRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
-import { runnerFor } from "../modules/match_analysis/services/runner";
-import { BATCH_REFUSED } from "../modules/match_analysis/functions/runner-choice";
+import { runnerFor } from "../modules/match_analysis/services/runner.service";
+import { BATCH_REFUSED } from "../modules/match_analysis/functions/runner-choice.function";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
-import { deriveEnrolKey, signWorkerCall } from "../modules/match_analysis/functions/worker-auth";
+import {
+  deriveEnrolKey,
+  signWorkerCall,
+} from "../modules/match_analysis/functions/worker-auth.function";
 
 /*
  * The shared worker protocol (signatures, start once per attempt, outputs, complete, the poll, the

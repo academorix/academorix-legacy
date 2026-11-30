@@ -13,7 +13,7 @@ import {
   normalizeEvents,
   sign,
   verify,
-} from "../functions/domain";
+} from "../functions/domain.function";
 
 describe("webhook signing", () => {
   it("a receiver verifies what we sign, and nothing else", () => {

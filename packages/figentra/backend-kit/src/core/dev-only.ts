@@ -8,7 +8,7 @@
  * production) is `testEnvOnly` in the backend (`services/platform/service-kit/test-env-only.ts`): Encore's own
  * environment plus, outside a local run, a verified Cloudflare Access token. Every `/dev/`
  * endpoint calls one of the two first (the ACA-2189 repo check,
- * `services/platform/service-kit/dev-endpoints-local-only.test.ts`).
+ * `services/platform/service-kit/__tests__/dev-endpoints-local-only.test.ts`).
  */
 
 export interface EncoreEnvironment {

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { dunningStage, dunningThresholds, DUNNING_DEFAULTS } from "../functions/dunning-rules";
+import {
+  dunningStage,
+  dunningThresholds,
+  DUNNING_DEFAULTS,
+} from "../functions/dunning-rules.function";
 
 const DAY = 86_400_000;
 const now = new Date("2026-11-30T12:00:00Z");

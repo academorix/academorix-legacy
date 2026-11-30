@@ -1,7 +1,7 @@
 import { parseBoardContent, positionsAt, surface } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { rondoDiagram } from "../database/seeders/demo-world-diagram";
+import { rondoDiagram } from "../database/seeders/demo-world-diagram.seeder";
 
 /*
  * The demo world's drill diagram (block "studio diagram"): a board studio accepts, with steps

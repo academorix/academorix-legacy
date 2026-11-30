@@ -61,89 +61,89 @@ redelivery deletes zero rows.`,
   handWritten: {
     endpoints: [
       // the handler is not `async (req) => guard(async () => { ... })` with an annotated request and `Promise<...>` response
-      { export: "analyticsOverview", file: "./modules/analytics/actions/analytics" },
+      { export: "analyticsOverview", file: "./modules/analytics/actions/analytics.action" },
       // the handler is not `async (req) => guard(async () => { ... })` with an annotated request and `Promise<...>` response
-      { export: "attendanceStats", file: "./modules/analytics/actions/analytics" },
+      { export: "attendanceStats", file: "./modules/analytics/actions/analytics.action" },
       // the handler is not `async (req) => guard(async () => { ... })` with an annotated request and `Promise<...>` response
-      { export: "financeStats", file: "./modules/analytics/actions/analytics" },
+      { export: "financeStats", file: "./modules/analytics/actions/analytics.action" },
       // the handler is not `async (req) => guard(async () => { ... })` with an annotated request and `Promise<...>` response
-      { export: "enrollmentStats", file: "./modules/analytics/actions/analytics" },
+      { export: "enrollmentStats", file: "./modules/analytics/actions/analytics.action" },
       // the permission is checked by a helper (authorize, requireX), so no single permission key can be declared
-      { export: "reportCatalog", file: "./modules/digests/actions/endpoints" },
+      { export: "reportCatalog", file: "./modules/digests/actions/endpoints.action" },
       // the permission is checked by a helper (authorize, requireX), so no single permission key can be declared
-      { export: "attendanceAnalytics", file: "./modules/digests/actions/endpoints" },
+      { export: "attendanceAnalytics", file: "./modules/digests/actions/endpoints.action" },
       // the permission is checked by a helper (authorize, requireX), so no single permission key can be declared
-      { export: "athleteAttendance", file: "./modules/digests/actions/endpoints" },
+      { export: "athleteAttendance", file: "./modules/digests/actions/endpoints.action" },
       // a POST/PUT/PATCH/DELETE with no idempotency key and no audit: neither a query nor an action (a POST that is a read stays a POST)
-      { export: "runReport", file: "./modules/digests/actions/endpoints" },
+      { export: "runReport", file: "./modules/digests/actions/endpoints.action" },
       // more than one transaction or a different transaction helper (withScope, withGlobal, withSystem): 0 transactions
-      { export: "exportReport", file: "./modules/digests/actions/endpoints" },
+      { export: "exportReport", file: "./modules/digests/actions/endpoints.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "runReportsJob", file: "./modules/digests/actions/endpoints" },
+      { export: "runReportsJob", file: "./modules/digests/actions/endpoints.action" },
       // the permission is checked by a helper (authorize, requireX), so no single permission key can be declared
-      { export: "ownerSnapshot", file: "./modules/digests/actions/endpoints" },
+      { export: "ownerSnapshot", file: "./modules/digests/actions/endpoints.action" },
       // the permission is checked by a helper (authorize, requireX), so no single permission key can be declared
-      { export: "savedReports", file: "./modules/digests/actions/endpoints" },
+      { export: "savedReports", file: "./modules/digests/actions/endpoints.action" },
       // cache.ts is not the standard idempotency keyspace the generator writes, and a generated write needs it declared
-      { export: "saveReport", file: "./modules/digests/actions/endpoints" },
+      { export: "saveReport", file: "./modules/digests/actions/endpoints.action" },
       // cache.ts is not the standard idempotency keyspace the generator writes, and a generated write needs it declared
-      { export: "removeSavedReport", file: "./modules/digests/actions/endpoints" },
+      { export: "removeSavedReport", file: "./modules/digests/actions/endpoints.action" },
       // the transaction is not `withTenant(await getOrm(), a, async (em) => ...)` (a different orm, a sync callback or a pattern)
-      { export: "reportRecipients", file: "./modules/digests/actions/endpoints" },
+      { export: "reportRecipients", file: "./modules/digests/actions/endpoints.action" },
       // more than one transaction or a different transaction helper (withScope, withGlobal, withSystem): 3 transactions
-      { export: "saveReportSchedule", file: "./modules/digests/actions/endpoints" },
+      { export: "saveReportSchedule", file: "./modules/digests/actions/endpoints.action" },
       // the permission is checked by a helper (authorize, requireX), so no single permission key can be declared
-      { export: "previewReportDigest", file: "./modules/digests/actions/endpoints" },
+      { export: "previewReportDigest", file: "./modules/digests/actions/endpoints.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "runDueDigestsAt", file: "./modules/digests/actions/cron" },
+      { export: "runDueDigestsAt", file: "./modules/digests/actions/cron.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "runDueDigests", file: "./modules/digests/actions/cron" },
+      { export: "runDueDigests", file: "./modules/digests/actions/cron.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "demoCoverage", file: "./database/seeders/demo-data" },
+      { export: "demoCoverage", file: "./database/seeders/demo-data.seeder" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "purgeAll", file: "./database/seeders/demo-purge" },
+      { export: "purgeAll", file: "./database/seeders/demo-purge.seeder" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "purgeReviewTenant", file: "./database/seeders/demo-purge" },
+      { export: "purgeReviewTenant", file: "./database/seeders/demo-purge.seeder" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "purgeSample", file: "./database/seeders/demo-purge" },
+      { export: "purgeSample", file: "./database/seeders/demo-purge.seeder" },
       // the handler does not end in one `withTenant(...)` transaction (a read) or one `idempotent(...)` replay (a write)
-      { export: "engagementStats", file: "./modules/analytics/actions/engagement" },
+      { export: "engagementStats", file: "./modules/analytics/actions/engagement.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "syncFxBackfill", file: "./modules/read_models/actions/internal" },
+      { export: "syncFxBackfill", file: "./modules/read_models/actions/internal.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "syncTeam", file: "./modules/read_models/actions/internal" },
+      { export: "syncTeam", file: "./modules/read_models/actions/internal.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "syncAthlete", file: "./modules/read_models/actions/internal" },
+      { export: "syncAthlete", file: "./modules/read_models/actions/internal.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "syncSession", file: "./modules/read_models/actions/internal" },
+      { export: "syncSession", file: "./modules/read_models/actions/internal.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "syncRegister", file: "./modules/read_models/actions/internal" },
+      { export: "syncRegister", file: "./modules/read_models/actions/internal.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "syncLead", file: "./modules/read_models/actions/internal" },
+      { export: "syncLead", file: "./modules/read_models/actions/internal.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "syncPerson", file: "./modules/read_models/actions/internal" },
+      { export: "syncPerson", file: "./modules/read_models/actions/internal.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "syncSettings", file: "./modules/read_models/actions/internal" },
+      { export: "syncSettings", file: "./modules/read_models/actions/internal.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "ingestInvoice", file: "./modules/read_models/actions/internal" },
+      { export: "ingestInvoice", file: "./modules/read_models/actions/internal.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "ingestAttendance", file: "./modules/read_models/actions/internal" },
+      { export: "ingestAttendance", file: "./modules/read_models/actions/internal.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "ingestEnrollment", file: "./modules/read_models/actions/internal" },
+      { export: "ingestEnrollment", file: "./modules/read_models/actions/internal.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "ingestSession", file: "./modules/read_models/actions/internal" },
+      { export: "ingestSession", file: "./modules/read_models/actions/internal.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "academyRollupFigures", file: "./modules/analytics/actions/rollup" },
+      { export: "academyRollupFigures", file: "./modules/analytics/actions/rollup.action" },
       // the permission is checked by a helper (authorize, requireX), so no single permission key can be declared
-      { export: "termReviewAthletes", file: "./modules/term_review/actions/term-review" },
+      { export: "termReviewAthletes", file: "./modules/term_review/actions/term-review.action" },
       // the handler ends in a helper call that opens its own transaction (read(a, ...), writeOp(...)) instead of one withTenant: build(...)
-      { export: "termReview", file: "./modules/term_review/actions/term-review" },
+      { export: "termReview", file: "./modules/term_review/actions/term-review.action" },
       // more than one transaction or a different transaction helper (withScope, withGlobal, withSystem): 0 transactions
-      { export: "exportTermReview", file: "./modules/term_review/actions/term-review" },
+      { export: "exportTermReview", file: "./modules/term_review/actions/term-review.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "runWeeklyDigestsNow", file: "./modules/digests/actions/weekly-digest" },
+      { export: "runWeeklyDigestsNow", file: "./modules/digests/actions/weekly-digest.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "sweepReportsJobInputs", file: "./modules/digests/actions/job-inputs" },
+      { export: "sweepReportsJobInputs", file: "./modules/digests/actions/job-inputs.action" },
     ],
   },
 });

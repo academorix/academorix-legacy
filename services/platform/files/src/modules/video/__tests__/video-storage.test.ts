@@ -13,8 +13,8 @@ import {
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
 import type { TenantErasureRequestedV1 } from "../../../../../tenancy/src/infra/topics";
-import { careFiles } from "../../files/services/bucket";
-import { onTenantErasure } from "../../files/listeners/erasure";
+import { careFiles } from "../../files/services/bucket.service";
+import { onTenantErasure } from "../../files/listeners/erasure.listener";
 import { FileRow } from "../../../database/entities/entities";
 import { FakeGcs, fakeGcsIdentity } from "../../../__tests__/fake-gcs";
 import { FakeS3 } from "../../../__tests__/fake-s3";
@@ -23,7 +23,7 @@ import {
   GCS_SESSION_TTL_S,
   VIDEO_GCS_LOCATION,
   type GcsVideoSource,
-} from "../../files/functions/gcs-video";
+} from "../../files/functions/gcs-video.function";
 import { getOrm } from "../../../database/orm";
 import {
   gcsVideoBucketFor,
@@ -31,7 +31,7 @@ import {
   VIDEO_GCS_BUCKET_BY_ENV_NAME,
   videoBucketFor,
   videoTarget,
-} from "../services/video-bucket";
+} from "../services/video-bucket.service";
 import {
   gcsVideoStorage,
   isVideoStorageRefusal,
@@ -45,7 +45,7 @@ import {
   videoStorage,
   withRealBucketDeletion,
   type VideoS3Source,
-} from "../services/video-storage";
+} from "../services/video-storage.service";
 
 /*
  * The real video bucket behind `S3MultipartVideoStorage`, built and tested with the privacy switch

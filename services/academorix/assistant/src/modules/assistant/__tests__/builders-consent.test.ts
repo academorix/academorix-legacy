@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { registerFacts } from "../functions/context";
+import { registerFacts } from "../functions/context.function";
 
 /*
  * Per-child AI consent (C9) in the context builders that send several children at once. The

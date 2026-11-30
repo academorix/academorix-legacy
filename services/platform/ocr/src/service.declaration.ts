@@ -50,17 +50,17 @@ tenant-owned table — jobs and extracted fields are personal data (document con
   handWritten: {
     endpoints: [
       // a step after the transaction uses a value computed before it, or a value computed after the commit is used after the audit line
-      { export: "submitJob", file: "./modules/ocr/actions/endpoints" },
+      { export: "submitJob", file: "./modules/ocr/actions/endpoints.action" },
       // the endpoint is called as a function from other code of its own file
-      { export: "editField", file: "./modules/ocr/actions/endpoints" },
+      { export: "editField", file: "./modules/ocr/actions/endpoints.action" },
       // an audit line is recorded inside the transaction or in a place the wrapper does not record it
-      { export: "confirmJob", file: "./modules/ocr/actions/endpoints" },
+      { export: "confirmJob", file: "./modules/ocr/actions/endpoints.action" },
       // an audit line is recorded inside the transaction or in a place the wrapper does not record it
-      { export: "discardJob", file: "./modules/ocr/actions/endpoints" },
+      { export: "discardJob", file: "./modules/ocr/actions/endpoints.action" },
       // an audit line is recorded inside the transaction or in a place the wrapper does not record it
-      { export: "retryJob", file: "./modules/ocr/actions/endpoints" },
+      { export: "retryJob", file: "./modules/ocr/actions/endpoints.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "confirmedFields", file: "./modules/ocr/actions/endpoints" },
+      { export: "confirmedFields", file: "./modules/ocr/actions/endpoints.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "ocrSweepDaily", file: "./modules/ocr/actions/ocr-sweep.action" },
     ],

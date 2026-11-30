@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { fallbackProvider, fallbackTrigger, modelFallbackTrigger } from "../functions/fallback";
+import {
+  fallbackProvider,
+  fallbackTrigger,
+  modelFallbackTrigger,
+} from "../functions/fallback.function";
 
 /** A provider HTTP error shaped like the AI SDK's AI_APICallError. */
 const apiError = (status: number, type = "api_error") =>

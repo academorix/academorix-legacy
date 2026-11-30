@@ -3,7 +3,7 @@ import {
   type MessagingFrame,
   type MessagingRelay,
   type ThreadEvent,
-} from "../modules/messaging/functions/hub";
+} from "../modules/messaging/functions/hub.function";
 
 /*
  * Test helpers for the hub without Encore: no cache, no topic. The relay is a fake that

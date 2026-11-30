@@ -12,16 +12,16 @@ import {
 import { getOrm as devOrm } from "../../../../../../academorix/development/src/database/orm";
 import { BoardRow } from "../../../../../../studio/studio/src/database/entities/entities";
 import { getOrm as studioOrm } from "../../../../../../studio/studio/src/database/orm";
-import { appendAuditEvent } from "../../../../../../platform/audit/src/modules/audit/services/chain";
-import { coachedFixture } from "../../match_analysis/services/access";
+import { appendAuditEvent } from "../../../../../../platform/audit/src/modules/audit/services/chain.service";
+import { coachedFixture } from "../../match_analysis/services/access.service";
 import { VideoMatchRow, VideoTrackIdentityRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { startWorkflow } from "../../match_analysis/services/pipeline";
-import { LocalFakeRunner } from "../../match_analysis/services/runner";
+import { startWorkflow } from "../../match_analysis/services/pipeline.service";
+import { LocalFakeRunner } from "../../match_analysis/services/runner.service";
 import {
   SkillAttemptRow,
   SkillChallengeRow,
-} from "../../skills_challenges/functions/skills-entities";
+} from "../../skills_challenges/functions/skills-entities.function";
 import {
   asRealEngineResult,
   setTenantFlag,

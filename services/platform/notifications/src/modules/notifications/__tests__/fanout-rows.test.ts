@@ -7,7 +7,7 @@ import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { getOrm as iamOrm } from "../../../../../iam/src/database/orm";
 import { db as identityDb } from "../../../../../../id/identity/src/infra/database";
 import { getOrm as identityOrm } from "../../../../../../id/identity/src/database/orm";
-import { deliverIntent } from "../services/core";
+import { deliverIntent } from "../services/core.service";
 import { getOrm } from "../../../database/orm";
 
 /*

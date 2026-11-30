@@ -6,7 +6,7 @@ import { ai, assistant, config, settings } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
 import { buildTestWorld, type TestWorld } from "../../../../../people/src/__tests__/testing";
-import { readPreferences } from "../actions/preferences";
+import { readPreferences } from "../actions/preferences.action";
 
 /*
  * The Sidekick settings drawer and answer preferences (plan ai-full-scope §4): the drawer is

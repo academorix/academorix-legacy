@@ -1,6 +1,6 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { purgeGuestContacts } from "../modules/commerce/actions/guest-invoice";
+import { purgeGuestContacts } from "../modules/commerce/actions/guest-invoice.action";
 import {
   creditExpiryDaily,
   dunningDaily,
@@ -9,12 +9,12 @@ import {
   reconcileDaily,
   runZatcaSubmissions,
   unitExpiryDaily,
-} from "../modules/commerce/actions/internal";
-import { sweepCommerceJobInputs } from "../modules/commerce/actions/job-inputs";
-import { relayOutbox } from "../modules/commerce/actions/outbox";
-import { retentionSweep } from "../modules/commerce/actions/retention";
-import { sweepUnresolvedReservations } from "../modules/entitlements/actions/exceptions";
-import { sweepFundingHolds } from "../modules/entitlements/actions/funding";
+} from "../modules/commerce/actions/internal.action";
+import { sweepCommerceJobInputs } from "../modules/commerce/actions/job-inputs.action";
+import { relayOutbox } from "../modules/commerce/actions/outbox.action";
+import { retentionSweep } from "../modules/commerce/actions/retention.action";
+import { sweepUnresolvedReservations } from "../modules/entitlements/actions/exceptions.action";
+import { sweepFundingHolds } from "../modules/entitlements/actions/funding.action";
 
 export const _guestContactsPurge = new CronJob("commerce-guest-contacts-purge", {
   title: "Delete guest invoice contact addresses past their retention",

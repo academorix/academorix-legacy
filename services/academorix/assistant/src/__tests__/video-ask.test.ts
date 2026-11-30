@@ -4,16 +4,20 @@ import { ai, assistant, safety, tenancy, video_analysis } from "~encore/clients"
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { coachedFixture } from "../../../../vision/video-analysis/src/modules/match_analysis/services/access";
-import { startWorkflow } from "../../../../vision/video-analysis/src/modules/match_analysis/services/pipeline";
-import { LocalFakeRunner } from "../../../../vision/video-analysis/src/modules/match_analysis/services/runner";
+import { coachedFixture } from "../../../../vision/video-analysis/src/modules/match_analysis/services/access.service";
+import { startWorkflow } from "../../../../vision/video-analysis/src/modules/match_analysis/services/pipeline.service";
+import { LocalFakeRunner } from "../../../../vision/video-analysis/src/modules/match_analysis/services/runner.service";
 import {
   setTenantFlag,
   videoWorld,
   type VideoWorld,
 } from "../../../../vision/video-analysis/src/__tests__/test-world";
-import { Handles } from "../modules/chat/functions/handles";
-import { VIDEO_ASK_OFF, videoAskOn, videoAskTools } from "../modules/agent/functions/video-ask";
+import { Handles } from "../modules/chat/functions/handles.function";
+import {
+  VIDEO_ASK_OFF,
+  videoAskOn,
+  videoAskTools,
+} from "../modules/agent/functions/video-ask.function";
 
 /*
  * "Ask about this match" (AI scope wave 2, `ai.video.ask`), Encore test. The tool answers from a

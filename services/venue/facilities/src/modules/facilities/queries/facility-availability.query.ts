@@ -5,7 +5,11 @@ export const facilityAvailability = defineQuery({
   doc: "Free start times on a date for `minutes`, each with its quote.",
   endpoint: { method: "GET", path: "/facilities/availability" },
   permission: "member",
-  prepare: { file: "../actions/endpoints", export: "prepareFacilityAvailability", caller: true },
+  prepare: {
+    file: "../actions/endpoints.action",
+    export: "prepareFacilityAvailability",
+    caller: true,
+  },
   input: `{
     resourceId: Query<"resourceId">;
     date: Query<"date">;
@@ -14,7 +18,7 @@ export const facilityAvailability = defineQuery({
   output: `{
     slots: { start: string; end: string; quote: QuoteWire }[];
   }`,
-  typeImports: [{ from: "../actions/endpoints", names: ["QuoteWire"] }],
-  handler: { file: "../actions/endpoints", export: "facilityAvailabilityHandler" },
+  typeImports: [{ from: "../actions/endpoints.action", names: ["QuoteWire"] }],
+  handler: { file: "../actions/endpoints.action", export: "facilityAvailabilityHandler" },
   meta: { risk: "L0", app: null, sensitive: false },
 });

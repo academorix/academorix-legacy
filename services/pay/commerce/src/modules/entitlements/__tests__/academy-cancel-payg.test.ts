@@ -10,12 +10,12 @@ import type {
 } from "../../../../../../academorix/scheduling/src/infra/topics";
 import { linkedAthletes } from "../../../../../../academorix/people/src/__tests__/testing";
 import { idem } from "#lib/testing";
-import { systemActor, writeOp } from "../../commerce/services/op";
+import { systemActor, writeOp } from "../../commerce/services/op.service";
 import { getOrm } from "../../../database/orm";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { onSessionBookingChanged, onSessionChanged } from "../listeners/consumption";
-import { PAY_SHEET, type FundingQuoteRequest } from "../actions/funding";
-import { raisePaygInvoice } from "../functions/payg";
+import { onSessionBookingChanged, onSessionChanged } from "../listeners/consumption.listener";
+import { PAY_SHEET, type FundingQuoteRequest } from "../actions/funding.action";
+import { raisePaygInvoice } from "../functions/payg.function";
 
 /*
  * ACA-2201 (spec 058 E.22, brief 5.4): the academy cancels a session with pay-as-you-go money

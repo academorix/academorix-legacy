@@ -2,9 +2,14 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
 import { testSlug } from "#lib/testing";
-import { getAuth } from "../services/better-auth";
-import { ANSWER_FLOOR_MS, failureCode, holdToFloor, raceToFloor } from "../functions/equal-timing";
-import { devOutboxEntry } from "../services/mailer";
+import { getAuth } from "../services/better-auth.service";
+import {
+  ANSWER_FLOOR_MS,
+  failureCode,
+  holdToFloor,
+  raceToFloor,
+} from "../functions/equal-timing.function";
+import { devOutboxEntry } from "../services/mailer.service";
 
 /*
  * Equal answer time (console follow-up 129, CN-10): the sign-in paths that do more work for an address with an

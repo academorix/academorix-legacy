@@ -1,10 +1,10 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
-import { onStaffChanged } from "../actions/api";
+import { onStaffChanged } from "../actions/api.action";
 import { StaffLinkRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { pushSession, _push, _sync } from "../actions/workers";
+import { pushSession, _push, _sync } from "../actions/workers.action";
 
 describe("calendar-sync ← tenancy.staff-changed", () => {
   it("saved with userId creates one StaffLinkRow; a second saved replaces it; left removes it; saved with null userId leaves no row; other versions ignored; tenant B untouched", async () => {

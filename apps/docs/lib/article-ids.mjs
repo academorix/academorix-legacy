@@ -1,5 +1,5 @@
 // The in-app help panel links to `<helpCentreUrl>/<lang>/articles/<id>` for the article ids in
-// services/platform/support/src/modules/support/functions/help-articles.ts (console + mobile "Help"). Each id lands on the
+// services/platform/support/src/modules/support/functions/help-articles.function.ts (console + mobile "Help"). Each id lands on the
 // article that answers it; next.config.mjs turns this into permanent redirects per language and
 // scripts/content.test.mjs checks every id there is mapped and every target exists.
 export const ARTICLE_IDS = {

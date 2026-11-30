@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { ThreadEvent } from "../functions/hub";
+import type { ThreadEvent } from "../functions/hub.function";
 import { setup } from "../../../__tests__/realtime-testing";
 
 /*

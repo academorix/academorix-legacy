@@ -7,13 +7,13 @@ import { identity, support } from "~encore/clients";
 import { consume } from "#lib/rate-limit";
 import { operatorFactorPresent, operatorFactorSatisfied } from "#lib/support-access";
 import { authAs, idem, testSlug } from "#lib/testing";
-import { resolveAuth } from "../../identity/services/auth";
-import { getAuth } from "../../identity/services/better-auth";
+import { resolveAuth } from "../../identity/services/auth.service";
+import { getAuth } from "../../identity/services/better-auth.service";
 import { signupAttempts } from "../../../infra/cache";
 import { db } from "../../../infra/database";
-import { forgetSupportCaches } from "../../identity/actions/impersonation";
-import { devOutboxEntry } from "../../identity/services/mailer";
-import { forgetOperatorSession } from "../services/operator-session";
+import { forgetSupportCaches } from "../../identity/actions/impersonation.action";
+import { devOutboxEntry } from "../../identity/services/mailer.service";
+import { forgetOperatorSession } from "../services/operator-session.service";
 import {
   ACCOUNT_CHANGE_PATHS,
   ENROL_START_PATHS,
@@ -38,7 +38,7 @@ import {
   bearerSessionToken,
   refusedOnOps,
   sessionTokenSignature,
-} from "../services/operator-sign-in";
+} from "../services/operator-sign-in.service";
 
 /*
  * Passwordless sign-in to Ops: one email with a link and a code, bound to the browser that

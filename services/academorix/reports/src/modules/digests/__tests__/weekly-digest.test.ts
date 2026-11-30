@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { Store } from "../../reports/services/engine";
-import { digestDue, familyDigest, staffDigest } from "../actions/weekly-digest";
+import type { Store } from "../../reports/services/engine.service";
+import { digestDue, familyDigest, staffDigest } from "../actions/weekly-digest.action";
 
 /* Spec 057 V.42: the weekly digests — when they go, and what staff and families see. */
 

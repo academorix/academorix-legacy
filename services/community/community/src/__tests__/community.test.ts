@@ -8,7 +8,10 @@ import { authAs, grant, idem } from "#lib/testing";
 import { PostRow } from "../database/entities/entities";
 import { GuardianLinkRow } from "../../../../academorix/people/src/database/entities/entities";
 import { getOrm as peopleOrm } from "../../../../academorix/people/src/database/orm";
-import { onEnrollmentChanged, purgeTenant } from "../modules/data_lifecycle/actions/lifecycle";
+import {
+  onEnrollmentChanged,
+  purgeTenant,
+} from "../modules/data_lifecycle/actions/lifecycle.action";
 import { getOrm } from "../database/orm";
 import {
   communityWorld,
@@ -18,8 +21,8 @@ import {
   setSetting,
   type CommunityWorld,
 } from "./test-world";
-import { countWrite, enforceRateLimitsInTests } from "../modules/feed/services/rate";
-import { fakeVideo } from "../modules/live/services/registry";
+import { countWrite, enforceRateLimitsInTests } from "../modules/feed/services/rate.service";
+import { fakeVideo } from "../modules/live/services/registry.service";
 
 /*
  * The community rules end to end on Postgres: audiences, who may post, the under-18 hold, the

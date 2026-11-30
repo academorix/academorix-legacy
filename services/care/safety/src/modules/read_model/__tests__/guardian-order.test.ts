@@ -2,7 +2,7 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
 import { GuardianRow } from "../../../database/entities/entities";
-import { onAthleteRegistered, onGuardianLinked } from "../actions/internal";
+import { onAthleteRegistered, onGuardianLinked } from "../actions/internal.action";
 import { getOrm } from "../../../database/orm";
 
 /*

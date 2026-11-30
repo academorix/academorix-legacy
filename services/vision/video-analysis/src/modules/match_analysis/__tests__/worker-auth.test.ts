@@ -5,7 +5,7 @@ import {
   deriveEnrolKey,
   signWorkerCall,
   verifyWorkerCall,
-} from "../functions/worker-auth";
+} from "../functions/worker-auth.function";
 
 /*
  * Signed worker calls (ADR 0045), pure: the shared vector (the Python worker's test_batch.py checks

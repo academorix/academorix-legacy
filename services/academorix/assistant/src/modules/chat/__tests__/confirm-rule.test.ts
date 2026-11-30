@@ -10,7 +10,7 @@ import {
   writeKey,
   type ConfirmBinding,
   type StoredConfirmation,
-} from "../functions/confirm-rule";
+} from "../functions/confirm-rule.function";
 
 /*
  * Write confirmations (confirm-rule.ts; docs/plans/ai-assistant-phases-2026-11-11.md §2.5): a

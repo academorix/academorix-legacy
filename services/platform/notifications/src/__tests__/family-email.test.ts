@@ -6,10 +6,10 @@ import { makeWorld, type World } from "../../../../pay/commerce/src/__tests__/te
 import { verifyReplyTo } from "#lib/reply-to-testing";
 import { testSlug } from "#lib/testing";
 import { getOrm } from "../database/orm";
-import { fakeEmail } from "../modules/providers/functions/fake-email";
-import { replyToFor } from "../modules/providers/functions/email";
+import { fakeEmail } from "../modules/providers/functions/fake-email.function";
+import { replyToFor } from "../modules/providers/functions/email.function";
 import { envConfig } from "#lib/env-config";
-import { emailHash } from "../modules/notifications/services/suppressions";
+import { emailHash } from "../modules/notifications/services/suppressions.service";
 
 /*
  * `sendFamilyEmail`: the one door for email to a family member with no intent behind it. It holds

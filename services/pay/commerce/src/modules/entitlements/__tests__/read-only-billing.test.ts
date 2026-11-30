@@ -12,12 +12,12 @@ import type { SessionBookingChangedV1 } from "../../../../../../academorix/sched
 import { idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
 import { makeWorld, type World } from "../../../__tests__/test-world";
-import { paygOrderRef } from "../functions/payg";
+import { paygOrderRef } from "../functions/payg.function";
 import {
   onAttendanceCorrected,
   onAttendanceRecorded,
   onSessionBookingChanged,
-} from "../listeners/consumption";
+} from "../listeners/consumption.listener";
 
 /*
  * Owner rule (November 2026): registers stay open while an academy is read-only (child safety),

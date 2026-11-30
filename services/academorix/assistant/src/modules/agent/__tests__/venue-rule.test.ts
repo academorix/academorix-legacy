@@ -3,9 +3,9 @@ import { AI_TOOL_PERMISSION } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import { authAs } from "#lib/testing";
-import { Handles } from "../../chat/functions/handles";
-import { AGENT_TOOL_NAMES } from "../functions/names";
-import { venueTools } from "../functions/venue";
+import { Handles } from "../../chat/functions/handles.function";
+import { AGENT_TOOL_NAMES } from "../functions/names.function";
+import { venueTools } from "../functions/venue.function";
 import {
   MAX_BOOKING_FACTS,
   NO_FACILITIES_ACCESS,
@@ -14,7 +14,7 @@ import {
   percentUsed,
   windowOf,
   type BookingLike,
-} from "../functions/venue-rule";
+} from "../functions/venue-rule.function";
 
 /*
  * The venue tools (ACA-1512): no facilities data without `facilities.view`, and the model's view

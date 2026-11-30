@@ -16,12 +16,12 @@ import {
   isProofFormat,
   PROOF_COLUMNS,
   PROOF_SCHEMA,
-} from "../functions/agreement-proof";
+} from "../functions/agreement-proof.function";
 import {
   buildRequirements,
   checkAcceptance,
   type AcceptanceRecord,
-} from "../../requirements/functions/requirements-view";
+} from "../../requirements/functions/requirements-view.function";
 
 /*
  * T16 (Legal & Compliance Framework v2.2), the pure parts: re-acceptance when the version in force

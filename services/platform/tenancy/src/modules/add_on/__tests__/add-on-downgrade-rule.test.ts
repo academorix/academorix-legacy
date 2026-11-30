@@ -1,7 +1,11 @@
 import { ADD_ONS, ADD_ON_IDS, type AcademyPlanId, type AddOnId } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { addOnEndsOnPlanChange, termEnd, type HeldAddOn } from "../functions/add-on-downgrade-rule";
+import {
+  addOnEndsOnPlanChange,
+  termEnd,
+  type HeldAddOn,
+} from "../functions/add-on-downgrade-rule.function";
 
 /*
  * The downgrade rule (P21, ACA-764): a plan change keeps what the new plan includes or sells and the

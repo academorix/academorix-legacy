@@ -16,8 +16,8 @@ import { DOCS as DEMO_DOCS } from "../../apps/landing/lib/marketing/content/docs
 import { DOCS as PLATFORM_DOCS } from "../../apps/landing/lib/marketing/content/docs/land/platform";
 import { PRICING_PAGES } from "../../apps/landing/lib/marketing/content/docs/land/pricing";
 import { DOCS as SAFETY_DOCS } from "../../apps/landing/lib/marketing/content/docs/land/safety";
-import { specialTerms } from "../academorix/assistant/src/modules/capabilities/functions/checks";
-import { buildPublicHelpCorpus } from "../academorix/assistant/src/modules/help/functions/public-help-build";
+import { specialTerms } from "../academorix/assistant/src/modules/capabilities/functions/checks.function";
+import { buildPublicHelpCorpus } from "../academorix/assistant/src/modules/help/functions/public-help-build.function";
 
 /** The page documents of a land area (its `DOCS` also hold other document types). */
 const pagesOf = (docs: { _type: string }[]): PageDoc[] =>

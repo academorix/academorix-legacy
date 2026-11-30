@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { videoAlertLimit, videoGate, videoPauseMessage } from "../functions/video-pool";
+import { videoAlertLimit, videoGate, videoPauseMessage } from "../functions/video-pool.function";
 
 /*
  * The Video Analytics pool's arithmetic (owner decision 2026-11-12): academy cap → plan

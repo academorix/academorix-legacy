@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { checkValue, type ValidateContext } from "@academorix/settings";
 
-import definitions from "../functions/settings";
+import definitions from "../functions/settings.function";
 
 /*
  * UI dismissal keys (spec 049, Requirement 1.4): user-scope booleans and string[]

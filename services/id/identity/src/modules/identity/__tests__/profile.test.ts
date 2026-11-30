@@ -5,7 +5,7 @@ import { identity } from "~encore/clients";
 import { authAs, idem, testSlug } from "#lib/testing";
 import { db } from "../../../infra/database";
 
-import { cleanAvatar, cleanPreferredName } from "../actions/profile";
+import { cleanAvatar, cleanPreferredName } from "../actions/profile.action";
 
 /*
  * Spec 057 V.35: the member sets their own preferred name; it shows on `me`, only the caller's

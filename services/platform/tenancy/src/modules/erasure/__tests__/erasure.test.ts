@@ -11,7 +11,7 @@ import {
   exitDeadline,
   exitEraseAfter,
   GRACE_DAYS,
-} from "../actions/erasure";
+} from "../actions/erasure.action";
 import { getOrm } from "../../../database/orm";
 
 /* Closing an academy: owner-only, fresh second factor, typed name, read-only grace, cancellable. */

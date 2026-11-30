@@ -16,9 +16,9 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { flagStoreUnreachableForTest } from "../../../../../../platform/config/src/modules/flags/services/store";
+import { flagStoreUnreachableForTest } from "../../../../../../platform/config/src/modules/flags/services/store.service";
 import { careWorld, type CareWorld } from "../../../../../safety/src/__tests__/test-world";
-import { gate } from "../functions/gate";
+import { gate } from "../functions/gate.function";
 
 /*
  * The business type as a server rule for the medical service (ACA-2583, CTO ruling 2, 28 Nov

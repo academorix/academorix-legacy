@@ -7,10 +7,15 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { careFiles } from "../services/bucket";
+import { careFiles } from "../services/bucket.service";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { applyVerdict, enqueueScan, onFileUploaded, type ScanProvider } from "../actions/scan";
+import {
+  applyVerdict,
+  enqueueScan,
+  onFileUploaded,
+  type ScanProvider,
+} from "../actions/scan.action";
 
 /*
  * files ← files.file-uploaded (files-virus-scan subscription).

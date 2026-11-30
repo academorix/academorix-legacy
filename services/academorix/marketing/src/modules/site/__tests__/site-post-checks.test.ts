@@ -5,7 +5,7 @@ import { marketing, tenancy } from "~encore/clients";
 import type { Hop, HopAnswer } from "#lib/guarded-fetch";
 import { idem } from "#lib/testing";
 import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__/test-world";
-import { publicSite } from "../actions/site";
+import { publicSite } from "../actions/site.action";
 import {
   askPost,
   checkSitePosts,
@@ -13,7 +13,7 @@ import {
   postAnswerOf,
   postLinksOf,
   POSTS_PER_RUN,
-} from "../actions/site-post-checks";
+} from "../actions/site-post-checks.action";
 import { publishSiteV2 } from "../../../__tests__/test-fixtures";
 
 /*

@@ -11,7 +11,7 @@ import {
   TenantRow,
 } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { markRollupDirty, recordConcern } from "../actions/rollups";
+import { markRollupDirty, recordConcern } from "../actions/rollups.action";
 
 /*
  * Organizations above academies (BL 2.12): the switcher, creating academies inside an

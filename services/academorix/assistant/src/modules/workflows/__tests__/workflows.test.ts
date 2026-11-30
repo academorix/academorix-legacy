@@ -11,10 +11,10 @@ import {
   AssistantWorkflowOptInRow,
   AssistantWorkflowRunRow,
 } from "../../../database/entities/entities";
-import { onAccountErased } from "../../data_lifecycle/listeners/member-erasure";
+import { onAccountErased } from "../../data_lifecycle/listeners/member-erasure.listener";
 import { getOrm } from "../../../database/orm";
-import { WORKFLOW_UNAVAILABLE } from "../actions/api";
-import { runWorkflowAt } from "../actions/runner";
+import { WORKFLOW_UNAVAILABLE } from "../actions/api.action";
+import { runWorkflowAt } from "../actions/runner.action";
 
 /*
  * Scheduled AI workflows (plan 2026-11-11 item 9), Encore test. Flag off (the default): opting

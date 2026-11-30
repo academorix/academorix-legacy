@@ -5,7 +5,7 @@ import { commerce } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
-import { csvCell, decimalOf, taxDocumentsCsv } from "../actions/tax-export";
+import { csvCell, decimalOf, taxDocumentsCsv } from "../actions/tax-export.action";
 import { makeWorld, type World } from "../../../__tests__/test-world";
 
 describe("the accountant CSV (money audit D-L7)", () => {

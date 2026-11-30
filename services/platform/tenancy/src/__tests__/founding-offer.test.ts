@@ -12,18 +12,18 @@ import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../audit/src/infra/topics";
-import { redeemAcademyInvite } from "../modules/tenancy/actions/academy-invites";
+import { redeemAcademyInvite } from "../modules/tenancy/actions/academy-invites.action";
 import { db } from "../infra/database";
 import { fakeStripeBilling } from "./fake-stripe-billing";
 import {
   offersHeld,
   withOfferLock,
   overrideOfferClock,
-} from "../modules/founding/services/founding-grants";
+} from "../modules/founding/services/founding-grants.service";
 import { getOrm } from "../database/orm";
-import { offerWire } from "../modules/tenancy/actions/plans";
+import { offerWire } from "../modules/tenancy/actions/plans.action";
 
-import { overrideFoundingTerms } from "../modules/founding/services/founding-terms";
+import { overrideFoundingTerms } from "../modules/founding/services/founding-terms.service";
 
 /*
  * The offer clock (the notice sweep's "now") is fixed here; the terms are pinned to the settings'

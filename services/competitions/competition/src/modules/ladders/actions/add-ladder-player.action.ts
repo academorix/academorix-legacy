@@ -7,13 +7,13 @@ export const addLadderPlayer = defineAction({
   permission: "member",
   idempotency: { op: "addLadderPlayer" },
   audit: { action: "ladder.player_added" },
-  finish: { file: "./ladders", export: "finishAddLadderPlayer", caller: true },
+  finish: { file: "./ladders.action", export: "finishAddLadderPlayer", caller: true },
   input: "AddLadderPlayerRequest",
   output: "LadderDetailWire",
   typeImports: [
-    { from: "../../competition/functions/wire", names: ["LadderDetailWire"] },
-    { from: "./ladders", names: ["AddLadderPlayerRequest"] },
+    { from: "../../competition/functions/wire.function", names: ["LadderDetailWire"] },
+    { from: "./ladders.action", names: ["AddLadderPlayerRequest"] },
   ],
-  handler: { file: "./ladders", export: "addLadderPlayerHandler" },
+  handler: { file: "./ladders.action", export: "addLadderPlayerHandler" },
   meta: { risk: "L1", app: null, module: "competition", sensitive: false },
 });

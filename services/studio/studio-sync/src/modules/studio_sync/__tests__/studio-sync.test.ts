@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 
 import { RoomRelay, type RelayMessage } from "#lib/realtime/relay";
 import { relayLog, relaySeq } from "../../../infra/cache";
-import { BoardHub, type BoardEvent, type DocOutFrame } from "../services/hub";
+import { BoardHub, type BoardEvent, type DocOutFrame } from "../services/hub.service";
 
 /*
  * Spec 047 Phase 2 against the real cache: two hubs (two instances) on one board, a fake

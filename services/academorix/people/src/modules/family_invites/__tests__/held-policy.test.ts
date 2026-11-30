@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { shouldHoldInvites } from "../functions/held-policy";
+import { shouldHoldInvites } from "../functions/held-policy.function";
 
 describe("shouldHoldInvites (V6)", () => {
   it("holds while the academy is in setup mode", () => {

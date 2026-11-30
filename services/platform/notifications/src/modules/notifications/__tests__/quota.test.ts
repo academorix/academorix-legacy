@@ -1,6 +1,6 @@
 import { isBillingExemptNotice, TEXT_POLICY, type NotificationIntent } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
-import { fixedTextWording, overQuota, UNMETERED_KEYS, unmetered } from "../services/quota";
+import { fixedTextWording, overQuota, UNMETERED_KEYS, unmetered } from "../services/quota.service";
 
 const k = (category: string, kind: string) => ({ category, kind });
 

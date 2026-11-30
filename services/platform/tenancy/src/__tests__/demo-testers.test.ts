@@ -7,7 +7,7 @@ import {
   TESTER_ROLES,
   type Tester,
   type TesterPorts,
-} from "../database/seeders/demo-testers";
+} from "../database/seeders/demo-testers.seeder";
 
 /*
  * Acceptance testers (ACA-2016, part 3). Addresses here are made-up (`*.example`). The point of

@@ -1,10 +1,13 @@
 import { fakeRecorder } from "@academorix/backend-kit/fake-recorder";
 
-import { setCalendarFetchForTests, type Provider } from "../modules/calendar_sync/services/config";
+import {
+  setCalendarFetchForTests,
+  type Provider,
+} from "../modules/calendar_sync/services/config.service";
 import {
   fixtureJson,
   recordedProviders,
-} from "../modules/calendar_sync/functions/recorded-calendar";
+} from "../modules/calendar_sync/functions/recorded-calendar.function";
 
 /*
  * Google Calendar / Microsoft Graph fake for `encore test` (provider-fakes brief, row 14.25):

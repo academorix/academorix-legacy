@@ -3,8 +3,8 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { isModulePrefix } from "../../../../../../platform/settings/src/modules/settings/functions/module-prefix";
-import { FACILITIES_SETTINGS_PREFIX } from "../functions/settings-definitions";
+import { isModulePrefix } from "../../../../../../platform/settings/src/modules/settings/functions/module-prefix.function";
+import { FACILITIES_SETTINGS_PREFIX } from "../functions/settings-definitions.function";
 
 /*
  * ACA-1501 r2: facilities read its quote ceiling with the prefix `facilities.hire.`, which the settings service refuses

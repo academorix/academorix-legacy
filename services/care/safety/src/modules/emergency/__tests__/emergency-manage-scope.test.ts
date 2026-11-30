@@ -7,7 +7,7 @@ import { authAs, grant, idem } from "#lib/testing";
 import { EventRow } from "../../../../../../academorix/scheduling/src/database/entities/entities";
 import { getOrm as schedulingOrm } from "../../../../../../academorix/scheduling/src/database/orm";
 import { soonSession } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { sweepTenant } from "../actions/emergency-sweeper";
+import { sweepTenant } from "../actions/emergency-sweeper.action";
 import { emergencyHandoff } from "../../../infra/topics";
 import { careWorld, settled, type CareWorld } from "../../../__tests__/test-world";
 

@@ -7,13 +7,13 @@ import { ai, config, support, tenancy } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { bufferedStepSocket, remoteModel } from "#lib/ai/remote-model";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { AI_CAP_REACHED, AI_PLATFORM_OFF } from "../modules/ai/actions/api";
-import { resetDay } from "../modules/credits/functions/credits";
+import { AI_CAP_REACHED, AI_PLATFORM_OFF } from "../modules/ai/actions/api.action";
+import { resetDay } from "../modules/credits/functions/credits.function";
 import { AiCreditAlertRow, AiUsageRow } from "../database/entities/entities";
 import {
   MEMBER_CAPS_NEED_TOKEN_PRICING,
   spendTotals,
-} from "../modules/credits/actions/credits-api";
+} from "../modules/credits/actions/credits-api.action";
 import { getOrm } from "../database/orm";
 
 /*

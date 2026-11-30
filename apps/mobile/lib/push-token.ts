@@ -1,7 +1,7 @@
 /**
  * Pure helpers for the push token the app registers (F-1). The server sends through Expo's push
- * service (`services/platform/notifications/src/modules/notifications/services/channels.ts`) and accepts only Expo push tokens for
- * ios / android (`validPushToken` in `services/platform/notifications/src/modules/notifications/actions/api.ts`), so the app asks
+ * service (`services/platform/notifications/src/modules/notifications/services/channels.service.ts`) and accepts only Expo push tokens for
+ * ios / android (`validPushToken` in `services/platform/notifications/src/modules/notifications/actions/api.action.ts`), so the app asks
  * for `getExpoPushTokenAsync` with the EAS project id, never the raw APNs / FCM device token.
  */
 

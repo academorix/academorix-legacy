@@ -15,7 +15,7 @@ paths:
   own: [infra/platform]
   extra:
     - services/**/bucket.ts
-    - services/platform/files/src/modules/files/actions/scan.ts
+    - services/platform/files/src/modules/files/actions/scan.action.ts
     - pnpm-lock.yaml
     - .github/workflows/infra-platform.yml
     - .oxfmtrc.jsonc
@@ -479,7 +479,7 @@ legacy:
   triggers:
     - infra/platform/**
     - services/**/bucket.ts
-    - services/platform/files/src/modules/files/actions/scan.ts
+    - services/platform/files/src/modules/files/actions/scan.action.ts
     - pnpm-lock.yaml
     - .github/workflows/infra-platform.yml
 

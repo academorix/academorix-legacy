@@ -3,7 +3,7 @@ import { commerce, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { planChanged } from "../../../infra/topics";
-import { flushOutbox } from "../../commerce/actions/outbox";
+import { flushOutbox } from "../../commerce/actions/outbox.action";
 
 /*
  * The website's internal reads of commerce (plan sites-builder §6, review F1 / F6): a price and a

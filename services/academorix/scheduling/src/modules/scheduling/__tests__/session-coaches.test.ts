@@ -7,7 +7,7 @@ import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics
 import type { TeamChangedV1 } from "../../../../../../platform/tenancy/src/infra/topics";
 import { EventRow, SeriesRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { onTeamChanged } from "../listeners/subscriptions";
+import { onTeamChanged } from "../listeners/subscriptions.listener";
 import {
   dayFromNow,
   opsWorld,

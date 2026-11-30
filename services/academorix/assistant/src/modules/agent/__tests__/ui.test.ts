@@ -2,15 +2,15 @@ import type { AiPermissionId, GuideManifestEntry } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 import { type z } from "zod";
 
-import { Handles } from "../../chat/functions/handles";
-import { GUIDE_EMPTY, guideTool, guideWords } from "../functions/guide";
+import { Handles } from "../../chat/functions/handles.function";
+import { GUIDE_EMPTY, guideTool, guideWords } from "../functions/guide.function";
 import {
   resolveUiArgs,
   UI_LIMIT,
   UI_NOT_OPENABLE,
   UI_UNKNOWN_ANCHOR,
   uiToolsFor,
-} from "../functions/ui";
+} from "../functions/ui.function";
 import {
   advance,
   answer,
@@ -21,7 +21,7 @@ import {
   WRITES_OFF_OR_UNKNOWN,
   type TurnDeps,
   type TurnState,
-} from "../../chat/functions/turn";
+} from "../../chat/functions/turn.function";
 import type {
   AgentModel,
   AgentOutFrame,
@@ -29,7 +29,7 @@ import type {
   ModelCallOptions,
   ModelPart,
   ReadTool,
-} from "../../chat/functions/types";
+} from "../../chat/functions/types.function";
 
 /*
  * Client UI tools (ADR 0037) and AI guides (plan §15) in the agent loop, with a scripted model:

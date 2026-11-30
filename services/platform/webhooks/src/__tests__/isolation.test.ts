@@ -4,8 +4,8 @@ import { identity, tenancy, webhooks } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { attempt, post } from "../modules/webhooks/listeners/dispatch";
-import { sign, verify } from "../modules/webhooks/functions/domain";
+import { attempt, post } from "../modules/webhooks/listeners/dispatch.listener";
+import { sign, verify } from "../modules/webhooks/functions/domain.function";
 import { WebhookDeliveryRow, WebhookEndpointRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import {

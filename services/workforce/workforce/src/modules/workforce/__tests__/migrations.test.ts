@@ -6,7 +6,7 @@ import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { getOrm } from "../../../database/orm";
-import { seedAcademy, userUuid, WORKFORCE_TABLES } from "../services/test-seed";
+import { seedAcademy, userUuid, WORKFORCE_TABLES } from "../services/test-seed.service";
 
 /*
  * ACA-1965, the workforce migrations: every table is tenant-owned (RLS ENABLE + FORCE with the

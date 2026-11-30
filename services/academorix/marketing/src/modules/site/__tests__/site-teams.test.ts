@@ -9,7 +9,7 @@ import {
 } from "../../../../../../competitions/competition/src/__tests__/test-world";
 import { idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
-import { liveData } from "../actions/site-v2";
+import { liveData } from "../actions/site-v2.action";
 import { declareStaff, publishSiteV2 } from "../../../__tests__/test-fixtures";
 
 /*

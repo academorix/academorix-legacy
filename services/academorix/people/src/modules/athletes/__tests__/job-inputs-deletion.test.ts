@@ -12,7 +12,7 @@ import {
   type JobHandler,
   type JobsPort,
 } from "#lib/queued-jobs";
-import { jobInputs } from "../actions/job-inputs";
+import { jobInputs } from "../actions/job-inputs.action";
 import { getOrm as peopleOrm } from "../../../database/orm";
 import { buildTestWorld, letters, type TestWorld } from "../../../__tests__/testing";
 

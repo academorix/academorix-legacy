@@ -5,13 +5,13 @@ import { safety, scheduling, studio, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
-import { coachedFixture } from "../services/access";
+import { coachedFixture } from "../services/access.service";
 import { VideoTrackIdentityRow, VideoTrackPathRow } from "../../../database/entities/entities";
-import { onConsentChanged } from "../actions/internal";
+import { onConsentChanged } from "../actions/internal.action";
 import { getOrm } from "../../../database/orm";
-import { jobSpecFor, startWorkflow, VIDEO_MOMENT_STEP_MS } from "../services/pipeline";
-import { LocalFakeRunner, type VideoJobRunner } from "../services/runner";
-import { SAMPLE_MOMENT_REFUSED } from "../../sample/functions/sample-result";
+import { jobSpecFor, startWorkflow, VIDEO_MOMENT_STEP_MS } from "../services/pipeline.service";
+import { LocalFakeRunner, type VideoJobRunner } from "../services/runner.service";
+import { SAMPLE_MOMENT_REFUSED } from "../../sample/functions/sample-result.function";
 import {
   asRealEngineResult,
   setTenantFlag,

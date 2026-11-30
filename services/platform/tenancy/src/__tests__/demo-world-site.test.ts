@@ -7,8 +7,12 @@ import { eliteSiteDocument, onlyLocale, sameDoc } from "#lib/seed/demo-site";
 import { buildDemoWorld } from "#lib/seed/demo-world";
 import type { SeedEnvironment } from "#lib/seed/policy";
 import { idem } from "#lib/testing";
-import { demoSeedContext } from "../database/seeders/demo-world-context";
-import { SITE_TERMS, SITE_TERMS_TEXT, seedWebsite } from "../database/seeders/demo-world-site";
+import { demoSeedContext } from "../database/seeders/demo-world-context.seeder";
+import {
+  SITE_TERMS,
+  SITE_TERMS_TEXT,
+  seedWebsite,
+} from "../database/seeders/demo-world-site.seeder";
 
 /*
  * The Elite demo website block (staging launch item), against a running backend: it saves and

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type * as Providers from "../modules/providers/functions/whatsapp";
-import type * as Send from "../modules/whatsapp/services/whatsapp-send";
+import type * as Providers from "../modules/providers/functions/whatsapp.function";
+import type * as Send from "../modules/whatsapp/services/whatsapp-send.service";
 
 const listTemplates = vi.fn(async () => [
   {
@@ -12,7 +12,7 @@ const listTemplates = vi.fn(async () => [
     rejectedReason: null,
   },
 ]);
-vi.mock("../modules/providers/functions/whatsapp", async (orig) => ({
+vi.mock("../modules/providers/functions/whatsapp.function", async (orig) => ({
   ...(await orig<typeof Providers>()),
   listTemplates: (...args: unknown[]) => (listTemplates as (...a: unknown[]) => unknown)(...args),
 }));
@@ -22,12 +22,12 @@ const credentials = vi.fn(() => ({
   appSecret: "fake-secret",
   phoneNumberId: "1544926162031118",
 }));
-vi.mock("../modules/whatsapp/services/whatsapp-send", async (orig) => ({
+vi.mock("../modules/whatsapp/services/whatsapp-send.service", async (orig) => ({
   ...(await orig<typeof Send>()),
   whatsappCredentials: () => credentials(),
 }));
 
-import { syncWhatsAppTemplates } from "../modules/whatsapp/actions/whatsapp-templates";
+import { syncWhatsAppTemplates } from "../modules/whatsapp/actions/whatsapp-templates.action";
 
 describe("syncWhatsAppTemplates while the switch is off", () => {
   beforeEach(() => {

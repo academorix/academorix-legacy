@@ -1,8 +1,12 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
-import { LOGO_ICON_VARIANTS, renderSvgLogoVariants, svgRenders } from "../functions/svg-raster";
-import { sanitizeSvg } from "../functions/svg-sanitize";
+import {
+  LOGO_ICON_VARIANTS,
+  renderSvgLogoVariants,
+  svgRenders,
+} from "../functions/svg-raster.function";
+import { sanitizeSvg } from "../functions/svg-sanitize.function";
 
 /*
  * Raster copies of an SVG logo (backlog V10). Pure (sharp only): also runs with a plain

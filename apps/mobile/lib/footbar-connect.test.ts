@@ -54,7 +54,7 @@ describe("Footbar connect outcome (what the sheet's toast says)", () => {
     const connect = readFileSync(
       fileURLToPath(
         new URL(
-          "../../../services/academorix/wearables/src/modules/wearables/actions/connect.ts",
+          "../../../services/academorix/wearables/src/modules/wearables/actions/connect.action.ts",
           import.meta.url,
         ),
       ),

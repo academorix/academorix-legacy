@@ -1,16 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { withCodeLength } from "../functions/phone-code-length-plugin";
+import { withCodeLength } from "../functions/phone-code-length-plugin.function";
 import {
   _resetPhoneCodeLength,
   DEFAULT_PHONE_CODE_LENGTH,
   parseCodeLength,
   phoneCodeLength,
   readVerifyCodeLength,
-} from "../services/phone-verify";
-import { codeLengthStatus } from "../actions/verify-code-length";
+} from "../services/phone-verify.service";
+import { codeLengthStatus } from "../actions/verify-code-length.action";
 
-vi.mock("../services/secrets", () => ({
+vi.mock("../services/secrets.service", () => ({
   twilioVerify: () => ({ accountSid: "AC_test", authToken: "tok_test", serviceSid: "VA_test" }),
 }));
 vi.mock("#lib/provider-mode", () => ({ fakeProviders: () => false }));

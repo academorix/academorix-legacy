@@ -13,10 +13,10 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academorix/scheduling/src/__tests__/test-world";
-import { AI_CAP_REACHED, AI_OFF, AI_PLATFORM_OFF } from "../actions/api";
+import { AI_CAP_REACHED, AI_OFF, AI_PLATFORM_OFF } from "../actions/api.action";
 import { AiExternalUsageRow, AiUsageRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { PORTRAIT_PRICE_VERSION } from "../actions/portrait";
+import { PORTRAIT_PRICE_VERSION } from "../actions/portrait.action";
 
 /*
  * Media day portraits on the shared AI credit ledger (MD-8): a succeeded portrait is one ai_usage

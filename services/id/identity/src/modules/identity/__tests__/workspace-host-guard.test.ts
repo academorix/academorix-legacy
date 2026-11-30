@@ -4,7 +4,7 @@ import {
   hostNeed,
   workspaceHostRefusal,
   workspaceHostRulesFor,
-} from "../services/workspace-host-guard";
+} from "../services/workspace-host-guard.service";
 
 /*
  * ACA-952 (PL-2): the positive rule. A host the wildcard trusted origins admit may be an Origin or a

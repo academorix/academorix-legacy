@@ -1,14 +1,14 @@
 import type { BlockInput } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { Handles } from "../../chat/functions/handles";
-import { resolveBlocks } from "../../chat/functions/blocks";
+import { Handles } from "../../chat/functions/handles.function";
+import { resolveBlocks } from "../../chat/functions/blocks.function";
 import {
   cleanDraftBlocks,
   cleanDraftText,
   draftAcademyName,
   findPlaceholders,
-} from "../functions/draft-placeholders";
+} from "../functions/draft-placeholders.function";
 
 /*
  * Message drafts never carry a gap to fill (owner screenshot, 27 Nov 2026: a "Family Progress

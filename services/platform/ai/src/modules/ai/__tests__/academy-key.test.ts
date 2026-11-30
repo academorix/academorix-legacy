@@ -6,7 +6,11 @@ import { ai, config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { ACADEMY_KEY_SOURCE, academyKeyShapeError, callKeyOf } from "../functions/academy-keys";
+import {
+  ACADEMY_KEY_SOURCE,
+  academyKeyShapeError,
+  callKeyOf,
+} from "../functions/academy-keys.function";
 import { AiUsageRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

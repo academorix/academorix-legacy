@@ -18,8 +18,8 @@ import type {
 import type { ExpenseCategory } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import type { BudgetWire } from "../../../pay/finance/src/modules/expense_planning/actions/budgets";
-import type * as F from "../../../pay/finance/src/modules/finance/functions/wire";
+import type { BudgetWire } from "../../../pay/finance/src/modules/expense_planning/actions/budgets.action";
+import type * as F from "../../../pay/finance/src/modules/finance/functions/wire.function";
 
 /*
  * Contract drift check for finance (type level, like contracts.test.ts): every `FinanceApi`

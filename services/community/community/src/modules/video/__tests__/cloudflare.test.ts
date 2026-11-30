@@ -6,7 +6,7 @@ import {
   CloudflareStreamError,
   CloudflareStreamProvider,
   parseCloudflareStreamSecret,
-} from "../../live/functions/cloudflare";
+} from "../../live/functions/cloudflare.function";
 
 /*
  * The Cloudflare Stream adapter against a recorded-shape fake `fetch`: no network, no real

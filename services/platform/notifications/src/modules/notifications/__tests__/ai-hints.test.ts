@@ -23,7 +23,7 @@ import {
   buildTestWorld,
   type TestWorld,
 } from "../../../../../../academorix/people/src/__tests__/testing";
-import { academyInfoOf, deliverIntent, emailFor, pushData } from "../services/core";
+import { academyInfoOf, deliverIntent, emailFor, pushData } from "../services/core.service";
 import { NotificationRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

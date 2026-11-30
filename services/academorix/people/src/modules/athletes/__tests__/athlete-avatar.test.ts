@@ -2,7 +2,7 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
-import { athleteAvatarEditor } from "../actions/athlete-avatar";
+import { athleteAvatarEditor } from "../actions/athlete-avatar.action";
 import { AthleteRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { buildTestWorld, draft, idem, letters, type TestWorld } from "../../../__tests__/testing";

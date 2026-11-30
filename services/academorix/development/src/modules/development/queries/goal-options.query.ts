@@ -7,7 +7,7 @@ export const goalOptions = defineQuery({
   permission: "member",
   input: "{ athleteId: string }",
   output: "GoalOptionsWire",
-  typeImports: [{ from: "../functions/wire", names: ["GoalOptionsWire"] }],
-  handler: { file: "../actions/api-goals", export: "goalOptionsHandler" },
+  typeImports: [{ from: "../functions/wire.function", names: ["GoalOptionsWire"] }],
+  handler: { file: "../actions/api-goals.action", export: "goalOptionsHandler" },
   meta: { risk: "L0", app: null, module: "goals", sensitive: false },
 });

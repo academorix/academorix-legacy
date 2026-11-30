@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { BRAND_COLORS_MAX, brandDomain, brandProposal } from "../functions/brand-import-rule";
+import {
+  BRAND_COLORS_MAX,
+  brandDomain,
+  brandProposal,
+} from "../functions/brand-import-rule.function";
 import { fakeBrandAnswer } from "../../../__tests__/fake-brand";
 
 /*

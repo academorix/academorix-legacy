@@ -9,6 +9,7 @@
  * The rules alone are held in plain Vitest by inbound-replay.test.ts.
  */
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { messageRetainUntil } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { config, messaging } from "~encore/clients";
 
@@ -131,14 +132,6 @@ describe("inbound dead letter: received while closed is stored, not lost", () =>
     expect(new Date(row?.receivedAt ?? 0).toISOString()).toBe(r.occurredAt);
   });
 
-  it("kept like the message it becomes: 7 years when the thread involves a minor, else 2", async () => {
-    const [row] = await rows(a);
-    const years =
-      (new Date(row?.retainUntil ?? 0).getTime() - new Date(row?.receivedAt ?? 0).getTime()) /
-      (365.25 * 24 * 3600 * 1000);
-    expect([2, 7]).toContain(Math.round(years));
-  });
-
   it("shown to nobody while closed: the endpoints refuse and the inbox has nothing new", async () => {
     for (const who of [a.w.headCoach, a.w.guardian])
       await expect(messaging.messageThread({ threadId: a.threadId }, as(who))).rejects.toThrow();
@@ -148,6 +141,116 @@ describe("inbound dead letter: received while closed is stored, not lost", () =>
     const before = (await rows(a)).length;
     await onWhatsappInbound({ ...reply(a, "From a stranger"), senderUserId: newPublicId("user") });
     expect((await rows(a)).length).toBe(before);
+  });
+});
+
+/** A stored time as an ISO string (the ORM may hand back a Date or a string). */
+const iso = (t: Date | string) => new Date(t).toISOString();
+
+/** The retention a message sent at `at` in a thread with (or without) a minor gets: 7y / 2y. */
+const messageRetention = (at: Date | string, involvesMinor: boolean) =>
+  iso(messageRetainUntil(iso(at), involvesMinor));
+
+describe("inbound dead letter: kept like the message it becomes, 7 years with a minor, else 2", () => {
+  let w: CareWorld;
+  /** A coach <-> 16-year-old thread (a minor) and a staff <-> staff thread (adults only). */
+  const threads = { minor: "", adult: "" };
+  /** Whose reply lands in each: the teen in the minor thread, the assistant coach in the adult. */
+  const senders = { minor: "", adult: "" };
+  /** Each thread's own flag, as staff started it: the two classes this block tells apart. */
+  const involvesMinor = { minor: false, adult: true };
+  /** The provider id of the reply held from each thread. */
+  const held = { minor: "", adult: "" };
+
+  /** The held row for a provider id, read inside the academy. */
+  const heldRow = async (providerMessageId: string) =>
+    withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.findOneOrFail(DeadLetterRow, { providerMessageId }),
+    );
+
+  /** A message's own retain_until, read inside the academy. */
+  const messageRetainUntilOf = async (messageId: string) =>
+    (
+      await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+        em.execute<{ retain_until: Date | string }[]>(
+          `SELECT retain_until FROM messages WHERE tenant_id = ?::uuid AND id = ?::uuid`,
+          [fromPublicId("tenant", w.tenantId), fromPublicId("message", messageId)],
+        ),
+      )
+    ).map((m) => iso(m.retain_until));
+
+  beforeAll(async () => {
+    w = await careWorld("dlretain");
+    await setMessages(w.tenantId, true);
+    const minor = await messaging.startThread(
+      { idempotencyKey: idem(), subject: "Gala", userIds: [w.teen.userID], body: "Hello" },
+      as(w.headCoach),
+    );
+    const adult = await messaging.startThread(
+      {
+        idempotencyKey: idem(),
+        subject: "Rota",
+        userIds: [w.staffUserIds.assistant],
+        body: "Hello",
+      },
+      as(w.admin),
+    );
+    involvesMinor.minor = minor.involvesMinor;
+    involvesMinor.adult = adult.involvesMinor;
+    threads.minor = minor.id;
+    threads.adult = adult.id;
+    senders.minor = w.teen.userID;
+    senders.adult = w.staffUserIds.assistant;
+    await setMessages(w.tenantId, false);
+    for (const kind of ["minor", "adult"] as const) {
+      const r = {
+        version: 1 as const,
+        dedupeKey: `whatsapp:${idem()}`,
+        tenantId: w.tenantId,
+        senderUserId: senders[kind],
+        text: `Held from the ${kind} thread`,
+        occurredAt: new Date(Date.now() - 60_000).toISOString(),
+      };
+      await onWhatsappInbound(r);
+      held[kind] = r.dedupeKey;
+    }
+  });
+
+  afterAll(async () => {
+    await setMessages(w.tenantId, null);
+  });
+
+  it("held from a thread with a minor: retain_until is exactly the 7-year date of its message", async () => {
+    expect(involvesMinor.minor).toBe(true);
+    const row = await heldRow(held.minor);
+    expect(String(row.threadId)).toBe(threads.minor);
+    expect(iso(row.retainUntil)).toBe(messageRetention(row.receivedAt, true));
+    expect(new Date(row.retainUntil).getUTCFullYear()).toBe(
+      new Date(row.receivedAt).getUTCFullYear() + 7,
+    );
+  });
+
+  it("held from a thread of adults only: retain_until is exactly the 2-year date of its message", async () => {
+    expect(involvesMinor.adult).toBe(false);
+    const row = await heldRow(held.adult);
+    expect(String(row.threadId)).toBe(threads.adult);
+    expect(iso(row.retainUntil)).toBe(messageRetention(row.receivedAt, false));
+    expect(new Date(row.retainUntil).getUTCFullYear()).toBe(
+      new Date(row.receivedAt).getUTCFullYear() + 2,
+    );
+  });
+
+  it("replayed: each message keeps the retain_until its held row had (7y minor, 2y adult)", async () => {
+    const minorRow = await heldRow(held.minor);
+    const adultRow = await heldRow(held.adult);
+    await setMessages(w.tenantId, true);
+    await replayAllHeld();
+    expect(await messageRetainUntilOf(String(minorRow.id))).toEqual([
+      messageRetention(minorRow.receivedAt, true),
+    ]);
+    expect(await messageRetainUntilOf(String(adultRow.id))).toEqual([
+      messageRetention(adultRow.receivedAt, false),
+    ]);
   });
 });
 

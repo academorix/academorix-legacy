@@ -39,6 +39,7 @@ export * from "../signup";
 export * from "../trademarks";
 export * from "../organizations";
 export * from "../signin-realm";
+export * from "../passkey-failure";
 export * from "../ai-provider-status";
 export * from "../ai-providers";
 export * from "../ui-routes";

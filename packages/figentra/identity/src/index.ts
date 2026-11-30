@@ -65,7 +65,31 @@ export {
   uaePassUiLocale,
   type UaePassUiLocale,
 } from "./core/uae-pass";
-export { isPasskeyCancel, passkeyErrorName, type PasskeyErrorName } from "./core/passkey-errors";
+export {
+  isPasskeyCancel,
+  isPasskeyCeremonyFailure,
+  nativePasskeyErrorName,
+  PASSKEY_APPS,
+  PASSKEY_CEREMONIES,
+  PASSKEY_ERROR_NAMES,
+  PASSKEY_FAILURE_COPY_KEYS,
+  passkeyBreadcrumb,
+  passkeyErrorName,
+  passkeyFailure,
+  passkeyFailureCopyKey,
+  passkeyFailureLine,
+  passkeyFailureReport,
+  passkeyFailureRole,
+  type PasskeyApp,
+  type PasskeyBreadcrumb,
+  type PasskeyCeremony,
+  type PasskeyErrorName,
+  type PasskeyFailure,
+  type PasskeyFailureCopyKey,
+  type PasskeyFailureLine,
+  type PasskeyFailureReport,
+  type PasskeySurface,
+} from "./core/passkey-errors";
 export { twoFactorEnrolStart } from "./core/two-factor-start";
 export {
   BACKUP_CODE_COUNT,

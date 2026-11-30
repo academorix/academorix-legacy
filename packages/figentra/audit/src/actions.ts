@@ -2069,6 +2069,22 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "delete",
     "safeguarding",
   ),
+  // ACA-2889: an inbound reply held while messaging was closed for the academy, and the replay
+  // that later put the held replies into their threads. Ids and counts only, never a body.
+  "message.held": a(
+    "Inbound reply held (messaging closed)",
+    "communication",
+    "message",
+    "create",
+    "safeguarding",
+  ),
+  "message.replayed": a(
+    "Held inbound replies delivered",
+    "communication",
+    "message",
+    "transition",
+    "safeguarding",
+  ),
   // academy community (spec 055): ids and counts only, never a caption, comment or name.
   // Content, reports and moderation are safeguarding evidence (kept like messages).
   "community_post.created": a(

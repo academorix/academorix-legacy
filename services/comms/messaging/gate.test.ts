@@ -9,7 +9,7 @@ import { careWorld, code, type CareWorld } from "../../care/safety/test-world";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, globalModuleOverride, idem, outcomeOf } from "../../lib/testing";
 import { flagEnvForTest, flagStoreUnreachableForTest } from "../../platform/config/store";
-import { MessageRow, ThreadRow } from "./entities";
+import { DeadLetterRow, MessageRow, ThreadRow } from "./entities";
 import {
   gateKey,
   MESSAGING_MODULE_OFF_CODE,
@@ -23,7 +23,8 @@ import { onWhatsappInbound } from "./whatsapp-inbound";
 /*
  * The pilot gate (owner decision D2, ACA-2011): with the `messages` module off for an academy,
  * every exposed endpoint (and the stream) refuses with `failed_precondition` before it reads or
- * writes anything, and an inbound WhatsApp reply is dropped. With it on, everything works as
+ * writes anything, and an inbound WhatsApp reply is held, never shown, until the gate opens again
+ * (ACA-2889; inbound-dead-letter.test.ts holds the replay). With it on, everything works as
  * before. A config read that fails answers the academy's last-known value; with nothing known for
  * the academy `messages` refuses (`whenUnknown: "closed"`), and a global kill switch stored OFF,
  * or one never read, refuses too (CTO ruling 30 Nov, 22d round 4 and its fix round).
@@ -494,7 +495,14 @@ describe("messaging gate: inbound WhatsApp", () => {
   });
   const bodies = async () =>
     withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) =>
-      (await em.find(MessageRow, { threadId: threadId as never })).map((m) => m.body),
+      (
+        await em.find(MessageRow, { threadId: threadId as never }, { orderBy: { sentAt: "asc" } })
+      ).map((m) => m.body),
+    );
+  /** The replies held for the academy and not replayed yet (ACA-2889). */
+  const held = async () =>
+    withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) =>
+      (await em.find(DeadLetterRow, { replayedAt: null })).map((m) => m.body),
     );
 
   beforeAll(async () => {
@@ -518,15 +526,15 @@ describe("messaging gate: inbound WhatsApp", () => {
     expect(await bodies()).toContain("Yes, see you there");
   });
 
-  it("with the module off, the reply is dropped and nothing is stored", async () => {
+  it("with the module off, the reply is held (not lost) and nothing reaches the thread", async () => {
     await setMessages(w.tenantId, false);
     const before = await bodies();
     await onWhatsappInbound(reply("Sent while off"));
     expect(await bodies()).toEqual(before);
-    expect(await bodies()).not.toContain("Sent while off");
+    expect(await held()).toContain("Sent while off");
   });
 
-  it("closed while config is down and nothing is known for the academy: dropped", async () => {
+  it("closed while config is down and nothing is known for the academy: held", async () => {
     await setMessages(w.tenantId, true);
     await learnKillSwitch();
     const before = await bodies();
@@ -538,9 +546,10 @@ describe("messaging gate: inbound WhatsApp", () => {
       resetGateCache();
     }
     expect(await bodies()).toEqual(before);
+    expect(await held()).toContain("Sent while unknown");
   });
 
-  it("an instance that never read the kill switch drops it during an outage", async () => {
+  it("an instance that never read the kill switch holds it during an outage", async () => {
     await setMessages(w.tenantId, true);
     const before = await bodies();
     const spy = vi.spyOn(config, "moduleFlag").mockRejectedValue(new Error("config is down"));
@@ -551,6 +560,20 @@ describe("messaging gate: inbound WhatsApp", () => {
       resetGateCache();
     }
     expect(await bodies()).toEqual(before);
+    expect(await held()).toContain("Sent while cold");
+  });
+
+  it("open again, the next reply replays the held ones first, in received order", async () => {
+    await setMessages(w.tenantId, true);
+    await onWhatsappInbound(reply("Back on"));
+    const all = await bodies();
+    expect(all.slice(-4)).toEqual([
+      "Sent while off",
+      "Sent while unknown",
+      "Sent while cold",
+      "Back on",
+    ]);
+    expect(await held()).toEqual([]);
   });
 });
 

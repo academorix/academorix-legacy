@@ -201,6 +201,7 @@ export const LANDING_LEGAL_TEXTS: LandingLegalTexts = {
       "page.data-residency.sections[4:trustProviders].rows[5].where": PROCESSED,
       "page.data-residency.sections[6:trustSteps].items[1].body": PROCESSED,
       "page.data-residency.sections[6:trustSteps].items[2].body": PROCESSED,
+      "page.data-residency.sections[6:trustSteps].items[2].title": PROCESSED,
       "page.data-residency.sections[6:trustSteps].lede": PROCESSED,
       "page.data-residency.sections[6:trustSteps].rules.items[5]": PROCESSED,
       "page.data-residency.sections[8:trustQa].items[0].a": RESIDENCY,

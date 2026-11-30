@@ -226,7 +226,7 @@ export const openShopStocktake = api(
       const a = await paymentsCaller();
       staff(a, "orders.manage");
       const nodes = await nodesById();
-      const node = stockNode(a, nodes, req.scopeId);
+      const node = await stockNode(a, nodes, req.scopeId);
       const note = noteOf(req.note);
       return writeOp(
         userActor(a),
@@ -339,7 +339,7 @@ export const adminShopStocktakes = api(
           "Choose open, posted or cancelled",
         );
       const nodes = await nodesById();
-      const visible = visibleNodes(a, nodes, req.scopeId);
+      const visible = await visibleNodes(a, nodes, req.scopeId);
       if (!visible.length) return { stocktakes: [], nextCursor: null };
       const limit = pageLimit(req.limit);
       const cursor = decodeCursor(req.cursor);
@@ -529,7 +529,7 @@ export const postShopStocktake = api(
         async (tx) => {
           const row = visibleTo(a, await stocktakeRow(tx.em, uuid, true));
           openAt(row, req.version);
-          const node = stockNode(a, nodes, toPublicId("scope", row.scope_id));
+          const node = await stockNode(a, nodes, toPublicId("scope", row.scope_id));
           const scope = { uuid: row.scope_id, path: node.path };
           const counted = (await lineRows(tx.em, uuid)).filter((l) => l.counted !== null);
           if (!counted.length)

@@ -2,6 +2,7 @@
  * Shop stocktakes (ACA-776): the sheet rules (pure) and the count-then-post flow on the one stock
  * ledger through the commerce endpoints (Encore suite, run on ci-box).
  */
+import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
@@ -273,12 +274,36 @@ describe("shop stocktakes", () => {
         { authData: dubaiDesk },
       ),
     ).rejects.toMatchObject({ code: "not_found" });
-    await expect(
-      commerce.openShopStocktake(
-        { idempotencyKey: idem(), scopeId: W.riyadh.id },
-        { authData: dubaiDesk },
-      ),
-    ).rejects.toMatchObject({ code: "permission_denied" });
+    // ACA-1912, CTO condition 30 Nov: a front desk has no structure.view, and its context lists
+    // only its own branch and the academy, so a sibling branch answers exactly like another
+    // academy's branch or a made-up id: not_found. A branch manager reads the whole structure
+    // (GET /tenancy/structure lists every branch), so a sibling tells them nothing new:
+    // permission_denied. Nothing is written on any refused path.
+    const riyadhTakes = async () =>
+      (await commerce.adminShopStocktakes({ scopeId: W.riyadh.id }, { authData: W.owner }))
+        .stocktakes.length;
+    const before = await riyadhTakes();
+    const open = (scopeId: string, authData: typeof dubaiDesk) =>
+      commerce.openShopStocktake({ idempotencyKey: idem(), scopeId }, { authData });
+    for (const scopeId of [W.riyadh.id, other.dubai.id, newPublicId("scope")]) {
+      await expect(open(scopeId, dubaiDesk)).rejects.toMatchObject({ code: "not_found" });
+      await expect(
+        commerce.adminShopStocktakes({ scopeId }, { authData: dubaiDesk }),
+      ).rejects.toMatchObject({ code: "not_found" });
+    }
+    const dubaiManager = authAs({
+      tenantID: W.tenantId,
+      grants: [grant("branch_manager", W.dubai.path)],
+      name: "Mona Manager",
+    });
+    await expect(open(W.riyadh.id, dubaiManager)).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    await expect(open(other.dubai.id, dubaiManager)).rejects.toMatchObject({ code: "not_found" });
+    await expect(open(newPublicId("scope"), dubaiManager)).rejects.toMatchObject({
+      code: "not_found",
+    });
+    expect(await riyadhTakes()).toBe(before);
 
     await expect(commerce.adminShopStocktakes({}, { authData: W.family })).rejects.toMatchObject({
       code: "permission_denied",

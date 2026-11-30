@@ -6,8 +6,10 @@ import { expect, test, type Page } from "@playwright/test";
  *
  * 1. A sub-nav press scrolls smoothly to its section and lands it just under the bar (one jump under
  *    reduced motion).
- * 2. While the bar is pinned, a press on an EARLIER topic never brings the header back; a real
- *    scroll up brings it back only near the top of the page.
+ * 2. While the bar is pinned, a press on an EARLIER topic never brings the header back. A real
+ *    scroll up brings it back after 10 px of upward travel wherever the page is (owner round 2,
+ *    ACA-2449: one top-stack controller, `decideHead` in shell/top-stack-state.ts; the pinned-bar
+ *    rule that kept the header away is gone).
  * 3. One Book a demo of the two bars is on screen at every scroll position: the bar's while the
  *    header is hidden, the header's while it shows. (The hero's own button is the page's content,
  *    not a bar's, and is not counted.)
@@ -237,19 +239,33 @@ for (const width of [1440, 768]) {
           expect(await currentCount(page)).toBe(1);
           await page.mouse.move(2, 450);
 
-          // (3) A real scroll up in the middle of the page keeps the header away (one Book a demo).
+          // (3) A real scroll up in the middle of the page brings the header back (ACA-2449: 10 px of
+          // upward travel, wherever the page is), and the bar drops its own action while the header
+          // shows: still exactly one Book a demo, the header's, and one current topic.
+          const before = await page.evaluate(() => window.scrollY);
           for (let i = 0; i < 3; i++) {
             await page.mouse.wheel(0, -160);
             await page.waitForTimeout(120);
           }
           await page.waitForTimeout(600);
-          if ((await page.evaluate(() => window.scrollY)) > 200) {
-            expect(await headerShown(page)).toBe(false);
-            expect(await visibleBarActions(page)).toBe(1);
-          }
+          const after = await page.evaluate(() => window.scrollY);
+          // still in the middle of the page, well below the hero
+          expect(after).toBeLessThan(before - 10);
+          expect(after).toBeGreaterThan(200);
+          expect(await headerShown(page)).toBe(true);
+          await expect.poll(() => visibleBarActions(page), { timeout: 3000 }).toBe(1);
+          expect(
+            await page.evaluate(() => {
+              const head = document.querySelector(".lk-head-cta");
+              if (!head) return false;
+              const r = head.getBoundingClientRect();
+              return getComputedStyle(head).visibility === "visible" && r.bottom > 1;
+            }),
+          ).toBe(true);
+          expect(await currentCount(page)).toBe(1);
 
-          // Scrolled up past the bar's start (the top of the page), the header is back and the bar
-          // has dropped its own action.
+          // Scrolled up to the top of the page, the header stays and the bar keeps its own action
+          // away.
           while ((await page.evaluate(() => window.scrollY)) > 0) {
             await page.mouse.wheel(0, -900);
             await page.waitForTimeout(80);

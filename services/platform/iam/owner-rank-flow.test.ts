@@ -14,7 +14,7 @@
  *   A's request.
  *
  * Purpose: prove owner-rank.ts, the self-made owner rule (dsl-nominations-rules.ts,
- * dsl-confirmations.ts) and the plain extension refusal (api.ts) end to end.
+ * dsl-confirmations.ts) and the plain extension refusal (endpoints.ts) end to end.
  * Boundary: test-only; provisions its own academies and members, never touches real data.
  * Runtime: `encore test` (vitest inside Encore: Postgres, pub/sub, cache).
  * Governing contract: Linear ACA-2894; skill security-tenancy-isolation-test.

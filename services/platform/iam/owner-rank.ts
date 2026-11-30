@@ -9,7 +9,7 @@
  * condition, at the node or above it, and in their own session (never a support session). An admin
  * never can, at any node, for built-in and custom roles alike.
  *
- * Purpose: the pure owner-rank rule `createGrant` applies (api.ts), and the flag key it reads.
+ * Purpose: the pure owner-rank rule `createGrant` applies (endpoints.ts), and the flag key it reads.
  * Boundary: pure; no database, client or Encore import. The caller's grants come from AuthData.
  * Runtime: any (iam service, vitest).
  * Governing contract: Linear ACA-2894; services/platform/iam/AGENTS.md.

@@ -5,7 +5,7 @@
  * requests to be the lead (`dsl_nominations`), the `dsl` grants given directly (the lineage the
  * round-trip rule walks), the confirmation requests of the 90-day rule (`dsl_grant_confirmations`)
  * and the academy-wide owners and admins. Shared by dsl-nominations.ts, dsl-confirmations.ts,
- * dsl-nomination-sweep.ts and `createGrant` (api.ts), so each reads the same facts the same way.
+ * dsl-nomination-sweep.ts and `createGrant` (endpoints.ts), so each reads the same facts the same way.
  *
  * Purpose: SQL for the safeguarding-lead tables and the facts the pure rules read.
  * Boundary: no endpoint here; every query runs on an `EntityManager` already bound to one academy

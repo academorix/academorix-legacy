@@ -19,7 +19,7 @@
  *   be given more time.
  *
  * Purpose: prove dsl-confirmations.ts, dsl-nomination-sweep.ts and the ACA-2885 changes in
- * dsl-nominations.ts and api.ts keep every rule end to end.
+ * dsl-nominations.ts and endpoints.ts keep every rule end to end.
  * Boundary: test-only; provisions its own academies and members, never touches real data.
  * Runtime: `encore test` (vitest inside Encore: Postgres, pub/sub, cache).
  * ACA-2886: every staff member here has in-date safeguarding training recorded first (the

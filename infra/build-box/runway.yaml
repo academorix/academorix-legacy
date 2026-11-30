@@ -1,0 +1,36 @@
+# runway.yaml (version 2): the deploy description of the build box's own files, as it is TODAY (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# Purpose: files that run on the build box itself, today the hourly /work clean-up (ACA-2389, infra/build-box/cleanup).
+# Scope: infra/build-box.
+# Owner: build-lane (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value. It has none in the repository (work-cleanup.env.example names the settings).
+# yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
+version: 2
+unit: build-box
+kind: external
+owner:
+  lane: build-lane
+
+paths:
+  own: [infra/build-box]
+
+ci:
+  stages: [test]
+
+environments:
+  dev:
+    trigger: manual, by the normal box change path (the systemd user units in infra/build-box/cleanup are installed on the box by hand); no workflow deploys it
+    target: the build box (systemd user units work-cleanup.service and work-cleanup.timer)
+    region: none
+    data: none
+    approval: none
+
+legacy:
+  checks:
+    - python3 -m unittest infra/build-box/cleanup/test_work_cleanup.py
+  deploy:
+    by: manual
+    manual: install the systemd user units of infra/build-box/cleanup on the box, as its README says (ships with --dry-run)
+
+notes:
+  - On the existing none driver (kind external), like the desktop shell; the tool plans and checks this unit and runs nothing for it.
+  - Data none - the clean-up removes idle worktrees and caches under /work; it keeps and sends nothing but a heartbeat.

@@ -32,6 +32,9 @@ paths:
     - tools/scripts/worker-smoke.mjs
     - ci/scripts/temporary-debts.mjs
     - tools/scripts/legal-v1.mjs
+    - ci/scripts/check-pressables.mjs
+    - ci/scripts/check-state-illustrations.mjs
+    - tools/scripts/legal-v22.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build, preview, e2e]

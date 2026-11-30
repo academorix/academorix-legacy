@@ -69,6 +69,13 @@ test("auth. serves sign-in screens only", () => {
   assert.equal(at("https://auth.academorix.com/reset-password?token=t"), null);
   // A realm's single sign-on comes back to the sign-in host (ADR 0056), never moved to console.
   assert.equal(at("https://auth.academorix.com/sso/complete"), null);
+  // A chat linking to the Assistant lands on the sign-in host and stays there (ACA-2718); the
+  // token is in the fragment, which a browser keeps across the redirect from any other host.
+  assert.equal(at("https://auth.academorix.com/link/chat"), null);
+  assert.deepEqual(at("https://console.academorix.com/link/chat"), {
+    status: 302,
+    location: "https://auth.academorix.com/link/chat",
+  });
   assert.equal(at("https://auth.academorix.com/assets/index.js"), null);
   assert.deepEqual(at("https://auth.academorix.com/teams"), {
     status: 302,

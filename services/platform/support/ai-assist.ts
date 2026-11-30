@@ -138,6 +138,8 @@ export const operatorTicketAiTriage = api(
       const r = await ai.generatePlatform({
         bucket: "operator",
         capability: "operator.ticket-triage",
+        // The ticket's academy: its data region is checked before the text is sent (ACA-2747).
+        tenantId: t.tenantId,
         system: systemWithNote(TRIAGE_SYSTEM, redacting),
         prompt: triagePrompt(sent),
         maxOutputTokens: 600,
@@ -202,6 +204,8 @@ export const operatorAcademyAiHealth = api(
       const r = await ai.generatePlatform({
         bucket: "operator",
         capability: "operator.academy-health",
+        // The academy the counts are about (its data region is checked, ACA-2747).
+        tenantId: academy.id,
         system: HEALTH_SYSTEM,
         prompt: `Counts (JSON): ${JSON.stringify(facts)}`,
         maxOutputTokens: 300,

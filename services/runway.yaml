@@ -34,6 +34,9 @@ paths:
     - .github/actions/**
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
+    # Two data files backend tests read outside the filter (T2): Better Stack retention, the football match-data spec.
+    - infra/platform/config/betterstack.json
+    - workers/video-analysis/tests/match-data-spec-football.json
     - "!**/*.md"
 
 ci:

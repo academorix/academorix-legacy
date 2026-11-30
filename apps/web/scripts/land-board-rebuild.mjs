@@ -10,7 +10,8 @@
  *       on this machine holds (LAND_CANVASES, ":"-joined, default LAND_CANVAS + the box's site and
  *       landing canvases)
  *
- * Writes `scripts/land-shots-src/boards/<Board>.dc.html`. An existing file is kept unless
+ * Writes `scripts/land-shots-src/boards/<Board>.dc.html`, formatted by the repository's oxfmt
+ * (`land-board-format.mjs`; a board oxfmt refuses is not written). An existing file is kept unless
  * --force: once frames are re-grabbed from it, their modules are cropped and a rebuild from them
  * would lose the rest of the panel.
  *
@@ -44,6 +45,7 @@ import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { boardPage, formatBoard } from "./land-board-format.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = resolve(WEB, "../..");
@@ -461,34 +463,15 @@ for (const board of boards) {
   await page.close();
 
   const list = sections.map((s) => `     #${s.id}  ${s.target}  (was ${s.from})`).join("\n");
-  const html = `<!doctype html>
-<!--
-  REBUILT by apps/web/scripts/land-board-rebuild.mjs from the live shots generated from ${board}
-  (the board itself is not on this machine). Each shot is one .ax root, in the order it was first
-  grabbed; grab a frame of it with a selector under its id, e.g.
-    land-shot.mjs grab ${board} --box --selector "#${sections[0].id} ${sections[0].from.replace(/ #\d+$/, "")}" <area>/<name>
-  (frame-index grabs work too: land-shot.mjs list ${board}). brand.css and land.css come from the
-  site canvas (LAND_CANVAS); the style element below holds the rules the build kept for these shots.
-  Do not edit by hand: rebuild with land-shot.mjs rebuild ${board} --force (before any re-grab only).
-  Shots:
-${list}
--->
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>${board} (rebuilt from the generated shots)</title>
-<link rel="stylesheet" href="./brand.css">
-<link rel="stylesheet" href="./land.css">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@1,800;1,900&family=Geist:wght@500;600&family=Changa:wght@700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<style>
-body{margin:0}
-${styleText}</style>
-</head>
-<body>
-${body}
-</body>
-</html>
-`;
+  // oxfmt formats the board before it is written (CTO ruling 28 Nov, ACA-2504): no ignore entry
+  let html;
+  try {
+    html = formatBoard(out, boardPage({ board, sections, styleText, body }));
+  } catch (e) {
+    console.error(`${board}: not written (${e.message})`);
+    failed = true;
+    continue;
+  }
   writeFileSync(out, html);
   console.log(
     `${board}: ${sections.length} shot(s) -> ${out.replace(`${REPO}/`, "")} (${(Buffer.byteLength(html) / 1024).toFixed(0)} KB, ${keep.filter(Boolean).length} rules)\n${list}`,

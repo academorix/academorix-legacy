@@ -13,6 +13,7 @@ import { coded, guard } from "../../lib/errors";
 import { hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { signupAttempts } from "./cache";
 import { db } from "./db";
+import { onDirectoryDisabled } from "./oauth/lifecycle";
 import { requireOrgPermission } from "./org-guard";
 import { recordSecurityEvent } from "./security-events-store";
 import { applyRole, DOMAIN_FAILURES, roleFromGroups, secureClaimedAccount } from "./sso";
@@ -29,6 +30,9 @@ import { applyRole, DOMAIN_FAILURES, roleFromGroups, secureClaimedAccount } from
  *
  * The token is stored as SHA-256 only. A SCIM user's address must be on one of the connection's
  * verified domains. Counts per day go to `scim_events`; no person data is logged.
+ *
+ * A person the directory switches off (`active: false`, or deleted) also loses every outside
+ * assistant's OAuth grant at once, in every academy (ACA-2715, oauth/lifecycle.ts).
  */
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -163,7 +167,11 @@ async function provisionsAddress(connId: string, email: string): Promise<boolean
 
 /** Recompute a person's realm role from the groups the directory put them in. */
 async function recompute(conn: ScimConnection, userId: string, active: boolean) {
-  if (!active) return applyRole(conn, userId, null, "scim");
+  if (!active) {
+    await applyRole(conn, userId, null, "scim");
+    await onDirectoryDisabled(userId);
+    return;
+  }
   const groups = (
     await db.queryAll<{ group_name: string }>`
       SELECT group_name FROM scim_group_members WHERE connection_id = ${conn.id} AND user_id = ${userId}`

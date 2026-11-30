@@ -449,6 +449,20 @@ describe("email provider switch (keyed on the Encore environment name)", () => {
     for (const name of ["local", "test"] as const)
       expect(configFor(name, "http://127.0.0.1:4000", "prod-aws").email.ses.topic).toBe("");
   });
+  it("the assistant's inbound email is off everywhere until the owner sets it (ACA-2738)", () => {
+    for (const [name, env] of [
+      ["local", "prod-aws"],
+      ["test", "prod-aws"],
+      ["staging", "staging-aws"],
+      ["production", "prod-aws"],
+      ["staging", "staging"],
+      ["production", "production"],
+    ] as const)
+      expect(configFor(name, "https://x.test", env).email.assistantInbound).toEqual({
+        address: "",
+        topic: "",
+      });
+  });
 });
 
 describe("untrustedHosts: only staging-aws refuses 360 and pitch", () => {
@@ -461,6 +475,29 @@ describe("untrustedHosts: only staging-aws refuses 360 and pitch", () => {
     expect(configFor("staging", api, "pr7", true).untrustedHosts).toEqual([]);
     expect(configFor("local", api, "").untrustedHosts).toEqual([]);
     expect(configFor("test", api, "").untrustedHosts).toEqual([]);
+  });
+});
+
+describe("ACA-2748: the assistant's chat ids for the connect buttons", () => {
+  const api = "https://x.encr.app";
+  it("are empty everywhere until the owner sets them (no WhatsApp or Telegram button)", () => {
+    for (const [name, env] of [
+      ["production", "prod-aws"],
+      ["staging", "staging"],
+      ["local", ""],
+      ["test", ""],
+    ] as const) {
+      const c = configFor(name, api, env);
+      expect(c.whatsapp.assistantNumber).toBe("");
+      expect(c.telegram.assistantBotUsername).toBe("");
+    }
+  });
+  it("a set number is international digits only and a set bot name has no @", () => {
+    for (const name of ["production", "staging"] as const) {
+      const c = configFor(name, api, name === "production" ? "prod-aws" : "staging");
+      expect(c.whatsapp.assistantNumber).toMatch(/^(|[1-9]\d{7,14})$/);
+      expect(c.telegram.assistantBotUsername).not.toContain("@");
+    }
   });
 });
 
@@ -482,6 +519,27 @@ describe("WhatsApp public ids and template sync", () => {
       expect(w.phoneNumberId).toBe("");
       expect(w.businessAccountId).toBe("");
     }
+  });
+  it("the assistant sender (ACA-2733) is empty until the owner sets it, never the messaging id", () => {
+    const all = [
+      configFor("staging", api, "staging"),
+      configFor("staging", api, "dev"),
+      configFor("staging", api, "pr7", true),
+      configFor("production", api, "prod-aws"),
+      configFor("production", api, "production"),
+      configFor("local", api, ""),
+      configFor("test", api, ""),
+    ];
+    expect(configFor("production", api, "prod-aws").whatsapp.assistantPhoneNumberId).toBe("");
+    expect(configFor("staging", api, "staging").whatsapp.assistantPhoneNumberId).toBe("");
+    const shared = all.filter(
+      (c) =>
+        c.whatsapp.assistantPhoneNumberId !== "" &&
+        c.whatsapp.assistantPhoneNumberId === c.whatsapp.phoneNumberId,
+    );
+    expect(shared).toEqual([]);
+    for (const name of ["local", "test"] as const)
+      expect(configFor(name, api, "").whatsapp.assistantPhoneNumberId).toBe("");
   });
   it("template sync is off in every environment", () => {
     expect(configFor("staging", api, "staging").whatsapp.templateSync).toBe(false);

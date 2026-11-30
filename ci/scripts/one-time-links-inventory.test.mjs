@@ -48,6 +48,7 @@ const PUBLIC_GET = {
     "SCIM with the directory's bearer token; GET reads, writes are POST/PUT/PATCH/DELETE",
   ],
   "GET /assistant/public/help/status": ["READ", "help assistant availability"],
+  "GET /assistant/public/docs-help/status": ["READ", "Help Centre Assistant availability"],
   "GET /commerce/connect/oauth-return": ["OAUTH", "Stripe Connect onboarding return"],
   "GET /commerce/pay-links/:token": [
     "READ",

@@ -1,13 +1,17 @@
 import { formatMoney, type Money } from "@academorix/domain";
 
+import { percentOf } from "./role-facts";
+
 /*
  * The owner / admin phase 4 tools (agent/tools/owner.ts), the pure part: the academy's trends as
  * plain facts from the reports snapshot — academy-level counts, rates and money, never a child's
  * name, never a score or ranking of a child. No Encore. Money is pre-formatted from integer minor
- * units for the model; the raw Money stays on the server for answer blocks.
+ * units for the model; the raw Money stays on the server for answer blocks. The snapshot's rates
+ * (attendance, collections, occupancy, roster fill) are 0–1 ratios: the model reads whole percents
+ * (ACA-2722 found them sent unscaled, so 87% read as 1).
  */
 
-/** The fields of reports' owner snapshot read here (OwnerSnapshotWire). */
+/** The fields of reports' owner snapshot read here (OwnerSnapshotWire); rates are 0–1 ratios. */
 export interface SnapshotLike {
   asOf: string;
   attendance: { rate30d: number | null; delta: number | null; atRisk: number };
@@ -16,7 +20,7 @@ export interface SnapshotLike {
   capacity: { occupancy: number | null; rosterFill: number | null; fullSquads: number };
 }
 
-const pct = (v: number | null) => (v === null ? null : Math.round(v));
+const pct = (v: number | null) => percentOf(v);
 
 export function trendFacts(s: SnapshotLike) {
   const model = {

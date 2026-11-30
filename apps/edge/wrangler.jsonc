@@ -14,7 +14,14 @@
 // and a test pins it. Never run `wrangler deploy --env declared-...` by hand.
 //
 // CI deploys it (.github/workflows/frontends.yml, job `edge`): staging on push to main, production
-// by workflow_dispatch (env prod, target edge) after the owner's /approve. No secret, no storage.
+// by workflow_dispatch (env prod, target edge) after the owner's /approve. No secret. One storage
+// binding: MAINTENANCE (ACA-2928), the maintenance switch, a KV namespace shared with the Ops Worker
+// (apps/operator/wrangler.jsonc binds the SAME id per environment; src/maintenance.test.ts pins it).
+// The ids below are PLACEHOLDERS until the namespaces exist: `wrangler kv namespace create
+// academorix-maintenance` (production) and `wrangler kv namespace create academorix-maintenance-staging`
+// (staging), each id pasted here AND in apps/operator/wrangler.jsonc (docs/runbooks/incident.md,
+// "Maintenance mode"). A deploy with a placeholder id fails: create them before the first deploy.
+// The cron (`triggers`, every minute) checks API_ORIGIN/health for automatic maintenance.
 // Bindings are names of other Workers on this account; each must exist before the deploy: wrangler
 // fails the whole deploy on a binding to a Worker that is missing. tools/scripts/cf-edge-bindings.mjs
 // lists the account's Workers and fails EARLY, naming every missing one (CI runs it before the deploy).
@@ -42,6 +49,9 @@
     "API_ORIGIN": "https://api.academorix.com",
   },
   "routes": [],
+  // ACA-2928: the maintenance switch and its health-check cron (src/maintenance.ts).
+  "kv_namespaces": [{ "binding": "MAINTENANCE", "id": "92f7c460a41447d4b7617a1d53c12f38" }],
+  "triggers": { "crons": ["* * * * *"] },
   "services": [
     { "binding": "CONSOLE", "service": "academorix-console" },
     { "binding": "WEB", "service": "academorix-web" },
@@ -64,6 +74,9 @@
         "API_ORIGIN": "https://staging.api.academorix.com",
       },
       "routes": [],
+      // ACA-2928: wrangler does not inherit `kv_namespaces`; the staging namespace, and the cron again.
+      "kv_namespaces": [{ "binding": "MAINTENANCE", "id": "697d767eb8a349698be09c6ff0281fa9" }],
+      "triggers": { "crons": ["* * * * *"] },
       // Every staging host goes through this Worker. Pitch has one Worker and no staging host, so no
       // PITCH binding. Oversight (staging only) has no OVERSIGHT binding until its staging Worker,
       // `academorix-oversight-staging`, exists in the account (src/table.ts PENDING_WORKERS): its

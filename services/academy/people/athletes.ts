@@ -91,6 +91,7 @@ import {
   type TeamRef,
 } from "./entities";
 import { athleteAvatarEditor } from "./athlete-avatar";
+import { requireDocumentTypesOn } from "./document-type-gate";
 import { requireIdentityModule } from "./documents";
 import { markSweepDue } from "./crm/shared";
 import { inviteGuardians } from "./invites";
@@ -719,6 +720,11 @@ export async function createAthleteFlow(
 ): Promise<CreateAthleteResultWire> {
   // An identity document among the drafts needs the `identityDocuments` module (ACA-2583).
   await requireIdentityModule(a.tenantID, ...req.documents.map((d) => d.type));
+  // ACA-2708 (flag care.safeguardingTypeMinimum): no draft of a type the academy switched off.
+  await requireDocumentTypesOn(
+    a.tenantID,
+    req.documents.map((d) => d.type),
+  );
   const errors = validateAthleteDraft("all", toDraft(req), today());
   if (errors.length)
     throw withCode(

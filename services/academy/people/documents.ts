@@ -16,6 +16,7 @@ import { guardianOrStaff, loadViewer, visibleAthlete, type Viewer } from "./acce
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { liveAthlete } from "./core";
+import { requireDocumentTypesOn } from "./document-type-gate";
 import { DocumentRow, type Athlete, type DocumentEntity } from "./entities";
 import { documentChanged } from "./events";
 import { gate } from "./gate";
@@ -131,6 +132,8 @@ export const addDocument = api(
     guard(async () => {
       const a = tenantCaller();
       await requireIdentityModule(a.tenantID, req.type);
+      // ACA-2708 (flag care.safeguardingTypeMinimum): a type the academy switched off is refused.
+      await requireDocumentTypesOn(a.tenantID, [req.type]);
       const draft: DocumentDraft = {
         type: req.type as DocumentDraft["type"],
         label: req.label,
@@ -233,6 +236,8 @@ export const updateDocument = api(
             const v = await loadViewer(em, a);
             const { d: doc, athlete: athleteInner6 } = await documentFor(em, v, req.documentId);
             await requireIdentityModule(a.tenantID, doc.type, req.type);
+            // ACA-2708: only a CHANGED type is checked; a record of a switched-off type stays editable.
+            await requireDocumentTypesOn(a.tenantID, [req.type !== doc.type ? req.type : null]);
             const own =
               v.childIds.has(doc.athleteId) && doc.uploadedBy === a.userID && !doc.verifiedAt;
             if (!can(a, "documents.manage", athleteInner6.scopePath) && !own)
@@ -527,6 +532,8 @@ export const replaceDocument = api(
             const v = await loadViewer(em, a);
             const { d: oldDoc, athlete: athleteInner2 } = await documentFor(em, v, req.documentId);
             await requireIdentityModule(a.tenantID, oldDoc.type, req.type);
+            // ACA-2708: a new copy keeps its type; only a copy changed to another type is checked.
+            await requireDocumentTypesOn(a.tenantID, [req.type !== oldDoc.type ? req.type : null]);
             guardianOrStaff(v, athleteInner2, "documents.manage", "replace documents");
             if (oldDoc.archivedAt)
               throw coded.failedPrecondition(

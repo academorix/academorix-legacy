@@ -319,6 +319,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "operator kill switch for passwordless Ops sign-in, on from day 1 (owner rule 20 Nov: all features on)",
   },
+  "care.safeguardingTypeMinimum": {
+    owner: "safety",
+    expires: "2027-03-31",
+    reason:
+      "the safeguarding minimum of document types and incident kinds, and the server refusing a switched-off type (ACA-2708): on in development and staging, off in production until its staging run; then on for good and removed",
+    removal: "services/care/safety/README.md (Incident kinds and the safeguarding minimum)",
+  },
   "collaboration.liveBoards": {
     owner: "coaching",
     permanent: true,

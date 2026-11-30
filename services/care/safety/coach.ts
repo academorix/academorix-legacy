@@ -36,6 +36,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, holdsAsStaff, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { requireIncidentKindOn } from "./incident-kind-gate";
 import { NO_LEAD_ROUTED_TO, tellOwnersNoLead } from "./no-lead";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -917,6 +918,9 @@ export const reportIncident = api(
   async (req: ReportIncidentRequest): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
+      // ACA-2708 (flag care.safeguardingTypeMinimum): a kind the academy switched off is refused;
+      // injury, illness and other never are.
+      await requireIncidentKindOn(a.tenantID, req.kind);
       const attachments = await ownUploads(a, req.attachmentFileIds, "incident_attachment");
       const s = req.eventId ? (await coachSession(a, req.eventId)).s : null;
       const intents: Parameters<typeof notify>[0][number][] = [];

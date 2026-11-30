@@ -743,6 +743,27 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * The safeguarding minimum of document types and incident kinds (ACA-2708, carried from ACA-1938;
+   * `services/academy/people/document-type-gate.ts`, `services/care/safety/incident-kind-gate.ts`).
+   * With it on: an academy's `documents.hiddenTypes` can no longer hide the medical form, the photo
+   * consent or "Other document"; the people service refuses a new document (or a type changed to one)
+   * of a type the academy hides (`people_document_type_off`); the academy's `incidents.hiddenKinds`
+   * (Ops sets the platform default, an academy its own) is honoured and a new incident report of a
+   * switched-off kind is refused (`safety_incident_kind_off`), never injury, illness or other. Off,
+   * or a store that cannot be read, and everything stays as before: nothing is refused and stored
+   * hidden types apply as they are. Read per request by people and safety and by the console and
+   * mobile lists. On in development and staging; OFF in production (HIGH: safeguarding, FIG-88
+   * ship-first rule) until its staging run, then a Platform Operator turns it on. Global only.
+   */
+  "care.safeguardingTypeMinimum": {
+    label: "Document and incident types: academy lists with a safeguarding minimum",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in
    * every environment from launch (owner decision 2026-11-14); a Platform Operator can turn it off
    * for one academy. With it off, boards open single-editor.

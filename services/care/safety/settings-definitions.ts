@@ -2,6 +2,8 @@ import {
   DEFAULT_AUTONOMY_POLICY,
   DEFAULT_PICKUP_POLICY,
   DEFAULT_RATIO_RULES,
+  HIDEABLE_INCIDENT_KINDS,
+  incidentKindsHiddenProblem,
   PHOTO_REASK_SETTING,
   validateAutonomyPolicy,
   validateRatioRules,
@@ -42,6 +44,17 @@ export function firstChunkFrom(v: unknown): number {
   if (typeof v !== "number" || !Number.isInteger(v) || v <= 0) return FIRST_CHUNK_DEFAULT;
   return Math.min(FIRST_CHUNK_MAX, Math.max(FIRST_CHUNK_MIN, v));
 }
+
+/*
+ * `incidents.hiddenKinds` (ACA-2708, carried from ACA-1938): the incident kinds an academy does not
+ * use (behaviour, near miss), left out of the report form. Ops sets the platform default for every
+ * academy without its own value; an academy sets its own. Injury, illness and other are the
+ * safeguarding minimum and can never be switched off: the write is refused at every scope, and a
+ * stored value naming one is ignored on every read. With the platform flag
+ * `care.safeguardingTypeMinimum` on, the server refuses a new report of a switched-off kind
+ * (./incident-kind-gate.ts); off, nothing is refused.
+ */
+export const HIDDEN_INCIDENT_KINDS_KEY = "incidents.hiddenKinds";
 
 const asList = (v: unknown): unknown[] | null => (Array.isArray(v) ? v : null);
 
@@ -130,6 +143,29 @@ export default defineSettings("safety", {
     page: "privacy",
     group: "consent",
     surfaces: ["console"],
+  },
+  [HIDDEN_INCIDENT_KINDS_KEY]: {
+    type: "string[]",
+    default: [],
+    scopes: ["platform", "tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    validate: (v) => incidentKindsHiddenProblem(v),
+    i18n: {
+      label: "setting.incidents.hiddenKinds",
+      description: "setting.incidents.hiddenKinds.description",
+    },
+    keywords: ["incident", "kinds", "types", "hide", "behaviour", "near miss", "safeguarding"],
+    page: "privacy",
+    group: "incidents",
+    order: 1,
+    ui: {
+      options: HIDEABLE_INCIDENT_KINDS.map((k) => ({
+        id: k,
+        i18n: `setting.option.incidentKind.${k}`,
+      })),
+    },
+    surfaces: ["console", "mobile"],
   },
   [FIRST_CHUNK_KEY]: {
     type: "integer",

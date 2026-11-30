@@ -1,5 +1,75 @@
 {
-  "academy/attendance": {
+  "activity": {
+    "database": [
+      "activity"
+    ],
+    "subscription": [
+      "activity-tenant-erasure"
+    ],
+    "keyspace": [
+      "activity/idem/:tenant/:op/:key"
+    ],
+    "secret": [
+      "RecordQrSigningKey"
+    ]
+  },
+  "ai": {
+    "database": [
+      "ai"
+    ],
+    "topic": [
+      "ai-credit-alert"
+    ],
+    "subscription": [
+      "ai-account-erased",
+      "ai-settings-cache",
+      "ai-tenant-erasure"
+    ],
+    "cron": [
+      "ai-usage-retention",
+      "ai-video-reservation-expiry"
+    ],
+    "keyspace": [
+      "ai/idem/:tenant/:op/:key",
+      "ai/model-status/:provider/:model",
+      "ai/rl/:bucket/:key/:window"
+    ],
+    "secret": [
+      "AnthropicApiKey",
+      "BedrockApiKey"
+    ]
+  },
+  "assistant": {
+    "database": [
+      "assistant"
+    ],
+    "subscription": [
+      "assistant-account-erased",
+      "assistant-ai-consent-withdrawn",
+      "assistant-stories-awards",
+      "assistant-stories-match-events",
+      "assistant-tenant-erasure"
+    ],
+    "cron": [
+      "assistant-coach-brief",
+      "assistant-connector-expiry",
+      "assistant-draft-retention",
+      "assistant-family-weekly",
+      "assistant-match-report-retention",
+      "assistant-prompt-retention",
+      "assistant-story-draft-retention",
+      "assistant-thread-retention",
+      "assistant-workflow-run-retention"
+    ],
+    "keyspace": [
+      "assistant/confirm/:tenant/:user/:token",
+      "assistant/idem/:tenant/:op/:key",
+      "assistant/public-help/:bucket/:key/:window",
+      "assistant/turn/:tenant/:user/:turn",
+      "assistant/web-answers/:tenant/:user"
+    ]
+  },
+  "attendance": {
     "database": [
       "attendance"
     ],
@@ -25,7 +95,25 @@
       "attendance/tap/:tenant/:credential"
     ]
   },
-  "academy/calendar-sync": {
+  "audit": {
+    "database": [
+      "audit"
+    ],
+    "topic": [
+      "audit-recorded"
+    ],
+    "subscription": [
+      "audit-append",
+      "audit-tenant-erasure"
+    ],
+    "cron": [
+      "audit-retention-sweep"
+    ],
+    "keyspace": [
+      "audit/idem/:tenant/:op/:key"
+    ]
+  },
+  "calendar-sync": {
     "database": [
       "calendar_sync"
     ],
@@ -52,7 +140,106 @@
       "MicrosoftCalendarClientSecret"
     ]
   },
-  "academy/competition": {
+  "commerce": {
+    "database": [
+      "commerce"
+    ],
+    "topic": [
+      "commerce-job-requested",
+      "commerce-notice",
+      "entitlement-notice",
+      "extra-session-changed",
+      "guest-invoice-paid",
+      "invoice-changed",
+      "invoice-issued-for-registration",
+      "membership-suspended",
+      "payment-attempt-recorded",
+      "plan-changed",
+      "refund-changed",
+      "session-booking-release",
+      "session-units-expiring",
+      "wallet-credited"
+    ],
+    "subscription": [
+      "commerce-account-erased",
+      "commerce-attendance-conflicts",
+      "commerce-attendance-marks",
+      "commerce-booking-order",
+      "commerce-confirm-booking",
+      "commerce-consume-attendance",
+      "commerce-correct-attendance",
+      "commerce-job-resume",
+      "commerce-jobs",
+      "commerce-resident-settings-cache",
+      "commerce-session-booking-units",
+      "commerce-session-cancel-units",
+      "commerce-settings-cache",
+      "commerce-start-membership",
+      "commerce-tenant-erasure",
+      "commerce-void-booking-order"
+    ],
+    "cron": [
+      "commerce-credit-expiry",
+      "commerce-dunning",
+      "commerce-funding-holds",
+      "commerce-fx-backfill",
+      "commerce-guest-contacts-purge",
+      "commerce-job-inputs-sweep",
+      "commerce-outbox-relay",
+      "commerce-reconcile",
+      "commerce-retention-sweep",
+      "commerce-settings-move",
+      "commerce-unit-expiry",
+      "commerce-unresolved-reservations",
+      "commerce-zatca-submit"
+    ],
+    "keyspace": [
+      "commerce/job-input/:tenant/:job"
+    ],
+    "secret": [
+      "StripeConnectClientId",
+      "StripeConnectWebhookSecret",
+      "StripeSecretKey",
+      "StripeTestConnectWebhookSecret",
+      "StripeTestSecretKey",
+      "StripeTestWebhookSecret",
+      "StripeWebhookSecret",
+      "ZatcaCredentialKey"
+    ]
+  },
+  "community": {
+    "database": [
+      "community"
+    ],
+    "topic": [
+      "community-fanout"
+    ],
+    "subscription": [
+      "community-account-erasure",
+      "community-athlete-facts",
+      "community-athlete-teams",
+      "community-consent-centre",
+      "community-fanout-log",
+      "community-leavers",
+      "community-settings-cache",
+      "community-switched-off",
+      "community-tenant-erasure"
+    ],
+    "cron": [
+      "community-consent-reconcile",
+      "community-purge"
+    ],
+    "keyspace": [
+      "community/idem/:tenant/:op/:key",
+      "community/log/:room/:seq",
+      "community/rate/:bucket/:key/:window",
+      "community/seq/:room"
+    ],
+    "secret": [
+      "CloudflareStream"
+    ]
+  },
+  "competition": {
     "database": [
       "competition"
     ],
@@ -74,233 +261,29 @@
       "competition/site-limit/:bucket/:key/:window"
     ]
   },
-  "academy/front-desk": {
+  "config": {
     "database": [
-      "frontdesk"
-    ],
-    "subscription": [
-      "front-desk-tenant-erasure",
-      "frontdesk-approvals-documents",
-      "frontdesk-approvals-extra-sessions",
-      "frontdesk-approvals-refunds",
-      "frontdesk-approvals-transfers",
-      "frontdesk-invoices",
-      "frontdesk-settings-cache"
-    ],
-    "cron": [
-      "frontdesk-visitor-retention"
-    ],
-    "keyspace": [
-      "frontdesk/idem/:tenant/:op/:key",
-      "frontdesk/station-lookup/:bucket/:key/:window"
-    ]
-  },
-  "academy/people": {
-    "database": [
-      "people"
+      "config"
     ],
     "topic": [
-      "athlete-registered",
-      "athlete-updated",
-      "document-changed",
-      "enrollment-changed",
-      "guardian-linked",
-      "lead-changed",
-      "lead-message-requested",
-      "offer-changed",
-      "people-job-requested",
-      "registration-decided",
-      "transfer-changed",
-      "trial-video-consent-changed"
+      "flag-override-changed"
     ],
     "subscription": [
-      "people-account-erased",
-      "people-age-rules",
-      "people-card-mirror",
-      "people-follow-scopes",
-      "people-guardian-verified",
-      "people-job-resume",
-      "people-jobs",
-      "people-medical-clearance",
-      "people-registration-invoices",
-      "people-seasons",
-      "people-teams",
-      "people-tenant-erasure",
-      "people-trial-sessions",
-      "people-windows"
+      "config-tenant-erasure"
     ],
     "cron": [
-      "people-enrollment-sweep",
-      "people-facts-sweep",
-      "people-job-inputs-sweep",
-      "people-website-leads-purge"
+      "config-betterstack-heartbeat"
     ],
     "keyspace": [
-      "people/idem/:tenant/:op/:key",
-      "people/job-input/:tenant/:job",
-      "people/public/:bucket/:key/:window"
+      "config/hint/:bucket/:key/:window",
+      "config/idem/:tenant/:op/:key"
     ],
     "secret": [
-      "EdgeWorkerSharedSecret",
-      "LeadUnsubscribeSigningKey"
-    ]
-  },
-  "academy/planner": {
-    "database": [
-      "planner"
-    ],
-    "subscription": [
-      "planner-tenant-erasure"
-    ],
-    "keyspace": [
-      "planner/idem/:tenant/:op/:key"
-    ]
-  },
-  "academy/scheduling": {
-    "database": [
-      "scheduling"
-    ],
-    "topic": [
-      "private-booking-changed",
-      "roster-changed",
-      "session-booking-changed",
-      "session-changed",
-      "session-history-imported",
-      "trial-session-changed"
-    ],
-    "subscription": [
-      "scheduling-athletes",
-      "scheduling-eligibility",
-      "scheduling-facility-occupancy",
-      "scheduling-fixtures",
-      "scheduling-guardian-links",
-      "scheduling-rewrite-scope-paths",
-      "scheduling-rosters",
-      "scheduling-session-booking-release",
-      "scheduling-settings-cache",
-      "scheduling-staff-links",
-      "scheduling-teams",
-      "scheduling-tenant-erasure"
-    ],
-    "cron": [
-      "scheduling-coach-reminders",
-      "scheduling-smart-rsvp-reminders",
-      "scheduling-waitlist-offers"
-    ],
-    "keyspace": [
-      "scheduling/feed/:bucket/:key/:window",
-      "scheduling/idem/:tenant/:op/:key"
-    ],
-    "secret": [
+      "BetterStackHeartbeatScheduler",
       "EdgeWorkerSharedSecret"
     ]
   },
-  "academy/structure": {
-    "database": [
-      "structure"
-    ],
-    "topic": [
-      "structure-changed"
-    ],
-    "subscription": [
-      "structure-tenant-erasure"
-    ],
-    "keyspace": [
-      "structure/idem/:tenant/:op/:key"
-    ]
-  },
-  "academy/workforce": {
-    "database": [
-      "workforce"
-    ],
-    "subscription": [
-      "workforce-account-erased",
-      "workforce-settings-cache",
-      "workforce-tenant-erasure"
-    ],
-    "keyspace": [
-      "workforce/idem/:tenant/:op/:key"
-    ]
-  },
-  "care/documents": {
-    "database": [
-      "documents"
-    ],
-    "subscription": [
-      "documents-records",
-      "documents-tenant-erasure"
-    ],
-    "cron": [
-      "documents-expiry-reminders"
-    ],
-    "keyspace": [
-      "documents/idem/:tenant/:op/:key"
-    ]
-  },
-  "care/medical": {
-    "database": [
-      "medical"
-    ],
-    "topic": [
-      "medical-accessed",
-      "medical-status-changed"
-    ],
-    "subscription": [
-      "medical-account-erased",
-      "medical-tenant-erasure"
-    ],
-    "cron": [
-      "medical-alert-flag-republish",
-      "medical-clearance-lifecycle"
-    ],
-    "keyspace": [
-      "medical/idem/:tenant/:op/:key"
-    ]
-  },
-  "care/safety": {
-    "database": [
-      "safety"
-    ],
-    "topic": [
-      "consent-changed",
-      "emergency-handoff",
-      "safety-alert"
-    ],
-    "subscription": [
-      "safety-account-erased",
-      "safety-athlete-updates",
-      "safety-athletes",
-      "safety-consent-features-cache",
-      "safety-dsl-rota",
-      "safety-emergency-delivery-failed",
-      "safety-emergency-handoff",
-      "safety-enrollments",
-      "safety-guardians",
-      "safety-medical-access",
-      "safety-medical-status",
-      "safety-rosters",
-      "safety-settings-cache",
-      "safety-staff",
-      "safety-teams",
-      "safety-tenant-erasure"
-    ],
-    "cron": [
-      "safety-credential-expiry",
-      "safety-emergency-betterstack-heartbeat",
-      "safety-emergency-sweep",
-      "safety-late-pickups",
-      "safety-no-lead-reminder",
-      "safety-retention-sweep"
-    ],
-    "keyspace": [
-      "safety/idem/:tenant/:op/:key"
-    ],
-    "secret": [
-      "BetterStackHeartbeatEmergency",
-      "PickupCodePepper"
-    ]
-  },
-  "coaching/development": {
+  "development": {
     "database": [
       "development"
     ],
@@ -341,115 +324,238 @@
       "EdgeWorkerSharedSecret"
     ]
   },
-  "coaching/mediaday": {
+  "documents": {
     "database": [
-      "mediaday"
+      "documents"
     ],
     "subscription": [
-      "mediaday-account-erased",
-      "mediaday-tenant-erasure"
+      "documents-records",
+      "documents-tenant-erasure"
     ],
     "cron": [
-      "mediaday-meter-jobs",
-      "mediaday-run-jobs"
+      "documents-expiry-reminders"
     ],
     "keyspace": [
-      "mediaday/idem/:tenant/:op/:key"
+      "documents/idem/:tenant/:op/:key"
     ]
   },
-  "coaching/studio": {
+  "facilities": {
     "database": [
-      "studio"
+      "facilities"
     ],
     "topic": [
-      "studio-record-changed"
+      "booking-cancelled",
+      "booking-created",
+      "facility-occupancy-changed"
     ],
     "subscription": [
-      "studio-medical-status",
-      "studio-tenant-erasure"
-    ],
-    "cron": [
-      "studio-event-map-retention"
+      "facilities-tenant-erasure"
     ],
     "keyspace": [
-      "studio/idem/:tenant/:op/:key"
-    ]
-  },
-  "coaching/studio-sync": {
-    "topic": [
-      "studio-sync-fanout"
-    ],
-    "subscription": [
-      "studio-sync-fanout-log"
-    ],
-    "keyspace": [
-      "studio-sync/log/:room/:seq",
-      "studio-sync/seq/:room"
-    ]
-  },
-  "coaching/wearables": {
-    "database": [
-      "wearables"
-    ],
-    "topic": [
-      "epts-job-requested",
-      "footbar-webhook-received",
-      "wearable-connection-changed",
-      "wearable-cost-incurred",
-      "wearable-session-imported"
-    ],
-    "subscription": [
-      "wearables-epts-job",
-      "wearables-family-consent",
-      "wearables-placements",
-      "wearables-rewrite-scope-paths",
-      "wearables-tenant-erasure",
-      "wearables-webhook-worker"
-    ],
-    "keyspace": [
-      "wearables/idem/:tenant/:op/:key",
-      "wearables/limit/:bucket/:key/:window"
+      "facilities/idem/:tenant/:op/:key",
+      "facilities/imagery/:bucket/:key/:window"
     ],
     "secret": [
+      "EsriApiKey"
+    ]
+  },
+  "files": {
+    "database": [
+      "files"
+    ],
+    "topic": [
+      "brand-logo-ready",
+      "file-derive",
+      "file-quarantined",
+      "file-uploaded"
+    ],
+    "subscription": [
+      "files-derive",
+      "files-tenant-erasure",
+      "files-virus-scan"
+    ],
+    "cron": [
+      "files-export-purge",
+      "files-object-cleanup",
+      "files-scan-sweep"
+    ],
+    "keyspace": [
+      "files/idem/:tenant/:op/:key",
+      "files/upload/:token"
+    ],
+    "bucket": [
+      "brand-assets",
+      "care-files"
+    ],
+    "secret": [
+      "ScanAwsAccessKeyId",
+      "ScanAwsSecretAccessKey",
+      "VideoBucketAwsAccessKeyId",
+      "VideoBucketAwsSecretAccessKey"
+    ]
+  },
+  "finance": {
+    "database": [
+      "finance"
+    ],
+    "topic": [
+      "finance-job-requested"
+    ],
+    "subscription": [
+      "finance-job-resume",
+      "finance-jobs",
+      "finance-registers",
+      "finance-tenant-erasure",
+      "finance-wearable-costs"
+    ],
+    "cron": [
+      "finance-deliver",
+      "finance-job-inputs-sweep",
+      "finance-retention-sweep"
+    ],
+    "keyspace": [
+      "finance/job-input/:tenant/:job"
+    ]
+  },
+  "forms": {
+    "database": [
+      "forms"
+    ],
+    "subscription": [
+      "forms-tenant-erasure"
+    ],
+    "keyspace": [
+      "forms/idem/:tenant/:op/:key"
+    ]
+  },
+  "front-desk": {
+    "database": [
+      "frontdesk"
+    ],
+    "subscription": [
+      "front-desk-tenant-erasure",
+      "frontdesk-approvals-documents",
+      "frontdesk-approvals-extra-sessions",
+      "frontdesk-approvals-refunds",
+      "frontdesk-approvals-transfers",
+      "frontdesk-invoices",
+      "frontdesk-settings-cache"
+    ],
+    "cron": [
+      "frontdesk-visitor-retention"
+    ],
+    "keyspace": [
+      "frontdesk/idem/:tenant/:op/:key",
+      "frontdesk/station-lookup/:bucket/:key/:window"
+    ]
+  },
+  "iam": {
+    "database": [
+      "iam"
+    ],
+    "topic": [
+      "grant-changed",
+      "iam-job-requested"
+    ],
+    "subscription": [
+      "iam-guardian-role",
+      "iam-invitee-verified",
+      "iam-job-resume",
+      "iam-jobs",
+      "iam-rewrite-scope-paths",
+      "iam-staff-transfer-grants",
+      "iam-team-coaches",
+      "iam-tenant-erasure"
+    ],
+    "cron": [
+      "iam-invite-reminder-sweep",
+      "iam-job-inputs-sweep"
+    ],
+    "keyspace": [
+      "iam/grants/:tenant/:user",
+      "iam/idem/:tenant/:op/:key",
+      "iam/invite-open/:bucket/:key/:window",
+      "iam/job-input/:tenant/:job"
+    ],
+    "secret": [
+      "EdgeWorkerSharedSecret"
+    ]
+  },
+  "identity": {
+    "database": [
+      "identity"
+    ],
+    "topic": [
+      "account-data-export-requested",
+      "account-deletion-requested",
+      "account-erased",
+      "email-verified"
+    ],
+    "subscription": [
+      "identity-account-data-export",
+      "identity-custom-domain-removed",
+      "identity-erasure-certificate-mail",
+      "identity-realm-host-removed",
+      "identity-tenant-erasure"
+    ],
+    "cron": [
+      "identity-breach-recheck",
+      "identity-erase-deleted-accounts",
+      "identity-pending-reconcile",
+      "identity-purge-data-exports",
+      "identity-purge-sign-in-residue",
+      "identity-security-events-purge",
+      "identity-sso-domain-sweep",
+      "identity-verify-code-length"
+    ],
+    "keyspace": [
+      "identity/idem/:tenant/:op/:key",
+      "identity/operator-session-lock/:session",
+      "identity/operator-session/:session",
+      "identity/phone-send-user/:bucket/:key/:window",
+      "identity/preview-phone/:phone",
+      "identity/session-lock/:session",
+      "identity/signup/:bucket/:key/:window",
+      "identity/step-up-code/:user",
+      "identity/step-up-passkey/:session"
+    ],
+    "bucket": [
+      "account-exports"
+    ],
+    "secret": [
+      "AppleClientSecret",
+      "AppleSignInKeyId",
+      "AppleSignInPrivateKey",
+      "AppleTeamId",
+      "BetterAuthApiKey",
+      "BetterAuthSecret",
+      "DemoAccountPassword",
       "EdgeWorkerSharedSecret",
-      "FootbarClientSecret",
-      "FootbarTokenEncryptionKey",
-      "FootbarWebhookPathToken"
+      "GoogleClientSecret",
+      "MicrosoftClientSecret",
+      "OpsClaimSecret",
+      "SsoSecretKeyring",
+      "TurnstileSecretKey",
+      "TwilioAccountSid",
+      "TwilioAuthToken",
+      "TwilioVerifyServiceSid",
+      "UaePassClientId",
+      "UaePassClientSecret"
     ]
   },
-  "comms/community": {
-    "database": [
-      "community"
-    ],
+  "live": {
     "topic": [
-      "community-fanout"
+      "record-changed"
     ],
     "subscription": [
-      "community-account-erasure",
-      "community-athlete-facts",
-      "community-athlete-teams",
-      "community-consent-centre",
-      "community-fanout-log",
-      "community-leavers",
-      "community-settings-cache",
-      "community-switched-off",
-      "community-tenant-erasure"
-    ],
-    "cron": [
-      "community-consent-reconcile",
-      "community-purge"
+      "live-record-changed"
     ],
     "keyspace": [
-      "community/idem/:tenant/:op/:key",
-      "community/log/:room/:seq",
-      "community/rate/:bucket/:key/:window",
-      "community/seq/:room"
-    ],
-    "secret": [
-      "CloudflareStream"
+      "live/log/:room/:seq",
+      "live/seq/:room"
     ]
   },
-  "comms/marketing": {
+  "marketing": {
     "database": [
       "marketing"
     ],
@@ -526,7 +632,43 @@
       "TwentyBaseUrl"
     ]
   },
-  "comms/messaging": {
+  "mediaday": {
+    "database": [
+      "mediaday"
+    ],
+    "subscription": [
+      "mediaday-account-erased",
+      "mediaday-tenant-erasure"
+    ],
+    "cron": [
+      "mediaday-meter-jobs",
+      "mediaday-run-jobs"
+    ],
+    "keyspace": [
+      "mediaday/idem/:tenant/:op/:key"
+    ]
+  },
+  "medical": {
+    "database": [
+      "medical"
+    ],
+    "topic": [
+      "medical-accessed",
+      "medical-status-changed"
+    ],
+    "subscription": [
+      "medical-account-erased",
+      "medical-tenant-erasure"
+    ],
+    "cron": [
+      "medical-alert-flag-republish",
+      "medical-clearance-lifecycle"
+    ],
+    "keyspace": [
+      "medical/idem/:tenant/:op/:key"
+    ]
+  },
+  "messaging": {
     "database": [
       "messaging"
     ],
@@ -552,410 +694,7 @@
       "messaging/unfurl/:tenant/:hash"
     ]
   },
-  "comms/site-sync": {
-    "topic": [
-      "site-sync-fanout"
-    ],
-    "subscription": [
-      "site-sync-fanout-log"
-    ],
-    "keyspace": [
-      "site-sync/live/:tenant",
-      "site-sync/log/:room/:seq",
-      "site-sync/seq/:room"
-    ]
-  },
-  "insights/assistant": {
-    "database": [
-      "assistant"
-    ],
-    "subscription": [
-      "assistant-account-erased",
-      "assistant-ai-consent-withdrawn",
-      "assistant-stories-awards",
-      "assistant-stories-match-events",
-      "assistant-tenant-erasure"
-    ],
-    "cron": [
-      "assistant-coach-brief",
-      "assistant-connector-expiry",
-      "assistant-draft-retention",
-      "assistant-family-weekly",
-      "assistant-match-report-retention",
-      "assistant-prompt-retention",
-      "assistant-story-draft-retention",
-      "assistant-thread-retention",
-      "assistant-workflow-run-retention"
-    ],
-    "keyspace": [
-      "assistant/confirm/:tenant/:user/:token",
-      "assistant/idem/:tenant/:op/:key",
-      "assistant/public-help/:bucket/:key/:window",
-      "assistant/turn/:tenant/:user/:turn",
-      "assistant/web-answers/:tenant/:user"
-    ]
-  },
-  "insights/reports": {
-    "database": [
-      "reports"
-    ],
-    "topic": [
-      "report-digest-requested",
-      "reports-job-requested",
-      "weekly-digest-requested"
-    ],
-    "subscription": [
-      "reports-account-erased",
-      "reports-athletes",
-      "reports-attendance",
-      "reports-attendance-history",
-      "reports-enrollments",
-      "reports-follow-scopes",
-      "reports-invoices",
-      "reports-job-resume",
-      "reports-jobs",
-      "reports-leads",
-      "reports-payment-attempts",
-      "reports-refunds",
-      "reports-session-history",
-      "reports-sessions",
-      "reports-staff",
-      "reports-teams",
-      "reports-tenant-erasure"
-    ],
-    "cron": [
-      "reports-digests",
-      "reports-job-inputs-sweep",
-      "reports-weekly-digests"
-    ],
-    "keyspace": [
-      "reports/idem/:tenant/:op/:key",
-      "reports/job-input/:tenant/:job"
-    ]
-  },
-  "money/commerce": {
-    "database": [
-      "commerce"
-    ],
-    "topic": [
-      "commerce-job-requested",
-      "commerce-notice",
-      "entitlement-notice",
-      "extra-session-changed",
-      "guest-invoice-paid",
-      "invoice-changed",
-      "invoice-issued-for-registration",
-      "membership-suspended",
-      "payment-attempt-recorded",
-      "plan-changed",
-      "refund-changed",
-      "session-booking-release",
-      "session-units-expiring",
-      "wallet-credited"
-    ],
-    "subscription": [
-      "commerce-account-erased",
-      "commerce-attendance-conflicts",
-      "commerce-attendance-marks",
-      "commerce-booking-order",
-      "commerce-confirm-booking",
-      "commerce-consume-attendance",
-      "commerce-correct-attendance",
-      "commerce-job-resume",
-      "commerce-jobs",
-      "commerce-resident-settings-cache",
-      "commerce-session-booking-units",
-      "commerce-session-cancel-units",
-      "commerce-settings-cache",
-      "commerce-start-membership",
-      "commerce-tenant-erasure",
-      "commerce-void-booking-order"
-    ],
-    "cron": [
-      "commerce-credit-expiry",
-      "commerce-dunning",
-      "commerce-funding-holds",
-      "commerce-fx-backfill",
-      "commerce-guest-contacts-purge",
-      "commerce-job-inputs-sweep",
-      "commerce-outbox-relay",
-      "commerce-reconcile",
-      "commerce-retention-sweep",
-      "commerce-settings-move",
-      "commerce-unit-expiry",
-      "commerce-unresolved-reservations",
-      "commerce-zatca-submit"
-    ],
-    "keyspace": [
-      "commerce/job-input/:tenant/:job"
-    ],
-    "secret": [
-      "StripeConnectClientId",
-      "StripeConnectWebhookSecret",
-      "StripeSecretKey",
-      "StripeTestConnectWebhookSecret",
-      "StripeTestSecretKey",
-      "StripeTestWebhookSecret",
-      "StripeWebhookSecret",
-      "ZatcaCredentialKey"
-    ]
-  },
-  "money/finance": {
-    "database": [
-      "finance"
-    ],
-    "topic": [
-      "finance-job-requested"
-    ],
-    "subscription": [
-      "finance-job-resume",
-      "finance-jobs",
-      "finance-registers",
-      "finance-tenant-erasure",
-      "finance-wearable-costs"
-    ],
-    "cron": [
-      "finance-deliver",
-      "finance-job-inputs-sweep",
-      "finance-retention-sweep"
-    ],
-    "keyspace": [
-      "finance/job-input/:tenant/:job"
-    ]
-  },
-  "platform/activity": {
-    "database": [
-      "activity"
-    ],
-    "subscription": [
-      "activity-tenant-erasure"
-    ],
-    "keyspace": [
-      "activity/idem/:tenant/:op/:key"
-    ],
-    "secret": [
-      "RecordQrSigningKey"
-    ]
-  },
-  "platform/ai": {
-    "database": [
-      "ai"
-    ],
-    "topic": [
-      "ai-credit-alert"
-    ],
-    "subscription": [
-      "ai-account-erased",
-      "ai-settings-cache",
-      "ai-tenant-erasure"
-    ],
-    "cron": [
-      "ai-usage-retention",
-      "ai-video-reservation-expiry"
-    ],
-    "keyspace": [
-      "ai/idem/:tenant/:op/:key",
-      "ai/model-status/:provider/:model",
-      "ai/rl/:bucket/:key/:window"
-    ],
-    "secret": [
-      "AnthropicApiKey",
-      "BedrockApiKey"
-    ]
-  },
-  "platform/audit": {
-    "database": [
-      "audit"
-    ],
-    "topic": [
-      "audit-recorded"
-    ],
-    "subscription": [
-      "audit-append",
-      "audit-tenant-erasure"
-    ],
-    "cron": [
-      "audit-retention-sweep"
-    ],
-    "keyspace": [
-      "audit/idem/:tenant/:op/:key"
-    ]
-  },
-  "platform/config": {
-    "database": [
-      "config"
-    ],
-    "topic": [
-      "flag-override-changed"
-    ],
-    "subscription": [
-      "config-tenant-erasure"
-    ],
-    "cron": [
-      "config-betterstack-heartbeat"
-    ],
-    "keyspace": [
-      "config/hint/:bucket/:key/:window",
-      "config/idem/:tenant/:op/:key"
-    ],
-    "secret": [
-      "BetterStackHeartbeatScheduler",
-      "EdgeWorkerSharedSecret"
-    ]
-  },
-  "platform/files": {
-    "database": [
-      "files"
-    ],
-    "topic": [
-      "brand-logo-ready",
-      "file-derive",
-      "file-quarantined",
-      "file-uploaded"
-    ],
-    "subscription": [
-      "files-derive",
-      "files-tenant-erasure",
-      "files-virus-scan"
-    ],
-    "cron": [
-      "files-export-purge",
-      "files-object-cleanup",
-      "files-scan-sweep"
-    ],
-    "keyspace": [
-      "files/idem/:tenant/:op/:key",
-      "files/upload/:token"
-    ],
-    "bucket": [
-      "brand-assets",
-      "care-files"
-    ],
-    "secret": [
-      "ScanAwsAccessKeyId",
-      "ScanAwsSecretAccessKey",
-      "VideoBucketAwsAccessKeyId",
-      "VideoBucketAwsSecretAccessKey"
-    ]
-  },
-  "platform/forms": {
-    "database": [
-      "forms"
-    ],
-    "subscription": [
-      "forms-tenant-erasure"
-    ],
-    "keyspace": [
-      "forms/idem/:tenant/:op/:key"
-    ]
-  },
-  "platform/iam": {
-    "database": [
-      "iam"
-    ],
-    "topic": [
-      "grant-changed",
-      "iam-job-requested"
-    ],
-    "subscription": [
-      "iam-guardian-role",
-      "iam-invitee-verified",
-      "iam-job-resume",
-      "iam-jobs",
-      "iam-rewrite-scope-paths",
-      "iam-staff-transfer-grants",
-      "iam-team-coaches",
-      "iam-tenant-erasure"
-    ],
-    "cron": [
-      "iam-invite-reminder-sweep",
-      "iam-job-inputs-sweep"
-    ],
-    "keyspace": [
-      "iam/grants/:tenant/:user",
-      "iam/idem/:tenant/:op/:key",
-      "iam/invite-open/:bucket/:key/:window",
-      "iam/job-input/:tenant/:job"
-    ],
-    "secret": [
-      "EdgeWorkerSharedSecret"
-    ]
-  },
-  "platform/identity": {
-    "database": [
-      "identity"
-    ],
-    "topic": [
-      "account-data-export-requested",
-      "account-deletion-requested",
-      "account-erased",
-      "email-verified"
-    ],
-    "subscription": [
-      "identity-account-data-export",
-      "identity-custom-domain-removed",
-      "identity-erasure-certificate-mail",
-      "identity-realm-host-removed",
-      "identity-tenant-erasure"
-    ],
-    "cron": [
-      "identity-breach-recheck",
-      "identity-erase-deleted-accounts",
-      "identity-pending-reconcile",
-      "identity-purge-data-exports",
-      "identity-purge-sign-in-residue",
-      "identity-security-events-purge",
-      "identity-sso-domain-sweep",
-      "identity-verify-code-length"
-    ],
-    "keyspace": [
-      "identity/idem/:tenant/:op/:key",
-      "identity/operator-session-lock/:session",
-      "identity/operator-session/:session",
-      "identity/phone-send-user/:bucket/:key/:window",
-      "identity/preview-phone/:phone",
-      "identity/session-lock/:session",
-      "identity/signup/:bucket/:key/:window",
-      "identity/step-up-code/:user",
-      "identity/step-up-passkey/:session"
-    ],
-    "bucket": [
-      "account-exports"
-    ],
-    "secret": [
-      "AppleClientSecret",
-      "AppleSignInKeyId",
-      "AppleSignInPrivateKey",
-      "AppleTeamId",
-      "BetterAuthApiKey",
-      "BetterAuthSecret",
-      "DemoAccountPassword",
-      "EdgeWorkerSharedSecret",
-      "GoogleClientSecret",
-      "MicrosoftClientSecret",
-      "OpsClaimSecret",
-      "SsoSecretKeyring",
-      "TurnstileSecretKey",
-      "TwilioAccountSid",
-      "TwilioAuthToken",
-      "TwilioVerifyServiceSid",
-      "UaePassClientId",
-      "UaePassClientSecret"
-    ]
-  },
-  "platform/live": {
-    "topic": [
-      "record-changed"
-    ],
-    "subscription": [
-      "live-record-changed"
-    ],
-    "keyspace": [
-      "live/log/:room/:seq",
-      "live/seq/:room"
-    ]
-  },
-  "platform/notifications": {
+  "notifications": {
     "database": [
       "notifications"
     ],
@@ -1052,7 +791,7 @@
       "WhatsAppWebhookVerifyToken"
     ]
   },
-  "platform/ocr": {
+  "ocr": {
     "database": [
       "ocr"
     ],
@@ -1075,7 +814,7 @@
       "OcrAwsSecretAccessKey"
     ]
   },
-  "platform/onboarding": {
+  "onboarding": {
     "database": [
       "onboarding"
     ],
@@ -1090,7 +829,57 @@
       "onboarding/idem/:tenant/:op/:key"
     ]
   },
-  "platform/person-registry": {
+  "people": {
+    "database": [
+      "people"
+    ],
+    "topic": [
+      "athlete-registered",
+      "athlete-updated",
+      "document-changed",
+      "enrollment-changed",
+      "guardian-linked",
+      "lead-changed",
+      "lead-message-requested",
+      "offer-changed",
+      "people-job-requested",
+      "registration-decided",
+      "transfer-changed",
+      "trial-video-consent-changed"
+    ],
+    "subscription": [
+      "people-account-erased",
+      "people-age-rules",
+      "people-card-mirror",
+      "people-follow-scopes",
+      "people-guardian-verified",
+      "people-job-resume",
+      "people-jobs",
+      "people-medical-clearance",
+      "people-registration-invoices",
+      "people-seasons",
+      "people-teams",
+      "people-tenant-erasure",
+      "people-trial-sessions",
+      "people-windows"
+    ],
+    "cron": [
+      "people-enrollment-sweep",
+      "people-facts-sweep",
+      "people-job-inputs-sweep",
+      "people-website-leads-purge"
+    ],
+    "keyspace": [
+      "people/idem/:tenant/:op/:key",
+      "people/job-input/:tenant/:job",
+      "people/public/:bucket/:key/:window"
+    ],
+    "secret": [
+      "EdgeWorkerSharedSecret",
+      "LeadUnsubscribeSigningKey"
+    ]
+  },
+  "person-registry": {
     "database": [
       "person_registry"
     ],
@@ -1105,7 +894,18 @@
       "person-registry/lookups/:caller/:window"
     ]
   },
-  "platform/presence": {
+  "planner": {
+    "database": [
+      "planner"
+    ],
+    "subscription": [
+      "planner-tenant-erasure"
+    ],
+    "keyspace": [
+      "planner/idem/:tenant/:op/:key"
+    ]
+  },
+  "presence": {
     "topic": [
       "presence-fanout"
     ],
@@ -1120,7 +920,127 @@
       "presence/seq/:room"
     ]
   },
-  "platform/settings": {
+  "reports": {
+    "database": [
+      "reports"
+    ],
+    "topic": [
+      "report-digest-requested",
+      "reports-job-requested",
+      "weekly-digest-requested"
+    ],
+    "subscription": [
+      "reports-account-erased",
+      "reports-athletes",
+      "reports-attendance",
+      "reports-attendance-history",
+      "reports-enrollments",
+      "reports-follow-scopes",
+      "reports-invoices",
+      "reports-job-resume",
+      "reports-jobs",
+      "reports-leads",
+      "reports-payment-attempts",
+      "reports-refunds",
+      "reports-session-history",
+      "reports-sessions",
+      "reports-staff",
+      "reports-teams",
+      "reports-tenant-erasure"
+    ],
+    "cron": [
+      "reports-digests",
+      "reports-job-inputs-sweep",
+      "reports-weekly-digests"
+    ],
+    "keyspace": [
+      "reports/idem/:tenant/:op/:key",
+      "reports/job-input/:tenant/:job"
+    ]
+  },
+  "safety": {
+    "database": [
+      "safety"
+    ],
+    "topic": [
+      "consent-changed",
+      "emergency-handoff",
+      "safety-alert"
+    ],
+    "subscription": [
+      "safety-account-erased",
+      "safety-athlete-updates",
+      "safety-athletes",
+      "safety-consent-features-cache",
+      "safety-dsl-rota",
+      "safety-emergency-delivery-failed",
+      "safety-emergency-handoff",
+      "safety-enrollments",
+      "safety-guardians",
+      "safety-medical-access",
+      "safety-medical-status",
+      "safety-rosters",
+      "safety-settings-cache",
+      "safety-staff",
+      "safety-teams",
+      "safety-tenant-erasure"
+    ],
+    "cron": [
+      "safety-credential-expiry",
+      "safety-emergency-betterstack-heartbeat",
+      "safety-emergency-sweep",
+      "safety-late-pickups",
+      "safety-no-lead-reminder",
+      "safety-retention-sweep"
+    ],
+    "keyspace": [
+      "safety/idem/:tenant/:op/:key"
+    ],
+    "secret": [
+      "BetterStackHeartbeatEmergency",
+      "PickupCodePepper"
+    ]
+  },
+  "scheduling": {
+    "database": [
+      "scheduling"
+    ],
+    "topic": [
+      "private-booking-changed",
+      "roster-changed",
+      "session-booking-changed",
+      "session-changed",
+      "session-history-imported",
+      "trial-session-changed"
+    ],
+    "subscription": [
+      "scheduling-athletes",
+      "scheduling-eligibility",
+      "scheduling-facility-occupancy",
+      "scheduling-fixtures",
+      "scheduling-guardian-links",
+      "scheduling-rewrite-scope-paths",
+      "scheduling-rosters",
+      "scheduling-session-booking-release",
+      "scheduling-settings-cache",
+      "scheduling-staff-links",
+      "scheduling-teams",
+      "scheduling-tenant-erasure"
+    ],
+    "cron": [
+      "scheduling-coach-reminders",
+      "scheduling-smart-rsvp-reminders",
+      "scheduling-waitlist-offers"
+    ],
+    "keyspace": [
+      "scheduling/feed/:bucket/:key/:window",
+      "scheduling/idem/:tenant/:op/:key"
+    ],
+    "secret": [
+      "EdgeWorkerSharedSecret"
+    ]
+  },
+  "settings": {
     "database": [
       "settings"
     ],
@@ -1137,7 +1057,64 @@
       "SettingsEnvelopeKey"
     ]
   },
-  "platform/support": {
+  "site-sync": {
+    "topic": [
+      "site-sync-fanout"
+    ],
+    "subscription": [
+      "site-sync-fanout-log"
+    ],
+    "keyspace": [
+      "site-sync/live/:tenant",
+      "site-sync/log/:room/:seq",
+      "site-sync/seq/:room"
+    ]
+  },
+  "structure": {
+    "database": [
+      "structure"
+    ],
+    "topic": [
+      "structure-changed"
+    ],
+    "subscription": [
+      "structure-tenant-erasure"
+    ],
+    "keyspace": [
+      "structure/idem/:tenant/:op/:key"
+    ]
+  },
+  "studio": {
+    "database": [
+      "studio"
+    ],
+    "topic": [
+      "studio-record-changed"
+    ],
+    "subscription": [
+      "studio-medical-status",
+      "studio-tenant-erasure"
+    ],
+    "cron": [
+      "studio-event-map-retention"
+    ],
+    "keyspace": [
+      "studio/idem/:tenant/:op/:key"
+    ]
+  },
+  "studio-sync": {
+    "topic": [
+      "studio-sync-fanout"
+    ],
+    "subscription": [
+      "studio-sync-fanout-log"
+    ],
+    "keyspace": [
+      "studio-sync/log/:room/:seq",
+      "studio-sync/seq/:room"
+    ]
+  },
+  "support": {
     "database": [
       "support"
     ],
@@ -1166,7 +1143,7 @@
       "SlackOpsWebhook"
     ]
   },
-  "platform/tenancy": {
+  "tenancy": {
     "database": [
       "tenancy"
     ],
@@ -1248,7 +1225,7 @@
       "StripeSecretKey"
     ]
   },
-  "platform/verification": {
+  "verification": {
     "database": [
       "verification"
     ],
@@ -1271,89 +1248,7 @@
       "DiditWebhookSecret"
     ]
   },
-  "platform/wallet": {
-    "database": [
-      "wallet"
-    ],
-    "subscription": [
-      "wallet-tenant-erasure"
-    ],
-    "keyspace": [
-      "wallet/idem/:tenant/:op/:key"
-    ],
-    "secret": [
-      "AppleWalletCertificate",
-      "AppleWalletPassTypeId",
-      "AppleWalletPrivateKey",
-      "AppleWalletTeamId",
-      "AppleWalletWwdrCertificate",
-      "GoogleWalletIssuerId",
-      "GoogleWalletPrivateKey",
-      "GoogleWalletServiceAccountEmail"
-    ]
-  },
-  "platform/webhooks": {
-    "database": [
-      "webhooks"
-    ],
-    "topic": [
-      "webhook-delivery-requested"
-    ],
-    "subscription": [
-      "webhook-delivery-worker",
-      "webhooks-athlete-registered",
-      "webhooks-attendance-submitted",
-      "webhooks-invoice-changed",
-      "webhooks-tenant-erasure"
-    ],
-    "cron": [
-      "webhooks-purge-deliveries"
-    ],
-    "keyspace": [
-      "webhooks/idem/:tenant/:op/:key"
-    ],
-    "secret": [
-      "WebhookSecretKeyring"
-    ]
-  },
-  "platform/website": {
-    "database": [
-      "website"
-    ],
-    "cron": [
-      "website-content-counts-retention",
-      "website-publish-due-pages"
-    ],
-    "keyspace": [
-      "website/idem/:tenant/:op/:key",
-      "website/limit/:bucket/:key/:window"
-    ],
-    "secret": [
-      "EdgeWorkerSharedSecret",
-      "SanityOpsToken"
-    ]
-  },
-  "venue/facilities": {
-    "database": [
-      "facilities"
-    ],
-    "topic": [
-      "booking-cancelled",
-      "booking-created",
-      "facility-occupancy-changed"
-    ],
-    "subscription": [
-      "facilities-tenant-erasure"
-    ],
-    "keyspace": [
-      "facilities/idem/:tenant/:op/:key",
-      "facilities/imagery/:bucket/:key/:window"
-    ],
-    "secret": [
-      "EsriApiKey"
-    ]
-  },
-  "vision/video-analysis": {
+  "video-analysis": {
     "database": [
       "video_analysis"
     ],
@@ -1379,6 +1274,111 @@
     ],
     "secret": [
       "VideoWorkerCallbackSecret"
+    ]
+  },
+  "wallet": {
+    "database": [
+      "wallet"
+    ],
+    "subscription": [
+      "wallet-tenant-erasure"
+    ],
+    "keyspace": [
+      "wallet/idem/:tenant/:op/:key"
+    ],
+    "secret": [
+      "AppleWalletCertificate",
+      "AppleWalletPassTypeId",
+      "AppleWalletPrivateKey",
+      "AppleWalletTeamId",
+      "AppleWalletWwdrCertificate",
+      "GoogleWalletIssuerId",
+      "GoogleWalletPrivateKey",
+      "GoogleWalletServiceAccountEmail"
+    ]
+  },
+  "wearables": {
+    "database": [
+      "wearables"
+    ],
+    "topic": [
+      "epts-job-requested",
+      "footbar-webhook-received",
+      "wearable-connection-changed",
+      "wearable-cost-incurred",
+      "wearable-session-imported"
+    ],
+    "subscription": [
+      "wearables-epts-job",
+      "wearables-family-consent",
+      "wearables-placements",
+      "wearables-rewrite-scope-paths",
+      "wearables-tenant-erasure",
+      "wearables-webhook-worker"
+    ],
+    "keyspace": [
+      "wearables/idem/:tenant/:op/:key",
+      "wearables/limit/:bucket/:key/:window"
+    ],
+    "secret": [
+      "EdgeWorkerSharedSecret",
+      "FootbarClientSecret",
+      "FootbarTokenEncryptionKey",
+      "FootbarWebhookPathToken"
+    ]
+  },
+  "webhooks": {
+    "database": [
+      "webhooks"
+    ],
+    "topic": [
+      "webhook-delivery-requested"
+    ],
+    "subscription": [
+      "webhook-delivery-worker",
+      "webhooks-athlete-registered",
+      "webhooks-attendance-submitted",
+      "webhooks-invoice-changed",
+      "webhooks-tenant-erasure"
+    ],
+    "cron": [
+      "webhooks-purge-deliveries"
+    ],
+    "keyspace": [
+      "webhooks/idem/:tenant/:op/:key"
+    ],
+    "secret": [
+      "WebhookSecretKeyring"
+    ]
+  },
+  "website": {
+    "database": [
+      "website"
+    ],
+    "cron": [
+      "website-content-counts-retention",
+      "website-publish-due-pages"
+    ],
+    "keyspace": [
+      "website/idem/:tenant/:op/:key",
+      "website/limit/:bucket/:key/:window"
+    ],
+    "secret": [
+      "EdgeWorkerSharedSecret",
+      "SanityOpsToken"
+    ]
+  },
+  "workforce": {
+    "database": [
+      "workforce"
+    ],
+    "subscription": [
+      "workforce-account-erased",
+      "workforce-settings-cache",
+      "workforce-tenant-erasure"
+    ],
+    "keyspace": [
+      "workforce/idem/:tenant/:op/:key"
     ]
   }
 }

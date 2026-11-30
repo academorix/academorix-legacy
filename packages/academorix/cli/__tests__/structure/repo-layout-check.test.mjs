@@ -194,7 +194,7 @@ test("units: apps, workers, nested packages, services; a deeper package.json in 
     "packages/academorix/domain/core/package.json",
     "services/package.json",
     "services/academy/attendance/encore.service.ts",
-    "services/lib/encore.service.ts",
+    "services/scripts/encore.service.ts",
     "services/academorix/people/encore.service.ts",
     "tests/e2e/package.json",
   ]);

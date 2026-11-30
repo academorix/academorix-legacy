@@ -106,9 +106,9 @@ export const UNIT_LAYOUT = {
     srcFiles: [/^service\.declaration\.ts$/],
     rootFiles: ["encore.service.ts"],
   },
-  /** services/ itself: the shared unit (one package.json, one Encore app, one test config) above every service. */
+  /** services/ itself: the shared unit (one package.json, one Encore app, one test config) above every service. The shared code is services/platform/service-kit. */
   services: {
-    rootDirs: ["scripts", "__tests__", "lib"], // lib is the services-lib rule's, until it moves
+    rootDirs: ["scripts", "__tests__"],
     srcDirs: [],
     srcFiles: [],
   },

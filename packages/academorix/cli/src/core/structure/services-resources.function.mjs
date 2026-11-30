@@ -150,11 +150,16 @@ function nameOf(ts, sf, node, kind) {
   return ts.isStringLiteralLike(arg) ? arg.text : `<expr>${arg.getText(sf)}`;
 }
 
+/** Where the shared services code sits: `lib` before the products pass, `platform/service-kit` after it. */
+const SHARED_KIT = new Set(["lib", "platform/service-kit"]);
+
 /**
  * The resource inventory of the services folder: for each service, every resource name by kind (sorted, unique).
- * `lib` is listed as a service of its own (the shared cache cluster lives there).
+ * The shared services code is listed as a service of its own (the shared cache cluster lives there).
+ * With `byName`, a service is keyed by its folder name alone (`people`, not `academy/people`) and the shared code as `service-kit`, so
+ * the inventory of a tree before and after a move between folders compares byte for byte.
  */
-export function resourceInventory(repo) {
+export function resourceInventory(repo, { byName = false } = {}) {
   const ts = loadTypescript();
   const base = join(repo, "services");
   const result = {};
@@ -168,7 +173,9 @@ export function resourceInventory(repo) {
         if (s.isDirectory() && s.name !== "node_modules")
           roots.push([`${d.name}/${s.name}`, join(sub, s.name)]);
   }
-  for (const [key, dir] of roots.sort((a, b) => a[0].localeCompare(b[0]))) {
+  const keyOf = (key) =>
+    !byName ? key : SHARED_KIT.has(key) ? "service-kit" : key.split("/").at(-1);
+  for (const [key, dir] of roots.sort((a, b) => keyOf(a[0]).localeCompare(keyOf(b[0])))) {
     if (!existsSync(dir) || !statSync(dir).isDirectory()) continue;
     const found = Object.fromEntries(KINDS.map((k) => [k, new Set()]));
     for (const file of tsFiles(dir)) {
@@ -187,7 +194,7 @@ export function resourceInventory(repo) {
     }
     const entry = {};
     for (const k of KINDS) if (found[k].size) entry[k] = [...found[k]].sort();
-    if (Object.keys(entry).length) result[key] = entry;
+    if (Object.keys(entry).length) result[keyOf(key)] = entry;
   }
   return result;
 }

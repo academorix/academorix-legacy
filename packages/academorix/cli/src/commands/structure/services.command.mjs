@@ -1,6 +1,6 @@
 // Academorix file contract:
 // Purpose: `academorix structure services`: plans and applies the services layout (root = encore.service.ts, AGENTS.md, README.md, src/; src/infra, src/database, src/modules/<module>/<kind>, src/__tests__) for every Encore service.
-// Boundary: --plan writes .generated/structure/services.json; --apply [--phase moves|alias|all] [--service <domain/name,…>] applies the committed plan (idempotent); --check fails while anything is left to apply; --resources before|after writes the resource-name inventory that proves no resource name changed.
+// Boundary: --plan writes .generated/structure/services.json; --apply [--phase moves|alias|all] [--service <domain/name,…>] applies the committed plan (idempotent); --check fails while anything is left to apply; --resources before|after writes the resource-name inventory (keyed by service name, so it survives a move between folders) that proves no resource name changed.
 // Runtime: node
 // Governing contract: docs/standards/repo-layout.md (section 3), packages/academorix/cli/AGENTS.md (structure commands)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -93,7 +93,7 @@ export default defineCommand({
       }
       const file = join(repo, ".generated/structure", `services-resources.${which}.json`);
       mkdirSync(dirname(file), { recursive: true });
-      writeFileSync(file, toJsonText(resourceInventory(repo)));
+      writeFileSync(file, toJsonText(resourceInventory(repo, { byName: true })));
       ctx.io.out(`resource inventory written: ${file}`);
       return 0;
     }

@@ -48,6 +48,13 @@ export const commands = [
   },
   {
     group: "structure",
+    name: "services-products",
+    summary:
+      "plan and apply the services products pass: services/<product>/<service>, the kind suffix, tests in __tests__/",
+    load: () => import("./structure/services-products.command.mjs"),
+  },
+  {
+    group: "structure",
     name: "check",
     summary: "report where tracked files drift from docs/standards/repo-layout.md",
     load: () => import("./structure/check.command.mjs"),

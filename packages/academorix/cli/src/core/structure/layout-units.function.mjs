@@ -17,8 +17,8 @@ import {
 import { PRODUCTS } from "./product-map.function.mjs";
 
 const PRODUCT_MAP_PATH = ".generated/product-map.json";
-/** The folders of the services/ shared unit that are no service (the shared code, its scripts and tests). */
-const SHARED_SERVICES_DIRS = new Set(["scripts", "__tests__", "lib"]);
+/** The folders of the services/ shared unit that are no service (its scripts and tests). */
+const SHARED_SERVICES_DIRS = new Set(["scripts", "__tests__"]);
 
 /**
  * The units in a list of tracked paths: `[{ path, kind: app|worker|package|service|services, python? }]`.

@@ -24,6 +24,7 @@ export const PATH_REGISTRIES = [
   `${CLI}/src/commands/structure/tools.command.mjs`,
   ".generated/structure/tools.json",
   ".generated/structure/services.json",
+  ".generated/structure/services-products.json",
   ".generated/structure/services-resources.before.json",
   ".generated/structure/services-resources.after.json",
 ];
@@ -52,7 +53,7 @@ const PIN = /[0-9a-f]{7,40}:$/;
 const TOKEN = /[A-Za-z0-9_.@+\-/~]+/g;
 
 /** Every tracked path and every folder above one. */
-function pathIndex(files) {
+export function pathIndex(files) {
   const have = new Set();
   for (const f of files) {
     have.add(f);
@@ -98,6 +99,12 @@ export function movedPaths({ read, productOf = new Map() }) {
           `services/${s.service}/${pair[1]}`,
           "services plan",
         );
+  const products = json(read, ".generated/structure/services-products.json");
+  for (const u of products?.units ?? []) put(u.from, u.to, "services products plan", true);
+  for (const r of products?.renames ?? [])
+    for (const pair of r.moves ?? [])
+      if (Array.isArray(pair))
+        put(`${r.unit}/${pair[0]}`, `${r.unit}/${pair[1]}`, "services products plan");
   for (const m of OWNER_MOVES) put(m.from, m.to, `owner move (${m.note})`, true);
   const shared = new Set(SHARED_PACKAGE_SCOPES);
   for (const [id, product] of productOf) {
@@ -112,6 +119,41 @@ export function movedPaths({ read, productOf = new Map() }) {
   return moves;
 }
 
+/** The moved paths whose old path is gone: `Map(old -> { to, source })`. */
+export function staleTable({ files, read, productOf = new Map() }) {
+  const have = pathIndex(files);
+  const stale = new Map();
+  for (const [from, v] of movedPaths({ read, productOf })) if (!have.has(from)) stale.set(from, v);
+  return stale;
+}
+
+/** The tokens of a text that can name a repo-relative path, with the offset of each and what the stale test strips from it. */
+function* pathTokens(text) {
+  for (const m of text.matchAll(TOKEN)) {
+    let token = m[0];
+    if (!token.includes("/") && !token.includes(".")) continue;
+    // an absolute path or a fragment after a placeholder (`<member>/tests/e2e`) is not repo-relative; `${{ github.workspace }}/apps/x` is
+    if (token.startsWith("/") && text[m.index - 1] !== "}") continue;
+    const lead = /^(?:\.\/|\/)+/.exec(token)?.[0] ?? "";
+    token = token.slice(lead.length);
+    const tail = /[./]+$/.exec(token)?.[0] ?? "";
+    token = token.slice(0, token.length - tail.length);
+    if (!token) continue;
+    if (PIN.test(text.slice(Math.max(0, m.index - 41), m.index))) continue;
+    yield { token, lead, tail, at: m.index, length: m[0].length };
+  }
+}
+
+/** The first stale prefix of a token (a whole path, or a folder above it), or null. */
+function staleOf(token, stale) {
+  let prefix = "";
+  for (const seg of token.split("/")) {
+    prefix = prefix ? `${prefix}/${seg}` : seg;
+    if (stale.has(prefix)) return prefix;
+  }
+  return null;
+}
+
 /**
  * stale-path: a tracked text file that names a path a move has taken away. The path must no longer exist (a tracked file or a folder
  * holding one); a reference pinned to a commit (`<sha>:<path>`) is a citation, not a reference. One finding per file and moved path,
@@ -119,9 +161,7 @@ export function movedPaths({ read, productOf = new Map() }) {
  */
 export function stalePathFindings({ files, read, productOf = new Map(), skip = PATH_REGISTRIES }) {
   if (!read) return [];
-  const have = pathIndex(files);
-  const stale = new Map();
-  for (const [from, v] of movedPaths({ read, productOf })) if (!have.has(from)) stale.set(from, v);
+  const stale = staleTable({ files, read, productOf });
   if (stale.size === 0) return [];
   const skipSet = new Set(skip);
   const out = [];
@@ -132,26 +172,14 @@ export function stalePathFindings({ files, read, productOf = new Map(), skip = P
     const hits = new Map(); // old path -> { line, count }
     let line = 1;
     let last = 0;
-    for (const m of text.matchAll(TOKEN)) {
-      let token = m[0];
-      if (!token.includes("/") && !token.includes(".")) continue;
-      // an absolute path or a fragment after a placeholder (`<member>/tests/e2e`) is not repo-relative; `${{ github.workspace }}/apps/x` is
-      if (token.startsWith("/") && text[m.index - 1] !== "}") continue;
-      token = token.replace(/^(?:\.\/|\/)+/, "").replace(/[./]+$/, "");
-      if (!token) continue;
-      if (PIN.test(text.slice(Math.max(0, m.index - 41), m.index))) continue;
-      let prefix = "";
-      for (const seg of token.split("/")) {
-        prefix = prefix ? `${prefix}/${seg}` : seg;
-        if (stale.has(prefix)) {
-          const hit = hits.get(prefix);
-          if (hit) hit.count += 1;
-          else {
-            for (; last < m.index; last++) if (text.charCodeAt(last) === 10) line += 1;
-            hits.set(prefix, { line, count: 1 });
-          }
-          break;
-        }
+    for (const { token, at } of pathTokens(text)) {
+      const prefix = staleOf(token, stale);
+      if (prefix === null) continue;
+      const hit = hits.get(prefix);
+      if (hit) hit.count += 1;
+      else {
+        for (; last < at; last++) if (text.charCodeAt(last) === 10) line += 1;
+        hits.set(prefix, { line, count: 1 });
       }
     }
     for (const [from, { line: at, count }] of hits)
@@ -160,6 +188,47 @@ export function stalePathFindings({ files, read, productOf = new Map(), skip = P
         path: f,
         message: `line ${at}${count > 1 ? ` (${count} mentions)` : ""}: \`${from}\` moved to \`${stale.get(from).to}\` (${stale.get(from).source})`,
       });
+  }
+  return out;
+}
+
+/**
+ * The texts of the tracked files under `under` with every stale reference rewritten to where the path is now (a path that moved twice follows
+ * both moves). Pure: returns `[{ path, text }]` for the files that change; the caller writes them. Files the stale-path rule does not read
+ * (the registries, the toolbox, installed skills) are never touched.
+ */
+export function repairStaleReferences({
+  files,
+  read,
+  productOf = new Map(),
+  under = [""],
+  skip = PATH_REGISTRIES,
+}) {
+  const stale = staleTable({ files, read, productOf });
+  if (stale.size === 0) return [];
+  const skipSet = new Set(skip);
+  const out = [];
+  for (const f of files) {
+    if (!under.some((d) => f.startsWith(d))) continue;
+    if (skipSet.has(f) || BINARY.test(f) || NOT_READ.some((d) => f.startsWith(d))) continue;
+    const text = read(f);
+    if (typeof text !== "string" || text.length > MAX_BYTES || text.includes("\0")) continue;
+    let next = "";
+    let cursor = 0;
+    for (const { token, lead, tail, at, length } of pathTokens(text)) {
+      let path = token;
+      for (let hops = 0; hops < 8; hops++) {
+        const prefix = staleOf(path, stale);
+        if (prefix === null) break;
+        path = stale.get(prefix).to + path.slice(prefix.length);
+      }
+      if (path === token) continue;
+      next += text.slice(cursor, at) + lead + path + tail;
+      cursor = at + length;
+    }
+    if (cursor === 0) continue;
+    next += text.slice(cursor);
+    out.push({ path: f, text: next });
   }
   return out;
 }

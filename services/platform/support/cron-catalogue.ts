@@ -1,3 +1,7 @@
+/**
+ * The ops console's list of every Encore cron in services/ (ACA-505), kept in step with the source
+ * by `ops-jobs.test.ts`; people's registration kit put-back relay (ACA-1912) is one of them.
+ */
 import type { OperatorCronWire } from "./wire";
 
 /*
@@ -475,6 +479,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title: "Delete queued-job input (may hold personal data) a day after its last use",
     schedule: "every 1h",
     service: "academy/people",
+  },
+  {
+    name: "people-registration-kit-relay",
+    title:
+      "Put back kit of declined or withdrawn registrations; retry, then alert on a dead letter",
+    schedule: "every 1m",
+    service: "academy/people/crm",
   },
   {
     name: "people-website-leads-purge",

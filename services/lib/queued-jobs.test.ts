@@ -383,6 +383,58 @@ describe("V2: a lost worker resumes from its checkpoint", () => {
     expect([...m.keys()].filter((k) => k.includes(jobId))).toEqual([]);
   });
 
+  it("two deliveries of the same attempt at once: the lease lets one run, the job finishes done", async () => {
+    const { port, rows } = fakeJobs();
+    const { store, m } = fakeStore();
+    // The durable store's lease (job-inputs.ts): the attempt moves forward in one step.
+    const leased = {
+      ...store,
+      async lease(key: { tenant: string; job: string }, v: JobInputRecord & { attempt: number }) {
+        const held = m.get(`${key.tenant}/${key.job}`);
+        if (held && (held.attempt ?? 0) >= v.attempt) return false;
+        m.set(`${key.tenant}/${key.job}`, structuredClone(v));
+        return true;
+      },
+    } as JobInputStore;
+    const jobId = await queueJob({
+      jobs: port,
+      store: leased,
+      actor,
+      kind: "import",
+      label: "Athlete import",
+      total: 30,
+      link: "/athletes",
+      service: "people",
+      op: "importAthletes",
+      input: {},
+      publish: async () => undefined,
+    });
+    const lines = Array.from({ length: 30 }, (_, i) => i + 2).filter((l) => l !== 7);
+    const written: number[] = [];
+    let runs = 0;
+    const handler = importer(written, lines);
+    const run = () =>
+      runQueuedJob({
+        jobs: port,
+        store: leased,
+        actor,
+        jobId,
+        attempt: 1,
+        handlers: {
+          importAthletes: (body, progress) => {
+            runs += 1;
+            return handler(body, progress);
+          },
+        },
+      });
+    // The queued message and the worker's direct call both read attempt 0 before either writes.
+    await Promise.all([run(), run(), run()]);
+    expect(runs).toBe(1);
+    expect([...written].sort((a, b) => a - b)).toEqual(lines);
+    expect(rows.get(jobId)!.status).toBe("done");
+    expect([...m.keys()].filter((k) => k.includes(jobId))).toEqual([]);
+  });
+
   it("an export resumed after its file was stored finishes with that file", async () => {
     const { port, rows } = fakeJobs();
     const { store } = fakeStore();

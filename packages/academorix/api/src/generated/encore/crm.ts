@@ -6,6 +6,8 @@
 /* jshint ignore:start */
 /*jslint-disable*/
 
+import type { people } from "./people";
+
 export namespace crm {
     export interface BookTrialRequest {
         idempotencyKey: string
@@ -55,6 +57,20 @@ export namespace crm {
 
         reason?: string
         ageOverride?: boolean
+    }
+
+    export interface HandOutRegistrationKitRequest {
+        idempotencyKey: string
+        /**
+         * The node (branch) whose shelf the kit comes from.
+         */
+        scopeId: string
+
+        items: people.RegistrationKitItemWire[]
+        /**
+         * A short note kept on the stock movements (never in the audit).
+         */
+        note?: string | null
     }
 
     export interface JoinWaitlistRequest {
@@ -173,6 +189,10 @@ export namespace crm {
         idempotencyKey: string
         accept: boolean
         reason?: string
+    }
+
+    export interface RetryRegistrationKitPutBackRequest {
+        idempotencyKey: string
     }
 
     export interface SendOfferRequest {

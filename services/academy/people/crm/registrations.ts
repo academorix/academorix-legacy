@@ -1,3 +1,12 @@
+/**
+ * Registration requests (people, member-standard lane): the family app, the academy's public link
+ * and the front desk submit; staff review, accept into a team, waitlist or decline; the family
+ * withdraws. Declining or withdrawing a request that was handed kit puts that kit back on the
+ * shelf through the inventory ledger (ACA-1912, `registration-kit.ts`): the decision commits a row
+ * in people's put-back outbox (`registration-kit-outbox.ts`) and never calls commerce, so it is
+ * never refused because commerce is down. It skips that row only when people knows no kit was
+ * ever handed out for the request (`kit_state` none, ACA-1912 follow-up, 30 Nov).
+ */
 import {
   checkJoinWaitlist,
   checkRegistrationDecision,
@@ -71,6 +80,12 @@ import {
   sweepOffers,
 } from "./shared";
 import { gate } from "../gate";
+import { decisionKitState, stageKitReversal } from "./registration-kit-outbox";
+import {
+  cancelsWithKit,
+  decisionStagesKitPutBack,
+  KIT_STATE_ON_CREATE,
+} from "./registration-kit-rules";
 
 /*
  * Registration requests: the family app (signed in), the academy's public link (no sign-in),
@@ -81,7 +96,8 @@ import { gate } from "../gate";
 
 const OPEN: RegistrationStatus[] = ["submitted", "in_review", "waitlisted"];
 
-async function registrationOr404(em: EntityManager, id: string) {
+/** One registration request in the caller's academy (RLS), or not_found. */
+export async function registrationOr404(em: EntityManager, id: string) {
   fromPublicId("registration", id);
   const r = await em.findOne(RegistrationRow, { id: id as never });
   if (!r) throw coded.notFound("people_registration_not_found", "registration not found");
@@ -435,6 +451,9 @@ export async function submit(
     decidedByUserId: null,
     declineReason: null,
     result: null,
+    // ACA-1912 (CTO ruling, 30 Nov): the column defaults to NULL ("not decided yet"); a new
+    // request has had nothing handed out, so its creator says so explicitly.
+    kitState: KIT_STATE_ON_CREATE,
   });
   if (lead) {
     lead.registrationId = r.id as never;
@@ -775,6 +794,19 @@ export const decideRegistration = api(
                 "people_is_not_in_requested_programme",
                 `${team.name} isn't in the requested programme`,
               );
+            // ACA-1912: a decline or withdrawal the rules allow puts the request's kit back on the
+            // shelf (compensating movements in the inventory ledger, never a delete). It commits
+            // with this decision as a row in the put-back outbox, never as a call to commerce:
+            // the relay runs it after the commit (so it also takes kit handed out while this
+            // decision ran), retries while commerce is down and alerts on a dead letter. No row
+            // when people KNOWS no hand-out was ever started (`kit_state` none, read under the row
+            // lock so a hand-out arming now waits and then finds the request closed); unknown or
+            // attempted kit still stages one.
+            if (
+              cancelsWithKit(reg.status, decision, req.reason ?? null) &&
+              decisionStagesKitPutBack(await decisionKitState(em, reg.id))
+            )
+              await stageKitReversal(em, a, reg.id, req.idempotencyKey, "decision");
             const now = new Date();
             if (decision === "accept" && team && guardian) {
               const placed = await placeFor(

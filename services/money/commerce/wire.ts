@@ -499,6 +499,137 @@ export interface ShopCatalogueWire {
   }[];
 }
 
+/**
+ * Why a Shop stock level changed (ACA-774). `sold` / `returned` come from orders; `issued` is kit
+ * handed out at registration and `issue_reversed` its compensating movement when the registration
+ * is declined or withdrawn (ACA-1912).
+ */
+export type ShopStockReason =
+  | "received"
+  | "adjusted"
+  | "counted"
+  | "transfer_in"
+  | "transfer_out"
+  | "sold"
+  | "returned"
+  | "issued"
+  | "issue_reversed";
+
+/** One product (and size) at one node: how many are on the shelf (staff only). */
+export interface ShopStockLevelWire {
+  productId: string;
+  productName: string;
+  /** The size; null for a product without sizes. */
+  variant: string | null;
+  scopeId: string;
+  scopeName: string | null;
+  onHand: number;
+  /** "Running low" at or below this many; null when not set. */
+  lowAt: number | null;
+  low: boolean;
+  version: number;
+  updatedAt: string;
+}
+
+/** One movement in the stock history (append-only). */
+export interface ShopStockMovementWire {
+  id: string;
+  productId: string;
+  variant: string | null;
+  scopeId: string;
+  reason: ShopStockReason;
+  /** Signed: what the movement added (positive) or took (negative). */
+  delta: number;
+  onHandAfter: number;
+  /** Both halves of a transfer carry the same id. */
+  transferId: string | null;
+  orderId: string | null;
+  /** The stocktake a `counted` movement was posted from (ACA-776); null otherwise. */
+  stocktakeId: string | null;
+  /** The registration kit was handed out for (`issued` / `issue_reversed`, ACA-1912); null otherwise. */
+  registrationId: string | null;
+  /** The member the kit was handed to, when the registration named one; null otherwise. */
+  athleteId: string | null;
+  /** The `issued` movement an `issue_reversed` movement compensates; null otherwise. */
+  reversesId: string | null;
+  note: string | null;
+  /** The staff member who recorded it; null for a system job. */
+  byUserId: string | null;
+  createdAt: string;
+}
+
+/** Where a Shop stocktake is (ACA-776): counting, posted to the shelf, or cancelled. */
+export type ShopStocktakeStatus = "open" | "posted" | "cancelled";
+
+/** A whole-branch count of kit stock (staff only). */
+export interface ShopStocktakeWire {
+  id: string;
+  scopeId: string;
+  scopeName: string | null;
+  status: ShopStocktakeStatus;
+  note: string | null;
+  /** Products (and sizes) on the sheet. */
+  lineCount: number;
+  /** Lines with a count recorded. */
+  countedCount: number;
+  /** Items the counted lines differ from the shelf they were opened against, summed unsigned. */
+  varianceUnits: number;
+  openedByUserId: string | null;
+  openedAt: string;
+  /** Who posted or cancelled it, and when; null while open. */
+  closedByUserId: string | null;
+  closedAt: string | null;
+  version: number;
+}
+
+/** One product (and size) on a stocktake sheet. */
+export interface ShopStocktakeLineWire {
+  productId: string;
+  productName: string;
+  /** The size; null for a product without sizes. */
+  variant: string | null;
+  /** The shelf when the stocktake was opened. */
+  expected: number;
+  /** What was counted; null until counted. */
+  counted: number | null;
+  /** counted − expected; null until counted. */
+  variance: number | null;
+  /** The change posting made to the shelf; null until posted (or when not counted). */
+  postedDelta: number | null;
+  countedAt: string | null;
+}
+
+/** A stocktake with its sheet. */
+export interface ShopStocktakeDetailWire {
+  stocktake: ShopStocktakeWire;
+  lines: ShopStocktakeLineWire[];
+}
+
+/**
+ * One line of kit handed out from stock at registration (ACA-1912): the `issued` movement on the
+ * one stock ledger, read back for the registration it was handed out for. Staff only.
+ */
+export interface RegistrationKitLineWire {
+  /** The `issued` movement (ssm_…). */
+  movementId: string;
+  registrationId: string;
+  /** The member the kit was handed to; null when the registration named no athlete yet. */
+  athleteId: string | null;
+  productId: string;
+  productName: string;
+  /** The size; null for a product without sizes. */
+  variant: string | null;
+  /** The node (branch) whose shelf it came from. */
+  scopeId: string;
+  /** How many were handed out (a positive whole number). */
+  quantity: number;
+  byUserId: string | null;
+  issuedAt: string;
+  /** The compensating `issue_reversed` movement; null while the kit is still handed out. */
+  reversalMovementId: string | null;
+  reversedAt: string | null;
+}
+
 export interface MembershipWire {
   id: string;
   athleteId: string;

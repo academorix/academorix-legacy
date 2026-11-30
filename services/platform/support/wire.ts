@@ -858,6 +858,17 @@ export interface OperatorBackgroundJobWire {
   updatedAt: string;
 }
 
+/**
+ * The answer of an operator's kit put-back retry (ACA-1912 follow-up): how many of the
+ * registration's dead-lettered put-backs went back on people's queue (0 when asked again) and how
+ * many of its put-backs are queued or retrying now. Ids and counts only.
+ */
+export interface OperatorKitPutBackRetryWire {
+  registrationId: string;
+  requeued: number;
+  open: number;
+}
+
 export interface OperatorJobsWire {
   /** null when notifications could not be read (the crons still show). */
   deadLetters: OperatorDeadLetterWire[] | null;

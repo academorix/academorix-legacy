@@ -402,6 +402,22 @@ export function hubDetailHref(slug: string): string {
   return `/integrations/${slug}`;
 }
 
+/** The element ids of a directory card's description: its category line and its "In the app" line. */
+export interface HubCardIds {
+  category: string;
+  app: string;
+}
+
+/**
+ * The ids a directory card's link is described by (`aria-describedby`, ACA-2609 r4): the link is
+ * named by the provider and its status, so its category and the app it lives in are read as its
+ * description, never lost. Unique on the page: the directory's anchor, then the connection's slug.
+ */
+export function hubCardIds(anchor: string, slug: string): HubCardIds {
+  const base = `${anchor}-${slug}`;
+  return { category: `${base}-category`, app: `${base}-app` };
+}
+
 /** One way to reach a tool the directory does not list, as the page's words give it. */
 export interface HubReachItem {
   /** A connection whose status decides whether the item is true where the page is served. */

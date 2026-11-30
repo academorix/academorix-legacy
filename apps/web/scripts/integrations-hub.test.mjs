@@ -36,6 +36,7 @@ const {
   HUB_FIELD,
   HUB_SLOTS,
   OFFICIAL_MARK_SLOTS,
+  hubCardIds,
   hubConnections,
   hubCounts,
   hubDetailHref,
@@ -460,7 +461,7 @@ describe("integrations hub r3: every tile links its provider's page", () => {
   it("makes every directory card the link, named by the provider and its status", () => {
     assert.match(
       view,
-      /<Link\s+aria-label=\{fill\(words\?\.cardLabel[\s\S]*?className="ih-cell"\s+href=\{localePath\(hubDetailHref\(c\.slug\), locale\)\}/,
+      /<Link\s+aria-describedby=\{`[^`]*`\}\s+aria-label=\{fill\(words\?\.cardLabel[\s\S]*?className="ih-cell"\s+href=\{localePath\(hubDetailHref\(c\.slug\), locale\)\}/,
     );
     assert.doesNotMatch(view, /<li key=\{c\.slug\} className="ih-cell">/, "the card is the link");
   });
@@ -472,6 +473,58 @@ describe("integrations hub r3: every tile links its provider's page", () => {
     );
     // the drawing stays decorative: the directory's cards are the keyboard's links
     assert.match(read("components/land/sections/integrations/hub-stage.tsx"), /aria-hidden="true"/);
+  });
+});
+
+describe("integrations hub r4: every provider tile links its page and says all it shows", () => {
+  const view = read("components/land/sections/integrations/hub.tsx");
+  const css = read("styles/land/integrations.css");
+  const routeSlugs = new Set(slugs);
+
+  it("leaves no provider page without a link from the hub: one card and one tile per page", () => {
+    for (const src of [dev, prod]) {
+      const linked = hubConnections(src).map((c) => hubDetailHref(c.slug));
+      assert.deepEqual(
+        [...linked].sort(),
+        [...routeSlugs].map((s) => `/integrations/${s}`).sort(),
+        `${src.env}: every /integrations/<slug> the route builds has its card, and nothing else`,
+      );
+    }
+    // the directory's cards and the drawing's tiles both draw from that one list
+    assert.equal([...view.matchAll(/hubDetailHref\(c\.slug\)/g)].length, 2);
+  });
+
+  it("gives every card ids of its own, the same for the same card", () => {
+    const ids = slugs.map((s) => hubCardIds("integrations-apps", s));
+    const all = ids.flatMap((i) => [i.category, i.app]);
+    assert.equal(new Set(all).size, slugs.length * 2, "no id repeats on the page");
+    assert.deepEqual(hubCardIds("integrations-apps", "stripe"), {
+      category: "integrations-apps-stripe-category",
+      app: "integrations-apps-stripe-app",
+    });
+    assert.notDeepEqual(hubCardIds("a", "stripe"), hubCardIds("b", "stripe"));
+  });
+
+  it("describes each card's link by its category and its In the app line", () => {
+    assert.match(view, /const ids = hubCardIds\(anchor, c\.slug\);/);
+    assert.match(view, /aria-describedby=\{`\$\{ids\.category\} \$\{ids\.app\}`\}/);
+    assert.match(
+      view,
+      /<small id=\{ids\.category\}>\{categoryName\(words, c\.category\)\}<\/small>/,
+    );
+    assert.match(
+      view,
+      /<p id=\{ids\.app\}>\{fill\(section\.inApp, \{ app: appName\(c\.app\.key\) \}\)\}<\/p>/,
+    );
+  });
+
+  it("eases the card's press with its background, and drops the press under reduced motion", () => {
+    const cell = css.slice(css.indexOf("  .ih-cell {"), css.indexOf("  .ih-cell:focus-visible"));
+    assert.match(cell, /transition:[\s\S]*transform 140ms ease-out;/);
+    assert.match(
+      css,
+      /prefers-reduced-motion: reduce\) \{\s*\.ih-cell:active \{\s*transform: none;/,
+    );
   });
 });
 

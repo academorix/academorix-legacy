@@ -35,6 +35,7 @@ import { storeEnv } from "@/lib/marketing/content/apps-store";
 import { fill } from "@/lib/marketing/copy";
 import { storePageApps } from "@/lib/apps-store/catalogue";
 import {
+  hubCardIds,
   hubConnections,
   hubCounts,
   hubDetailHref,
@@ -316,28 +317,33 @@ export async function IntegrationsApps({
       tight
     >
       <ul className="ih-dir">
-        {connections.map((c) => (
-          <li key={c.slug}>
-            <Link
-              aria-label={fill(words?.cardLabel ?? "{name}", {
-                name: c.name,
-                status: (c.status === "live" ? words?.live : words?.coming) ?? "",
-              })}
-              className="ih-cell"
-              href={localePath(hubDetailHref(c.slug), locale)}
-            >
-              <span className="ih-cell-h">
-                <PartnerTile art={c.tile} name={c.name} size="sm" />
-                <span className="ih-cell-n">
-                  <b>{c.name}</b>
-                  <small>{categoryName(words, c.category)}</small>
+        {connections.map((c) => {
+          const ids = hubCardIds(anchor, c.slug);
+          return (
+            <li key={c.slug}>
+              {/* the name says the provider and its status; the description, all else the card shows */}
+              <Link
+                aria-describedby={`${ids.category} ${ids.app}`}
+                aria-label={fill(words?.cardLabel ?? "{name}", {
+                  name: c.name,
+                  status: (c.status === "live" ? words?.live : words?.coming) ?? "",
+                })}
+                className="ih-cell"
+                href={localePath(hubDetailHref(c.slug), locale)}
+              >
+                <span className="ih-cell-h">
+                  <PartnerTile art={c.tile} name={c.name} size="sm" />
+                  <span className="ih-cell-n">
+                    <b>{c.name}</b>
+                    <small id={ids.category}>{categoryName(words, c.category)}</small>
+                  </span>
+                  <StatusChip small status={c.status} words={words} />
                 </span>
-                <StatusChip small status={c.status} words={words} />
-              </span>
-              <p>{fill(section.inApp, { app: appName(c.app.key) })}</p>
-            </Link>
-          </li>
-        ))}
+                <p id={ids.app}>{fill(section.inApp, { app: appName(c.app.key) })}</p>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </Section>
   );

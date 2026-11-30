@@ -1918,7 +1918,8 @@
     text-decoration: none;
     transition:
       background-color 140ms ease-out,
-      box-shadow 140ms ease-out;
+      box-shadow 140ms ease-out,
+      transform 140ms ease-out;
   }
   .ih-cell:focus-visible {
     outline: 2px solid var(--focus);

@@ -8,8 +8,8 @@
  */
 
 /**
- * The cast heads every app ships (webp; `apps/web/public/cast`, `apps/console/public/cast`,
- * `apps/mobile/assets/cast`, kept byte-equal by the apps' tests). The default character of a person
+ * The cast heads every app ships (webp; `apps/academorix/landing/public/cast`, `apps/academorix/console/public/cast`,
+ * `apps/academorix/mobile/src/assets/cast`, kept byte-equal by the apps' tests). The default character of a person
  * is one of these. Append-only: never rename, reorder or remove one, or every default moves.
  */
 export const CAST_IDS = [

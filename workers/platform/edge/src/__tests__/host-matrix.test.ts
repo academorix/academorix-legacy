@@ -11,8 +11,8 @@ import { test } from "node:test";
 import { OWNED } from "../functions/owned.function.ts";
 import { patternHost, PENDING_WORKERS, resolveHost, TABLES } from "../functions/table.function.ts";
 
-const edgeDir = join(import.meta.dirname, "..");
-const repoRoot = join(edgeDir, "..", "..");
+const edgeDir = join(import.meta.dirname, "../..");
+const repoRoot = join(edgeDir, "..", "..", "..");
 
 interface Entry {
   host: string;

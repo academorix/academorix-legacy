@@ -15,7 +15,7 @@ import { dataRegion, dataRegionHosting, dataRegionName } from "@academorix/domai
  */
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
-const src = read("./organization-overview.tsx");
+const src = read("../organization-overview.tsx");
 
 /** The rollup table's columns: from `const columns` in the overview card to its closing `];`. */
 function overviewColumns(): string {

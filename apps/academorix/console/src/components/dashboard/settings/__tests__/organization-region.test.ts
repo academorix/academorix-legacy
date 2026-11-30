@@ -18,9 +18,9 @@ import { dataRegion, dataRegionHosting, dataRegionName } from "@academorix/domai
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 const catalog = (lang: string): Record<string, unknown> =>
-  JSON.parse(read(`../../../../../../packages/figentra/i18n/locales/${lang}.json`));
+  JSON.parse(read(`../../../../../../../../packages/figentra/i18n/assets/lang/${lang}.json`));
 
-const page = read("./organization-page.tsx");
+const page = read("../organization-page.tsx");
 
 /** The academies table's columns: `useAcademyColumns`, up to the next top-level declaration. */
 function academyColumns(): string {
@@ -44,7 +44,7 @@ test("'Academy region': the region's flag, then the country's full name", () => 
   assert.match(col, /header: t\("console\.settings\.organization\.academyRegion"\)/);
   assert.match(col, /<DataRegionLabel region=\{r\} \/>/);
   // The label draws the flag (decorative) beside the full name, in the reader's language.
-  const label = read("../../platform/data-region.tsx");
+  const label = read("../../../platform/data-region.tsx");
   const fn = label.slice(label.indexOf("export function DataRegionLabel("));
   assert.match(
     fn,

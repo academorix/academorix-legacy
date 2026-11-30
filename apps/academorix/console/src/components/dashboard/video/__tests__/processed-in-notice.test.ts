@@ -56,7 +56,7 @@ describe("ProcessedInNotice", () => {
       "the pin points down; it is never flipped",
     );
     // `Notice` draws the icon it is given decorative, so the words carry the place.
-    const shared = read("../../platform/notice.tsx");
+    const shared = read("../../../platform/notice.tsx");
     assert.match(shared, /<IconCmp aria-hidden className="size-5" \/>/);
   });
 

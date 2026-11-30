@@ -7,13 +7,6 @@ export const opsBootstrapOperators = secret("OpsBootstrapOperators");
 export const intercomIdentitySecret = secret("IntercomIdentitySecret");
 
 /**
- * Chatwoot identity validation token: the website inbox's HMAC token (Chatwoot › Settings › Inboxes ›
- * <website inbox> › Configuration › Identity validation). The server signs the member's identifier
- * with it (`identifier_hash`), so a browser can never claim to be another member.
- */
-export const chatwootIdentityValidationToken = secret("ChatwootIdentityValidationToken");
-
-/**
  * Slack incoming-webhook URL for ops lifecycle posts (row 20.41, `ops-slack.ts`). Unset = no posts
  * (local / test / any environment the owner leaves blank).
  */

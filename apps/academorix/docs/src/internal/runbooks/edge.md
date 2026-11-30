@@ -406,20 +406,20 @@ fallback). Production bindings: CONSOLE, WEB, DOCS, OPS, SITES, PITCH. No OVERSI
 
 `workers/platform/edge/test/host-matrix.json` lists every staging host with its app, the statuses it may answer and the
 security headers that app sets (each with the file that sets it: CSP / `frame-ancestors`, HSTS,
-`X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`). `apps/edge/test/browser/<host>.json` is the
+`X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`). `workers/platform/edge/test/browser/<host>.json` is the
 runner's spec for each host (format: the header of `/work/browser-runner/run-job.mjs`); it looks at the
 page, signs in nowhere and uses no account. **Staging only; never run against production.** After the
 staging edge is deployed, on box 2 (at most two jobs at once):
 
 ```sh
-ssh build@academorix-box2 /work/browser-runner/browser-job submit apps/edge/test/browser/<host>.json
+ssh build@academorix-box2 /work/browser-runner/browser-job submit workers/platform/edge/test/browser/<host>.json
 ssh build@academorix-box2 /work/browser-runner/browser-job wait <id>
 ```
 
 The runner reads text and selectors, not response headers, so the headers are checked by
 `node workers/platform/edge/test/staging-headers.mjs` (plain GETs of the same hosts; it refuses a non-staging host):
 it checks the status, `X-Academorix-Edge` (the app the matrix names; none for `staging.ops`, which Access
-answers first) and every listed header. `apps/web` sets no site-wide security header today and Ops sets only
+answers first) and every listed header. `apps/academorix/landing` sets no site-wide security header today and Ops sets only
 `Referrer-Policy: no-referrer`, so the matrix requires none of the others there.
 `src/host-matrix.test.ts` keeps the matrix, the staging table, the apps' header files and the specs in step.
 
@@ -430,7 +430,7 @@ answers first) and every listed header. `apps/web` sets no site-wide security he
 | Table, routes it can own, fallbacks | `workers/platform/edge/src/functions/table.function.ts` |
 | Owned routes per environment | `workers/platform/edge/src/functions/owned.function.ts` |
 | Worker, branded 404 page | `workers/platform/edge/src/main.ts`, `workers/platform/edge/src/functions/state-page.ts`, `workers/platform/edge/src/functions/state-art.ts`, `workers/platform/edge/wrangler.jsonc` (declared routes) |
-| Staging host matrix, runner specs, header probe | `apps/edge/test/` |
+| Staging host matrix, runner specs, header probe | `workers/platform/edge/test/` |
 | Tests | `apps/edge/src/*.test.ts` (`edge`, `edge-router`, `declared-routes`, `host-matrix`), `packages/academorix/cli/__tests__/ci/edge-scripts.test.mjs` |
 | Route takeover and hand-back | `packages/academorix/cli/src/scripts/deploy/cf-edge-routes.script.mjs` |
 | Latency and error check | `packages/academorix/cli/src/scripts/deploy/edge-host-check.script.mjs` |

@@ -18,7 +18,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const repo = join(here, "..", "..");
+const repo = join(here, "..", "..", "..", "..", "..");
 
 /** Where product code lives. */
 const ROOTS = ["apps", "packages", "services", "tests", "tools"];
@@ -85,8 +85,60 @@ const ALLOWED = new Map([
     "the public changelog guard: it bans internal tool names, this one among them",
   ],
   [
-    "tools/scripts/data/product-map.json",
-    "the generated product-boundaries map: stale on the base, rewritten whole by its own lane (node packages/academorix/cli/src/core/scripts/structure/product-map.script.mjs)",
+    "packages/academorix/cli/__tests__/ci/no-chatwoot-in-code.test.mjs",
+    "this sentinel: it names what it bans (it lived in ci/scripts, outside the code roots, before the restructure)",
+  ],
+  [
+    "packages/academorix/cli/__tests__/check/check-iam-conditions.test.mjs",
+    "an ops infrastructure test under the deploy-path lock (it lived in ci/scripts, outside the code roots, before the restructure): it waits for its own CTO ruling",
+  ],
+  [
+    "packages/academorix/cli/__tests__/ci/figentra-ops-chatwoot.test.mjs",
+    "an ops infrastructure test under the deploy-path lock (it lived in ci/scripts, outside the code roots, before the restructure): it waits for its own CTO ruling",
+  ],
+  [
+    "packages/academorix/cli/__tests__/ci/figentra-ops-cloudflare-access.test.mjs",
+    "an ops infrastructure test under the deploy-path lock (it lived in ci/scripts, outside the code roots, before the restructure): it waits for its own CTO ruling",
+  ],
+  [
+    "packages/academorix/cli/__tests__/ci/figentra-ops-glitchtip.test.mjs",
+    "an ops infrastructure test under the deploy-path lock (it lived in ci/scripts, outside the code roots, before the restructure): it waits for its own CTO ruling",
+  ],
+  [
+    "packages/academorix/cli/__tests__/ci/figentra-ops-root.test.mjs",
+    "an ops infrastructure test under the deploy-path lock (it lived in ci/scripts, outside the code roots, before the restructure): it waits for its own CTO ruling",
+  ],
+  [
+    "packages/academorix/cli/__tests__/ci/infra-gcp.test.mjs",
+    "an ops infrastructure test under the deploy-path lock (it lived in ci/scripts, outside the code roots, before the restructure): it waits for its own CTO ruling",
+  ],
+  [
+    "packages/academorix/cli/__tests__/runway/runway-rules.test.mjs",
+    "the runway rules test (it lived in ci/scripts, outside the code roots, before the restructure): runway waits for its own CTO ruling",
+  ],
+  [
+    "packages/academorix/cli/__tests__/runway/runway-secrets.test.mjs",
+    "the runway secrets test (it lived in ci/scripts, outside the code roots, before the restructure): runway waits for its own CTO ruling",
+  ],
+  [
+    "packages/academorix/cli/src/config/structure/codemods/move-plans/window-b-pathmap.json",
+    "the Window B move record: it names the old paths of the modules it moved, the retired ones among them",
+  ],
+  [
+    "packages/academorix/cli/src/config/structure/services-modules.config.json",
+    "the services layout record: it names the old paths of the modules it placed, the retired ones among them",
+  ],
+  [
+    "apps/academorix/docs/src/internal/standards/member-standard-maps/platform-support.json",
+    "documentation: the member-standard map of platform/support (it lived in docs/, outside the code roots, before the restructure)",
+  ],
+  [
+    "packages/academorix/cli/src/config/structure/codemods/replay/m1-transplant.json",
+    "the transplant record of Window B m1: it names the Chatwoot lines it removes from the carried tree",
+  ],
+  [
+    "packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs",
+    "the test selection: it lists the test of the settings migration that retires it (retire-chatwoot.test.ts) among the own-service readers",
   ],
 ]);
 

@@ -320,7 +320,10 @@ describe("website migrations", () => {
   });
 
   const migration11 = () =>
-    readFileSync(join(__dirname, "migrations", "11_drop_chatwoot.up.sql"), "utf8");
+    readFileSync(
+      join(__dirname, "..", "database", "migrations", "11_drop_chatwoot.up.sql"),
+      "utf8",
+    );
   const chatRows = (em: EntityManager) =>
     em.execute<
       { changed_by: string | null; processing_location: string | null; wording: unknown }[]

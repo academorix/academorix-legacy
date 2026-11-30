@@ -34,7 +34,7 @@ export const BINDINGS: Readonly<Record<AppKey, string>> = {
  * attaches no route for their hosts, and a request that still reaches the edge for one is answered
  * with the branded 404 (src/index.ts `bindingOf`). Bringing one back, once its Worker is deployed, is
  * one change: its binding in workers/platform/edge/wrangler.jsonc, its route in src/owned.ts, its matrix row and
- * browser spec in apps/edge/test, and its name out of this list. src/edge.test.ts pins all of it.
+ * browser spec in workers/platform/edge/test, and its name out of this list. src/edge.test.ts pins all of it.
  */
 export const PENDING_WORKERS: Readonly<Record<EdgeEnv, readonly AppKey[]>> = {
   production: [],
@@ -114,7 +114,7 @@ export const TABLES: Readonly<Record<EdgeEnv, HostTable>> = {
       "auth.academorix.com": "console",
       "console.academorix.com": "console",
       "go.academorix.com": "console",
-      // The apps store (ACA-2603, CTO: a route group of apps/web served on this host).
+      // The apps store (ACA-2603, CTO: a route group of apps/academorix/landing served on this host).
       "apps.academorix.com": "web",
       "help.academorix.com": "docs",
       "ops.academorix.com": "ops",
@@ -577,7 +577,7 @@ export const ROUTES: Readonly<Record<EdgeEnv, readonly EdgeRoute[]>> = {
     },
     // The apps store and Oversight, staging only. One label under the zone, so Universal SSL and the
     // proxied `*.academorix.com` record cover them (no DNS change). The Worker named as fallback is the
-    // app's own staging Worker (apps/web; apps/oversight once its Worker exists).
+    // app's own staging Worker (apps/academorix/landing; apps/oversight once its Worker exists).
     {
       pattern: "apps-staging.academorix.com/*",
       fallback: "academorix-web-staging",

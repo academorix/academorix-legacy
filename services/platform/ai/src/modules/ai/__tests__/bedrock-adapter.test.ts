@@ -75,6 +75,7 @@ describe("Bedrock adapters", () => {
 describe("the Mantle fake's errors are shaped like the contract fixtures", () => {
   const dir = resolve(
     dirname(fileURLToPath(import.meta.url)),
+    "..",
     "contract-fixtures",
     "bedrock-mantle",
   );

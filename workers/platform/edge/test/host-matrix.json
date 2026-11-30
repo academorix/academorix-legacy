@@ -9,7 +9,7 @@
       "access": false,
       "statuses": [200, 301, 307, 308],
       "headers": [],
-      "note": "apps/web sets no site-wide security header (only per-path Referrer-Policy and noindex in next.config.mjs); none is required here. The edge's header X-Academorix-Edge is."
+      "note": "apps/academorix/landing sets no site-wide security header (only per-path Referrer-Policy and noindex in next.config.mjs); none is required here. The edge's header X-Academorix-Edge is."
     },
     {
       "host": "staging.console.academorix.com",
@@ -145,7 +145,7 @@
       "access": false,
       "statuses": [200, 301, 307, 308],
       "headers": [],
-      "note": "The apps store (ACA-2603) is a route group of apps/web; until it ships the landing answers."
+      "note": "The apps store (ACA-2603) is a route group of apps/academorix/landing; until it ships the landing answers."
     }
   ]
 }

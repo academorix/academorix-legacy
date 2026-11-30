@@ -22,7 +22,10 @@ const ALL = [RETIRED_PROVIDER, BASE_URL, WEBSITE_TOKEN];
 const ACTOR = "system:retire-chatwoot";
 
 const migration4 = () =>
-  readFileSync(join(__dirname, "migrations", "4_retire_chatwoot.up.sql"), "utf8");
+  readFileSync(
+    join(__dirname, "..", "..", "..", "database", "migrations", "4_retire_chatwoot.up.sql"),
+    "utf8",
+  );
 
 const ROLLBACK = new Error("rollback");
 

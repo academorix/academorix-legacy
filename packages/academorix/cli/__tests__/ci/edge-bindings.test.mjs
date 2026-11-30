@@ -16,8 +16,10 @@ import {
   report,
 } from "../../src/core/scripts/deploy/cf-edge-bindings.mjs";
 
-const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const config = parseJsonc(readFileSync(join(repo, "apps", "edge", "wrangler.jsonc"), "utf8"));
+const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
+const config = parseJsonc(
+  readFileSync(join(repo, "workers", "platform", "edge", "wrangler.jsonc"), "utf8"),
+);
 
 // A made-up account id and token: the fake API checks the request carries them, nothing real is used.
 const ACCOUNT = "acct-test-0001";
@@ -225,6 +227,9 @@ test("frontends.yml: the edge job checks the bound Workers before it deploys, in
       "packages/academorix/cli/src/core/scripts/deploy/cf-edge-bindings.mjs",
     ),
   );
-  const runway = readFileSync(join(repo, "apps", "edge", "runway.yaml"), "utf8");
-  assert.match(runway, /tools\/scripts\/cf-edge-bindings\.mjs/);
+  const runway = readFileSync(join(repo, "workers", "platform", "edge", "runway.yaml"), "utf8");
+  assert.match(
+    runway,
+    /packages\/academorix\/cli\/src\/core\/scripts\/deploy\/cf-edge-bindings\.mjs/,
+  );
 });

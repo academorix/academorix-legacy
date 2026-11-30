@@ -25,7 +25,7 @@ function fn(src: string, name: string): string {
 const PIN = /<MapPin aria-hidden className="mt-0\.5 size-4 shrink-0 text-muted" \/>/;
 
 test("Settings, Data and privacy: 'Data hosted in' shows the map pin, then the place in words", () => {
-  const src = read("./data-region.tsx");
+  const src = read("../data-region.tsx");
   assert.match(src, /import \{ MapPin \} from "@gravity-ui\/icons";/);
   const label = fn(src, "DataRegionHostingLabel");
   assert.match(label, PIN);
@@ -40,7 +40,7 @@ test("Settings, Data and privacy: 'Data hosted in' shows the map pin, then the p
 });
 
 test("a flag is the region's own country only, never where data is hosted", () => {
-  const src = read("./data-region.tsx");
+  const src = read("../data-region.tsx");
   const flag = fn(src, "DataRegionFlag");
   assert.doesNotMatch(flag, /country\?: string/);
   assert.match(flag, /FLAGS\[region\.country\]/);
@@ -49,7 +49,7 @@ test("a flag is the region's own country only, never where data is hosted", () =
 });
 
 test("the combined region chip and its label hook are gone (ACA-2872 r4)", () => {
-  const src = read("./data-region.tsx");
+  const src = read("../data-region.tsx");
   assert.doesNotMatch(
     src,
     /DataRegionChip|RegionChip|useDataRegionChipLabel|dataRegion\.chipLabel/,
@@ -57,15 +57,15 @@ test("the combined region chip and its label hook are gone (ACA-2872 r4)", () =>
   assert.doesNotMatch(src, /\bTooltip\b|\bChip\b|dataRegionShortName/);
   // No other console file draws it either: it had two callers left, both split in r4.
   for (const caller of [
-    "../dashboard/settings/organization-overview.tsx",
-    "../dashboard/workspace/workspace-switcher.tsx",
-    "../dashboard/settings/organization-page.tsx",
+    "../../dashboard/settings/organization-overview.tsx",
+    "../../dashboard/workspace/workspace-switcher.tsx",
+    "../../dashboard/settings/organization-page.tsx",
   ])
     assert.doesNotMatch(read(caller), /DataRegionChip|useDataRegionChipLabel/, caller);
 });
 
 test("the privacy row draws the hosting label under 'Data hosted in'", () => {
-  const src = read("../dashboard/settings/privacy-cards.tsx");
+  const src = read("../../dashboard/settings/privacy-cards.tsx");
   assert.match(
     src,
     /label=\{t\("dataRegion\.storedIn"\)\}\s*value=\{<DataRegionHostingLabel region=\{region\} \/>\}/,
@@ -73,7 +73,7 @@ test("the privacy row draws the hosting label under 'Data hosted in'", () => {
 });
 
 test("website widgets, usage: 'hosted on …' shows the map pin, then the place in words", () => {
-  const src = read("../website/widgets/usage-tab.tsx");
+  const src = read("../../website/widgets/usage-tab.tsx");
   assert.match(
     src,
     /import \{ CircleCheck, EyeSlash, MapPin, PersonXmark \} from "@gravity-ui\/icons";/,

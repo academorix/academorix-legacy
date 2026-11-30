@@ -1829,35 +1829,6 @@
     "p90": null,
     "max": null
    }
-  },
-  "@lib": {
-   "sourceLines": 19319,
-   "testLines": 9220,
-   "casts": {
-    "asAny": 0,
-    "asNever": 0,
-    "asUnknownAs": 3
-   },
-   "ceremony": {
-    "apiError": 18,
-    "can": 4,
-    "coded": 55,
-    "defineEndpoint": 0,
-    "fromPublicId": 10,
-    "guard": 0,
-    "idempotent": 2,
-    "recordAudit": 0,
-    "recordSystemAudit": 0,
-    "requirePermission": 1,
-    "tenantCaller": 2,
-    "withTenant": 8
-   },
-   "handlers": {
-    "endpoints": 0,
-    "median": null,
-    "p90": null,
-    "max": null
-   }
   }
  }
 }

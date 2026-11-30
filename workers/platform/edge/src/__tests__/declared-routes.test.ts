@@ -22,8 +22,8 @@ import {
   ZONE,
 } from "../functions/table.function.ts";
 
-const edgeDir = join(import.meta.dirname, "..");
-const repoRoot = join(edgeDir, "..", "..");
+const edgeDir = join(import.meta.dirname, "../..");
+const repoRoot = join(edgeDir, "..", "..", "..");
 const wrangler = parseJsonc(readFileSync(join(edgeDir, "wrangler.jsonc"), "utf8"));
 
 interface Declared {
@@ -169,7 +169,10 @@ test("production binds exactly the six Workers, with no Oversight; staging binds
   assert.deepEqual(PENDING_WORKERS.staging, ["oversight"]);
   // The Worker it will bind once it exists is the one apps/oversight names (an existing name, none invented).
   const oversight = parseJsonc(
-    readFileSync(join(edgeDir, "..", "oversight", "wrangler.jsonc"), "utf8"),
+    readFileSync(
+      join(edgeDir, "..", "..", "..", "apps", "oversight", "oversight", "wrangler.jsonc"),
+      "utf8",
+    ),
   );
   assert.equal(oversight.env.staging.name, "academorix-oversight-staging");
 });

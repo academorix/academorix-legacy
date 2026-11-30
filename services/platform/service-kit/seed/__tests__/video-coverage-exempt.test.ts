@@ -14,7 +14,7 @@ import { TOP_UP_FILLED_TABLES } from "../top-up";
 
 const MIGRATIONS = join(
   dirname(fileURLToPath(import.meta.url)),
-  "../../coaching/video-analysis/migrations",
+  "../../../../vision/video-analysis/src/database/migrations",
 );
 
 /** Tables the up migrations create and no later migration drops. */

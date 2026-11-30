@@ -23,7 +23,9 @@ import {
 const argv = process.argv.slice(2);
 const i = argv.indexOf("--root");
 const root =
-  i >= 0 ? resolve(argv[i + 1]) : resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+  i >= 0
+    ? resolve(argv[i + 1])
+    : resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../..");
 const valuesOf = (flag) => argv.flatMap((a, n) => (a === flag && argv[n + 1] ? [argv[n + 1]] : []));
 
 const { closure, findings } = scanBackendClosure(root);

@@ -68,7 +68,7 @@
 #   never under a folder the build user can rename, so nobody but root can swap the program that receives the token.
 #   T14 eas-cli supply chain: eas is run only from $tools_dir/eas-cli/node_modules/.bin/eas, never from PATH (a
 #      planted `eas` earlier on PATH is never called). That tree is `npm ci --ignore-scripts` from the lockfile
-#      committed at tools/box/eas-cli/ (eas-cli 27.11.0 pinned exactly, an integrity hash for every package), and
+#      committed at packages/academorix/cli/src/core/scripts/box/eas-cli/ (eas-cli 27.11.0 pinned exactly, an integrity hash for every package), and
 #      the preflight (also --check) refuses unless the installed package.json and package-lock.json are
 #      byte-identical (sha256) to the ones on the hub's reviewed branch, the lockfile's sha256 is the one pinned in
 #      this file (EAS_LOCK_SHA256: a new lockfile needs a reviewed change of this file too), the lockfile pins 27.11.0
@@ -251,7 +251,7 @@ redact_stream() {
   done
 }
 
-eas_child() { # eas_child SECONDS ARGS…: one eas process, in apps/mobile of the export
+eas_child() { # eas_child SECONDS ARGS…: one eas process, in apps/academorix/mobile of the export
   local secs="$1"
   shift
   cd -- "$mobile_dir" || return 97
@@ -548,7 +548,7 @@ log "START sha=$full_sha platform=$platform profile=$profile on=$reviewed timeou
 
 # verify_eas_cli: eas-cli is the one program that receives the token, so it is NEVER looked up on PATH. It must be
 # the pinned tree under $tools_dir/eas-cli: installed by `npm ci --ignore-scripts` from the lockfile committed at
-# tools/box/eas-cli/ on the hub's reviewed branch (development or main: the one that holds the build commit; the pin
+# packages/academorix/cli/src/core/scripts/box/eas-cli/ on the hub's reviewed branch (development or main: the one that holds the build commit; the pin
 # belongs to the tool, not to the app commit being built). Appends an owner step for anything that is not exactly that; on
 # success sets eas_bin and eas_lock_sha.
 #   1. that branch holds package.json and package-lock.json, and the installed copies are byte-identical to them
@@ -558,7 +558,7 @@ log "START sha=$full_sha platform=$platform profile=$profile on=$reviewed timeou
 #   3. the installed tree (npm's hidden lockfile) lists only versions and hashes the lockfile lists, with eas-cli at
 #      $EAS_CLI_VERSION, and node_modules/eas-cli/package.json says the same version.
 verify_eas_cli() {
-  local dir="$tools_dir/eas-cli" src="tools/box/eas-cli" f want have
+  local dir="$tools_dir/eas-cli" src="packages/academorix/cli/src/core/scripts/box/eas-cli" f want have
   local step="eas-cli $EAS_CLI_VERSION: run the eas-cli block of apps/academorix/docs/src/internal/runbooks/mobile-release.md section 4f (npm ci --ignore-scripts from the committed lockfile into $dir; nothing from PATH is used)"
   eas_bin="" eas_lock_sha=""
   for f in package.json package-lock.json; do
@@ -707,8 +707,8 @@ fi
 mkdir -m 0700 -- "$export_dir"
 hub_git archive --format=tar "$full_sha" | tar -x -f - -C "$export_dir" --no-same-owner ||
   fail 1 "git archive of $full_sha failed"
-mobile_dir="$export_dir/apps/mobile"
-[ -d "$mobile_dir" ] || fail 1 "the export has no apps/mobile"
+mobile_dir="$export_dir/apps/academorix/mobile"
+[ -d "$mobile_dir" ] || fail 1 "the export has no apps/academorix/mobile"
 
 probe="" import_method="copy (hard links refused: fs.protected_hardlinks and a store not owned by $(id -un))"
 probe="$(timeout 30 find "$store/files" -type f -print -quit 2>/dev/null)" || probe=""

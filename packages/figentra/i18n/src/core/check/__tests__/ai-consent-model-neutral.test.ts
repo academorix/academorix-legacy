@@ -114,7 +114,7 @@ const STALE: Record<Lang, readonly RegExp[]> = {
   ru: [/GLM|Kimi|MiniMax|Qwen|DeepSeek|GPT/i, /модель/i, /перейд[её]т/i],
 };
 
-const ROOT = fileURLToPath(new URL("../../../../../", import.meta.url));
+const ROOT = fileURLToPath(new URL("../../../../../../../", import.meta.url));
 
 describe("the AI consent text version is bumped once (ACA-2872 r7)", () => {
   it("the new version is in force, and it is the ledger version of the 'ai' kind", () => {
@@ -209,7 +209,7 @@ describe("every processor, place, hosting and no-training statement is word for 
 });
 
 describe("only the locales that carried the keys carry them still (ACA-2872 r7)", () => {
-  const dir = join(ROOT, "packages/figentra/i18n/locales");
+  const dir = join(ROOT, "packages/figentra/i18n/assets/lang");
   const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
   const carrying = (key: string): string[] =>
     files

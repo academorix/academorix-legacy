@@ -29,7 +29,7 @@ import {
   TABLES,
 } from "../functions/table.function.ts";
 
-const appsDir = join(import.meta.dirname, "..", "..");
+const appsDir = join(import.meta.dirname, "..", "..", "..", "..", "..", "apps");
 
 /** A stand-in binding that records the requests it was asked. */
 function stub(name: string) {
@@ -257,7 +257,9 @@ test("the 404 page is English or Arabic by Accept-Language, right to left in Ara
 });
 
 test("the 404 page's drawing is the sites Worker's copy of the brand set's `error` drawing", () => {
-  const sites = JSON.parse(readFileSync(join(appsDir, "sites", "outage", "art.json"), "utf8"));
+  const sites = JSON.parse(
+    readFileSync(join(appsDir, "sites", "sites", "src", "content", "outage", "art.json"), "utf8"),
+  );
   assert.deepEqual(STATE_TOKENS, sites.tokens);
   assert.deepEqual(STATE_ERROR_ART, { ltr: sites.art.error.ltr, rtl: sites.art.error.rtl });
 });

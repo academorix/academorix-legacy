@@ -158,7 +158,7 @@ const PROVIDER = /Google|Encore|AWS|Amazon|Microsoft|Azure|me-central|europe-|us
 
 describe("member-facing hosting labels name the place only, never the provider (ACA-2872 r4)", () => {
   /** Every catalogue file: en, ar, ru and the twelve newer languages. */
-  const dir = join(ROOT, "packages/figentra/i18n/locales");
+  const dir = join(ROOT, "packages/figentra/i18n/assets/lang");
   const readCatalogue = (file: string): Record<string, unknown> =>
     JSON.parse(readFileSync(join(dir, file), "utf8"));
   const all: [string, Record<string, unknown>][] = readdirSync(dir)
@@ -394,7 +394,7 @@ describe("the Help Centre and the assistant's help corpora say Doha, not the UAE
 describe("the support privacy line names Zoho Desk in the United States (ACA-2872 r5)", () => {
   const KEY = "support.chat.privacy.zohoDesk";
   const OLD_KEY = "support.chat.privacy.chatwoot";
-  const dir = join(ROOT, "packages/figentra/i18n/locales");
+  const dir = join(ROOT, "packages/figentra/i18n/assets/lang");
 
   it("en, ar and ru name Zoho Desk and the United States", () => {
     expect(CATALOGS.en[KEY]).toBe(

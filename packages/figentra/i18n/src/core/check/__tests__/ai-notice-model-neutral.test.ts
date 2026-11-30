@@ -91,7 +91,7 @@ const NAMES_A_MODEL: Record<Lang, readonly RegExp[]> = {
   ru: [/GLM|Kimi|MiniMax|Qwen|DeepSeek|GPT/i, /модель/i, /перейд[её]т/i],
 };
 
-const ROOT = fileURLToPath(new URL("../../../../../", import.meta.url));
+const ROOT = fileURLToPath(new URL("../../../../../../../", import.meta.url));
 
 describe("the AI notice version is bumped once (ACA-2872 r6)", () => {
   it("the new version is in force", () => {
@@ -161,7 +161,7 @@ describe("every processor, place, hosting and no-training statement is word for 
 });
 
 describe("every locale that must carry the key has it (ACA-2872 r6)", () => {
-  const dir = join(ROOT, "packages/figentra/i18n/locales");
+  const dir = join(ROOT, "packages/figentra/i18n/assets/lang");
   const carrying = readdirSync(dir)
     .filter((f) => f.endsWith(".json"))
     .filter((f) => {

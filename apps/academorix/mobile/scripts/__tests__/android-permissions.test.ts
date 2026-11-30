@@ -20,7 +20,7 @@ const expo: ExpoConfig = JSON.parse(
 
 /** The app config exactly as EAS and prebuild resolve it (app.json through app.config.ts). */
 const context: ConfigContext = {
-  projectRoot: fileURLToPath(new URL("..", import.meta.url)),
+  projectRoot: fileURLToPath(new URL("../..", import.meta.url)),
   staticConfigPath: null,
   packageJsonPath: null,
   config: expo,

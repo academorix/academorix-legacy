@@ -92271,7 +92271,7 @@
     "type": "WorkflowRunDetailWire",
     "hash": "3f25c03d33f3"
    },
-   "source": "services/platform/tenancy/jobs.ts"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts"
   },
   {
    "key": "tenancy.certificateLinkForOwner",
@@ -98693,7 +98693,7 @@
     "type": null,
     "hash": "04ab543752e3"
    },
-   "source": "services/platform/tenancy/jobs.ts"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts"
   },
   {
    "key": "tenancy.sandboxStatus",
@@ -103084,7 +103084,7 @@
     "type": "WorkflowRunDetailWire",
     "hash": "3f25c03d33f3"
    },
-   "source": "services/platform/tenancy/jobs.ts"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts"
   },
   {
    "key": "tenancy.workflowRuns",
@@ -103129,7 +103129,7 @@
     "type": "WorkflowRunsWire",
     "hash": "4346439b55c9"
    },
-   "source": "services/platform/tenancy/jobs.ts"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts"
   },
   {
    "key": "tenancy.workspaceSlugAvailability",

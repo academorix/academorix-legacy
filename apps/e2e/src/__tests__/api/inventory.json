@@ -379090,7 +379090,7 @@
      "handled"
     ]
    },
-   "source": "services/platform/tenancy/jobs.ts:127"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts:127"
   },
   {
    "service": "tenancy",
@@ -401478,7 +401478,7 @@
     ],
     "name": "WorkflowRunDetailWire"
    },
-   "source": "services/platform/tenancy/jobs.ts:195"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts:195"
   },
   {
    "service": "tenancy",
@@ -401614,7 +401614,7 @@
     ],
     "name": "WorkflowRunDetailWire"
    },
-   "source": "services/platform/tenancy/jobs.ts:174"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts:174"
   },
   {
    "service": "tenancy",
@@ -401718,7 +401718,7 @@
     ],
     "name": "WorkflowRunsWire"
    },
-   "source": "services/platform/tenancy/jobs.ts:149"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts:149"
   },
   {
    "service": "tenancy",

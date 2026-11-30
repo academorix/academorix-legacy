@@ -563,19 +563,19 @@ Do not add a local `versionCode` unless the remote source is changed on purpose.
 stays `1.1.0` (policy `appVersion`): an OTA update still reaches the 39 and 41 binaries, and nothing
 in JS depends on the foreground service.
 
-**Build the `.aab` (one command, from `apps/mobile`).** Production profile: `distribution: store`,
+**Build the `.aab` (one command, from `apps/academorix/mobile`).** Production profile: `distribution: store`,
 `autoIncrement`, `channel: production`, the default EAS resource class (the account has no paid plan, so
 no profile may ask for `large`: `scripts/check-eas-resource-class.mjs` runs in `lint`), arm-only
 architectures (`armeabi-v7a,arm64-v8a`).
 
 ```bash
-cd apps/mobile && eas build -p android --profile production --non-interactive   # EAS cloud, needs EXPO_TOKEN
+cd apps/academorix/mobile && eas build -p android --profile production --non-interactive   # EAS cloud, needs EXPO_TOKEN
 ```
 
 On a machine with the Android SDK (the Mac, section 2.2 item 4) the same profile builds locally:
 
 ```bash
-cd apps/mobile && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 ANDROID_HOME=$HOME/Library/Android/sdk \
+cd apps/academorix/mobile && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 ANDROID_HOME=$HOME/Library/Android/sdk \
   eas build -p android --profile production --local --output ./dist/academorix.aab
 ```
 
@@ -623,7 +623,7 @@ Infisical). It builds only commits on the hub's `development` or `main`: EAS eva
 `app.config.ts` on the box, inside the process that holds the token. `--check` proves readiness without
 building: the arguments, that core dumps cannot reach a crash handler (no piped `core_pattern`), every
 tool and folder, that the installed eas-cli is exactly 27.11.0 and matches the lockfile committed at
-`tools/box/eas-cli/` (whose sha256 the tool pins), and that `EXPO_TOKEN` is present and non-empty in
+`packages/academorix/cli/src/core/scripts/box/eas-cli/` (whose sha256 the tool pins), and that `EXPO_TOKEN` is present and non-empty in
 Infisical (the value is held in memory for the check and dropped; it is never printed).
 
 **npm audit of eas-cli 27.11.0 (accepted, CTO 29 Nov).** An online `npm audit` of the committed lockfile reports
@@ -654,7 +654,7 @@ tool exports and its own arguments (trusted input), with scripts off. Re-audit o
 
    - eas-cli is **not** installed with pnpm and never found on PATH. The tool runs only
      `/usr/local/lib/academorix-deploy/eas-cli/node_modules/.bin/eas`, made by `npm ci --ignore-scripts` from the lockfile
-     committed at `tools/box/eas-cli/` (eas-cli 27.11.0 pinned exactly). `--check` (and every build) refuses unless the
+     committed at `packages/academorix/cli/src/core/scripts/box/eas-cli/` (eas-cli 27.11.0 pinned exactly). `--check` (and every build) refuses unless the
      installed `package.json` and `package-lock.json` are byte-identical (sha256) to the ones on the hub's
      `development` or `main`, the lockfile's sha256 is the one pinned in the tool (`EAS_LOCK_SHA256`), the lockfile pins
      27.11.0 with an integrity hash for every package, and the installed tree matches it. A new lock therefore needs a
@@ -672,7 +672,7 @@ Nothing is installed yet. If a line prints nothing, Lukas has not landed the bra
 CHECK, expect three lines `ok ... is on development`:
 
 ```bash
-cd /work/git/academorix.git && test "$(git rev-parse development:packages/academorix/cli/src/core/scripts/box/academorix-mobile-build)" = 34bbf63557b07c34c43f91ac0ea27f9beb076ac5 && echo ok tool is on development
+cd /work/git/academorix.git && test "$(git rev-parse development:packages/academorix/cli/src/core/scripts/box/academorix-mobile-build)" = 28a958b73c4a843e7f23059be035863e66df7105 && echo ok tool is on development
 ```
 
 ```bash
@@ -685,22 +685,22 @@ cd /work/git/academorix.git && test "$(git rev-parse development:packages/academ
 
 **Step 1. The tool, root-owned, in its own versioned file**
 
-The file name carries the first 12 characters of the tool's git blob id (`34bbf63557b0`), so a changed tool is a new file and the old one stays.
+The file name carries the first 12 characters of the tool's git blob id (`28a958b73c4a`), so a changed tool is a new file and the old one stays.
 
 Paste:
 
 ```bash
-cd /work/git/academorix.git && test ! -e /usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0 && git cat-file blob 34bbf63557b07c34c43f91ac0ea27f9beb076ac5 | sudo tee /usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0 >/dev/null
+cd /work/git/academorix.git && test ! -e /usr/local/lib/academorix-deploy/academorix-mobile-build-28a958b73c4a && git cat-file blob 28a958b73c4a843e7f23059be035863e66df7105 | sudo tee /usr/local/lib/academorix-deploy/academorix-mobile-build-28a958b73c4a >/dev/null
 ```
 
 ```bash
-cd /usr/local/lib/academorix-deploy && sudo chmod 0755 /usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0
+cd /usr/local/lib/academorix-deploy && sudo chmod 0755 /usr/local/lib/academorix-deploy/academorix-mobile-build-28a958b73c4a
 ```
 
 CHECK, expect `ok root:root 755`:
 
 ```bash
-cd /work/git/academorix.git && git cat-file blob 34bbf63557b07c34c43f91ac0ea27f9beb076ac5 | cmp - /usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0 && stat -c "ok %U:%G %a" /usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0
+cd /work/git/academorix.git && git cat-file blob 28a958b73c4a843e7f23059be035863e66df7105 | cmp - /usr/local/lib/academorix-deploy/academorix-mobile-build-28a958b73c4a && stat -c "ok %U:%G %a" /usr/local/lib/academorix-deploy/academorix-mobile-build-28a958b73c4a
 ```
 
 **Step 2. Switch the symlinks to that version**
@@ -708,14 +708,14 @@ cd /work/git/academorix.git && git cat-file blob 34bbf63557b07c34c43f91ac0ea27f9
 Paste:
 
 ```bash
-cd /usr/local/lib/academorix-deploy && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0 /usr/local/lib/academorix-deploy/academorix-mobile-build
+cd /usr/local/lib/academorix-deploy && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build-28a958b73c4a /usr/local/lib/academorix-deploy/academorix-mobile-build
 ```
 
 ```bash
 cd /usr/local/bin && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build /usr/local/bin/academorix-mobile-build
 ```
 
-CHECK, expect `/usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0`:
+CHECK, expect `/usr/local/lib/academorix-deploy/academorix-mobile-build-28a958b73c4a`:
 
 ```bash
 cd /usr/local/bin && readlink -f /usr/local/bin/academorix-mobile-build

@@ -39,19 +39,22 @@ const GONE = ["support-chat", "chatwoot", "chatwoot-policy"];
 
 test("the console loads no support chat widget (ACA-2838: support runs on Zoho Desk)", () => {
   for (const gone of GONE)
-    assert.ok(!existsSync(new URL(`../src/lib/${gone}.ts`, import.meta.url)), gone);
+    assert.ok(
+      !existsSync(new URL(`../../src/functions/${gone}.function.ts`, import.meta.url)),
+      gone,
+    );
   // A deleted module with an importer left behind breaks tsc and the production build.
   const importsGone = new RegExp(
     `(?:from|import)\\s*\\(?\\s*["'][^"']*/(?:${GONE.join("|")})(?:\\.tsx?)?["']`,
   );
-  for (const file of sourceFiles(new URL("../src/", import.meta.url)))
+  for (const file of sourceFiles(new URL("../../src/", import.meta.url)))
     assert.doesNotMatch(readFileSync(file, "utf8"), importsGone, file.pathname);
   for (const file of [
-    "../src/components/help/help-panel.tsx",
-    "../src/components/platform/shell/top-bar.tsx",
-    "../src/components/platform/shell/console-shell-v2.tsx",
-    "../src/components/dashboard/shell.tsx",
-    "../src/lib/console-session.tsx",
+    "../../src/components/help/help-panel.tsx",
+    "../../src/components/platform/shell/top-bar.tsx",
+    "../../src/components/platform/shell/console-shell-v2.tsx",
+    "../../src/components/dashboard/shell.tsx",
+    "../../src/components/console-session/console-session.tsx",
   ])
     assert.doesNotMatch(
       readFileSync(new URL(file, import.meta.url), "utf8"),

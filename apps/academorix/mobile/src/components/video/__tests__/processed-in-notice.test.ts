@@ -85,7 +85,7 @@ describe("ProcessedInNotice", () => {
     // The notice is read out as one element (title, then words), so the pin is never announced, and
     // it keeps `Icon`'s default: not mirrored (only directional glyphs pass `mirror`).
     expect(notice).not.toMatch(/\baccessible=\{false\}|\bmirror/);
-    expect(read("../ui/icon.tsx")).toMatch(/mirror = false,/);
+    expect(read("../../ui/icon.tsx")).toMatch(/mirror = false,/);
   });
 
   it.each(SURFACES)("shows on %s from the server's place", (file, mark) => {

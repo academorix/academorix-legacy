@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
  */
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
-const src = read("./workspace-switcher.tsx");
+const src = read("../workspace-switcher.tsx");
 
 function fn(name: string): string {
   const start = src.indexOf(`function ${name}(`);

@@ -201,6 +201,11 @@ export const READS = {
     "apps/academorix/docs/src/internal/runbooks/",
     "services/platform/service-kit/seed/",
   ],
+  // Reads video-analysis's migration files (a table a later migration adds must be excused or filled): a change
+  // to them runs it.
+  "platform/service-kit/seed/__tests__/video-coverage-exempt.test.ts": [
+    "services/vision/video-analysis/src/database/migrations/",
+  ],
   "platform/ai/src/modules/ai/__tests__/bedrock-route-gate.test.ts": [
     "apps/academorix/docs/src/internal/policies/legal/",
   ],
@@ -242,6 +247,8 @@ export const OWN_SERVICE_READERS = [
   "platform/config/src/modules/flags/__tests__/owner-all-on-store.test.ts",
   "platform/files/src/__tests__/no-storage-in-transaction.test.ts",
   "platform/settings/src/modules/settings/__tests__/secrets.test.ts",
+  "platform/settings/src/modules/settings/__tests__/retire-chatwoot.test.ts",
+  "platform/ai/src/modules/ai/__tests__/bedrock-adapter.test.ts",
   "platform/support/src/__tests__/ops-auth.test.ts",
   "platform/tenancy/src/__tests__/dpa-acceptance.test.ts",
   "platform/tenancy/src/modules/site/__tests__/site-host.test.ts",

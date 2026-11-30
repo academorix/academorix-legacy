@@ -29,7 +29,7 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const TOOL = join(HERE, "academorix-mobile-build");
+const TOOL = join(HERE, "../../src/core/scripts/box/academorix-mobile-build");
 const dir = realpathSync(mkdtempSync(join(tmpdir(), "mobile-build-test-")));
 after(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -190,7 +190,7 @@ note "pnpm-umask $(umask)"
 [ "\${FAKE_PNPM:-ok}" = ok ] || { echo "ERR_PNPM_NO_OFFLINE_TARBALL" >&2; exit 1; }
 # Someone turns apport back on while the install runs: the re-check before the token read must catch it.
 if [ "\${FAKE_PNPM_PIPE_CORES:-}" = yes ]; then echo '|/usr/share/apport/apport -p%p -- %E' > "$MOBILE_BUILD_CORE_PATTERN_FILE"; fi
-mkdir -p node_modules apps/mobile/node_modules`,
+mkdir -p node_modules apps/academorix/mobile/node_modules`,
     curl: `record curl "$@"
 out=""; url=""
 while [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift 2 ;; -*) shift ;; *) url="$1"; shift ;; esac; done
@@ -225,13 +225,23 @@ function git(cwd, ...args) {
   assert.equal(r.status, 0, r.stderr);
   return r.stdout.trim();
 }
-// ---- the eas-cli pin (T14): the REAL package.json and lockfile committed at tools/box/eas-cli ----
+// ---- the eas-cli pin (T14): the REAL package.json and lockfile committed at packages/academorix/cli/src/core/scripts/box/eas-cli ----
 // The tests read the committed files (never the npm registry): the lockfile the tool pins is the lockfile the
 // fixtures install, so a regenerated lockfile fails the pin test until the tool's EAS_LOCK_SHA256 changes with it.
-const EAS_PKG = readFileSync(join(HERE, "eas-cli", "package.json"), "utf8");
-const EAS_LOCK = readFileSync(join(HERE, "eas-cli", "package-lock.json"), "utf8");
+const EAS_PKG = readFileSync(
+  join(HERE, "..", "..", "src", "core", "scripts", "box", "eas-cli", "package.json"),
+  "utf8",
+);
+const EAS_LOCK = readFileSync(
+  join(HERE, "..", "..", "src", "core", "scripts", "box", "eas-cli", "package-lock.json"),
+  "utf8",
+);
 const EAS_LOCK_SHA = createHash("sha256")
-  .update(readFileSync(join(HERE, "eas-cli", "package-lock.json")))
+  .update(
+    readFileSync(
+      join(HERE, "..", "..", "src", "core", "scripts", "box", "eas-cli", "package-lock.json"),
+    ),
+  )
   .digest("hex");
 const shaOf = (text) => createHash("sha256").update(text).digest("hex");
 // A real, transitive package of the committed lockfile (not the root, not eas-cli itself).
@@ -252,12 +262,15 @@ function hiddenLockOf(lockText) {
   return `${JSON.stringify({ name: l.name, version: l.version, lockfileVersion: 3, requires: true, packages }, null, 2)}\n`;
 }
 
-// makeHub(name, { lock }): one commit made with plumbing only; `lock` is the committed tools/box/eas-cli lockfile
+// makeHub(name, { lock }): one commit made with plumbing only; `lock` is the committed packages/academorix/cli/src/core/scripts/box/eas-cli lockfile
 // (null: the commit has none).
 function makeHub(name, { lock = EAS_LOCK } = {}) {
   const hubsrc = join(dir, name);
-  mkdirSync(join(hubsrc, "apps", "mobile"), { recursive: true });
-  mkdirSync(join(hubsrc, "tools", "box", "eas-cli"), { recursive: true });
+  mkdirSync(join(hubsrc, "apps", "academorix", "mobile"), { recursive: true });
+  mkdirSync(
+    join(hubsrc, "packages", "academorix", "cli", "src", "core", "scripts", "box", "eas-cli"),
+    { recursive: true },
+  );
   writeFileSync(
     join(hubsrc, "package.json"),
     JSON.stringify({ name: "fixture", packageManager: "pnpm@12.16.1" }),
@@ -265,7 +278,7 @@ function makeHub(name, { lock = EAS_LOCK } = {}) {
   writeFileSync(join(hubsrc, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n");
   writeFileSync(join(hubsrc, ".easignore"), "node_modules/\n");
   writeFileSync(
-    join(hubsrc, "apps", "mobile", "eas.json"),
+    join(hubsrc, "apps", "academorix", "mobile", "eas.json"),
     JSON.stringify({
       cli: { version: ">= 16.0.0", appVersionSource: "remote" },
       build: {
@@ -275,10 +288,41 @@ function makeHub(name, { lock = EAS_LOCK } = {}) {
       },
     }),
   );
-  writeFileSync(join(hubsrc, "apps", "mobile", "app.json"), '{"expo":{"name":"fixture"}}');
-  writeFileSync(join(hubsrc, "tools", "box", "eas-cli", "package.json"), EAS_PKG);
+  writeFileSync(
+    join(hubsrc, "apps", "academorix", "mobile", "app.json"),
+    '{"expo":{"name":"fixture"}}',
+  );
+  writeFileSync(
+    join(
+      hubsrc,
+      "packages",
+      "academorix",
+      "cli",
+      "src",
+      "core",
+      "scripts",
+      "box",
+      "eas-cli",
+      "package.json",
+    ),
+    EAS_PKG,
+  );
   if (lock !== null)
-    writeFileSync(join(hubsrc, "tools", "box", "eas-cli", "package-lock.json"), lock);
+    writeFileSync(
+      join(
+        hubsrc,
+        "packages",
+        "academorix",
+        "cli",
+        "src",
+        "core",
+        "scripts",
+        "box",
+        "eas-cli",
+        "package-lock.json",
+      ),
+      lock,
+    );
   git(hubsrc, "init", "-q");
   git(hubsrc, "add", "-A");
   const sha = git(hubsrc, "commit-tree", git(hubsrc, "write-tree"), "-m", "fixture");
@@ -329,7 +373,20 @@ function installEas(easDir, { lock = EAS_LOCK, version = "27.11.0", mutate } = {
 // REAL is the exact, byte-for-byte output of `bundletool dump manifest` (1.18.3) on a bundle built from an aapt2
 // proto manifest (box 1, 29 Nov 2026): attributes sorted, indented blank lines, flag values such as
 // foregroundServiceType printed as hex. The bundle's source manifest is fixtures/bundletool-fixture-source.xml.
-const REAL = readFileSync(join(HERE, "fixtures", "bundletool-1.18.3-dump-manifest.xml"), "utf8");
+const REAL = readFileSync(
+  join(
+    HERE,
+    "..",
+    "..",
+    "src",
+    "core",
+    "scripts",
+    "box",
+    "fixtures",
+    "bundletool-1.18.3-dump-manifest.xml",
+  ),
+  "utf8",
+);
 // CLEAN: what ACA-2868 must show for 1.1.0 (same printer layout; no FOREGROUND_SERVICE*, no AD_ID, no mediaPlayback).
 const CLEAN = `<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:compileSdkVersion="35" android:versionCode="42" android:versionName="1.1.0" package="com.academorix.app" platformBuildVersionCode="35">
 
@@ -545,7 +602,7 @@ test("a clean build: token only in eas's environment, artifact + sha256 recorded
     assert.match(
       l,
       new RegExp(
-        `root=${r.work}/${SHA}-android-production pwd=${r.work}/${SHA}-android-production/apps/mobile `,
+        `root=${r.work}/${SHA}-android-production pwd=${r.work}/${SHA}-android-production/apps/academorix/mobile `,
       ),
     );
     assert.match(l, new RegExp(`home=${r.work}/${SHA}-android-production\\.run/home`));
@@ -711,7 +768,7 @@ test("bad sha, platform, profile or flags are refused before any network call or
   );
   assert.match(
     run([SHA, "android", "nope"]).stderr,
-    /profile 'nope' is not a build profile in apps\/mobile\/eas\.json/,
+    /profile 'nope' is not a build profile in apps\/academorix\/mobile\/eas\.json/,
   );
 });
 
@@ -960,12 +1017,12 @@ test("preflight: a wrong bundletool jar or missing tools stop before any network
   );
   assert.match(
     bare.stderr,
-    /bundletool 1\.18\.3: \S+no-such\.jar is missing; run the bundletool steps of docs\/runbooks\/mobile-release\.md section 4f \(download to \/work\/tmp, sha256sum -c against a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29, copy into the new folder \S+\/bundletool-1\.18\.3, ln -sfn \S+\/bundletool\)/,
+    /bundletool 1\.18\.3: \S+no-such\.jar is missing; run the bundletool steps of apps\/academorix\/docs\/src\/internal\/runbooks\/mobile-release\.md section 4f \(download to \/work\/tmp, sha256sum -c against a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29, copy into the new folder \S+\/bundletool-1\.18\.3, ln -sfn \S+\/bundletool\)/,
   );
   // The decoy eas that fakebin-bare puts on PATH is never used: eas-cli comes only from the pinned folder (T14).
   assert.match(
     bare.stderr,
-    /eas-cli 27\.11\.0: run the eas-cli block of docs\/runbooks\/mobile-release\.md section 4f \(npm ci --ignore-scripts from the committed lockfile into \S+\/eas-cli; nothing from PATH is used\): \S+\/eas-cli\/package\.json is missing/,
+    /eas-cli 27\.11\.0: run the eas-cli block of apps\/academorix\/docs\/src\/internal\/runbooks\/mobile-release\.md section 4f \(npm ci --ignore-scripts from the committed lockfile into \S+\/eas-cli; nothing from PATH is used\): \S+\/eas-cli\/package\.json is missing/,
   );
   assert.doesNotMatch(bare.fake, /path-eas-called/);
   assert.match(bare.stderr, /pnpm 12\.16\.1 at \S+\/bin\/pnpm is missing/);
@@ -1199,14 +1256,14 @@ test("one build at a time: a held lock refuses a second run", () => {
 // ---- T14: the eas-cli pin ----
 const EAS_STEP = (tail) =>
   new RegExp(
-    `eas-cli 27\\.11\\.0: run the eas-cli block of docs/runbooks/mobile-release\\.md section 4f \\(npm ci --ignore-scripts from the committed lockfile into \\S+/eas-cli; nothing from PATH is used\\): ${tail}`,
+    `eas-cli 27\\.11\\.0: run the eas-cli block of apps/academorix/docs/src/internal/runbooks/mobile-release\\.md section 4f \\(npm ci --ignore-scripts from the committed lockfile into \\S+/eas-cli; nothing from PATH is used\\): ${tail}`,
   );
 const EAS_CASES = [
   {
     name: "the installed lockfile differs from the committed one",
     opts: { eas: { mutate: (d) => writeFileSync(join(d, "package-lock.json"), `${EAS_LOCK} `) } },
     expect: EAS_STEP(
-      "\\S+/package-lock\\.json \\(sha256 [0-9a-f]{12}\\) differs from the committed tools/box/eas-cli/package-lock\\.json on the hub's main",
+      "\\S+/package-lock\\.json \\(sha256 [0-9a-f]{12}\\) differs from the committed packages/academorix/cli/src/core/scripts/box/eas-cli/package-lock\\.json on the hub's main",
     ),
   },
   {
@@ -1218,7 +1275,7 @@ const EAS_CASES = [
       },
     },
     expect: EAS_STEP(
-      "\\S+/package\\.json \\(sha256 [0-9a-f]{12}\\) differs from the committed tools/box/eas-cli/package\\.json on the hub's main",
+      "\\S+/package\\.json \\(sha256 [0-9a-f]{12}\\) differs from the committed packages/academorix/cli/src/core/scripts/box/eas-cli/package\\.json on the hub's main",
     ),
   },
   {
@@ -1287,14 +1344,14 @@ const EAS_CASES = [
     opts: { hub: HUB_NOLOCK.hub },
     sha: HUB_NOLOCK.sha,
     expect:
-      /the hub's main has no tools\/box\/eas-cli\/package-lock\.json; commit the lockfile \(npm install --package-lock-only --ignore-scripts in tools\/box\/eas-cli, online, by Lukas\) and land it on development/,
+      /the hub's main has no packages\/academorix\/cli\/src\/core\/scripts\/box\/eas-cli\/package-lock\.json; commit the lockfile \(npm install --package-lock-only --ignore-scripts in packages\/academorix\/cli\/src\/core\/scripts\/box\/eas-cli, online, by Lukas\) and land it on development/,
   },
   {
     name: "the committed (and installed) lockfile is not the one the tool pins",
     opts: { hub: HUB_OTHERLOCK.hub, eas: { lock: OTHER_LOCK } },
     sha: HUB_OTHERLOCK.sha,
     expect: new RegExp(
-      `tools/box/eas-cli/package-lock\\.json has sha256 ${shaOf(OTHER_LOCK).slice(0, 12)}, this tool pins ${EAS_LOCK_SHA.slice(0, 12)}; the lockfile and the tool's EAS_LOCK_SHA256 change together in one reviewed commit`,
+      `packages/academorix/cli/src/core/scripts/box/eas-cli/package-lock\\.json has sha256 ${shaOf(OTHER_LOCK).slice(0, 12)}, this tool pins ${EAS_LOCK_SHA.slice(0, 12)}; the lockfile and the tool's EAS_LOCK_SHA256 change together in one reviewed commit`,
     ),
   },
   {
@@ -1387,7 +1444,21 @@ test("--check and a build accept the real committed lockfile under the tool's ow
 
 // ---- the runbook's owner block (apps/academorix/docs/src/internal/runbooks/mobile-release.md, section 4f step 3): the CTO's rules, checked ----
 const RUNBOOK = readFileSync(
-  join(HERE, "..", "..", "docs", "runbooks", "mobile-release.md"),
+  join(
+    HERE,
+    "..",
+    "..",
+    "..",
+    "..",
+    "..",
+    "apps",
+    "academorix",
+    "docs",
+    "src",
+    "internal",
+    "runbooks",
+    "mobile-release.md",
+  ),
   "utf8",
 );
 const OWNER_START = RUNBOOK.indexOf("**Owner steps (once).**");
@@ -1543,11 +1614,23 @@ test("runbook 4f owner block: the tool, lockfile and package.json are named by t
     "packages/academorix/cli/src/core/scripts/box/academorix-mobile-build": TOOL,
     "packages/academorix/cli/src/core/scripts/box/eas-cli/package-lock.json": join(
       HERE,
+      "..",
+      "..",
+      "src",
+      "core",
+      "scripts",
+      "box",
       "eas-cli",
       "package-lock.json",
     ),
     "packages/academorix/cli/src/core/scripts/box/eas-cli/package.json": join(
       HERE,
+      "..",
+      "..",
+      "src",
+      "core",
+      "scripts",
+      "box",
       "eas-cli",
       "package.json",
     ),
@@ -1565,11 +1648,15 @@ test("runbook 4f owner block: the tool, lockfile and package.json are named by t
   assert.match(OWNER_BLOCK, new RegExp(`git cat-file blob ${blobId(TOOL)} \\| sudo tee`));
   assert.match(
     OWNER_BLOCK,
-    new RegExp(`git cat-file blob ${blobId(join(HERE, "eas-cli", "package-lock.json"))} > `),
+    new RegExp(
+      `git cat-file blob ${blobId(join(HERE, "..", "..", "src", "core", "scripts", "box", "eas-cli", "package-lock.json"))} > `,
+    ),
   );
   assert.match(
     OWNER_BLOCK,
-    new RegExp(`git cat-file blob ${blobId(join(HERE, "eas-cli", "package.json"))} > `),
+    new RegExp(
+      `git cat-file blob ${blobId(join(HERE, "..", "..", "src", "core", "scripts", "box", "eas-cli", "package.json"))} > `,
+    ),
   );
   assert.match(OWNER_BLOCK, new RegExp(`${EAS_LOCK_SHA}  package-lock\\.json`));
 });

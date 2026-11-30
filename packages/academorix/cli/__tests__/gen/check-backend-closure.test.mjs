@@ -20,7 +20,7 @@ import {
   scanWorkspaceRuntimeImports,
 } from "../../src/core/structure/functions/backend-closure.mjs";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
 /** A scratch repo: `files` maps a repo-relative path to its text (an object is written as JSON). */
 function repo(files) {
@@ -60,17 +60,17 @@ const OFFENDING = {
     react: "catalog:",
   }),
   "packages/academorix/emails/src/index.ts": `export { Title } from "./components/parts";\n`,
-  "packages/academorix/emails/src/core/components/parts.tsx": `import { defaultCastId } from "@academorix/ui/person";\nexport const Title = defaultCastId;\n`,
+  "packages/academorix/emails/src/components/parts.tsx": `import { defaultCastId } from "@academorix/ui/person";\nexport const Title = defaultCastId;\n`,
   "packages/figentra/logic/package.json": pkg("@academorix/logic", {
     "@academorix/domain": "workspace:^",
     "@academorix/ui": "workspace:^",
   }),
   "packages/figentra/logic/tsconfig.json": DOMAIN_PATH,
   "packages/figentra/logic/src/index.ts": `export * from "./model/text";\n`,
-  "packages/figentra/logic/src/core/model/text.ts": `export { firstNameOnly } from "@academorix/domain";\nexport { initialsOf } from "@academorix/ui/names";\n`,
+  "packages/figentra/logic/src/model/text.ts": `export { firstNameOnly } from "@academorix/domain";\nexport { initialsOf } from "@academorix/ui/names";\n`,
   "packages/academorix/domain/package.json": pkg("@academorix/domain"),
   "packages/academorix/domain/src/index.ts": `export const firstNameOnly = (n: string) => n;\n`,
-  "packages/platform/ui/package.json": pkg("@academorix/ui", { "@heroui/react": "catalog:" }),
+  "packages/academorix/ui/package.json": pkg("@academorix/ui", { "@heroui/react": "catalog:" }),
   "packages/academorix/ui/src/index.ts": `import { Button } from "@heroui/react";\nexport { Button };\n`,
 };
 
@@ -81,9 +81,9 @@ test("replay of 85e4a38109: the two offending imports and their edges are found"
     findings.map((f) => `${f.rule} ${f.path}${f.line ? `:${f.line}` : ""}`),
     [
       "ui-dependency packages/academorix/emails/package.json",
-      "ui-import packages/academorix/emails/src/core/components/parts.tsx:1",
+      "ui-import packages/academorix/emails/src/components/parts.tsx:1",
       "ui-dependency packages/figentra/logic/package.json",
-      "ui-import packages/figentra/logic/src/core/model/text.ts:2",
+      "ui-import packages/figentra/logic/src/model/text.ts:2",
     ],
   );
   // The UI package is not reached: its own @heroui import is not a finding.
@@ -97,15 +97,15 @@ test("the fix: the emails read the cast from the domain, the UI reads from logic
       "@academorix/domain": "workspace:^",
       react: "catalog:",
     }),
-    "packages/academorix/emails/src/core/components/parts.tsx": `import { defaultCastId } from "@academorix/domain";\nexport const Title = defaultCastId;\n`,
+    "packages/academorix/emails/src/components/parts.tsx": `import { defaultCastId } from "@academorix/domain";\nexport const Title = defaultCastId;\n`,
     "packages/academorix/emails/tsconfig.json": `{ "compilerOptions": { "paths": { "@academorix/domain": ["../domain/src/index.ts"] } } }`,
     "packages/figentra/logic/package.json": pkg("@academorix/logic", {
       "@academorix/domain": "workspace:^",
     }),
-    "packages/figentra/logic/src/core/model/text.ts": `export { firstNameOnly } from "@academorix/domain";\nexport function initialsOf(name: string): string {\n  return name;\n}\n`,
+    "packages/figentra/logic/src/model/text.ts": `export { firstNameOnly } from "@academorix/domain";\nexport function initialsOf(name: string): string {\n  return name;\n}\n`,
     "packages/academorix/domain/src/index.ts": `export const firstNameOnly = (n: string) => n;\nexport const defaultCastId = (n: string) => n;\n`,
     // UI -> logic is the allowed direction.
-    "packages/platform/ui/package.json": pkg("@academorix/ui", {
+    "packages/academorix/ui/package.json": pkg("@academorix/ui", {
       "@academorix/logic": "workspace:^",
     }),
     "packages/academorix/ui/src/index.ts": `export { initialsOf } from "@academorix/logic";\n`,
@@ -151,14 +151,14 @@ test("only what the bundle reaches is read: a package's web entry that no servic
       peerDependencies: { "@heroui/react": "catalog:" },
     },
     "packages/figentra/forms/src/stored.ts": `export const stored = 1;\n`,
-    "packages/figentra/forms/src/core/web/index.ts": `import { Input } from "@heroui/react";\nexport { Input };\n`,
+    "packages/figentra/forms/src/web/index.ts": `import { Input } from "@heroui/react";\nexport { Input };\n`,
   };
   assert.deepEqual(scanBackendClosure(repo(forms)).findings, []);
   // The day a service imports the web entry, it is the bundle's.
   const reached = { ...forms, "services/b.ts": `export { Input } from "@academorix/forms/web";\n` };
   assert.deepEqual(
     scanBackendClosure(repo(reached)).findings.map((f) => f.path),
-    ["packages/figentra/forms/src/core/web/index.ts"],
+    ["packages/figentra/forms/src/web/index.ts"],
   );
 });
 
@@ -253,7 +253,7 @@ const EMAILS_BEFORE_FIX = {
   "packages/academorix/emails/tsconfig.json": `{ "extends": "../../../tsconfig.base.json", "compilerOptions": { "types": ["node"] }, "include": ["src"] }`,
   "tsconfig.base.json": `{ "compilerOptions": { "moduleResolution": "Bundler" } }`,
   "packages/academorix/emails/src/index.ts": `export { Title } from "./components/parts";\n`,
-  "packages/academorix/emails/src/core/components/parts.tsx": `import { defaultCastId } from "@academorix/domain";\nexport const Title = defaultCastId;\n`,
+  "packages/academorix/emails/src/components/parts.tsx": `import { defaultCastId } from "@academorix/domain";\nexport const Title = defaultCastId;\n`,
   "packages/academorix/domain/package.json": pkg("@academorix/domain"),
   "packages/academorix/domain/src/index.ts": `export const defaultCastId = (n: string) => n;\n`,
 };
@@ -262,7 +262,7 @@ test("replay of ebb5603d74: a package that imports a workspace package without a
   const { findings } = scanBackendClosure(repo(EMAILS_BEFORE_FIX));
   assert.deepEqual(
     findings.map((f) => `${f.rule} ${f.path}:${f.line}`),
-    ["unbundled-workspace-import packages/academorix/emails/src/core/components/parts.tsx:1"],
+    ["unbundled-workspace-import packages/academorix/emails/src/components/parts.tsx:1"],
   );
   const [f] = findings;
   assert.match(f.message, /@academorix\/domain/);
@@ -403,7 +403,7 @@ test("the command line: --bundle and --externals fail on a workspace import, pas
   });
   const script = path.join(
     path.dirname(fileURLToPath(import.meta.url)),
-    "check-backend-closure.mjs",
+    "../../src/core/scripts/deploy/check-backend-closure.mjs",
   );
   const cli = (...args) =>
     spawnSync(process.execPath, [script, "--root", root, ...args], { encoding: "utf8" });

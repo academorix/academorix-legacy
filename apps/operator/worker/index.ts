@@ -4,8 +4,19 @@
 // academy cookie scoped to academorix.com never reaches the API through `ops.`. The session token
 // header is dropped: the page never holds a token.
 import { accessRefusal, checkAccess, type AccessDecision, type AccessEnv } from "./access.ts";
-import { breakGlassFor, type BreakGlassEnv } from "./break-glass.ts";
-import { type ApiCall, handleMaintenance, type MaintenanceKv } from "./maintenance.ts";
+import {
+  apiHealthy,
+  BREAK_GLASS_PATH,
+  checkBreakGlass,
+  type BreakGlassEnv,
+} from "./break-glass.ts";
+import {
+  type ApiCall,
+  handleBreakGlass,
+  handleMaintenance,
+  type MaintenanceKv,
+  refusal,
+} from "./maintenance.ts";
 import { withOpsClaim } from "./ops-claim.ts";
 import { withoutShadowedExpiries } from "./set-cookie.ts";
 
@@ -124,6 +135,14 @@ export function maintenanceApi(
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
+    // ACA-2928 w2c: break-glass is its own Access application on its own path, so its token carries that
+    // application's AUD (BREAK_GLASS_ACCESS_AUD), never the Ops one: it is checked instead of the Ops
+    // check, on this exact path only. Empty AUD = off (503); a missing or bad token = 403.
+    if (new URL(req.url).pathname === BREAK_GLASS_PATH) {
+      const bg = await checkBreakGlass(req, env);
+      if (!bg.ok) return refusal(bg.code, bg.status);
+      return handleBreakGlass(req, env.MAINTENANCE, bg.identity, () => apiHealthy(env.API_ORIGIN));
+    }
     // ACA-2141: the Cloudflare Access token is checked before anything else, on every request.
     const access = await checkAccess(req, env);
     if (!access.ok) return accessRefusal(access);
@@ -139,13 +158,8 @@ export default {
       // ACA-2928: the maintenance switch (worker/maintenance.ts). The same claim rule as `/api/*`.
       if ((env.ACCESS_MODE ?? "enforce").toLowerCase() !== "off" && !env.OPS_CLAIM_SECRET?.trim())
         return accessRefusal({ ok: false, status: 503, reason: "ops claim not configured" });
-      // ACA-2928 w2: with the API away, only ON, and only for the configured Access operators group.
-      return handleMaintenance(
-        req,
-        env.MAINTENANCE,
-        breakGlassFor(req, access, env),
-        maintenanceApi(req, access, env),
-      );
+      // ACA-2928: every switch needs the API's yes here; break-glass is BREAK_GLASS_PATH above.
+      return handleMaintenance(req, env.MAINTENANCE, maintenanceApi(req, access, env));
     }
     return noReferrer(await env.ASSETS.fetch(req));
   },

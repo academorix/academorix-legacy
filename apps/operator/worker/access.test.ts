@@ -86,27 +86,6 @@ test("a valid token passes and names the person", async () => {
   assert.deepEqual(d, { ok: true, email: "ops@example.test" });
 });
 
-test("ACA-2928 w2: a token that lists groups hands them on (break-glass reads them); one without lists none", async () => {
-  const d = await checkAccess(
-    req(await sign(good({ groups: ["academorix-ops-break-glass", { id: "g-1", name: "staff" }] }))),
-    env,
-    certs,
-    NOW,
-  );
-  assert.deepEqual(d, {
-    ok: true,
-    email: "ops@example.test",
-    groups: ["academorix-ops-break-glass", "g-1", "staff"],
-  });
-  const custom = await checkAccess(
-    req(await sign(good({ custom: { groups: ["academorix-ops-break-glass"] } }))),
-    env,
-    certs,
-    NOW,
-  );
-  assert.deepEqual(custom.ok && custom.groups, ["academorix-ops-break-glass"]);
-});
-
 test("no token, a malformed token and a wrong algorithm are refused", async () => {
   assert.deepEqual(await checkAccess(req(), env, certs, NOW), {
     ok: false,

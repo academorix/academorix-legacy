@@ -507,10 +507,6 @@ export namespace support {
         reason?: string
         until?: string
         streak?: number
-        /**
-         * Break-glass: the Access operators group that let the person switch while the API was away.
-         */
-        group?: string
     }
 
     /**

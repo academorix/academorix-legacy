@@ -104846,7 +104846,7 @@
    "input": {
     "type": "{ entries: MaintenanceJournalEntry[] }",
     "fields": 1,
-    "hash": "a81ee9edb840"
+    "hash": "9b37cc958e90"
    },
    "output": {
     "type": null,
@@ -120164,9 +120164,9 @@
     "default": false
    },
    "input": {
-    "type": "{ tenantId: string; staffIds: string[] }",
-    "fields": 2,
-    "hash": "29aae0507082"
+    "type": "{ tenantId: string; staffIds: string[]; viewerUserId?: string; }",
+    "fields": 3,
+    "hash": "43f3bd2faaa3"
    },
    "output": {
     "type": null,

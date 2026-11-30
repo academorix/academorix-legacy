@@ -183,7 +183,8 @@ describe("integrations hub: status from the one source", () => {
           : "coming",
         slug,
       );
-    assert.equal(statusOf(on, "ads-connector"), "live");
+    // The Ads connector stays Coming while the price book has it off sale (CTO 28 Nov).
+    assert.equal(statusOf(on, "ads-connector"), "coming");
     // an Ops chip cannot lift an app over its switch
     const chip = sourceIn("production", record([[addOnChip("ads_connector"), "live"]]));
     for (const slug of ["meta", "tiktok"]) assert.equal(hubStatus(slug, chip), "coming", slug);

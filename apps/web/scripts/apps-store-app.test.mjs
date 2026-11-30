@@ -324,7 +324,7 @@ describe("T3: a Coming app gets no install card and no price", () => {
   });
 
   it("an app its pilot switch holds back in production is Coming there: no card, no price", () => {
-    for (const id of ["payroll", "live-streaming", "branded-app", "ads-connector"]) {
+    for (const id of ["payroll", "live-streaming", "branded-app"]) {
       const prod = page(id, null, "production");
       assert.equal(prod.app.status, "coming", id);
       assert.equal(prod.priceCard, null, id);
@@ -332,6 +332,12 @@ describe("T3: a Coming app gets no install card and no price", () => {
       const staged = page(id, null, STAGING);
       assert.notEqual(staged.app.status, "coming", `${id}: its switch is on in staging`);
       assert.ok(staged.planRows, id);
+    }
+    // The Ads connector is off sale (CTO 28 Nov): Coming in every environment, switch or not.
+    for (const env of ["production", STAGING]) {
+      const ads = page("ads-connector", null, env);
+      assert.equal(ads.app.status, "coming", `ads-connector ${env}`);
+      assert.equal(ads.priceCard, null, `ads-connector ${env}`);
     }
   });
 

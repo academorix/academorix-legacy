@@ -631,7 +631,8 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: ["ads", "advertising", "campaign", "campaigns", "pixel", "conversions", "marketing"],
       ar: ["إعلانات", "اعلان", "حملة", "حملات إعلانية", "بكسل", "تسويق", "تحويلات"],
     },
-    screens: { none: "noConsoleScreen" },
+    // Off sale until it connects something (CTO 28 Nov): Coming everywhere, so nothing built to show.
+    screens: { none: "notBuilt" },
     worksWith: ["meta", "google-ads"],
     permission: BILLING_PERMISSION,
     access: {

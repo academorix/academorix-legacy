@@ -399,7 +399,12 @@ describe("status: the one status source, fed by the pilot switches", () => {
       assert.equal(e.pilotFlag, flag, id);
       assert.equal(pilotFlagOn(flag, "production"), false, flag);
       assert.deepEqual(e.availability.production, { status: "coming" }, id);
-      assert.equal(e.availability.staging.status, "live", `${id} staging`);
+      // The Ads connector is off sale (CTO 28 Nov): Coming in staging too.
+      assert.equal(
+        e.availability.staging.status,
+        id === "ads-connector" ? "coming" : "live",
+        `${id} staging`,
+      );
     }
   });
 
@@ -408,7 +413,8 @@ describe("status: the one status source, fed by the pilot switches", () => {
     const r = buildStoreCatalogue({ ...build, flagOverrides: on });
     const after = new Map(r.entries.map((e) => [e.id, e]));
     assert.equal(after.get("stripe")?.availability.production.status, "live");
-    assert.equal(after.get("ads-connector")?.availability.production.status, "live");
+    // The Ads connector stays Coming while the price book has it off sale (CTO 28 Nov).
+    assert.equal(after.get("ads-connector")?.availability.production.status, "coming");
     assert.equal(after.get("live-streaming")?.availability.production.status, "coming");
     // A switch is a switch: a stray value of the wrong type is ignored, never coerced.
     assert.equal(

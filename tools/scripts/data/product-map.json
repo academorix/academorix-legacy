@@ -1963,7 +1963,7 @@
    "files": 108,
    "source": 55,
    "tests": 38,
-   "lines": 20092,
+   "lines": 20098,
    "database": "iam",
    "tables": [
     "custom_roles",
@@ -2540,7 +2540,7 @@
     "files": 4816,
     "source": 2542,
     "tests": 1352,
-    "lines": 699276
+    "lines": 699282
    },
    "shop": {
     "files": 69,
@@ -2608,7 +2608,7 @@
     "files": 126,
     "source": 66,
     "tests": 40,
-    "lines": 21540
+    "lines": 21546
    },
    "os:analytics-reports": {
     "files": 62,
@@ -2825,8 +2825,8 @@
   },
   "platform": {
    "platform": {
-    "links": 2207,
-    "sites": 3494
+    "links": 2208,
+    "sites": 3495
    },
    "unplaced": {
     "links": 73,
@@ -138106,8 +138106,8 @@
    ],
    "linksOut": 299,
    "sitesOut": 713,
-   "linksIn": 311,
-   "sitesIn": 527,
+   "linksIn": 312,
+   "sitesIn": 528,
    "shellIn": 0,
    "kernelOut": 741,
    "worst": [

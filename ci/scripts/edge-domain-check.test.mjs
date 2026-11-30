@@ -188,9 +188,23 @@ test("the repository today: staging has exactly the four hosts the CTO found, al
       staging.pending.some((p) => p.startsWith(`${host} is also a Custom Domain of academorix-`)),
       host,
     );
-  assert.deepEqual(checkStatic("production"), { errors: [], pending: [] });
-  // Production: nothing is owned yet, so nothing may wait; a listed host must be an owned one.
-  assert.deepEqual(DETACH_PENDING.production, []);
+  // Production (ACA-2928, the maintenance move): console. and ops. are owned and wait for their
+  // detach (the 24-hour watch); nothing else may wait, and a listed host must be an owned one.
+  const production = checkStatic("production");
+  assert.deepEqual(production.errors, []);
+  assert.equal(production.pending.length, 2);
+  for (const [host, worker] of [
+    ["console.academorix.com", "academorix-console"],
+    ["ops.academorix.com", "academorix-operator"],
+  ])
+    assert.ok(
+      production.pending.some((p) => p.startsWith(`${host} is also a Custom Domain of ${worker}`)),
+      host,
+    );
+  assert.deepEqual([...DETACH_PENDING.production].sort(), [
+    "console.academorix.com",
+    "ops.academorix.com",
+  ]);
   for (const env of ["staging", "production"]) {
     const ownedHosts = new Set(OWNED[env].map(hostOf));
     for (const host of DETACH_PENDING[env]) assert.ok(ownedHosts.has(host), `${env}: ${host}`);
@@ -200,7 +214,7 @@ test("the repository today: staging has exactly the four hosts the CTO found, al
 test("a production host moved to the edge while its app still declares the Custom Domain fails", () => {
   const { customDomains, routes } = staticDeclarations("production");
   const found = findAmbiguities({
-    owned: [...OWNED.production, "help.academorix.com/*", "ops.academorix.com/*"],
+    owned: ["help.academorix.com/*", "ops.academorix.com/*"],
     customDomains,
     routes,
     edge: EDGE_WORKER.production,
@@ -212,9 +226,10 @@ test("a production host moved to the edge while its app still declares the Custo
       ["ops.academorix.com", "academorix-operator"],
     ],
   );
+  // Not on the detach list: both fail.
   const verdict = judgeAmbiguities({
     found,
-    pending: DETACH_PENDING.production,
+    pending: [],
     stale: true,
     owned: ["help.academorix.com/*", "ops.academorix.com/*"],
   });

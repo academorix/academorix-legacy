@@ -1,5 +1,53 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`account-change email > accounts_merged in ar (snapshot) 1`] = `
+{
+  "subject": "تم دمج حسابين لك في حساب واحد",
+  "text": "الأمان
+
+
+تم دمج حسابين لك في حساب واحد
+
+مرحباً Reem،
+
+إن كنت أنت، فلا داعي لأي إجراء. وإن لم تكن أنت، فأمّن حسابك الآن من الرابط أدناه.
+
+الوقت3 Oct 2026, 09:14 UTCالجهازChrome على macOSالمكانUnited Arab Emirates
+
+مراجعة إعدادات الأمان https://console.academorix.com/me/security
+
+لم أكن أنا https://auth.academorix.com/forgot-password — ابدأ الاستعادة لتأمين حسابك وتسجيل الخروج من كل الجلسات.
+
+تُرسَل تنبيهات الأمان دائماً لتعرف متى يتغيّر حسابك.
+
+Academorix — نظام تشغيل الأكاديميات الرياضية. الخصوصية https://academorix.com/ar/legal/privacy",
+}
+`;
+
+exports[`account-change email > accounts_merged in en (snapshot) 1`] = `
+{
+  "subject": "Two of your accounts were merged into one",
+  "text": "Security
+
+
+Two of your accounts were merged into one
+
+Hi Reem,
+
+If this was you, there's nothing to do. If it wasn't, secure your account now with the link below.
+
+When3 Oct 2026, 09:14 UTCDeviceChrome on macOSPlaceUnited Arab Emirates
+
+Review your security settings https://console.academorix.com/me/security
+
+This wasn't me https://auth.academorix.com/forgot-password — start recovery to secure your account and sign out every session.
+
+Security alerts are always sent so you know when your account changes.
+
+Academorix — the operating system for sports academies. Privacy https://academorix.com/legal/privacy",
+}
+`;
+
 exports[`account-change email > api_key_created in ar (snapshot) 1`] = `
 {
   "subject": "أُنشئ مفتاح API باستخدام حسابك",
@@ -127,6 +175,102 @@ exports[`account-change email > email_changed in en (snapshot) 1`] = `
 
 
 The email address on your account was changed
+
+Hi Reem,
+
+If this was you, there's nothing to do. If it wasn't, secure your account now with the link below.
+
+When3 Oct 2026, 09:14 UTCDeviceChrome on macOSPlaceUnited Arab Emirates
+
+Review your security settings https://console.academorix.com/me/security
+
+This wasn't me https://auth.academorix.com/forgot-password — start recovery to secure your account and sign out every session.
+
+Security alerts are always sent so you know when your account changes.
+
+Academorix — the operating system for sports academies. Privacy https://academorix.com/legal/privacy",
+}
+`;
+
+exports[`account-change email > merge_cancelled in ar (snapshot) 1`] = `
+{
+  "subject": "تم إيقاف دمج حسابك مع حساب آخر",
+  "text": "الأمان
+
+
+تم إيقاف دمج حسابك مع حساب آخر
+
+مرحباً Reem،
+
+إن كنت أنت، فلا داعي لأي إجراء. وإن لم تكن أنت، فأمّن حسابك الآن من الرابط أدناه.
+
+الوقت3 Oct 2026, 09:14 UTCالجهازChrome على macOSالمكانUnited Arab Emirates
+
+مراجعة إعدادات الأمان https://console.academorix.com/me/security
+
+لم أكن أنا https://auth.academorix.com/forgot-password — ابدأ الاستعادة لتأمين حسابك وتسجيل الخروج من كل الجلسات.
+
+تُرسَل تنبيهات الأمان دائماً لتعرف متى يتغيّر حسابك.
+
+Academorix — نظام تشغيل الأكاديميات الرياضية. الخصوصية https://academorix.com/ar/legal/privacy",
+}
+`;
+
+exports[`account-change email > merge_cancelled in en (snapshot) 1`] = `
+{
+  "subject": "A merge of your account with another account was stopped",
+  "text": "Security
+
+
+A merge of your account with another account was stopped
+
+Hi Reem,
+
+If this was you, there's nothing to do. If it wasn't, secure your account now with the link below.
+
+When3 Oct 2026, 09:14 UTCDeviceChrome on macOSPlaceUnited Arab Emirates
+
+Review your security settings https://console.academorix.com/me/security
+
+This wasn't me https://auth.academorix.com/forgot-password — start recovery to secure your account and sign out every session.
+
+Security alerts are always sent so you know when your account changes.
+
+Academorix — the operating system for sports academies. Privacy https://academorix.com/legal/privacy",
+}
+`;
+
+exports[`account-change email > merge_requested in ar (snapshot) 1`] = `
+{
+  "subject": "طلب فريق دعم Academorix دمج حسابك مع حساب آخر لك؛ سيتم الدمج خلال 3 أيام ما لم توقفه",
+  "text": "الأمان
+
+
+طلب فريق دعم Academorix دمج حسابك مع حساب آخر لك؛ سيتم الدمج خلال 3 أيام ما لم توقفه
+
+مرحباً Reem،
+
+إن كنت أنت، فلا داعي لأي إجراء. وإن لم تكن أنت، فأمّن حسابك الآن من الرابط أدناه.
+
+الوقت3 Oct 2026, 09:14 UTCالجهازChrome على macOSالمكانUnited Arab Emirates
+
+مراجعة إعدادات الأمان https://console.academorix.com/me/security
+
+لم أكن أنا https://auth.academorix.com/forgot-password — ابدأ الاستعادة لتأمين حسابك وتسجيل الخروج من كل الجلسات.
+
+تُرسَل تنبيهات الأمان دائماً لتعرف متى يتغيّر حسابك.
+
+Academorix — نظام تشغيل الأكاديميات الرياضية. الخصوصية https://academorix.com/ar/legal/privacy",
+}
+`;
+
+exports[`account-change email > merge_requested in en (snapshot) 1`] = `
+{
+  "subject": "Academorix support asked to merge your account with another of yours; it happens in 3 days unless you stop it",
+  "text": "Security
+
+
+Academorix support asked to merge your account with another of yours; it happens in 3 days unless you stop it
 
 Hi Reem,
 

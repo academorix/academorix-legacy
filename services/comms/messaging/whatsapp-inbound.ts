@@ -307,6 +307,11 @@ async function notifyAll(placed: readonly Intents[]): Promise<void> {
   for (const intents of placed) await notify(intents);
 }
 
+/**
+ * One inbound WhatsApp reply (`whatsapp-inbound`, at-least-once): closed gate -> held; open ->
+ * the academy's held replies first, then this one (unless its provider id was seen before). The
+ * notifications of what was appended go out after the transaction commits.
+ */
 export async function onWhatsappInbound(msg: WhatsAppInboundV1): Promise<void> {
   const key = { tenant: msg.tenantId, op: "waInbound", key: sha256Hex(msg.dedupeKey) };
   // Best-effort dedupe for at-least-once delivery (the cache can evict; the dead-letter table's
@@ -335,6 +340,7 @@ export async function onWhatsappInbound(msg: WhatsAppInboundV1): Promise<void> {
   if (r.live === "appended") await idempotencyStore.set(key, { body: "1" }).catch(() => undefined);
 }
 
+/** The subscription to notifications' `whatsapp-inbound` topic. */
 export const _whatsappInbound = new Subscription(whatsappInbound, "messaging-whatsapp-inbound", {
   handler: onWhatsappInbound,
 });
@@ -385,6 +391,7 @@ export const replayHeldReplies = api(
   },
 );
 
+/** Every 5 minutes: the replay sweep (a held reply waits at most that long after reopening). */
 export const _inboundReplay = new CronJob("messaging-inbound-replay", {
   title: "Replay inbound replies held while messaging was closed, once it is open again",
   every: "5m",

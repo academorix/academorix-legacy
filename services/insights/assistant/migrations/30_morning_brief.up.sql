@@ -14,10 +14,11 @@
 -- days with the drafts; deleted with the member and with the academy.
 
 --
--- Number 26 (20 before the ai-foundation merge).
--- Encore skips a number at or below the applied one, and w4 (17, 18, 21, 23, 24) lands first, so
--- the w6 and ai-foundation migrations sit above 24 (ACA-2736 merge, CTO 30 Nov; ACA-2851 rule): 25
--- approval sets, 26 morning brief, 28 turn channel, 29 channel link routes. 27 is w7's ai_policies.
+-- Number 30 (20 on w6 before the ai-foundation merge, then 26).
+-- Encore skips a number at or below the applied one (migration-order gate). The w4 recut lands
+-- first with 17, 18, 21, 23, 24 and 28_ai_client_block_origins (ACA-2895), so every w6 / w7
+-- assistant migration sits above 28 (ACA-2736 land recut, CTO 30 Nov): 29 approval sets,
+-- 30 morning brief, 31 turn channel, 32 channel link routes, 33 ai policies.
 
 CREATE TABLE assistant_brief_schedules (
   id              uuid PRIMARY KEY,

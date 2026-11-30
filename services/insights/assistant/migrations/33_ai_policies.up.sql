@@ -16,6 +16,12 @@
 -- academy comes from the session, the organization from tenancy), written only through the
 -- organization guard (`org:manage_ai_policy`) with a fresh second factor. Same contents rule as
 -- above; audited in every academy of the organization.
+--
+-- Number 33 (27 on w7, then 30 after the w6 merge).
+-- Encore skips a number at or below the applied one (migration-order gate). The w4 recut lands
+-- first with 17, 18, 21, 23, 24 and 28_ai_client_block_origins (ACA-2895), so every w6 / w7
+-- assistant migration sits above 28 (ACA-2736 land recut, CTO 30 Nov): 29 approval sets,
+-- 30 morning brief, 31 turn channel, 32 channel link routes, 33 ai policies.
 
 CREATE TABLE assistant_ai_policies (
   id          uuid PRIMARY KEY,

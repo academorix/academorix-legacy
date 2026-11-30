@@ -17,3 +17,4 @@ export * from "./incident";
 export * from "./emergency";
 export * from "./autonomy";
 export * from "./family-checklist";
+export * from "./login-help";

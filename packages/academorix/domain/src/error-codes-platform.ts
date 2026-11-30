@@ -291,6 +291,12 @@ export const PLATFORM_ERROR_CODES = [
   "identity_member_recovery_not_found",
   "identity_member_recovery_not_available",
   "identity_member_recovery_retry",
+  // ACA-2776: a guardian helps a minor back into their own login (identity/athlete-login-help.ts)
+  "identity_athlete_help_unavailable",
+  "identity_athlete_help_not_allowed",
+  "identity_athlete_help_not_found",
+  "identity_athlete_help_account_wide",
+  "identity_athlete_help_not_on_record",
   // ACA-2771: change email (identity/email-change.ts, email-change-proposal.ts) and change password
   // (identity/password-change.ts), behind identity.accountChanges
   "identity_account_changes_unavailable",

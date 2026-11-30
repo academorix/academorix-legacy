@@ -824,4 +824,14 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_share_area_invalid",
   "people_share_after_handover",
   "safety_adult_decides_consents",
+  // a guardian helps a minor back into their own login (people own-login-help.ts, safety
+  // login-help-access.ts; ACA-2776)
+  "people_login_help_unavailable",
+  "people_login_help_not_found",
+  "people_login_help_athlete_not_active",
+  "people_login_help_adult",
+  "people_login_help_no_parental_authority",
+  "people_login_help_no_login",
+  "people_login_help_invalid_target",
+  "safety_login_help_not_found",
 ] as const;

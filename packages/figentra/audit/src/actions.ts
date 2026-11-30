@@ -519,6 +519,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "security",
   ),
+  // ACA-2776: a guardian helped a minor back into their own login (services/academy/people/
+  // own-login-help.ts): sessions ended, passkeys removed, a new sign-in invite. Ids and counts only.
+  "athlete_login.helped": a(
+    "Guardian helped an athlete back into their own login",
+    "athletes",
+    "athlete",
+    "update",
+    "security",
+  ),
   // A member's account erased: their contact details cleared from the academy's people records
   // (services/academy/people/member-erasure.ts); ids and counts only.
   "people_member.erased": a("Member's contact details erased", "athletes", "user", "delete"),

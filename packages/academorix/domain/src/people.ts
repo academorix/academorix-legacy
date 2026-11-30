@@ -169,6 +169,12 @@ export interface GuardianLink {
   order: number;
   /** Free-text custody arrangement visible to staff (e.g. "Collect only by mother on weekdays"). */
   custodyNote: string | null;
+  /**
+   * The academy's record under its custody notes: false when this guardian holds no parental
+   * authority (they can't help the child back into their own login, ACA-2776). Staff only; absent
+   * reads as true.
+   */
+  parentalAuthority?: boolean;
   /** May collect the athlete from sessions. */
   canPickUp: boolean;
   communication: CommunicationPrefs;

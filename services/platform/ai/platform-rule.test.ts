@@ -92,6 +92,10 @@ describe("a platform call never carries athlete data (ACA-2892 fix round)", () =
 
   it("refuses a system or prompt holding an athlete or person record id", () => {
     expect(platformAthleteDataRefusal(ok)).toBeNull();
+    // The kinds that must never be dropped from the list.
+    expect(ATHLETE_ID_KINDS).toEqual(
+      expect.arrayContaining(["athlete", "person", "injury", "incident", "safeguardingCase"]),
+    );
     for (const kind of ATHLETE_ID_KINDS) {
       expect(ATHLETE_RECORD_ID.test(id(kind)), kind).toBe(true);
       expect(platformAthleteDataRefusal({ ...ok, prompt: `About ${id(kind)}?` }), kind).toBe(
@@ -106,6 +110,17 @@ describe("a platform call never carries athlete data (ACA-2892 fix round)", () =
     expect(
       platformAthleteDataRefusal({ ...ok, prompt: "path_to_something and bath_time" }),
     ).toBeNull();
+  });
+
+  it("ai.generatePlatform asserts it before any spend, rate limit or provider call", () => {
+    const text = readFileSync(join(SERVICES, "platform/ai/platform-generate.ts"), "utf8");
+    const at = text.indexOf("platformAthleteDataRefusal(req)");
+    expect(at).toBeGreaterThan(0);
+    expect(text.slice(at, at + 200)).toContain(
+      'throw coded.failedPrecondition("ai_platform_athlete_data"',
+    );
+    for (const later of ["assertMonthlyBudget()", "await hit(", "engineFor("])
+      expect(text.indexOf(later), later).toBeGreaterThan(at);
   });
 
   it("every ai.generatePlatform call site names a declared capability (a new one fails here)", () => {

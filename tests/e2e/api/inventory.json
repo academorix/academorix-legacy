@@ -460972,7 +460972,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/coaching/wearables/src/modules/wearables/actions/footbar-webhook.action.ts:86"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/footbar-webhook.action.ts:95"
   },
   {
    "service": "wearables",

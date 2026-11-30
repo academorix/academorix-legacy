@@ -32,7 +32,8 @@ let wamid = 0;
 function fakeMeta() {
   calls = [];
   setProviderFetchForTests(async (_url, init) => {
-    calls.push(JSON.parse(String(init.body ?? "{}")) as Record<string, unknown>);
+    const sent: Record<string, unknown> = JSON.parse(String(init.body ?? "{}"));
+    calls.push(sent);
     return new Response(JSON.stringify({ messages: [{ id: `wamid.ar${++wamid}` }] }), {
       status: 200,
     });

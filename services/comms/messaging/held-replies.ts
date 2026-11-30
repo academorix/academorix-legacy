@@ -17,7 +17,6 @@ import { api } from "encore.dev/api";
 
 import { coded, guard } from "../../lib/errors";
 import { viewer } from "./api";
-import { ThreadRow } from "./entities";
 import { gatedCaller } from "./gate";
 import { heldNotice, heldNoticeSince } from "./held-notice";
 import { getOrm } from "./orm";
@@ -52,11 +51,15 @@ export const heldRepliesNotice = api(
         const own = mine.map((m) => String(m.threadId));
         const uuids = `{${own.map((id) => fromPublicId("thread", id)).join(",")}}`;
         const now = new Date();
-        // A replayed held reply is the message with the held row's id (inbound-replay rule 3).
-        const rows = await em.execute<{ thread_id: string; replayed_at: Date | string }[]>(
-          `SELECT m.thread_id::text AS thread_id, d.replayed_at
+        // A replayed held reply is the message with the held row's id (inbound-replay rule 3);
+        // its thread's subject comes with it (the viewer already sees it in the inbox).
+        const rows = await em.execute<
+          { thread_id: string; replayed_at: Date | string; subject: string | null }[]
+        >(
+          `SELECT m.thread_id::text AS thread_id, d.replayed_at, t.subject
              FROM inbound_dead_letters d
              JOIN messages m ON m.id = d.id AND m.tenant_id = d.tenant_id
+             JOIN threads t ON t.id = m.thread_id AND t.tenant_id = m.tenant_id
             WHERE d.tenant_id = ?::uuid
               AND d.replayed_at IS NOT NULL
               AND d.replayed_at >= ?::timestamptz
@@ -73,11 +76,7 @@ export const heldRepliesNotice = api(
         );
         if (notice.count === 0) return NONE;
         const subjects = new Map(
-          (
-            await em.find(ThreadRow, {
-              id: { $in: notice.threads.map((t) => t.threadId) as never[] },
-            })
-          ).map((t) => [String(t.id), t.subject]),
+          rows.map((r) => [toPublicId("thread", r.thread_id), r.subject ?? ""]),
         );
         return {
           count: notice.count,

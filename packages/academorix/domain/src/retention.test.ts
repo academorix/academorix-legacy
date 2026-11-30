@@ -42,8 +42,21 @@ describe("retention windows", () => {
     const k = "retention.ai.workingCopyDays";
     expect(retentionDays(k, 60)).toBe(60);
     expect(retentionDays(k, "45")).toBe(45);
-    for (const bad of [undefined, null, "", "x", 1.5, 6, 366, -1, NaN, {}, true])
+    for (const bad of [undefined, null, "", "x", 1.5, 6, 91, 366, -1, NaN, {}, true])
       expect(retentionDays(k, bad)).toBe(90);
+  });
+
+  it("caps the AI working copies at 90 days, per DPIA C7 (ACA-2709)", () => {
+    const k = "retention.ai.workingCopyDays";
+    expect(RETENTION_WINDOWS[k].max).toBe(90);
+    expect(RETENTION_WINDOWS[k].default).toBeLessThanOrEqual(RETENTION_WINDOWS[k].max);
+    // The settings validator refuses anything longer, so an operator cannot set it.
+    expect(retentionWindowProblem(k, 90)).toBeNull();
+    expect(retentionWindowProblem(k, 7)).toBeNull();
+    for (const longer of [91, 120, 180, 365])
+      expect(retentionWindowProblem(k, longer)).toBe("Choose a whole number of days from 7 to 90");
+    // A value stored before the cap never stretches a purge past 90 days.
+    for (const stored of [91, 180, 365, "365"]) expect(retentionDays(k, stored)).toBe(90);
   });
 
   it("the validator words the bounds", () => {

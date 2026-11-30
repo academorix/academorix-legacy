@@ -196,6 +196,20 @@ Over an allowance MCP answers `MCP_RATE_LIMITED` with `data.retryAfter`; a chann
 - **Must apply:** ACA-2746 (counts per grant and link, with `rateVerdict`); ACA-2721; ACA-2725; ACA-2731 (channel
   fallback text through `contactDetailsIn`).
 
+**The admin's AI activity view (ACA-2745, built behind `ai.policies`, off in production).** Owners and admins read
+the academy's AI facts (grants, channel links, tool calls, approvals, refusals, revokes and AI controls) through
+`GET /audit/ai-activity` (`audit.view`, within their scopes) and export them as CSV (`POST /audit/ai-activity/export`,
+audited as `ai_activity.exported` with the row count and the filter's words); a member reads their own under
+Connected apps (`GET /audit/ai-activity/mine`, always the caller, never a person parameter). The view is a projection
+of the sealed audit log, so it can only show what the writers above already kept, and it narrows that again:
+`aiActivityItem` (`services/platform/audit/ai-activity-rules.ts`) passes a tool only when it is shaped like a tool
+name, a code only when it is one word, numbers as counts and scopes as ids, and drops reasons, target labels (except
+an outside app's own name), free-text values and the child's id. Special-category words (medical, safeguarding,
+clinical, injuries, clearances, pickup) are hidden without `audit.reveal_special`, and a CSV cell a spreadsheet would
+run as a formula is neutralised. The audit service is a never-tool service and `export` is a never-pattern, so none
+of these endpoints can become a tool. Tests: `ai-activity-rules.test.ts` (`services/platform/audit`); the Encore
+suite `ai-activity.test.ts` lands with the regenerated Encore client.
+
 ### CD. Confused deputy
 
 - **Threat:** A3 makes us act with authority meant for something else:

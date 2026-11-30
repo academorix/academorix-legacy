@@ -590,7 +590,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "ai",
     permanent: true,
     reason:
-      "the academy admin's AI policies and data-flow view; off in production until the AI day-1 switch-on gates (ACA-2744, ACA-2747)",
+      "the academy admin's AI policies, AI activity view and data-flow view; off in production until the AI day-1 switch-on gates (ACA-2744, ACA-2745, ACA-2747)",
   },
   "ai.channels.whatsapp": {
     owner: "ai",

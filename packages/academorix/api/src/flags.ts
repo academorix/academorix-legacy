@@ -872,6 +872,26 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * An athlete's own login and the 18th-birthday handover (ACA-2775, `services/academy/people/own-login-invites.ts`,
+   * `services/academy/people/handover.ts`): staff or a guardian invites an athlete to their own login from the academy's
+   * minimum age (13 to 18; adults always), a minor's invite waits for a guardian's yes, and the accept asks the date of
+   * birth on the record; the daily handover job tells the athlete and guardians 30 days before the 18th birthday and on
+   * the day makes the athlete the owner of their consents (safety) and their guardians former guardians (no default
+   * access), ending the guardian copy on their threads (messaging); the athlete may give a former guardian payments or
+   * everything back. A kill switch read per request and per job run by people and safety: off, or a store that cannot
+   * be read, and the endpoints answer not_found, the job does nothing and consents keep their guardian decider. On in
+   * development and staging; OFF in production until the handover notices and screens have their board (ACA-2786) and the
+   * staging run; then a Platform Operator turns it on. Never in an all-on list. Global only.
+   */
+  "identity.athleteOwnLogin": {
+    label: "Athlete's own login and the 18th-birthday handover",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Ownership transfer (ACA-2774, `services/platform/iam/ownership-transfer.ts`,
    * `services/platform/tenancy/org-ownership-transfer.ts`): an owner offers an academy or an organization to an admin
    * with a verified address, who accepts from their own session; both confirm with a strong step-up; the offer lapses

@@ -373,6 +373,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "trusted devices by realm policy: on in development and staging, off in production until the box and the list have passed their staging run; then a kept kill switch",
     removal: "services/platform/identity/README.md (Trusted devices)",
   },
+  "identity.athleteOwnLogin": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "an athlete's own login (13+ by the academy's rule, a guardian's yes for a minor) and the 18th-birthday handover: on in development and staging, off in production until the handover notices and screens have their board (ACA-2786) and the staging run; then a kept kill switch",
+    removal: "services/academy/people/README.md (Own login and the 18th-birthday handover)",
+  },
   "identity.ownershipTransfer": {
     owner: "platform",
     expires: "2027-03-31",

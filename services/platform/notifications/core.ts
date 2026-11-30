@@ -29,9 +29,9 @@ import {
   renderEmail,
   type Academy,
   type AcademyContact,
-  type EmailCopy,
   type EmailLocale,
   type EventNoticeKind,
+  type FullCopy,
   type RenderedEmail,
   type SafeguardingNoticeKind,
   type StaffTaskKind,
@@ -71,6 +71,7 @@ import {
   familyCopy,
   hasFamilyCopy,
   inLocale,
+  localeTag,
   type FamilyContext,
 } from "./family-copy";
 import { staffCopy } from "./templates";
@@ -1064,19 +1065,54 @@ function day(v: unknown, locale: EmailLocale, digits: Digits = "latn"): string {
   if (!s || !/^\d{4}-\d{2}-\d{2}/.test(s)) return s ?? "";
   const d = new Date(`${s.slice(0, 10)}T12:00:00Z`);
   return applyDigits(
-    new Intl.DateTimeFormat(locale === "ar" ? "ar" : locale === "ru" ? "ru" : "en-GB", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC",
-    }).format(d),
+    new Intl.DateTimeFormat(
+      locale === "ar" ? "ar" : locale === "en" ? "en-GB" : localeTag(locale),
+      {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      },
+    ).format(d),
     digits,
   );
 }
 
-// English is what a language without its own words reads (ACA-2072).
-const FAMILY: EmailCopy<string> = { en: "your family", ar: "عائلتك", ru: "ваша семья" };
-const CHILD: EmailCopy<string> = { en: "your child", ar: "طفلك", ru: "ваш ребёнок" };
+// The stand-in when a notice carries no name, in all fifteen (ACA-2072, LANG-L04).
+const FAMILY: FullCopy<string> = {
+  en: "your family",
+  ar: "عائلتك",
+  hi: "आपका परिवार",
+  ur: "آپ کا خاندان",
+  bn: "আপনার পরিবার",
+  ml: "നിങ്ങളുടെ കുടുംബം",
+  fil: "iyong pamilya",
+  fa: "خانوادهٔ شما",
+  ru: "ваша семья",
+  "zh-Hans": "您的家庭",
+  fr: "votre famille",
+  es: "su familia",
+  "pt-BR": "sua família",
+  de: "Ihre Familie",
+  tr: "aileniz",
+};
+const CHILD: FullCopy<string> = {
+  en: "your child",
+  ar: "طفلك",
+  hi: "आपका बच्चा",
+  ur: "آپ کا بچہ",
+  bn: "আপনার সন্তান",
+  ml: "നിങ്ങളുടെ കുട്ടി",
+  fil: "iyong anak",
+  fa: "فرزند شما",
+  ru: "ваш ребёнок",
+  "zh-Hans": "您的孩子",
+  fr: "votre enfant",
+  es: "su hijo o hija",
+  "pt-BR": "seu filho ou filha",
+  de: "Ihr Kind",
+  tr: "çocuğunuz",
+};
 
 /**
  * The email for a notification: a purpose-built template where one fits, else the announcement

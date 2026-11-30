@@ -1,4 +1,10 @@
 import { formatMoney, money } from "../billing";
+import {
+  ENTITLEMENT_NOTICE_COPY_MORE,
+  MORE_NOTICE_LOCALES,
+  type EntitlementCopyKey,
+  type MoreNoticeLocale,
+} from "./entitlement-notices-languages";
 import type { Iso } from "../ids";
 import { notificationIntent, type NotificationIntent } from "../notifications";
 
@@ -8,7 +14,8 @@ import { notificationIntent, type NotificationIntent } from "../notifications";
  *
  * Commerce publishes one flat `EntitlementNotice` per fact (through its outbox); the notification
  * service turns it into a typed intent with `entitlementNoticeIntent` and renders the built-in copy
- * in the recipient's language (`ENTITLEMENT_NOTICE_COPY`, en / ar / ru) unless the academy wrote
+ * in the recipient's language (`ENTITLEMENT_NOTICE_COPY`, all fifteen: en / ar / ru here, the twelve
+ * others in `entitlement-notices-languages.ts`, LANG-L04) unless the academy wrote
  * its own. Ids, counts and amounts only: never a child's name in a lock-screen preview (the app
  * shows whose child from `athleteId`).
  *
@@ -85,7 +92,25 @@ export const ENTITLEMENT_NOTICE_KEY: Record<EntitlementNoticeKind, string> = {
   extra_receipt: "payments.extra_session_charged",
 };
 
-export type NoticeLocale = "en" | "ar" | "ru";
+/** The fifteen languages the notice copy is written in. */
+export type NoticeLocale = "en" | "ar" | "ru" | MoreNoticeLocale;
+
+const NOTICE_LOCALES: readonly NoticeLocale[] = ["en", "ar", "ru", ...MORE_NOTICE_LOCALES];
+
+/**
+ * Any language tag → one of the fifteen (`ar-SA` → `ar`, `zh-CN` → `zh-Hans`, `pt-PT` → `pt-BR`,
+ * `tl` → `fil`, unknown → `en`); the same mapping as `emailLocale` in `@academorix/emails`.
+ */
+export function noticeLocale(tag: string | null | undefined): NoticeLocale {
+  const lower = tag?.toLowerCase().replace("_", "-");
+  if (!lower) return "en";
+  if (lower.startsWith("zh")) return "zh-Hans";
+  if (lower.startsWith("pt")) return "pt-BR";
+  if (lower.startsWith("tl") || lower.startsWith("fil")) return "fil";
+  return (
+    NOTICE_LOCALES.find((l) => l !== "zh-Hans" && l !== "pt-BR" && lower.startsWith(l)) ?? "en"
+  );
+}
 interface Copy {
   title: string;
   body: string;
@@ -96,7 +121,7 @@ interface Copy {
  * `amount` and `deadline`, formatted). Variant keys (`…#released`) pick the wording of one
  * outcome; the plain key is the default.
  */
-export const ENTITLEMENT_NOTICE_COPY: Record<string, Record<NoticeLocale, Copy>> = {
+const BASE_COPY: Record<EntitlementCopyKey, Record<"en" | "ar" | "ru", Copy>> = {
   "schedule.booking_confirmed#allowance": {
     en: {
       title: "Booking confirmed",
@@ -244,6 +269,22 @@ export const ENTITLEMENT_NOTICE_COPY: Record<string, Record<NoticeLocale, Copy>>
   },
 };
 
+/** The copy in all fifteen: en / ar / ru above plus the twelve of `entitlement-notices-languages.ts`. */
+export const ENTITLEMENT_NOTICE_COPY: Record<
+  string,
+  Record<NoticeLocale, Copy>
+> = Object.fromEntries(
+  (Object.keys(BASE_COPY) as EntitlementCopyKey[]).map((key) => [
+    key,
+    {
+      ...BASE_COPY[key],
+      ...Object.fromEntries(
+        MORE_NOTICE_LOCALES.map((l) => [l, ENTITLEMENT_NOTICE_COPY_MORE[l][key]]),
+      ),
+    } as Record<NoticeLocale, Copy>,
+  ]),
+);
+
 /** The copy key for one notice: its notification key plus the outcome variant, if any. */
 export function entitlementCopyKey(key: string, data: Record<string, unknown>): string {
   const variant =
@@ -265,7 +306,7 @@ export function entitlementNoticeCopy(
 ): Copy | null {
   const table = ENTITLEMENT_NOTICE_COPY[entitlementCopyKey(key, data)];
   if (!table) return null;
-  const lang: NoticeLocale = locale === "ar" || locale === "ru" ? locale : "en";
+  const lang = noticeLocale(locale);
   const vars: Record<string, unknown> = { ...data };
   if (typeof data.amountMinor === "number" && typeof data.currency === "string")
     vars.amount = formatMoney(money(data.amountMinor, data.currency), lang);

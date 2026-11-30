@@ -211,6 +211,11 @@ the one this repo already uses for an operator-run private endpoint in a deploye
 Cloud's API explorer, on the environment itself**. It needs a member of the Encore Cloud app with
 access to that environment (the on-call operator; the DSL asks them).
 
+**Rule: practise on `staging-gcp` first.** The first operator practises the WHOLE route on
+`staging-gcp` (read health, clear, read health again, and record the incident note) before ever
+touching production. Nobody calls production through the API explorer until that practice is
+recorded (who, when) in the runbook's practice log (below, "Practice log").
+
 | Environment | Where | Endpoint to call |
 | --- | --- | --- |
 | `production-gcp` | Encore Cloud → the app → environment `production-gcp` → **API Explorer** | service `safety` → `dslRotaDeliveryHealth` (GET) or `clearDslRotaDeadLetters` (POST, empty body) → **Call** |
@@ -232,6 +237,15 @@ access to that environment (the on-call operator; the DSL asks them).
   stop and tell the CTO: production then has no supported route for this step. The fallback is an
   audited Ops action (roster `support`, step-up, a reason, counts only), which does not exist yet
   (ACA-2933 r3 finding).
+
+**Practice log.** One row per practice run of the route above (health, clear, health again, incident
+note). Write only the date (UTC), who ran it, the environment and the result in counts (for example
+"listed; healthy, deadLetters 0; cleared 0; healthy", or "endpoint not listed: told the CTO"):
+never a message body, academy or person. Production stays closed to this route until the first
+`staging-gcp` row is here.
+
+| Date (UTC) | Operator | Environment | Result |
+| --- | --- | --- | --- |
 
 ## 5. Maintenance mode (ACA-2928)
 

@@ -1187,3 +1187,87 @@ needed for the help itself; the invite accept is covered by ACA-2775's run.
 
 **Tests.** `athlete-login-help-rule.test.ts` (pure, run); the end-to-end cases are in people
 `own-login-help.test.ts` (Encore, written).
+
+## Duplicate accounts, link and merge (ACA-2777)
+
+A person with two accounts merges account B (closed) into account A (kept). Rules and refusals in
+`account-merge-rule.ts` (pure); the person's endpoints in `account-merge.ts`; the move itself in
+`account-merge-store.ts`; the Ops-assisted merge and the sweep in `account-merge-ops.ts`; the Ops
+endpoints in support `account-merge.ts`. Behind `identity.accountMerge` (OFF in production).
+
+- **Self-serve.** Signed in to A with a fresh step-up: `POST /identity/me/merges` gives a one-time
+  ticket (15 minutes; only its SHA-256 is kept). Signed in to B in the same flow (at most 10 minutes
+  old, with B's second step when B has one; never a key, a narrowed token or a support session):
+  `POST /identity/me/merges/prove` with the ticket and A's address typed. A then confirms with a fresh
+  step-up and chooses the primary address: `POST /identity/me/merges/:mergeId/confirm`, and the
+  merge runs. `GET /identity/me/merges` shows an unfinished one; either account stops it with
+  `POST /identity/me/merges/:mergeId/cancel` until it runs.
+- **Ops-assisted.** For someone who can't prove one account: an operator holding `support` asks
+  (`POST /support/operator/account-merges`, a reason); ANOTHER operator holding `support` approves
+  (`PUT …/:id/decision`), never the asker and never one of the two accounts; both accounts are told
+  at their own addresses and the merge runs 72 hours later (the 15-minute sweep) unless either
+  account or an operator stops it. Not approved in 7 days: lapsed. Every refusal is checked again
+  when it runs.
+- **Refused** (one value-free word each, recorded as `account_merge.refused`): the same account;
+  either erased, merged or unknown (`not_found`); mid-deletion; an operator (or an unreadable
+  roster) or an Oversight official; an SSO identity, SCIM group or verified SSO domain owns either;
+  mid-recovery (an operator recovery or factor reset, a staff second-step reset window, an address
+  change pending or in its undo window); two different verified national identities (UAE PASS sop2 /
+  sop3); an unconfirmed address; already in another unfinished merge.
+- **What moves**, in one transaction with both account rows and the merge row locked: memberships
+  (combined per academy: a suspension holds, then active, pending, left; personas united), linked
+  identities (Google, Apple, UAE PASS), passkeys, the password and authenticator (and backup codes)
+  only when A has none, sign-in history and known devices. B's sessions and trusted devices end; B is
+  closed (`merged_into`, its address renamed, never signs in: `account-deleted-check.ts`); the
+  address not kept is A's alias for 90 days (`email_aliases`: an invite to it reaches A, nobody else
+  takes it). `identity.account-merged` is published before the commit (ids only, every academy B was
+  in): each service moves its own rows (`services/lib/account-merge.ts`; iam moves grants and bumps
+  both grant versions; people moves guardian links). `services/lib/account-merge-coverage.test.ts`
+  checks every service's move list against its migrations and that every service that erases also
+  merges (medical and mediaday keep authorship only, so have nothing to move).
+- **Later erasure.** When A is erased, B is erased on the next run of the erase job, so
+  `account-erased` reaches the rows that still name B as who did something.
+
+### Threat model
+
+In model: taking over another person's account by merging it (proof of BOTH: a fresh sign-in to B
+with its second step, A's fresh step-up twice, A's address typed by B's side; a ticket that is
+single-use, short and stored hashed; every refusal value-free, no enumeration: a wrong ticket or a
+mistyped address both answer `not_found`); a merge that widens access (an operator's or official's
+account, an SSO-managed account and an account in recovery are refused; outside assistant connector
+grants of B are deleted, not moved; grant caches are invalidated); a single rogue operator (two
+operators, never the asker or one of the accounts, a 72-hour window in which both accounts are told
+and either can stop it; the refusals are checked again when it runs); a replayed or raced step
+(idempotency keys, the merge row and both account rows locked in a fixed order, guarded state
+changes); a person merged into the wrong account by another person's national identity (two
+different verified identities are refused); a failed fan-out (the publish is inside the transaction
+and every subscriber is idempotent, so redelivery converges). Out of model: a person who holds both
+accounts' credentials and second factors already (they are that person), a hostile database
+administrator.
+
+### What each route parses (auth-read rule, 24 Nov)
+
+| Route | Methods | Parsed by | Content types | Counted or refused |
+| --- | --- | --- | --- | --- |
+| `POST /identity/me/merges` | POST | Encore's typed decoder | JSON | the person's own session, a fresh step-up, rate limited per account |
+| `POST /identity/me/merges/prove` | POST | Encore's typed decoder | JSON | B's own session (≤ 10 min, B's second step), an `Idempotency-Key`, rate limited per account |
+| `POST /identity/me/merges/:mergeId/confirm` | POST | Encore's typed decoder | JSON | A's own session, a fresh step-up, an `Idempotency-Key` |
+| `GET /identity/me/merges` | GET | Encore | none | the person's own session |
+| `POST /identity/me/merges/:mergeId/cancel` | POST | Encore's typed decoder | JSON | either account's own session, an `Idempotency-Key` |
+| `POST/GET/PUT /support/operator/account-merges…` | POST, GET, PUT | Encore's typed decoder | JSON | `support` on the roster, a fresh second factor, a reason, an `Idempotency-Key`; identity checks again |
+| `/internal/identity/account-merges/*` | POST, GET | Encore (internal only, not exposed) | JSON service call | the acting operator's facts; refusals recorded |
+
+No Better Auth route is added or changed; B's own sign-in uses the existing sign-in routes.
+
+### Following the flow to where the user lands
+
+No redirect and no new host: every step is a JSON call from the console or the app. The proof of B
+is a sign-in to B that the client makes beside A's session (the web console keeps B's bearer token
+for the one call; the phone app keeps two tokens) and A's session is never replaced. After the merge,
+B's tokens fail and a sign-in with B's address lands on A when that address was kept, or is refused.
+The screens (account settings, family app, Ops roster) are design-first (ACA-2786); one Playwright
+staging run of the two-sign-in flow is asked for once they exist.
+
+**Tests.** `account-merge-rule.test.ts` and `services/lib/account-merge*.test.ts` (pure, run);
+`account-merge.test.ts` (Encore, written: the acceptance cases, every refusal, the Ops flow, the
+erasure follow-on) and people `account-merge.test.ts` (Encore, written: guardian links move).

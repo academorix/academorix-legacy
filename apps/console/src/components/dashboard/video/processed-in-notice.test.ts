@@ -3,7 +3,12 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { createI18n } from "@academorix/i18n";
-import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions/locales";
+import {
+  ACADEMORIX_LOCALES,
+  type AcademorixLocale,
+  hostingFallbackLocales,
+  NEWER_LOCALES,
+} from "@academorix/i18n/definitions/locales";
 
 import {
   processedAbroad,
@@ -173,22 +178,15 @@ describe("the disclosure's words", () => {
    * CTO ruling (b), 28 Nov 2026: ACA-2125 stays the one rule for hosting claims in unreviewed
    * languages. A line that names Doha is translated only in en, ar and ru (the reviewed catalogues);
    * the twelve newer catalogues carry no copy of it and fall back to the English line
-   * (data-hosting-claims.test.ts). The titles name no place, so they stay translated.
+   * (data-hosting-claims.test.ts). The titles name no place, so they stay translated. ACA-2624: a
+   * newer language whose hosting wording a native reader reviewed (HOSTING_WORDING_REVIEWED) leaves
+   * the fallback and is held to the reviewed rule instead.
    */
-  const REVIEWED: readonly AcademorixLocale[] = ["ar", "ru"];
-  const NEWER: readonly AcademorixLocale[] = [
-    "bn",
-    "de",
-    "es",
-    "fa",
-    "fil",
-    "fr",
-    "hi",
-    "ml",
-    "pt-BR",
-    "tr",
-    "ur",
-    "zh-Hans",
+  const NEWER: readonly AcademorixLocale[] = hostingFallbackLocales();
+  const REVIEWED: readonly AcademorixLocale[] = [
+    "ar",
+    "ru",
+    ...NEWER_LOCALES.filter((lang) => !NEWER.includes(lang)),
   ];
   const BODY = "console.video.processedIn.body";
   const METERING = "setting.video.metering.cloudRunMicrosPerHour.description";
@@ -201,7 +199,7 @@ describe("the disclosure's words", () => {
     }).t(key);
 
   it("name Qatar (Doha) in en, ar and ru, never a vague region word (CTO 28 Nov)", () => {
-    for (const lang of ["en", ...REVIEWED]) {
+    for (const lang of ["en", "ar", "ru"]) {
       const body = catalogue(lang)[BODY] ?? "";
       assert.match(body, /Doha|الدوحة|Доха/, lang);
       assert.doesNotMatch(body.toLowerCase(), /hosting|الاستضافة/, lang);
@@ -216,7 +214,8 @@ describe("the disclosure's words", () => {
         assert.ok(c[k], `${lang}: ${k}`);
         assert.notEqual(c[k], en[k], `${lang}: ${k} is translated`);
       }
-      assert.match(c[METERING] ?? "", /الدوحة|Дох/, `${lang}: the metering text names Doha`);
+      if (lang === "ar" || lang === "ru")
+        assert.match(c[METERING] ?? "", /الدوحة|Дох/, `${lang}: the metering text names Doha`);
     }
     assert.match(en[METERING] ?? "", /\bDoha\b/);
   });
@@ -249,7 +248,8 @@ describe("the disclosure's words", () => {
     assert.equal(processedAbroad("eu"), "eu");
     assert.equal(processedAbroad("us"), "us");
     assert.doesNotMatch(notice, /locale|lang|\.has\(/, "the notice never hides for a language");
-    const SHOWN_IN: readonly AcademorixLocale[] = ["de", "zh-Hans"];
+    // Each while it still falls back (ACA-2624: a reviewed language reads its own body instead).
+    const SHOWN_IN = (["de", "zh-Hans"] as const).filter((lang) => NEWER.includes(lang));
     for (const lang of SHOWN_IN) {
       const c = catalogue(lang);
       for (const k of ["console.video.processedIn.eu", "console.video.processedIn.us"]) {

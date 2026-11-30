@@ -9,9 +9,15 @@ import {
 } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
+import {
+  hostingFallbackLocales,
+  hostingReviewProblems,
+  NEWER_LOCALES,
+} from "../../definitions/locales";
 import ar from "../../locales/ar.json";
 import en from "../../locales/en.json";
 import ru from "../../locales/ru.json";
+import { icuArguments } from "./check.ts";
 
 /*
  * ACA-2125: academy data, backups included, is hosted on Google Cloud in Doha, Qatar
@@ -19,8 +25,9 @@ import ru from "../../locales/ru.json";
  * 10). No catalogue value may say the data is stored, kept or hosted in the UAE or "in this
  * country". A key that names the UAE for another true reason is allow-listed below by name.
  *
- * Covered: the en / ar / ru catalogues, the twelve beta catalogues (a hosting text there must
- * fall back to English until a native reader translates the new words), the Help Centre articles
+ * Covered: the en / ar / ru catalogues, the twelve newer catalogues (a hosting text there falls
+ * back to English until a native reader reviews the new words; ACA-2624 lifts the fallback per
+ * language once that review is recorded), the Help Centre articles
  * (apps/docs, the MDX behind help.academorix.com) and the assistant's generated help corpora.
  */
 
@@ -282,14 +289,61 @@ const unreadHostingTexts = (beta: Record<string, unknown>): string[] => [
   ]),
 ];
 
-describe("the twelve newer catalogues fall back to English for hosting texts (ACA-2125)", () => {
+/**
+ * Every hosting text a newer catalogue must take from a native reader: the ACA-2125 keys and any
+ * text whose English names Doha, except the two family consent keys ruled into every language.
+ */
+const hostingTexts = (): string[] => [
+  ...new Set([
+    ...HOSTING_KEYS,
+    ...Object.keys(en).filter((k) => {
+      const v = (en as Record<string, unknown>)[k];
+      return typeof v === "string" && /\bDoha\b/.test(v) && !RULED_IN_EVERY_LANGUAGE.has(k);
+    }),
+  ]),
+];
+
+/**
+ * What a lifted catalogue still lacks ([] = nothing, ACA-2624): a hosting text that is missing,
+ * still the English words, or that takes other arguments than the English (a `{region}` lost
+ * would drop the place).
+ */
+const liftGaps = (catalogue: Record<string, unknown>): string[] =>
+  hostingTexts().filter((k) => {
+    const source = (en as Record<string, unknown>)[k];
+    const v = catalogue[k];
+    if (typeof v !== "string" || v.trim() === "" || v === source) return true;
+    return (
+      typeof source === "string" && icuArguments(v).join(",") !== icuArguments(source).join(",")
+    );
+  });
+
+describe("the newer catalogues fall back to English for hosting texts until reviewed (ACA-2125, ACA-2624)", () => {
   // The twelve languages moved out of locales/beta/ into locales/<code>.json (ACA-2062).
-  const NEWER = ["bn", "de", "es", "fa", "fil", "fr", "hi", "ml", "pt-BR", "tr", "ur", "zh-Hans"];
+  const NEWER: readonly string[] = NEWER_LOCALES;
   const dir = join(ROOT, "packages/figentra/i18n/locales");
   const files = readdirSync(dir).filter((f) => NEWER.includes(f.replace(/\.json$/, "")));
+  const readNewer = (lang: string) =>
+    JSON.parse(readFileSync(join(dir, `${lang}.json`), "utf8")) as Record<string, unknown>;
+  const FALLING_BACK: readonly string[] = hostingFallbackLocales();
+  const LIFTED = NEWER.filter((lang) => !FALLING_BACK.includes(lang));
 
   it("finds the twelve newer catalogues", () => {
     expect(files.length).toBe(12);
+    expect(NEWER).toEqual([
+      "bn",
+      "de",
+      "es",
+      "fa",
+      "fil",
+      "fr",
+      "hi",
+      "ml",
+      "pt-BR",
+      "tr",
+      "ur",
+      "zh-Hans",
+    ]);
   });
 
   it("the exemption names exactly the two family consent keys the drift test pins", () => {
@@ -314,11 +368,71 @@ describe("the twelve newer catalogues fall back to English for hosting texts (AC
     expect(unreadHostingTexts({ ...exempt, [third]: "traduit" })).toEqual([third]);
   });
 
-  for (const f of files)
-    it(`${f}: carries no translation of a hosting text (falls back to English)`, () => {
-      const beta = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;
-      expect(unreadHostingTexts(beta)).toEqual([]);
+  for (const lang of FALLING_BACK)
+    it(`${lang}.json: carries no translation of a hosting text (falls back to English)`, () => {
+      expect(unreadHostingTexts(readNewer(lang))).toEqual([]);
     });
+
+  for (const lang of LIFTED)
+    it(`${lang}.json: carries the reviewed translation of every hosting text (fallback lifted)`, () => {
+      expect(liftGaps(readNewer(lang))).toEqual([]);
+    });
+});
+
+describe("lifting the English fallback for one reviewed language (ACA-2624)", () => {
+  const REVIEW = { reader: "A native reader", reviewed: "2026-12-01" };
+
+  it("the review record is well formed", () => {
+    expect(hostingReviewProblems()).toEqual([]);
+  });
+
+  it("the check lets only a language that still falls back lack its hosting texts", () => {
+    const config = JSON.parse(
+      readFileSync(join(ROOT, "packages/figentra/i18n/check.config.json"), "utf8"),
+    ) as { fallbackToEnglish: { targets: string[] } };
+    const falling: readonly string[] = hostingFallbackLocales();
+    const stale = config.fallbackToEnglish.targets.filter(
+      (t) => !falling.includes(t.replace(/^locales\//, "").replace(/\.json$/, "")),
+    );
+    expect(stale).toEqual([]);
+  });
+
+  it("a review lifts exactly that language, and no review lifts none", () => {
+    expect(hostingFallbackLocales({})).toEqual([...NEWER_LOCALES]);
+    const lifted = hostingFallbackLocales({ fr: REVIEW });
+    expect(lifted).not.toContain("fr");
+    expect(lifted).toEqual(NEWER_LOCALES.filter((l) => l !== "fr"));
+  });
+
+  it("refuses a review with no reader, no day, or a language outside the newer twelve", () => {
+    expect(hostingReviewProblems({ de: REVIEW })).toEqual([]);
+    expect(
+      hostingReviewProblems({
+        ar: REVIEW,
+        fr: { reader: " ", reviewed: "1 Dec 2026" },
+      }),
+    ).toEqual([
+      "ar is not one of the newer catalogues",
+      "fr names no reader",
+      "fr has no review day (YYYY-MM-DD)",
+    ]);
+  });
+
+  it("a lifted catalogue must carry every hosting text, translated, with the English arguments", () => {
+    const all = hostingTexts();
+    expect(all).toEqual(expect.arrayContaining([...HOSTING_KEYS]));
+    expect(all.length).toBeGreaterThan(HOSTING_KEYS.length);
+    // Nothing yet: every hosting text is a gap.
+    expect(liftGaps({})).toEqual(all);
+    // The Russian catalogue is a reviewed one: as a stand-in it fills every gap.
+    expect(liftGaps(ru as Record<string, unknown>)).toEqual([]);
+    // English left in place, or a lost `{region}`, is still a gap.
+    const key = "console.website.widgets.usage.how.hosting";
+    expect(liftGaps({ ...(ru as Record<string, unknown>), [key]: en[key] })).toEqual([key]);
+    expect(liftGaps({ ...(ru as Record<string, unknown>), [key]: "Хранится в Дохе" })).toEqual([
+      key,
+    ]);
+  });
 });
 
 describe("the Help Centre and the assistant's help corpora say Doha, not the UAE (ACA-2125)", () => {

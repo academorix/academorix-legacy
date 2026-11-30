@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import { processedAbroad, processedAbroadOf } from "@academorix/api";
 import { createI18n } from "@academorix/i18n";
-import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions/locales";
+import {
+  ACADEMORIX_LOCALES,
+  type AcademorixLocale,
+  hostingFallbackLocales,
+  NEWER_LOCALES,
+} from "@academorix/i18n/definitions/locales";
 import { describe, expect, it } from "vitest";
 
 /*
@@ -129,22 +134,15 @@ describe("the disclosure's words", () => {
    * CTO ruling (b), 28 Nov 2026: ACA-2125 stays the one rule for hosting claims in unreviewed
    * languages. A line that names Doha is translated only in en, ar and ru (the reviewed catalogues);
    * the twelve newer catalogues carry no copy of it and fall back to the English line
-   * (data-hosting-claims.test.ts). The titles name no place, so they stay translated.
+   * (data-hosting-claims.test.ts). The titles name no place, so they stay translated. ACA-2624: a
+   * newer language whose hosting wording a native reader reviewed (HOSTING_WORDING_REVIEWED) leaves
+   * the fallback and is held to the reviewed rule instead.
    */
-  const REVIEWED: readonly AcademorixLocale[] = ["ar", "ru"];
-  const NEWER: readonly AcademorixLocale[] = [
-    "bn",
-    "de",
-    "es",
-    "fa",
-    "fil",
-    "fr",
-    "hi",
-    "ml",
-    "pt-BR",
-    "tr",
-    "ur",
-    "zh-Hans",
+  const NEWER: readonly AcademorixLocale[] = hostingFallbackLocales();
+  const REVIEWED: readonly AcademorixLocale[] = [
+    "ar",
+    "ru",
+    ...NEWER_LOCALES.filter((lang) => !NEWER.includes(lang)),
   ];
   const BODY = "mobile.video.processedIn.body";
   /** What a reader of `lang` sees for `key`: the phone's translator, English as the fallback. */
@@ -182,7 +180,7 @@ describe("the disclosure's words", () => {
   it("say the video stays stored in Qatar (Doha) in en, ar and ru, never a vague region word (CTO 28 Nov)", () => {
     const en = catalogue("en");
     expect(en[BODY]).toMatch(/stays stored in Qatar \(Doha\)/);
-    for (const lang of ["en", ...REVIEWED]) {
+    for (const lang of ["en", "ar", "ru"]) {
       const body = catalogue(lang)[BODY] ?? "";
       expect(body, lang).toMatch(/Doha|الدوحة|Доха/);
       expect(body.toLowerCase(), lang).not.toMatch(/hosting|الاستضافة/);
@@ -203,7 +201,8 @@ describe("the disclosure's words", () => {
     expect(processedAbroad("eu")).toBe("eu");
     expect(processedAbroad("us")).toBe("us");
     expect(notice).not.toMatch(/locale|lang|\.has\(/);
-    const SHOWN_IN: readonly AcademorixLocale[] = ["de", "zh-Hans"];
+    // Each while it still falls back (ACA-2624: a reviewed language reads its own body instead).
+    const SHOWN_IN = (["de", "zh-Hans"] as const).filter((lang) => NEWER.includes(lang));
     for (const lang of SHOWN_IN) {
       const c = catalogue(lang);
       for (const k of ["mobile.video.processedIn.eu", "mobile.video.processedIn.us"]) {

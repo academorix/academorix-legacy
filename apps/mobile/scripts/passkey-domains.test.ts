@@ -11,10 +11,21 @@ import { PASSKEY_RP_BY_API, passkeyAssociatedDomains } from "../app.config";
  * each environment's `passkeyRpId`.
  */
 
-const appJson = JSON.parse(readFileSync(new URL("../app.json", import.meta.url), "utf8")) as {
-  expo: { ios: { associatedDomains: string[] } };
-};
-const BASE = appJson.expo.ios.associatedDomains;
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+
+/** app.json's `expo.ios.associatedDomains`, checked rather than assumed. */
+function associatedDomainsOf(json: unknown): string[] {
+  const list =
+    isRecord(json) && isRecord(json.expo) && isRecord(json.expo.ios)
+      ? json.expo.ios.associatedDomains
+      : undefined;
+  if (!Array.isArray(list) || !list.every((d): d is string => typeof d === "string"))
+    throw new Error("app.json: expo.ios.associatedDomains is not a list of strings");
+  return list;
+}
+
+const appJson: unknown = JSON.parse(readFileSync(new URL("../app.json", import.meta.url), "utf8"));
+const BASE = associatedDomainsOf(appJson);
 
 describe("passkeyAssociatedDomains", () => {
   it("app.json lists production's relying party and the app links", () => {

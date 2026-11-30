@@ -31,7 +31,11 @@ import { communityWorld, feedIds, post, type CommunityWorld } from "./test-world
 let W: CommunityWorld;
 const as = (authData: AuthData) => ({ authData });
 
-/** A community photo by `who`; `ready` = virus scan clean and derived sizes made. */
+/**
+ * A community photo by `who`, uploaded. `ready` = virus scan clean and derived sizes made;
+ * otherwise the upload is finished but still being scanned (`scanning`, as completeUpload leaves
+ * it). A `pending` file is an upload that never finished, which files refuses to attach.
+ */
 async function photo(who: AuthData, ready = true) {
   const r = await files.requestUpload(
     {
@@ -44,7 +48,16 @@ async function photo(who: AuthData, ready = true) {
     as(who),
   );
   if (ready) await makeReady(who, r.file.id);
+  else await makeScanning(who, r.file.id);
   return r.file.id;
+}
+
+async function makeScanning(who: AuthData, fileId: string) {
+  await withTenant(await filesOrm(), who, async (em) => {
+    const row = await em.findOneOrFail(FileRow, { id: fileId });
+    row.status = "scanning";
+    row.uploadedAt = new Date();
+  });
 }
 
 async function makeReady(who: AuthData, fileId: string) {

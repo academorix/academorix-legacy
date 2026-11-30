@@ -2,7 +2,7 @@
 /* Tests for check-illustrations.mjs using node:test, temp dirs and a temp allow-list. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { test } from "node:test";
@@ -120,4 +120,28 @@ test("the repository's apps and shared packages pass with the committed allow-li
   ].map((d) => join(repo, d));
   const r = spawnSync(process.execPath, [script, ...dirs], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr + r.stdout);
+});
+
+test("the repository check reads the shared packages' src/, not the CLI or the brand set's own package", async () => {
+  const { sharedSourceDirs } =
+    await import("../../src/core/commands/check/illustrations.command.mjs");
+  const root = mkdtempSync(join(tmpdir(), "illustrations-shared-"));
+  try {
+    for (const d of [
+      "packages/academorix/api/src",
+      "packages/academorix/brand/src",
+      "packages/academorix/cli/src",
+      "packages/academorix/docs-only",
+      "packages/figentra/db/src",
+      "packages/platform/ui/src",
+      "packages/integrations/shopify/src",
+    ])
+      mkdirSync(join(root, d), { recursive: true });
+    assert.deepEqual(
+      sharedSourceDirs(root).map((d) => d.slice(root.length + 1)),
+      ["packages/academorix/api/src", "packages/figentra/db/src", "packages/platform/ui/src"],
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

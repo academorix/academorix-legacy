@@ -63,7 +63,8 @@ export function runSteps(repoRoot, spec, rawArgs) {
   }
   for (const [i, step] of steps.entries()) {
     const last = i === steps.length - 1;
-    const argv = step.argv.map((t) => resolveToken(repoRoot, t));
+    // a shell step has a body and no argv (ACA-2841 C2: reading its argv threw before the body ran)
+    const argv = (step.argv ?? []).map((t) => resolveToken(repoRoot, t));
     let program = argv[0];
     let rest = argv.slice(1);
     if (step.shell) {

@@ -11,10 +11,10 @@
 | `/account-deletion` | — | — | RequestAccountDeletion |
 | `/ai/approvals` | Flag, OutsideApproval, OutsideApprovals | — | ApproveOutsideApproval, ConfirmSecondFactor, DeclineOutsideApproval |
 | `/ai/connect` | ConnectorConsent, OAuthConsent | — | CreateConnectorGrant, OAuthDecision |
-| `/ai/connected-apps` | AiChannelConsents, ConnectorGrants, OAuthGrants | — | RevokeConnectorGrant, RevokeOAuthGrant, UnlinkAiChannel |
+| `/ai/connected-apps` | AiChannelConsents, ChannelLinks, ConnectorGrants, OAuthGrants | — | RevokeChannelLink, RevokeConnectorGrant, RevokeOAuthGrant, UnlinkAiChannel |
 | `/ai/permissions` | AiPermissions | — | SetAiPermissions |
 | `/ai/settings` | AiSettings, AssistantAvailability, AssistantThreads, ConsentCenter, FamilySafety, Flag, SidekickSettings | — | CheckAiProvider, ResetAiHints, SetAiPreferences, UpdateAiSettings |
-| `/ai/usage` | AcademyAiCredits, AcademyBilling, AiAllowances, MyAiCredits, SidekickSettings | — | — |
+| `/ai/usage` | AcademyAiChannelUsage, AcademyAiCredits, AcademyBilling, AiAllowances, MyAiChannelUsage, MyAiCredits, SidekickSettings | — | — |
 | `/announcements` | Announcements | announcements | ReportAnnouncementsSeen |
 | `/app-icon-offer` | EffectiveSettings | — | — |
 | `/assess` | Athlete, AttributeSuggestions, PbSuggestions, StaffPhoto, Team, TenantContext | — | DecidePbSuggestion, DecideSuggestion, UpdateAttributes |
@@ -191,7 +191,7 @@
 | `/staff/inspector-visit` | WorkforceDevices | — | ConfirmInspectionHandshake, ProveWorkforcePresenceMutation, RequestWorkforcePresenceChallengeMutation |
 | `/staff/me` | Expenses, Family, Flag, MarketingOverview, MessageInbox, MyDocuments, MyStaffPhoto, MyTeams, MyWebsiteProfile, OnboardingSummary, SampleData, TenantContext, WorkforceDevices | — | — |
 | `/staff/needs-action` | Approvals, Expenses | — | — |
-| `/staff/payment` | AdminInvoices, AdminOrders, AdminPayers, AdminProducts, DeskSavedCards, Flag, Order, StaffPhoto, TillState | — | ChargeDeskCardOnFile, CreateInvoicePaymentLink, CreateOrder, OpenTill, RecordDeskPayment, TakeTillPayment |
+| `/staff/payment` | AdminInvoices, AdminOrders, AdminPayers, AdminProducts, DeskSavedCards, Flag, Order, StaffPhoto, TerminalStatus, TillState | — | ChargeDeskCardOnFile, CreateInvoicePaymentLink, CreateOrder, OpenTill, RecordDeskPayment, TakeTillPayment |
 | `/staff/pickup` | EffectiveSettings, ReceptionBoard | — | DeskVerifyPickup |
 | `/staff/register` | Flag | — | QuickAddAthlete |
 | `/staff/registration/[id]` | AdminRegistration, StaffPhoto | enrollment | — |

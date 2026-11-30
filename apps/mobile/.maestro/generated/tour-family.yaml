@@ -9,6 +9,18 @@ tags: [tour, family]
       NAME: Sara Al Mansoori
       EMAIL: '${typeof EMAIL_SARA !== "undefined" ? EMAIL_SARA : typeof MAESTRO_EMAIL_SARA !== "undefined" ? MAESTRO_EMAIL_SARA : ""}'
       DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- openLink: academorix://ai/approvals
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-ai-approvals
 - openLink: academorix://ai/connect
 - runFlow:
     when:
@@ -129,6 +141,18 @@ tags: [tour, family]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-family-calendar-subscribe
+- openLink: academorix://camera
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-camera
 - openLink: academorix://cases/new
 - runFlow:
     when:

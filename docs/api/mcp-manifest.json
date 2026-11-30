@@ -5,41 +5,41 @@
  "version": "0.1.0",
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "summary": {
-  "catalogue": 2882,
-  "tools": 400,
-  "generated": 395,
+  "catalogue": 2861,
+  "tools": 401,
+  "generated": 396,
   "hand": 5,
   "byKind": {
    "action": 245,
-   "query": 155
+   "query": 156
   },
   "byRisk": {
-   "L0": 103,
+   "L0": 104,
    "L1": 99,
    "L2": 198
   },
   "inputBySource": {
    "hand": 5,
-   "wire": 395
+   "wire": 396
   },
   "descriptionBySource": {
    "declaration": 65,
    "derived": 91,
    "hand": 5,
-   "handler": 239
+   "handler": 240
   },
   "outputBySource": {
-   "derived": 395
+   "derived": 396
   },
   "outputDropped": {
    "bank": 1,
-   "contact": 107,
-   "free_text": 388,
+   "contact": 108,
+   "free_text": 392,
    "health": 9,
    "media": 73,
-   "person_name": 915,
+   "person_name": 917,
    "personal": 49,
-   "safety_line": 45,
+   "safety_line": 47,
    "secret": 12,
    "unkeyed_cell": 6,
    "unknown": 55
@@ -54,9 +54,9 @@
    "document": 8,
    "export": 4,
    "message_send": 2,
-   "not_member_endpoint": 1273,
+   "not_member_endpoint": 1248,
    "pickup": 1,
-   "risk_never": 518,
+   "risk_never": 521,
    "risk_unread": 465,
    "secret": 5,
    "sensitive": 16,
@@ -28479,6 +28479,85 @@
     "outputSource": "derived"
    },
    "toolKind": "approved_act"
+  },
+  {
+   "key": "tenancy.getRequirements",
+   "kind": "query",
+   "source": "generated",
+   "module": "tenancy",
+   "class": "getRequirements",
+   "permission": "settings.tenant.view",
+   "permissions": [
+    "settings.tenant.view"
+   ],
+   "risk": "L0",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "The list, the agreements, the go-live gate and the coach verification.",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [],
+   "idempotency": "none",
+   "endpoint": {
+    "method": "GET",
+    "path": "/tenancy/requirements"
+   },
+   "tool": {
+    "name": "tenancy_get_requirements",
+    "default": false,
+    "hints": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "agreements[].acceptance.acceptedAt",
+     "agreements[].acceptance.authority",
+     "agreements[].acceptance.kind",
+     "agreements[].acceptance.locale",
+     "agreements[].acceptance.method",
+     "agreements[].acceptance.orderForm",
+     "agreements[].acceptance.signerRole",
+     "agreements[].acceptance.supersedesVersion",
+     "agreements[].acceptance.version",
+     "agreements[].available",
+     "agreements[].kind",
+     "agreements[].orderForm",
+     "agreements[].renewal.previousAcceptedAt",
+     "agreements[].renewal.previousVersion",
+     "agreements[].status",
+     "agreements[].version",
+     "canAccept",
+     "coaches[].staffId",
+     "coaches[].verified",
+     "foundingOffer",
+     "gate.blocked[]",
+     "gate.firstOpen",
+     "gate.open",
+     "items[].attempt",
+     "items[].decidedAt",
+     "items[].fileCount",
+     "items[].fileIds[]",
+     "items[].gates",
+     "items[].key",
+     "items[].source",
+     "items[].status",
+     "items[].submittedAt",
+     "kind",
+     "verified",
+     "verifiedAt"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "read"
   },
   {
    "key": "tenancy.moveBranchToRegion",

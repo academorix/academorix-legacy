@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "jr5zgc";
+export const SETTINGS_REGISTRY_FINGERPRINT = "3oj08h";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -46,6 +46,7 @@ export type SettingKey =
   | "attendance.absenceAlertAfter"
   | "attendance.closeAfterHours"
   | "attendance.defaultStatus"
+  | "attendance.importUndoDays"
   | "attendance.lateAfterMinutes"
   | "attendance.offline"
   | "avatars.kitsInOurColours"
@@ -345,6 +346,10 @@ export type SettingKey =
   | "retention.verification.evidenceDays"
   | "revenue.recognition"
   | "rsvp.smartReminder.hoursBefore"
+  | "safeguarding.triage.hours.high"
+  | "safeguarding.triage.hours.immediateRisk"
+  | "safeguarding.triage.hours.low"
+  | "safeguarding.triage.hours.medium"
   | "safety.autonomy"
   | "safety.emergency.firstChunkSize"
   | "safety.pickupPolicy"
@@ -355,6 +360,7 @@ export type SettingKey =
   | "security.idleLock.minutes"
   | "security.password.breachCheck"
   | "security.password.minLength"
+  | "security.recovery.waitHours"
   | "security.session.maxAgeHours"
   | "security.signIn.absoluteHours"
   | "security.signIn.idleMinutes"
@@ -381,14 +387,13 @@ export type SettingKey =
   | "support.chat.enabled"
   | "support.chat.mobile"
   | "support.chat.provider"
-  | "support.chatwoot.baseUrl"
-  | "support.chatwoot.websiteToken"
   | "support.helpCentre.url"
   | "support.intercom.appId"
   | "support.intercom.region"
   | "support.mailbox"
   | "support.operator.idleMinutes"
   | "support.operator.sessionMaxAgeHours"
+  | "support.operator.stepUpActions"
   | "tables.layouts"
   | "tables.sharedViews"
   | "tax.display.prices"
@@ -424,8 +429,15 @@ export type SettingKey =
   | "workforce.clock.graceMinutes"
   | "workforce.clock.missingLocation"
   | "workforce.clock.placeRadiusMeters"
+  | "workforce.clock.presenceProof"
   | "workforce.leave.noticeDays"
   | "workforce.rota.branchManagersSeeAll"
+  | "workforce.rota.credentialRule"
+  | "workforce.rota.firstAiderRule"
+  | "workforce.rota.maxWeeklyHours"
+  | "workforce.rota.minRestHours"
+  | "workforce.rota.restRule"
+  | "workforce.rota.safeguardingLeadRule"
   | "workforce.swaps.needApproval";
 
 export interface SettingValues {
@@ -466,6 +478,7 @@ export interface SettingValues {
   "attendance.absenceAlertAfter": number;
   "attendance.closeAfterHours": number;
   "attendance.defaultStatus": "rsvp" | "present" | "absent";
+  "attendance.importUndoDays": number;
   "attendance.lateAfterMinutes": number;
   "attendance.offline": boolean;
   "avatars.kitsInOurColours": boolean;
@@ -765,6 +778,10 @@ export interface SettingValues {
   "retention.verification.evidenceDays": number;
   "revenue.recognition": "consumption" | "invoice";
   "rsvp.smartReminder.hoursBefore": number;
+  "safeguarding.triage.hours.high": number;
+  "safeguarding.triage.hours.immediateRisk": number;
+  "safeguarding.triage.hours.low": number;
+  "safeguarding.triage.hours.medium": number;
   "safety.autonomy": unknown;
   "safety.emergency.firstChunkSize": number;
   "safety.pickupPolicy": unknown;
@@ -775,6 +792,7 @@ export interface SettingValues {
   "security.idleLock.minutes": number;
   "security.password.breachCheck": boolean;
   "security.password.minLength": number;
+  "security.recovery.waitHours": number;
   "security.session.maxAgeHours": number;
   "security.signIn.absoluteHours": number;
   "security.signIn.idleMinutes": number;
@@ -800,15 +818,14 @@ export interface SettingValues {
   "support.chat.consent": boolean;
   "support.chat.enabled": boolean;
   "support.chat.mobile": boolean;
-  "support.chat.provider": "none" | "intercom" | "chatwoot";
-  "support.chatwoot.baseUrl": string;
-  "support.chatwoot.websiteToken": string;
+  "support.chat.provider": "none" | "intercom";
   "support.helpCentre.url": string;
   "support.intercom.appId": string;
   "support.intercom.region": "us" | "eu" | "au";
   "support.mailbox": string;
   "support.operator.idleMinutes": number;
   "support.operator.sessionMaxAgeHours": number;
+  "support.operator.stepUpActions": ("academyNote" | "ownerEmail" | "accessRequest" | "inviteRevoke" | "deadLetterRetry")[];
   "tables.layouts": unknown;
   "tables.sharedViews": unknown;
   "tax.display.prices": "inclusive" | "exclusive";
@@ -844,8 +861,15 @@ export interface SettingValues {
   "workforce.clock.graceMinutes": number;
   "workforce.clock.missingLocation": "refuse" | "flag";
   "workforce.clock.placeRadiusMeters": number;
+  "workforce.clock.presenceProof": "require" | "optional";
   "workforce.leave.noticeDays": number;
   "workforce.rota.branchManagersSeeAll": boolean;
+  "workforce.rota.credentialRule": "block" | "warn";
+  "workforce.rota.firstAiderRule": "block" | "warn";
+  "workforce.rota.maxWeeklyHours": number;
+  "workforce.rota.minRestHours": number;
+  "workforce.rota.restRule": "block" | "warn";
+  "workforce.rota.safeguardingLeadRule": "block" | "warn";
   "workforce.swaps.needApproval": boolean;
 }
 
@@ -1931,6 +1955,26 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       }
     ],
     "lockable": true
+  }),
+  "attendance.importUndoDays": /* @__PURE__ */ formMeta("attendance.importUndoDays", {
+    "module": "attendance",
+    "type": "integer",
+    "default": 14,
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "import",
+      "undo",
+      "history",
+      "days"
+    ],
+    "page": "general",
+    "group": "attendance",
+    "order": 6,
+    "min": 1,
+    "max": 60,
+    "unit": "setting.unit.days"
   }),
   "attendance.lateAfterMinutes": /* @__PURE__ */ formMeta("attendance.lateAfterMinutes", {
     "module": "attendance",
@@ -8077,7 +8121,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "retention",
     "order": 10,
     "min": 30,
-    "max": 90,
+    "max": 30,
     "unit": "setting.unit.days",
     "operatorOnly": true
   }),
@@ -8363,6 +8407,106 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "max": 48,
     "unit": "setting.unit.hours"
   }),
+  "safeguarding.triage.hours.high": /* @__PURE__ */ formMeta("safeguarding.triage.hours.high", {
+    "module": "safety",
+    "type": "integer",
+    "default": 24,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "description": "setting.safeguarding.triage.hours.description",
+    "keywords": [
+      "safeguarding",
+      "triage",
+      "concern",
+      "deadline",
+      "dsl",
+      "hours"
+    ],
+    "page": "safety",
+    "group": "triage",
+    "order": 2,
+    "min": 1,
+    "max": 24,
+    "unit": "setting.unit.hours",
+    "stricterOnly": "max"
+  }),
+  "safeguarding.triage.hours.immediateRisk": /* @__PURE__ */ formMeta("safeguarding.triage.hours.immediateRisk", {
+    "module": "safety",
+    "type": "integer",
+    "default": 1,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "description": "setting.safeguarding.triage.hours.description",
+    "keywords": [
+      "safeguarding",
+      "triage",
+      "concern",
+      "deadline",
+      "dsl",
+      "hours"
+    ],
+    "page": "safety",
+    "group": "triage",
+    "order": 1,
+    "min": 1,
+    "max": 1,
+    "unit": "setting.unit.hours",
+    "stricterOnly": "max"
+  }),
+  "safeguarding.triage.hours.low": /* @__PURE__ */ formMeta("safeguarding.triage.hours.low", {
+    "module": "safety",
+    "type": "integer",
+    "default": 168,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "description": "setting.safeguarding.triage.hours.description",
+    "keywords": [
+      "safeguarding",
+      "triage",
+      "concern",
+      "deadline",
+      "dsl",
+      "hours"
+    ],
+    "page": "safety",
+    "group": "triage",
+    "order": 4,
+    "min": 1,
+    "max": 168,
+    "unit": "setting.unit.hours",
+    "stricterOnly": "max"
+  }),
+  "safeguarding.triage.hours.medium": /* @__PURE__ */ formMeta("safeguarding.triage.hours.medium", {
+    "module": "safety",
+    "type": "integer",
+    "default": 72,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "description": "setting.safeguarding.triage.hours.description",
+    "keywords": [
+      "safeguarding",
+      "triage",
+      "concern",
+      "deadline",
+      "dsl",
+      "hours"
+    ],
+    "page": "safety",
+    "group": "triage",
+    "order": 3,
+    "min": 1,
+    "max": 72,
+    "unit": "setting.unit.hours",
+    "stricterOnly": "max"
+  }),
   "safety.autonomy": /* @__PURE__ */ formMeta("safety.autonomy", {
     "module": "safety",
     "type": "json",
@@ -8612,6 +8756,30 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "min": 8,
     "max": 128,
     "stricterOnly": "min"
+  }),
+  "security.recovery.waitHours": /* @__PURE__ */ formMeta("security.recovery.waitHours", {
+    "module": "identity",
+    "type": "integer",
+    "default": 72,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "recovery",
+      "lost phone",
+      "passkey",
+      "second step",
+      "wait",
+      "security"
+    ],
+    "page": "security",
+    "group": "factor",
+    "order": 3,
+    "min": 72,
+    "max": 720,
+    "unit": "setting.unit.hours",
+    "stricterOnly": "max"
   }),
   "security.session.maxAgeHours": /* @__PURE__ */ formMeta("security.session.maxAgeHours", {
     "module": "identity",
@@ -9234,7 +9402,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform"
     ],
     "keywords": [
-      "chatwoot",
       "intercom",
       "chat",
       "provider"
@@ -9249,47 +9416,8 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       {
         "id": "intercom",
         "i18n": "setting.option.chatProvider.intercom"
-      },
-      {
-        "id": "chatwoot",
-        "i18n": "setting.option.chatProvider.chatwoot"
       }
     ],
-    "operatorOnly": true
-  }),
-  "support.chatwoot.baseUrl": /* @__PURE__ */ formMeta("support.chatwoot.baseUrl", {
-    "module": "support",
-    "type": "string",
-    "default": "",
-    "scopes": [
-      "platform"
-    ],
-    "keywords": [
-      "chatwoot",
-      "chat",
-      "address"
-    ],
-    "page": "support",
-    "group": "chat",
-    "order": 6,
-    "operatorOnly": true
-  }),
-  "support.chatwoot.websiteToken": /* @__PURE__ */ formMeta("support.chatwoot.websiteToken", {
-    "module": "support",
-    "type": "string",
-    "default": "",
-    "scopes": [
-      "platform"
-    ],
-    "keywords": [
-      "chatwoot",
-      "chat",
-      "website token",
-      "inbox"
-    ],
-    "page": "support",
-    "group": "chat",
-    "order": 7,
     "operatorOnly": true
   }),
   "support.helpCentre.url": /* @__PURE__ */ formMeta("support.helpCentre.url", {
@@ -9421,6 +9549,47 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "min": 1,
     "max": 24,
     "unit": "setting.unit.hours",
+    "operatorOnly": true
+  }),
+  "support.operator.stepUpActions": /* @__PURE__ */ formMeta("support.operator.stepUpActions", {
+    "module": "support",
+    "type": "string[]",
+    "default": [],
+    "scopes": [
+      "platform"
+    ],
+    "keywords": [
+      "operator",
+      "step-up",
+      "second factor",
+      "confirm",
+      "ops"
+    ],
+    "page": "support",
+    "group": "operators",
+    "order": 3,
+    "options": [
+      {
+        "id": "academyNote",
+        "i18n": "setting.option.stepUpAction.academyNote"
+      },
+      {
+        "id": "ownerEmail",
+        "i18n": "setting.option.stepUpAction.ownerEmail"
+      },
+      {
+        "id": "accessRequest",
+        "i18n": "setting.option.stepUpAction.accessRequest"
+      },
+      {
+        "id": "inviteRevoke",
+        "i18n": "setting.option.stepUpAction.inviteRevoke"
+      },
+      {
+        "id": "deadLetterRetry",
+        "i18n": "setting.option.stepUpAction.deadLetterRetry"
+      }
+    ],
     "operatorOnly": true
   }),
   "tables.layouts": /* @__PURE__ */ formMeta("tables.layouts", {
@@ -10254,6 +10423,39 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "max": 1000,
     "unit": "setting.unit.meters"
   }),
+  "workforce.clock.presenceProof": /* @__PURE__ */ formMeta("workforce.clock.presenceProof", {
+    "module": "workforce",
+    "type": "enum",
+    "default": "optional",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "clock",
+      "face",
+      "fingerprint",
+      "biometric",
+      "phone",
+      "proof",
+      "presence",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "clock",
+    "order": 5,
+    "options": [
+      {
+        "id": "require",
+        "i18n": "setting.option.workforcePresenceProof.require"
+      },
+      {
+        "id": "optional",
+        "i18n": "setting.option.workforcePresenceProof.optional"
+      }
+    ],
+    "stricterOnly": "rank"
+  }),
   "workforce.leave.noticeDays": /* @__PURE__ */ formMeta("workforce.leave.noticeDays", {
     "module": "workforce",
     "type": "integer",
@@ -10296,6 +10498,185 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "rota",
     "order": 1,
     "lockable": true
+  }),
+  "workforce.rota.credentialRule": /* @__PURE__ */ formMeta("workforce.rota.credentialRule", {
+    "module": "workforce",
+    "type": "enum",
+    "default": "block",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "rota",
+      "publish",
+      "credential",
+      "vetting",
+      "background",
+      "check",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "rota",
+    "order": 4,
+    "options": [
+      {
+        "id": "block",
+        "i18n": "setting.option.workforceRotaRule.block"
+      },
+      {
+        "id": "warn",
+        "i18n": "setting.option.workforceRotaRule.warn"
+      }
+    ],
+    "stricterOnly": "rank"
+  }),
+  "workforce.rota.firstAiderRule": /* @__PURE__ */ formMeta("workforce.rota.firstAiderRule", {
+    "module": "workforce",
+    "type": "enum",
+    "default": "warn",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "rota",
+      "publish",
+      "first",
+      "aid",
+      "aider",
+      "cover",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "rota",
+    "order": 6,
+    "options": [
+      {
+        "id": "block",
+        "i18n": "setting.option.workforceRotaRule.block"
+      },
+      {
+        "id": "warn",
+        "i18n": "setting.option.workforceRotaRule.warn"
+      }
+    ],
+    "stricterOnly": "rank"
+  }),
+  "workforce.rota.maxWeeklyHours": /* @__PURE__ */ formMeta("workforce.rota.maxWeeklyHours", {
+    "module": "workforce",
+    "type": "integer",
+    "default": 48,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "rota",
+      "weekly",
+      "hours",
+      "overtime",
+      "limit",
+      "shift",
+      "planning",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "rota",
+    "order": 3,
+    "min": 1,
+    "max": 84,
+    "unit": "setting.unit.hours",
+    "stricterOnly": "max"
+  }),
+  "workforce.rota.minRestHours": /* @__PURE__ */ formMeta("workforce.rota.minRestHours", {
+    "module": "workforce",
+    "type": "integer",
+    "default": 10,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "rota",
+      "rest",
+      "gap",
+      "hours",
+      "shift",
+      "planning",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "rota",
+    "order": 2,
+    "min": 0,
+    "max": 24,
+    "unit": "setting.unit.hours",
+    "stricterOnly": "min"
+  }),
+  "workforce.rota.restRule": /* @__PURE__ */ formMeta("workforce.rota.restRule", {
+    "module": "workforce",
+    "type": "enum",
+    "default": "warn",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "rota",
+      "publish",
+      "rest",
+      "gap",
+      "hours",
+      "fatigue",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "rota",
+    "order": 7,
+    "options": [
+      {
+        "id": "block",
+        "i18n": "setting.option.workforceRotaRule.block"
+      },
+      {
+        "id": "warn",
+        "i18n": "setting.option.workforceRotaRule.warn"
+      }
+    ],
+    "stricterOnly": "rank"
+  }),
+  "workforce.rota.safeguardingLeadRule": /* @__PURE__ */ formMeta("workforce.rota.safeguardingLeadRule", {
+    "module": "workforce",
+    "type": "enum",
+    "default": "block",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "rota",
+      "publish",
+      "safeguarding",
+      "lead",
+      "dsl",
+      "cover",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "rota",
+    "order": 5,
+    "options": [
+      {
+        "id": "block",
+        "i18n": "setting.option.workforceRotaRule.block"
+      },
+      {
+        "id": "warn",
+        "i18n": "setting.option.workforceRotaRule.warn"
+      }
+    ],
+    "stricterOnly": "rank"
   }),
   "workforce.swaps.needApproval": /* @__PURE__ */ formMeta("workforce.swaps.needApproval", {
     "module": "workforce",
@@ -10411,6 +10792,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.attendance.closeAfterHours.description",
   "setting.attendance.defaultStatus",
   "setting.attendance.defaultStatus.description",
+  "setting.attendance.importUndoDays",
+  "setting.attendance.importUndoDays.description",
   "setting.attendance.lateAfterMinutes",
   "setting.attendance.lateAfterMinutes.description",
   "setting.attendance.offline",
@@ -10821,7 +11204,6 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.bookingFunding.off",
   "setting.option.calendar.gregory",
   "setting.option.calendar.islamicUmalqura",
-  "setting.option.chatProvider.chatwoot",
   "setting.option.chatProvider.intercom",
   "setting.option.chatProvider.none",
   "setting.option.coachLead.0",
@@ -10967,6 +11349,11 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.sites.forms.botCheck.turnstile",
   "setting.option.staffPhoto.block",
   "setting.option.staffPhoto.warn",
+  "setting.option.stepUpAction.academyNote",
+  "setting.option.stepUpAction.accessRequest",
+  "setting.option.stepUpAction.deadLetterRetry",
+  "setting.option.stepUpAction.inviteRevoke",
+  "setting.option.stepUpAction.ownerEmail",
   "setting.option.taxDisplayPrices.exclusive",
   "setting.option.taxDisplayPrices.inclusive",
   "setting.option.taxPriceEntry.gross",
@@ -11009,6 +11396,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.weeklyDigest.off",
   "setting.option.workforceMissingLocation.flag",
   "setting.option.workforceMissingLocation.refuse",
+  "setting.option.workforcePresenceProof.optional",
+  "setting.option.workforcePresenceProof.require",
+  "setting.option.workforceRotaRule.block",
+  "setting.option.workforceRotaRule.warn",
   "setting.pages.billing",
   "setting.pages.calendar",
   "setting.pages.description",
@@ -11126,6 +11517,11 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.revenue.recognition.description",
   "setting.rsvp.smartReminder.hoursBefore",
   "setting.rsvp.smartReminder.hoursBefore.description",
+  "setting.safeguarding.triage.hours.description",
+  "setting.safeguarding.triage.hours.high",
+  "setting.safeguarding.triage.hours.immediateRisk",
+  "setting.safeguarding.triage.hours.low",
+  "setting.safeguarding.triage.hours.medium",
   "setting.safety.autonomy",
   "setting.safety.emergency.firstChunkSize",
   "setting.safety.emergency.firstChunkSize.description",
@@ -11142,6 +11538,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.password.breachCheck.description",
   "setting.security.password.minLength",
   "setting.security.password.minLength.description",
+  "setting.security.recovery.waitHours",
+  "setting.security.recovery.waitHours.description",
   "setting.security.session.maxAgeHours",
   "setting.security.session.maxAgeHours.description",
   "setting.security.signIn.absoluteHours",
@@ -11193,10 +11591,6 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.support.chat.mobile",
   "setting.support.chat.provider",
   "setting.support.chat.provider.description",
-  "setting.support.chatwoot.baseUrl",
-  "setting.support.chatwoot.baseUrl.description",
-  "setting.support.chatwoot.websiteToken",
-  "setting.support.chatwoot.websiteToken.description",
   "setting.support.helpCentre.url",
   "setting.support.intercom.appId",
   "setting.support.intercom.appId.description",
@@ -11206,6 +11600,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.support.operator.idleMinutes.description",
   "setting.support.operator.sessionMaxAgeHours",
   "setting.support.operator.sessionMaxAgeHours.description",
+  "setting.support.operator.stepUpActions",
+  "setting.support.operator.stepUpActions.description",
   "setting.tables.layouts",
   "setting.tables.sharedViews",
   "setting.tax.display.prices",
@@ -11283,10 +11679,24 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.workforce.clock.missingLocation.description",
   "setting.workforce.clock.placeRadiusMeters",
   "setting.workforce.clock.placeRadiusMeters.description",
+  "setting.workforce.clock.presenceProof",
+  "setting.workforce.clock.presenceProof.description",
   "setting.workforce.leave.noticeDays",
   "setting.workforce.leave.noticeDays.description",
   "setting.workforce.rota.branchManagersSeeAll",
   "setting.workforce.rota.branchManagersSeeAll.description",
+  "setting.workforce.rota.credentialRule",
+  "setting.workforce.rota.credentialRule.description",
+  "setting.workforce.rota.firstAiderRule",
+  "setting.workforce.rota.firstAiderRule.description",
+  "setting.workforce.rota.maxWeeklyHours",
+  "setting.workforce.rota.maxWeeklyHours.description",
+  "setting.workforce.rota.minRestHours",
+  "setting.workforce.rota.minRestHours.description",
+  "setting.workforce.rota.restRule",
+  "setting.workforce.rota.restRule.description",
+  "setting.workforce.rota.safeguardingLeadRule",
+  "setting.workforce.rota.safeguardingLeadRule.description",
   "setting.workforce.swaps.needApproval",
   "setting.workforce.swaps.needApproval.description"
 ];

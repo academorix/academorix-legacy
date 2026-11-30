@@ -10,6 +10,7 @@ import { makeRecord, StreamInOut, BaseClient, type CallParameters } from "./base
 import type { agent } from "./agent";
 import type { approvals } from "./approvals";
 import type { connectors } from "./connectors";
+import type { policy } from "./policy";
 import type { src } from "./src";
 import type { stories } from "./stories";
 import type { walkthroughs } from "./walkthroughs";
@@ -1324,6 +1325,7 @@ export namespace assistant {
             this.assistantThreads = this.assistantThreads.bind(this)
             this.assistantWaitlist = this.assistantWaitlist.bind(this)
             this.assistantWorkflows = this.assistantWorkflows.bind(this)
+            this.blockAiClient = this.blockAiClient.bind(this)
             this.connectorConsent = this.connectorConsent.bind(this)
             this.connectorGrants = this.connectorGrants.bind(this)
             this.connectorStaffSwitch = this.connectorStaffSwitch.bind(this)
@@ -1339,6 +1341,7 @@ export namespace assistant {
             this.matchReports = this.matchReports.bind(this)
             this.mcp = this.mcp.bind(this)
             this.myAssistantJobs = this.myAssistantJobs.bind(this)
+            this.operatorAiClientBlocks = this.operatorAiClientBlocks.bind(this)
             this.operatorPlatformGuides = this.operatorPlatformGuides.bind(this)
             this.outsideApproval = this.outsideApproval.bind(this)
             this.outsideApprovals = this.outsideApprovals.bind(this)
@@ -1365,6 +1368,7 @@ export namespace assistant {
             this.shareAssistantTermDraft = this.shareAssistantTermDraft.bind(this)
             this.sidekickSettings = this.sidekickSettings.bind(this)
             this.storyDrafts = this.storyDrafts.bind(this)
+            this.unblockAiClient = this.unblockAiClient.bind(this)
             this.unlinkAiChannel = this.unlinkAiChannel.bind(this)
         }
 
@@ -1701,6 +1705,27 @@ export namespace assistant {
 }
         }
 
+        public async blockAiClient(params: policy.AiClientBlockRequest): Promise<{
+    block: policy.AiClientBlockWire
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                clientId: params.clientId,
+                reason:   params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/operator/ai-clients/block`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    block: policy.AiClientBlockWire
+}
+        }
+
         public async connectorConsent(params: {
     client: string
     name?: string
@@ -1925,6 +1950,18 @@ export namespace assistant {
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/jobs`)
             return await resp.json() as {
     jobs: workflows.ActivityJobWire[]
+}
+        }
+
+        public async operatorAiClientBlocks(): Promise<{
+    blocks: policy.AiClientBlockWire[]
+    canEdit: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/operator/ai-clients/blocks`)
+            return await resp.json() as {
+    blocks: policy.AiClientBlockWire[]
+    canEdit: boolean
 }
         }
 
@@ -2306,6 +2343,27 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/stories/drafts`, undefined, {query})
             return await resp.json() as stories.StoryDraftsWire
+        }
+
+        public async unblockAiClient(params: policy.AiClientBlockRequest): Promise<{
+    clientId: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                clientId: params.clientId,
+                reason:   params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/operator/ai-clients/unblock`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    clientId: string
+}
         }
 
         public async unlinkAiChannel(channel: string): Promise<AiChannelConsents> {

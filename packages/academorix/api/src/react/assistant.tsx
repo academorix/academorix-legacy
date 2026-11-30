@@ -6,6 +6,7 @@ import type { AiHintKind, UiApp } from "@academorix/domain";
 
 import type {
   AiAssistantChannel,
+  AiClientBlockInput,
   AiHints,
   CreateConnectorGrantInput,
   OutsideApprovalDeclineInput,
@@ -90,6 +91,8 @@ export const assistantKeys = {
   platformGuides: (app: string) => ["assistant", "guides", "platform", app] as const,
   platformGuidesAll: ["assistant", "guides", "platform"] as const,
   operatorPlatformGuides: ["assistant", "guides", "operator"] as const,
+  /** Ops: the outside assistant apps an operator blocked (ACA-2746). */
+  operatorAiClientBlocks: ["assistant", "ai-clients", "blocks"] as const,
 };
 
 /**
@@ -805,5 +808,41 @@ export function useSeedPlatformGuides() {
   return useMutation({
     mutationFn: (input: { reason: string }) => api.seedPlatformGuides(withIdempotencyKey(input)),
     onSuccess: () => refreshPlatformGuides(qc),
+  });
+}
+
+/**
+ * Ops > AI > Assistant apps (ACA-2746): the blocked outside assistant apps and whether this operator
+ * may change the list (`canEdit`, the server's answer). Read fresh each time it is shown.
+ */
+export function useOperatorAiClientBlocks(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.operatorAiClientBlocks,
+    queryFn: () => api.operatorAiClientBlocks(),
+    enabled,
+    staleTime: 0,
+  });
+}
+
+/** Ops: block an app in every academy. A stale second factor answers `operator_step_up_required`. */
+export function useBlockAiClient() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<AiClientBlockInput, "idempotencyKey">) =>
+      api.blockAiClient(withIdempotencyKey(input)),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: assistantKeys.operatorAiClientBlocks }),
+  });
+}
+
+/** Ops: take an app's block off. */
+export function useUnblockAiClient() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<AiClientBlockInput, "idempotencyKey">) =>
+      api.unblockAiClient(withIdempotencyKey(input)),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: assistantKeys.operatorAiClientBlocks }),
   });
 }

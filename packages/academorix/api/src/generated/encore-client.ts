@@ -67,6 +67,7 @@ export * from "./encore/entitlements";
 export * from "./encore/front_desk";
 export * from "./encore/lib";
 export * from "./encore/oauth";
+export * from "./encore/policy";
 export * from "./encore/pricing";
 export * from "./encore/seed";
 export * from "./encore/shop";

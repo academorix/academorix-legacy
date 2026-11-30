@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "51aylg";
+export const SETTINGS_REGISTRY_FINGERPRINT = "183s02y";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -19,6 +19,8 @@ export type SettingKey =
   | "ai.enabled"
   | "ai.hints.state"
   | "ai.hints.suggest"
+  | "ai.limits.perDay"
+  | "ai.limits.perMinute"
   | "ai.monthlyCap"
   | "ai.noticeAccepted"
   | "ai.permissions"
@@ -437,6 +439,8 @@ export interface SettingValues {
   "ai.enabled": boolean;
   "ai.hints.state": unknown;
   "ai.hints.suggest": boolean;
+  "ai.limits.perDay": number;
+  "ai.limits.perMinute": number;
   "ai.monthlyCap": number;
   "ai.noticeAccepted": string;
   "ai.permissions": unknown;
@@ -1181,6 +1185,50 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "console",
       "mobile"
     ]
+  }),
+  "ai.limits.perDay": /* @__PURE__ */ formMeta("ai.limits.perDay", {
+    "module": "assistant",
+    "type": "integer",
+    "default": 2000,
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "ai",
+      "limits",
+      "quota",
+      "outside assistants",
+      "mcp",
+      "channels",
+      "per day"
+    ],
+    "page": "assistant",
+    "group": "limits",
+    "order": 12,
+    "min": 1,
+    "max": 2000
+  }),
+  "ai.limits.perMinute": /* @__PURE__ */ formMeta("ai.limits.perMinute", {
+    "module": "assistant",
+    "type": "integer",
+    "default": 60,
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "ai",
+      "limits",
+      "rate",
+      "outside assistants",
+      "mcp",
+      "channels",
+      "per minute"
+    ],
+    "page": "assistant",
+    "group": "limits",
+    "order": 11,
+    "min": 1,
+    "max": 60
   }),
   "ai.monthlyCap": /* @__PURE__ */ formMeta("ai.monthlyCap", {
     "module": "ai",
@@ -10280,6 +10328,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.ai.hints.state",
   "setting.ai.hints.suggest",
   "setting.ai.hints.suggest.description",
+  "setting.ai.limits.perDay",
+  "setting.ai.limits.perDay.description",
+  "setting.ai.limits.perMinute",
+  "setting.ai.limits.perMinute.description",
   "setting.ai.monthlyCap",
   "setting.ai.monthlyCap.description",
   "setting.ai.noticeAccepted",

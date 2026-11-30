@@ -174,6 +174,10 @@ export const OPS2_ROUTE_SERVES = {
     ),
   outsideApprovals:
     fits<Serves<Wire<"assistant", "outsideApprovals">, Out<"outsideApprovals">>>(true),
+  operatorAiClientBlocks:
+    fits<Serves<Wire<"assistant", "operatorAiClientBlocks">, Out<"operatorAiClientBlocks">>>(true),
+  blockAiClient: fits<Serves<Wire<"assistant", "blockAiClient">, Out<"blockAiClient">>>(true),
+  unblockAiClient: fits<Serves<Wire<"assistant", "unblockAiClient">, Out<"unblockAiClient">>>(true),
   outsideApproval: fits<Serves<Wire<"assistant", "outsideApproval">, Out<"outsideApproval">>>(true),
   approveOutsideApproval:
     fits<Serves<Wire<"assistant", "approveOutsideApproval">, Out<"approveOutsideApproval">>>(true),

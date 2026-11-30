@@ -660,6 +660,37 @@ export interface AssistantApi extends AiCreditsApi {
     idempotencyKey: string;
     reason: string;
   }): Promise<{ added: number; total: number }>;
+  /**
+   * Ops > AI > Assistant apps (ACA-2746, kill switch level 5): the outside assistant apps an
+   * operator blocked in every academy (operators; `canEdit` = `platform_config`).
+   */
+  operatorAiClientBlocks(): Promise<{ blocks: readonly AiClientBlock[]; canEdit: boolean }>;
+  /**
+   * Ops: block one app by its client id (`platform_config`, a fresh second factor, a reason of
+   * 10–500 characters). The app's next request in any academy answers the fixed words; blocking a
+   * blocked app keeps the first block.
+   */
+  blockAiClient(input: AiClientBlockInput): Promise<{ block: AiClientBlock }>;
+  /** Ops: take a block off (same rules); not_found when the app is not blocked. */
+  unblockAiClient(input: AiClientBlockInput): Promise<{ clientId: string }>;
+}
+
+/** An outside assistant app an operator blocked (ACA-2746). */
+export interface AiClientBlock {
+  /** The app's client id as blocked (trimmed, lower case): a connector id or an OAuth client id. */
+  clientId: string;
+  /** The operator's reason. */
+  reason: string;
+  /** usr_… the operator who blocked it. */
+  blockedBy: string;
+  /** ISO time of the block. */
+  blockedAt: string;
+}
+
+export interface AiClientBlockInput {
+  idempotencyKey: string;
+  clientId: string;
+  reason: string;
 }
 
 export interface SavePlatformGuideInput {

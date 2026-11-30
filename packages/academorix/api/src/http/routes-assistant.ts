@@ -495,6 +495,35 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
         }),
       ),
   },
+  operatorAiClientBlocks: {
+    service: "assistant",
+    endpoint: "GET /assistant/operator/ai-clients/blocks",
+    impl: (c) => () => wire(c.enc.assistant.operatorAiClientBlocks()),
+  },
+  blockAiClient: {
+    service: "assistant",
+    endpoint: "POST /assistant/operator/ai-clients/block",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.blockAiClient({
+          idempotencyKey: i.idempotencyKey,
+          clientId: i.clientId,
+          reason: i.reason,
+        }),
+      ),
+  },
+  unblockAiClient: {
+    service: "assistant",
+    endpoint: "POST /assistant/operator/ai-clients/unblock",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.unblockAiClient({
+          idempotencyKey: i.idempotencyKey,
+          clientId: i.clientId,
+          reason: i.reason,
+        }),
+      ),
+  },
   assistantDraftFeedback: {
     service: "assistant",
     endpoint: "POST /assistant/drafts/:id/feedback",

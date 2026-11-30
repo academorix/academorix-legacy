@@ -5,6 +5,7 @@ import type {
 } from "@academorix/api";
 import {
   useOperatorLiveReleases,
+  useOperatorPlatformGuides,
   useOperatorReleases,
   useSetOperatorRelease,
   useSupportSession,
@@ -22,7 +23,9 @@ import {
 import { useState } from "react";
 
 import { useEntryWords } from "@/components/release-words";
+import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
+import { pastAnnouncements } from "@/lib/whats-new";
 import {
   Facts,
   LoadError,
@@ -168,7 +171,10 @@ export function ReleasesScreen() {
 /**
  * What academies are told about a release (board OpsReleases): the platform notice and maintenance
  * mode live on Announcements (roster `platform_config`, as its rail item), What's new on Tours.
- * Links only; each page keeps its own form, reason and audience.
+ * Each page keeps its own form, reason and audience. Below the links, "Past announcements" lists
+ * the newest What's new tours that name a release (ACA-2637), from the Tours list every operator
+ * reads; each opens in the tour editor. Seen-by counts, an audience by plan or region and a publish
+ * time need server reads (box 1 codegen) and are not drawn until they exist.
  */
 function ToldSection() {
   const { t } = useI18n();
@@ -196,7 +202,69 @@ function ToldSection() {
           </li>
         ))}
       </ul>
+      <PastAnnouncements />
     </Section>
+  );
+}
+
+/** The newest What's new tours with a release: title, date, app, audience and the off state. */
+function PastAnnouncements() {
+  const { t, format } = useI18n();
+  const q = useOperatorPlatformGuides();
+  const title = t("ops.releases.told.past");
+  const list = q.data ? pastAnnouncements(q.data.tours) : [];
+  return (
+    <div className="space-y-2 pt-2">
+      <h3 className="text-sm font-semibold">{title}</h3>
+      {q.isPending ? (
+        <div
+          aria-busy="true"
+          aria-label={t("ops.state.loading")}
+          className="space-y-2"
+          role="status"
+        >
+          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-5 w-2/3" />
+        </div>
+      ) : q.isError ? (
+        <LoadError size="sm" onRetry={() => void q.refetch()} />
+      ) : list.length === 0 ? (
+        <p className="text-sm text-muted">{t("ops.releases.told.pastEmpty")}</p>
+      ) : (
+        <ul aria-label={title} className="space-y-2">
+          {list.map((a) => {
+            const audience = [
+              a.module
+                ? t("ops.releases.told.module", { module: a.module })
+                : t("ops.releases.told.allAcademies"),
+              ...(a.roles.length > 0 ? [a.roles.join(", ")] : []),
+            ].join(" · ");
+            const meta = [
+              format.date(`${a.date}T12:00:00Z`),
+              t(`ops.tours.app.${a.app}`),
+              audience,
+            ].join(" · ");
+            return (
+              <li key={a.id} className="rounded-control border border-separator px-3 py-2 text-sm">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <HeroLink
+                    className="font-medium no-underline"
+                    href={`/tours/${encodeURIComponent(a.id)}`}
+                  >
+                    <span dir="auto">{a.title}</span>
+                  </HeroLink>
+                  <span className="flex items-center gap-2">
+                    {a.enabled ? null : <ToneChip label={t("ops.tours.off")} tone="default" />}
+                    <span className="tabular-nums text-muted" dir="ltr">{a.version}</span>
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-muted" dir="auto">{meta}</p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
 

@@ -47,7 +47,7 @@ import { authSecret } from "./secrets";
  * client id) — never the email itself, never a token.
  *
  * `handoff: true` (the staging console, whose Worker forwards this route from its own origin with
- * the Access token, apps/console/worker/dev-tools-proxy.ts): no cookie is set on that origin. The
+ * the Access token, apps/academorix/console/worker/dev-tools-proxy.ts): no cookie is set on that origin. The
  * answer carries a one-time console hand-off instead (`console_handoff_tokens`, 60 s, once, only
  * its SHA-256 stored), which the SPA redeems at the API's own host through the existing
  * `POST /auth/console-handoff/redeem` (console-handoff-redeem.ts), so the session cookie is set by

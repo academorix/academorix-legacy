@@ -52,14 +52,14 @@ describe("console-hex-check (ACA-167)", () => {
 
   it("fails a file outside the allow-list and passes one on it", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "hex-check-"));
-    const src = path.join(root, "apps/console/src/components");
+    const src = path.join(root, "apps/academorix/console/src/components");
     fs.mkdirSync(path.join(src, "studio"), { recursive: true });
     fs.mkdirSync(path.join(src, "dashboard"), { recursive: true });
     fs.writeFileSync(path.join(src, "studio/paint.ts"), 'export const LINE = "#ffffff";\n');
     fs.writeFileSync(path.join(src, "dashboard/card.tsx"), '\nconst c = "text-[#333]";\n');
     fs.writeFileSync(path.join(src, "dashboard/card.test.ts"), 'const c = "#333";\n');
     assert.deepEqual(scan(root), [
-      { file: "apps/console/src/components/dashboard/card.tsx", hex: "#333", line: 2 },
+      { file: "apps/academorix/console/src/components/dashboard/card.tsx", hex: "#333", line: 2 },
     ]);
   });
 });

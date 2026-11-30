@@ -19,20 +19,20 @@ goes from "plumbed" to "offered", and how a new one (a sixteenth) is added.
    as `{licence}` or `{Inspections}` may be left out or used, a word's form differs by language), valid
    ICU, plural categories the language really has (CLDR), the same `select` options.
 4. A language is Beta in the picker until a native speaker has read it. To lift it, take the code off the
-   Beta test in `info()` (`apps/oversight/src/functions/locales.ts`: `beta: code !== "en" && code !== "ar"`) and
+   Beta test in `info()` (`apps/oversight/oversight/src/functions/locales.ts`: `beta: code !== "en" && code !== "ar"`) and
    say who read it.
 5. Never translate an authority's, academy's, office's or place's name, a person's name, a product name
    (Academorix, Oversight) or a currency code.
 
 ## A language that is not in the fifteen
 
-1. `apps/oversight/src/functions/locales.ts`: add the code to `APP_LOCALES` with its entry in `LOCALE_INFO`
+1. `apps/oversight/oversight/src/functions/locales.ts`: add the code to `APP_LOCALES` with its entry in `LOCALE_INFO`
    (English name, own-script name, script, type family, plural categories, direction, whether it
    writes lower case in a sentence).
-2. `apps/oversight/public/boot.js`: add the code to `LANGUAGES` (and to `RTL` when it runs right to
+2. `apps/oversight/oversight/public/boot.js`: add the code to `LANGUAGES` (and to `RTL` when it runs right to
    left). `locales.test.ts` fails until the two lists match.
 3. `packages/figentra/i18n/scripts/oversight-catalogs-lib.mjs`: add the code to `LANGUAGES`.
-4. A new script needs a face: vendor its WOFF2 in `apps/oversight/public/fonts/files`, declare it in
+4. A new script needs a face: vendor its WOFF2 in `apps/oversight/oversight/public/fonts/files`, declare it in
    `public/fonts/kit-scripts.css`, name its source and licence in `public/fonts/README.md`, and give the
    language its stack, display weight and line height in `src/styles-languages.css`.
 5. The authority's profile lists the code in `languages` (`packages/academorix/oversight-api`

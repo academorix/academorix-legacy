@@ -2,7 +2,7 @@
 
 Status: **DRAFT. Owner sign-off required, and the DPO's answers to the questions at the end, before any
 real official signs in or any real academy's figure is sent to an authority.** Today only the contract
-and a demo exist (`packages/academorix/oversight-api`, `apps/oversight`): the demo runs on invented
+and a demo exist (`packages/academorix/oversight-api`, `apps/oversight/oversight`): the demo runs on invented
 authorities, officials and academies and holds no real personal data. `services/oversight` is not built
 (its home and the authority principal are open: `docs/history/REMAINING-TASKS.md` Oversight rows). This note is the
 design the service must meet; the contract is `docs/specs/oversight-api.md` (section 2 privacy levels,

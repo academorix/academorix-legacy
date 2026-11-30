@@ -28,7 +28,7 @@ function parseDistArgs(args) {
     options: { dist: { multiple: true, type: "string" } },
     strict: false,
   });
-  return values.dist?.length > 0 ? values.dist : ["apps/console/dist"];
+  return values.dist?.length > 0 ? values.dist : ["apps/academorix/console/dist"];
 }
 
 function scanFile(filePath) {

@@ -1,6 +1,6 @@
 /*
  * The console's look on HeroUI and HeroUI Pro parts, as the rules of the generated component layer
- * (R1-38a; theming.md rule 6). They used to live in apps/console/src/styles/styles.css, where Ops never saw
+ * (R1-38a; theming.md rule 6). They used to live in apps/academorix/console/src/styles/styles.css, where Ops never saw
  * them. Plain text, no `!important`, no doubled selector: roles.css is imported after HeroUI and Pro
  * and its rules sit in the same layer, so an equal selector wins by order; a selector that needs
  * more weight takes a real ancestor (`.sidebar .sidebar__menu-label`), never a repeated class.

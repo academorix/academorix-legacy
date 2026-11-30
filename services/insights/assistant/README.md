@@ -70,7 +70,7 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
 - Help answers (`ai.helpDocs`, off, tenant-overridable): a question that looks like a how-to
   (`help-corpus-build.ts` `looksLikeHowTo`, EN / AR / RU) carries the public in-product help of the
   person's language (`generated/help-corpus.ts`, from the `help.page.*` / `help.field.*` catalog
-  keys and the Help Centre articles in `apps/docs/content/docs`, the single source of
+  keys and the Help Centre articles in `apps/academorix/docs/content/docs`, the single source of
   help.academorix.com; special-category lines left out) as the engine's cached reference block.
   Regenerate with `pnpm --filter @academorix/backend help-corpus:gen` after changing either;
   `help-corpus.test.ts` (and `pnpm --filter @academorix/docs test`) fails when stale.

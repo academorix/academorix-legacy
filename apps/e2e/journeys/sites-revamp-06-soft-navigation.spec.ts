@@ -12,7 +12,7 @@ import { ELITE_SITE } from "../support/sites-revamp/env";
  *
  * Not here: the editor's preview and a widget frame stay documents of their own (SiteNavLink gives
  * them a plain anchor); a frame needs a publishable key and a framing parent page, so that rule is
- * pinned in apps/sites/scripts/__tests__/site-spa.test.mjs instead.
+ * pinned in apps/sites/sites/scripts/__tests__/site-spa.test.mjs instead.
  */
 
 const LANGUAGES = [

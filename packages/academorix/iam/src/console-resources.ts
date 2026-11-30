@@ -4,7 +4,7 @@ import type { AcademorixRole } from "./roles";
 
 /*
  * The console's Refine resources → permissions. Replaces the hand-written role matrix that
- * lived in apps/console `refine/access-control.ts`; `console-resources.test.ts` pins every
+ * lived in apps/academorix/console `refine/access-control.ts`; `console-resources.test.ts` pins every
  * decision that matrix made. A resource with no `actions` is read-only until its module
  * ships ("Available in M#").
  */

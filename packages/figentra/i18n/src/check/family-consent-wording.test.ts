@@ -204,8 +204,8 @@ describe("the family consent says where data is stored and processed in one set 
 
   it("the console and the mobile step draw both points from the shared keys, never their own words", () => {
     for (const file of [
-      "apps/console/src/components/family-consent/family-consent-step.tsx",
-      "apps/mobile/app/family-consent.tsx",
+      "apps/academorix/console/src/components/family-consent/family-consent-step.tsx",
+      "apps/academorix/mobile/app/family-consent.tsx",
     ]) {
       const src = read(file);
       expect(src, file).toContain("body: FAMILY_CONSENT_WORDING_KEYS.storage");
@@ -256,17 +256,17 @@ describe("the legal pages and web dictionaries on this base agree with the conse
   it("no legal page, legal source or web dictionary keeps the old Ireland hosting wording", () => {
     const sources = [
       ...LEGAL,
-      "apps/landing/src/constants/marketing/content/docs/legal.ts",
-      "apps/landing/src/constants/marketing/content/docs/legal-v1.generated.ts",
+      "apps/academorix/landing/src/constants/marketing/content/docs/legal.ts",
+      "apps/academorix/landing/src/constants/marketing/content/docs/legal-v1.generated.ts",
     ];
     const offenders = sources.filter((f) => IRELAND_HOSTING.test(norm(read(f))));
-    const dir = join(ROOT, "apps/landing/public/i18n");
+    const dir = join(ROOT, "apps/academorix/landing/public/i18n");
     for (const f of readdirSync(dir).filter((n) => n.endsWith(".json"))) {
       const dict = JSON.parse(readFileSync(join(dir, f), "utf8")) as { strings: object };
       // The keys are the English; a dead key that says the old hosting is a stale claim kept alive.
       for (const english of Object.keys(dict.strings))
         if (IRELAND_HOSTING.test(english))
-          offenders.push(`apps/landing/public/i18n/${f}: ${english}`);
+          offenders.push(`apps/academorix/landing/public/i18n/${f}: ${english}`);
     }
     expect(offenders).toEqual([]);
   });

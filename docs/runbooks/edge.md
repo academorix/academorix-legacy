@@ -2,7 +2,7 @@
 
 Two things live at the edge of `academorix.com`:
 
-1. **The edge Worker** (ACA-2088, `apps/edge`): one Worker in front of every app host.
+1. **The edge Worker** (ACA-2088, `workers/platform/edge`): one Worker in front of every app host.
 2. **The API edge** (row 6.6): WebSockets and `/config/bootstrap` caching in front of Encore. See
    [The API edge](#the-api-edge-websockets-and-configbootstrap-caching-row-66) below.
 
@@ -15,10 +15,10 @@ Before the edge Worker, the zone worked through route precedence. The console Wo
 "no-Worker" exclusion route, or the console catches it (ACA-2032). The edge Worker replaces that with
 one table in code.
 
-- **Table:** `apps/edge/src/functions/table.ts` maps each host to an app. It is pure and tested.
+- **Table:** `workers/platform/edge/src/functions/table.ts` maps each host to an app. It is pure and tested.
 - **Service bindings:** the edge hands the request, unchanged, to the app's Worker. The app sees the
   original URL, headers and body. The edge reads only the host. It logs and stores nothing.
-- **Owned list:** `apps/edge/src/functions/owned.ts` names the zone routes the edge owns, per environment. A
+- **Owned list:** `workers/platform/edge/src/functions/owned.ts` names the zone routes the edge owns, per environment. A
   host moves to the edge by adding one line there, and moves back by taking the line out.
 - **Routes:** `packages/academorix/cli/src/scripts/deploy/cf-edge-routes.script.mjs` applies the owned list after each edge deploy.
   The edge's `wrangler.jsonc` has no routes of its own. Wrangler refuses a pattern that already
@@ -69,7 +69,7 @@ hosts and no custom domains.
 
 **Unknown hosts.** In production, any other single label under the zone goes to the console. That is
 what the console's `*.academorix.com/*` route does today. The console then decides: academy slug,
-slug move (301) or reserved label (404, `apps/console/worker/hosts.ts`). Deeper hosts
+slug move (301) or reserved label (404, `apps/academorix/console/worker/hosts.ts`). Deeper hosts
 (`a.b.academorix.com`) have no app and no certificate, so the edge answers 404. In staging every
 unknown host is a 404.
 
@@ -125,10 +125,10 @@ steps. If time is short, the minimum is help and sites.
 
 ### How to move one host
 
-1. In `apps/edge/src/functions/owned.ts`, add the route pattern to `production` (one line). Use the exact
-   `pattern` from `ROUTES.production` in `apps/edge/src/functions/table.ts`. If the app still has a Custom Domain
+1. In `workers/platform/edge/src/functions/owned.ts`, add the route pattern to `production` (one line). Use the exact
+   `pattern` from `ROUTES.production` in `workers/platform/edge/src/functions/table.ts`. If the app still has a Custom Domain
    on the host (the host is not a zone-route host), add the host to `DETACH_PENDING.production` in
-   `apps/edge/src/functions/detach.ts` in the same change; without it the repository check fails
+   `workers/platform/edge/src/functions/detach.ts` in the same change; without it the repository check fails
    (see [One host, one owner](#one-host-one-owner-aca-2177)).
 2. If the host is served by a **zone route** of its app rather than a Custom Domain (sites:
    `*.sites.academorix.com/*`; console: `go.`, `*.academorix.com/*`, `*/*`), take that route out of
@@ -158,7 +158,7 @@ The old way of serving a host stays in place until the host has been verified th
 24 hours:
 
 - **Custom Domain hosts:** the app's `custom_domain` entry stays in its `wrangler.jsonc` for the
-  watch, and the host stays in `DETACH_PENDING` (`apps/edge/src/functions/detach.ts`). That is tolerated for
+  watch, and the host stays in `DETACH_PENDING` (`workers/platform/edge/src/functions/detach.ts`). That is tolerated for
   24 hours only, because the edge's zone route wins. After the watch the Custom Domain is detached
   (next section): it is no longer optional, and the repository check keeps the host on the list
   until it is done.
@@ -213,7 +213,7 @@ never counted: a more specific route always wins over them, and they are the tab
   zone has (Custom Domains and routes, read only). It needs `CLOUDFLARE_API_TOKEN` with Zone read and
   Workers Scripts read, and `CLOUDFLARE_ACCOUNT_ID`; the edge job's token already has both. Run it
   after each owner step below and after every host move.
-- `apps/edge/src/functions/detach.ts` lists the hosts whose Custom Domain is not detached yet. They are
+- `workers/platform/edge/src/functions/detach.ts` lists the hosts whose Custom Domain is not detached yet. They are
   reported as pending and do not fail. A listed host that is no longer ambiguous does fail the static
   check (take it off the list in the same change that removes the app's `custom_domain` entry).
   Today: the four staging hosts. Production: nothing is owned yet; later, a host sits on the list for
@@ -257,10 +257,10 @@ For each row: the app Worker, then the DNS name.
    **no production host is detached until all four staging hosts have been done and these notes are
    in the hand-over.**
 9. After the fourth host, open the follow-up change in the repository (the owner does not edit
-   files): the four `custom_domain` entries out of the `env.staging` blocks of `apps/landing`,
-   `apps/console`, `apps/ops` and `apps/docs` (`wrangler.jsonc`), the four hosts out of
+   files): the four `custom_domain` entries out of the `env.staging` blocks of `apps/academorix/landing`,
+   `apps/academorix/console`, `apps/academorix/ops` and `apps/academorix/docs` (`wrangler.jsonc`), the four hosts out of
    `DETACH_PENDING.staging`, and the two tests that read those entries
-   (`apps/docs/scripts/__tests__/edge.test.mjs`, the app-host count in `apps/edge/src/__tests__/edge.test.ts`). Merge it
+   (`apps/academorix/docs/scripts/__tests__/edge.test.mjs`, the app-host count in `workers/platform/edge/src/__tests__/edge.test.ts`). Merge it
    before any of the four apps deploys again.
 
 #### Production: the cut-over plan (ACA-2152 item 1 is the hold; this is its order)
@@ -283,7 +283,7 @@ Hosts with no Custom Domain need no detach: the zone-route hosts (`*.sites.acade
 `go.academorix.com`) change Worker only (How to move one host, step 2).
 
 **The two catch-alls.** Today the console Worker owns `*.academorix.com/*` and `*/*` as zone routes
-(`apps/console/wrangler.jsonc`: the first serves academy hosts, the second academies' own domains
+(`apps/academorix/console/wrangler.jsonc`: the first serves academy hosts, the second academies' own domains
 through Cloudflare for SaaS). They move last, as zone routes, not as Custom Domains: the edge takes
 each pattern over (the routes step points it at `academorix-edge`) and the console's
 `wrangler.jsonc` loses both lines in the same change, as for any zone-route host. After that they
@@ -308,8 +308,8 @@ an overlong `xn--` label must answer 404, not 500). Staging is not held.
 2. One-time, with the production list still empty: run `frontends` on `main` with env `prod`,
    target `edge`, and approve it. This deploys the edge Worker with no routes. Nothing changes for
    visitors, and the routes step reports 0 changes.
-3. The help change: add `"help.academorix.com/*",` to `production` in `apps/edge/src/functions/owned.ts` and
-   `"help.academorix.com",` to `production` in `apps/edge/src/functions/detach.ts`, and nothing else (help has
+3. The help change: add `"help.academorix.com/*",` to `production` in `workers/platform/edge/src/functions/owned.ts` and
+   `"help.academorix.com",` to `production` in `workers/platform/edge/src/functions/detach.ts`, and nothing else (help has
    a Custom Domain, which the 24-hour watch tolerates).
 4. Land it, run `frontends` (env `prod`, target `edge`), approve. Check in the job that
    `help.academorix.com` passes the host check, served by `docs`.
@@ -319,13 +319,13 @@ an overlong `xn--` label must answer 404, not 500). Staging is not held.
 
 | What | Where |
 | --- | --- |
-| Table, routes it can own, fallbacks | `apps/edge/src/functions/table.ts` |
-| Owned routes per environment | `apps/edge/src/functions/owned.ts` |
-| Worker | `apps/edge/src/index.ts`, `apps/edge/wrangler.jsonc` |
-| Tests | `apps/edge/src/__tests__/edge.test.ts`, `packages/academorix/cli/__tests__/ci/edge-scripts.test.mjs` |
+| Table, routes it can own, fallbacks | `workers/platform/edge/src/functions/table.ts` |
+| Owned routes per environment | `workers/platform/edge/src/functions/owned.ts` |
+| Worker | `workers/platform/edge/src/index.ts`, `workers/platform/edge/wrangler.jsonc` |
+| Tests | `workers/platform/edge/src/__tests__/edge.test.ts`, `packages/academorix/cli/__tests__/ci/edge-scripts.test.mjs` |
 | Route takeover and hand-back | `packages/academorix/cli/src/scripts/deploy/cf-edge-routes.script.mjs` |
 | Latency and error check | `packages/academorix/cli/src/scripts/deploy/edge-host-check.script.mjs` |
-| One host, one owner check (static and live) | `packages/academorix/cli/src/scripts/deploy/edge-domain-check.script.mjs`, `apps/edge/src/functions/detach.ts`, `packages/academorix/cli/__tests__/deploy/edge-domain-check.test.mjs` |
+| One host, one owner check (static and live) | `packages/academorix/cli/src/scripts/deploy/edge-domain-check.script.mjs`, `workers/platform/edge/src/functions/detach.ts`, `packages/academorix/cli/__tests__/deploy/edge-domain-check.test.mjs` |
 | ACA-2032 host check | `packages/academorix/cli/src/scripts/deploy/cf-host-routes.script.mjs` |
 
 ## The API edge: WebSockets and `/config/bootstrap` caching (row 6.6)

@@ -12,7 +12,7 @@ test("denies reading secret files", () => {
   for (const c of [
     "cat .env",
     "cat ./.env.local",
-    "head -5 apps/mobile/.env.production",
+    "head -5 apps/academorix/mobile/.env.production",
     "grep KEY services/.secrets.local.cue",
     "cat ~/.ci-env",
     "less /Users/me/.sentryclirc",
@@ -30,7 +30,7 @@ test("read/edit tool paths", () => {
   assert.equal(decidePath("/Users/me/.ci-env").kind, "deny");
   assert.equal(decidePath("services/.secrets.local.cue").kind, "deny");
   assert.equal(decidePath(".env.example").kind, "allow");
-  assert.equal(decidePath("apps/console/src/env.ts").kind, "allow");
+  assert.equal(decidePath("apps/academorix/console/src/env.ts").kind, "allow");
 });
 
 test("denies environment dumps and secret CLIs", () => {
@@ -64,8 +64,8 @@ test("denies environment dumps and secret CLIs", () => {
 test("eas build/submit only outside the repo root", () => {
   assert.equal(kind("eas build -p ios"), "deny");
   assert.equal(kind("npx -y eas-cli@16 submit"), "deny");
-  assert.equal(kind("eas build -p ios", { ...mac, cwd: `${ROOT}/apps/mobile` }), "allow");
-  assert.equal(kind("cd apps/mobile && eas build -p ios"), "allow");
+  assert.equal(kind("eas build -p ios", { ...mac, cwd: `${ROOT}/apps/academorix/mobile` }), "allow");
+  assert.equal(kind("cd apps/academorix/mobile && eas build -p ios"), "allow");
   assert.equal(kind("eas build:list"), "allow");
 });
 
@@ -80,15 +80,15 @@ test("git: force-push to main, bulk staging and never-stage paths", () => {
     "git add .agents/bin/x.sh",
     "git add .mcp.json",
     "git add services/encore.app",
-    "git add apps/landing/next-env.d.ts",
-    "git -C /Users/me/Projects/academorix add apps/mobile/uniwind-types.d.ts",
+    "git add apps/academorix/landing/next-env.d.ts",
+    "git -C /Users/me/Projects/academorix add apps/academorix/mobile/uniwind-types.d.ts",
     "git commit -am wip",
     "git clean -fd",
     "git reset --hard origin/main",
     "rm -rf node_modules",
   ])
     assert.equal(kind(c), "deny", c);
-  assert.equal(kind("git add uniwind-types.d.ts", { ...mac, cwd: `${ROOT}/apps/mobile` }), "deny");
+  assert.equal(kind("git add uniwind-types.d.ts", { ...mac, cwd: `${ROOT}/apps/academorix/mobile` }), "deny");
   for (const c of [
     "git push --no-verify -u origin chore/opencode-supercharge",
     "git push --force-with-lease origin my-branch",
@@ -106,10 +106,10 @@ test("heredoc bodies are content, not commands", () => {
 test("simulator, Maestro, Remotion are wrapped in exclusive.sh on the Mac", () => {
   for (const c of [
     "xcrun simctl boot academorix-shots-phone",
-    "maestro test apps/mobile/.maestro/journeys/welcome.yaml",
+    "maestro test apps/academorix/mobile/.maestro/journeys/welcome.yaml",
     "~/.maestro/bin/maestro test x.yaml",
     "npx remotion render Main out.mp4",
-    "bash apps/mobile/scripts/store-screenshots-all.sh",
+    "bash apps/academorix/mobile/scripts/store-screenshots-all.sh",
   ]) {
     const d = decideShell(c, mac);
     assert.equal(d.kind, "rewrite", c);
@@ -165,8 +165,8 @@ test("all testing and CI goes to ci-box on the Mac (owner rule 2026-10-21)", () 
     "pnpm --filter @academorix/domain run lint",
     "pnpm -r test",
     "npx vitest run src/x.test.ts",
-    "npx tsc --noEmit -p apps/console",
-    "oxlint apps/console/src",
+    "npx tsc --noEmit -p apps/academorix/console",
+    "oxlint apps/academorix/console/src",
     "turbo run typecheck --filter=@academorix/api",
     ".agents/bin/heavy.sh pnpm --filter @academorix/console typecheck",
     "node --test tools/scripts/x.test.mjs",

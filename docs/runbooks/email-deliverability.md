@@ -14,7 +14,7 @@ Cloudflare dashboard and ticks it off.
 | The one-click target accepts a bodyless `POST` and unsubscribes at once; `GET` only shows a confirm button (link scanners never unsubscribe) | `services/comms/marketing/api-consent.ts` `unsubscribe`, `services/academy/people/crm/lead-unsubscribe.ts` |
 | Visible unsubscribe link in the body | `packages/academorix/emails/src/emails/marketing-campaign.tsx` |
 | Bounces and complaints suppress the address | Resend webhook → `services/platform/notifications/email-webhooks.ts` |
-| BIMI logo, SVG Tiny Portable/Secure, square, solid background | `apps/landing/public/brand/bimi.svg` → `https://academorix.com/brand/bimi.svg`; guardrail `apps/landing/scripts/__tests__/bimi-logo.test.mjs` |
+| BIMI logo, SVG Tiny Portable/Secure, square, solid background | `apps/academorix/landing/public/brand/bimi.svg` → `https://academorix.com/brand/bimi.svg`; guardrail `apps/academorix/landing/scripts/__tests__/bimi-logo.test.mjs` |
 
 Transactional mail (receipts, reminders, sign-in) carries no `List-Unsubscribe`, as the rules allow.
 
@@ -56,7 +56,7 @@ a year). Yahoo shows it without a certificate.
 
 1. Decide VMC vs CMC; buy it from DigiCert or Sectigo (~US$1,000–1,500 / year) using
    `https://academorix.com/brand/bimi.svg` as the logo. They return a PEM; publish it at
-   `apps/landing/public/brand/bimi.pem` (an agent can commit the file you hand over — it is public).
+   `apps/academorix/landing/public/brand/bimi.pem` (an agent can commit the file you hand over — it is public).
 2. After DMARC is at enforcement (step 2):
 
    | Record | Name | Content |

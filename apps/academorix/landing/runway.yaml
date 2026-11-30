@@ -1,0 +1,152 @@
+# runway.yaml (version 2): the deploy description of the landing site, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# Purpose: academorix.com, the public website (Next.js on OpenNext, one Cloudflare Worker, content from Sanity).
+# Scope: apps/academorix/landing.
+# Owner: landing (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value
+# yaml-language-server: $schema=../../../packages/academorix/cli/src/config/runway/runway.v2.schema.json
+version: 2
+unit: web
+kind: cloudflare-worker
+runtime: opennext
+owner:
+  lane: landing
+
+paths:
+  own: [apps/academorix/landing]
+  extra:
+    - packages/academorix/cli/**
+    - apps/academorix/cms/src/constants/schema-types/**
+    - pnpm-lock.yaml
+    - packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs
+    - packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
+    - packages/academorix/cli/src/scripts/deploy/cf-cache-bindings.script.mjs
+    - .github/workflows/frontends.yml
+    - .github/workflows/previews.yml
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
+    - apps/academorix/console/scripts/check-cursors.mjs
+    - apps/sites/sites/src/functions/seo.ts
+    - packages/academorix/cli/src/scripts/check/check-illustrations.script.mjs
+    - packages/academorix/cli/src/scripts/check/check-rtl.script.mjs
+    - packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs
+    - packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs
+    - packages/academorix/cli/src/scripts/deploy/worker-smoke.script.mjs
+    - packages/academorix/cli/src/scripts/check/temporary-debts.script.mjs
+    - packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs
+
+ci:
+  stages: [typecheck, lint, test, format, build, preview, e2e]
+
+environments:
+  dev:
+    trigger: push to integrate/launch (frontends.yml), only when the repository variable DEV_ENCORE_ENV is set and ci.yml verify passed on the commit
+    target: academorix-web-dev
+    hosts: [academorix-web-dev.academorix.workers.dev]
+    region: edge
+    data: none
+    approval: none
+  preview:
+    trigger: pull request that touches apps/academorix/landing, packages or the lockfile (previews.yml; a version upload with alias pr-<N>, never on a route)
+    target: academorix-web-preview
+    hosts: ["pr-<N>-academorix-web-preview.academorix.workers.dev"]
+    region: edge
+    data: none
+    approval: none
+  staging:
+    trigger: push to main, or workflow_dispatch env=staging (frontends.yml), while STAGING_ENCORE_ENV is not staging-aws
+    target: academorix-web-staging
+    hosts: [staging.academorix.com]
+    region: edge
+    data: none
+    state: legacy
+    endsWhen: the repository variables STAGING_ENCORE_ENV=staging-aws and PROD_ENCORE_ENV=prod-aws are both set, so the AWS variants carry every deploy
+    approval: none
+  staging-aws:
+    trigger: the same staging run when the variable STAGING_ENCORE_ENV is staging-aws (zone routes on academorix.online)
+    target: academorix-web-staging-aws
+    hosts: [academorix.online, www.academorix.online]
+    region: edge
+    data: none
+    approval: none
+  production:
+    trigger: workflow_dispatch env=prod on main only (frontends.yml), after approve-production
+    target: academorix-web
+    hosts: [academorix.com, www.academorix.com]
+    region: edge
+    data: none
+    approval: approve-production
+
+uses: [sanity]
+
+secrets:
+  ci:
+    - CLOUDFLARE_API_TOKEN
+    - CLOUDFLARE_ACCOUNT_ID
+    - HEROUI_AUTH_TOKEN
+    - UNIWIND_AUTH_TOKEN
+    - NEXT_PUBLIC_SENTRY_DSN
+    - NEXT_PUBLIC_GA_ID
+  # Worker secrets, set by packages/academorix/cli/src/scripts/secrets/sync-to-worker.sh and sync-edge-secret.sh.
+  runtime:
+    - SANITY_API_READ_TOKEN
+    - SANITY_REVALIDATE_SECRET
+    - ResendApiKey
+    - EDGE_WORKER_SHARED_SECRET
+
+variables:
+  - DEV_ENCORE_ENV
+  - STAGING_ENCORE_ENV
+  - CI_RUNNER
+  - PRODUCTION_APPROVERS
+  - APPROVAL_RUNNER
+
+health:
+  path: /
+  expect: 200
+  today: smoke:cf runs the built Worker under local workerd before the deploy (SKIP_WORKER_SMOKE=1 skips it); no URL is checked after a deploy.
+
+legacy:
+  build:
+    command: pnpm --filter @academorix/landing build:cf
+    note: deploy-frontends.sh first builds the workspace packages the app imports (turbo), sets the NEXT_PUBLIC_* values per environment, runs build:cf (opennextjs-cloudflare build), smoke:cf under local workerd, then opennextjs-cloudflare deploy. It stops when fonts.googleapis.com does not answer.
+
+  checks:
+    - pnpm --filter @academorix/landing typecheck
+    - pnpm --filter @academorix/landing lint
+    - pnpm --filter @academorix/landing test
+    - pnpm --filter @academorix/landing format:check
+
+  deploy:
+    by: workflow
+    workflows: [frontends.yml, previews.yml]
+    script: packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
+    target: web
+    fanOut: true
+    order: 3
+  triggers:
+    - apps/academorix/landing/**
+    - packages/academorix/api/**
+    - packages/academorix/brand/**
+    - packages/academorix/domain/**
+    - packages/academorix/emails/**
+    - packages/venue/venue/**
+    - packages/figentra/analytics/**
+    - packages/figentra/audit/**
+    - packages/figentra/collaboration/**
+    - packages/figentra/forms/**
+    - packages/figentra/iam/**
+    - packages/figentra/theming/**
+    - apps/academorix/cms/src/constants/schema-types/**
+    - pnpm-lock.yaml
+    - packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh
+    - packages/academorix/cli/src/scripts/deploy/cf-cache-bindings.script.mjs
+    - .github/workflows/frontends.yml
+    - .github/workflows/previews.yml
+
+notes:
+  - frontends.yml has no per-app split. Any push under the five frontend apps or packages/** deploys target all, so the landing redeploys with console, docs, operator and sites.
+  - The optional PostHog, Meta, Google Ads and CRM_HANDOFF keys are read from Infisical only on a human run of the script; frontends.yml passes only the Sentry DSN and GA id above. The Sanity project id and dataset are fixed public values in the script.
+  - apps/academorix/cms/sanity.cli.ts typegen writes apps/academorix/landing/src/types/sanity/sanity.types.ts, so a studio schema change can change this unit (the apps/academorix/cms/src/constants/schema-types trigger).
+  - previews.yml runs the web preview on any PR touching packages/** or the lockfile, not only apps/academorix/landing (its header says landing changes only).
+  - "Shadow mode (17 Nov): on a change in another frontend app or in a package this app does not depend on, frontends.yml still starts this unit, because it has no per-app split and deploys target all (fan-out). The shadow report calls that expected; this unit's derived triggers stay narrower on purpose."
+  - "Shadow mode (17 Nov): paths.extra gained packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs, which next.config.mjs imports (a build input; frontends.yml's path filter does not list it, so the plan is wider than the workflow there, on purpose). Not added because they are not build inputs: packages/academorix/cli/src/scripts/deploy/worker-smoke.script.mjs (post-deploy smoke), packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs (a docs generator script run by hand), packages/academorix/cli/src/scripts/check/check-rtl.script.mjs and check-illustrations.mjs (lint checkers), packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs (postinstall installer)."

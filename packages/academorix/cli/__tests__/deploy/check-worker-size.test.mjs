@@ -64,7 +64,7 @@ test("no .map files (upload_source_maps: false) is 0 KiB", () => {
 
 test("fails the landing as it was on 27 Nov: Worker in budget, 62.2 MiB of maps", () => {
   const r = verdict({
-    appDir: "apps/landing",
+    appDir: "apps/academorix/landing",
     total: { raw: 49621.14, gzip: 10228.62 },
     mapKiB: 63709.5,
     ...budgets,
@@ -81,7 +81,7 @@ test("fails the landing as it was on 27 Nov: Worker in budget, 62.2 MiB of maps"
 
 test("passes the landing without uploaded maps", () => {
   const r = verdict({
-    appDir: "apps/landing",
+    appDir: "apps/academorix/landing",
     total: { raw: 49621.14, gzip: 10228.62 },
     mapKiB: 0,
     ...budgets,

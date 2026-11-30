@@ -10,12 +10,12 @@ import { writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { PageDoc } from "../../apps/landing/src/constants/marketing/content/schema";
-import { DOCS as AI_DOCS } from "../../apps/landing/src/constants/marketing/content/docs/land/ai";
-import { DOCS as DEMO_DOCS } from "../../apps/landing/src/constants/marketing/content/docs/land/demo";
-import { DOCS as PLATFORM_DOCS } from "../../apps/landing/src/constants/marketing/content/docs/land/platform";
-import { PRICING_PAGES } from "../../apps/landing/src/constants/marketing/content/docs/land/pricing";
-import { DOCS as SAFETY_DOCS } from "../../apps/landing/src/constants/marketing/content/docs/land/safety";
+import type { PageDoc } from "../../apps/academorix/landing/src/constants/marketing/content/schema";
+import { DOCS as AI_DOCS } from "../../apps/academorix/landing/src/constants/marketing/content/docs/land/ai";
+import { DOCS as DEMO_DOCS } from "../../apps/academorix/landing/src/constants/marketing/content/docs/land/demo";
+import { DOCS as PLATFORM_DOCS } from "../../apps/academorix/landing/src/constants/marketing/content/docs/land/platform";
+import { PRICING_PAGES } from "../../apps/academorix/landing/src/constants/marketing/content/docs/land/pricing";
+import { DOCS as SAFETY_DOCS } from "../../apps/academorix/landing/src/constants/marketing/content/docs/land/safety";
 import { specialTerms } from "../insights/assistant/checks";
 import { buildPublicHelpCorpus } from "../insights/assistant/public-help-build";
 

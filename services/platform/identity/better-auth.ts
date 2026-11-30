@@ -213,7 +213,7 @@ export function resetPageURLFor(origin: string | null | undefined): string {
   return resetPageURL();
 }
 
-/** The iOS / Android app id (apps/mobile app.json); native Apple ID tokens carry it as `aud`. */
+/** The iOS / Android app id (apps/academorix/mobile app.json); native Apple ID tokens carry it as `aud`. */
 export const APP_BUNDLE_ID = "app.academorix.mobile";
 
 // Google: the app's native SDK asks for an ID token for the WEB client id (`webClientId`), so the

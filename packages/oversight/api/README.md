@@ -26,7 +26,7 @@ switched to. An app reads the switches from its environment:
 The demo extension (`api.demo`) exists only while the session domain is on the fixture adapter.
 
 An app can also go all the way: `createHttpOversightApi({ baseUrl: "/api", language, onUnauthenticated })` answers every
-call from the server, with no fixture in the bundle (`apps/oversight`: `VITE_OVERSIGHT_DATA=http`, and
+call from the server, with no fixture in the bundle (`apps/oversight/oversight`: `VITE_OVERSIGHT_DATA=http`, and
 `VITE_OVERSIGHT_MOCK=1` in development to serve the mock server in the page). How a call travels, who retries it and
 what a 401 does: `docs/specs/oversight-api.md` 7.7 and 7.9.
 

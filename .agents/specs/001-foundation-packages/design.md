@@ -76,16 +76,16 @@ Referenced, not restated — these govern the work and are read at implementatio
 
 | Standard                                                     | Governs here                                                  | Enforced by                            |
 | ------------------------------------------------------------ | ------------------------------------------------------------- | -------------------------------------- |
-| `apps/docs/src/adr/0009-container-definition-api.md`         | decorator-free surface; stable string token identity          | review — this spec's Properties 3, 4   |
-| `apps/docs/src/adr/0007-os-package-family.md`                | that `contracts` is an approved `packages/os/*` member        | review                                 |
-| `apps/docs/src/adr/0008-per-member-changelog-and-licence.md` | each member carries its own CHANGELOG and LICENCE             | `pnpm scaffold:check`                  |
-| `apps/docs/src/standards/required-files.mdx`                 | which files every member must carry                           | `pnpm scaffold:check`                  |
+| `apps/academorix/docs/src/adr/0009-container-definition-api.md`         | decorator-free surface; stable string token identity          | review — this spec's Properties 3, 4   |
+| `apps/academorix/docs/src/adr/0007-os-package-family.md`                | that `contracts` is an approved `packages/os/*` member        | review                                 |
+| `apps/academorix/docs/src/adr/0008-per-member-changelog-and-licence.md` | each member carries its own CHANGELOG and LICENCE             | `pnpm scaffold:check`                  |
+| `apps/academorix/docs/src/standards/required-files.mdx`                 | which files every member must carry                           | `pnpm scaffold:check`                  |
 | `.agents/rules/task-vocabulary.md`                           | the seven task names each member exposes                      | `turbo run <task>` · Property 15       |
 | `.agents/rules/versions.md`                                  | catalog references, never literal version ranges              | Structure Linter · Property 13         |
 | `.agents/rules/workspace-layout.md`                          | placement under `packages/os/*`, scope `@stackra`, `tier:lib` | `turbo.jsonc` boundaries · Property 18 |
 
-| `apps/docs/src/adr/0010-file-naming-and-export-discipline.md` | kebab-case, one export per file, Kind Suffix, barrels, co-located tests | Structure Linter · Properties 5, 6 |
-| `apps/docs/src/adr/0011-documentation-and-source-comment-standard.md` | file contract block; TSDoc on every exported symbol | review — no check exists yet |
+| `apps/academorix/docs/src/adr/0010-file-naming-and-export-discipline.md` | kebab-case, one export per file, Kind Suffix, barrels, co-located tests | Structure Linter · Properties 5, 6 |
+| `apps/academorix/docs/src/adr/0011-documentation-and-source-comment-standard.md` | file contract block; TSDoc on every exported symbol | review — no check exists yet |
 
 ADR-0010 and ADR-0011 were written alongside this spec because neither existed. Requirement 3
 therefore now _restates_ ADR-0010 rather than inventing it: the ADR is the rule, and the
@@ -1081,7 +1081,7 @@ the repository's own files and manifests — rather than by random generation. P
 | Question                                                                                                                                                                                                                             | Resolved by              | Blocks?                          | Design assumes meanwhile                                                                                                       |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Token identity equality by description makes two independently-authored tokens with the same name silently the same token. Acceptable, or should identity be scoped by subject or package?                                           | Architecture owner       | No — Property 3 holds either way | Equality by bare description, per ADR-0009's stable-string-identity decision. A scoping scheme would be additive.              |
-| The Surface Manifest's exact membership. Requirement 1.1 defers the Approved Surface List to a review artefact; this design fixes its format, location and consumers but not its contents.                                           | Architecture owner       | **Yes** — for the contracts lane | The candidate list in `apps/docs/src/plans/container-architecture-consolidation.mdx` Part 5 — 30 symbols across five subjects. |
+| The Surface Manifest's exact membership. Requirement 1.1 defers the Approved Surface List to a review artefact; this design fixes its format, location and consumers but not its contents.                                           | Architecture owner       | **Yes** — for the contracts lane | The candidate list in `apps/academorix/docs/src/plans/container-architecture-consolidation.mdx` Part 5 — 30 symbols across five subjects. |
 | Requirement 5.6 asks for a named error when an entry point is imported without its peers. Bundlers vary in whether a package can intercept its own resolution failure. Is a runtime guard acceptable, or must this be manifest-only? | Whoever builds `testing` | No — degrades to manifest-only   | A runtime guard at entry-point load, falling back to declaration-only where a target bundler makes the guard unreachable.      |
 | `config` is an ADR-0007 Wave-1 member alongside `contracts` and is out of scope here. Does anything need it before spec 002?                                                                                                         | Architecture owner       | No                               | Out of scope, as `requirements.md` states. Adding it later is a new spec, not a change to this one.                            |
 

@@ -45,7 +45,7 @@ These are the reason this spec is not a transcription. Each was read in the sour
 
 Two further observations bear on requirements below and are not defects on their own. The severity filter runs **before** enrichment and therefore before any rendering — which is the correct order, arrived at by accident, since rendering never happens at all (defect 2); Requirement 2 states the order as a requirement so it survives defect 2 being fixed. And the Port Type is imported from another package: `ILogChannel` composes `ILogReporter`, `ILogChannelConfig` and `ILogFormatter` from `@stackra/contracts` (`log-channel.interface.ts:10`), the same ADR-0035 inversion spec 014 records as its defect 6.
 
-**Defect 1 is the one worth naming twice.** ADR-0038 cites this exact file by path as the evidence for "a driver cannot take an injected dependency" (`apps/docs/src/adr/0038-keyed-bindings-replace-the-manager-base-class.md:59-62`). The file confirms the claim and is worse than the ADR describes: it is not a reduced discovery scan, it is a list with two methods, wearing a decorator, named for a capability it does not have. Requirement 7 removes the need for it rather than porting it.
+**Defect 1 is the one worth naming twice.** ADR-0038 cites this exact file by path as the evidence for "a driver cannot take an injected dependency" (`apps/academorix/docs/src/adr/0038-keyed-bindings-replace-the-manager-base-class.md:59-62`). The file confirms the claim and is worse than the ADR describes: it is not a reduced discovery scan, it is a list with two methods, wearing a decorator, named for a capability it does not have. Requirement 7 removes the need for it rather than porting it.
 
 ### Repository topology
 
@@ -53,7 +53,7 @@ Two further observations bear on requirements below and are not defects on their
 - `packages/os/container/` — publishes the definition verbs this member composes with.
 - `packages/os/contracts/` — subject-grouped; holds `container`, `di`, `diagnostics`, `discovery`, `lifecycle`, `token`. No logging subject, and criterion 7.3 keeps it that way.
 - `packages/os/cache/` — spec 014's member, the first instance of the structure this member is the second instance of.
-- `apps/docs/src/plans/driver-packages.mdx` — the structure both inherit.
+- `apps/academorix/docs/src/plans/driver-packages.mdx` — the structure both inherit.
 
 ### Dependencies
 
@@ -82,7 +82,7 @@ Two further observations bear on requirements below and are not defects on their
 - **`.agents/rules/versions.md`**, **`.agents/rules/task-vocabulary.md`**, **`.agents/rules/workspace-layout.md`**.
 - **Spec 006 Requirement 8** — "the Container's own diagnostics carry no intercepted data". Criterion 5.9 applies the same rule to this member's own diagnostics, one layer out.
 
-`.agents/rules/` holds exactly `README.md`, `concurrent-sessions.md`, `secrets.md`, `task-vocabulary.md`, `versions.md` and `workspace-layout.md`. No `not-built-yet.md` and no `module-boundary.md` exist in this repository; `apps/docs/src/plans/os-package-roadmap.mdx:318-325` records that those are operator-level rule sets governing a different repository, that three prohibitions sourced from them were removed from this repository's plan, and that each removed question is "now owned by the spec that must answer it". One of the three — whether this capability may grow into an observability service — is answered in Out of scope below as this spec's own decision.
+`.agents/rules/` holds exactly `README.md`, `concurrent-sessions.md`, `secrets.md`, `task-vocabulary.md`, `versions.md` and `workspace-layout.md`. No `not-built-yet.md` and no `module-boundary.md` exist in this repository; `apps/academorix/docs/src/plans/os-package-roadmap.mdx:318-325` records that those are operator-level rule sets governing a different repository, that three prohibitions sourced from them were removed from this repository's plan, and that each removed question is "now owned by the spec that must answer it". One of the three — whether this capability may grow into an observability service — is answered in Out of scope below as this spec's own decision.
 
 ### Sources
 
@@ -102,11 +102,11 @@ Two further observations bear on requirements below and are not defects on their
 | Reference `src/core/services/reporter-loader.service.ts:98-102`      | A duck-typed `isReporter` that skips a non-conforming provider with no diagnostic, and an `as any` cast at `:83`   |
 | Reference `src/index.ts`                                             | Defect 14                                                                                                          |
 | Reference `src/core/reporters/`, `src/core/interfaces/`              | The implementation directory is named `reporters/`; the port is `ILogReporter` from `@stackra/contracts`           |
-| `apps/docs/src/adr/0038-…:59-62`                                     | ADR-0038 names `container-discovery.adapter.ts` by path as its evidence                                            |
-| `apps/docs/src/adr/0038-…:236-248` (Amendment 1)                     | "The Port Type is named for the capability it describes"; `<Name>Driver` is rejected for both sides of a Key Table |
+| `apps/academorix/docs/src/adr/0038-…:59-62`                                     | ADR-0038 names `container-discovery.adapter.ts` by path as its evidence                                            |
+| `apps/academorix/docs/src/adr/0038-…:236-248` (Amendment 1)                     | "The Port Type is named for the capability it describes"; `<Name>Driver` is rejected for both sides of a Key Table |
 | `.agents/specs/013-keyed-provider-resolution/requirements.md` R5, R7 | Key Contributions; `drivers`; the Port Type naming gate                                                            |
 | `.agents/specs/006-provider-interception/requirements.md` R8         | The precedent criterion 5.9 follows                                                                                |
-| `apps/docs/src/plans/os-package-roadmap.mdx:318-325`                 | The two absent rule files, and that each removed prohibition is now the owning spec's question                     |
+| `apps/academorix/docs/src/plans/os-package-roadmap.mdx:318-325`                 | The two absent rule files, and that each removed prohibition is now the owning spec's question                     |
 
 ## Introduction
 
@@ -371,7 +371,7 @@ Recorded in place of questions, for correction in one pass:
 8. **The default Severity Threshold, the default Mask, the default Emission Failure Handler and the default Maximum Buffer Count are deferred to design.** Criteria 2.9, 5.8, 3.3 and 6.2 require each to exist and name no value. The reference offers a precedent for none of them.
 9. **"No external runtime dependency" (criterion 11.4) drops `consola`.** The reference's Console reporter wraps it for colour and browser-shaped output. Criterion 8.1 requires writing to the standard output stream and says nothing about colour, and `.agents/rules/versions.md` forbids inventing a catalog entry for a single speculative consumer. If coloured development output is wanted, it is a Renderer, a catalog entry and a sentence in a later spec.
 10. **The Emission Failure Handler is supplied by a Composition Author, not raised to the Consumer Author.** Criterion 3.1 keeps a Driver failure from reaching the emitting call site, because a call site that emitted a diagnostic cannot usefully handle the diagnostic failing. Criterion 3.2 is what makes the failure observable; the reference's four empty `catch` blocks are what make it not.
-11. **The observability boundary in Out of scope is this spec's decision and is open to reversal.** It was passed to me as an inherited prohibition from `not-built-yet.md`; that file does not exist in this repository, `apps/docs/src/plans/os-package-roadmap.mdx:318-325` records why, and the question is now this spec's. I kept the boundary and gave it its own reasoning — the shapes differ in dependencies, state and lifetime, and criteria 11.4 and 11.5 are incompatible with an indexed query service in the same member. Reversing it means a new member, not a new requirement here.
+11. **The observability boundary in Out of scope is this spec's decision and is open to reversal.** It was passed to me as an inherited prohibition from `not-built-yet.md`; that file does not exist in this repository, `apps/academorix/docs/src/plans/os-package-roadmap.mdx:318-325` records why, and the question is now this spec's. I kept the boundary and gave it its own reasoning — the shapes differ in dependencies, state and lifetime, and criteria 11.4 and 11.5 are incompatible with an indexed query service in the same member. Reversing it means a new member, not a new requirement here.
 12. **Fan-out is excluded rather than deferred silently.** Defect 10 is real and is evidence that fan-out needs criteria of its own; a reader who wants two sinks today composes two Logger Instances at the call site. If that is too coarse, fan-out is a requirement to add before design, not after.
 13. **Criterion 1.7, criterion 7.10, criterion 7.11 and criterion 9.6 are written as gate failures rather than as prohibitions**, which means each one obliges a check to exist. Four gates for one member is a lot; each corresponds to a defect read in the reference (7, 1, 1 and 13 respectively) and design may reasonably fold them into one structural check over the member's modules.
 14. **The reference's `reporters/` directory name is not carried over, and neither is `ILogReporter`.** Spec 013 criteria 7.4 and 7.5 make the directory `drivers`, and criterion 7.7 rejects a Port Type named for it. This is the largest single naming break from the reference, and criterion 7.7 here is what catches a partial port.

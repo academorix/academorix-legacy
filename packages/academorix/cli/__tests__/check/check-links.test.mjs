@@ -16,7 +16,7 @@ const script = join(here, "../../src/scripts/check/check-links.script.mjs");
 const rules = (rel, text) => scanText(rel, text).map((f) => f.rule);
 
 test("flags an outside shortener in any template or code", () => {
-  assert.deepEqual(rules("apps/landing/lib/x.ts", `const u = "https://bit.ly/abc";`), [
+  assert.deepEqual(rules("apps/academorix/landing/lib/x.ts", `const u = "https://bit.ly/abc";`), [
     "outside-shortener",
   ]);
   assert.deepEqual(rules("packages/academorix/emails/src/emails/a.tsx", `href="//tinyurl.com/x"`), [
@@ -25,19 +25,22 @@ test("flags an outside shortener in any template or code", () => {
   assert.deepEqual(rules("services/comms/marketing/a.ts", `"Visit rb.gy/x"`), [
     "outside-shortener",
   ]);
-  assert.deepEqual(rules("apps/mobile/i18n/en.json", `{"a": "see https://t.co/abc"}`), [
+  assert.deepEqual(rules("apps/academorix/mobile/i18n/en.json", `{"a": "see https://t.co/abc"}`), [
     "outside-shortener",
   ]);
 });
 
 test("does not flag our own hosts or look-alike code", () => {
   assert.deepEqual(
-    rules("apps/landing/lib/x.ts", `const u = "https://go.academorix.com/abc";`),
+    rules("apps/academorix/landing/lib/x.ts", `const u = "https://go.academorix.com/abc";`),
     [],
   );
-  assert.deepEqual(rules("apps/landing/lib/x.ts", `const r = (t.co/2);`), []);
-  assert.deepEqual(rules("apps/landing/lib/x.ts", `const host = "rabbit.ly.example";`), []);
-  assert.deepEqual(rules("apps/landing/lib/x.ts", `import x from "./bit.lyrics";`), []);
+  assert.deepEqual(rules("apps/academorix/landing/lib/x.ts", `const r = (t.co/2);`), []);
+  assert.deepEqual(
+    rules("apps/academorix/landing/lib/x.ts", `const host = "rabbit.ly.example";`),
+    [],
+  );
+  assert.deepEqual(rules("apps/academorix/landing/lib/x.ts", `import x from "./bit.lyrics";`), []);
 });
 
 test("flags tracking on transactional and auth surfaces", () => {
@@ -69,7 +72,7 @@ test("leaves public links, field names, tests and docs alone", () => {
     [],
   );
   // The landing is a public surface, not transactional.
-  assert.deepEqual(rules("apps/landing/lib/a.ts", "?utm_source=x"), []);
+  assert.deepEqual(rules("apps/academorix/landing/lib/a.ts", "?utm_source=x"), []);
   // A field named gclid is not a link parameter.
   assert.deepEqual(rules("services/platform/tenancy/signup-conversion.ts", "gclid?: string;"), []);
   // Off-by-default is fine.

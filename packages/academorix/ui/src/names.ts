@@ -10,10 +10,10 @@
  * photo or cast character from their public id (`./person`).
  *
  * Two kinds of letters are not this rule, on purpose:
- *  - Coach Studio's board tokens (`apps/mobile/src/components/studio/board-view.tsx` and the console
+ *  - Coach Studio's board tokens (`apps/academorix/mobile/src/components/studio/board-view.tsx` and the console
  *    board) draw a player's shirt number or up to three letters of the token's own label ("GK",
  *    "LWB") on the pitch: a position on a tactics board, not an avatar, so three letters stay;
- *  - Oversight (`apps/oversight`) keeps its own until it moves onto this package (its AGENTS.md).
+ *  - Oversight (`apps/oversight/oversight`) keeps its own until it moves onto this package (its AGENTS.md).
  */
 
 /**

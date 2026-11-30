@@ -64,7 +64,7 @@ test("--write lowers a budget to the count and never raises one", () => {
 test("the CLI: a recorded run over budget exits 1, within budget exits 0; --write does not raise", () => {
   const diag = (n) =>
     JSON.stringify({
-      diagnostics: Array.from({ length: n }, () => warn("apps/console/src/x.tsx")),
+      diagnostics: Array.from({ length: n }, () => warn("apps/academorix/console/src/x.tsx")),
     });
   const dir = mkdtempSync(join(tmpdir(), "lint-budget-"));
   const budget = JSON.parse(
@@ -82,10 +82,10 @@ test("the CLI: a recorded run over budget exits 1, within budget exits 0; --writ
     );
   };
   // Every other package at its budget would be needed; the console alone is over/under: the others read as under.
-  const over = run(budget["apps/console"] + 1);
+  const over = run(budget["apps/academorix/console"] + 1);
   assert.equal(over.status, 1);
   assert.match(over.stderr, /apps\/console: \d+ warning\(s\), budget \d+/);
-  const within = run(budget["apps/console"]);
+  const within = run(budget["apps/academorix/console"]);
   assert.equal(within.status, 0);
   // Every workspace package is counted (the number grows as packages are added).
   assert.match(within.stdout, new RegExp(`in ${workspaceDirs().length} packages`));

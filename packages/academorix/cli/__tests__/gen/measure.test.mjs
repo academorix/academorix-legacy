@@ -86,15 +86,15 @@ const FILES = [
   { path: "services/g/t/db.ts", text: `const x = 1;\nconst y = 2;\n` },
   { path: "services/lib/errors.ts", text: `export const e = f as never;\n` },
   { path: "services/vite.config.ts", text: `export default {};\n` },
-  { path: "apps/console/package.json", text: "" },
-  { path: "apps/console/src/a.tsx", text: `const a = b as any; const c = d as any;` },
-  { path: "apps/console/src/a.test.tsx", text: `x as any` },
+  { path: "apps/academorix/console/package.json", text: "" },
+  { path: "apps/academorix/console/src/a.tsx", text: `const a = b as any; const c = d as any;` },
+  { path: "apps/academorix/console/src/a.test.tsx", text: `x as any` },
   { path: "packages/academorix/api/src/x.ts", text: `y as unknown as Z` },
   { path: "apps/orphan/x.ts", text: `y as any` },
 ];
 const doc = buildMeasures({
   files: FILES,
-  packageDirs: ["apps/console", "packages/academorix/api"],
+  packageDirs: ["apps/academorix/console", "packages/academorix/api"],
   inventory: {
     endpoints: [
       { service: "alpha", endpoint: "list", source: "services/g/s/api.ts:1" },
@@ -122,7 +122,7 @@ test("casts are counted per service and total, tests and .d.ts skipped", () => {
 
 test("workspace casts use the nearest package.json and skip tests", () => {
   assert.deepEqual(doc.casts.workspaces, {
-    "apps/console": { asAny: 2, asNever: 0, asUnknownAs: 0 },
+    "apps/academorix/console": { asAny: 2, asNever: 0, asUnknownAs: 0 },
     "packages/academorix/api": { asAny: 0, asNever: 0, asUnknownAs: 1 },
   });
 });
@@ -170,12 +170,12 @@ test("duplication is reported per kind, including kinds with no files", () => {
 test("output is deterministic whatever the input order", () => {
   const again = buildMeasures({
     files: [...FILES].reverse(),
-    packageDirs: ["packages/academorix/api", "apps/console"],
+    packageDirs: ["packages/academorix/api", "apps/academorix/console"],
     inventory: { endpoints: [] },
   });
   const first = buildMeasures({
     files: FILES,
-    packageDirs: ["apps/console", "packages/academorix/api"],
+    packageDirs: ["apps/academorix/console", "packages/academorix/api"],
     inventory: { endpoints: [] },
   });
   assert.equal(render(again), render(first));

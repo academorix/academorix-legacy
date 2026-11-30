@@ -3,7 +3,7 @@ import { z } from "../core/zod";
 import { defineForm } from "../core/define-form";
 
 /*
- * Landing forms (apps/landing): waitlist (/ai), mobile beta (/download), book-a-demo (/demo),
+ * Landing forms (apps/academorix/landing): waitlist (/ai), mobile beta (/download), book-a-demo (/demo),
  * Enterprise enquiry (/enterprise), DPA request (/trust), the contact form (/contact) and the
  * newsletter sign-up (/resources, articles and /resources/changelog).
  * One schema per form, used by the client form AND the route handler that receives it, so

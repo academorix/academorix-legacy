@@ -23,7 +23,7 @@
 export type WebsiteLocale = "en" | "ar" | "ru";
 
 /**
- * The languages of the site, in the landing's order (`apps/landing/src/functions/i18n/locale.ts` `LOCALES`). The
+ * The languages of the site, in the landing's order (`apps/academorix/landing/src/functions/i18n/locale.ts` `LOCALES`). The
  * language of a page document equals the URL prefix (`/hi/pricing` is `language: "hi"`; English is
  * unprefixed). Page-level status in Ops (Pages, page detail, structure, activity, publish and schedule)
  * covers all of them.
@@ -54,10 +54,10 @@ export interface WebsiteLocaleInfo {
 /**
  * THE shared list of site languages (fifteen). Two copies mirror it because they cannot import this
  * package: `SITE_LOCALES` in the website service's `locales.ts` and `LOCALES` + `LOCALE_META` in the
- * landing's `apps/landing/src/functions/i18n/locale.ts`. The service's `locales.test.ts` reads the source of all three
+ * landing's `apps/academorix/landing/src/functions/i18n/locale.ts`. The service's `locales.test.ts` reads the source of all three
  * (and this file's `WebsiteContentLocale` union) and fails on any difference in ids, order or Beta flags.
- * Ops imports it directly (`apps/ops/src/functions/website/site-languages.ts`); the Studio desk list
- * (`apps/cms/src/constants/env.ts` `LANGUAGES`) is kept in step by hand. Every language except English and Arabic
+ * Ops imports it directly (`apps/academorix/ops/src/functions/website/site-languages.ts`); the Studio desk list
+ * (`apps/academorix/cms/src/constants/env.ts` `LANGUAGES`) is kept in step by hand. Every language except English and Arabic
  * is Beta.
  */
 export const WEBSITE_LOCALES: readonly WebsiteLocaleInfo[] = [

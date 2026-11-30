@@ -8,7 +8,7 @@ import { asLocale, normalizePath } from "./promotion-rule";
 
 /*
  * The site's fifteen languages live in three places that cannot import each other: the api package
- * (`WEBSITE_LOCALES`), this service (`locales.ts`) and the landing (`apps/landing/src/functions/i18n/locale.ts`, which
+ * (`WEBSITE_LOCALES`), this service (`locales.ts`) and the landing (`apps/academorix/landing/src/functions/i18n/locale.ts`, which
  * also marks Beta). The tests read the SOURCE of the other two and fail on any difference.
  */
 const root = resolve(__dirname, "../../..");
@@ -41,7 +41,7 @@ const wireUnion = (): string[] => {
 };
 
 const landing = (): { id: string; beta: boolean }[] => {
-  const src = read("apps/landing/src/functions/i18n/locale.ts");
+  const src = read("apps/academorix/landing/src/functions/i18n/locale.ts");
   const list = src.slice(src.indexOf("export const LOCALES = ["), src.indexOf("] as const;"));
   const ids = [...list.matchAll(/"([a-z-]+)"/g)].map((m) => m[1]!);
   const meta = src.slice(src.indexOf("export const LOCALE_META"));

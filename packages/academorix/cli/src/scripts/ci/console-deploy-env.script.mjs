@@ -49,7 +49,7 @@ export function deployLike(record, list) {
 /** The budget's message for a keyless measurement. */
 export function keylessMessage(status, list) {
   if (!status.recorded)
-    return "not a deploy-like build: the build recorded no public build variables (apps/console/build/bundle-meta.ts); rebuild the console";
+    return "not a deploy-like build: the build recorded no public build variables (apps/academorix/console/build/bundle-meta.ts); rebuild the console";
   const why = status.missing
     .map((k) => (list.dropped[k] ? `${k} unset, so ${list.dropped[k]}` : `${k} unset`))
     .join("; ");

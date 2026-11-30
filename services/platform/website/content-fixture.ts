@@ -4,7 +4,7 @@ import { SITE_LOCALE_IDS } from "./locales";
 
 /*
  * The local stand-in for the content engine's dataset: a hand-kept sample of the landing's repo
- * snapshot (apps/landing/src/constants/marketing/content/docs/*): the same document types, ids (`<type>-<slug>`,
+ * snapshot (apps/academorix/landing/src/constants/marketing/content/docs/*): the same document types, ids (`<type>-<slug>`,
  * `-ar` / `-ru` / `-hi` ... suffixes, `navigation-<language>`), slugs, addresses and section kinds, with a few
  * words each. It is NOT generated from the snapshot and holds no real copy: it exists so tests,
  * local work and preview environments never call Sanity. Everything here is fake content.

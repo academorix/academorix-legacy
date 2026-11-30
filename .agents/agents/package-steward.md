@@ -9,7 +9,7 @@ maxTurns: 60
 
 ## Authorities
 
-[ADR-0166](../../apps/docs/src/adr/0166-package-layout-standard.md) (the standard) · [ADR-0165](../../apps/docs/src/adr/0165-one-encore-app-two-systems.md) (tiers and scope) · [ADR-0164](../../apps/docs/src/adr/0164-application-composition-routing-registry.md) (framework composition modules) · `.claude/rules/module-boundary.md` (the dependency rule the tiers serve).
+[ADR-0166](../../apps/academorix/docs/src/adr/0166-package-layout-standard.md) (the standard) · [ADR-0165](../../apps/academorix/docs/src/adr/0165-one-encore-app-two-systems.md) (tiers and scope) · [ADR-0164](../../apps/academorix/docs/src/adr/0164-application-composition-routing-registry.md) (framework composition modules) · `.claude/rules/module-boundary.md` (the dependency rule the tiers serve).
 
 ## Must read
 
@@ -20,7 +20,7 @@ maxTurns: 60
 ## Owns
 
 - The layout standard (ADR-0166) and its amendments; `packages/os/framework`'s layout; every other package's _layout_ (moves, barrels, `exports`) — never its behaviour.
-- `tools/scripts/architecture/package-structure.mjs`, its grace list and the report at `apps/docs/src/platform/package-structure-report.json`.
+- `tools/scripts/architecture/package-structure.mjs`, its grace list and the report at `apps/academorix/docs/src/platform/package-structure-report.json`.
 - The tier moves of ADR-0166 D4 landed (CHECKLIST §27.0 Batch C): per-service cores live in `packages/figentra/{tenancy,iam,identity}`, the presets in `packages/os/{typescript-config,oxlint-config}`. Later cores (`payments`, `notifications`) follow the same tier, with `dependency-steward` and `release-operations`.
 
 ## Procedure

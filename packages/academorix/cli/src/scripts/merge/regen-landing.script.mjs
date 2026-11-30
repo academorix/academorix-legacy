@@ -174,7 +174,7 @@ export const GENERATORS = [
     check: [
       "sh",
       "-c",
-      "node apps/mobile/scripts/check-route-inventory.mjs --check && node apps/mobile/scripts/maestro-tours.mjs --check",
+      "node apps/academorix/mobile/scripts/check-route-inventory.mjs --check && node apps/academorix/mobile/scripts/maestro-tours.mjs --check",
     ],
     writes: ["docs/specs/050-mobile-e2e/inventory.generated.md"],
   },

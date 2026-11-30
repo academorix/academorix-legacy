@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 /*
  * css/site/*.css: parts of the academy sites' kit kept in the library (ACA-989 the small, flat and
  * disabled buttons; ACA-991 the compound text field). Hand-written like controls.css; the site's
- * apps/sites/scripts/build-css.mjs inlines each sheet where its styles/v3 source imports it. Every
+ * apps/sites/sites/scripts/build-css.mjs inlines each sheet where its styles/v3 source imports it. Every
  * sheet is reachable through the package's exports, styles only inside the site root `.ax` and draws
  * with tokens (no colour written as a literal), so the library never leaks the site's look onto the
  * console or Ops and a theme change reaches the site's parts.

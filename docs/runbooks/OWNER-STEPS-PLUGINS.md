@@ -10,13 +10,13 @@ secret. Where a step says "tell the lead", a one-line Linear comment on ACA-1069
 
 | Part | Where the code is | What it needs from the owner |
 | --- | --- | --- |
-| WordPress plugin `academorix-widgets` | `apps/wordpress-plugin/` (`build.sh` makes the zip) | a WordPress.org account with two-step sign-in, the submission, the SVN password, the release commits |
-| Shopify app + theme extension | `apps/shopify-app/academorix-app/` (embedded app, a Worker) and `apps/shopify-app/academorix-widgets/` (theme blocks) | a Partner account, a development store, the app, its client id + secret in Infisical, `app deploy`, the listing and its review |
+| WordPress plugin `academorix-widgets` | `packages/integrations/wordpress/` (`build.sh` makes the zip) | a WordPress.org account with two-step sign-in, the submission, the SVN password, the release commits |
+| Shopify app + theme extension | `packages/integrations/shopify/academorix-app/` (embedded app, a Worker) and `packages/integrations/shopify/academorix-widgets/` (theme blocks) | a Partner account, a development store, the app, its client id + secret in Infisical, `app deploy`, the listing and its review |
 | Fallback: the zip on `/download` | `downloads.academorix.com` + the landing's `/download` | one yes to publish the zip before WordPress.org approves |
 
 Until a listing is live, both work without it: the WordPress zip installs by **Plugins, Add New, Upload Plugin**, and
 a Shopify shop can paste the site address and publishable key into each block (the "by hand" route in
-`apps/shopify-app/academorix-widgets/README.md`).
+`packages/integrations/shopify/academorix-widgets/README.md`).
 
 ---
 
@@ -38,8 +38,8 @@ a Shopify shop can paste the site address and publishable key into each block (t
 The build lane runs, on the box:
 
 ```bash
-bash apps/wordpress-plugin/build.sh          # writes apps/wordpress-plugin/dist/academorix-widgets-<version>.zip
-node --test apps/wordpress-plugin/__tests__/     # header, readme.txt and the zip's version agree
+bash packages/integrations/wordpress/build.sh          # writes packages/integrations/wordpress/dist/academorix-widgets-<version>.zip
+node --test packages/integrations/wordpress/__tests__/     # header, readme.txt and the zip's version agree
 ```
 
 and the **Plugin Check** plugin (WordPress.org's own checker) over the zip in a test WordPress, with no error left.
@@ -137,7 +137,7 @@ sends you from one to the other, follow it: the buttons have the same names.
 1. <https://www.shopify.com/partners>, **Join now**. Sign in with a Shopify account on the same shared company
    mailbox as W1.
 2. **Business name:** the company's legal name exactly as the landing's legal pages give it (the company-name rule
-   in `apps/landing/scripts/company-name-rule.mjs` is the source). **Website:** `https://academorix.com`.
+   in `apps/academorix/landing/scripts/company-name-rule.mjs` is the source). **Website:** `https://academorix.com`.
 3. Turn on two-step sign-in: account menu, **Account settings** (or **Security**), **Two-step authentication**.
 4. **Settings**, **Payouts**: leave empty for now. The app is free (no charge, no Billing API), so payouts are not
    needed to list it.
@@ -151,12 +151,12 @@ sends you from one to the other, follow it: the buttons have the same names.
 
 ### S3. The app (the owner runs one CLI command, about 5 minutes)
 
-The app's one configuration is `apps/shopify-app/academorix-app/shopify.app.toml` (embedded, **no access
+The app's one configuration is `packages/integrations/shopify/academorix-app/shopify.app.toml` (embedded, **no access
 scopes**, the three privacy webhooks, the theme extension folder). Create and link the app from there, never from
 `../academorix-widgets`:
 
 ```bash
-cd ~/Projects/figentra/products/academorix-legacy/apps/shopify-app/academorix-app
+cd ~/Projects/figentra/products/academorix-legacy/packages/integrations/shopify/academorix-app
 npx --yes @shopify/cli@latest app config link
 ```
 
@@ -169,7 +169,7 @@ npx --yes @shopify/cli@latest app config link
 ### S4. The client id and secret into Infisical (never pasted anywhere else)
 
 1. Dev Dashboard (or Partner Dashboard, **Apps**), the app **Academorix**, **Settings** (or **Client credentials**).
-2. Copy **Client ID** straight into Infisical, project Academorix, folder `/apps/shopify-app`, as
+2. Copy **Client ID** straight into Infisical, project Academorix, folder `/packages/integrations/shopify`, as
    `SHOPIFY_API_KEY`, once for `staging` and once for `prod`.
 3. **Client secret**, **Reveal**, copy into the same folder as `SHOPIFY_API_SECRET`. Close the tab.
 4. Copy both into the Worker (values go from Infisical to `wrangler secret put` through stdin, never printed):
@@ -179,7 +179,7 @@ npx --yes @shopify/cli@latest app config link
    pnpm academorix secrets sync-shopify-app staging
    ```
 
-   (named in `apps/shopify-app/academorix-app/README.md`, "Names and secrets"). If that script is not in your
+   (named in `packages/integrations/shopify/academorix-app/README.md`, "Names and secrets"). If that script is not in your
    checkout yet, stop here and tell the lead; do not run `wrangler secret put` by hand.
 5. Tell the lead "Shopify client id and secret are in Infisical" (no value). `GET /health` on the Worker then lists no
    missing name.
@@ -189,7 +189,7 @@ npx --yes @shopify/cli@latest app config link
 1. The lead gives the Worker's address (staging first, e.g. `https://shopify-app.<staging host>`). In the app's
    **Configuration** (or in `shopify.app.toml` through the lead): **App URL** = that address, **Allowed redirection
    URL** = the same address. Embedded: on.
-2. From `apps/shopify-app/academorix-app`:
+2. From `packages/integrations/shopify/academorix-app`:
 
    ```bash
    npx --yes @shopify/cli@latest app deploy
@@ -276,7 +276,7 @@ distribution**, one link per shop; the owner makes each link on request), or use
 - [ ] S1 Partner account with two-step sign-in
 - [ ] S2 development store `academorix-dev`
 - [ ] S3 app created and linked (toml change not committed)
-- [ ] S4 client id + secret in Infisical `/apps/shopify-app` (staging, prod); synced to the Worker
+- [ ] S4 client id + secret in Infisical `/packages/integrations/shopify` (staging, prod); synced to the Worker
 - [ ] S5 App URL set; `app deploy` done
 - [ ] S6 tried on the development store
 - [ ] S7 listing filled

@@ -10,7 +10,7 @@
 #
 # What it guarantees:
 #   - runs from a fresh worktree of origin/main at .claude/worktrees/mobile-release (created/updated
-#     here), so EAS reads apps/mobile — never the repo root (a stray root app.json/eas.json means EAS
+#     here), so EAS reads apps/academorix/mobile — never the repo root (a stray root app.json/eas.json means EAS
 #     ran from the wrong folder);
 #   - shows the commit and asks you to confirm before any paid build or store submit;
 #   - android submit goes to the internal track as a draft (eas.json submit.production).
@@ -42,7 +42,7 @@ sha=$(git -C "$wt" rev-parse --short HEAD)
 msg=$(git -C "$wt" log -1 --format=%s)
 rm -f "$wt/app.json" "$wt/eas.json" # stray root configs from wrong-folder runs
 
-# EAS evaluates apps/mobile/app.config.ts locally, which needs the workspace deps. Install them
+# EAS evaluates apps/academorix/mobile/app.config.ts locally, which needs the workspace deps. Install them
 # once, scripts off (the licensed postinstalls are not needed to read config; EAS builds remotely).
 if [ ! -d "$wt/node_modules" ]; then
   echo "Installing workspace dependencies in the release worktree (first run only)..."
@@ -56,7 +56,7 @@ case "$cmd" in
   submit)
     echo "Submits the NEWEST finished $profile build per platform (not this checkout):"
     for p in $([ "$platform" = all ] && echo "ios android" || echo "$platform"); do
-      (cd "$wt/apps/mobile" && npx -y eas-cli build:list --platform "$p" --status finished --buildProfile "$profile" --limit 1 --json --non-interactive 2>/dev/null) \
+      (cd "$wt/apps/academorix/mobile" && npx -y eas-cli build:list --platform "$p" --status finished --buildProfile "$profile" --limit 1 --json --non-interactive 2>/dev/null) \
         | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const b=JSON.parse(s)[0];console.log(`  ${b.platform}: build ${b.appBuildVersion}, commit ${String(b.gitCommitHash).slice(0,8)}, finished ${b.completedAt}`)}catch{console.log("  (could not read the latest build)")}})'
     done
     echo "If that commit is old, cancel and run: pnpm academorix mobile build $platform" ;;
@@ -65,7 +65,7 @@ esac
 read -r -p "Type yes to continue: " ok
 [ "$ok" = yes ] || { echo "Cancelled."; exit 0; }
 
-cd "$wt/apps/mobile"
+cd "$wt/apps/academorix/mobile"
 case "$cmd" in
   build)   npx -y eas-cli build --platform "$platform" --profile "$profile" ;;
   release) npx -y eas-cli build --platform "$platform" --profile "$profile" --auto-submit ;;

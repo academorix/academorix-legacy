@@ -44,7 +44,7 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
    (cursors are opaque: never read or build one). The server owns a list's order, filter and totals:
    a list call that a screen would otherwise sort, narrow or add up takes an additive `sort` / `order`
    / filter input or answers the figure (`total`, `owners`, `notOnMap`, `openTotal` ...), with the
-   fixture, the route table, `pnpm gen:spec` and a test for both authorities (apps/oversight rule 13).
+   fixture, the route table, `pnpm gen:spec` and a test for both authorities (apps/oversight/oversight rule 13).
 7d. **A result that holds a named record, a secret or a signed link is never cached.** The calls of
    `WITHHELD_CALLS` (`src/core/withheld.ts`) are withheld from react-query's mutation cache by
    `useOversightWrite` and `useAuthCall` themselves (`gcTime: 0`, the cache is given nothing, the answer

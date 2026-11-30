@@ -14,7 +14,7 @@ import { smokeEnv, statePath } from "./support/env";
  *   2. every API read the page makes while it loads answers: no 5xx and no failed request
  *      (`SMOKE_API_URL`), and the page settles (no API read left hanging).
  *
- * Paths follow `apps/console/src/functions/modules.ts`. Every key in `MODULE_FLAGS`
+ * Paths follow `apps/academorix/console/src/functions/modules.ts`. Every key in `MODULE_FLAGS`
  * (`packages/academorix/api/src/flags.ts`) is either smoked here or listed in `NO_PAGE` with the
  * reason, and the first test fails when a new module is added without one.
  *

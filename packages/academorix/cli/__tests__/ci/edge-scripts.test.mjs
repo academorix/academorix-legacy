@@ -85,8 +85,9 @@ test("an owned pattern outside the catalogue, or a doubled zone route, refuses t
 });
 
 test("the real table and owned lists plan cleanly against an empty zone", async () => {
-  const { ROUTES, EDGE_WORKER } = await import("../../../../../apps/edge/src/functions/table.ts");
-  const { OWNED } = await import("../../../../../apps/edge/src/functions/owned.ts");
+  const { ROUTES, EDGE_WORKER } =
+    await import("../../../../../workers/platform/edge/src/functions/table.ts");
+  const { OWNED } = await import("../../../../../workers/platform/edge/src/functions/owned.ts");
   for (const env of ["staging", "production"]) {
     const { changes, errors } = planRoutes({
       zoneRoutes: [],

@@ -1,6 +1,6 @@
 # Service checklist
 
-Read `apps/docs/src/platform/standards/service-checklist.md` before building or reviewing any Encore service —
+Read `apps/academorix/docs/src/platform/standards/service-checklist.md` before building or reviewing any Encore service —
 it is the one document that says what a complete service MUST have. The eight non-negotiables:
 
 1. **Placement + one file per primitive.** Placement test passes (`module-boundary.md`); `encore.service.ts`,

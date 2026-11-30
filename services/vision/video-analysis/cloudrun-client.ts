@@ -6,7 +6,7 @@
 
 /*
  * The Doha CPU job (ADR 0073): one Cloud Run job per environment in GCP me-central1, built from
- * `workers/video-analysis/Dockerfile.cpu`. The video service runs it once per analysis with
+ * `workers/vision/video-analysis/Dockerfile.cpu`. The video service runs it once per analysis with
  * overrides (`jobs.run`): task count 1, the attempt timeout, and four environment values — the job
  * id, the academy's public id, the callback URL and the job's enrol token (worker-auth.ts). Nothing
  * else: no key that can read video, no athlete, no name, no URL to the video. The overrides are

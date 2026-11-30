@@ -1,8 +1,8 @@
 # Help Centre runbook (help.academorix.com)
 
-The public Help Centre is `apps/docs` (Fumadocs + MDX on Next.js, served by a Cloudflare Worker
+The public Help Centre is `apps/academorix/docs` (Fumadocs + MDX on Next.js, served by a Cloudflare Worker
 through OpenNext, like the landing). Production is **help.academorix.com**, staging
-**staging.help.academorix.com**. App details: `apps/docs/README.md`.
+**staging.help.academorix.com**. App details: `apps/academorix/docs/README.md`.
 
 Agents build, test and open PRs; deploys run from CI (`.github/workflows/frontends.yml` →
 `packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh <env> docs`). Production runs only behind the `production`
@@ -12,8 +12,8 @@ GitHub Environment approval. Nothing below needs a secret value from an agent.
 
 Only the Worker and its two Custom Domains. No KV namespace, no D1 database, no R2 bucket, no Worker
 secret: every page is prerendered at build and served from the Worker's own static assets
-(`apps/docs/open-next.config.ts`). The Worker's one variable, `ACADEMORIX_APP_ENV`, is in
-`apps/docs/wrangler.jsonc` per environment.
+(`apps/academorix/docs/open-next.config.ts`). The Worker's one variable, `ACADEMORIX_APP_ENV`, is in
+`apps/academorix/docs/wrangler.jsonc` per environment.
 
 | Environment | Worker | Custom Domain |
 | --- | --- | --- |
@@ -22,9 +22,9 @@ secret: every page is prerendered at build and served from the Worker's own stat
 
 `docs.academorix.com` has no site of its own until a public API reference exists (ADR 0014 gives
 that name to the reference). The Worker answers it with a 301 to the same path on `help.`
-(`apps/docs/src/functions/edge.mjs` `docsRedirect`), cached for an hour. Every other reserved name on the
+(`apps/academorix/docs/src/functions/edge.mjs` `docsRedirect`), cached for an hour. Every other reserved name on the
 domain (`hub`, `developers`, `developer`, `downloads`, `status` …) that has no Custom Domain of its
-own answers a plain "Nothing here" page from the console Worker (`apps/console/worker/hosts.ts`
+own answers a plain "Nothing here" page from the console Worker (`apps/academorix/console/worker/hosts.ts`
 `reservedHost`, `RESERVED_LABELS`), never the sign-in.
 
 ## Owner steps (once)
@@ -50,7 +50,7 @@ own answers a plain "Nothing here" page from the console Worker (`apps/console/w
      "invoice", and every answer carries `X-Robots-Tag: noindex, nofollow`.
 4. **Before production: the privacy wording.** The Help Centre's *Where your data is stored* says
    data is stored in the UAE (owner rule, 2026-11-12), and the landing's privacy policy and DPA
-   (`apps/landing/src/constants/marketing/content/docs/legal.ts`, `REGION`) now name the UAE too. Check they
+   (`apps/academorix/landing/src/constants/marketing/content/docs/legal.ts`, `REGION`) now name the UAE too. Check they
    still agree before step 5, and hold the Help Centre's production deploy if they do not.
 5. **Production.** GitHub → Actions → **frontends** → **Run workflow** → branch `main`, env `prod`,
    target `docs` → approve the `production` environment. This creates `academorix-docs` and the
@@ -64,12 +64,12 @@ own answers a plain "Nothing here" page from the console Worker (`apps/console/w
      default (ACA-2124: until the Help Centre serves this host, the console and the phone app show
      no Help Centre link and no article list). Once the checks above pass, set it to
      `https://help.academorix.com` (operator, platform scope); its `/<lang>/articles/<id>` and
-     `/<lang>/search` links land on the right pages (`apps/docs/src/functions/article-ids.mjs`).
+     `/<lang>/search` links land on the right pages (`apps/academorix/docs/src/functions/article-ids.mjs`).
 6. **Search engines (optional).** Google Search Console → the `academorix.com` domain property
    (verified by DNS) → **Sitemaps** → add `https://help.academorix.com/sitemap.xml`. Same in Bing
    Webmaster Tools.
 7. **Uptime (optional).** Better Stack → add an HTTP monitor for `https://help.academorix.com/`.
-8. **Translations.** `apps/docs/TRANSLATIONS.md` lists every article waiting for a native Arabic
+8. **Translations.** `apps/academorix/docs/TRANSLATIONS.md` lists every article waiting for a native Arabic
    and Russian translation, and the interface words waiting for a native review.
 
 ## Manual deploy (Actions down)
@@ -89,4 +89,4 @@ version → **Rollback**, or `pnpm --filter @academorix/docs exec wrangler rollb
 
 ## Content and the assistant
 
-The MDX is also the source of the assistant's help answers: after changing an article, regenerate and commit the corpus as described in `apps/docs/README.md`, "One source with the assistant's help answers".
+The MDX is also the source of the assistant's help answers: after changing an article, regenerate and commit the corpus as described in `apps/academorix/docs/README.md`, "One source with the assistant's help answers".

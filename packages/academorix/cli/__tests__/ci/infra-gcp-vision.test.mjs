@@ -303,7 +303,7 @@ test("images-staging: Environment staging (the gate), the deploy identity by WIF
 
 test("images-staging: both images from the guarded context into staging's own repositories, handed on by digest", () => {
   const job = wf.jobs["images-staging"];
-  assert.equal(job.env.CONTEXT, "workers/video-analysis");
+  assert.equal(job.env.CONTEXT, "workers/vision/video-analysis");
   assert.equal(
     job.env.CPU_REPO,
     "me-central1-docker.pkg.dev/academorix-staging/academorix-vision/worker",

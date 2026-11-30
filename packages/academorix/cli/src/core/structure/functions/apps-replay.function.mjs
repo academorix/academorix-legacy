@@ -40,7 +40,7 @@ const holds = (cwd, ref, path) => {
 
 /**
  * The hand-written files of the apps at `ref`: the `authored` list of each app in the layout committed there
- * (`["AGENTS.md"]` for `apps/cms` is `apps/cms/AGENTS.md`), none when that commit has no layout. The move does not
+ * (`["AGENTS.md"]` for `apps/academorix/cms` is `apps/academorix/cms/AGENTS.md`), none when that commit has no layout. The move does not
  * make them and does not touch them; the tip owns them, as it owns the CLI.
  */
 export function authoredPaths(repoRoot, ref) {
@@ -64,7 +64,7 @@ export function authoredPaths(repoRoot, ref) {
 export const PRODUCTS_FILE = "packages/academorix/cli/src/config/structure/apps-products.json";
 
 /**
- * Where a path of the base layout is at `ref`: the unit placements of the products pass (`apps/cms` to `apps/academorix/cms`) map it,
+ * Where a path of the base layout is at `ref`: the unit placements of the products pass (`apps/academorix/cms` to `apps/academorix/cms`) map it,
  * a path that no placement covers stays where it is.
  */
 export function placedPath(repoRoot, ref, path) {

@@ -24,7 +24,7 @@
 // fails when that extension is missing, and when such a package still reaches tailwind-variants
 // through the hoist (node_modules/.pnpm/node_modules) instead of its own link.
 //
-// A bundler alias overrides all of that: apps/console/vite.config.ts (sharedTailwindVariants,
+// A bundler alias overrides all of that: apps/academorix/console/vite.config.ts (sharedTailwindVariants,
 // ACA-1974) sends every tailwind-variants import to one copy, the console's own catalog copy since
 // ACA-2378 (before, the copy next to @heroui/react), so HeroUI Pro loads that copy in the built
 // console. The check probes the alias target against the ranges of the libraries that share it and
@@ -260,7 +260,7 @@ const VITE_CONFIGS = ["vite.config.ts", "vite.config.mts", "vite.config.js", "vi
 
 /**
  * A Vite config that aliases tailwind-variants decides the copy every library in the bundle gets.
- * The known shape (apps/console, ACA-1974) points it at the copy next to @heroui/react.
+ * The known shape (apps/academorix/console, ACA-1974) points it at the copy next to @heroui/react.
  */
 export async function checkViteAlias(root, dir, shared, rows, problems, pinned = []) {
   const file = VITE_CONFIGS.map((f) => join(root, dir, f)).find((f) => existsSync(f));

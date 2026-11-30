@@ -15,7 +15,7 @@ import {
   dimensionPair,
   noticePair,
   toastPair,
-} from "../../../../../apps/console/src/components/platform/status-tokens";
+} from "../../../../../apps/academorix/console/src/components/platform/status-tokens";
 
 const MODES: readonly ColorMode[] = ["light", "dark"];
 const TONES = ["default", "accent", "success", "warning", "danger"] as const;

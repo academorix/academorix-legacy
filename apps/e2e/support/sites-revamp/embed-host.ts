@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 /*
- * The widget test page (apps/sites/scripts/embed-host.mjs: a made-up academy's own website with
+ * The widget test page (apps/sites/sites/scripts/embed-host.mjs: a made-up academy's own website with
  * every widget on it) served on a free local port. The origin is http://localhost:<port>, the one
  * kind of parent SITES_EMBED_FRAMING=dev opens frames to.
  */
@@ -14,7 +14,9 @@ interface HostModule {
 export async function startEmbedHost(
   siteOrigin: string,
 ): Promise<{ origin: string; stop: () => Promise<void> }> {
-  const file = fileURLToPath(new URL("../../../sites/scripts/embed-host.mjs", import.meta.url));
+  const file = fileURLToPath(
+    new URL("../../../sites/sites/scripts/embed-host.mjs", import.meta.url),
+  );
   const mod = (await import(pathToFileURL(file).href)) as HostModule;
   const server = mod.hostServer(siteOrigin);
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));

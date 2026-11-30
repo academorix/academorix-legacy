@@ -1,0 +1,17 @@
+# First-content timing (spec 050, task 16.14). A separate run from the journeys:
+#   maestro --device <udid> test --format junit --output <dir>/timing.xml \
+#     -e DEMO_PASSWORD=… [-e EMAIL_LINA=… -e EMAIL_SARA=…] apps/academorix/mobile/.maestro/timing
+#   node apps/academorix/mobile/scripts/first-content-timing.mjs <dir>     # table + ::warning:: above 1.5 s
+# Each "first content — …" flow does only the measured step, so its JUnit time is the timing.
+flows:
+  - "*.yaml"
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - 01-coach-sign-in
+    - 02-first-content-today
+    - 03-first-content-roster
+    - 04-coach-sign-out
+    - 05-family-sign-in
+    - 06-first-content-home
+    - 07-family-sign-out

@@ -68,7 +68,7 @@ function consolePackages() {
       visit(JSON.parse(readFileSync(join(dirs.get(name), "package.json"), "utf8")), false);
     }
   };
-  visit(JSON.parse(read("apps/console/package.json")), true);
+  visit(JSON.parse(read("apps/academorix/console/package.json")), true);
   return [...seen].map((name) => dirs.get(name));
 }
 
@@ -90,10 +90,10 @@ test("every VITE_ variable the deploy builds the console with is listed, and its
 
 test("every VITE_ variable console code reads is listed (the console's source and the workspace packages it builds with)", () => {
   const files = [
-    ...sources(join(root, "apps/console/src")),
-    ...sources(join(root, "apps/console/build")),
-    join(root, "apps/console/vite.config.ts"),
-    join(root, "apps/console/index.html"),
+    ...sources(join(root, "apps/academorix/console/src")),
+    ...sources(join(root, "apps/academorix/console/build")),
+    join(root, "apps/academorix/console/vite.config.ts"),
+    join(root, "apps/academorix/console/index.html"),
     ...consolePackages().flatMap((dir) => sources(join(dir, "src"))),
   ];
   assert.ok(files.length > 500, `scanned ${files.length} files`);
@@ -227,16 +227,16 @@ test("the gates export the list, the deploy and the desktop release pass as depl
   );
   assert.match(read(".github/workflows/desktop-release.yml"), /CONSOLE_BUDGET_DEPLOY: "1"/);
   // The console's own build never fills a missing key: no wrapper, no env writes; the list is read for names only.
-  const pkg = JSON.parse(read("apps/console/package.json"));
+  const pkg = JSON.parse(read("apps/academorix/console/package.json"));
   for (const [name, script] of Object.entries(pkg.scripts))
-    assert.doesNotMatch(script, /console-deploy-env/, `apps/console script ${name}`);
-  const config = read("apps/console/vite.config.ts");
+    assert.doesNotMatch(script, /console-deploy-env/, `apps/academorix/console script ${name}`);
+  const config = read("apps/academorix/console/vite.config.ts");
   assert.doesNotMatch(config, /console-deploy-env\.mjs|process\.env\.[A-Z_]+\s*=(?!=)/);
   assert.match(config, /deployEnvNames\(/);
   // Strict env mode: the budget's switches reach the task and its hash (VITE_* come by framework inference), and so
-  // does TAURI_ENV_PLATFORM, which tells the desktop app's build from the web one (apps/console/build/desktop.ts).
+  // does TAURI_ENV_PLATFORM, which tells the desktop app's build from the web one (apps/academorix/console/build/desktop.ts).
   assert.match(
-    read("apps/console/turbo.jsonc"),
+    read("apps/academorix/console/turbo.jsonc"),
     /"build":\s*\{[\s\S]*"env":\s*\["CI", "CONSOLE_BUDGET_DEPLOY", "TAURI_ENV_PLATFORM"\]/,
   );
 });

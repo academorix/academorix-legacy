@@ -5,7 +5,7 @@ import { devConsoleSignIn } from "./dev-session";
 import { devSessionAllowed } from "./dev-session-guard";
 
 /**
- * The console's identifier-first sign-in (apps/console/src/routes/sign-in.tsx) against the
+ * The console's identifier-first sign-in (apps/academorix/console/src/routes/sign-in.tsx) against the
  * real local API: email → method (the live lookup never discloses academies) → session.
  *
  * The dev seed's accounts sign in with the password the seed was loaded with

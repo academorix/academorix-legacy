@@ -5,11 +5,11 @@
 # `wrangler secret put`; never printed, written to a file or put on a command line.
 #
 #   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-worker <infisical-env> [wrangler-env]
-#     the landing's three runtime secrets from /apps/web into apps/landing's Worker (as before)
+#     the landing's three runtime secrets from /apps/web into apps/academorix/landing's Worker (as before)
 #   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-worker prod
 #
 #   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-worker <infisical-env> [wrangler-env] operator
-#     the Ops console's four from /apps/operator into apps/ops's Worker (ACA-2141): the Cloudflare
+#     the Ops console's four from /apps/operator into apps/academorix/ops's Worker (ACA-2141): the Cloudflare
 #     Access AUD tag and team domain (not passwords, kept out of the repo), CF_ACCESS_AUD_OPS_ONLINE
 #     (optional: only when academorix.online is in another Cloudflare account) and OPS_CLAIM_SECRET (a
 #     secret: the key the Worker signs the Ops claim with; the API holds the same value as OpsClaimSecret)

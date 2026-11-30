@@ -7,7 +7,7 @@
 //   - deriveTriggers(root, doc): the globs a unit reacts to: its own folders, the transitive workspace
 //     dependency closure of its own package(s), and `paths.extra`. Replaces version 1's hand-written
 //     `paths.triggers`, which had to list that closure by hand. An `extra` entry that is exactly the folder
-//     glob of a workspace package (`apps/console/**`) means "this package is an input" (the desktop shell embeds
+//     glob of a workspace package (`apps/academorix/console/**`) means "this package is an input" (the desktop shell embeds
 //     the console build), so that package's closure counts too.
 //
 // No dependency beyond `yaml`: the globs are expanded with the lib's file listing and glob matcher, so

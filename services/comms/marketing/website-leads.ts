@@ -30,7 +30,7 @@ import { getOrm } from "./orm";
  *
  * CRM (crm-twenty.ts, flag `marketing.crm.twenty`, off by default): a demo / DPA lead reaching this
  * endpoint WITH our landing's edge proof is also queued for the Twenty CRM while the flag is on and
- * Twenty is configured. With `CRM_HANDOFF` on (apps/landing), the landing hands over the leads it emailed
+ * Twenty is configured. With `CRM_HANDOFF` on (apps/academorix/landing), the landing hands over the leads it emailed
  * itself too, marked `emailed: true`: those are not kept here or emailed again, their visitor is not
  * acknowledged again, and without the proof they are dropped (`leadPolicy`). Hand-offs count in
  * their own rate buckets.
@@ -41,7 +41,7 @@ const TEAM_INBOX = "hello@academorix.com";
 const MAX_ATTEMPTS = 12;
 
 type LeadKind = "demo" | "waitlist" | "dpa" | "beta";
-/** The landing's languages (`apps/landing/src/functions/i18n/locale.ts`). */
+/** The landing's languages (`apps/academorix/landing/src/functions/i18n/locale.ts`). */
 type LeadLocale = "en" | "ar" | "ru";
 
 const SUBJECT: Record<LeadKind, string> = {

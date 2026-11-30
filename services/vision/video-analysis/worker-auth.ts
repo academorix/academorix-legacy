@@ -16,7 +16,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
  *   A key signs one job's calls only; a forged tenant or job id simply derives the wrong key.
  * - Each call carries `X-Video-Timestamp` (unix seconds), `X-Video-Nonce` (16–64 hex) and
  *   `X-Video-Signature` = hex HMAC-SHA256(key, "<ts>\n<nonce>\n<sha256 hex of the raw body>").
- *   The Python side (`workers/video-analysis/worker/batch.py` `sign`) is the same function; both test
+ *   The Python side (`workers/vision/video-analysis/worker/batch.py` `sign`) is the same function; both test
  *   suites check one shared vector.
  * - Older than 5 minutes (or more than 5 minutes ahead) is `expired`; a nonce seen before is
  *   `replayed` (the caller records nonces for the window). Comparison is constant time.

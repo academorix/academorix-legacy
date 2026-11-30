@@ -129,7 +129,7 @@
       // a component never makes its own IntersectionObserver or setInterval loop and never imports
       // a motion library; it uses the land kit (components/land/kit/motion-kit.tsx: useDemoInView,
       // useLoop, Reveal, LoopDemo, Typewriter, CountUp, Presence…), the only place allowed below.
-      "files": ["apps/landing/src/components/**"],
+      "files": ["apps/academorix/landing/src/components/**"],
       "rules": {
         "no-restricted-globals": [
           "error",
@@ -191,26 +191,26 @@
       // The kit itself, and the allow-list of the guard above. Keep it short; remove a file the
       // moment it no longer needs to be here.
       "files": [
-        "apps/landing/src/components/land/kit/**",
+        "apps/academorix/landing/src/components/land/kit/**",
         // migrating (ACA-2385): demos moving onto useDemoInView / useLoop right now
-        "apps/landing/src/components/land/sections/ai/autoplay.ts",
-        "apps/landing/src/components/land/sections/ai/hero-field.tsx",
-        "apps/landing/src/components/land/sections/ai/scroll-journey.tsx",
-        "apps/landing/src/components/land/sections/home/languages-client.tsx",
-        "apps/landing/src/components/land/sections/home/sport-cards-client.tsx",
-        "apps/landing/src/components/land/sections/home/websites-client.tsx",
+        "apps/academorix/landing/src/components/land/sections/ai/autoplay.ts",
+        "apps/academorix/landing/src/components/land/sections/ai/hero-field.tsx",
+        "apps/academorix/landing/src/components/land/sections/ai/scroll-journey.tsx",
+        "apps/academorix/landing/src/components/land/sections/home/languages-client.tsx",
+        "apps/academorix/landing/src/components/land/sections/home/sport-cards-client.tsx",
+        "apps/academorix/landing/src/components/land/sections/home/websites-client.tsx",
         // not motion (ACA-2385 reviewed): scroll spies and sticky-bar watches, which read where the
         // page is rather than play anything, and a form's countdown against a fixed end time
-        "apps/landing/src/components/land/sections/addons/shared/subnav.tsx",
-        "apps/landing/src/components/land/sections/company/chapter-rail.tsx",
-        "apps/landing/src/components/land/sections/home/capability-strip.tsx",
-        "apps/landing/src/components/land/sections/library/article-client.tsx",
-        "apps/landing/src/components/land/sections/sticky-watch.ts",
-        "apps/landing/src/components/land/shell/product-bar-client.tsx",
+        "apps/academorix/landing/src/components/land/sections/addons/shared/subnav.tsx",
+        "apps/academorix/landing/src/components/land/sections/company/chapter-rail.tsx",
+        "apps/academorix/landing/src/components/land/sections/home/capability-strip.tsx",
+        "apps/academorix/landing/src/components/land/sections/library/article-client.tsx",
+        "apps/academorix/landing/src/components/land/sections/sticky-watch.ts",
+        "apps/academorix/landing/src/components/land/shell/product-bar-client.tsx",
         // the top stack's controller: the line under the bars for the glass tone and the scroll-spies
-        "apps/landing/src/components/land/shell/top-stack.tsx",
-        "apps/landing/src/components/land/shell/volt.ts",
-        "apps/landing/src/components/land/sections/flows/certificate-form.tsx",
+        "apps/academorix/landing/src/components/land/shell/top-stack.tsx",
+        "apps/academorix/landing/src/components/land/shell/volt.ts",
+        "apps/academorix/landing/src/components/land/sections/flows/certificate-form.tsx",
       ],
       "rules": {
         "no-restricted-globals": "off",

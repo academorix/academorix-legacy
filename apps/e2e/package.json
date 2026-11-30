@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "type": "module",
   "private": true,
-  "description": "Playwright end-to-end journeys for the console (apps/console) and the landing (apps/landing). Starts its own servers on :4200 (console preview) and :4100 (landing); E2E_CONSOLE_PORT / E2E_LANDING_PORT move them (CI rows without a backend).",
+  "description": "Playwright end-to-end journeys for the console (apps/academorix/console) and the landing (apps/academorix/landing). Starts its own servers on :4200 (console preview) and :4100 (landing); E2E_CONSOLE_PORT / E2E_LANDING_PORT move them (CI rows without a backend).",
   "scripts": {
     "e2e": "playwright test",
     "e2e:console": "playwright test --project=console --project=console-mobile",

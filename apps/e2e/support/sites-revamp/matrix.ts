@@ -3,7 +3,7 @@
  *
  * One row per thing the owner asked about: every section kind (25), every page of the starter
  * layouts, every language (15). The e2e journey `sites-revamp-08-matrix-sections.spec.ts` reads its
- * rows to know what to drive; `apps/console/scripts/__tests__/website-matrix.test.mjs` (the gate) fails when
+ * rows to know what to drive; `apps/academorix/console/scripts/__tests__/website-matrix.test.mjs` (the gate) fails when
  * this file and the code disagree: a kind with no renderer, no editor form, no library card, no
  * seeded example or no row here; a page or a language the domain lists that has no row.
  *
@@ -21,7 +21,7 @@ export interface KindRow {
   source: KindSource;
   /** The library card's group (`section-library.tsx`), or "embed" / "form" for the extras. */
   library: "start" | "about" | "live" | "touch" | "media" | "embed" | "form";
-  /** The public renderer: a file of `apps/sites/src/components/site/sections/`. */
+  /** The public renderer: a file of `apps/sites/sites/src/components/site/sections/`. */
   renderer: string;
   /** The editor's form: where `KindFields` hands the kind's fields (a component, or "inline"). */
   editor: string;

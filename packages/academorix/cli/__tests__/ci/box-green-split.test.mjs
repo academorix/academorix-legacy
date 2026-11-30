@@ -508,7 +508,7 @@ function fakeWorktree() {
   );
   for (const f of ["a/one.test.ts", "a/two.test.ts", "b/three.test.ts"])
     writeFileSync(join(w, "services", f), "");
-  mkdirSync(join(w, "apps/landing"), { recursive: true });
+  mkdirSync(join(w, "apps/academorix/landing"), { recursive: true });
   return w;
 }
 
@@ -632,7 +632,7 @@ test("run: blanks the id, records the worktree and test DB, restores encore.app 
     calls[0],
   );
   assert.ok(
-    calls[1].startsWith(`node ${resolve(w, "apps/landing")} scripts/run-node-tests.mjs`),
+    calls[1].startsWith(`node ${resolve(w, "apps/academorix/landing")} scripts/run-node-tests.mjs`),
     calls[1],
   );
   assert.match(calls[1], /scripts\/__tests__\/legal-v1\.test\.mjs$/);
@@ -684,10 +684,10 @@ test("gate steps: every plan carries legal:check and the frozen v1.0 hash test, 
 
 test("gate steps: the frozen-hash filter selects exactly the frozen v1.0 cases of legal-v1.test.mjs", () => {
   const frozen = GATE_STEPS[1];
-  assert.equal(frozen.cwd, "apps/landing");
+  assert.equal(frozen.cwd, "apps/academorix/landing");
   assert.equal(frozen.args.at(-1), "scripts/__tests__/legal-v1.test.mjs");
   assert.equal(frozen.expectPassed, 3);
-  const source = readFileSync(join(repo, "apps/landing", frozen.args.at(-1)), "utf8");
+  const source = readFileSync(join(repo, "apps/academorix/landing", frozen.args.at(-1)), "utf8");
   const names = [...source.matchAll(/^test\("((?:[^"\\]|\\.)*)"/gm)].map((m) => m[1]);
   for (const c of LEGAL_V1_FROZEN_CASES)
     assert.ok(names.includes(c), `legal-v1.test.mjs has "${c}"`);

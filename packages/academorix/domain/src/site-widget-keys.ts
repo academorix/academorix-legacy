@@ -10,7 +10,7 @@ import { SITE_LOCALES, type SiteLocale } from "./site";
  * source); anything else stays unframable and the visitor gets the link to the academy's site.
  *
  * Pure: the marketing service (services/comms/marketing/site-widget-keys.ts), the console's widget
- * screens and the tests share these rules. apps/sites/src/functions/embed.ts keeps its own import-free copy
+ * screens and the tests share these rules. apps/sites/sites/src/functions/embed.ts keeps its own import-free copy
  * of `widgetKeyPattern` and `widgetOriginMatches` (the Worker entry loads that file alone).
  */
 
@@ -26,7 +26,7 @@ export const WIDGET_KEY_KEEP_DAYS = 90;
 export const WIDGET_KEY_REGION = "ae1";
 /**
  * The loader version the evergreen `/embed/v1/loader.js` serves (Check my site reports it). 1.2.0 is
- * the first that knows the fifteen languages; its hash is in `apps/sites/public/embed/versions.json`.
+ * the first that knows the fifteen languages; its hash is in `apps/sites/sites/public/embed/versions.json`.
  */
 export const WIDGET_LOADER_VERSION = "1.2.0";
 /** A name a person gives a key ("Main website"). */

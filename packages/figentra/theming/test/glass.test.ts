@@ -236,7 +236,11 @@ describe("text on glass", () => {
  */
 describe("the text colours glass parts draw", () => {
   const repo = fileURLToPath(new URL("../../../../", import.meta.url));
-  const ROOTS = ["apps/console/src", "apps/ops/src", "apps/oversight/src"];
+  const ROOTS = [
+    "apps/academorix/console/src",
+    "apps/academorix/ops/src",
+    "apps/oversight/oversight/src",
+  ];
   /** A string literal that holds the class `glass`, or a stylesheet's `@apply glass`. */
   const WRITES_GLASS = /["'`](?:[^"'`\n]*\s)?glass(?:\s[^"'`\n]*)?["'`]|@apply glass\b/;
   const TEXT_COLOUR =

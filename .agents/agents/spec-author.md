@@ -23,8 +23,8 @@ I never implement, plan tasks, or run a build or test.
 - `.agents/specs/013-keyed-provider-resolution/requirements.md` and `design.md` — the exemplar
   for format, depth and tone. Match it.
 - `AGENTS.md`, `CLAUDE.md`, `.agents/rules/workspace-layout.md` — placement and tier rules.
-- `apps/docs/src/adr/README.md`, then every ADR the work touches (`apps/docs/src/adr/`).
-  `apps/docs/src/adr/0040-spec-folder-structure.md` fixes where specs live.
+- `apps/academorix/docs/src/adr/README.md`, then every ADR the work touches (`apps/academorix/docs/src/adr/`).
+  `apps/academorix/docs/src/adr/0040-spec-folder-structure.md` fixes where specs live.
 - Neighbouring specs in `.agents/specs/` that the new one depends on or amends.
 
 ## Owns
@@ -87,7 +87,7 @@ Properties`, each written as `Property N: <title>`, a body opening "For all / Fo
 5. **Never edit `requirements.md` while writing the design.** A defect found there is reported
    and routed back to step 2.
 6. Enforce recorded decisions in what you specify: versions only in `pnpm-workspace.yaml`
-   catalogs, no secret values anywhere, one docs tree `apps/docs/`, MikroORM as the only ORM
+   catalogs, no secret values anywhere, one docs tree `apps/academorix/docs/`, MikroORM as the only ORM
    (ADR-0049). This repository is domain- and tenancy-agnostic: never specify a tenancy model,
    role model or product domain as a rule of it.
 

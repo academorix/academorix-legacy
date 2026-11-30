@@ -44,7 +44,7 @@ Defect 5 is the one worth naming twice: `CacheStoreLoader` exists only because a
 - `packages/os/cache/` — this member, scope `@stackra/cache`, tag `tier:lib`, archetype `platform`.
 - `packages/os/container/` — publishes the definition verbs this member composes with.
 - `packages/os/contracts/` — subject-grouped; contains `container`, `di`, `diagnostics`, `discovery`, `lifecycle`, `token`. No cache subject, and criterion 6.3 keeps it that way.
-- `apps/docs/src/plans/driver-packages.mdx` — the structure this member is the first instance of.
+- `apps/academorix/docs/src/plans/driver-packages.mdx` — the structure this member is the first instance of.
 
 ### Dependencies
 
@@ -84,7 +84,7 @@ Defect 5 is the one worth naming twice: `CacheStoreLoader` exists only because a
 | Reference `src/core/services/cache-store-loader.service.ts`   | The `extend()` + discovery workaround; the duck-type check and silent `continue`                                  |
 | Reference `src/core/interfaces/cache-config.interface.ts`     | `ICacheStoreConfig` already carries a `driver` field beside `ttl` and `prefix` — the Key Entry shape, hand-rolled |
 | Reference `src/core/constants/defaults.constant.ts`           | `DEFAULT_TTL = 3600`, `DEFAULT_PREFIX = ''`, `DEFAULT_STORE = 'memory'`                                           |
-| `apps/docs/src/adr/0035-contract-packages.md:44`              | "If no, it belongs to the package that owns it. Two packages importing the same type is not" a boundary           |
+| `apps/academorix/docs/src/adr/0035-contract-packages.md:44`              | "If no, it belongs to the package that owns it. Two packages importing the same type is not" a boundary           |
 
 ## Introduction
 
@@ -455,7 +455,7 @@ Defect 6 is the one worth naming beside the others already in Discovery. It is t
 
 This document cited `.agents/rules/module-boundary.md` in its Constraints list and in Assumption 8, and `design.md` carried it as an Applicable Standards row. **That file does not exist here.** `.agents/rules/` holds `README.md`, `concurrent-sessions.md`, `secrets.md`, `task-vocabulary.md`, `versions.md` and `workspace-layout.md` — nothing else. The same is true of `not-built-yet.md`.
 
-`apps/docs/src/plans/os-package-roadmap.mdx` (around line 318) records why, and had recorded it before this spec was written: both are operator-level global rule sets governing a **different repository**, and three prohibitions sourced from them — "no separate observability service", "no storage SDK", "no OpenFGA, SpiceDB or Cedar" — were deliberately **removed** from this repository's plan on that basis.
+`apps/academorix/docs/src/plans/os-package-roadmap.mdx` (around line 318) records why, and had recorded it before this spec was written: both are operator-level global rule sets governing a **different repository**, and three prohibitions sourced from them — "no separate observability service", "no storage SDK", "no OpenFGA, SpiceDB or Cedar" — were deliberately **removed** from this repository's plan on that basis.
 
 **The three citations now point at `.agents/rules/workspace-layout.md` and ADR-0024**, which carry the claim in-repo: a `packages/os/*` member is admitted by "would a _different product_ need this verbatim?", and a hard-coded product or brand value answers that no. Criterion 10.7 is unchanged — only its authority is, from a file that does not resolve to two that do.
 

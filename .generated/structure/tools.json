@@ -1065,7 +1065,7 @@
     },
     "e2e:mobile": {
       "command": "e2e mobile",
-      "was": "maestro --device ${MAESTRO_DEVICE:-BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1} test apps/mobile/.maestro",
+      "was": "maestro --device ${MAESTRO_DEVICE:-BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1} test apps/academorix/mobile/.maestro",
       "steps": [
         {
           "argv": [
@@ -1073,7 +1073,7 @@
             "--device",
             "${MAESTRO_DEVICE:-BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1}",
             "test",
-            "apps/mobile/.maestro"
+            "apps/academorix/mobile/.maestro"
           ]
         }
       ],
@@ -2169,18 +2169,18 @@
     },
     "check:pressables": {
       "command": "check pressables",
-      "was": "node tools/ci/check-pressables.mjs apps/console/src apps/ops/src apps/landing/app apps/landing/components apps/sites/app apps/sites/components",
+      "was": "node tools/ci/check-pressables.mjs apps/academorix/console/src apps/academorix/ops/src apps/academorix/landing/app apps/academorix/landing/components apps/sites/sites/app apps/sites/sites/components",
       "steps": [
         {
           "argv": [
             "node",
             "tools/ci/check-pressables.mjs",
-            "apps/console/src",
-            "apps/ops/src",
-            "apps/landing/app",
-            "apps/landing/components",
-            "apps/sites/app",
-            "apps/sites/components"
+            "apps/academorix/console/src",
+            "apps/academorix/ops/src",
+            "apps/academorix/landing/app",
+            "apps/academorix/landing/components",
+            "apps/sites/sites/app",
+            "apps/sites/sites/components"
           ]
         }
       ]
@@ -6428,7 +6428,7 @@
     },
     "pnpm api:coverage": {
       "code": [
-        "apps/console/src/lib/live.ts",
+        "apps/academorix/console/src/lib/live.ts",
         "packages/academorix/api/scripts/api-coverage.ts",
         "packages/academorix/api/src/http/coverage.ts",
         "packages/academorix/api/src/http/routes.ts"
@@ -6508,12 +6508,12 @@
         ".agents/hooks/guard/decide.test.ts"
       ],
       "code": [
-        "apps/console/scripts/no-desktop-in-web.test.mjs",
-        "apps/landing/scripts/route-urls.test.mjs"
+        "apps/academorix/console/scripts/no-desktop-in-web.test.mjs",
+        "apps/academorix/landing/scripts/route-urls.test.mjs"
       ],
       "docs": [
         ".agents/rules/task-vocabulary.md",
-        "apps/console/README.md",
+        "apps/academorix/console/README.md",
         "docs/runbooks/staging.md"
       ],
       "tools": [
@@ -6523,7 +6523,7 @@
         "tools/ci/runway-rules.test.mjs"
       ],
       "unit-package": [
-        "apps/console/package.json"
+        "apps/academorix/console/package.json"
       ]
     },
     "pnpm casts:baseline": {
@@ -6576,7 +6576,7 @@
     },
     "pnpm ci:local": {
       "docs": [
-        "apps/landing/AGENTS.md",
+        "apps/academorix/landing/AGENTS.md",
         "docs/runbooks/ci-fallback.md",
         "docs/runbooks/ci.md",
         "docs/runbooks/staging.md"
@@ -6616,10 +6616,10 @@
       ],
       "docs": [
         ".agents/agents/sanity-best-practices/references/hydrogen.md",
-        "apps/console/README.md"
+        "apps/academorix/console/README.md"
       ],
       "unit-package": [
-        "apps/console/package.json"
+        "apps/academorix/console/package.json"
       ]
     },
     "pnpm e2e": {
@@ -6647,7 +6647,7 @@
         "apps/e2e/landing/links.spec.ts"
       ],
       "docs": [
-        "apps/landing/AGENTS.md",
+        "apps/academorix/landing/AGENTS.md",
         "docs/runbooks/TESTING.md",
         "docs/runbooks/staging.md"
       ],
@@ -6714,7 +6714,7 @@
     },
     "pnpm format": {
       "code": [
-        "apps/landing/scripts/land-live.mjs"
+        "apps/academorix/landing/scripts/land-live.mjs"
       ],
       "docs": [
         "CONTRIBUTING.md"
@@ -6928,7 +6928,7 @@
     },
     "pnpm legal:check": {
       "code": [
-        "apps/landing/scripts/legal-v1.test.mjs"
+        "apps/academorix/landing/scripts/legal-v1.test.mjs"
       ],
       "docs": [
         "docs/runbooks/platform-generators.md"
@@ -6955,22 +6955,22 @@
         ".agents/hooks/guard/decide.test.ts"
       ],
       "code": [
-        "apps/console/scripts/check-ai-mark.mjs",
-        "apps/console/scripts/check-cursors.mjs",
-        "apps/console/scripts/check-info-icons.mjs",
-        "apps/console/scripts/check-notices.mjs",
-        "apps/console/scripts/check-pickers.mjs",
-        "apps/console/scripts/check-platform.mjs",
-        "apps/console/scripts/check-selected-ring.mjs",
-        "apps/console/scripts/check-settings-titles.mjs",
-        "apps/console/scripts/check-toggles.mjs",
-        "apps/console/scripts/heroui-pro-css.mjs",
-        "apps/landing/scripts/check-pickers.mjs",
-        "apps/mobile/scripts/check-ai-mark.mjs",
-        "apps/ops/scripts/check-hex.mjs",
-        "apps/ops/src/components/picker.tsx",
-        "apps/oversight/scripts/check-console-rules.mjs",
-        "apps/oversight/src/components/picker.tsx"
+        "apps/academorix/console/scripts/check-ai-mark.mjs",
+        "apps/academorix/console/scripts/check-cursors.mjs",
+        "apps/academorix/console/scripts/check-info-icons.mjs",
+        "apps/academorix/console/scripts/check-notices.mjs",
+        "apps/academorix/console/scripts/check-pickers.mjs",
+        "apps/academorix/console/scripts/check-platform.mjs",
+        "apps/academorix/console/scripts/check-selected-ring.mjs",
+        "apps/academorix/console/scripts/check-settings-titles.mjs",
+        "apps/academorix/console/scripts/check-toggles.mjs",
+        "apps/academorix/console/scripts/heroui-pro-css.mjs",
+        "apps/academorix/landing/scripts/check-pickers.mjs",
+        "apps/academorix/mobile/scripts/check-ai-mark.mjs",
+        "apps/academorix/ops/scripts/check-hex.mjs",
+        "apps/academorix/ops/src/components/picker.tsx",
+        "apps/oversight/oversight/scripts/check-console-rules.mjs",
+        "apps/oversight/oversight/src/components/picker.tsx"
       ],
       "config": [
         ".oxlintrc.jsonc"
@@ -6980,8 +6980,8 @@
         ".agents/agents/code-standards-steward.md",
         ".agents/agents/package-steward.md",
         "CONTRIBUTING.md",
-        "apps/console/README.md",
-        "apps/oversight-mobile/README.md",
+        "apps/academorix/console/README.md",
+        "apps/oversight/oversight-mobile/README.md",
         "docs/runbooks/staging.md"
       ],
       "tools": [
@@ -7047,10 +7047,10 @@
     },
     "pnpm mobile": {
       "config": [
-        "apps/mobile/.maestro/config.yaml"
+        "apps/academorix/mobile/.maestro/config.yaml"
       ],
       "docs": [
-        "apps/mobile/.maestro/journeys/README.md",
+        "apps/academorix/mobile/.maestro/journeys/README.md",
         "services/README.md"
       ]
     },
@@ -7193,8 +7193,8 @@
         ".agents/hooks/guard/decide.test.ts"
       ],
       "code": [
-        "apps/ops/src/lib/platform-settings.ts",
-        "apps/ops/src/screens/platform-settings.tsx",
+        "apps/academorix/ops/src/lib/platform-settings.ts",
+        "apps/academorix/ops/src/screens/platform-settings.tsx",
         "packages/academorix/api/src/settings-fw.ts",
         "packages/figentra/settings/src/codegen/emit.ts",
         "services/academy/attendance/src/modules/attendance/attendance.settings.ts",
@@ -7287,7 +7287,7 @@
     },
     "pnpm tailwind-variants:check": {
       "code": [
-        "apps/console/vite.config.ts",
+        "apps/academorix/console/vite.config.ts",
         "apps/e2e/console-mocked/assistant-render.spec.ts"
       ],
       "config": [
@@ -7308,28 +7308,28 @@
         ".agents/hooks/guard/decide.test.ts"
       ],
       "code": [
-        "apps/console/scripts/lint-hoisted-cells.test.mjs",
-        "apps/console/scripts/lint-hooks.test.mjs",
-        "apps/console/scripts/website-connect.test.mjs",
-        "apps/console/scripts/website-news-markup.test.mjs",
-        "apps/console/scripts/website-publish-flow.test.mjs",
-        "apps/console/scripts/website-w16-console.test.mjs",
-        "apps/console/scripts/website-w17-hooks.test.mjs",
-        "apps/console/scripts/website-w17-memory.test.mjs",
-        "apps/console/scripts/website-widget-branch.test.mjs",
-        "apps/console/scripts/website-widgets-model.test.mjs",
-        "apps/console/scripts/website-wordpress.test.mjs",
-        "apps/landing/scripts/check-previews.mjs",
-        "apps/landing/scripts/gen-dictionary-assets.mjs",
+        "apps/academorix/console/scripts/lint-hoisted-cells.test.mjs",
+        "apps/academorix/console/scripts/lint-hooks.test.mjs",
+        "apps/academorix/console/scripts/website-connect.test.mjs",
+        "apps/academorix/console/scripts/website-news-markup.test.mjs",
+        "apps/academorix/console/scripts/website-publish-flow.test.mjs",
+        "apps/academorix/console/scripts/website-w16-console.test.mjs",
+        "apps/academorix/console/scripts/website-w17-hooks.test.mjs",
+        "apps/academorix/console/scripts/website-w17-memory.test.mjs",
+        "apps/academorix/console/scripts/website-widget-branch.test.mjs",
+        "apps/academorix/console/scripts/website-widgets-model.test.mjs",
+        "apps/academorix/console/scripts/website-wordpress.test.mjs",
+        "apps/academorix/landing/scripts/check-previews.mjs",
+        "apps/academorix/landing/scripts/gen-dictionary-assets.mjs",
         "packages/academorix/api/src/http/contract-scenarios.ts",
         "services/scripts/test.mjs"
       ],
       "docs": [
-        "apps/cms/README.md",
-        "apps/landing/AGENTS.md",
-        "apps/oversight-mobile/AGENTS.md",
-        "apps/oversight-mobile/README.md",
-        "apps/shopify-app/academorix-app/README.md",
+        "apps/academorix/cms/README.md",
+        "apps/academorix/landing/AGENTS.md",
+        "apps/oversight/oversight-mobile/AGENTS.md",
+        "apps/oversight/oversight-mobile/README.md",
+        "packages/integrations/shopify/academorix-app/README.md",
         "packages/venue/venue/AGENTS.md"
       ]
     },
@@ -7345,7 +7345,7 @@
     },
     "pnpm tours:seed:gen": {
       "code": [
-        "apps/console/src/walkthroughs/story-defs.ts",
+        "apps/academorix/console/src/walkthroughs/story-defs.ts",
         "services/insights/assistant/guides-platform.ts"
       ],
       "docs": [
@@ -7372,9 +7372,9 @@
         "services/lib/contracts.test.ts"
       ],
       "docs": [
-        "apps/console/README.md",
-        "apps/oversight-mobile/README.md",
-        "apps/shopify-app/academorix-app/README.md",
+        "apps/academorix/console/README.md",
+        "apps/oversight/oversight-mobile/README.md",
+        "packages/integrations/shopify/academorix-app/README.md",
         "docs/runbooks/staging.md"
       ],
       "tools": [
@@ -7489,7 +7489,7 @@
     },
     "tools/ci/README.md": {
       "config": [
-        "apps/cms/runway.yaml"
+        "apps/academorix/cms/runway.yaml"
       ],
       "tools": [
         "tools/scripts/codemods/move-plans/window-b-pathmap.json"
@@ -7511,19 +7511,19 @@
     },
     "tools/ci/check-ai-deps.mjs": {
       "code": [
-        "workers/video-analysis/requirements-cpu.txt",
-        "workers/video-analysis/requirements-gpu.txt",
-        "workers/video-analysis/requirements-ml.txt",
-        "workers/video-analysis/worker/detectors/base.py",
-        "workers/video-analysis/worker/detectors/rfdetr.py"
+        "workers/vision/video-analysis/requirements-cpu.txt",
+        "workers/vision/video-analysis/requirements-gpu.txt",
+        "workers/vision/video-analysis/requirements-ml.txt",
+        "workers/vision/video-analysis/worker/detectors/base.py",
+        "workers/vision/video-analysis/worker/detectors/rfdetr.py"
       ],
       "config": [
         "services/runway.yaml",
-        "workers/video-analysis/pyproject.toml"
+        "workers/vision/video-analysis/pyproject.toml"
       ],
       "docs": [
         "docs/standards/AI.md",
-        "workers/video-analysis/README.md"
+        "workers/vision/video-analysis/README.md"
       ],
       "root-package": [
         "package.json"
@@ -7556,13 +7556,13 @@
     },
     "tools/ci/check-illustrations.mjs": {
       "config": [
-        "apps/console/runway.yaml",
-        "apps/docs/runway.yaml",
-        "apps/landing/runway.yaml",
-        "apps/mobile/runway.yaml",
-        "apps/ops/runway.yaml",
-        "apps/oversight/runway.yaml",
-        "apps/sites/runway.yaml",
+        "apps/academorix/console/runway.yaml",
+        "apps/academorix/docs/runway.yaml",
+        "apps/academorix/landing/runway.yaml",
+        "apps/academorix/mobile/runway.yaml",
+        "apps/academorix/ops/runway.yaml",
+        "apps/oversight/oversight/runway.yaml",
+        "apps/sites/sites/runway.yaml",
         "turbo.jsonc"
       ],
       "docs": [
@@ -7575,13 +7575,13 @@
         "tools/ci/check-illustrations.mjs"
       ],
       "unit-package": [
-        "apps/console/package.json",
-        "apps/docs/package.json",
-        "apps/landing/package.json",
-        "apps/mobile/package.json",
-        "apps/ops/package.json",
-        "apps/oversight/package.json",
-        "apps/sites/package.json"
+        "apps/academorix/console/package.json",
+        "apps/academorix/docs/package.json",
+        "apps/academorix/landing/package.json",
+        "apps/academorix/mobile/package.json",
+        "apps/academorix/ops/package.json",
+        "apps/oversight/oversight/package.json",
+        "apps/sites/sites/package.json"
       ]
     },
     "tools/ci/check-infisical-folders.mjs": {
@@ -7632,9 +7632,9 @@
     },
     "tools/ci/check-pressables.mjs": {
       "code": [
-        "apps/sites/components/site/ext.tsx",
-        "apps/sites/components/site/nav-link.tsx",
-        "apps/sites/components/site/site-button.tsx"
+        "apps/sites/sites/components/site/ext.tsx",
+        "apps/sites/sites/components/site/nav-link.tsx",
+        "apps/sites/sites/components/site/site-button.tsx"
       ],
       "root-package": [
         "package.json"
@@ -7643,9 +7643,9 @@
         "tools/ci/check-pressables.mjs"
       ],
       "unit-package": [
-        "apps/landing/package.json",
-        "apps/ops/package.json",
-        "apps/sites/package.json"
+        "apps/academorix/landing/package.json",
+        "apps/academorix/ops/package.json",
+        "apps/sites/sites/package.json"
       ]
     },
     "tools/ci/check-query-keys.mjs": {
@@ -7653,10 +7653,10 @@
         "packages/oversight/api/src/react/hooks.ts"
       ],
       "config": [
-        "apps/console/runway.yaml",
-        "apps/mobile/runway.yaml",
-        "apps/ops/runway.yaml",
-        "apps/oversight/runway.yaml"
+        "apps/academorix/console/runway.yaml",
+        "apps/academorix/mobile/runway.yaml",
+        "apps/academorix/ops/runway.yaml",
+        "apps/oversight/oversight/runway.yaml"
       ],
       "docs": [
         "docs/runbooks/platform-generators.md",
@@ -7666,25 +7666,25 @@
         "tools/ci/check-query-keys.mjs"
       ],
       "unit-package": [
-        "apps/console/package.json",
-        "apps/mobile/package.json",
-        "apps/ops/package.json",
-        "apps/oversight/package.json",
+        "apps/academorix/console/package.json",
+        "apps/academorix/mobile/package.json",
+        "apps/academorix/ops/package.json",
+        "apps/oversight/oversight/package.json",
         "packages/academorix/api/package.json",
         "packages/oversight/api/package.json"
       ]
     },
     "tools/ci/check-rtl.mjs": {
       "code": [
-        "apps/console/scripts/check-rtl.test.mjs"
+        "apps/academorix/console/scripts/check-rtl.test.mjs"
       ],
       "config": [
-        "apps/console/runway.yaml",
-        "apps/docs/runway.yaml",
-        "apps/landing/runway.yaml",
-        "apps/ops/runway.yaml",
-        "apps/oversight/runway.yaml",
-        "apps/sites/runway.yaml",
+        "apps/academorix/console/runway.yaml",
+        "apps/academorix/docs/runway.yaml",
+        "apps/academorix/landing/runway.yaml",
+        "apps/academorix/ops/runway.yaml",
+        "apps/oversight/oversight/runway.yaml",
+        "apps/sites/sites/runway.yaml",
         "turbo.jsonc"
       ],
       "docs": [
@@ -7697,13 +7697,13 @@
         "tools/ci/encore-affected.test.mjs"
       ],
       "unit-package": [
-        "apps/console/package.json",
-        "apps/docs/package.json",
-        "apps/landing/package.json",
-        "apps/ops/package.json",
-        "apps/oversight-mobile/package.json",
-        "apps/oversight/package.json",
-        "apps/sites/package.json",
+        "apps/academorix/console/package.json",
+        "apps/academorix/docs/package.json",
+        "apps/academorix/landing/package.json",
+        "apps/academorix/ops/package.json",
+        "apps/oversight/oversight-mobile/package.json",
+        "apps/oversight/oversight/package.json",
+        "apps/sites/sites/package.json",
         "packages/academorix/api/package.json",
         "packages/academorix/brand/package.json",
         "packages/academorix/domain/package.json",
@@ -7742,7 +7742,7 @@
     },
     "tools/ci/check-shared-logic.mjs": {
       "code": [
-        "apps/sites/lib/intl.ts"
+        "apps/sites/sites/lib/intl.ts"
       ],
       "docs": [
         "packages/figentra/logic/AGENTS.md"
@@ -7754,7 +7754,7 @@
         "tools/ci/check-shared-logic.mjs"
       ],
       "unit-package": [
-        "apps/ops/package.json"
+        "apps/academorix/ops/package.json"
       ]
     },
     "tools/ci/check-state-illustrations.mjs": {
@@ -7765,11 +7765,11 @@
         "tools/ci/check-state-illustrations.mjs"
       ],
       "unit-package": [
-        "apps/console/package.json",
-        "apps/landing/package.json",
-        "apps/mobile/package.json",
-        "apps/ops/package.json",
-        "apps/sites/package.json"
+        "apps/academorix/console/package.json",
+        "apps/academorix/landing/package.json",
+        "apps/academorix/mobile/package.json",
+        "apps/academorix/ops/package.json",
+        "apps/sites/sites/package.json"
       ]
     },
     "tools/ci/check-tailwind-variants.mjs": {
@@ -7790,8 +7790,8 @@
     },
     "tools/ci/console-bundle-budget.json": {
       "config": [
-        "apps/console/runway.yaml",
-        "apps/console/src-tauri/runway.yaml"
+        "apps/academorix/console/runway.yaml",
+        "apps/academorix/console/src-tauri/runway.yaml"
       ],
       "docs": [
         "docs/runbooks/ci.md",
@@ -7801,14 +7801,14 @@
     },
     "tools/ci/console-bundle-budget.mjs": {
       "code": [
-        "apps/console/build/bundle-meta.ts",
-        "apps/console/scripts/i18n-lazy-catalog.test.mjs",
-        "apps/console/vite.config.ts"
+        "apps/academorix/console/build/bundle-meta.ts",
+        "apps/academorix/console/scripts/i18n-lazy-catalog.test.mjs",
+        "apps/academorix/console/vite.config.ts"
       ],
       "config": [
-        "apps/console/runway.yaml",
-        "apps/console/src-tauri/runway.yaml",
-        "apps/console/turbo.jsonc"
+        "apps/academorix/console/runway.yaml",
+        "apps/academorix/console/src-tauri/runway.yaml",
+        "apps/academorix/console/turbo.jsonc"
       ],
       "root-package": [
         "package.json"
@@ -7818,7 +7818,7 @@
         "tools/ci/console-deploy-env.json"
       ],
       "unit-package": [
-        "apps/console/package.json"
+        "apps/academorix/console/package.json"
       ],
       "workflow": [
         ".github/workflows/update-snapshots.yml"
@@ -7826,9 +7826,9 @@
     },
     "tools/ci/console-deploy-env.json": {
       "code": [
-        "apps/console/build/bundle-meta.ts",
-        "apps/console/scripts/bundle-meta.test.mjs",
-        "apps/console/vite.config.ts"
+        "apps/academorix/console/build/bundle-meta.ts",
+        "apps/academorix/console/scripts/bundle-meta.test.mjs",
+        "apps/academorix/console/vite.config.ts"
       ],
       "tools": [
         "tools/ci/console-bundle-budget.mjs",
@@ -7860,19 +7860,19 @@
         "tools/ci/console-hex-check.mjs"
       ],
       "unit-package": [
-        "apps/console/package.json"
+        "apps/academorix/console/package.json"
       ]
     },
     "tools/ci/console-no-fixtures.mjs": {
       "config": [
-        "apps/console/runway.yaml",
-        "apps/console/src-tauri/runway.yaml"
+        "apps/academorix/console/runway.yaml",
+        "apps/academorix/console/src-tauri/runway.yaml"
       ],
       "tools": [
         "tools/ci/console-no-fixtures.mjs"
       ],
       "unit-package": [
-        "apps/console/package.json"
+        "apps/academorix/console/package.json"
       ]
     },
     "tools/ci/content-import.mjs": {
@@ -7947,16 +7947,16 @@
     },
     "tools/ci/illustration-allowlist.json": {
       "code": [
-        "apps/landing/components/land/sections/addons/e-signatures/sign-mark.tsx",
-        "apps/landing/components/land/sections/coach-studio/layers-art.tsx",
-        "apps/landing/components/land/sections/trust/map-drawing.tsx"
+        "apps/academorix/landing/components/land/sections/addons/e-signatures/sign-mark.tsx",
+        "apps/academorix/landing/components/land/sections/coach-studio/layers-art.tsx",
+        "apps/academorix/landing/components/land/sections/trust/map-drawing.tsx"
       ],
       "config": [
         "turbo.jsonc"
       ],
       "docs": [
-        "apps/landing/AGENTS.md",
-        "apps/landing/components/land/README.md",
+        "apps/academorix/landing/AGENTS.md",
+        "apps/academorix/landing/components/land/README.md",
         "docs/standards/ui.md"
       ],
       "tools": [
@@ -8020,21 +8020,21 @@
     },
     "tools/ci/oversight-bundle-budget.json": {
       "config": [
-        "apps/oversight/runway.yaml"
+        "apps/oversight/oversight/runway.yaml"
       ]
     },
     "tools/ci/oversight-bundle-budget.mjs": {
       "config": [
-        "apps/oversight/runway.yaml"
+        "apps/oversight/oversight/runway.yaml"
       ],
       "docs": [
-        "apps/oversight/README.md"
+        "apps/oversight/oversight/README.md"
       ],
       "tools": [
         "tools/ci/oversight-bundle-budget.mjs"
       ],
       "unit-package": [
-        "apps/oversight/package.json"
+        "apps/oversight/oversight/package.json"
       ]
     },
     "tools/ci/pressables-baseline.json": {
@@ -8102,20 +8102,20 @@
     },
     "tools/ci/schemas/runway.v2.schema.json": {
       "config": [
-        "apps/cms/runway.yaml",
-        "apps/console/runway.yaml",
-        "apps/console/src-tauri/runway.yaml",
-        "apps/docs/runway.yaml",
-        "apps/edge/runway.yaml",
-        "apps/landing/runway.yaml",
-        "apps/mobile/runway.yaml",
-        "apps/ops/runway.yaml",
-        "apps/oversight/runway.yaml",
-        "apps/pitch/runway.yaml",
-        "apps/sites/runway.yaml",
+        "apps/academorix/cms/runway.yaml",
+        "apps/academorix/console/runway.yaml",
+        "apps/academorix/console/src-tauri/runway.yaml",
+        "apps/academorix/docs/runway.yaml",
+        "workers/platform/edge/runway.yaml",
+        "apps/academorix/landing/runway.yaml",
+        "apps/academorix/mobile/runway.yaml",
+        "apps/academorix/ops/runway.yaml",
+        "apps/oversight/oversight/runway.yaml",
+        "apps/academorix/pitch/runway.yaml",
+        "apps/sites/sites/runway.yaml",
         "infra/platform/runway.yaml",
         "services/runway.yaml",
-        "workers/video-analysis/runway.yaml"
+        "workers/vision/video-analysis/runway.yaml"
       ],
       "tools": [
         "tools/scripts/product-keys.mjs"
@@ -8145,22 +8145,22 @@
     },
     "tools/ci/temporary-debts.json": {
       "code": [
-        "apps/cms/scripts/seed.ts",
-        "apps/console/scripts/typography-ratchet.test.mjs",
-        "apps/landing/scripts/locale-parity.test.mjs"
+        "apps/academorix/cms/scripts/seed.ts",
+        "apps/academorix/console/scripts/typography-ratchet.test.mjs",
+        "apps/academorix/landing/scripts/locale-parity.test.mjs"
       ]
     },
     "tools/ci/temporary-debts.mjs": {
       "code": [
-        "apps/cms/scripts/seed.ts",
-        "apps/console/scripts/typography-ratchet.test.mjs",
-        "apps/landing/scripts/locale-parity.test.mjs"
+        "apps/academorix/cms/scripts/seed.ts",
+        "apps/academorix/console/scripts/typography-ratchet.test.mjs",
+        "apps/academorix/landing/scripts/locale-parity.test.mjs"
       ],
       "config": [
-        "apps/cms/runway.yaml",
-        "apps/console/runway.yaml",
-        "apps/landing/runway.yaml",
-        "apps/ops/runway.yaml"
+        "apps/academorix/cms/runway.yaml",
+        "apps/academorix/console/runway.yaml",
+        "apps/academorix/landing/runway.yaml",
+        "apps/academorix/ops/runway.yaml"
       ],
       "root-package": [
         "package.json"
@@ -8219,7 +8219,7 @@
     },
     "tools/runway/src/derive.mjs": {
       "config": [
-        "apps/console/src-tauri/runway.yaml"
+        "apps/academorix/console/src-tauri/runway.yaml"
       ],
       "tools": [
         "tools/ci/deploy-plan.mjs",
@@ -8407,8 +8407,8 @@
     },
     "tools/scripts/cf-cache-bindings.mjs": {
       "config": [
-        "apps/landing/runway.yaml",
-        "apps/landing/wrangler.jsonc"
+        "apps/academorix/landing/runway.yaml",
+        "apps/academorix/landing/wrangler.jsonc"
       ],
       "docs": [
         "docs/runbooks/review-loop.md"
@@ -8423,13 +8423,13 @@
     },
     "tools/scripts/cf-edge-routes.mjs": {
       "code": [
-        "apps/edge/src/edge.test.ts",
-        "apps/edge/src/owned.ts",
-        "apps/edge/src/table.ts"
+        "workers/platform/edge/src/edge.test.ts",
+        "workers/platform/edge/src/owned.ts",
+        "workers/platform/edge/src/table.ts"
       ],
       "config": [
-        "apps/edge/runway.yaml",
-        "apps/edge/wrangler.jsonc"
+        "workers/platform/edge/runway.yaml",
+        "workers/platform/edge/wrangler.jsonc"
       ],
       "docs": [
         "docs/runbooks/edge.md"
@@ -8443,7 +8443,7 @@
     },
     "tools/scripts/cf-host-routes.mjs": {
       "code": [
-        "apps/console/worker/index.ts"
+        "apps/academorix/console/worker/index.ts"
       ],
       "docs": [
         "docs/runbooks/edge.md"
@@ -8477,7 +8477,7 @@
         "tools/scripts/check-console-deep-imports.mjs"
       ],
       "unit-package": [
-        "apps/console/package.json"
+        "apps/academorix/console/package.json"
       ]
     },
     "tools/scripts/check-lazy-imports.mjs": {
@@ -8519,7 +8519,7 @@
     },
     "tools/scripts/check-worker-size.mjs": {
       "config": [
-        "apps/landing/wrangler.jsonc"
+        "apps/academorix/landing/wrangler.jsonc"
       ],
       "tools": [
         "tools/scripts/check-worker-size.mjs",
@@ -8736,31 +8736,31 @@
     },
     "tools/scripts/deploy-frontends.sh": {
       "code": [
-        "apps/console/scripts/dev-tools-proxy.test.mjs",
-        "apps/console/worker/access-jwt.ts",
-        "apps/docs/lib/site.ts",
-        "apps/sites/scripts/cache-bindings.mjs",
+        "apps/academorix/console/scripts/dev-tools-proxy.test.mjs",
+        "apps/academorix/console/worker/access-jwt.ts",
+        "apps/academorix/docs/lib/site.ts",
+        "apps/sites/sites/scripts/cache-bindings.mjs",
         "services/lib/env-config.ts"
       ],
       "config": [
-        "apps/console/runway.yaml",
-        "apps/console/wrangler.jsonc",
-        "apps/docs/runway.yaml",
-        "apps/docs/wrangler.jsonc",
-        "apps/landing/runway.yaml",
-        "apps/landing/wrangler.jsonc",
-        "apps/ops/runway.yaml",
-        "apps/ops/wrangler.jsonc",
-        "apps/oversight/wrangler.jsonc",
-        "apps/sites/runway.yaml",
-        "apps/sites/wrangler.jsonc"
+        "apps/academorix/console/runway.yaml",
+        "apps/academorix/console/wrangler.jsonc",
+        "apps/academorix/docs/runway.yaml",
+        "apps/academorix/docs/wrangler.jsonc",
+        "apps/academorix/landing/runway.yaml",
+        "apps/academorix/landing/wrangler.jsonc",
+        "apps/academorix/ops/runway.yaml",
+        "apps/academorix/ops/wrangler.jsonc",
+        "apps/oversight/oversight/wrangler.jsonc",
+        "apps/sites/sites/runway.yaml",
+        "apps/sites/sites/wrangler.jsonc"
       ],
       "docs": [
-        "apps/console/README.md",
-        "apps/landing/README.md",
-        "apps/ops/README.md",
-        "apps/oversight/README.md",
-        "apps/sites/README.md",
+        "apps/academorix/console/README.md",
+        "apps/academorix/landing/README.md",
+        "apps/academorix/ops/README.md",
+        "apps/oversight/oversight/README.md",
+        "apps/sites/sites/README.md",
         "docs/adr/0021-academy-website.md",
         "docs/adr/0046-regional-cells-data-residency.md",
         "docs/oversight/HANDOFF-NOTE.md",
@@ -8802,7 +8802,7 @@
     },
     "tools/scripts/edge-domain-check.mjs": {
       "code": [
-        "apps/edge/src/detach.ts"
+        "workers/platform/edge/src/detach.ts"
       ],
       "docs": [
         "docs/runbooks/edge.md"
@@ -8813,10 +8813,10 @@
     },
     "tools/scripts/edge-host-check.mjs": {
       "code": [
-        "apps/edge/src/table.ts"
+        "workers/platform/edge/src/table.ts"
       ],
       "config": [
-        "apps/edge/runway.yaml"
+        "workers/platform/edge/runway.yaml"
       ],
       "docs": [
         "docs/runbooks/edge.md"
@@ -8911,7 +8911,7 @@
         "apps/e2e/pilot/family-billing-view.spec.ts",
         "apps/e2e/pilot/import.spec.ts",
         "apps/e2e/playwright.config.ts",
-        "apps/landing/scripts/legal-v1.test.mjs"
+        "apps/academorix/landing/scripts/legal-v1.test.mjs"
       ],
       "docs": [
         "docs/runbooks/platform-generators.md"
@@ -9207,14 +9207,14 @@
     },
     "tools/scripts/guide-anchors-gen.mjs": {
       "code": [
-        "apps/console/src/components/platform/guide-anchor.tsx",
+        "apps/academorix/console/src/components/platform/guide-anchor.tsx",
         "apps/e2e/console/guide-anchors.spec.ts",
-        "apps/mobile/components/guides/guide-target.tsx",
+        "apps/academorix/mobile/components/guides/guide-target.tsx",
         "packages/academorix/domain/src/guide-anchors.ts",
         "services/insights/assistant/guides.ts"
       ],
       "config": [
-        "apps/console/runway.yaml"
+        "apps/academorix/console/runway.yaml"
       ],
       "docs": [
         "services/insights/assistant/README.md"
@@ -9227,7 +9227,7 @@
         "tools/scripts/regen-landing.mjs"
       ],
       "unit-package": [
-        "apps/console/package.json"
+        "apps/academorix/console/package.json"
       ]
     },
     "tools/scripts/headers-wave.mjs": {
@@ -9248,15 +9248,15 @@
     },
     "tools/scripts/heroui-pro-install.mjs": {
       "code": [
-        "apps/console/build/heroui-pro-css.ts",
-        "apps/console/scripts/heroui-pro-css.mjs"
+        "apps/academorix/console/build/heroui-pro-css.ts",
+        "apps/academorix/console/scripts/heroui-pro-css.mjs"
       ],
       "config": [
-        "apps/console/runway.yaml",
-        "apps/landing/runway.yaml",
-        "apps/mobile/runway.yaml",
-        "apps/ops/runway.yaml",
-        "apps/oversight/runway.yaml",
+        "apps/academorix/console/runway.yaml",
+        "apps/academorix/landing/runway.yaml",
+        "apps/academorix/mobile/runway.yaml",
+        "apps/academorix/ops/runway.yaml",
+        "apps/oversight/oversight/runway.yaml",
         "pnpm-workspace.yaml"
       ],
       "docs": [
@@ -9266,11 +9266,11 @@
         "tools/ci/check-tailwind-variants.mjs"
       ],
       "unit-package": [
-        "apps/console/package.json",
-        "apps/landing/package.json",
-        "apps/mobile/package.json",
-        "apps/ops/package.json",
-        "apps/oversight/package.json"
+        "apps/academorix/console/package.json",
+        "apps/academorix/landing/package.json",
+        "apps/academorix/mobile/package.json",
+        "apps/academorix/ops/package.json",
+        "apps/oversight/oversight/package.json"
       ],
       "workflow": [
         ".github/workflows/api-e2e.yml",
@@ -9333,22 +9333,22 @@
     "tools/scripts/legal-v1.mjs": {
       "code": [
         ".gitignore",
-        "apps/cms/schemaTypes/documents/repo-pinned.ts",
-        "apps/landing/lib/marketing/content/ar/legal-v1.generated.ts",
-        "apps/landing/lib/marketing/content/ar/legal.ts",
-        "apps/landing/lib/marketing/content/docs/legal-v1.generated.ts",
-        "apps/landing/lib/marketing/content/docs/legal.ts",
-        "apps/landing/lib/marketing/content/index.ts",
-        "apps/landing/lib/marketing/content/legal-pin.ts",
-        "apps/landing/lib/marketing/content/legal-version.ts",
-        "apps/landing/scripts/company-name-rule.mjs",
-        "apps/landing/scripts/legal-pages-pinned.test.mjs",
-        "apps/landing/scripts/legal-v1-lines.mjs",
-        "apps/landing/scripts/legal-v1.test.mjs",
+        "apps/academorix/cms/schemaTypes/documents/repo-pinned.ts",
+        "apps/academorix/landing/lib/marketing/content/ar/legal-v1.generated.ts",
+        "apps/academorix/landing/lib/marketing/content/ar/legal.ts",
+        "apps/academorix/landing/lib/marketing/content/docs/legal-v1.generated.ts",
+        "apps/academorix/landing/lib/marketing/content/docs/legal.ts",
+        "apps/academorix/landing/lib/marketing/content/index.ts",
+        "apps/academorix/landing/lib/marketing/content/legal-pin.ts",
+        "apps/academorix/landing/lib/marketing/content/legal-version.ts",
+        "apps/academorix/landing/scripts/company-name-rule.mjs",
+        "apps/academorix/landing/scripts/legal-pages-pinned.test.mjs",
+        "apps/academorix/landing/scripts/legal-v1-lines.mjs",
+        "apps/academorix/landing/scripts/legal-v1.test.mjs",
         "services/platform/ai/bedrock-route-gate.ts"
       ],
       "config": [
-        "apps/landing/runway.yaml"
+        "apps/academorix/landing/runway.yaml"
       ],
       "docs": [
         "docs/policies/legal/drafts/dpo-appointment-aca-2014.md",
@@ -9368,12 +9368,12 @@
     "tools/scripts/legal-v22.mjs": {
       "code": [
         ".gitignore",
-        "apps/landing/lib/marketing/content/docs/legal-v22.generated.ts",
-        "apps/landing/lib/marketing/content/docs/legal.ts",
-        "apps/landing/scripts/company-name-rule.mjs",
-        "apps/landing/scripts/company-name.test.mjs",
-        "apps/landing/scripts/legal-record-private.test.mjs",
-        "apps/landing/scripts/legal-v22.test.mjs"
+        "apps/academorix/landing/lib/marketing/content/docs/legal-v22.generated.ts",
+        "apps/academorix/landing/lib/marketing/content/docs/legal.ts",
+        "apps/academorix/landing/scripts/company-name-rule.mjs",
+        "apps/academorix/landing/scripts/company-name.test.mjs",
+        "apps/academorix/landing/scripts/legal-record-private.test.mjs",
+        "apps/academorix/landing/scripts/legal-v22.test.mjs"
       ],
       "docs": [
         "docs/policies/legal/v2.2/README.md"
@@ -9463,7 +9463,7 @@
     },
     "tools/scripts/mobile-release.sh": {
       "config": [
-        "apps/mobile/runway.yaml"
+        "apps/academorix/mobile/runway.yaml"
       ],
       "docs": [
         "docs/blueprints/mobile-app-publishing.md"
@@ -9546,10 +9546,10 @@
     },
     "tools/scripts/oryx-import-rehearsal.mjs": {
       "code": [
-        "apps/console/scripts/oryx-map-step.test.mjs"
+        "apps/academorix/console/scripts/oryx-map-step.test.mjs"
       ],
       "config": [
-        "apps/console/runway.yaml"
+        "apps/academorix/console/runway.yaml"
       ],
       "tools": [
         "tools/scripts/oryx-import-rehearsal.mjs"
@@ -9557,10 +9557,10 @@
     },
     "tools/scripts/oryx-prepare-athletes.mjs": {
       "code": [
-        "apps/console/scripts/oryx-map-step.test.mjs"
+        "apps/academorix/console/scripts/oryx-map-step.test.mjs"
       ],
       "config": [
-        "apps/console/runway.yaml"
+        "apps/academorix/console/runway.yaml"
       ],
       "docs": [
         "docs/runbooks/oryx-import-rehearsal.md"
@@ -9743,10 +9743,10 @@
     },
     "tools/scripts/rollback-frontends.sh": {
       "config": [
-        "apps/docs/runway.yaml",
-        "apps/ops/runway.yaml",
-        "apps/pitch/runway.yaml",
-        "apps/sites/runway.yaml"
+        "apps/academorix/docs/runway.yaml",
+        "apps/academorix/ops/runway.yaml",
+        "apps/academorix/pitch/runway.yaml",
+        "apps/sites/sites/runway.yaml"
       ],
       "docs": [
         "docs/release/v1.0.0.md",
@@ -9850,7 +9850,7 @@
         ".agents/hooks/guard/decide.test.ts"
       ],
       "config": [
-        "apps/console/runway.yaml"
+        "apps/academorix/console/runway.yaml"
       ],
       "docs": [
         "docs/runbooks/integrations-and-secrets.md",
@@ -9862,14 +9862,14 @@
     },
     "tools/scripts/secrets/sync-shopify-app.sh": {
       "code": [
-        "apps/shopify-app/academorix-app/src/env.ts"
+        "packages/integrations/shopify/academorix-app/src/env.ts"
       ],
       "config": [
-        "apps/shopify-app/academorix-app/wrangler.jsonc"
+        "packages/integrations/shopify/academorix-app/wrangler.jsonc"
       ],
       "docs": [
         ".agents/rules/secrets.md",
-        "apps/shopify-app/academorix-app/README.md",
+        "packages/integrations/shopify/academorix-app/README.md",
         "docs/runbooks/OWNER-STEPS-PLUGINS.md",
         "docs/runbooks/integrations-and-secrets.md"
       ],
@@ -9933,11 +9933,11 @@
     },
     "tools/scripts/secrets/sync-to-worker.sh": {
       "code": [
-        "apps/ops/worker/access.ts"
+        "apps/academorix/ops/worker/access.ts"
       ],
       "config": [
-        "apps/landing/runway.yaml",
-        "apps/ops/wrangler.jsonc"
+        "apps/academorix/landing/runway.yaml",
+        "apps/academorix/ops/wrangler.jsonc"
       ],
       "docs": [
         "docs/runbooks/integrations-and-secrets.md",
@@ -10016,14 +10016,14 @@
     },
     "tools/scripts/source-aliases.mjs": {
       "code": [
-        "apps/docs/next.config.mjs",
-        "apps/landing/next.config.mjs",
-        "apps/sites/next.config.mjs"
+        "apps/academorix/docs/next.config.mjs",
+        "apps/academorix/landing/next.config.mjs",
+        "apps/sites/sites/next.config.mjs"
       ],
       "config": [
-        "apps/docs/runway.yaml",
-        "apps/landing/runway.yaml",
-        "apps/sites/runway.yaml"
+        "apps/academorix/docs/runway.yaml",
+        "apps/academorix/landing/runway.yaml",
+        "apps/sites/sites/runway.yaml"
       ],
       "docs": [
         "docs/standards/package.md"
@@ -10067,81 +10067,81 @@
     },
     "tools/scripts/ts-resolve.mjs": {
       "code": [
-        "apps/console/scripts/brand-swatches.test.mjs",
-        "apps/console/scripts/guide-player.test.mjs",
-        "apps/console/scripts/register-vite-env.mjs",
-        "apps/console/scripts/run-node-tests.mjs",
-        "apps/console/scripts/studio-replay.test.mjs",
-        "apps/console/scripts/theme-live.test.mjs",
-        "apps/console/scripts/theme-reset.test.mjs",
-        "apps/console/scripts/ui-tools.test.mjs",
-        "apps/docs/scripts/content.test.mjs",
-        "apps/docs/scripts/og-cards.mjs",
-        "apps/landing/scripts/addon-status.test.mjs",
-        "apps/landing/scripts/ai-sidekick-machine.test.mjs",
-        "apps/landing/scripts/analytics-rules.test.mjs",
-        "apps/landing/scripts/announcement-bar.test.mjs",
-        "apps/landing/scripts/brand-palette.test.mjs",
-        "apps/landing/scripts/changelog.test.mjs",
-        "apps/landing/scripts/company-name.test.mjs",
-        "apps/landing/scripts/consent-banner.test.mjs",
-        "apps/landing/scripts/content-shape-guard.test.mjs",
-        "apps/landing/scripts/data-location-copy.test.mjs",
-        "apps/landing/scripts/desktop-release.test.mjs",
-        "apps/landing/scripts/error-reporting.test.mjs",
-        "apps/landing/scripts/footer-company-facts.test.mjs",
-        "apps/landing/scripts/forms-acknowledge.test.mjs",
-        "apps/landing/scripts/forms-crm-handoff.test.mjs",
-        "apps/landing/scripts/forms-reference.test.mjs",
-        "apps/landing/scripts/gen-dictionary-assets.mjs",
-        "apps/landing/scripts/heading-structure.test.mjs",
-        "apps/landing/scripts/home-sports.test.mjs",
-        "apps/landing/scripts/hosting-claims.test.mjs",
-        "apps/landing/scripts/hosting-flag.test.mjs",
-        "apps/landing/scripts/indexing.test.mjs",
-        "apps/landing/scripts/internal-links.test.mjs",
-        "apps/landing/scripts/ireland-claims.test.mjs",
-        "apps/landing/scripts/json-ld.test.mjs",
-        "apps/landing/scripts/land-addons-docs.mjs",
-        "apps/landing/scripts/land-form-machine.test.mjs",
-        "apps/landing/scripts/land-i18n-assemble.test.mjs",
-        "apps/landing/scripts/land-i18n-missing.mjs",
-        "apps/landing/scripts/land-i18n.mjs",
-        "apps/landing/scripts/landing-ui-pins.test.mjs",
-        "apps/landing/scripts/ld-price-exponent.test.mjs",
-        "apps/landing/scripts/legal-pages-pinned.test.mjs",
-        "apps/landing/scripts/legal-retention-numbers.test.mjs",
-        "apps/landing/scripts/legal-review.test.mjs",
-        "apps/landing/scripts/legal-v1.test.mjs",
-        "apps/landing/scripts/legal-v22.test.mjs",
-        "apps/landing/scripts/legal-version-probe.mjs",
-        "apps/landing/scripts/llms.test.mjs",
-        "apps/landing/scripts/locale-parity.test.mjs",
-        "apps/landing/scripts/locale-table.test.mjs",
-        "apps/landing/scripts/motion-kit.test.mjs",
-        "apps/landing/scripts/plan-facts.test.mjs",
-        "apps/landing/scripts/post-form.test.mjs",
-        "apps/landing/scripts/press-kit.test.mjs",
-        "apps/landing/scripts/prices-in-content.test.mjs",
-        "apps/landing/scripts/pricing-catalogue.test.mjs",
-        "apps/landing/scripts/recognition-client.test.mjs",
-        "apps/landing/scripts/region-rollout.test.mjs",
-        "apps/landing/scripts/resources-index.test.mjs",
-        "apps/landing/scripts/retention-published.test.mjs",
-        "apps/landing/scripts/sanity-snapshot.test.mjs",
-        "apps/landing/scripts/share-meta.test.mjs",
-        "apps/landing/scripts/share-preview.test.mjs",
-        "apps/landing/scripts/signup-gate.test.mjs",
-        "apps/landing/scripts/sport-terms.test.mjs",
-        "apps/landing/scripts/translation-notice.test.mjs",
-        "apps/mobile/scripts/tab-icons.mjs",
+        "apps/academorix/console/scripts/brand-swatches.test.mjs",
+        "apps/academorix/console/scripts/guide-player.test.mjs",
+        "apps/academorix/console/scripts/register-vite-env.mjs",
+        "apps/academorix/console/scripts/run-node-tests.mjs",
+        "apps/academorix/console/scripts/studio-replay.test.mjs",
+        "apps/academorix/console/scripts/theme-live.test.mjs",
+        "apps/academorix/console/scripts/theme-reset.test.mjs",
+        "apps/academorix/console/scripts/ui-tools.test.mjs",
+        "apps/academorix/docs/scripts/content.test.mjs",
+        "apps/academorix/docs/scripts/og-cards.mjs",
+        "apps/academorix/landing/scripts/addon-status.test.mjs",
+        "apps/academorix/landing/scripts/ai-sidekick-machine.test.mjs",
+        "apps/academorix/landing/scripts/analytics-rules.test.mjs",
+        "apps/academorix/landing/scripts/announcement-bar.test.mjs",
+        "apps/academorix/landing/scripts/brand-palette.test.mjs",
+        "apps/academorix/landing/scripts/changelog.test.mjs",
+        "apps/academorix/landing/scripts/company-name.test.mjs",
+        "apps/academorix/landing/scripts/consent-banner.test.mjs",
+        "apps/academorix/landing/scripts/content-shape-guard.test.mjs",
+        "apps/academorix/landing/scripts/data-location-copy.test.mjs",
+        "apps/academorix/landing/scripts/desktop-release.test.mjs",
+        "apps/academorix/landing/scripts/error-reporting.test.mjs",
+        "apps/academorix/landing/scripts/footer-company-facts.test.mjs",
+        "apps/academorix/landing/scripts/forms-acknowledge.test.mjs",
+        "apps/academorix/landing/scripts/forms-crm-handoff.test.mjs",
+        "apps/academorix/landing/scripts/forms-reference.test.mjs",
+        "apps/academorix/landing/scripts/gen-dictionary-assets.mjs",
+        "apps/academorix/landing/scripts/heading-structure.test.mjs",
+        "apps/academorix/landing/scripts/home-sports.test.mjs",
+        "apps/academorix/landing/scripts/hosting-claims.test.mjs",
+        "apps/academorix/landing/scripts/hosting-flag.test.mjs",
+        "apps/academorix/landing/scripts/indexing.test.mjs",
+        "apps/academorix/landing/scripts/internal-links.test.mjs",
+        "apps/academorix/landing/scripts/ireland-claims.test.mjs",
+        "apps/academorix/landing/scripts/json-ld.test.mjs",
+        "apps/academorix/landing/scripts/land-addons-docs.mjs",
+        "apps/academorix/landing/scripts/land-form-machine.test.mjs",
+        "apps/academorix/landing/scripts/land-i18n-assemble.test.mjs",
+        "apps/academorix/landing/scripts/land-i18n-missing.mjs",
+        "apps/academorix/landing/scripts/land-i18n.mjs",
+        "apps/academorix/landing/scripts/landing-ui-pins.test.mjs",
+        "apps/academorix/landing/scripts/ld-price-exponent.test.mjs",
+        "apps/academorix/landing/scripts/legal-pages-pinned.test.mjs",
+        "apps/academorix/landing/scripts/legal-retention-numbers.test.mjs",
+        "apps/academorix/landing/scripts/legal-review.test.mjs",
+        "apps/academorix/landing/scripts/legal-v1.test.mjs",
+        "apps/academorix/landing/scripts/legal-v22.test.mjs",
+        "apps/academorix/landing/scripts/legal-version-probe.mjs",
+        "apps/academorix/landing/scripts/llms.test.mjs",
+        "apps/academorix/landing/scripts/locale-parity.test.mjs",
+        "apps/academorix/landing/scripts/locale-table.test.mjs",
+        "apps/academorix/landing/scripts/motion-kit.test.mjs",
+        "apps/academorix/landing/scripts/plan-facts.test.mjs",
+        "apps/academorix/landing/scripts/post-form.test.mjs",
+        "apps/academorix/landing/scripts/press-kit.test.mjs",
+        "apps/academorix/landing/scripts/prices-in-content.test.mjs",
+        "apps/academorix/landing/scripts/pricing-catalogue.test.mjs",
+        "apps/academorix/landing/scripts/recognition-client.test.mjs",
+        "apps/academorix/landing/scripts/region-rollout.test.mjs",
+        "apps/academorix/landing/scripts/resources-index.test.mjs",
+        "apps/academorix/landing/scripts/retention-published.test.mjs",
+        "apps/academorix/landing/scripts/sanity-snapshot.test.mjs",
+        "apps/academorix/landing/scripts/share-meta.test.mjs",
+        "apps/academorix/landing/scripts/share-preview.test.mjs",
+        "apps/academorix/landing/scripts/signup-gate.test.mjs",
+        "apps/academorix/landing/scripts/sport-terms.test.mjs",
+        "apps/academorix/landing/scripts/translation-notice.test.mjs",
+        "apps/academorix/mobile/scripts/tab-icons.mjs",
         "packages/figentra/theming/scripts/contrast-report.ts"
       ],
       "config": [
-        "apps/console/runway.yaml",
-        "apps/docs/runway.yaml",
-        "apps/landing/runway.yaml",
-        "apps/mobile/runway.yaml",
+        "apps/academorix/console/runway.yaml",
+        "apps/academorix/docs/runway.yaml",
+        "apps/academorix/landing/runway.yaml",
+        "apps/academorix/mobile/runway.yaml",
         "services/runway.yaml"
       ],
       "docs": [
@@ -10151,7 +10151,7 @@
         "package.json"
       ],
       "unit-package": [
-        "apps/docs/package.json",
+        "apps/academorix/docs/package.json",
         "packages/academorix/api/package.json",
         "packages/figentra/theming/package.json",
         "services/package.json"
@@ -10204,14 +10204,14 @@
     },
     "tools/scripts/worker-smoke.mjs": {
       "code": [
-        "apps/docs/scripts/worker-smoke.mjs",
-        "apps/landing/scripts/worker-smoke.mjs",
-        "apps/sites/scripts/worker-smoke.mjs"
+        "apps/academorix/docs/scripts/worker-smoke.mjs",
+        "apps/academorix/landing/scripts/worker-smoke.mjs",
+        "apps/sites/sites/scripts/worker-smoke.mjs"
       ],
       "config": [
-        "apps/docs/runway.yaml",
-        "apps/landing/runway.yaml",
-        "apps/sites/runway.yaml"
+        "apps/academorix/docs/runway.yaml",
+        "apps/academorix/landing/runway.yaml",
+        "apps/sites/sites/runway.yaml"
       ],
       "docs": [
         "docs/runbooks/staging.md"
@@ -10228,36 +10228,36 @@
     },
     "tools/typescript-config/README.md": {
       "config": [
-        "apps/cms/tsconfig.json",
-        "apps/docs/tsconfig.json",
-        "apps/landing/tsconfig.json",
-        "apps/mobile/tsconfig.json",
-        "apps/ops/tsconfig.json",
-        "apps/oversight/tsconfig.json",
-        "apps/sites/tsconfig.json"
+        "apps/academorix/cms/tsconfig.json",
+        "apps/academorix/docs/tsconfig.json",
+        "apps/academorix/landing/tsconfig.json",
+        "apps/academorix/mobile/tsconfig.json",
+        "apps/academorix/ops/tsconfig.json",
+        "apps/oversight/oversight/tsconfig.json",
+        "apps/sites/sites/tsconfig.json"
       ]
     },
     "tools/typescript-config/expo-app.json": {
       "config": [
-        "apps/mobile/tsconfig.json"
+        "apps/academorix/mobile/tsconfig.json"
       ]
     },
     "tools/typescript-config/next-app.json": {
       "config": [
-        "apps/docs/tsconfig.json",
-        "apps/landing/tsconfig.json",
-        "apps/sites/tsconfig.json"
+        "apps/academorix/docs/tsconfig.json",
+        "apps/academorix/landing/tsconfig.json",
+        "apps/sites/sites/tsconfig.json"
       ]
     },
     "tools/typescript-config/sanity-app.json": {
       "config": [
-        "apps/cms/tsconfig.json"
+        "apps/academorix/cms/tsconfig.json"
       ]
     },
     "tools/typescript-config/vite-app.json": {
       "config": [
-        "apps/ops/tsconfig.json",
-        "apps/oversight/tsconfig.json"
+        "apps/academorix/ops/tsconfig.json",
+        "apps/oversight/oversight/tsconfig.json"
       ]
     }
   },

@@ -1,0 +1,68 @@
+# Community J2 — a child-safety report pauses a live stream (spec 055, release gate item 3).
+# Sara (guardian) opens a live stream of her son's team, reports it as "A child may be at risk",
+# and the stream shows "Paused for review": the safeguarding lead looks at it and viewers see no
+# picture until the lead resumes or ends it. The report names no child and no detail.
+#
+# Needs the LOCAL backend (seeded; the video provider is the local fake) and Metro for the dev
+# client; scripts/community-stage.js starts the stream through the community endpoints.
+#   maestro --device <iPhone 17 Pro> test -e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD" \
+#     apps/academorix/mobile/.maestro/journeys/community-live-paused.yaml
+# testIDs: community.live.screen / .placeholder / .report, community.report.reason.child_safety,
+# community.report.submit / .done / .close.
+appId: app.academorix.mobile
+name: Community J2 — child-safety report pauses a live stream
+tags: [journey, family, community, safeguarding]
+---
+- runScript:
+    file: ../scripts/community-stage.js
+    env:
+      API_URL: '${typeof API_URL !== "undefined" ? API_URL : "http://localhost:4000"}'
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Sara Al Mansoori
+      EMAIL: '${typeof EMAIL_SARA !== "undefined" ? EMAIL_SARA : typeof MAESTRO_EMAIL_SARA !== "undefined" ? MAESTRO_EMAIL_SARA : ""}'
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000
+- openLink: academorix://community/live/${output.liveId}
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open" # iOS "Open in Academorix?" confirmation
+- extendedWaitUntil:
+    visible:
+      id: "community.live.screen"
+    timeout: 30000
+    label: "The live stream did not open"
+- assertNotVisible: "Paused for review"
+- takeScreenshot: community-live-01-before
+- tapOn:
+    id: "community.live.report"
+- extendedWaitUntil:
+    visible:
+      id: "community.report.reason.child_safety"
+    timeout: 20000
+- tapOn:
+    id: "community.report.reason.child_safety"
+- tapOn:
+    id: "community.report.submit"
+- extendedWaitUntil:
+    visible:
+      id: "community.report.done"
+    timeout: 20000
+- takeScreenshot: community-live-02-reported
+- tapOn:
+    id: "community.report.close"
+# The stream is paused for viewers until the safeguarding lead decides.
+- extendedWaitUntil:
+    visible: "Paused for review"
+    timeout: 20000
+    label: "The stream did not show the paused state after a child-safety report"
+- assertVisible:
+    id: "community.live.placeholder"
+- takeScreenshot: community-live-03-paused
+- back
+- runFlow: ../subflows/sign-out-persona.yaml

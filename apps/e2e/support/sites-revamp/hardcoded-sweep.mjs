@@ -24,11 +24,11 @@ import ts from "typescript";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 const AREAS = [
-  "apps/sites/app",
-  "apps/sites/src",
-  "apps/console/src/components/website",
-  "apps/console/src/routes/website",
-  "apps/ops/src",
+  "apps/sites/sites/app",
+  "apps/sites/sites/src",
+  "apps/academorix/console/src/components/website",
+  "apps/academorix/console/src/routes/website",
+  "apps/academorix/ops/src",
 ];
 const VISIBLE_ATTR = new Set([
   "alt",

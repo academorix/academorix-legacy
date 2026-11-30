@@ -8,7 +8,7 @@ import { API_URL } from "./env";
 import { declineConsent, pick, shell } from "./ui";
 
 /*
- * Self-serve sign-up through the real UI (apps/console/src/routes/sign-up.tsx). Needs a LOCAL
+ * Self-serve sign-up through the real UI (apps/academorix/console/src/routes/sign-up.tsx). Needs a LOCAL
  * backend: the verification "email" is read from its dev outbox (`GET /dev/signup-outbox`, the
  * one the console's "Open the verification link (demo)" shortcut reads) and opened in a tab of
  * its own. Each call creates a throw-away academy with a

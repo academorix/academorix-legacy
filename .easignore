@@ -1,7 +1,7 @@
 # EAS uploads use this file INSTEAD of .gitignore, so it repeats every .gitignore rule, then cuts
 # what a mobile build and the workspace install never read. Keep the first block in sync with .gitignore.
 # Still uploaded on purpose: root package.json, pnpm-lock.yaml, pnpm-workspace.yaml, packages/**,
-# services (workspace member), tools/scripts (postinstall), apps/mobile.
+# services (workspace member), tools/scripts (postinstall), apps/academorix/mobile.
 
 # Dependencies
 node_modules/
@@ -84,8 +84,8 @@ licenses.json
 sbom.cdx.json
 
 # Local Expo modules keep their native sources in git (the generated app dirs above stay ignored)
-!apps/mobile/modules/*/ios/
-!apps/mobile/modules/*/android/
+!apps/academorix/mobile/modules/*/ios/
+!apps/academorix/mobile/modules/*/android/
 
 # --- EAS-only exclusions ---
 *.ipa
@@ -95,16 +95,16 @@ sbom.cdx.json
 # Workspace members a mobile build never compiles: their files are cut, but each package.json
 # stays, because pnpm-lock.yaml lists every workspace importer and `pnpm install --frozen-lockfile`
 # (run by EAS) refuses a lockfile whose importer has no package.json (ACA-2099).
-/apps/landing/*
-!/apps/landing/package.json
-/apps/console/*
-!/apps/console/package.json
-/apps/ops/*
-!/apps/ops/package.json
-/apps/cms/*
-!/apps/cms/package.json
-/apps/pitch/*
-!/apps/pitch/package.json
+/apps/academorix/landing/*
+!/apps/academorix/landing/package.json
+/apps/academorix/console/*
+!/apps/academorix/console/package.json
+/apps/academorix/ops/*
+!/apps/academorix/ops/package.json
+/apps/academorix/cms/*
+!/apps/academorix/cms/package.json
+/apps/academorix/pitch/*
+!/apps/academorix/pitch/package.json
 /apps/e2e/*
 !/apps/e2e/package.json
 /.claude/

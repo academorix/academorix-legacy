@@ -7,7 +7,7 @@ import { markWhatsNewSeen, setToursAutoplay } from "../support/tours";
 import { choose } from "../support/ui";
 
 /*
- * Self-serve sign-up (apps/console/src/routes/sign-up.tsx), owner decision 2026-10-03: no Free
+ * Self-serve sign-up (apps/academorix/console/src/routes/sign-up.tsx), owner decision 2026-10-03: no Free
  * plan — every new academy starts a 15-day trial with Pro features and no card.
  *   /sign-up → account → the demo verification link → academy (live slug check) → a full load
  *   of /?welcome=1 on the new, blank academy → the onboarding checklist and the trial banner

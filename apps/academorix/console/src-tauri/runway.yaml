@@ -1,0 +1,116 @@
+# runway.yaml (version 2): the deploy description of the desktop app, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# Purpose: the Tauri desktop shell of the console (Mac universal, Windows x64 and arm64, Linux x64 AppImage and .deb), published to downloads.academorix.com.
+# Scope: apps/academorix/console/src-tauri. It embeds the console build, so a console change also means a new desktop build.
+# Owner: console-revamp (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value
+# yaml-language-server: $schema=../../../../packages/academorix/cli/src/config/runway/runway.v2.schema.json
+version: 2
+unit: desktop
+kind: external
+runtime: tauri
+owner:
+  lane: console-revamp
+
+paths:
+  own: [apps/academorix/console/src-tauri]
+  extra:
+    - apps/academorix/console/**
+    - packages/academorix/cli/src/scripts/check/console-bundle-budget.script.mjs
+    - packages/academorix/cli/src/config/check/console-bundle-budget.json
+    - packages/academorix/cli/src/scripts/check/console-no-fixtures.script.mjs
+    - pnpm-lock.yaml
+    - .github/workflows/desktop-release.yml
+
+ci:
+  stages: [build, e2e]
+
+environments:
+  staging:
+    trigger: workflow_dispatch channel=staging (desktop-release.yml; version is the console version plus the run number)
+    target: R2 bucket academorix-downloads, prefix staging/
+    hosts: [downloads.academorix.com]
+    account: cloudflare
+    region: edge
+    data: none
+    approval: none
+  production:
+    trigger: push of a tag desktop-v<version> (must equal the console version) or workflow_dispatch channel=production, after approve-production
+    target: R2 bucket academorix-downloads (releases/<version>/, stable links, updates/latest.json)
+    hosts: [downloads.academorix.com]
+    account: cloudflare
+    region: edge
+    data: none
+    approval: approve-production
+
+secrets:
+  ci:
+    - TAURI_SIGNING_PRIVATE_KEY
+    - TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+    - APPLE_CERTIFICATE
+    - APPLE_CERTIFICATE_PASSWORD
+    - APPLE_SIGNING_IDENTITY
+    - APPLE_ID
+    - APPLE_PASSWORD
+    - APPLE_TEAM_ID
+    - AZURE_CLIENT_ID
+    - AZURE_CLIENT_SECRET
+    - AZURE_TENANT_ID
+    - LinuxReleaseGpgKey
+    - R2_DOWNLOADS_ACCESS_KEY_ID
+    - R2_DOWNLOADS_SECRET_ACCESS_KEY
+    - HEROUI_AUTH_TOKEN
+    - UNIWIND_AUTH_TOKEN
+
+variables:
+  - ACADEMORIX_UPDATER_PUBKEY
+  - R2_ACCOUNT_ID
+  - INFISICAL_IDENTITY_ID
+  - INFISICAL_PROJECT_SLUG
+  - AZURE_TRUSTED_SIGNING_ENDPOINT
+  - AZURE_TRUSTED_SIGNING_ACCOUNT
+  - AZURE_TRUSTED_SIGNING_PROFILE
+  - ACADEMORIX_DESKTOP_SENTRY_DSN
+  - VITE_SENTRY_DSN
+  - VITE_POSTHOG_KEY
+  - VITE_POSTHOG_HOST
+  - PRODUCTION_APPROVERS
+
+health:
+  today: the publish job fetches updates/latest.json and release.json from downloads.academorix.com and fails unless the version equals the one just released; the Mac build verifies signature and notarisation.
+
+legacy:
+  build:
+    command: pnpm --filter @academorix/console tauri:build
+    note: desktop-release.yml builds with tauri-apps/tauri-action (macOS universal, Windows x64 and arm64, Linux x64 AppImage and .deb), stamping the version of apps/academorix/console/package.json into tauri.conf.json and Cargo.toml at build time. The package script is the local equivalent.
+
+  checks:
+    - pnpm --filter @academorix/console check:platform
+
+  deploy:
+    by: workflow
+    workflows: [desktop-release.yml]
+
+  triggers:
+    - apps/academorix/console/**
+    - packages/academorix/api/**
+    - packages/academorix/brand/**
+    - packages/academorix/domain/**
+    - packages/venue/venue/**
+    - packages/figentra/analytics/**
+    - packages/figentra/audit/**
+    - packages/figentra/collaboration/**
+    - packages/figentra/forms/**
+    - packages/figentra/i18n/**
+    - packages/figentra/iam/**
+    - packages/figentra/identity/**
+    - packages/figentra/tenancy/**
+    - packages/figentra/theming/**
+    - pnpm-lock.yaml
+    - .github/workflows/desktop-release.yml
+
+notes:
+  - Releases are by tag or dispatch, not by push; frontends.yml and deploy-frontends.sh never touch the desktop app.
+  - The signing and Apple/Azure/Linux values come from Infisical /ci through the vault-secrets OIDC action; the R2 token pair comes from the desktop-staging and desktop-production GitHub Environments (the account id is the repository variable R2_ACCOUNT_ID). Windows ships unsigned unless the Azure values are set. Linux (ACA-1225) gets a detached GPG signature from LinuxReleaseGpgKey; a production run skips the Linux leg until that key is placed.
+  - The staging channel still names the old staging hosts (docs/runbooks/review-loop.md section 5).
+  - paths.extra keeps apps/academorix/console/** because the shell embeds the console build and this folder has no package.json of its own, so the dependency closure cannot reach the console package from here.
+  - "Shadow mode (17 Nov): an extra glob that is a whole workspace package (apps/academorix/console/**) now also brings that package's workspace dependency closure into the derived triggers (packages/academorix/cli/src/core/runway/src/derive.function.mjs), so a change in a package the console uses rebuilds the desktop shell as the old trigger list said. paths.extra also lists the console build gates (packages/academorix/cli/src/scripts/check/console-bundle-budget.script.mjs, .json and console-no-fixtures.mjs) because tauri:build runs the console build that chains them."

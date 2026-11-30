@@ -5,8 +5,8 @@
 // Runtime: node
 // Governing contract: Stackra ADR 0007 (every authored file opens with a contract header), our prefix `Academorix file contract:`
 //
-//   node packages/academorix/cli/bin/academorix.mjs deploy app-headers apps/docs        edits the files and prints them
-//   node packages/academorix/cli/bin/academorix.mjs deploy app-headers apps/docs --dry  prints what it would edit
+//   node packages/academorix/cli/bin/academorix.mjs deploy app-headers apps/academorix/docs        edits the files and prints them
+//   node packages/academorix/cli/bin/academorix.mjs deploy app-headers apps/academorix/docs --dry  prints what it would edit
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

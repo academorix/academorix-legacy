@@ -10,10 +10,10 @@ import { test as base } from "@playwright/test";
  * way a customer's own website would (feature audit ST-9, SI36).
  *
  * What is real (read from the repository, never copied here):
- *   - apps/sites/public/embed/v1/loader.js and v<latest>/loader.js   the loader a host page includes
- *   - apps/sites/public/embed/v1/frame.js                            the script inside a widget frame
- *   - apps/sites/public/embed/versions.json                          the pinned file's integrity hash
- *   - apps/sites/security-headers.mjs `responseHeaders`              the headers of a frame answer
+ *   - apps/sites/sites/public/embed/v1/loader.js and v<latest>/loader.js   the loader a host page includes
+ *   - apps/sites/sites/public/embed/v1/frame.js                            the script inside a widget frame
+ *   - apps/sites/sites/public/embed/versions.json                          the pinned file's integrity hash
+ *   - apps/sites/sites/security-headers.mjs `responseHeaders`              the headers of a frame answer
  *
  * What is a stand-in (the part that needs the whole platform): the frame DOCUMENT. The real one is the
  * Next route app/embed/[locale]/[widget] behind the Cloudflare Worker, which asks the marketing API for
@@ -148,7 +148,7 @@ const WORDS = {
 export async function startWidgetSite(): Promise<{ site: WidgetSite; close: () => Promise<void> }> {
   if (!existsSync(`${EMBED}versions.json`) || !existsSync(`${SITES}security-headers.mjs`)) {
     throw new Error(
-      `apps/sites has no public/embed/versions.json or security-headers.mjs at ${SITES}: ` +
+      `apps/sites/sites has no public/embed/versions.json or security-headers.mjs at ${SITES}: ` +
         "this check needs the sites-revamp pieces (the widgets loader 1.2.0) in the tree.",
     );
   }

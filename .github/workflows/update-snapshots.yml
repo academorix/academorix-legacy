@@ -13,7 +13,7 @@
 #               pilot/visual/playwright.config.ts, images land next to the spec). Empty = skip the snapshot job.
 #               Supported: pilot-visual, journeys, console, console-mobile, a11y, a11y-rtl, landing, landing-mobile.
 #   grep        optional --grep filter (a test title regular expression).
-#   measure-3d  also build apps/console and print the Venue 3D chunk (the JS chunks holding three.js) raw and
+#   measure-3d  also build apps/academorix/console and print the Venue 3D chunk (the JS chunks holding three.js) raw and
 #               gzip size against the 220 KiB budget (packages/academorix/cli/src/scripts/check/console-bundle-budget.script.mjs). Fails only when that
 #               script's own check fails.
 #
@@ -295,7 +295,7 @@ jobs:
           // The marker names three.js in a built chunk (its strings name the renderer, even minified); it is the same
           // one packages/academorix/cli/src/scripts/check/console-bundle-budget.script.mjs uses once the Venue 3D budget (venue-build piece 12) is on the base.
           const MARKER = "WebGLRenderer";
-          const dir = "apps/console/dist/assets";
+          const dir = "apps/academorix/console/dist/assets";
           const kib = (n) => (n / 1024).toFixed(1);
           const budget = Number(process.env.BUDGET_KIB);
           const rows = [];

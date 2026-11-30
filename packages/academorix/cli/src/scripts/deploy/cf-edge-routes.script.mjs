@@ -2,8 +2,8 @@
 // Point the zone routes the edge Worker owns at it, and hand back the ones it no longer owns
 // (ACA-2088; runbook docs/runbooks/edge.md).
 //
-// The list of owned route patterns is apps/edge/src/functions/owned.ts, per environment; every pattern the edge
-// can own, with its fallback, is ROUTES in apps/edge/src/functions/table.ts. After the edge Worker is deployed:
+// The list of owned route patterns is workers/platform/edge/src/functions/owned.ts, per environment; every pattern the edge
+// can own, with its fallback, is ROUTES in workers/platform/edge/src/functions/table.ts. After the edge Worker is deployed:
 //   - an owned pattern whose route is missing is created for the edge Worker; one that points
 //     elsewhere (a no-Worker exclusion of ACA-2032, or the app's Worker) is pointed at the edge;
 //   - a pattern of ROUTES that is NOT owned but still points at the edge goes back to its fallback:
@@ -18,8 +18,12 @@
 // Prints route patterns and Worker names only, never a token or the account id.
 import { fileURLToPath } from "node:url";
 
-import { OWNED } from "../../../../../../apps/edge/src/functions/owned.ts";
-import { EDGE_WORKER, ROUTES, ZONE } from "../../../../../../apps/edge/src/functions/table.ts";
+import { OWNED } from "../../../../../../workers/platform/edge/src/functions/owned.ts";
+import {
+  EDGE_WORKER,
+  ROUTES,
+  ZONE,
+} from "../../../../../../workers/platform/edge/src/functions/table.ts";
 
 const API = "https://api.cloudflare.com/client/v4";
 
@@ -40,7 +44,7 @@ export function planRoutes({ zoneRoutes, catalogue, owned, edge }) {
   for (const p of owned)
     if (!known.has(p))
       errors.push(
-        `${p} is owned but not a route the edge can own (apps/edge/src/functions/table.ts ROUTES)`,
+        `${p} is owned but not a route the edge can own (workers/platform/edge/src/functions/table.ts ROUTES)`,
       );
   const byPattern = new Map();
   for (const r of zoneRoutes) {

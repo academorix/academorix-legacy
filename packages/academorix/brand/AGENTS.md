@@ -3,17 +3,17 @@
 - Do not hand-edit `tokens.css`, `native.css`, `patterns.css` or the logo and pattern assets. They are
   generated in the Brand repository and copied here. Regenerate there, then copy the same files.
 - Do not hand-edit `avatars.css`, `assets/avatars/*.svg` or `docs/generated/avatars.html` either:
-  they are drawn from `avatars.ts` by `apps/mobile/src/functions/__tests__/default-avatar-set.test.ts` (README,
+  they are drawn from `avatars.ts` by `apps/academorix/mobile/src/functions/__tests__/default-avatar-set.test.ts` (README,
   "Avatars"). A new part is added to `avatar-parts.ts` (or a theme or badge to
   `avatar-overlays.ts`) in materials only, so both styles get it, and to the matching allow-list in
   `@academorix/domain`, in the grammar of `docs/standards/ui.md`, "Avatars": friendly, never a
   likeness of a person.
 - Do not hand-edit `illustrations.css`, `assets/illustrations/*.svg` or
   `docs/generated/illustrations.html`: they are drawn from `illustrations.ts` by
-  `apps/mobile/src/functions/__tests__/illustration-set.test.ts` (README, "Illustrations"). A new illustration is added to
+  `apps/academorix/mobile/src/functions/__tests__/illustration-set.test.ts` (README, "Illustrations"). A new illustration is added to
   `illustrations.ts` in the grammar of `docs/standards/ui.md`, "Illustrations".
 - Do not hand-edit `ai.css` or `assets/ai/*.svg`: they are drawn from `ai-mark.ts` by
-  `apps/mobile/src/functions/__tests__/ai-mark-set.test.ts` (README, "Academorix AI"). AI never shows as a stock
+  `apps/academorix/mobile/src/functions/__tests__/ai-mark-set.test.ts` (README, "Academorix AI"). AI never shows as a stock
   sparkle; it is this mark, in the rule of `docs/standards/ui.md`, "Academorix AI".
 - Do not use the placeholder crest (`assets/crest.placeholder.svg`) as a favicon or a shipped crest.
   Tenants override the crest slot.

@@ -166,7 +166,7 @@ export function zipStore(files: Record<string, Buffer>): Buffer {
   return Buffer.concat([...locals, cd, end]);
 }
 
-/** The Academorix mark (apps/console/public/favicon-48.png): the pass's required icon. */
+/** The Academorix mark (apps/academorix/console/public/favicon-48.png): the pass's required icon. */
 export const PASS_ICON = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABD0lEQVR4nOyazwrCMAzGO9nJV/MiCD6kIHjx1bxOKkRqbdeWJU0/ze8w9u+Qb/2SlLWzK3BfzotT5DBdprXnyYfaQedIifm6MWrwRCzi42L04IlQxPsEJXiCRLwOaMETXsTOgQMvYEK1D2EW0gZewOwEOO1vyfvXx9Fxwy4gF7wUXS0kIY51BFoDLL1fYzmRHOCgNl/UBHDZia0TtwTEWY2sD3h6l84Qm0qsdd2c1zlHzEZAm01J3HPSlqO6D0hUGg6h/2EhzTpfokpAPNSt3pf8AF0sJCmsuQqNUHlCrJFp0yRgi32k8sD+jWpjSawNfg74gy0xKfIbFvJAL7MS0AvdBPRWAwJ6s0fM6NttngAAAP//nd6XgwAAAAZJREFUAwAriWvNTGlvPwAAAABJRU5ErkJggg==",
   "base64",

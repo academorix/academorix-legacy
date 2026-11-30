@@ -4,7 +4,7 @@ import type { SeedNewsPost, SeedSiteContent } from "./site-content-elite";
 
 /*
  * Dunes Swim and Tennis's website words (the demo world's website step, ./site-seed.ts): Arabic
- * first, then English, as the local sample shows it (apps/sites/scripts/dev-api.mjs "dunes").
+ * first, then English, as the local sample shows it (apps/sites/sites/scripts/dev-api.mjs "dunes").
  * Clean preset, the academy's deep blue. Arabic is a draft for a native read. Fictional
  * academy: the phone number is a placeholder and the email ends in `.example`.
  */

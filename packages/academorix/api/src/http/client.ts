@@ -88,7 +88,7 @@ export interface HttpClientOptions {
   /**
    * Where Dev tools' two calls go when that is not `baseURL` (the staging console: its own origin,
    * whose Worker forwards only `/api/dev/*` and `/api/auth/dev/*` to the API with the Cloudflare
-   * Access token, apps/console/worker/dev-tools-proxy.ts). There "Sign in now" asks for a one-time
+   * Access token, apps/academorix/console/worker/dev-tools-proxy.ts). There "Sign in now" asks for a one-time
    * console hand-off and redeems it at `baseURL` (`POST /auth/console-handoff/redeem`), so the
    * session cookie is set by the API's own host. Absent = `baseURL`, signed in directly.
    */

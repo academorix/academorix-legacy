@@ -1,0 +1,18 @@
+// Next.js app: role preset plus this app's own paths, include and exclude (packages/academorix/typescript-config/README.md).
+{
+  "extends": "../../../packages/academorix/typescript-config/next-app.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./*"],
+      "fumadocs-mdx:collections/*": ["./.source/*"]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  "exclude": ["node_modules", ".open-next", "custom-worker.mjs"]
+}

@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 /*
  * Parity: the console's Refine access control, rebuilt on iam, answers exactly what the
- * hand-written role matrix in apps/console `refine/access-control.ts` answered — same
+ * hand-written role matrix in apps/academorix/console `refine/access-control.ts` answered — same
  * `can`, same reason — for every resource × action × console role.
  *
  * LEGACY below is a frozen copy of that matrix and its `decide()` (role constants inlined

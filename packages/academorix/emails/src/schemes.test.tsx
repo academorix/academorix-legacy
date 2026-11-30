@@ -574,7 +574,7 @@ describe("the design", () => {
 
 const SHEET = fileURLToPath(new URL("../docs/generated/email-schemes.html", import.meta.url));
 /** From the sheet to the images the landing serves (so the sheet works offline). */
-const LOCAL_PUBLIC = "../../../../../apps/landing/public";
+const LOCAL_PUBLIC = "../../../../../apps/academorix/landing/public";
 
 const defs = {
   fonts: defineFonts({

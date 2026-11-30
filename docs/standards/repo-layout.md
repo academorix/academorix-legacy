@@ -1,7 +1,7 @@
 # Repo layout: one layout for every Figentra repo
 
 Adopted 19 Nov 2026 (owner approved the reorganising plan; ADR 0072 "One layout for every repo"). Every repo follows
-the layout Figentra OS already uses, as written in Stackra's standard (`stackra/core/apps/docs/src/docs/standards/
+the layout Figentra OS already uses, as written in Stackra's standard (`stackra/core/apps/academorix/docs/src/docs/standards/
 structure.mdx` and `members.mdx`). Academorix copies the folders and file names exactly; only the small entry files
 differ, because Academorix runs on Encore and the OS on Stackra.
 
@@ -58,7 +58,7 @@ src/modules/<module>/
    __tests__/<name>.<kind>.test.ts
 ```
 
-## 4. An app (example: `apps/console`)
+## 4. An app (example: `apps/academorix/console`)
 
 ```
 src/main.tsx  src/env.d.ts
@@ -82,10 +82,10 @@ public/  assets/
 
 | Today | Becomes | Why |
 |---|---|---|
-| `apps/ops` | `apps/ops` | it is called "Ops" everywhere: the ADR, the host name and the screens |
-| `apps/cms` | `apps/cms` | it is the Sanity content editor; "Studio" means Coach Studio about 1,800 times |
-| `apps/landing` | `apps/landing` | the OS name for the marketing site |
-| `apps/console`, `mobile`, `oversight`, `sites`, `pitch`, `docs` | unchanged | they already match |
+| `apps/academorix/ops` | `apps/academorix/ops` | it is called "Ops" everywhere: the ADR, the host name and the screens |
+| `apps/academorix/cms` | `apps/academorix/cms` | it is the Sanity content editor; "Studio" means Coach Studio about 1,800 times |
+| `apps/academorix/landing` | `apps/academorix/landing` | the OS name for the marketing site |
+| `apps/academorix/console`, `mobile`, `oversight`, `sites`, `pitch`, `docs` | unchanged | they already match |
 
 Package names follow the folder (`@academorix/ops`). Workers, hosts and cookies keep their live names until a
 planned rename, so nothing breaks in production.
@@ -123,7 +123,7 @@ scripts/  runway.yaml  wrangler.jsonc  tsdown.config.ts
 | What | Home |
 |---|---|
 | Internal documents | `docs/` with fixed folders: `adr/`, `standards/`, `runbooks/`, `plans/`, `specs/`, `product/` (design, sales), `policies/` (legal, privacy), `history/` (reviews, audits, trains, old lists). No loose files. One `release/` folder (`releases/` merges into it). |
-| The public help site | `apps/docs`. Internal documents never go there. |
+| The public help site | `apps/academorix/docs`. Internal documents never go there. |
 | CI scripts | `ci/scripts` and `tools/ci` merge into `tools/ci/` (stage 1). Workflows stay in `.github/workflows`. When deploy units land, each unit gets its `runway.yaml` plus one root `runway.yaml`, and `ci/` disappears. |
 | Agent setup | `.agents/` is the one home: agents (roles), hooks, rules, skills, specs, `roster.yml`, `models.yaml`. `.claude/` holds only `settings.json` plus generated copies. `.opencode/` is deleted. |
 | The team | Role files for the build in `.agents/agents/` (with `roster.yml`). Characters, personas, bios and social material are company material and live in the Hub at `content/team/`, not in product code. The bot bridge code stays in `tools/bots/` and becomes a package only if apps start importing it. |

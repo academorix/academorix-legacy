@@ -1,0 +1,89 @@
+# Award special card from coach roster: opens above the pushed athlete screen.
+# Spec brief 06 — formSheet routes for award-special and rsvp-reason.
+# SCAFFOLD — written and syntax-checked, NOT yet run.
+#
+# Sign in as Lina (coach) → open a roster athlete → tap the award control
+# → assert the sheet title "Award a special card" → pick a kind → type a title
+# → tap "award-special-save" → assert the success toast text.
+#
+# Selectors in use: tab labels mobile.tab.{home,roster} (family app, coach has Roster);
+# "Award special card" (mobile.playerCard.enrollment.awardA11y, with name);
+# "Award a special card" (mobile.ui.award.title);
+# award-special-kind-{kind} (testID on FilterChip);
+# award-special-title (testID on Input);
+# award-special-save (testID on Button);
+# success toast label (mobile.ui.award.done with card and name).
+#
+# Prerequisites: seeded backend; a coach with at least one athlete on their roster
+# (seed expectation). Run:
+#   maestro test -e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD" [-e EMAIL_LINA=...] \
+#     apps/academorix/mobile/.maestro/journeys/coach-award-special.yaml
+appId: app.academorix.mobile
+name: Award special card from coach roster
+tags: [journey, coach, smoke]
+---
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Lina Hassan
+      EMAIL: '${typeof EMAIL_LINA !== "undefined" ? EMAIL_LINA : typeof MAESTRO_EMAIL_LINA !== "undefined" ? MAESTRO_EMAIL_LINA : ""}'
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000
+- takeScreenshot: coach-award-01-home
+
+# Navigate to roster tab
+- tapOn: "Roster"
+- extendedWaitUntil:
+    visible: "Roster"
+    timeout: 20000
+- takeScreenshot: coach-award-02-roster
+
+# Open the first team, then its first athlete (assumes the seed gives the coach one of each)
+- tapOn:
+    id: "roster.team.*"
+- extendedWaitUntil:
+    visible:
+      id: "team.roster.*"
+    timeout: 20000
+- tapOn:
+    id: "team.roster.*"
+- extendedWaitUntil:
+    visible:
+      id: "playerCard.award.*"
+    timeout: 15000
+- takeScreenshot: coach-award-03-athlete
+
+# Open the award sheet
+- tapOn:
+    id: "playerCard.award.*"
+- extendedWaitUntil:
+    visible: "Award a special card"
+    timeout: 15000
+- takeScreenshot: coach-award-04-sheet
+
+# Select "Player of the match" (player_of_match is the default, but explicit)
+- tapOn:
+    id: "award-special-kind-player_of_match"
+
+# Enter a title
+- tapOn:
+    id: "award-special-title"
+- inputText: "Outstanding performance"
+- takeScreenshot: coach-award-05-filled
+
+# Submit
+- tapOn:
+    id: "award-special-save"
+
+# Assert success toast (contains the athlete's name)
+- extendedWaitUntil:
+    visible: ".*special card.*"
+    timeout: 10000
+- takeScreenshot: coach-award-06-success
+
+# Back to roster
+- back
+- back
+- runFlow: ../subflows/sign-out-persona.yaml

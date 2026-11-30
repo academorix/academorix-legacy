@@ -27,7 +27,7 @@ const MOVE_TOOL = join(here, "../../../scripts/structure/codemods/move.script.mj
 /** The committed products configuration (src/config/structure/apps-products.json): the placements, the fixups after them. */
 export const readProducts = () => JSON.parse(readFileSync(configFile, "utf8"));
 
-/** A placement into a folder inside the old one (`apps/sites` to `apps/sites/sites`): the unit's own package.json says whether it has moved. */
+/** A placement into a folder inside the old one (`apps/sites/sites` to `apps/sites/sites`): the unit's own package.json says whether it has moved. */
 const grows = (p) => p.to.startsWith(`${p.from}/`);
 
 /** The placements still to do: the unit is at its old folder and not yet at the new one. */
@@ -51,7 +51,7 @@ export function pruneEmptyDirs(dir, keep = []) {
 }
 
 /**
- * Where a repo path is after the placements (a longest-prefix map: `apps/cms/x` to `apps/academorix/cms/x`). A path that is already in
+ * Where a repo path is after the placements (a longest-prefix map: `apps/academorix/cms/x` to `apps/academorix/cms/x`). A path that is already in
  * a placed folder stays (`apps/sites/sites/x` is not moved into `apps/sites/sites/sites`), so mapping twice changes nothing.
  */
 export function placeOf(path, placements) {
@@ -80,7 +80,7 @@ export function placeLockfile(text, placements) {
   while (end < lines.length && (lines[end] === "" || lines[end].startsWith(" "))) end += 1;
   const blocks = [];
   for (const line of lines.slice(at + 1, end)) {
-    // `  apps/cms:` opens an importer; `  apps/shopify-app: {}` is an importer with no dependencies
+    // `  apps/academorix/cms:` opens an importer; `  packages/integrations/shopify: {}` is an importer with no dependencies
     const key = /^ {2}(\S.*?):( \{\})?$/.exec(line);
     if (key) blocks.push({ key: key[1], empty: Boolean(key[2]), body: [] });
     else if (blocks.length && line !== "") blocks.at(-1).body.push(line);

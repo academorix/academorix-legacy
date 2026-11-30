@@ -10,7 +10,7 @@ record, then it is changed in the Cloudflare dashboard (or API) and ticked off b
 | --- | --- | --- | --- |
 | `AAAA` | `*` | `100::` (Workers placeholder) | proxied (orange) |
 
-- The console Worker claims `*.academorix.com/*` (`apps/console/wrangler.jsonc`). Hosts with their
+- The console Worker claims `*.academorix.com/*` (`apps/academorix/console/wrangler.jsonc`). Hosts with their
   own Worker Custom Domain (`www`, `console`, `staging`, `staging.console`) take precedence over the
   route. Check that `api.` and `staging.api.` (Encore) are **DNS only** (grey) or have their own
   records: an explicit record always wins over the wildcard, and a grey record never reaches a Worker.
@@ -23,8 +23,8 @@ record, then it is changed in the Cloudflare dashboard (or API) and ticked off b
 ## 1b. Host map `console.` / `auth.` / `app.` (row 20.37, one host since ACA-2094)
 
 - `console.academorix.com`, `auth.academorix.com` and `app.academorix.com` are Worker Custom Domains in
-  `apps/console/wrangler.jsonc`. `console.` serves the console; `app.` stays attached only so the Worker can
-  301 it to the same path and query on `console.` (`apps/console/worker/hosts.ts`). Do not detach `app.`:
+  `apps/academorix/console/wrangler.jsonc`. `console.` serves the console; `app.` stays attached only so the Worker can
+  301 it to the same path and query on `console.` (`apps/academorix/console/worker/hosts.ts`). Do not detach `app.`:
   old emails, bookmarks, installed desktop builds and providers' return URLs still arrive there.
 - The backend sends invitations to `console.` and reset links to `auth.` (`services/lib/env-config.ts`);
   production's session cookie is `Domain=academorix.com` (`sessionCookieDomain`), shared by every host.
@@ -70,7 +70,7 @@ custom hostname first.
 ## Signing in on a custom domain
 
 The academorix.com session cookie can't reach `portal.example.com`, so the console Worker
-(`apps/console/worker/custom-host.ts`) gives that host its own session (ADR 0014 §4):
+(`apps/academorix/console/worker/custom-host.ts`) gives that host its own session (ADR 0014 §4):
 
 1. `/sign-in` → `/auth/start`: the Worker keeps a PKCE verifier and `state` in a 10-minute
    `__Host-amx_pkce` cookie and sends the browser to `auth.academorix.com/custom-host`.

@@ -38,7 +38,7 @@ const repo = resolve(new URL("../../../../../..", import.meta.url).pathname);
  */
 export const APPS = {
   console: {
-    root: "apps/console",
+    root: "apps/academorix/console",
     alias: "src",
     dirs: ["src"],
     renderers: ["SpotIllustration"],
@@ -48,7 +48,7 @@ export const APPS = {
     calls: [],
   },
   operator: {
-    root: "apps/ops",
+    root: "apps/academorix/ops",
     alias: "src",
     dirs: ["src"],
     renderers: ["SpotIllustration"],
@@ -58,7 +58,7 @@ export const APPS = {
     calls: [],
   },
   mobile: {
-    root: "apps/mobile",
+    root: "apps/academorix/mobile",
     alias: "",
     dirs: ["app", "src/components"],
     renderers: ["Illustration", "IllustrationPanel"],
@@ -69,7 +69,7 @@ export const APPS = {
     rootLayout: "app/_layout.tsx",
   },
   web: {
-    root: "apps/landing",
+    root: "apps/academorix/landing",
     alias: "",
     dirs: ["app", "src/components"],
     renderers: ["BrandIllustration", "SpotIllustration"],
@@ -77,7 +77,7 @@ export const APPS = {
     calls: [],
   },
   sites: {
-    root: "apps/sites",
+    root: "apps/sites/sites",
     alias: "",
     dirs: ["app", "src"],
     renderers: ["Illustration"],

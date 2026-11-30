@@ -444,7 +444,7 @@ function checkTriggers(abs, u, warn) {
   }
   const mine = new Set(legacy);
   // A folder glob nested with a folder glob of the other side, either way round, is covered, not different
-  // (the desktop shell's `apps/console/src-tauri/**` sits inside the old `apps/console/**`; the old `apps/**`
+  // (the desktop shell's `apps/academorix/console/src-tauri/**` sits inside the old `apps/academorix/console/**`; the old `apps/**`
   // holds the derived `apps/app/**`).
   const nested = (a, b) => a.endsWith("/**") && b.endsWith("/**") && a.startsWith(b.slice(0, -2));
   const covers = (set, g) => set.has(g) || [...set].some((h) => nested(g, h) || nested(h, g));

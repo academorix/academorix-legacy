@@ -259,7 +259,7 @@ variable "weights_sha256" {
 }
 
 variable "detector_weights" {
-  description = "The worker's weights register key (ACADEMORIX_DETECTOR_WEIGHTS; workers/video-analysis/worker/detectors/weights.py, ADR 0073). The register names the object key and SHA-256 the worker expects for this key; weights_key and weights_sha256 above must be the same file (V2 makes the worker refuse a difference). Only shipped weights run in a cloud job."
+  description = "The worker's weights register key (ACADEMORIX_DETECTOR_WEIGHTS; workers/vision/video-analysis/worker/detectors/weights.py, ADR 0073). The register names the object key and SHA-256 the worker expects for this key; weights_key and weights_sha256 above must be the same file (V2 makes the worker refuse a difference). Only shipped weights run in a cloud job."
   type        = string
   default     = "rfdetr-small-coco"
   validation {

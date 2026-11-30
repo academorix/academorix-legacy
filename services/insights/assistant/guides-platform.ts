@@ -35,7 +35,7 @@ import { PLATFORM_TOURS_SEED } from "./generated/platform-tours-seed";
  * Platform tours (HARDCODED-SCAN-PLAN move 3, ACA-1540): the `/assistant/guides` store gains a
  * PLATFORM scope. A platform tour is one of the console's section stories, a mobile story, a
  * What's new release or the welcome tour; Ops edits its slides, one brand picture per slide, the
- * order, the audience and the on / off switch (apps/ops, Tours). The words are stored in
+ * order, the audience and the on / off switch (apps/academorix/ops, Tours). The words are stored in
  * English and Arabic (more languages arrive from the translation job). Table
  * `assistant_platform_guides` is GLOBAL by design (platform content, no tenant); access is
  * code-enforced here.

@@ -1,0 +1,129 @@
+{%- comment -%}
+  One Academorix widget, as the pasted HTML code of the console prints it: the element for the
+  widget with a plain link inside (what a visitor without scripts sees).
+
+  Where the address and key come from: the Academorix app's connection when the shop has one,
+  else the block's own two text settings (the by-hand route).
+
+  Parameters: widget (the widget's name: timetable, open-day ...), settings (block.settings),
+  block_id, attributes (block.shopify_attributes), banner (true for the app embed).
+
+  The page loads the loader once: assets/academorix-widgets.js is attached by the block's
+  "javascript" setting, which Shopify prints once per page however many blocks there are. It reads
+  the address and the key from the wrapper below. The shop's own data is never read; the only shop
+  values used are shop.url and shop.permanent_domain, printed in the note that shows in the theme
+  editor only (the addresses an admin allows on the key).
+{%- endcomment -%}
+
+{%- liquid
+  assign site = settings.site | strip
+  assign key = settings.key | strip
+  assign origin = ''
+  assign site_ok = false
+  assign key_ok = false
+
+  comment
+    The Academorix app (packages/integrations/shopify/academorix-app) stores the approved connection in the
+    app installation's metafield, public values only. When it holds both, the block uses them and
+    the by-hand settings below are ignored; otherwise the settings stand, as before.
+  endcomment
+  assign connected = app.metafields.academorix.connection.value
+  if connected.site != blank and connected.key != blank
+    assign site = connected.site | strip
+    assign key = connected.key | strip
+  endif
+
+  if site != blank
+    unless site contains '://'
+      assign site = site | prepend: 'https://'
+    endunless
+    assign parts = site | split: '/'
+    assign host = parts[2]
+    if parts[0] == 'https:' and parts[1] == blank and host != blank
+      if host contains '.'
+        if host contains '@' or host contains ' ' or host contains '?' or host contains '#' or host contains '"' or host contains '<' or host contains '>' or host contains "'"
+          assign site_ok = false
+        else
+          assign origin = 'https://' | append: host
+          assign site_ok = true
+        endif
+      endif
+    endif
+  endif
+
+  assign key_head = key | slice: 0, 8
+  assign key_size = key | size
+  if key_size == 44
+    if key_head == 'pk_live_' or key_head == 'pk_test_'
+      assign key_ok = true
+    endif
+  endif
+
+  assign min_height = settings.min_height | plus: 0
+  assign look = settings.look | default: 'card'
+  assign theme = settings.theme | default: 'auto'
+  assign mode = settings.mode | default: 'inline'
+  assign lang = settings.lang | default: 'auto'
+  assign branch = settings.branch | strip
+-%}
+
+{%- if site_ok and key_ok -%}
+  <div
+    class="academorix-widget{% if banner %} academorix-widget--banner{% endif %}"
+    id="academorix-{{ block_id | escape }}"
+    data-academorix-widgets
+    data-site="{{ origin | escape }}"
+    data-key="{{ key | escape }}"
+    {% if min_height > 0 %}style="--academorix-min-height: {{ min_height }}px"{% endif %}
+    {{ attributes }}
+  >
+    <academorix-{{ widget }}
+      look="{{ look | escape }}"
+      theme="{{ theme | escape }}"
+      lang="{{ lang | escape }}"
+      {% if mode == 'button' %}mode="button"{% endif %}
+      {% if branch != blank %}branch="{{ branch | escape }}"{% endif %}
+    >
+      <a href="{{ origin | escape }}/">
+        {%- case widget -%}
+          {%- when 'timetable' -%}{{ 'fallback.timetable' | t }}
+          {%- when 'programmes' -%}{{ 'fallback.programmes' | t }}
+          {%- when 'trial' -%}{{ 'fallback.trial' | t }}
+          {%- when 'branches' -%}{{ 'fallback.branches' | t }}
+          {%- when 'open-day' -%}{{ 'fallback.open_day' | t }}
+          {%- when 'results' -%}{{ 'fallback.results' | t }}
+          {%- when 'enquiry' -%}{{ 'fallback.enquiry' | t }}
+          {%- when 'register' -%}{{ 'fallback.register' | t }}
+        {%- endcase -%}
+      </a>
+    </academorix-{{ widget }}>
+    {%- if request.design_mode -%}
+      <div class="academorix-widget__note" role="note">
+        <p>{{ 'editor.only_you' | t }} {{ 'editor.allow' | t }}</p>
+        <ul>
+          {%- assign shop_host = shop.url | remove: 'https://' | remove: 'http://' | split: '/' | first -%}
+          <li><code translate="no">{{ shop_host | escape }}</code></li>
+          {%- if shop.permanent_domain != shop_host -%}
+            <li><code translate="no">{{ shop.permanent_domain | escape }}</code></li>
+          {%- endif -%}
+        </ul>
+      </div>
+    {%- endif -%}
+  </div>
+{%- elsif request.design_mode -%}
+  <div
+    class="academorix-widget academorix-widget--setup"
+    data-academorix-setup
+    {{ attributes }}
+  >
+    <p class="academorix-widget__note" role="note">
+      {%- if site != blank and site_ok == false -%}
+        {{ 'editor.bad_site' | t }}
+      {%- elsif key != blank and key_ok == false -%}
+        {{ 'editor.bad_key' | t }}
+      {%- else -%}
+        {{ 'editor.missing' | t }}
+      {%- endif -%}
+    </p>
+  </div>
+{%- endif -%}

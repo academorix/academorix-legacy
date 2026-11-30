@@ -2,7 +2,7 @@
  * The Academorix AI look (owner design, 2026-11-12, preview canvas artboard "AI mark"; rule in
  * `docs/standards/ui.md`, "Academorix AI"). This file is the only source: the console and the site
  * draw the mark inline, the mobile app draws it with react-native-svg, and `ai.css` and
- * `assets/ai/*.svg` are generated from it by `apps/mobile/src/functions/__tests__/ai-mark-set.test.ts` (README,
+ * `assets/ai/*.svg` are generated from it by `apps/academorix/mobile/src/functions/__tests__/ai-mark-set.test.ts` (README,
  * "Academorix AI").
  *
  * The mark: three slanted speed bars trailing a ball, the brand motif (the illustrations' speed

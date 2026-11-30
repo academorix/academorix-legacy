@@ -4,7 +4,7 @@ import { declineConsent, shell } from "./ui";
 
 /*
  * The console's identifier-first sign-in against the real Better Auth backend
- * (apps/console/src/routes/sign-in.tsx): email → [academy picker when the account has several]
+ * (apps/academorix/console/src/routes/sign-in.tsx): email → [academy picker when the account has several]
  * → password → console shell. The password comes from the caller (never from this repo).
  */
 export class LiveSignIn {

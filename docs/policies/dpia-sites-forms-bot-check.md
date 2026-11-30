@@ -29,7 +29,7 @@ option), and there is no "off" value.
   globally and the academy keeps it. A missing, unknown or unreadable value reads as
   `first-party` (`botCheckMode`, `siteBotCheck`), so an outage never sends data to a third party.
 - **Transparency.** The notice above every form's send button says which check runs (en / ar / ru,
-  `apps/sites/src/functions/bot-check.ts`). With `turnstile` it names Cloudflare and says the IP address and
+  `apps/sites/sites/src/functions/bot-check.ts`). With `turnstile` it names Cloudflare and says the IP address and
   browser details go to Cloudflare's global network. The console's setting text says the same before an academy
   switches. The public sub-processor table (`/safety`) lists the Turnstile row with "Cloudflare's global
   network".

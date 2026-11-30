@@ -21,7 +21,7 @@ export const SPLASH_MARK_PATHS = [
 /** One sweep of the loader, in milliseconds. Both copies start in phase with the page clock. */
 export const SPLASH_PERIOD_MS = 1200;
 
-/** Where the console keeps the last Bootstrap Config (apps/console/src/functions/remote-config.ts). */
+/** Where the console keeps the last Bootstrap Config (apps/academorix/console/src/functions/remote-config.ts). */
 export const SPLASH_BOOTSTRAP_KEY = "academorix.config.bootstrap";
 
 export const SPLASH_CSS = [

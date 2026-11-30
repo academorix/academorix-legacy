@@ -62,11 +62,11 @@ description = "five fixture lines of the base (worker.test.ts, recognition-clien
 targetRules = ["generic-api-key"]
 regexTarget = "line"
 regexes = [
-  # apps/oversight/worker/__tests__/worker.test.ts:19, the token the fake API replies with
+  # apps/oversight/oversight/worker/__tests__/worker.test.ts:19, the token the fake API replies with
   '''^\s*const TOKEN = "QeoIfV75HSLcGwaHLZ0l7hpioNVJRuvZ";\s*$''',
-  # apps/landing/scripts/__tests__/recognition-client.test.mjs:21, a hand-patterned certificate QR token
+  # apps/academorix/landing/scripts/__tests__/recognition-client.test.mjs:21, a hand-patterned certificate QR token
   '''^\s*const TOKEN = "7Gk2Qx9fT4mWz8LbQ1xZ3a";\s*$''',
-  # apps/landing/scripts/__tests__/forms-acknowledge.test.mjs:86, the idempotency key the test expects
+  # apps/academorix/landing/scripts/__tests__/forms-acknowledge.test.mjs:86, the idempotency key the test expects
   '''^\s*assert\.equal\(ack\.idempotencyKey, "ack-enterprise-ref00001"\);\s*$''',
   # packages/oversight/api/src/contract.standards.test.ts:141 and 142, text keys (not credentials)
   '''^\s*before: \{ key: "renewal\.every_24_months" \},\s*$''',
@@ -85,18 +85,18 @@ regexTarget = "line"
 regexes = [
   # services/platform/identity/operator-sign-in.test.ts:245 (console-revamp): the test password, in no seed or environment
   '''^\s*const password = "Correct-horse-battery-7-staple";\s*$''',
-  # apps/console/scripts/__tests__/website-connect.test.mjs:43: the key prefix the connect screen shows
+  # apps/academorix/console/scripts/__tests__/website-connect.test.mjs:43: the key prefix the connect screen shows
   '''^\s*keyPrefix: "pk_live_ae1_7Gq2",\s*$''',
-  # apps/sites/scripts/dev-api.mjs:1770: a made-up download id in the local dev API stub
+  # apps/sites/sites/scripts/dev-api.mjs:1770: a made-up download id in the local dev API stub
   '''^\s*file: \{ key: "dl_wintercamp2026", name: "winter-camp-timetable\.pdf", bytes: 248_000 \},\s*$''',
-  # apps/console/scripts/__tests__/website-news-markup.test.mjs:39: a made-up image id
+  # apps/academorix/console/scripts/__tests__/website-news-markup.test.mjs:39: a made-up image id
   '''^\s*key: "img_abcdefgh1234",\s*$''',
   # widgets-model.test.mjs:65, site-widget-keys.test.ts:12, site-embed.test.mjs:190: the test widget publishable key
   '''^\s*const KEY = "pk_live_ae1_7Gq2Hc9LmR4tVx8Nd3Wp6Kb1Ys5Fj0Ta";\s*$''',
   # packages/academorix/domain/src/site-news.test.ts:26, 58, 192: made-up image ids
   '''^\s*key: "img_abcdefgh12",\s*$''',
   '''^\s*images: \[\{ key: "img_abcdefgh12", alt: \{ en: "Swimmers practising starts" \}, people: "none" \}\],\s*$''',
-  # apps/sites/scripts/__tests__/site-image.test.mjs:32 and 50: made-up image and staff ids
+  # apps/sites/sites/scripts/__tests__/site-image.test.mjs:32 and 50: made-up image and staff ids
   '''^\s*const KEY = "img_Ab3dEf6hIj9kLm0n";\s*$''',
   '''^\s*assert\.deepEqual\(parseImageRequest\("stf_abcdefgh12", "480"\), \{ key: "stf_abcdefgh12", w: 480 \}\);\s*$''',
   # services/comms/marketing/seed/site-words.json: the eleven translation keys the rule mistakes for secrets

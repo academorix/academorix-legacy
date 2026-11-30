@@ -58,11 +58,16 @@ const v2 = (unit, own, deploy) => ({
 
 const workflows = {
   "frontends.yml": {
-    push: ["apps/landing/**", "apps/docs/**", "packages/**", "!packages/oversight/**"],
-    pull_request: ["apps/landing/**"],
+    push: [
+      "apps/academorix/landing/**",
+      "apps/academorix/docs/**",
+      "packages/**",
+      "!packages/oversight/**",
+    ],
+    pull_request: ["apps/academorix/landing/**"],
   },
   "backend.yml": { push: ["services/**"], pull_request: null },
-  "previews.yml": { push: null, pull_request: ["apps/landing/**"] },
+  "previews.yml": { push: null, pull_request: ["apps/academorix/landing/**"] },
   "manual.yml": { push: null, pull_request: null },
 };
 
@@ -70,15 +75,15 @@ const byUnit = (results) => Object.fromEntries(results.map((r) => [r.unit, r]));
 
 test("githubMatch: ** crosses folders, * does not, a later ! excludes", () => {
   const files = [
-    "apps/landing/a.ts",
-    "apps/landing/deep/b.ts",
+    "apps/academorix/landing/a.ts",
+    "apps/academorix/landing/deep/b.ts",
     "packages/x/y.ts",
     "packages/oversight/z.ts",
     "README.md",
   ];
   assert.deepEqual(
-    githubMatch(files, ["apps/landing/**", "packages/**", "!packages/oversight/**"]),
-    ["apps/landing/a.ts", "apps/landing/deep/b.ts", "packages/x/y.ts"],
+    githubMatch(files, ["apps/academorix/landing/**", "packages/**", "!packages/oversight/**"]),
+    ["apps/academorix/landing/a.ts", "apps/academorix/landing/deep/b.ts", "packages/x/y.ts"],
   );
   assert.deepEqual(githubMatch(["a/b.ts", "a/c/d.ts"], ["a/*"]), ["a/b.ts"]);
   // Order matters: the exclusion came first, so the later include wins.
@@ -104,8 +109,8 @@ test("workflowPathFilters reads push and pull_request paths from the on key", ()
 
 test("same: the workflow and the plan both reach the unit", () => {
   const r = shadowCompare({
-    units: [v1("web", ["apps/landing/**"], { workflows: ["frontends.yml"] })],
-    changed: ["apps/landing/a.ts"],
+    units: [v1("web", ["apps/academorix/landing/**"], { workflows: ["frontends.yml"] })],
+    changed: ["apps/academorix/landing/a.ts"],
     workflows,
   });
   assert.deepEqual(r, [
@@ -122,17 +127,17 @@ test("same: the workflow and the plan both reach the unit", () => {
 
 test("plan-narrower lists the files the real filter matched and no trigger reached", () => {
   const r = shadowCompare({
-    units: [v1("web", ["apps/landing/**"], { workflows: ["frontends.yml"] })],
-    changed: ["apps/landing/a.ts", "packages/ui/x.ts", "packages/oversight/skip.ts"],
+    units: [v1("web", ["apps/academorix/landing/**"], { workflows: ["frontends.yml"] })],
+    changed: ["apps/academorix/landing/a.ts", "packages/ui/x.ts", "packages/oversight/skip.ts"],
     workflows,
   });
-  // apps/landing/a.ts is reached by the plan, so the unit is planned: same, with nothing unmatched.
+  // apps/academorix/landing/a.ts is reached by the plan, so the unit is planned: same, with nothing unmatched.
   assert.equal(r[0].plan, true);
   assert.equal(r[0].verdict, "same");
   assert.deepEqual(r[0].unmatchedFiles, []);
 
   const only = shadowCompare({
-    units: [v1("web", ["apps/landing/**"], { workflows: ["frontends.yml"] })],
+    units: [v1("web", ["apps/academorix/landing/**"], { workflows: ["frontends.yml"] })],
     changed: ["packages/ui/x.ts", "packages/oversight/skip.ts"],
     workflows,
   });
@@ -145,7 +150,7 @@ test("plan-narrower lists the files the real filter matched and no trigger reach
 test("plan-narrower shows at most five unmatched files", () => {
   const changed = Array.from({ length: 8 }, (_, i) => `packages/p/f${i}.ts`);
   const r = shadowCompare({
-    units: [v1("web", ["apps/landing/**"], { workflows: ["frontends.yml"] })],
+    units: [v1("web", ["apps/academorix/landing/**"], { workflows: ["frontends.yml"] })],
     changed,
     workflows,
   });
@@ -154,8 +159,8 @@ test("plan-narrower shows at most five unmatched files", () => {
 
 test("plan-wider: the plan reaches a unit no real workflow starts", () => {
   const r = shadowCompare({
-    units: [v1("studio", ["apps/cms/**"], { workflows: ["frontends.yml"] })],
-    changed: ["apps/cms/a.ts"],
+    units: [v1("studio", ["apps/academorix/cms/**"], { workflows: ["frontends.yml"] })],
+    changed: ["apps/academorix/cms/a.ts"],
     workflows,
   });
   assert.equal(r[0].real, false);
@@ -181,8 +186,10 @@ test("a workflow without a path filter for the event is skipped", () => {
 
 test("the pull_request event reads on.pull_request.paths", () => {
   const r = shadowCompare({
-    units: [v1("web", ["apps/landing/**"], { workflows: ["frontends.yml", "previews.yml"] })],
-    changed: ["apps/docs/a.ts", "apps/landing/b.ts"],
+    units: [
+      v1("web", ["apps/academorix/landing/**"], { workflows: ["frontends.yml", "previews.yml"] }),
+    ],
+    changed: ["apps/academorix/docs/a.ts", "apps/academorix/landing/b.ts"],
     workflows,
     event: "pull_request",
   });
@@ -192,13 +199,13 @@ test("the pull_request event reads on.pull_request.paths", () => {
 test("a unit that deploys by hand is never real", () => {
   const r = shadowCompare({
     units: [
-      v1("desktop", ["apps/console/src-tauri/**"], {
+      v1("desktop", ["apps/academorix/console/src-tauri/**"], {
         by: "manual",
         manual: "pnpm tauri build",
         workflows: ["frontends.yml"],
       }),
     ],
-    changed: ["apps/docs/a.ts", "apps/console/src-tauri/a.rs"],
+    changed: ["apps/academorix/docs/a.ts", "apps/academorix/console/src-tauri/a.rs"],
     workflows,
   });
   assert.equal(r[0].real, false);
@@ -214,12 +221,12 @@ test("fan-out: one real member starts the whole group", () => {
   const r = byUnit(
     shadowCompare({
       units: [
-        v1("web", ["apps/landing/**"], fan),
-        v1("docs", ["apps/docs/**"], fan),
-        v1("sites", ["apps/sites/**"], fan),
+        v1("web", ["apps/academorix/landing/**"], fan),
+        v1("docs", ["apps/academorix/docs/**"], fan),
+        v1("sites", ["apps/sites/sites/**"], fan),
         v1("alone", ["apps/alone/**"], { workflows: ["frontends.yml"] }),
       ],
-      changed: ["apps/docs/a.ts"],
+      changed: ["apps/academorix/docs/a.ts"],
       workflows,
     }),
   );
@@ -231,7 +238,7 @@ test("fan-out: one real member starts the whole group", () => {
   assert.equal(r.web.plan, false);
   assert.equal(r.web.verdict, "plan-narrower");
   assert.deepEqual(r.web.realBy, ["frontends.yml"]);
-  assert.deepEqual(r.web.unmatchedFiles, ["apps/docs/a.ts"]);
+  assert.deepEqual(r.web.unmatchedFiles, ["apps/academorix/docs/a.ts"]);
   assert.equal(r.sites.real, true);
   // Same workflow but not fan-out: judged on its own files only.
   assert.equal(r.alone.real, false);
@@ -241,18 +248,18 @@ test("fan-out groups need the same first workflow and script", () => {
   const r = byUnit(
     shadowCompare({
       units: [
-        v1("docs", ["apps/docs/**"], {
+        v1("docs", ["apps/academorix/docs/**"], {
           workflows: ["frontends.yml"],
           script: "a.sh",
           fanOut: true,
         }),
-        v1("web", ["apps/landing/**"], {
+        v1("web", ["apps/academorix/landing/**"], {
           workflows: ["frontends.yml"],
           script: "b.sh",
           fanOut: true,
         }),
       ],
-      changed: ["apps/docs/a.ts"],
+      changed: ["apps/academorix/docs/a.ts"],
       workflows,
     }),
   );
@@ -266,7 +273,7 @@ test("version 2 units use the derived triggers and legacy.deploy", () => {
     extra: [],
     own: [],
   });
-  const unit = v2("web", ["apps/landing"], { workflows: ["frontends.yml"] });
+  const unit = v2("web", ["apps/academorix/landing"], { workflows: ["frontends.yml"] });
   const covered = shadowCompare({
     units: [unit],
     changed: ["packages/ui/a.ts"],
@@ -287,7 +294,7 @@ test("version 2 units use the derived triggers and legacy.deploy", () => {
 test("an unreadable diff plans every unit and treats filtered workflows as real", () => {
   const r = shadowCompare({
     units: [
-      v1("web", ["apps/landing/**"], { workflows: ["frontends.yml"] }),
+      v1("web", ["apps/academorix/landing/**"], { workflows: ["frontends.yml"] }),
       v1("m", ["x/**"], { workflows: ["manual.yml"] }),
     ],
     changed: null,
@@ -320,11 +327,11 @@ test("renderers show reached units, the verdicts and the totals", () => {
   const results = shadowCompare({
     units: [
       // web has a workflow of its own (any start of it counts); studio and idle share frontends.yml.
-      v1("web", ["apps/landing/**"], { workflows: ["backend.yml"] }),
-      v1("studio", ["apps/cms/**"], { workflows: ["frontends.yml"] }),
+      v1("web", ["apps/academorix/landing/**"], { workflows: ["backend.yml"] }),
+      v1("studio", ["apps/academorix/cms/**"], { workflows: ["frontends.yml"] }),
       v1("idle", ["idle/**"], { workflows: ["frontends.yml"] }),
     ],
-    changed: ["apps/cms/a.ts", "services/api/a.ts"],
+    changed: ["apps/academorix/cms/a.ts", "services/api/a.ts"],
     workflows,
   });
   const context = { ref: "main", event: "push", all: false };

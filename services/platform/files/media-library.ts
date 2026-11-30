@@ -299,7 +299,10 @@ async function listLibrary(
           ? {
               $or: [
                 { createdAt: { $lt: cursor.at } },
-                { createdAt: cursor.at, id: { $lt: cursor.id as never } },
+                {
+                  createdAt: cursor.at,
+                  id: { $lt: toPublicId("file", fromPublicId("file", cursor.id)) },
+                },
               ],
             }
           : {}),
@@ -315,7 +318,7 @@ async function listLibrary(
   for (const purpose of purposes) {
     const items = ready
       .filter((f) => f.purpose === purpose)
-      .map((f) => ({ fileId: f.id as string, ownerId: f.ownerId as string }));
+      .map((f) => ({ fileId: String(f.id), ownerId: f.ownerId ?? "" }));
     for (const id of await shownByOwner(a.tenantID, purpose, items)) shown.add(id);
   }
   const expiresAt = new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString();

@@ -117543,7 +117543,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/media-library.ts:431"
+   "source": "services/platform/files/media-library.ts:434"
   },
   {
    "service": "files",
@@ -117614,7 +117614,7 @@
     ],
     "name": "MediaTakedownWire"
    },
-   "source": "services/platform/files/media-library.ts:351"
+   "source": "services/platform/files/media-library.ts:354"
   },
   {
    "service": "files",
@@ -118990,7 +118990,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/media-library.ts:668"
+   "source": "services/platform/files/media-library.ts:671"
   },
   {
    "service": "files",
@@ -119087,7 +119087,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/files/media-library.ts:610"
+   "source": "services/platform/files/media-library.ts:613"
   },
   {
    "service": "files",
@@ -119147,7 +119147,7 @@
      "items"
     ]
    },
-   "source": "services/platform/files/media-library.ts:628"
+   "source": "services/platform/files/media-library.ts:631"
   },
   {
    "service": "files",
@@ -119208,7 +119208,7 @@
      "hidden"
     ]
    },
-   "source": "services/platform/files/media-library.ts:558"
+   "source": "services/platform/files/media-library.ts:561"
   },
   {
    "service": "files",
@@ -119938,7 +119938,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/media-library.ts:757"
+   "source": "services/platform/files/media-library.ts:760"
   },
   {
    "service": "files",
@@ -119990,7 +119990,7 @@
      "hidden"
     ]
    },
-   "source": "services/platform/files/media-library.ts:713"
+   "source": "services/platform/files/media-library.ts:716"
   },
   {
    "service": "files",

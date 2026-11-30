@@ -21,6 +21,9 @@ export const showcaseKeys = {
   media: (purpose: string | undefined) => ["showcase", "media", purpose ?? "all"] as const,
 };
 
+/** The first page of a paged read: no cursor yet (a cursor or null after it). */
+const firstPage = (): string | null => null;
+
 const SIGNED = { staleTime: 4 * 60_000, refetchInterval: 4 * 60_000, gcTime: 0 } as const;
 
 export const useShowcaseHome = (enabled = true) => {
@@ -91,7 +94,7 @@ export const useShowcaseMedia = (purpose?: string, enabled = true) => {
     queryKey: showcaseKeys.media(purpose),
     queryFn: ({ pageParam }) =>
       api.showcaseMedia({ purpose, cursor: pageParam ?? undefined, limit: 30 }),
-    initialPageParam: null as string | null,
+    initialPageParam: firstPage(),
     getNextPageParam: (last) => last.nextCursor,
     enabled,
     retry: false,

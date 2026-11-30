@@ -635,6 +635,9 @@ describe("an ad account in use", () => {
 describe("failures", () => {
   it("a Meta refusal leaves the boost failed and deletes what was made", async () => {
     const w = await waiting();
+    const adSetsBefore = madeOnMeta("adset").length;
+    const callsBefore = fake.calls.length;
+    // The ad step (the last one) is refused: the campaign, ad set and creative were made by then.
     fake.failNext("/ads", { code: 100, message: "Invalid parameter" });
     const r = await marketing.approveBoost(
       { idempotencyKey: idem(), boostId: w.id, version: w.version },
@@ -642,8 +645,19 @@ describe("failures", () => {
     );
     expect(r.state).toBe("failed");
     expect(r.failureReason).toMatch(/Meta refused/);
-    expect(madeOnMeta("campaign").at(-1)?.deleted).toBe(true);
-    expect(madeOnMeta("adset").at(-1)?.deleted).toBe(true);
+    expect(madeOnMeta("adset")).toHaveLength(adSetsBefore + 1);
+    const campaign = madeOnMeta("campaign").at(-1);
+    const adset = madeOnMeta("adset").at(-1);
+    const creative = madeOnMeta("adcreative").at(-1);
+    expect(campaign?.deleted).toBe(true);
+    expect(adset?.deleted).toBe(true);
+    expect(creative?.deleted).toBe(true);
+    // Newest first: the creative, then the ad set, then the campaign.
+    const deletes = fake.calls
+      .slice(callsBefore)
+      .filter((c) => c.method === "DELETE")
+      .map((c) => c.path);
+    expect(deletes).toEqual([`/${creative?.id}`, `/${adset?.id}`, `/${campaign?.id}`]);
   });
 
   it("a launch stopped while it runs leaves the advert paused and schedules no message", async () => {
@@ -920,7 +934,25 @@ describe("the advert's picture and photo consent (b1)", () => {
   });
 
   it("an untagged picture of athletes never goes in an advert", async () => {
-    const key = await addPicture(A, "athletes", []);
+    // The table can't hold an upload of athletes with no tag (site_images_check: people =
+    // 'athletes' exactly when athletes are tagged). The untagged case is a picture uploaded as
+    // nobody that the website's draft uses as a picture of athletes, tagging no one: the strictest
+    // declaration of all its uses (athletes, none tagged) is what Boost checks.
+    const key = await addPicture(A, "none", []);
+    await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO site_documents (tenant_id, draft, version, updated_by, updated_at)
+         VALUES (?::uuid, ?::jsonb, 1, ?::uuid, now())
+         ON CONFLICT (tenant_id) DO UPDATE SET draft = EXCLUDED.draft`,
+        [
+          tid(em),
+          JSON.stringify({
+            blocks: [{ type: "image", image: { key, people: "athletes", athletes: [] } }],
+          }),
+          fromPublicId("user", A.owner.userID),
+        ],
+      ),
+    );
     const d = await marketing.createBoost(input(withPicture(key)), { authData: A.owner });
     expect(
       await outcomeOf(

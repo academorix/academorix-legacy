@@ -265,7 +265,7 @@ export const PLATFORM_REASON_CODES = {
    * A record that names a person needs a fresh single sign-on confirmation (board AuthRealmStates
    * F): `services/lib/step-up.ts` (`requireFreshSsoStepUp`, 10 minutes).
    */
-  sso_reauth_required: "sso_step_up_required",
+  sso_reauth_required: "sso_reauth_required",
 } as const satisfies Readonly<Record<string, ErrorCode>>;
 
 /**

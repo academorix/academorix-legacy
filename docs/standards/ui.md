@@ -2758,7 +2758,7 @@ The sign-in host (`auth.<apex>`) draws one page per realm; the HOST decides whic
   person opens only within the authority's confirmation window (`stepUp.minutes`: 5, 10 or 30; ten by default) of a
   confirmation through the authority's own single sign-on, where the provider signs the person in again (never a
   bounce on its live session); the server
-  refuses it before (`sso_step_up_required`), so the record is never loaded behind the dialog. "Confirm it's you to
+  refuses it before (`sso_reauth_required`), so the record is never loaded behind the dialog. "Confirm it's you to
   open this record", "This record names a person", the authority's words and window, the last confirmation as an
   info notice, "Confirm with your <provider> account" with the new-tab mark (the provider opens in a new tab and
   comes back to `/sso-confirmed`, which tells the asking tab), and Cancel. An authenticator code is not enough.

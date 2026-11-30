@@ -528,7 +528,7 @@ export class FixtureRuntime {
     if (purpose === "named_record") {
       if (ssoStepUpFresh(this, session)) return;
       throw new ApiError(
-        // The platform's refusal (`sso_step_up_required`, `services/lib/step-up.ts`) is a 403.
+        // The platform's refusal (`sso_reauth_required`, `services/lib/step-up.ts`) is a 403.
         "permission_denied",
         "Confirm with your organization's single sign-on to open this record.",
         [

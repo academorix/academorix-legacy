@@ -101,6 +101,8 @@ describe("the codes", () => {
 
   it("are the platform's own where the catalogue has the meaning, and exist in it", () => {
     expect(PLATFORM_REASON_CODES.reauth_required).toBe("step_up_required");
+    // The server throws the contract's word itself (services/lib/step-up.ts, ACA-2630).
+    expect(PLATFORM_REASON_CODES.sso_reauth_required).toBe("sso_reauth_required");
     for (const [reason, code] of Object.entries(PLATFORM_REASON_CODES)) {
       expect(isErrorCode(code), `${reason} -> ${code}`).toBe(true);
       expect(OVERSIGHT_REASON_CODES[reason]).toBe(code);

@@ -98,7 +98,7 @@ describe("the single sign-on step-up before a named record (board AuthRealmState
   };
 
   it("is its own refusal, not the code step-up", () => {
-    assert.equal(authRefusalOf(refused), "sso_step_up_required");
+    assert.equal(authRefusalOf(refused), "sso_reauth_required");
     assert.equal(
       authRefusalOf({ code: "permission_denied", reason: "reauth_required" }),
       "step_up_required",

@@ -2,7 +2,9 @@ import { errorCodeOf } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 import { describe, expect, it } from "vitest";
 
+import { PLATFORM_REASON_CODES } from "../../packages/academorix/oversight-api/src/core/reason-codes";
 import { hasFreshSsoStepUp, requireFreshSsoStepUp, SSO_STEP_UP_MAX_AGE_MS } from "./step-up";
+import { SSO_STEP_UP_REFUSAL_CODE } from "./step-up-window";
 
 /*
  * The single sign-on step-up before a named record (AuthRealmStates F; lib/step-up.ts). The stamp
@@ -75,15 +77,21 @@ describe("requireFreshSsoStepUp", () => {
     expect(refusal(() => requireFreshSsoStepUp({ ssoStepUpAt: ago(60_000) }, now))).toBeNull();
   });
 
-  it("refuses a stale or absent one with sso_step_up_required", () => {
+  it("refuses a stale or absent one with sso_reauth_required", () => {
     expect(refusal(() => requireFreshSsoStepUp({ ssoStepUpAt: ago(11 * 60_000) }, now))).toBe(
-      "sso_step_up_required",
+      "sso_reauth_required",
     );
-    expect(refusal(() => requireFreshSsoStepUp({}, now))).toBe("sso_step_up_required");
+    expect(refusal(() => requireFreshSsoStepUp({}, now))).toBe("sso_reauth_required");
+  });
+
+  it("throws the Oversight contract's code for the reason, the constant (ACA-2630)", () => {
+    const code = refusal(() => requireFreshSsoStepUp({}, now));
+    expect(code).toBe(SSO_STEP_UP_REFUSAL_CODE);
+    expect(code).toBe(PLATFORM_REASON_CODES.sso_reauth_required);
   });
 
   it("an authenticator step-up is not a single sign-on confirmation", () => {
     const codeOnly = { secondFactorAt: ago(1_000), ssoStepUpAt: null };
-    expect(refusal(() => requireFreshSsoStepUp(codeOnly, now))).toBe("sso_step_up_required");
+    expect(refusal(() => requireFreshSsoStepUp(codeOnly, now))).toBe("sso_reauth_required");
   });
 });

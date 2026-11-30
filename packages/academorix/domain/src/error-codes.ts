@@ -37,8 +37,9 @@ export const ERROR_CODES = [
   "idempotency_key_invalid",
   "step_up_required",
   "step_up_authenticator_required",
-  // AuthRealmStates F: a record that names a person needs a fresh single sign-on confirmation.
-  "sso_step_up_required",
+  // AuthRealmStates F: a record that names a person needs a fresh single sign-on confirmation. The
+  // Oversight contract's own reason word (routes.ts), so server and client name it alike (ACA-2630).
+  "sso_reauth_required",
   // a second session asks for an emailed step-up code while the first one's is still live
   // (services/platform/identity/step-up.ts, ID3): it is told to use that code or wait
   "identity_step_up_code_waiting_elsewhere",

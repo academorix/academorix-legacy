@@ -41,7 +41,7 @@ other service's codes do.
 | Reason | Platform code |
 | --- | --- |
 | `reauth_required` | `step_up_required` |
-| `sso_reauth_required` | `sso_step_up_required` |
+| `sso_reauth_required` | `sso_reauth_required` |
 | `second_factor_required` | `realm_second_factor_required` |
 | `principal_not_allowed` | `principal_not_allowed` |
 | `authority_principal_required` | `authority_principal_required` |
@@ -58,6 +58,9 @@ a non-official on an Oversight endpoint). They are in the catalogue (`error-code
 `sso_reauth_required` (`permission_denied`, details `purpose` and `provider`) is a record that names a person while the
 authority connected its single sign-on and the session has not confirmed through it in the last ten minutes
 (`services/lib/step-up.ts` `requireFreshSsoStepUp`; board AuthRealmStates F). `beginSsoStepUp` starts the confirmation.
+The server throws the reason word itself as the code (ACA-2630, 30 Nov 2026): one word from the server to the screen.
+The platform's earlier, second name for it is retired; no endpoint threw it (`services/oversight` has no named-record
+route yet, ACA-2880).
 
 ## A code for a refusal with no reason
 

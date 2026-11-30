@@ -7,7 +7,7 @@
  *                           session has none yet; only personal calls answer until a step-up
  *   step_up_required        `step_up_required`: the last proof is older than the window, for a named
  *                           record, an approval, an export or a security setting (`details.purpose`)
- *   sso_step_up_required    `sso_step_up_required`: a record that names a person needs a fresh
+ *   sso_reauth_required     `sso_reauth_required`: a record that names a person needs a fresh
  *                           confirmation through the authority's single sign-on (board
  *                           AuthRealmStates F; `details.provider` names its connection)
  *   not_available           `principal_not_allowed` / `authority_principal_required`: a plain `not_found`
@@ -17,7 +17,7 @@
 export type AuthRefusal =
   | "second_factor_required"
   | "step_up_required"
-  | "sso_step_up_required"
+  | "sso_reauth_required"
   | "not_available";
 
 export type StepUpWhy =
@@ -41,7 +41,7 @@ export function authRefusalOf(error: unknown): AuthRefusal | null {
   if (!e) return null;
   if (e.reason === "second_factor_required") return "second_factor_required";
   if (e.reason === "reauth_required") return "step_up_required";
-  if (e.reason === "sso_reauth_required") return "sso_step_up_required";
+  if (e.reason === "sso_reauth_required") return "sso_reauth_required";
   if (
     e.code === "not_found" &&
     (e.reason === "principal_not_allowed" || e.reason === "authority_principal_required")
@@ -67,7 +67,7 @@ export function stepUpWhyOf(error: unknown): StepUpWhy {
   return PURPOSES.find((p) => p === purpose) ?? "security_setting";
 }
 
-/** The provider an `sso_step_up_required` refusal names (its `provider` detail), or null. */
+/** The provider an `sso_reauth_required` refusal names (its `provider` detail), or null. */
 export function ssoProviderOf(error: unknown): string | null {
   const e = asError(error);
   if (e?.reason !== "sso_reauth_required") return null;

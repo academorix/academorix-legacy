@@ -10,8 +10,7 @@
  *     request is recorded, payments / payouts / bank details and credentials are refused, and the
  *     apps show a non-dismissible banner from `supportSession().actingFor`.
  *   - Help: articles per route, the Help Centre, contact-support tickets, and the support chat
- *     (the provider from `support.chat.provider`; Intercom's identity carries allow-listed
- *     attributes only).
+ *     provider (`support.chat.provider`: none, the only choice, so the apps load no chat).
  *
  * Tenant, operator and grant never come from the client: the server reads them from the session.
  */
@@ -993,33 +992,13 @@ export interface OperatorTrailEntry {
   at: Iso;
 }
 
-/** The only attributes Intercom ever receives (criterion 6.9). */
-export const INTERCOM_ATTRIBUTE_KEYS = [
-  "user_id",
-  "role",
-  "academy_id",
-  "academy_name",
-  "plan",
-  "locale",
-] as const;
-export type IntercomAttributeKey = (typeof INTERCOM_ATTRIBUTE_KEYS)[number];
-
-export interface IntercomIdentity {
-  enabled: boolean;
-  reason: string | null;
-  appId: string | null;
-  intercomUserJwt: string | null;
-  attributes: Record<IntercomAttributeKey, string | null> | null;
-  region: "us" | "eu" | "au";
-}
-
-/** Which support chat the platform runs (`support.chat.provider`; "none" until an operator picks one). */
-export type SupportChatProvider = "none" | "intercom";
-
 /**
- * `GET /support/chat/identity`: the provider only. For "intercom" the apps go on to
- * `GET /support/intercom/identity`, which decides whether the Messenger may load.
+ * Which support chat the platform runs (`support.chat.provider`): "none", the only choice. Support
+ * is in the app (help articles, the Help Centre, contact-support tickets) and runs on Zoho Desk.
  */
+export type SupportChatProvider = "none";
+
+/** `GET /support/chat/identity`: the provider only, and no identity. */
 export interface SupportChatIdentity {
   provider: SupportChatProvider;
 }
@@ -1428,7 +1407,6 @@ export interface SupportApi {
   apiKeyRequests(q: { keyId: string; cursor?: string; limit?: number }): Promise<ApiKeyRequests>;
   /** `GET /support/routing` (ACA-949): premium support routing for the caller's academy. */
   supportRouting(): Promise<SupportRouting>;
-  intercomIdentity(q?: { locale?: string }): Promise<IntercomIdentity>;
-  /** `GET /support/chat/identity` — the chat provider (none / intercom). */
+  /** `GET /support/chat/identity` — the chat provider (none). */
   supportChatIdentity(): Promise<SupportChatIdentity>;
 }

@@ -1,7 +1,7 @@
 /**
  * Support access + help (spec 046) — services/platform/support. Grants (create, list, revoke, activity),
  * the session marker for the Impersonation Banner, the Operator Console (academies, open grants,
- * enter / exit), route help, contact-support tickets and the Intercom identity for staff.
+ * enter / exit), route help, contact-support tickets and the support chat provider.
  */
 import type { AcademorixClient } from "../client";
 import type { HttpRoute } from "./routes";
@@ -733,12 +733,6 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     service: "support",
     endpoint: "GET /support/routing",
     impl: (c) => () => wire(c.enc.support.supportRouting()),
-  },
-  intercomIdentity: {
-    service: "support",
-    endpoint: "GET /support/intercom/identity",
-    impl: (c) => (q) =>
-      wire(c.enc.support.intercomIdentity(q?.locale !== undefined ? { locale: q.locale } : {})),
   },
   supportChatIdentity: {
     service: "support",

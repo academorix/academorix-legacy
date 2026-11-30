@@ -421,8 +421,8 @@ describe("support grants", () => {
     }
   });
 
-  it("support chat: no provider until an operator picks one; the answer names the provider only", async () => {
-    // `support.chat.provider` defaults to "none": no chat anywhere.
+  it("support chat: the only provider is none, and the answer names the provider only", async () => {
+    // `support.chat.provider` defaults to "none", the only choice: in-app support, no chat.
     const none = await support.supportChatIdentity({ authData: W.owner });
     expect(none).toEqual({ provider: "none" });
 
@@ -431,54 +431,12 @@ describe("support grants", () => {
         { idempotencyKey: idem(), scope: "platform", key, value, reason: "Support chat test" },
         { authData: W.operator },
       );
-    const reset = (key: string) =>
-      settings.resetValueWithReason(
-        { idempotencyKey: idem(), scope: "platform", key, reason: "Support chat test" },
-        { authData: W.operator },
-      );
-    // `settings-changed` drops support's cached set asynchronously: poll until it moves.
-    const until = async (
-      done: (r: Awaited<ReturnType<typeof support.supportChatIdentity>>) => boolean,
-    ) => {
-      let r = await support.supportChatIdentity({ authData: W.owner });
-      for (let i = 0; i < 50 && !done(r); i++) {
-        await new Promise((ok) => setTimeout(ok, 100));
-        r = await support.supportChatIdentity({ authData: W.owner });
-      }
-      return r;
-    };
-    try {
-      // A provider the registry no longer offers is refused (ACA-2838: the self-hosted chat is gone).
-      await expect(put("support.chat.provider", "selfhosted")).rejects.toThrow();
-      // Intercom chosen: the answer names it, and the apps defer to /support/intercom/identity.
-      await put("support.chat.provider", "intercom");
-      const intercom = await until((r) => r.provider === "intercom");
-      expect(intercom).toEqual({ provider: "intercom" });
-    } finally {
-      await reset("support.chat.provider");
-      await until((r) => r.provider === "none");
-    }
-  });
-
-  it("6.7 / 6.8: Intercom stays off until the flag, the app id and the secret are set", async () => {
-    const r = await support.intercomIdentity({}, { authData: W.owner });
-    expect(r.enabled).toBe(false);
-    expect(r.intercomUserJwt).toBeNull();
-    expect(r.attributes).toBeNull();
-    expect(r.region).toBe("eu");
-    expect(r.reason).toBe("disabled");
-    // The academy turns chat on (spec 049 `support.chat.enabled`): next it needs the app id.
-    await settings.putValue(
-      { idempotencyKey: idem(), scope: "tenant", key: "support.chat.enabled", value: true },
-      { authData: W.owner },
-    );
-    // `settings-changed` drops support's cached set asynchronously.
-    let on = await support.intercomIdentity({}, { authData: W.owner });
-    for (let i = 0; i < 50 && on.reason === "disabled"; i++) {
-      await new Promise((done) => setTimeout(done, 100));
-      on = await support.intercomIdentity({}, { authData: W.owner });
-    }
-    expect(on.reason).toBe("not_configured");
-    expect(on.enabled).toBe(false);
+    // A provider the Registry does not offer is refused (ACA-2838 retired the self-hosted chat;
+    // ACA-2884 the outside one the owner declined on 23 Nov 2026).
+    await expect(put("support.chat.provider", "selfhosted")).rejects.toThrow();
+    // The retired chat switches are gone from the Registry too (settings migration 5).
+    for (const key of ["support.chat.enabled", "support.chat.mobile"])
+      await expect(put(key, true)).rejects.toThrow();
+    expect(await support.supportChatIdentity({ authData: W.owner })).toEqual({ provider: "none" });
   });
 });

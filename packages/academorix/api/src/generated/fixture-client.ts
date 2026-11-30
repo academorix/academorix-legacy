@@ -600,7 +600,6 @@ export function createFixtureClient(
     incidentAttachmentUrl: (...args) => run("incidentAttachmentUrl", args),
     incidents: (...args) => run("incidents", args),
     includeInSiteSchedule: (...args) => run("includeInSiteSchedule", args),
-    intercomIdentity: (...args) => run("intercomIdentity", args),
     inviteOperator: (...args) => run("inviteOperator", args),
     inviteProspectToTrial: (...args) => run("inviteProspectToTrial", args),
     inviteTrialCandidate: (...args) => run("inviteTrialCandidate", args),

@@ -26,7 +26,6 @@ export const supportKeys = {
   ticket: (id: string) => ["support", "ticket", id] as const,
   apiKeyRequests: (keyId: string) => ["support", "api-key-requests", keyId] as const,
   routing: ["support", "routing"] as const,
-  intercom: (locale?: string) => ["support", "intercom", locale ?? ""] as const,
   chat: () => ["support", "chat"] as const,
   operatorTenants: ["support", "operator", "tenants"] as const,
   operatorSubscriptions: ["support", "operator", "subscriptions"] as const,
@@ -219,22 +218,7 @@ export const useCloseSupportTicket = () => {
   });
 };
 
-/** Whether (and how) the console may load the Intercom Messenger for this staff member. */
-export const useIntercomIdentity = (locale?: string, opts: { enabled?: boolean } = {}) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: supportKeys.intercom(locale),
-    queryFn: () => api.intercomIdentity(locale ? { locale } : {}),
-    staleTime: 10 * 60_000,
-    retry: false,
-    enabled: opts.enabled ?? true,
-  });
-};
-
-/**
- * Which support chat runs (`support.chat.provider`: none / intercom). Intercom's identity stays
- * `useIntercomIdentity` (asked only while the provider is "intercom").
- */
+/** Which support chat runs (`support.chat.provider`: none, the only choice). */
 export const useSupportChatIdentity = (opts: { enabled?: boolean } = {}) => {
   const api = useApi();
   return useQuery({

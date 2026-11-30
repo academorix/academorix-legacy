@@ -107,6 +107,21 @@ async function migrationHistory(): Promise<HistoryRow[]> {
   );
 }
 
+/**
+ * Who last wrote each global override of the seventeen, by its newest history row: the system
+ * actor for a row migration 3 created and nobody wrote since, else the operator who did.
+ */
+async function lastWriters(): Promise<Map<string, string>> {
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.execute<{ key: string; actor: string }[]>(
+      `SELECT DISTINCT ON (key) key, actor::text AS actor FROM override_history
+        WHERE layer = 'global' AND key IN (${IN_LIST}) ORDER BY key, at DESC, id DESC`,
+      ALL_ON,
+    ),
+  );
+  return new Map(rows.map((r) => [r.key, r.actor]));
+}
+
 /** The one history row an override created by migration 3 gets: key, value, reason, system actor. */
 const createdRow = (key: string): HistoryRow => ({
   layer: "global",
@@ -149,9 +164,15 @@ describe("config migration 3 in the store (owner decision 28 Nov 2026, FIG-88)",
   it("created the seventeen overrides on, by the system actor, each with exactly one history row", async () => {
     const s = await snapshot();
     expect(s.rows.map((r) => r.key)).toEqual(ALL_ON);
+    // The suites share one database and run one file at a time: the `messages` kill switch suites
+    // (config moduleFlag, the messaging gate, the inbound dead letter; CTO ruling 30 Nov) store a
+    // global OFF and put the ON back as an operator, so that row may name the operator now. Every
+    // row names its last writer by history: the system actor for a row nobody wrote since the
+    // migration created it (the migration's one history row per key, below, has the system actor).
+    const writers = await lastWriters();
     for (const r of s.rows) {
       expect([r.key, r.value]).toEqual([r.key, true]);
-      expect([r.key, r.updated_by]).toEqual([r.key, NIL_USER]);
+      expect([r.key, r.updated_by]).toEqual([r.key, writers.get(r.key)]);
     }
     // Only the module key, the value, the reason and the system actor: no person, no user id.
     expect(await migrationHistory()).toEqual(ALL_ON.map(createdRow));

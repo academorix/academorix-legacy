@@ -69,6 +69,8 @@ export const PLATFORM_NO_ATHLETE_DATA: Readonly<Record<string, string>> = {
     "the operator's question and the academy's name, status and plan; refused on a health, injury or safeguarding word (support ops-assistant.ts)",
   "public.help":
     "a website visitor's question and the public Help Centre corpus; refused locally on a special-category word (insights assistant public-help.ts)",
+  "public.help.docs":
+    "a Help Centre visitor's question and the public Help Centre articles it cites; health and safeguarding words, email addresses and phone numbers are answered locally with no model call (insights assistant docs-help.ts, docs-help-rule.ts)",
 };
 
 /** A platform capability's data class: "none" only for a declared one, else athlete data (fails closed). */

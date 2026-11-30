@@ -338,6 +338,8 @@ async function answerMcp(
           throw new RpcError(INVALID_PARAMS, "params.arguments must be an object");
         const args: Record<string, unknown> = { ...raw };
         // ACA-2751: every call that reaches a tool is counted for the member, never charged.
+        // The app as the server knows it (ACA-2895 `client`), never as it names itself.
+        const clientId = client && client !== "invalid" ? client.clientId : null;
         const outside = { clientId, clientName: grant?.clientName ?? null };
         if (!permitted(name)) {
           await countOutsideCall(caller, outside, "refused");

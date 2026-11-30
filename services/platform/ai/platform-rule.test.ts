@@ -177,11 +177,13 @@ describe("a platform call never carries athlete data (ACA-2892 fix round)", () =
         calls.push(`${file.slice(SERVICES.length + 1)} ${cap}`);
       }
     }
-    // Each call names its capability as a literal on the list, or the public help chat's
-    // constant, whose value is read from its source.
+    // Each call names its capability as a literal on the list, or the public help chat's or the
+    // Help Centre Assistant's constant, whose value is read from its source.
     const rule = readFileSync(join(SERVICES, "insights/assistant/public-help-rule.ts"), "utf8");
+    const docsRule = readFileSync(join(SERVICES, "insights/assistant/docs-help-rule.ts"), "utf8");
     const constants: Record<string, string> = {
       PUBLIC_HELP_CAPABILITY: /PUBLIC_HELP_CAPABILITY = "([^"]+)"/.exec(rule)?.[1] ?? "",
+      DOCS_HELP_CAPABILITY: /DOCS_HELP_CAPABILITY = "([^"]+)"/.exec(docsRule)?.[1] ?? "",
     };
     const undeclared = calls.filter((c) => {
       const cap = c.split(" ")[1]!;

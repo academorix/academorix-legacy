@@ -126,6 +126,8 @@ export const AI_ACTIVITY_ACTIONS: Readonly<Partial<Record<AuditAction, AiActionR
   // refusals
   "assistant.approval_refused": rule("refusal", "changes"),
   "assistant.mcp_tool_refused": rule("refusal", "mcp", true),
+  // a blocked outside app tried again (ACA-2895); its target label is the grant or client id
+  "assistant.ai_client_refused": rule("refusal", "mcp"),
   "assistant.outside_approval_refused": rule("refusal", "mcp"),
   "oauth.replay_refused": rule("refusal", "mcp", true),
   // the academy's and the member's AI controls

@@ -646,6 +646,11 @@ export namespace identity {
         expiresAt: string | null
     }
 
+    /**
+     * Which address stays primary: A's own (`kept`) or B's (`merged`).
+     */
+    export type KeepEmail = "kept" | "merged"
+
     export interface LeaveAcademyRequest {
         idempotencyKey: string
     }
@@ -856,6 +861,70 @@ export namespace identity {
         shortened: boolean
     }
 
+    export interface MergeConfirmRequest {
+        idempotencyKey: string
+        /**
+         * Which address stays primary: the kept account's own (`kept`) or the merged one's (`merged`).
+         */
+        keepEmail: KeepEmail
+    }
+
+    export interface MergeDoneWire {
+        status: "done"
+        /**
+         * The primary address after the merge, masked.
+         */
+        primary: string
+
+        /**
+         * The other address, masked: an alias of this account for `aliasDays`.
+         */
+        alias: string
+
+        aliasDays: number
+        membershipsMoved: number
+        passkeysMoved: number
+    }
+
+    export interface MergeProveRequest {
+        idempotencyKey: string
+        ticket: string
+        /**
+         * The kept account's address, typed by the person: B says where it is going.
+         */
+        intoEmail: string
+    }
+
+    export interface MergeProvedWire {
+        mergeId: string
+        /**
+         * The kept account's address, masked.
+         */
+        into: string
+
+        /**
+         * A must confirm by this time.
+         */
+        expiresAt: string
+    }
+
+    export type MergeRole = "kept" | "merged"
+
+    export interface MergeStartWire {
+        mergeId: string
+        /**
+         * The one-time ticket B redeems (shown once; only its hash is kept).
+         */
+        ticket: string
+
+        expiresAt: string
+    }
+
+    /**
+     * Spelled out for Encore's parser (the self-serve and the assisted states).
+     */
+    export type MergeStatus = "awaiting_proof" | "proved" | "pending_approval" | "waiting" | "done" | "declined" | "cancelled" | "lapsed"
+
     export interface MyAppearanceResponse {
         appearance: UserAppearanceWire | null
     }
@@ -875,6 +944,32 @@ export namespace identity {
          * The address is managed by a single sign-on: it can't be changed here.
          */
         managedBySso: boolean
+    }
+
+    export interface MyMergeWire {
+        id: string
+        kind: "self" | "assisted"
+        status: MergeStatus
+        /**
+         * Which side the caller is.
+         */
+        role: MergeRole
+
+        /**
+         * The other account's address, masked (null while B has not proved it).
+         */
+        other: string | null
+
+        expiresAt: string | null
+        /**
+         * An approved assisted merge runs at this time.
+         */
+        dueAt: string | null
+
+        /**
+         * Presentation only (the server decides again): the caller may stop it now.
+         */
+        canCancel: boolean
     }
 
     export interface MyOperatorRecoveryResponse {
@@ -1879,10 +1974,12 @@ export namespace identity {
             this.betterAuth = this.betterAuth.bind(this)
             this.cancelMemberRecovery = this.cancelMemberRecovery.bind(this)
             this.cancelMyEmailChange = this.cancelMyEmailChange.bind(this)
+            this.cancelMyMerge = this.cancelMyMerge.bind(this)
             this.cancelMyOperatorRecovery = this.cancelMyOperatorRecovery.bind(this)
             this.changeAuthorityMember = this.changeAuthorityMember.bind(this)
             this.changeMyEmail = this.changeMyEmail.bind(this)
             this.changeMyPassword = this.changeMyPassword.bind(this)
+            this.confirmMerge = this.confirmMerge.bind(this)
             this.confirmMyEmail = this.confirmMyEmail.bind(this)
             this.confirmWebDeletion = this.confirmWebDeletion.bind(this)
             this.createApiKey = this.createApiKey.bind(this)
@@ -1912,6 +2009,7 @@ export namespace identity {
             this.memberRecoveryStatus = this.memberRecoveryStatus.bind(this)
             this.myAppearance = this.myAppearance.bind(this)
             this.myEmailChange = this.myEmailChange.bind(this)
+            this.myMerge = this.myMerge.bind(this)
             this.myOperatorRecovery = this.myOperatorRecovery.bind(this)
             this.mySecurity = this.mySecurity.bind(this)
             this.mySecurityEvents = this.mySecurityEvents.bind(this)
@@ -1929,6 +2027,7 @@ export namespace identity {
             this.passkeyStepUpVerify = this.passkeyStepUpVerify.bind(this)
             this.passwordPolicy = this.passwordPolicy.bind(this)
             this.proposeStaffEmail = this.proposeStaffEmail.bind(this)
+            this.proveMerge = this.proveMerge.bind(this)
             this.refreshTokens = this.refreshTokens.bind(this)
             this.registerAccount = this.registerAccount.bind(this)
             this.removeAuthorityMember = this.removeAuthorityMember.bind(this)
@@ -1966,6 +2065,7 @@ export namespace identity {
             this.ssoStart = this.ssoStart.bind(this)
             this.staffEmailProposal = this.staffEmailProposal.bind(this)
             this.startMemberRecovery = this.startMemberRecovery.bind(this)
+            this.startMerge = this.startMerge.bind(this)
             this.startTokens = this.startTokens.bind(this)
             this.stepUp = this.stepUp.bind(this)
             this.switchTenant = this.switchTenant.bind(this)
@@ -2218,6 +2318,26 @@ export namespace identity {
         }
 
         /**
+         * `POST /identity/me/merges/:mergeId/cancel` — either account, until it runs.
+         */
+        public async cancelMyMerge(mergeId: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    status: MergeStatus
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/merges/${encodeURIComponent(mergeId)}/cancel`, undefined, {headers})
+            return await resp.json() as {
+    status: MergeStatus
+}
+        }
+
+        /**
          * `POST /identity/me/operator-recovery/cancel` — withdraw one's own request while it is pending
          * (found the device again, or asked by mistake). Recorded (`operator_recovery.cancelled`); the
          * requester may ask again later. A request that was already decided can't be withdrawn.
@@ -2299,6 +2419,25 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/password`, JSON.stringify(body), {headers})
             return await resp.json() as PasswordChangedWire
+        }
+
+        /**
+         * `POST /identity/me/merges/:mergeId/confirm` — see the header. Called by A's own session.
+         */
+        public async confirmMerge(mergeId: string, params: MergeConfirmRequest): Promise<MergeDoneWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                keepEmail: params.keepEmail,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/merges/${encodeURIComponent(mergeId)}/confirm`, JSON.stringify(body), {headers})
+            return await resp.json() as MergeDoneWire
         }
 
         /**
@@ -2708,6 +2847,19 @@ export namespace identity {
         }
 
         /**
+         * `GET /identity/me/merges` — the caller's unfinished merge, or null.
+         */
+        public async myMerge(): Promise<{
+    merge: MyMergeWire | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/me/merges`)
+            return await resp.json() as {
+    merge: MyMergeWire | null
+}
+        }
+
+        /**
          * `GET /identity/me/operator-recovery` — the caller's own request and whether they may enrol now.
          */
         public async myOperatorRecovery(): Promise<MyOperatorRecoveryResponse> {
@@ -2934,6 +3086,26 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/staff/${encodeURIComponent(userId)}/email/propose`, JSON.stringify(body), {headers})
             return await resp.json() as StaffEmailProposalWire
+        }
+
+        /**
+         * `POST /identity/me/merges/prove` — see the header. Called by B's own session.
+         */
+        public async proveMerge(params: MergeProveRequest): Promise<MergeProvedWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                intoEmail: params.intoEmail,
+                ticket:    params.ticket,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/merges/prove`, JSON.stringify(body), {headers})
+            return await resp.json() as MergeProvedWire
         }
 
         /**
@@ -3545,6 +3717,22 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/recovery/start`, JSON.stringify(params))
             return await resp.json() as StartMemberRecoveryResponse
+        }
+
+        /**
+         * `POST /identity/me/merges` — see the header.
+         */
+        public async startMerge(params: {
+    idempotencyKey: string
+}): Promise<MergeStartWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/merges`, undefined, {headers})
+            return await resp.json() as MergeStartWire
         }
 
         /**

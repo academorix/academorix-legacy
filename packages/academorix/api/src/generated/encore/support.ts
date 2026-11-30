@@ -155,6 +155,26 @@ export namespace support {
         idempotencyKey: string
     }
 
+    export interface AskAccountMergeOpsRequest {
+        /**
+         * A, the account that stays (`usr_…`).
+         */
+        keptUserId: string
+
+        /**
+         * B, the account that is merged into A and closed (`usr_…`).
+         */
+        mergedUserId: string
+
+        /**
+         * Which address stays primary: A's own (`kept`) or B's (`merged`).
+         */
+        keepEmail: "kept" | "merged"
+
+        reason: string
+        idempotencyKey: string
+    }
+
     /**
      * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
      */
@@ -269,10 +289,9 @@ export namespace support {
     }
 
     export interface DraftWrite {
-        subject?: string | null
         body: string
         /**
-         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -280,9 +299,10 @@ export namespace support {
     }
 
     export interface DraftWrite {
+        subject?: string | null
         body: string
         /**
-         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -505,6 +525,41 @@ export namespace support {
          * Newest first, 1–200 (default 50).
          */
         limit?: number
+    }
+
+    /**
+     * Spelled out for Encore's parser; identity's AccountMergeStatusWire words.
+     */
+    export type OperatorAccountMergeStatus = "awaiting_proof" | "proved" | "pending_approval" | "waiting" | "done" | "declined" | "cancelled" | "lapsed"
+
+    export interface OperatorAccountMergeView {
+        /**
+         * Presentation only (identity decides again): this operator may approve or decline it now.
+         */
+        canApprove: boolean
+
+        canDecline: boolean
+        /**
+         * Presentation only: this operator may stop it now (until it runs).
+         */
+        canCancel: boolean
+
+        id: string
+        status: OperatorAccountMergeStatus
+        keptUserId: string
+        keptName: string
+        keptEmail: string
+        mergedUserId: string
+        mergedName: string
+        mergedEmail: string
+        keepEmail: "kept" | "merged"
+        requestedById: string
+        reason: string
+        createdAt: string
+        expiresAt: string | null
+        approvedById: string | null
+        dueAt: string | null
+        endedAt: string | null
     }
 
     /**
@@ -2400,6 +2455,7 @@ export namespace support {
             this.applyTenantCoupon = this.applyTenantCoupon.bind(this)
             this.applyTenantCredit = this.applyTenantCredit.bind(this)
             this.approveOperatorStarterVersion = this.approveOperatorStarterVersion.bind(this)
+            this.askOperatorAccountMerge = this.askOperatorAccountMerge.bind(this)
             this.cancelOperatorErasure = this.cancelOperatorErasure.bind(this)
             this.changeTenantPlan = this.changeTenantPlan.bind(this)
             this.clearTestOutbox = this.clearTestOutbox.bind(this)
@@ -2407,6 +2463,7 @@ export namespace support {
             this.createGrant = this.createGrant.bind(this)
             this.createOperatorProposal = this.createOperatorProposal.bind(this)
             this.createTicket = this.createTicket.bind(this)
+            this.decideOperatorAccountMerge = this.decideOperatorAccountMerge.bind(this)
             this.decideOperatorFactorReset = this.decideOperatorFactorReset.bind(this)
             this.decideOperatorRecovery = this.decideOperatorRecovery.bind(this)
             this.declareOperatorIncident = this.declareOperatorIncident.bind(this)
@@ -2431,6 +2488,7 @@ export namespace support {
             this.moveOperatorProposal = this.moveOperatorProposal.bind(this)
             this.operatorAcademyAiHealth = this.operatorAcademyAiHealth.bind(this)
             this.operatorAcademyInvites = this.operatorAcademyInvites.bind(this)
+            this.operatorAccountMerges = this.operatorAccountMerges.bind(this)
             this.operatorAiFeedback = this.operatorAiFeedback.bind(this)
             this.operatorAiProviderSwitch = this.operatorAiProviderSwitch.bind(this)
             this.operatorAiSpend = this.operatorAiSpend.bind(this)
@@ -2643,6 +2701,28 @@ export namespace support {
             return await resp.json() as OperatorStarterVersionWire
         }
 
+        /**
+         * `POST /support/operator/account-merges` — ask (see the header).
+         */
+        public async askOperatorAccountMerge(params: AskAccountMergeOpsRequest): Promise<OperatorAccountMergeView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                keepEmail:    params.keepEmail,
+                keptUserId:   params.keptUserId,
+                mergedUserId: params.mergedUserId,
+                reason:       params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/account-merges`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorAccountMergeView
+        }
+
         public async cancelOperatorErasure(id: string, params: OperatorErasureCancelRequest): Promise<OperatorErasureCancelWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -2815,6 +2895,30 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/tickets`, JSON.stringify(body), {headers})
             return await resp.json() as SupportTicketWire
+        }
+
+        /**
+         * `PUT /support/operator/account-merges/:id/decision` — approve, decline or cancel (see the header).
+         */
+        public async decideOperatorAccountMerge(id: string, params: {
+    idempotencyKey: string
+    decision: "approve" | "decline" | "cancel"
+    reason: string
+}): Promise<OperatorAccountMergeView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                decision: params.decision,
+                reason:   params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/account-merges/${encodeURIComponent(id)}/decision`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorAccountMergeView
         }
 
         /**
@@ -3299,6 +3403,19 @@ export namespace support {
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/academy-invites`)
             return await resp.json() as {
     invites: AcademyInviteWire[]
+}
+        }
+
+        /**
+         * `GET /support/operator/account-merges` — unfinished and recent requests, newest first.
+         */
+        public async operatorAccountMerges(): Promise<{
+    requests: OperatorAccountMergeView[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/account-merges`)
+            return await resp.json() as {
+    requests: OperatorAccountMergeView[]
 }
         }
 

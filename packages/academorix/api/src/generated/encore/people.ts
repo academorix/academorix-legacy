@@ -510,6 +510,14 @@ export namespace people {
         membershipRequested: boolean
     }
 
+    export interface DecideRequest {
+        idempotencyKey: string
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+    }
+
     export interface DecideTransferRequest {
         idempotencyKey: string
         /**
@@ -757,6 +765,15 @@ export namespace people {
         code?: string
 
         params?: { [key: string]: string }
+    }
+
+    export interface FormerGuardianWire {
+        userId: string
+        name: string
+        /**
+         * What the athlete shares with them: [] | ["payments"] | ["everything"].
+         */
+        shared: string[]
     }
 
     export interface GuardianDraftWire {
@@ -1103,6 +1120,15 @@ export namespace people {
         expiresAt: string
     }
 
+    export interface InviteRequest {
+        /**
+         * The athlete's own address (never a guardian's).
+         */
+        email: string
+
+        idempotencyKey: string
+    }
+
     export interface LeadActivityViewWire {
         id: string
         leadId: string
@@ -1307,6 +1333,34 @@ export namespace people {
             respond: boolean
             respondOnBehalf: boolean
         }
+    }
+
+    export interface OwnLoginApprovalWire {
+        inviteId: string
+        athleteId: string
+        /**
+         * Your own child's first name (an approval is only ever shown to that child's guardians).
+         */
+        athleteFirstName: string
+
+        maskedEmail: string
+        createdAt: string
+    }
+
+    export interface OwnLoginInviteWire {
+        inviteId: string
+        athleteId: string
+        /**
+         * awaiting_approval | held | sent
+         */
+        status: string
+
+        /**
+         * The invited address, masked (`m•••@example.com`).
+         */
+        maskedEmail: string
+
+        expiresAt: string
     }
 
     export interface PlacementEligibilityWire {
@@ -1666,6 +1720,14 @@ export namespace people {
         idempotencyKey: string
         action: string
         reason?: string
+    }
+
+    export interface ShareRequest {
+        idempotencyKey: string
+        /**
+         * [] (nothing), ["payments"], or ["everything"].
+         */
+        areas: string[]
     }
 
     export interface SourceStatWire {
@@ -2058,6 +2120,16 @@ export namespace people {
         entries: WaitlistEntryViewWire[]
     }
 
+    export interface WithoutLoginWire {
+        athleteId: string
+        firstName: string
+        lastName: string
+        /**
+         * The academy day of the handover.
+         */
+        handedOverOn: string
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -2067,6 +2139,7 @@ export namespace people {
             this.addDocument = this.addDocument.bind(this)
             this.addToRoster = this.addToRoster.bind(this)
             this.adminRosters = this.adminRosters.bind(this)
+            this.approveOwnLogin = this.approveOwnLogin.bind(this)
             this.archiveAthletes = this.archiveAthletes.bind(this)
             this.archiveDocument = this.archiveDocument.bind(this)
             this.athleteDataExport = this.athleteDataExport.bind(this)
@@ -2098,11 +2171,13 @@ export namespace people {
             this.getAthlete = this.getAthlete.bind(this)
             this.getLead = this.getLead.bind(this)
             this.getRegistration = this.getRegistration.bind(this)
+            this.handedOverWithoutLogin = this.handedOverWithoutLogin.bind(this)
             this.heldInviteCount = this.heldInviteCount.bind(this)
             this.helpAthleteLogin = this.helpAthleteLogin.bind(this)
             this.households = this.households.bind(this)
             this.importAthletes = this.importAthletes.bind(this)
             this.importGuardians = this.importGuardians.bind(this)
+            this.inviteAthleteOwnLogin = this.inviteAthleteOwnLogin.bind(this)
             this.inviteTrialCandidate = this.inviteTrialCandidate.bind(this)
             this.joinWaitlist = this.joinWaitlist.bind(this)
             this.leadBoard = this.leadBoard.bind(this)
@@ -2115,7 +2190,9 @@ export namespace people {
             this.messageLeads = this.messageLeads.bind(this)
             this.moveLead = this.moveLead.bind(this)
             this.myFamilyInvites = this.myFamilyInvites.bind(this)
+            this.myFormerGuardians = this.myFormerGuardians.bind(this)
             this.myTrialVideoConsents = this.myTrialVideoConsents.bind(this)
+            this.ownLoginApprovals = this.ownLoginApprovals.bind(this)
             this.previewFamilyInvite = this.previewFamilyInvite.bind(this)
             this.publicRegistrationOptions = this.publicRegistrationOptions.bind(this)
             this.quickAddAthlete = this.quickAddAthlete.bind(this)
@@ -2123,6 +2200,7 @@ export namespace people {
             this.recordTrial = this.recordTrial.bind(this)
             this.recordTrialAttendance = this.recordTrialAttendance.bind(this)
             this.recordTrialVideoConsent = this.recordTrialVideoConsent.bind(this)
+            this.refuseOwnLogin = this.refuseOwnLogin.bind(this)
             this.registerGuestAthlete = this.registerGuestAthlete.bind(this)
             this.registrationOptions = this.registrationOptions.bind(this)
             this.rejectDocument = this.rejectDocument.bind(this)
@@ -2145,6 +2223,7 @@ export namespace people {
             this.setEnrollmentCustomAttributes = this.setEnrollmentCustomAttributes.bind(this)
             this.setGuardianPreferences = this.setGuardianPreferences.bind(this)
             this.setMyTrialVideoConsent = this.setMyTrialVideoConsent.bind(this)
+            this.shareWithFormerGuardian = this.shareWithFormerGuardian.bind(this)
             this.submitPublicRegistration = this.submitPublicRegistration.bind(this)
             this.submitRegistration = this.submitRegistration.bind(this)
             this.suspendGuardianLink = this.suspendGuardianLink.bind(this)
@@ -2277,6 +2356,23 @@ export namespace people {
         manage: boolean
     }
 }
+        }
+
+        /**
+         * `PUT /people/own-login-invites/:id/approve` — an active guardian of the athlete says yes to the
+         * academy's own-login invite for their child. The guardian themself, in their own session (never a
+         * support session or an API key). The age is checked again on the academy's day; the invite gets a
+         * fresh token and seven days and goes out (held while the academy is not live). Idempotent.
+         */
+        public async approveOwnLogin(id: string, params: DecideRequest): Promise<OwnLoginInviteWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/own-login-invites/${encodeURIComponent(id)}/approve`, undefined, {headers})
+            return await resp.json() as OwnLoginInviteWire
         }
 
         /**
@@ -2829,6 +2925,21 @@ export namespace people {
         }
 
         /**
+         * `GET /people/handover/without-login` — athletes who took over at 18 but have no own login yet,
+         * for staff to invite (`inviteAthleteOwnLogin`): the record holds no address of the athlete's, so
+         * the invite needs one. Staff with `athletes.edit` at each athlete's scope; oldest handover first.
+         */
+        public async handedOverWithoutLogin(): Promise<{
+    athletes: WithoutLoginWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/handover/without-login`)
+            return await resp.json() as {
+    athletes: WithoutLoginWire[]
+}
+        }
+
+        /**
          * `GET /people/invites/held-count` — how many invites wait, and whether the caller may send them.
          */
         public async heldInviteCount(): Promise<HeldInviteCountWire> {
@@ -2912,6 +3023,29 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/people/guardians/import`, JSON.stringify(body), {headers})
             return await resp.json() as GuardianImportResultWire
+        }
+
+        /**
+         * `POST /people/athletes/:athleteId/own-login-invite` — invite the athlete to their own login. Staff
+         * with `athletes.edit` at the athlete's scope, or one of the athlete's active guardians. Refused
+         * under the academy's minimum age (never under 13) and for an athlete who already has a login. A
+         * minor's invite from staff waits for a guardian's yes (the active guardians are asked); a guardian
+         * sending it gives that yes. Idempotent per Idempotency-Key.
+         */
+        public async inviteAthleteOwnLogin(athleteId: string, params: InviteRequest): Promise<OwnLoginInviteWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                email: params.email,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/athletes/${encodeURIComponent(athleteId)}/own-login-invite`, JSON.stringify(body), {headers})
+            return await resp.json() as OwnLoginInviteWire
         }
 
         /**
@@ -3150,6 +3284,20 @@ export namespace people {
         }
 
         /**
+         * `GET /people/me/former-guardians` — the athlete's former guardians and what each one sees. The
+         * athlete themself only, after their handover.
+         */
+        public async myFormerGuardians(): Promise<{
+    guardians: FormerGuardianWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/me/former-guardians`)
+            return await resp.json() as {
+    guardians: FormerGuardianWire[]
+}
+        }
+
+        /**
          * `myTrialVideoConsents` (ACA-2584) — the trialists on the trial requests the caller made as the
          * guardian, each with the trial video consent as it stands, so the family app can show "Paper form
          * on file" and let the guardian confirm or withdraw it (`setMyTrialVideoConsent`, against
@@ -3166,6 +3314,20 @@ export namespace people {
             return await resp.json() as {
     items: trials.MyTrialVideoConsentWire[]
     textVersion: string
+}
+        }
+
+        /**
+         * `GET /people/own-login-approvals` — the own-login invites waiting for the caller's yes: only for
+         * children the caller is an active guardian of, here. Names only their own child.
+         */
+        public async ownLoginApprovals(): Promise<{
+    approvals: OwnLoginApprovalWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/own-login-approvals`)
+            return await resp.json() as {
+    approvals: OwnLoginApprovalWire[]
 }
         }
 
@@ -3312,6 +3474,26 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/trials/candidates/${encodeURIComponent(candidateId)}/video-consent`, JSON.stringify(body), {headers})
             return await resp.json() as TrialCandidateViewWire
+        }
+
+        /**
+         * `PUT /people/own-login-invites/:id/refuse` — an active guardian of the athlete says no. The invite
+         * is withdrawn and the staff member who sent it is told (no reason text: a code-free notice).
+         * The guardian themself only. Idempotent.
+         */
+        public async refuseOwnLogin(id: string, params: DecideRequest): Promise<{
+    refused: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/own-login-invites/${encodeURIComponent(id)}/refuse`, undefined, {headers})
+            return await resp.json() as {
+    refused: boolean
+}
         }
 
         public async registerGuestAthlete(params: RegisterGuestRequest): Promise<RegisterGuestResultWire> {
@@ -3763,6 +3945,29 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/trials/candidates/${encodeURIComponent(candidateId)}/video-consent/mine`, JSON.stringify(body), {headers})
             return await resp.json() as TrialVideoConsentWire
+        }
+
+        /**
+         * `PUT /people/me/former-guardians/:userId/share` — the athlete chooses what a former guardian sees:
+         * nothing, `payments` (may pay the athlete's fees and bookings; sees nothing else), or `everything`
+         * (the guardian link is active again; the athlete can take it back here at any time). Consents stay
+         * the athlete's own whatever they share. The athlete themself only, in their own session, after
+         * their handover. Audited; the guardian is told. Idempotent.
+         */
+        public async shareWithFormerGuardian(userId: string, params: ShareRequest): Promise<FormerGuardianWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                areas: params.areas,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/me/former-guardians/${encodeURIComponent(userId)}/share`, JSON.stringify(body), {headers})
+            return await resp.json() as FormerGuardianWire
         }
 
         /**

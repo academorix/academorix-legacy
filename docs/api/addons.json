@@ -36,6 +36,10 @@
        "subscription": "community-account-erasure"
       },
       {
+       "topic": "account-merged",
+       "subscription": "community-account-merged"
+      },
+      {
        "topic": "athlete-updated",
        "subscription": "community-athlete-facts"
       },

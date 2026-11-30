@@ -23,14 +23,16 @@ import { gateKey as moduleGateKey, makeModuleGate } from "../../lib/module-gate"
  * surface: CTO ruling 30 Nov, 22d round 4 fix), never the catalogue default. Each such decision
  * logs one `module_flag_unreadable` line.
  *
- * Only exposed endpoints and the inbound WhatsApp subscription are gated. Everything internal
+ * Only exposed endpoints and the inbound WhatsApp subscription are gated. An inbound reply that
+ * meets a closed gate is never dropped: it is held (shown to nobody) and replayed into its thread
+ * once `messagingOnForAcademy` answers open again (ACA-2889, whatsapp-inbound.ts). Everything internal
  * stays ungated on purpose, so privacy rights and retention keep working while the module is
  * off: erasure, member erasure, account export, the retention purgeDaily, threadAccess,
  * unreadCountsInternal, the reports engagement feed, the demo purge and coverage, fanout, unfurl
  * and the settings cache.
  *
- * Work nobody asked for (subscriptions) uses `messagingOnForAcademy`: the academy's own answer,
- * with no member's override.
+ * Work nobody asked for (subscriptions, the held-reply replay sweep) uses `messagingOnForAcademy`:
+ * the academy's own answer, with no member's override.
  */
 
 /** This gate answers `messages` only, so the read names the key (tools/scripts/module-gates.mjs). */
@@ -38,6 +40,7 @@ const gate = makeModuleGate((_kind, _key, authData) =>
   config.moduleFlag({ key: "messages" }, authData ? { authData } : undefined),
 );
 
+/** The refusal's words, for a person who can act on them. */
 export const MODULE_OFF = "Messaging isn't switched on for this academy";
 
 /** The refusal's stable code (never renamed). */
@@ -52,6 +55,7 @@ export async function messagingOn(tenantId: string): Promise<boolean> {
   return gate.moduleOn("messages", tenantId);
 }
 
+/** Refuses (`failed_precondition`, `messaging_module_off`) unless messaging is on for the caller. */
 export async function requireMessaging(tenantId: string): Promise<void> {
   if (!(await messagingOn(tenantId)))
     throw coded.failedPrecondition(MESSAGING_MODULE_OFF_CODE, MODULE_OFF);

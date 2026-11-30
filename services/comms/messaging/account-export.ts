@@ -1,4 +1,4 @@
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";
@@ -14,8 +14,10 @@ import { getOrm } from "./orm";
  * for the member's own request; tenant and user come from the job (never a client) and only
  * threads where the member is a member are read, so another family's thread is never touched.
  * Attachments are listed by name, type and size only (never a URL). Messages hidden for the
- * member are still included: the export is the full record they took part in. The audit records
- * nothing here (bodies never enter the audit chain); identity audits the export itself.
+ * member are still included: the export is the full record they took part in. Replies the member
+ * sent that are still held while messaging is closed for the academy (ACA-2889) are listed apart,
+ * as `heldReplies`: their own words, which no other member sees until the replay. The audit
+ * records nothing here (bodies never enter the audit chain); identity audits the export itself.
  */
 
 export interface AccountMessagingExportWire {
@@ -42,6 +44,8 @@ export interface AccountMessagingExportWire {
       attachments: { name: string; mime: string; sizeBytes: number }[];
     }[];
   }[];
+  /** The member's own inbound replies still held (not yet in a thread), oldest first. */
+  heldReplies: { id: string; channel: string; receivedAt: string; body: string }[];
 }
 
 export const accountExportInternal = api(
@@ -60,9 +64,24 @@ export const accountExportInternal = api(
         tenantID: req.tenantId,
       };
       return withTenant(await getOrm(), a, async (em) => {
+        const held = await em.execute<
+          { id: string; channel: string; received_at: Date | string; body: string }[]
+        >(
+          `SELECT id::text AS id, channel, received_at, body FROM inbound_dead_letters
+            WHERE tenant_id = ?::uuid AND sender_user_id = ?::uuid
+              AND replayed_at IS NULL AND body IS NOT NULL
+            ORDER BY received_at, held_at, id`,
+          [fromPublicId("tenant", req.tenantId), fromPublicId("user", req.userId)],
+        );
+        const heldReplies = held.map((h) => ({
+          id: toPublicId("message", h.id),
+          channel: h.channel,
+          receivedAt: new Date(h.received_at).toISOString(),
+          body: h.body,
+        }));
         // G-1: a stored athlete login under 13 exports none of those threads (own-member.ts).
         const mine = await myMembers(em, req.userId, null, undefined, { authData: a });
-        if (mine.length === 0) return { threads: [] };
+        if (mine.length === 0) return { threads: [], heldReplies };
         const threadIds = mine.map((m) => m.threadId as string);
         const where = { threadId: { $in: threadIds as never[] } };
         const threads = await em.find(
@@ -117,6 +136,7 @@ export const accountExportInternal = api(
                 })),
             };
           }),
+          heldReplies,
         };
       });
     }),

@@ -11,16 +11,16 @@
  "summary": {
   "services": 45,
   "servicesWithClasses": 9,
-  "entities": 398,
-  "fields": 4661,
-  "classed": 804,
+  "entities": 399,
+  "fields": 4672,
+  "classed": 815,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 720,
+   "internal": 730,
    "personal": 44,
-   "special": 28,
+   "special": 29,
    "secret": 6
   }
  },
@@ -1087,6 +1087,24 @@
   "comms/messaging": {
    "file": "services/comms/messaging/field-classes.ts",
    "entities": {
+    "DeadLetterRow": {
+     "table": "inbound_dead_letters",
+     "fields": {
+      "body": "special",
+      "channel": "internal",
+      "heldAt": "internal",
+      "id": "internal",
+      "providerMessageId": "internal",
+      "receivedAt": "internal",
+      "replayedAt": "internal",
+      "retainUntil": "internal",
+      "senderUserId": "internal",
+      "tenantId": "internal",
+      "threadId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
     "EditRow": {
      "table": "message_edits",
      "fields": {

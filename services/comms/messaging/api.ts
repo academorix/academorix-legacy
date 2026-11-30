@@ -1,3 +1,10 @@
+/**
+ * messaging's endpoints (M10, spec 054): threads (direct, group, team) and broadcasts, messages,
+ * replies, edits, reactions, reports, read and delivery marks, link previews, search, and the
+ * internal jobs that keep the store (the daily retention purge, which also removes held inbound
+ * replies past their retention, ACA-2889). Every exposed handler starts at the module gate
+ * (`gatedCaller`, gate.ts); tenant and user come from AuthData only.
+ */
 import { randomUUID } from "node:crypto";
 
 import {
@@ -2233,7 +2240,10 @@ export const searchMessages = api(
 
 // --- retention purge -----------------------------------------------------------------------------------
 
-/** One tenant: delete messages past retention (7y minors / 2y adults), then empty threads. */
+/**
+ * One tenant: delete messages past retention (7y minors / 2y adults), the held inbound replies past
+ * theirs (ACA-2889), then empty threads.
+ */
 export async function purgeTenant(
   tenantId: string,
 ): Promise<{ messages: number; threads: number }> {
@@ -2255,6 +2265,12 @@ export async function purgeTenant(
        , rd AS (DELETE FROM message_reads WHERE message_id IN (SELECT id FROM gone))
        , l AS (DELETE FROM message_links WHERE message_id IN (SELECT id FROM gone))
        SELECT count(*)::int AS n FROM gone`,
+      [tenantUuid],
+    );
+    // Held inbound replies (ACA-2889) keep the class of the message they become: past their
+    // retention the row goes too (a reply still held, or the provider id of one replayed).
+    await em.execute(
+      `DELETE FROM inbound_dead_letters WHERE tenant_id = ?::uuid AND retain_until <= now()`,
       [tenantUuid],
     );
     const [{ n: threads } = { n: 0 }] = await em.execute<{ n: number }[]>(

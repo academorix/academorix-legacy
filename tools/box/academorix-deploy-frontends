@@ -25,9 +25,17 @@
 #   everything  all, sites, then edge                             (staging only: Oversight is deployed before the
 #                                                                  edge, the edge's bindings check needs its Worker)
 #   seed        tools/scripts/seed-env.sh staging-gcp             (staging only)
-# Production refuses oversight, everything and seed. seed-review is not a seed-env.sh mode any more (production is
-# never seeded). prod edge passes the same gates as every production target: academorix-deploy's (launch tip,
-# quick check, region, backend at the sha) and this wrapper's lock check.
+#   frontends-only     all, sites, then edge, like everything     (staging only; deploy split, ACA-2928: the deploy
+#                                                                  tool lets it run WITHOUT a matching staging backend,
+#                                                                  manual only, quick check required, warn + audit)
+#   edge-maintenance   deploy-frontends.sh prod edge              (production only; deploy split, ACA-2928: the edge
+#                                                                  Worker academorix-edge alone, deploy only, no route
+#                                                                  step, without the backend match, behind the owner's
+#                                                                  approval marker the deploy tool checks)
+# Production refuses oversight, everything, seed and frontends-only; staging refuses edge-maintenance. seed-review
+# is not a seed-env.sh mode any more (production is never seeded). prod edge passes the same gates as every
+# production target: academorix-deploy's (launch tip, quick check, region, backend at the sha) and this wrapper's
+# lock check; prod edge-maintenance the same minus the backend match, plus the owner's approval marker.
 #
 # Same conventions as tools/box/academorix-deploy:
 #   - the lock is the deploy tool's /work/state/deploy/.lock, inherited on fd 9 (a run that does not hold it was not
@@ -106,8 +114,8 @@ esac
 flock -n 9 || die "another deploy is running"
 
 case "$TARGET" in
-  all | sites | oversight | edge | everything | seed | seed-review) ;;
-  *) die "unknown target '${TARGET}' (all|sites|oversight|edge|everything|seed)" ;;
+  all | sites | oversight | edge | everything | seed | seed-review | frontends-only | edge-maintenance) ;;
+  *) die "unknown target '${TARGET}' (all|sites|oversight|edge|everything|seed|frontends-only|edge-maintenance)" ;;
 esac
 case "$FE_ENV:$TARGET" in
   prod:oversight) die "oversight is staging only (production Oversight stays off until the owner turns it on, ACA-2864)" ;;
@@ -115,6 +123,8 @@ case "$FE_ENV:$TARGET" in
   prod:seed) die "seed on production" ;;
   staging:seed-review) die "seed-review is production only (staging uses 'seed')" ;;
   prod:seed-review) die "seed-review is not a seed-env.sh mode any more (production is never seeded)" ;;
+  prod:frontends-only) die "frontends-only is staging only: production front ends stay locked to their backend version (ACA-2928)" ;;
+  staging:edge-maintenance) die "edge-maintenance is production only (on staging, frontends-only or edge deploys the edge)" ;;
 esac
 
 if [ "$FE_ENV" = prod ]; then
@@ -127,7 +137,8 @@ flog "plan $SHA target=$TARGET secrets=infisical $suffix"
 # The invocations of deploy-frontends.sh this target stands for, in order.
 case "$TARGET" in
   all) STEPS=(all sites) ;;
-  everything) STEPS=(all sites edge) ;;
+  everything | frontends-only) STEPS=(all sites edge) ;;
+  edge-maintenance) STEPS=(edge) ;;
   *) STEPS=("$TARGET") ;;
 esac
 
@@ -332,7 +343,13 @@ FINAL=0
 for s in "${STEPS[@]}"; do
   case "$FE_ENV:$s" in
     staging:edge) flog "edge wrangler deploy (staging)" ;;
-    prod:edge) flog "edge wrangler deploy (prod, deploy only: no route step)" ;;
+    prod:edge)
+      if [ "$TARGET" = edge-maintenance ]; then
+        flog "edge wrangler deploy (prod, edge-maintenance: academorix-edge alone, deploy only: no route step)"
+      else
+        flog "edge wrangler deploy (prod, deploy only: no route step)"
+      fi
+      ;;
     *) flog "deploy-frontends $FE_ENV $s" ;;
   esac
   run_logged bash tools/scripts/deploy-frontends.sh "$FE_ENV" "$s"

@@ -18,6 +18,8 @@ steps.
 | `edge`       | `deploy-frontends.sh <env> edge`: staging bindings check, deploy, route step; prod bindings check and deploy only, **no route step** | staging, prod |
 | `everything` | `all`, `sites`, then `edge` (Oversight is deployed before the edge)          | staging only   |
 | `seed`       | `tools/scripts/seed-env.sh staging-gcp`                                      | staging only   |
+| `frontends-only` | `all`, `sites`, then `edge`, **without a matching backend** (deploy split, below) | staging only |
+| `edge-maintenance` | `deploy-frontends.sh prod edge` alone, **without a matching backend**, behind the owner's approval marker (deploy split, below) | prod only |
 
 `all` on staging covers the console, the ops console, Oversight, the landing, the help centre, the host routes and
 the academy websites. It never carries the edge (CTO ruling, 29 Nov): `everything` adds the edge and its route step
@@ -33,6 +35,54 @@ quick-check, region and backend checks, then the wrapper's lock check). The wrap
 
 Each `deploy-frontends.sh` run is its own step: a failed `all` does not hold back `sites`. The wrapper ends with
 the first non-zero rc.
+
+## Deploy split: `frontends-only` (staging) and `edge-maintenance` (production)
+
+Owner yes "split" (FIG-88, 30 Nov 2026; ACA-2928): maintenance mode must reach staging even while Google Cloud (the
+backend) is down. Every front-end target waits for the backend-match guard (the environment's last successful backend
+rollout must be the sha), except these two, each behind its own gate. `academorix-deploy` holds the gates
+(`tools/box/academorix-deploy.test.mjs`); the wrapper only maps them to steps.
+
+`sudo -u academorix-deploy /usr/local/bin/academorix-deploy frontends-staging-launch <sha> frontends-only [--dry-run]`
+
+- Deploys every Cloudflare front end and the edge Worker (the same steps as `everything`).
+- Still needs `/work/state/quickcheck-ok/<sha>` for that exact sha.
+- **Manual only.** The sha must be the tip of a hand-made `launch/*` branch: staging-autodeploy's
+  `launch/staging-auto-*` branches never count. It is also refused while staging-autodeploy runs (its lock
+  `/work/state/staging-autodeploy.lock` is held). So the autodeploy can never select it.
+- Logs `FRONTENDS-ONLY WARNING …` when the front ends are ahead of (or off the line of) the last successful
+  `staging-gcp` rollout, or when no rollout is recorded. Logs one `AUDIT deploy-split target=frontends-only
+  env=staging-gcp sha=… by=<sudo user> branch=… backend=… quickcheck=…` line (the time is the line's own). No secret.
+- Refused for production: production front ends stay locked to their backend version.
+
+`sudo -u academorix-deploy /usr/local/bin/academorix-deploy frontends-production-launch <sha> edge-maintenance [--dry-run]`
+
+- Deploys the edge Worker `academorix-edge` alone (it carries ACA-2928's maintenance switch), deploy only, no route
+  step: the one production piece that may go out without its backend version.
+- Keeps every other production gate: launch tip, quick check, Doha region. Refused on staging.
+- Needs the owner's GitHub Environment approval marker
+  `/work/state/deploy-approvals/production/<sha>.edge-maintenance`. Run `frontends.yml` with env `prod` and target
+  `edge` (or any run that calls `approve-production.yml` for that sha). When an approver's `/approve` closes the
+  issue "Approve production: … <sha> …", the person relaying it (Lukas or the CTO, never an agent on its own) writes
+  the marker:
+
+  ```text
+  environment=production
+  target=edge-maintenance
+  sha=<the full 40-hex sha>
+  issue=<the approve-production issue number>
+  approver=<the GitHub login that commented /approve>
+  approved_at=<the /approve time, UTC, YYYY-MM-DDTHH:MM:SSZ>
+  ```
+
+  The tool refuses a marker that is a symlink or writable by other users, has a key twice, an unknown key or a
+  wrong environment, target or sha. It refuses an approver who is not in `/etc/academorix-deploy/production-approvers`
+  (one GitHub login per line, `#` comments, the repository's `PRODUCTION_APPROVERS`; no list = refused), and an
+  approval more than 6 hours old. **One approval deploys once:** a real run logs
+  `EDGE-MAINTENANCE APPROVAL consumed issue=#<n>`, and a second run with the same issue is refused (a failed run needs
+  a new `/approve`). A dry run checks the marker and consumes nothing. The run writes one `AUDIT deploy-split
+  target=edge-maintenance …` line.
+- Every other production target (`all`, `sites`, `edge`) keeps the backend match, approval marker or not.
 
 ## Keys: Infisical, read at run time (no secret file on the box)
 
@@ -144,8 +194,21 @@ it calls are there (one path per tool):
 sudo -u academorix-deploy /usr/bin/env PATH=/usr/local/lib/academorix-deploy/bin:/usr/local/bin:/usr/bin:/bin sh -c 'command -v infisical git flock pnpm node'
 ```
 
+## Deploy split install (Lukas, with ACA-2928)
+
+The deploy tool itself changes too (the deploy split's gates live there). Keep the installed copy, then install both
+files from the deployed checkout at the landed sha, create the approvals folder and place the approver list (GitHub
+logins only, no secret):
+
+```bash
+cd /work/state/deploy/wt-frontends && sudo cp -p /usr/local/bin/academorix-deploy /usr/local/bin/academorix-deploy.before-split && sudo install -m 0755 tools/box/academorix-deploy /usr/local/bin/academorix-deploy && sudo install -m 0755 tools/box/academorix-deploy-frontends /usr/local/lib/academorix-deploy/academorix-deploy-frontends && sudo install -d -m 0755 /work/state/deploy-approvals/production
+```
+
+Then write `/etc/academorix-deploy/production-approvers` (mode 0644, root-owned, one login per line). Roll back by
+copying `academorix-deploy.before-split` back.
+
 ## Tests
 
-`node --test tools/box/academorix-deploy-frontends.test.mjs tools/scripts/deploy-frontends.test.mjs` (Linux: the
-wrapper needs `flock` and GNU `stat`, like the deploy tool). They use stubs, a fake Infisical CLI that answers from
+`node --test tools/box/academorix-deploy.test.mjs tools/box/academorix-deploy-frontends.test.mjs
+tools/scripts/deploy-frontends.test.mjs` (Linux: the tools need `flock`, GNU `stat` and GNU `date`). They use stubs, a fake Infisical CLI that answers from
 fixture files and a throwaway hub: no network, no Infisical or Cloudflare call, fake values only.

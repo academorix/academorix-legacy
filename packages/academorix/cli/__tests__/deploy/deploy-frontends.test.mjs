@@ -67,12 +67,18 @@ before(() => {
     script,
     join(repo, "packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh"),
   );
-  for (const app of ["console", "ops", "landing", "docs", "sites"]) {
-    mkdirSync(join(repo, "apps", app), { recursive: true });
-    writeFileSync(join(repo, "apps", app, "wrangler.jsonc"), "{}\n");
+  for (const app of [
+    "apps/academorix/console",
+    "apps/academorix/ops",
+    "apps/academorix/landing",
+    "apps/academorix/docs",
+    "apps/sites/sites",
+  ]) {
+    mkdirSync(join(repo, app), { recursive: true });
+    writeFileSync(join(repo, app, "wrangler.jsonc"), "{}\n");
   }
-  for (const app of ["landing", "docs", "sites"])
-    writeFileSync(join(repo, "apps", app, "next-env.d.ts"), "// type reference\n");
+  for (const app of ["apps/academorix/landing", "apps/academorix/docs", "apps/sites/sites"])
+    writeFileSync(join(repo, app, "next-env.d.ts"), "// type reference\n");
   mkdirSync(join(repo, "apps/academorix/landing/public/i18n"), { recursive: true });
   writeFileSync(join(repo, "apps/academorix/landing/public/i18n/en.json"), "{}\n");
   mkdirSync(join(tmp, "hooks"));
@@ -163,7 +169,7 @@ test("the academy websites are their own step: a landing failure does not reach 
 test("a step stops at its own first failure: a failed landing build is never size-checked", () => {
   const { rc, out, calls } = deploy(["staging", "all"], "@academorix/landing build:cf$");
   assert.equal(rc, 1, out);
-  assert.doesNotMatch(calls, /deploy check-worker-size apps\/landing/);
+  assert.doesNotMatch(calls, /deploy check-worker-size apps\/academorix\/landing/);
   assert.match(calls, /^docs pnpm exec opennextjs-cloudflare deploy --env staging$/m);
   assert.ok(summary(out, "landing", 1), out);
   assert.ok(summary(out, "help centre", 0), out);
@@ -182,7 +188,10 @@ test("a failed console no longer stops the ops console, landing and help centre"
 });
 
 test("two failures: both reported, every other step still runs", () => {
-  const { rc, out } = deploy(["staging", "all"], "deploy check-worker-size apps/(landing|docs)$");
+  const { rc, out } = deploy(
+    ["staging", "all"],
+    "deploy check-worker-size apps/academorix/(landing|docs)$",
+  );
   assert.equal(rc, 1, out);
   assert.ok(summary(out, "landing", 1), out);
   assert.ok(summary(out, "help centre", 1), out);
@@ -201,7 +210,7 @@ test("a failed landing build leaves a clean tree: the next staging sites run dep
   });
   assert.equal(first.rc, 1, first.out);
   assert.ok(summary(first.out, "landing", 1), first.out);
-  assert.doesNotMatch(first.calls, /deploy check-worker-size apps\/landing/);
+  assert.doesNotMatch(first.calls, /deploy check-worker-size apps\/academorix\/landing/);
   // The build did rewrite the files; the failed step put them back.
   assert.equal(git("status", "--porcelain", "--untracked-files=no"), "");
   const second = deploy(["staging", "sites"]);

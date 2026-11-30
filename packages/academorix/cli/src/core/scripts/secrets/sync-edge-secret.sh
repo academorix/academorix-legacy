@@ -46,14 +46,14 @@ if [[ ${#value} -lt 32 ]]; then
   exit 1
 fi
 
-for app in landing sites console; do
+for app in apps/academorix/landing apps/sites/sites apps/academorix/console; do
   (
-    cd "$root/apps/$app"
+    cd "$root/$app"
     # The top-level Worker takes no --env at all (never an empty one).
     env_args=()
     [[ -n "$wrangler_env" ]] && env_args=(--env "$wrangler_env")
     printf '%s' "$value" | pnpm exec wrangler secret put EDGE_WORKER_SHARED_SECRET ${env_args[@]+"${env_args[@]}"} >/dev/null
   )
-  echo "set  EDGE_WORKER_SHARED_SECRET  ->  apps/$app ${wrangler_env:-(production)}"
+  echo "set  EDGE_WORKER_SHARED_SECRET  ->  $app ${wrangler_env:-(production)}"
 done
 unset value

@@ -67,7 +67,11 @@ command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1;
 infisical_project_id
 # The app's wrangler.jsonc gives the account id (every Worker is in the one account) and its envs;
 # --name picks the Worker when one is named.
-cd "$root/apps/$app"
+case "$app" in
+  web) app_dir=apps/academorix/landing ;;
+  operator) app_dir=apps/academorix/ops ;;
+esac
+cd "$root/$app_dir"
 
 target=(--env "")  # "" = the top-level (production) Worker; silences wrangler's multi-env warning
 [[ -n "$wrangler_env" ]] && target=(--env "$wrangler_env")

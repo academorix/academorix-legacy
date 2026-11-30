@@ -260,7 +260,7 @@ test("offline output carries names and file paths only", () => {
     "legacy:\n  deploy:\n    by: workflow\n    workflows: [frontends.yml]\n",
   );
   const text = formatOffline(checkSecretsOffline(load(tree(files))));
-  assert.match(text, /^ERROR {2}SEC1 apps\/landing\/runway\.yaml:/m);
+  assert.match(text, /^ERROR {2}SEC1 apps\/academorix\/landing\/runway\.yaml:/m);
   assert.match(text, /secrets-check \(offline\): \d+ secret names declared, 1 error/);
 });
 

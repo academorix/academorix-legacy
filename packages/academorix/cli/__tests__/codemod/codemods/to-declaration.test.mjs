@@ -41,7 +41,7 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "../../../../../..");
-const base = join(here, "fixtures/to-declaration/base");
+const base = join(here, "../../fixtures/codemod/codemods/fixtures/to-declaration/base");
 const script = join(here, "../../../src/core/scripts/codemod/codemods/to-declaration.script.mjs");
 const ts = loadTypeScript(repo);
 const ID = "platform/trinkets";

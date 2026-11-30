@@ -50,7 +50,7 @@ const WORKSPACE_TREE = /^(apps|packages|services|tests)\//;
  * which turbo cannot map to the package that reads it. They sat in docs/ before the docs move, outside every workspace
  * tree, so a change there ran everything; it still does.
  */
-const INTERNAL_DOCS = /^apps\/docs\/src\/internal\//;
+const INTERNAL_DOCS = /^apps\/academorix\/docs\/src\/internal\//;
 
 /**
  * Whether verify may scope a pull request to its affected workspaces.

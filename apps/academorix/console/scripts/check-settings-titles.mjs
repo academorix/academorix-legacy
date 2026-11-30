@@ -17,7 +17,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = join(here, "..", "..", "..");
+const root = join(here, "..", "..", "..", "..");
 const locales = join(root, "packages", "figentra", "i18n", "assets", "lang");
 
 /** Catalogue keys whose value is a settings page or section title. */

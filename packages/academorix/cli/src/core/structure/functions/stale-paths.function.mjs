@@ -60,6 +60,8 @@ const NOT_READ = [
   `${CLI}/src/config/codemod/`,
   // synthetic service trees whose folders carry the names the services had (a fixture, never a reference)
   `${CLI}/__tests__/ci/encore-affected.test.mjs`,
+  // synthetic units whose folders are apps/<key> (unit() makes them from the key), as on development (ACA-2841 C2 fix round 1)
+  `${CLI}/__tests__/ci/deploy-plan.test.mjs`,
   // the Encore client is made by `encore gen client` from the services: its text follows them at the next regeneration, never by hand
   "packages/academorix/api/src/core/generated/",
   // fixtures that name the old layout on purpose: synthetic repositories in the old package paths, and the tests of the docs move,

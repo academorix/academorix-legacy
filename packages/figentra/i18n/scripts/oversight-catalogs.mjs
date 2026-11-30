@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 
 import { LANGUAGES, checkCatalogue, percentOf } from "./oversight-catalogs-lib.mjs";
 
-const locales = join(dirname(fileURLToPath(import.meta.url)), "..", "locales");
+const locales = join(dirname(fileURLToPath(import.meta.url)), "..", "assets", "lang");
 const manifestPath = join(locales, "oversight-coverage.json");
 const read = (code) => {
   const path = join(locales, code, "oversight.json");

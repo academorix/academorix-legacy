@@ -69,8 +69,8 @@ test("browser rows install Chromium with its system libraries; failures keep the
       "pnpm --filter @academorix/e2e exec playwright install --with-deps chromium",
     );
     const upload = steps.find((s) => String(s.uses).startsWith("actions/upload-artifact@"));
-    assert.match(upload.with.path, /tests\/e2e\/playwright-report/);
-    assert.match(upload.with.path, /tests\/e2e\/test-results/);
+    assert.match(upload.with.path, /apps\/e2e\/playwright-report/);
+    assert.match(upload.with.path, /apps\/e2e\/test-results/);
   }
   // The backend rows and the demo world install the Encore CLI with the shared action (its hosted branch).
   for (const id of ["e2e-world", "e2e-backend"])

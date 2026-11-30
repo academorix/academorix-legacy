@@ -26,7 +26,7 @@ import {
 export const STATE_ART_NAMES = ["academy", "error"];
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const OUT = join(root, "src", "content", "src", "content", "outage", "art.json");
+const OUT = join(root, "src", "content", "outage", "art.json");
 
 /** The markup as an HTML page inlines it: the SVG namespace attribute dropped (implied there). */
 const inline = (svg) => svg.replace(' xmlns="http://www.w3.org/2000/svg"', "");

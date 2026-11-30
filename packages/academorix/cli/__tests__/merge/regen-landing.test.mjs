@@ -97,6 +97,9 @@ test("the registry is well formed: unique names, a write and a check each, ids b
 function workspacePackages() {
   const dirs = [
     "apps",
+    "apps/academorix",
+    "apps/oversight",
+    "apps/sites",
     "packages/academorix",
     "packages/figentra",
     "packages/oversight",

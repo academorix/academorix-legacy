@@ -86,8 +86,10 @@ const files = [];
 const walk = (d) => {
   for (const n of readdirSync(d)) {
     const p = join(d, n);
-    if (statSync(p).isDirectory()) walk(p);
-    else if (/\.(tsx?|mts)$/.test(n) && !/\.test\./.test(n)) files.push(p);
+    // src/worker/ is the app's Worker (beside src/ before the apps refine), not a screen: it calls the network by design
+    if (statSync(p).isDirectory()) {
+      if (p !== join(src, "worker")) walk(p);
+    } else if (/\.(tsx?|mts)$/.test(n) && !/\.test\./.test(n)) files.push(p);
   }
 };
 walk(src);

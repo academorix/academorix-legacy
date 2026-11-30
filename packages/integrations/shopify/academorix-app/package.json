@@ -8,7 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "typecheck": "node ../../../apps/sites/sites/node_modules/typescript/bin/tsc --noEmit -p .",
+    "typecheck": "node ../../../../apps/sites/sites/node_modules/typescript/bin/tsc --noEmit -p .",
     "test": "node --no-warnings=ExperimentalWarning --test \"__tests__/*.test.mjs\"",
     "config:link": "npx --yes @shopify/cli@latest app config link",
     "dev": "npx --yes @shopify/cli@latest app dev",

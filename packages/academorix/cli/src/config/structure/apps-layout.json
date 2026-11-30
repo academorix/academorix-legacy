@@ -293,6 +293,11 @@
           "file": "apps/shopify-app/academorix-widgets/__tests__/extension.test.mjs",
           "from": "\\.\\.\\/academorix-widgets\\/extensions\\/",
           "to": "\\.\\.\\/academorix-widgets\\/assets\\/extensions\\/"
+        },
+        {
+          "file": "apps/shopify-app/academorix-app/package.json",
+          "from": "\"typecheck\": \"node ../../../apps/sites/sites/node_modules/typescript/bin/tsc --noEmit -p .\"",
+          "to": "\"typecheck\": \"node ../../../../apps/sites/sites/node_modules/typescript/bin/tsc --noEmit -p .\""
         }
       ]
     },
@@ -867,6 +872,16 @@
           "file": "apps/oversight/scripts/check-strings.mjs",
           "from": "const locales = join(app, \"../../packages/figentra/i18n/assets/lang\");",
           "to": "const locales = join(app, \"../../../packages/figentra/i18n/assets/lang\");"
+        },
+        {
+          "file": "apps/oversight/scripts/check-no-fixtures.mjs",
+          "from": "  const rel = relative(app, file);\n  const lines = readFileSync(file, \"utf8\").split(\"\\n\");\n",
+          "to": "  const rel = relative(app, file);\n  // src/worker/ is the app's Worker (it sat beside src/ before the apps refine): it calls the network by design\n  if (rel.startsWith(\"src/worker/\")) continue;\n  const lines = readFileSync(file, \"utf8\").split(\"\\n\");\n"
+        },
+        {
+          "file": "apps/oversight/scripts/check-console-rules.mjs",
+          "from": "    if (statSync(p).isDirectory()) walk(p);\n",
+          "to": "    // src/worker/ is the app's Worker (beside src/ before the apps refine), not a screen: it calls the network by design\n    if (statSync(p).isDirectory()) {\n      if (p !== join(SRC, \"worker\")) walk(p);\n    }\n"
         }
       ]
     },
@@ -1357,6 +1372,21 @@
           "file": "apps/sites/scripts/__tests__/site-edge.test.mjs",
           "from": "'\"custom-worker.mjs\"'",
           "to": "'\"src/worker/custom-worker.mjs\"'"
+        },
+        {
+          "file": "apps/sites/package.json",
+          "from": "node ../../../packages/academorix/cli/bin/academorix.mjs check illustrations src && ",
+          "to": "node ../../../packages/academorix/cli/bin/academorix.mjs check illustrations src/app src/components src/constants src/functions src/types && "
+        },
+        {
+          "file": "apps/sites/scripts/build-css.mjs",
+          "from": "join(root, \"..\", \"..\", \"packages\", \"figentra\", \"theming\")",
+          "to": "join(root, \"..\", \"..\", \"..\", \"packages\", \"figentra\", \"theming\")"
+        },
+        {
+          "file": "apps/sites/scripts/gen-state-art.mjs",
+          "from": "const OUT = join(root, \"src\", \"content\", \"src\", \"content\", \"outage\", \"art.json\");",
+          "to": "const OUT = join(root, \"src\", \"content\", \"outage\", \"art.json\");"
         }
       ]
     },
@@ -2860,6 +2890,21 @@
           "file": "apps/mobile/scripts/parity-list.mjs",
           "from": "  \"../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/mobile-parity-screenshot-list-2026-11-17.md\",",
           "to": "  \"../../../apps/academorix/docs/src/internal/specs/050-mobile-e2e/mobile-parity-screenshot-list-2026-11-17.md\","
+        },
+        {
+          "file": "apps/mobile/package.json",
+          "from": "\"lint\": \"oxlint -c ../../.oxlintrc.jsonc . && ",
+          "to": "\"lint\": \"oxlint -c ../../../.oxlintrc.jsonc . && "
+        },
+        {
+          "file": "apps/mobile/package.json",
+          "from": "node ../../ci/scripts/check-query-keys.mjs app lib components && node ../../ci/scripts/check-illustrations.mjs app components lib && node ../../ci/scripts/check-state-illustrations.mjs mobile",
+          "to": "node ../../../packages/academorix/cli/bin/academorix.mjs check query-keys src/app src/components src/constants src/functions src/hooks src/types && node ../../../packages/academorix/cli/bin/academorix.mjs check illustrations src/app src/components src/constants src/functions src/hooks src/types && node ../../../packages/academorix/cli/bin/academorix.mjs check state-illustrations mobile"
+        },
+        {
+          "file": "apps/mobile/src/components/pilot-states/__tests__/schedule.states.test.ts",
+          "from": "\"src/app/events/[id].event.tsx\",",
+          "to": "\"src/app/events/[id].tsx\","
         }
       ]
     },
@@ -3296,6 +3341,21 @@
           "file": "apps/console/scripts/check-toggles.mjs",
           "from": "join(here, \"../web/components\")",
           "to": "join(here, \"../landing/src/components\")"
+        },
+        {
+          "file": "apps/console/scripts/check-info-icons.mjs",
+          "from": "join(here, \"../operator/src\")",
+          "to": "join(here, \"../ops/src\")"
+        },
+        {
+          "file": "apps/console/scripts/check-platform.mjs",
+          "from": "    if (statSync(p).isDirectory()) walk(p);\n",
+          "to": "    // src/worker/ is the app's Worker (beside src/ before the apps refine), not a screen: it calls the network by design\n    if (statSync(p).isDirectory()) {\n      if (p !== join(src, \"worker\")) walk(p);\n    }\n"
+        },
+        {
+          "file": "apps/console/scripts/check-settings-titles.mjs",
+          "from": "const root = join(here, \"..\", \"..\", \"..\");",
+          "to": "const root = join(here, \"..\", \"..\", \"..\", \"..\");"
         }
       ]
     }

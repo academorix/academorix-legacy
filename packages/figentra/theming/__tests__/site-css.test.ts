@@ -63,7 +63,7 @@ describe("assets/css/site: the site's kit parts kept in the library", () => {
   });
 
   it("is exported as @academorix/theming/site/*", () => {
-    expect(pkg.exports["./site/*"]).toBe("./css/site/*");
+    expect(pkg.exports["./site/*"]).toBe("./assets/css/site/*");
   });
 
   it.each(sheets)("%s styles only inside the site root .ax", (sheet) => {

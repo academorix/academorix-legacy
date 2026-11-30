@@ -156,6 +156,8 @@ if (process.argv.includes("--dist")) {
 const findings = [];
 for (const file of files(join(app, "src"))) {
   const rel = relative(app, file);
+  // src/worker/ is the app's Worker (it sat beside src/ before the apps refine): it calls the network by design
+  if (rel.startsWith("src/worker/")) continue;
   const lines = readFileSync(file, "utf8").split("\n");
   lines.forEach((line, i) => {
     const at = `${rel}:${i + 1}`;

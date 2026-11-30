@@ -4125,7 +4125,7 @@ describe("the codemod declaration-to-actions", () => {
   describe("command line", () => {
     const codemod = join(
       here,
-      "../../src/scripts/codemod/codemods/declaration-to-actions.script.mjs",
+      "../../src/core/scripts/codemod/codemods/declaration-to-actions.script.mjs",
     );
     const cli = (r, ...args) =>
       spawnSync(process.execPath, [codemod, "--root", r, ...args], { encoding: "utf8" });

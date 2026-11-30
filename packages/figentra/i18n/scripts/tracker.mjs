@@ -73,7 +73,7 @@ const fail = (msg) => {
   console.error(msg);
   process.exit(1);
 };
-const source = () => readJson(join(pkg, "locales", "en.json"), {});
+const source = () => readJson(join(pkg, "assets", "lang", "en.json"), {});
 const batchFile = (lang, n, kind) =>
   join(state, "batches", lang, `${String(n).padStart(4, "0")}.${kind}.json`);
 const batchNumbers = (lang, kind) => {
@@ -86,7 +86,7 @@ const batchNumbers = (lang, kind) => {
 
 if (cmd === "init") {
   if (existsSync(rowsPath(a))) fail(`${a} is already tracked (use sync)`);
-  const backupPath = join(pkg, "locales", `${a}.json`);
+  const backupPath = join(pkg, "assets", "lang", `${a}.json`);
   const backup = readJson(backupPath, {});
   writeAtomic(join(state, "backup", `${a}.json`), JSON.stringify(backup, null, 2) + "\n");
   saveRows(a, initRows(source(), backup, now));

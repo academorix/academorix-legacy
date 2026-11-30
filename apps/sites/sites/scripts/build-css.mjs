@@ -31,7 +31,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const srcDir = join(root, "src", "styles", "v3");
-const themingDir = join(root, "..", "..", "packages", "figentra", "theming");
+const themingDir = join(root, "..", "..", "..", "packages", "figentra", "theming");
 const outFile = join(root, "public", "v3", "site.css");
 
 /** The file behind `@academorix/theming/<sub>`, through the package's `exports` (an exact key or a `/*` pattern). */

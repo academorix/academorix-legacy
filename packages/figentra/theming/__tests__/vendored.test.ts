@@ -16,7 +16,7 @@ describe("Property 10: vendored presets are faithful and clean (9.1, 9.3, 9.4)",
   it("regenerating from the vendored upstream is byte-identical (drift test)", () => {
     expect(regenerated.map((p) => p.id).sort()).toEqual(VENDORED_PRESETS.map((p) => p.id).sort());
     for (const p of regenerated)
-      expect(read(`../../src/presets/generated/${p.id}.json`), p.id).toBe(renderPresetJson(p));
+      expect(read(`../src/core/presets/generated/${p.id}.json`), p.id).toBe(renderPresetJson(p));
   });
 
   it("no radius or field-radius key in any preset file", () => {

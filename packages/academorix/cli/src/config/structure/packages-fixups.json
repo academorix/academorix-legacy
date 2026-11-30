@@ -173,6 +173,32 @@
       "file": "packages/academorix/brand/package.json",
       "find": "--test key-green.test.mjs",
       "replace": "--test __tests__/key-green.test.mjs"
+    },
+    {
+      "file": "packages/figentra/theming/__tests__/vendored.test.ts",
+      "find": "read(`../../src/presets/generated/${p.id}.json`)",
+      "replace": "read(`../src/core/presets/generated/${p.id}.json`)"
+    },
+    {
+      "file": "packages/figentra/theming/__tests__/site-css.test.ts",
+      "find": "expect(pkg.exports[\"./site/*\"]).toBe(\"./css/site/*\");",
+      "replace": "expect(pkg.exports[\"./site/*\"]).toBe(\"./assets/css/site/*\");"
+    },
+    {
+      "file": "packages/academorix/emails/src/core/components/__tests__/schemes.test.tsx",
+      "find": "const LOCAL_PUBLIC = \"../../../../../apps/academorix/landing/public\";",
+      "replace": "const LOCAL_PUBLIC = \"../../../../../../apps/academorix/landing/public\";"
+    },
+    {
+      "file": "packages/figentra/i18n/scripts/tracker.mjs",
+      "find": "join(pkg, \"locales\", ",
+      "replace": "join(pkg, \"assets\", \"lang\", ",
+      "all": true
+    },
+    {
+      "file": "packages/figentra/i18n/scripts/oversight-catalogs.mjs",
+      "find": "join(dirname(fileURLToPath(import.meta.url)), \"..\", \"locales\")",
+      "replace": "join(dirname(fileURLToPath(import.meta.url)), \"..\", \"assets\", \"lang\")"
     }
   ]
 }

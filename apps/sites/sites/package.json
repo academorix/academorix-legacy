@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src && node ../../../packages/academorix/cli/bin/academorix.mjs check pressables src/components && node ../../../packages/academorix/cli/bin/academorix.mjs check illustrations src && node ../../../packages/academorix/cli/bin/academorix.mjs check state-illustrations sites && node scripts/check-states.mjs && node scripts/check-no-copy.mjs && node scripts/check-owner-ui.mjs && node --no-warnings --conditions=academorix-source scripts/gen-state-art.mjs --check",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src && node ../../../packages/academorix/cli/bin/academorix.mjs check pressables src/components && node ../../../packages/academorix/cli/bin/academorix.mjs check illustrations src/app src/components src/constants src/functions src/types && node ../../../packages/academorix/cli/bin/academorix.mjs check state-illustrations sites && node scripts/check-states.mjs && node scripts/check-no-copy.mjs && node scripts/check-owner-ui.mjs && node --no-warnings --conditions=academorix-source scripts/gen-state-art.mjs --check",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check .",
     "build:cf": "node --no-warnings=ExperimentalWarning scripts/check-worker-entry.mjs && opennextjs-cloudflare build",

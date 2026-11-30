@@ -224,7 +224,7 @@ test("the console build writes the metadata where this script reads it", () => {
     new URL("../../../../../apps/academorix/console/vite.config.ts", import.meta.url),
     "utf8",
   );
-  const rel = CHUNK_META.replace(/^apps\/console\//, "./");
+  const rel = CHUNK_META.replace(/^apps\/academorix\/console\//, "./");
   assert.ok(config.includes(`bundleMeta(`), "vite.config.ts uses bundleMeta");
   assert.ok(config.includes(`"${rel}"`), `vite.config.ts writes ${rel}`);
 });

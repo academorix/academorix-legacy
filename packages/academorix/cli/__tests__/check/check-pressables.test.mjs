@@ -133,7 +133,7 @@ test("sites: a raw <a> in a site component fails; the same markup in a primitive
   assert.equal(inComponent.code, 1, inComponent.out);
   assert.match(
     inComponent.out,
-    /apps\/sites\/src\/components\/site\/sections\/contact\.tsx: 1 anchor site/,
+    /apps\/sites\/sites\/src\/components\/site\/sections\/contact\.tsx: 1 anchor site/,
   );
   for (const primitive of ["nav-link.tsx", "ext.tsx"]) {
     const r = sitesRoot({ [primitive]: RAW_LINK });

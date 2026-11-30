@@ -173,8 +173,8 @@ build_workspace_deps() {
 # calls it after its build on success AND on failure, so a later step or the next run of this script
 # (say "staging sites") still finds a clean tree (ACA-2030).
 restore_build_outputs() {
-  local paths=("apps/$1/next-env.d.ts")
-  if [[ $1 == landing ]]; then paths+=(apps/academorix/landing/public/i18n); fi
+  local paths=("$1/next-env.d.ts")
+  if [[ $1 == apps/academorix/landing ]]; then paths+=("$1/public/i18n"); fi
   git -C "$root" checkout --quiet -- "${paths[@]}"
 }
 
@@ -245,8 +245,8 @@ deploy_web() {
   NEXT_PUBLIC_SANITY_PROJECT_ID=8h1qe8ww NEXT_PUBLIC_SANITY_DATASET=production \
   NEXT_PUBLIC_APP_ENV="$app_env" NEXT_PUBLIC_APP_VERSION="web-$sha" \
   ACADEMORIX_API_URL="$api" ACADEMORIX_APP_ENV="$app_env" \
-    vault pnpm --filter @academorix/landing build:cf || { local rc=$?; restore_build_outputs landing; return "$rc"; }
-  restore_build_outputs landing
+    vault pnpm --filter @academorix/landing build:cf || { local rc=$?; restore_build_outputs apps/academorix/landing; return "$rc"; }
+  restore_build_outputs apps/academorix/landing
   # A bundle can build and still answer 500 on every page (Next 16.4.1 + OpenNext 1.20.11 did):
   # run it under local workerd first. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
   # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
@@ -292,8 +292,8 @@ deploy_docs() {
   build_workspace_deps @academorix/docs
   NEXT_PUBLIC_SITE_URL="$help_url" \
   NEXT_PUBLIC_APP_ENV="$app_env" \
-    vault pnpm --filter @academorix/docs build:cf || { local rc=$?; restore_build_outputs docs; return "$rc"; }
-  restore_build_outputs docs
+    vault pnpm --filter @academorix/docs build:cf || { local rc=$?; restore_build_outputs apps/academorix/docs; return "$rc"; }
+  restore_build_outputs apps/academorix/docs
   # The built Worker must serve under local workerd (English, Arabic RTL, search index, robots,
   # sitemap, 404) before it is uploaded. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
   # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
@@ -323,7 +323,7 @@ deploy_sites() {
   # above), so the restore on the way out puts back exactly what is committed (with next-env.d.ts,
   # which its build rewrites), whether the step ends or fails.
   (
-    trap 'git -C "$root" checkout --quiet -- apps/sites/sites/wrangler.jsonc; restore_build_outputs sites' EXIT
+    trap 'git -C "$root" checkout --quiet -- apps/sites/sites/wrangler.jsonc; restore_build_outputs apps/sites/sites' EXIT
     # Off unless SITES_PAGE_CACHE=kv (and the bindings are uncommented in wrangler.jsonc): the
     # KV namespace and D1 database are created only once the owner turns the page cache on.
     if [ "${SITES_PAGE_CACHE:-}" = "kv" ]; then

@@ -13,7 +13,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
-const roots = [join(here, "src"), join(here, "../operator/src")];
+const roots = [join(here, "src"), join(here, "../ops/src")];
 const allowed = join(here, "src/components/platform/inline-help.tsx");
 // How many lines above the icon an opening trigger may sit.
 const WINDOW = 8;

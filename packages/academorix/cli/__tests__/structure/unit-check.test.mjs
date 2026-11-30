@@ -45,7 +45,7 @@ put(`${flat}/AGENTS.md`, "# no pii here\n");
 // A Python worker and the console, which another lane owns.
 put("workers/py/pyproject.toml", "[project]\n");
 put("workers/py/README.md", "# x\n");
-put("apps/console/package.json", "{}");
+put("apps/academorix/console/package.json", "{}");
 
 const rows = Object.fromEntries(checkUnits({ root }).map((r) => [r.unit, r]));
 const status = (unit, id) => rows[unit].results.find((r) => r.id === id)?.status;
@@ -83,7 +83,7 @@ test("a Python worker has no package.json, tsconfig or turbo file to fail", () =
 });
 
 test("a unit another lane owns is listed and carries its owner", () => {
-  assert.equal(rows["apps/console"].owner, "console-revamp");
+  assert.equal(rows["apps/academorix/console"].owner, "console-revamp");
 });
 
 // A service the kit reached: generated files, the declaration and the files a reviewed map keeps stay at the root and are not faults.
@@ -98,7 +98,7 @@ put(`${kit}/wire.ts`, `${HEADER}export type W = 1;\n`);
 put(`${kit}/stray.ts`, "export {};\n");
 put(`${kit}/migrations/1_init.up.sql`, "create table t ();\n");
 put(
-  "apps/docs/src/internal/standards/member-standard-maps/care-kit.json",
+  "apps/academorix/docs/src/internal/standards/member-standard-maps/care-kit.json",
   JSON.stringify({ keep: ["wire.ts", "encore.service.ts"], moves: [] }),
 );
 const kitRows = Object.fromEntries(checkUnits({ root }).map((r) => [r.unit, r]));

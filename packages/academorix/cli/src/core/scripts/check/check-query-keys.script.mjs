@@ -39,7 +39,7 @@ const SKIP_DIRS = new Set([
   "generated",
 ]);
 const EXT = /\.(tsx|ts|jsx|mjs|js)$/;
-const EXEMPT_FILE = /(\.(test|spec)\.[cm]?[jt]sx?$)|(^|\/)idempotency\.ts$/;
+const EXEMPT_FILE = /(\.(test|spec)\.[cm]?[jt]sx?$)|(^|\/)idempotency(?:\.function)?\.ts$/;
 const PATTERNS = [
   /\bnewIdempotencyKey\s*\(/g,
   /\bqueryKey\s*:\s*\[/g,

@@ -2570,6 +2570,14 @@ links; `lib/oauth-connect.ts`); without the app the web page above shows. The pa
   OAuth (the app, its address, the academy it acts in) and the ones still connected with a pasted code ("Connected
   with a code"), each a `surface` card with what it may do, when access ends, when it was last used and Revoke
   (`danger-soft`, 44 pt, behind the native destructive confirm). Nothing connected is the `Empty` with a description.
+- **MUST** The same list also shows the chat channels the Assistant answers the person on in this academy (ACA-2755
+  links: WhatsApp, Telegram, email, Apple Messages), after the apps under their own `Eyebrow` ("Chat channels"), each a
+  `surface` card with the channel's name and a neutral icon (a mail glyph for email, a chat bubble otherwise), the
+  link's hint exactly as the server sends it (•••4567, isolated, never a full number or address), the person's
+  switch in words ("The Assistant answers you here" / "Switched off"; never colour alone), and Unlink (`danger-soft`,
+  44 pt, behind the native destructive confirm, then a success toast with haptics). Unlink is never disabled by a
+  flag, a role or a closed academy, only while offline (`NeedsConnection`). The morning brief is not a link and is
+  not listed. A channel read that fails is `QueryPending`; one that answers not found lists none.
 
 ### Cards inside outside assistants (MCP Apps, ACA-2727)
 
@@ -3724,6 +3732,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 30 Nov 2026 | Connected apps on the phone also lists the linked chat channels (name, hint, the person's switch in words, Unlink behind the destructive confirm), after the apps under "Chat channels" (5e, ACA-2726 D2) |
 | 29 Nov 2026 | Cards inside outside assistants (MCP Apps): four Stackra-parts cards (KPIs, table, chart, approval preview without controls), the console's look, light + dark + RTL from the host, a strict CSP, only the tool's own result (5e, ACA-2727) |
 | 29 Nov 2026 | SSO-aware connections and step-up on the OAuth consent screen: the "sign in again" state page (through the academy's or organization's identity provider, or simply again), the confirm-first notice and "Confirm it's you" before Allow, the lifetime in hours (5e "Connecting an outside app", ACA-2715) |
 | 29 Nov 2026 | Connector grants v2: the area scope labels and the "academy changed" refusal on the OAuth consent screen, and the owner-only "Outside assistants for staff" switch in Sidekick settings → Academy (5e "Connecting an outside app", ACA-2716) |

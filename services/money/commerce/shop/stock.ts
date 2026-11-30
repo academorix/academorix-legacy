@@ -7,8 +7,10 @@
  * `applyStockMove`), committed in the same transaction as the level it changed, so the level always
  * equals the sum of its movements and never goes below zero. Quantities are whole numbers.
  *
- * Scoped like orders: staff need `orders.manage` on the node (a transfer needs it on both); the
- * lists show only nodes inside the caller's grants. Tenant and node come from the session and the
+ * Gated like the Shop (ACA-776, CTO ruling 30 Nov 2026): every endpoint passes the `payments`
+ * module gate first (`paymentsCaller`, the `payments` row of MODULE_SERVER_GATES), so stock answers
+ * `money_module_off` wherever the Shop is off. Scoped like orders: staff need `orders.manage` on
+ * the node (a transfer needs it on both); the lists show only nodes inside the caller's grants. Tenant and node come from the session and the
  * academy's own structure, never from a client-supplied tenant. Families never read stock here.
  * Every write carries an Idempotency-Key (`writeOp`) and stages an audit event with ids and counts
  * only, never the note. No personal data: counts, sizes, node and product ids, a short staff note
@@ -30,7 +32,7 @@ import { tenancy } from "~encore/clients";
 import type { ScopeNodeWire } from "../../../lib/contracts/tenancy";
 import { guard, coded } from "../../../lib/errors";
 import { actorUserId, userActor, writeOp, type Tx } from "../op";
-import { holds, me, read, staff, type Caller } from "../shared";
+import { holds, paymentsCaller, read, staff, type Caller } from "../shared";
 import type { ShopStockLevelWire, ShopStockMovementWire, ShopStockReason } from "../wire";
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
@@ -403,7 +405,7 @@ export const adminShopStock = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/shop/stock" },
   async (req: AdminShopStockRequest): Promise<{ levels: ShopStockLevelWire[] }> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       staff(a, "orders.manage");
       const nodes = await nodesById();
       const visible = visibleNodes(a, nodes, req.scopeId);
@@ -448,7 +450,7 @@ export const moveShopStock = api(
     req: MoveShopStockRequest,
   ): Promise<{ level: ShopStockLevelWire; movement: ShopStockMovementWire }> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       staff(a, "orders.manage");
       if (!MANUAL_REASONS.includes(req.reason))
         throw coded.invalidArgument(
@@ -526,7 +528,7 @@ export const transferShopStock = api(
     req: TransferShopStockRequest,
   ): Promise<{ from: ShopStockLevelWire; to: ShopStockLevelWire; transferId: string }> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       staff(a, "orders.manage");
       if (!Number.isSafeInteger(req.quantity) || req.quantity < 1 || req.quantity > MAX_STOCK_STEP)
         throw coded.invalidArgument(
@@ -613,7 +615,7 @@ export const setShopStockLowAt = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/shop/stock/low-at" },
   async (req: SetShopStockLowAtRequest): Promise<ShopStockLevelWire> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       staff(a, "orders.manage");
       if (
         req.lowAt !== null &&
@@ -667,7 +669,7 @@ export const adminShopStockMovements = api(
     req: AdminShopStockMovementsRequest,
   ): Promise<{ movements: ShopStockMovementWire[]; nextCursor: string | null }> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       staff(a, "orders.manage");
       const nodes = await nodesById();
       const visible = visibleNodes(a, nodes, req.scopeId);

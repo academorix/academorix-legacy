@@ -9,7 +9,8 @@
  * they are. One open stocktake per node; cancelling one moves nothing. The stocktake never keeps a
  * stock count of its own: the shelf is always the ledger's level.
  *
- * Scoped like the stock itself: `orders.manage` on the node; a stocktake at a node outside the
+ * Gated and scoped like the stock itself: the Shop's `payments` module gate first (`paymentsCaller`,
+ * ACA-776, CTO ruling 30 Nov 2026), then `orders.manage` on the node; a stocktake at a node outside the
  * caller's grants, or in another academy, answers not_found. Every write carries an
  * Idempotency-Key and stages an audit event with ids and counts only. No personal data: counts,
  * sizes, product and node ids, a short staff note (kept on the stocktake, never in the audit) and
@@ -29,7 +30,7 @@ import { api, type Header } from "encore.dev/api";
 import type { ScopeNodeWire } from "../../../lib/contracts/tenancy";
 import { guard, coded } from "../../../lib/errors";
 import { actorUserId, userActor, writeOp, type Tx } from "../op";
-import { holds, me, read, staff, type Caller } from "../shared";
+import { holds, paymentsCaller, read, staff, type Caller } from "../shared";
 import type {
   ShopStocktakeDetailWire,
   ShopStocktakeLineWire,
@@ -222,7 +223,7 @@ export const openShopStocktake = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/shop/stocktakes" },
   async (req: OpenShopStocktakeRequest): Promise<ShopStocktakeDetailWire> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       staff(a, "orders.manage");
       const nodes = await nodesById();
       const node = stockNode(a, nodes, req.scopeId);
@@ -330,7 +331,7 @@ export const adminShopStocktakes = api(
     req: AdminShopStocktakesRequest,
   ): Promise<{ stocktakes: ShopStocktakeWire[]; nextCursor: string | null }> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       staff(a, "orders.manage");
       if (req.status && !STATUSES.includes(req.status))
         throw coded.invalidArgument(
@@ -385,7 +386,7 @@ export const adminShopStocktake = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/shop/stocktakes/:id" },
   async (req: AdminShopStocktakeRequest): Promise<ShopStocktakeDetailWire> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       staff(a, "orders.manage");
       const uuid = fromPublicId("shopStocktake", req.id);
       const nodes = await nodesById();
@@ -424,7 +425,7 @@ export const recordShopStocktakeCounts = api(
   },
   async (req: RecordShopStocktakeCountsRequest): Promise<ShopStocktakeDetailWire> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       staff(a, "orders.manage");
       const uuid = fromPublicId("shopStocktake", req.id);
       if (
@@ -518,7 +519,7 @@ export const postShopStocktake = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/shop/stocktakes/:id/post" },
   async (req: CloseShopStocktakeRequest): Promise<ShopStocktakeDetailWire> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       staff(a, "orders.manage");
       const uuid = fromPublicId("shopStocktake", req.id);
       const nodes = await nodesById();
@@ -585,7 +586,7 @@ export const cancelShopStocktake = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/shop/stocktakes/:id/cancel" },
   async (req: CloseShopStocktakeRequest): Promise<ShopStocktakeDetailWire> =>
     guard(async () => {
-      const a = me();
+      const a = await paymentsCaller();
       staff(a, "orders.manage");
       const uuid = fromPublicId("shopStocktake", req.id);
       const nodes = await nodesById();

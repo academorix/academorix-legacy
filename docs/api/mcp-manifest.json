@@ -6,47 +6,47 @@
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "summary": {
   "catalogue": 2495,
-  "tools": 420,
-  "generated": 415,
+  "tools": 409,
+  "generated": 404,
   "hand": 5,
   "byKind": {
-   "action": 256,
-   "query": 164
+   "action": 246,
+   "query": 163
   },
   "byRisk": {
-   "L0": 117,
+   "L0": 116,
    "L1": 93,
-   "L2": 210
+   "L2": 200
   },
   "inputBySource": {
    "hand": 5,
-   "wire": 415
+   "wire": 404
   },
   "descriptionBySource": {
    "declaration": 63,
-   "derived": 99,
+   "derived": 95,
    "hand": 5,
-   "handler": 253
+   "handler": 246
   },
   "outputBySource": {
-   "derived": 415
+   "derived": 404
   },
   "outputDropped": {
    "bank": 1,
-   "contact": 115,
-   "free_text": 440,
+   "contact": 113,
+   "free_text": 423,
    "health": 8,
-   "media": 85,
-   "person_name": 981,
+   "media": 83,
+   "person_name": 968,
    "personal": 43,
    "safety_line": 43,
    "secret": 12,
    "unkeyed_cell": 6,
-   "unknown": 77
+   "unknown": 67
   },
   "notToolKind": 58,
   "refused": {
-   "argument_line": 17,
+   "argument_line": 27,
    "channel_text": 4,
    "consent": 2,
    "delete": 8,
@@ -58,7 +58,7 @@
    "risk_never": 465,
    "risk_unread": 308,
    "secret": 6,
-   "sensitive": 11,
+   "sensitive": 12,
    "service_never": 64,
    "tenant_argument": 13,
    "write_unread": 13
@@ -10806,122 +10806,6 @@
    "toolKind": "approved_act"
   },
   {
-   "key": "development.saveAssessment",
-   "kind": "action",
-   "source": "generated",
-   "module": "development",
-   "class": "saveAssessment",
-   "permission": "playercard.assess",
-   "permissions": [
-    "playercard.assess",
-    "teams.view"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Save an assessment (`updateAttributes`): owner, admin and the coaches of the athlete's team (`playercard.assess`). Merges `values` into the card, appends to the history, applies any approved suggestion whose value was saved, and publishes `card-updated`.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "enrollmentId": {
-      "type": "string"
-     },
-     "values": {
-      "type": "object",
-      "additionalProperties": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "number"
-        },
-        {
-         "type": "boolean",
-         "enum": [
-          false
-         ]
-        },
-        {
-         "type": "boolean",
-         "enum": [
-          true
-         ]
-        }
-       ]
-      }
-     },
-     "note": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "version": {
-      "type": "number"
-     }
-    },
-    "required": [
-     "enrollmentId",
-     "values"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "pii"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/development/cards/:enrollmentId/assessments"
-   },
-   "tool": {
-    "name": "development_save_assessment",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "appliedSuggestions",
-     "assessment.assessedAt",
-     "assessment.athleteId",
-     "assessment.changed[]",
-     "assessment.enrollmentId",
-     "assessment.id",
-     "assessment.seasonId",
-     "assessment.seasonName",
-     "assessment.sportKey",
-     "assessment.teamId",
-     "card.athleteId",
-     "card.canAssess",
-     "card.enrollmentId",
-     "card.overall",
-     "card.seasonId",
-     "card.seasonName",
-     "card.sportKey",
-     "card.team.ageGroup",
-     "card.team.id",
-     "card.team.level",
-     "card.team.name",
-     "card.team.sportKey",
-     "card.version",
-     "evolved.from",
-     "evolved.fromLabel",
-     "evolved.to",
-     "evolved.toLabel"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
    "key": "development.saveAwardTemplate",
    "kind": "action",
    "source": "generated",
@@ -14476,81 +14360,6 @@
    "toolKind": "approved_act"
   },
   {
-   "key": "facilities.saveVenueDraft",
-   "kind": "action",
-   "source": "generated",
-   "module": "facilities",
-   "class": "saveVenueDraft",
-   "permission": "facilities.manage",
-   "permissions": [
-    "facilities.manage",
-    "facilities.view"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Proposes facilities save venue draft for the signed-in member; it runs only after the person approves it (PUT /facilities/venues/:venueId/draft).",
-   "descriptionSource": "derived",
-   "input": {
-    "type": "object",
-    "properties": {
-     "idempotencyKey": {
-      "type": "string"
-     },
-     "venueId": {
-      "type": "string"
-     },
-     "draftVersion": {
-      "type": "number"
-     },
-     "model": {}
-    },
-    "required": [
-     "idempotencyKey",
-     "venueId",
-     "draftVersion",
-     "model"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "PUT",
-    "path": "/facilities/venues/:venueId/draft"
-   },
-   "tool": {
-    "name": "facilities_save_venue_draft",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": false,
-     "openWorldHint": false
-    },
-    "fields": [
-     "canManage",
-     "draftVersion",
-     "failing[]",
-     "publishedVersion",
-     "scheduleSpaces[].id",
-     "scheduleSpaces[].kind",
-     "scheduleSpaces[].name",
-     "scheduleSpaces[].parentId",
-     "source",
-     "status",
-     "unplaced[]",
-     "updatedAt",
-     "venueId"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
    "key": "facilities.setFacilitySettings",
    "kind": "action",
    "source": "generated",
@@ -18070,146 +17879,6 @@
    "toolKind": "approved_act"
   },
   {
-   "key": "notifications.updateNotificationDefaults",
-   "kind": "action",
-   "source": "generated",
-   "module": "notifications",
-   "class": "updateNotificationDefaults",
-   "permission": "notifications.settings.edit",
-   "permissions": [
-    "notifications.settings.edit"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "The academy's defaults (notifications.settings.edit).",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "timezone": {
-      "type": "string"
-     },
-     "quietHours": {
-      "type": "object",
-      "properties": {
-       "enabled": {
-        "type": "boolean"
-       },
-       "start": {
-        "type": "string"
-       },
-       "end": {
-        "type": "string"
-       }
-      },
-      "required": [
-       "enabled",
-       "start",
-       "end"
-      ]
-     },
-     "digestAt": {
-      "type": "string"
-     },
-     "mode": {
-      "type": "object",
-      "additionalProperties": {
-       "type": "string"
-      }
-     },
-     "matrix": {
-      "type": "object",
-      "additionalProperties": {
-       "type": "object",
-       "additionalProperties": {
-        "type": "boolean"
-       }
-      }
-     },
-     "children": {
-      "type": "object",
-      "additionalProperties": {
-       "type": [
-        "object",
-        "null"
-       ],
-       "properties": {
-        "paused": {
-         "type": "boolean"
-        },
-        "matrix": {
-         "type": "object",
-         "additionalProperties": {
-          "type": "object",
-          "additionalProperties": {
-           "type": "boolean"
-          }
-         }
-        }
-       }
-      }
-     },
-     "fallback": {
-      "type": "array",
-      "items": {
-       "type": "string",
-       "enum": [
-        "email",
-        "sms"
-       ]
-      }
-     }
-    },
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "external_communication"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "PATCH",
-    "path": "/notifications/admin/settings"
-   },
-   "tool": {
-    "name": "notifications_update_notification_defaults",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": true
-    },
-    "fields": [
-     "canEdit",
-     "categories[].category",
-     "categories[].label",
-     "categories[].locked[]",
-     "categories[].mandatory",
-     "channels[].available",
-     "channels[].channel",
-     "channels[].label",
-     "digestAt",
-     "fallback[]",
-     "quietHours.enabled",
-     "quietHours.end",
-     "quietHours.start",
-     "templates[].category",
-     "templates[].channels[]",
-     "templates[].key",
-     "templates[].mandatory",
-     "templates[].name",
-     "templates[].sent30d",
-     "timezone"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
    "key": "notifications.workflowRun",
    "kind": "query",
    "source": "generated",
@@ -18334,70 +18003,6 @@
      "items[].system",
      "items[].updatedAt",
      "items[].workflow"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
-  },
-  {
-   "key": "ocr.getJob",
-   "kind": "query",
-   "source": "generated",
-   "module": "ocr",
-   "class": "getJob",
-   "permission": "member",
-   "permissions": [],
-   "risk": "L0",
-   "riskSource": "declared",
-   "actors": [
-    "user"
-   ],
-   "description": "Reads ocr get job for the signed-in member (GET /ocr/jobs/:id).",
-   "descriptionSource": "derived",
-   "input": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "id"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/ocr/jobs/:id"
-   },
-   "tool": {
-    "name": "ocr_get_job",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "attention[].key",
-     "canConfirm",
-     "createdAt",
-     "fields[].band",
-     "fields[].confidence",
-     "fields[].key",
-     "fields[].required",
-     "fields[].source",
-     "fields[].type",
-     "fields[].value",
-     "fileId",
-     "id",
-     "kind",
-     "reviewDueAt",
-     "status"
     ],
     "outputSource": "derived"
    },
@@ -19130,113 +18735,6 @@
    },
    "tool": {
     "name": "people_end_enrollment",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "athleteId",
-     "attributeSetVersion",
-     "endedOn",
-     "id",
-     "jerseyNumber",
-     "seasonId",
-     "sportKey",
-     "squadRole",
-     "startedOn",
-     "teamId",
-     "transferId"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "people.enrollAthlete",
-   "kind": "action",
-   "source": "generated",
-   "module": "people",
-   "class": "enrollAthlete",
-   "permission": "athletes.enroll",
-   "permissions": [
-    "athletes.enroll",
-    "athletes.override_age"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "`enrollAthlete`. `athletes.enroll` on the team; capacity, duplicates, jersey and age.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "athleteId": {
-      "type": "string"
-     },
-     "teamId": {
-      "type": "string"
-     },
-     "squadRole": {
-      "type": "string"
-     },
-     "jerseyNumber": {
-      "type": [
-       "number",
-       "null"
-      ]
-     },
-     "startedOn": {
-      "type": "string"
-     },
-     "ageOverride": {
-      "type": "boolean"
-     },
-     "customAttributes": {
-      "type": "object",
-      "additionalProperties": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "number"
-        },
-        {
-         "type": "boolean",
-         "enum": [
-          false
-         ]
-        },
-        {
-         "type": "boolean",
-         "enum": [
-          true
-         ]
-        }
-       ]
-      }
-     }
-    },
-    "required": [
-     "athleteId",
-     "teamId"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/people/enrollments"
-   },
-   "tool": {
-    "name": "people_enroll_athlete",
     "default": false,
     "hints": {
      "readOnlyHint": false,
@@ -20971,94 +20469,6 @@
    "toolKind": "approved_act"
   },
   {
-   "key": "people.setEnrollmentCustomAttributes",
-   "kind": "action",
-   "source": "generated",
-   "module": "people",
-   "class": "setEnrollmentCustomAttributes",
-   "permission": "athletes.enroll",
-   "permissions": [
-    "athletes.enroll"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Set the academy's custom fields on an active enrollment. `athletes.enroll` on the team. `values` carries every live field the form shows; an absent or empty answer clears it. Coded sport values and archived fields are kept.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "enrollmentId": {
-      "type": "string"
-     },
-     "values": {
-      "type": "object",
-      "additionalProperties": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "number"
-        },
-        {
-         "type": "boolean",
-         "enum": [
-          false
-         ]
-        },
-        {
-         "type": "boolean",
-         "enum": [
-          true
-         ]
-        }
-       ]
-      }
-     }
-    },
-    "required": [
-     "enrollmentId",
-     "values"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "PUT",
-    "path": "/people/enrollments/:enrollmentId/custom-attributes"
-   },
-   "tool": {
-    "name": "people_set_enrollment_custom_attributes",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "athleteId",
-     "attributeSetVersion",
-     "endedOn",
-     "id",
-     "jerseyNumber",
-     "seasonId",
-     "sportKey",
-     "squadRole",
-     "startedOn",
-     "teamId",
-     "transferId"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
    "key": "people.setGuardianPreferences",
    "kind": "action",
    "source": "generated",
@@ -21992,198 +21402,6 @@
     "hints": {
      "readOnlyHint": false,
      "destructiveHint": true,
-     "idempotentHint": false,
-     "openWorldHint": false
-    },
-    "fields": [
-     "canPlan",
-     "createdAt",
-     "createdByUserId",
-     "evidence.enquiries",
-     "evidence.groups[].count",
-     "evidence.hireRequests",
-     "evidence.period",
-     "evidence.waitingList",
-     "id",
-     "options[].findings[].level",
-     "options[].findings[].source",
-     "options[].key",
-     "options[].spaces[].d",
-     "options[].spaces[].kind",
-     "options[].spaces[].name",
-     "options[].spaces[].parts",
-     "options[].spaces[].w",
-     "plot.bearingDeg",
-     "plot.d",
-     "plot.w",
-     "status",
-     "updatedAt",
-     "updatedByUserId",
-     "venueId",
-     "version"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "planner.createPlan",
-   "kind": "action",
-   "source": "generated",
-   "module": "planner",
-   "class": "createPlan",
-   "permission": "planning.plan",
-   "permissions": [
-    "facilities.view",
-    "planning.plan",
-    "planning.view"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Proposes planner create plan for the signed-in member; it runs only after the person approves it (POST /planner/plans).",
-   "descriptionSource": "derived",
-   "input": {
-    "type": "object",
-    "properties": {
-     "idempotencyKey": {
-      "type": "string"
-     },
-     "name": {
-      "type": "string"
-     },
-     "venueId": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "plot": {},
-     "assumptions": {},
-     "evidence": {},
-     "options": {}
-    },
-    "required": [
-     "idempotencyKey",
-     "name",
-     "plot"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "POST",
-    "path": "/planner/plans"
-   },
-   "tool": {
-    "name": "planner_create_plan",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": false,
-     "openWorldHint": false
-    },
-    "fields": [
-     "canPlan",
-     "createdAt",
-     "createdByUserId",
-     "evidence.enquiries",
-     "evidence.groups[].count",
-     "evidence.hireRequests",
-     "evidence.period",
-     "evidence.waitingList",
-     "id",
-     "options[].findings[].level",
-     "options[].findings[].source",
-     "options[].key",
-     "options[].spaces[].d",
-     "options[].spaces[].kind",
-     "options[].spaces[].name",
-     "options[].spaces[].parts",
-     "options[].spaces[].w",
-     "plot.bearingDeg",
-     "plot.d",
-     "plot.w",
-     "status",
-     "updatedAt",
-     "updatedByUserId",
-     "venueId",
-     "version"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "planner.updatePlan",
-   "kind": "action",
-   "source": "generated",
-   "module": "planner",
-   "class": "updatePlan",
-   "permission": "planning.plan",
-   "permissions": [
-    "facilities.view",
-    "planning.plan",
-    "planning.view"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Proposes planner update plan for the signed-in member; it runs only after the person approves it (PUT /planner/plans/:id).",
-   "descriptionSource": "derived",
-   "input": {
-    "type": "object",
-    "properties": {
-     "idempotencyKey": {
-      "type": "string"
-     },
-     "id": {
-      "type": "string"
-     },
-     "version": {
-      "type": "number"
-     },
-     "name": {
-      "type": "string"
-     },
-     "venueId": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "plot": {},
-     "assumptions": {},
-     "evidence": {},
-     "options": {}
-    },
-    "required": [
-     "idempotencyKey",
-     "id",
-     "version"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "PUT",
-    "path": "/planner/plans/:id"
-   },
-   "tool": {
-    "name": "planner_update_plan",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
      "idempotentHint": false,
      "openWorldHint": false
     },
@@ -26912,107 +26130,6 @@
      "teamId",
      "updatedAt",
      "version"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "studio.recordStudioBoardBatches",
-   "kind": "action",
-   "source": "generated",
-   "module": "studio",
-   "class": "recordStudioBoardBatches",
-   "permission": "studio.academy.edit",
-   "permissions": [
-    "studio.academy.edit",
-    "studio.team.edit",
-    "studio.use"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Live Boards: the server persists the document as it merges, so there is no save to carry the batches. The editor reports them here as they are committed (debounced); each is one `studio_board.batch_committed` audit event. Editors of the board only.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string"
-     },
-     "batches": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
-        },
-        "name": {
-         "type": "string"
-        },
-        "source": {
-         "type": "string"
-        },
-        "actorId": {
-         "type": "string"
-        },
-        "opCount": {
-         "type": "number"
-        },
-        "byType": {
-         "type": "object",
-         "additionalProperties": {
-          "type": "number"
-         }
-        },
-        "elementIds": {
-         "type": "array",
-         "items": {
-          "type": "string"
-         }
-        }
-       },
-       "required": [
-        "id",
-        "name",
-        "source",
-        "actorId",
-        "opCount",
-        "byType",
-        "elementIds"
-       ]
-      }
-     }
-    },
-    "required": [
-     "id",
-     "batches"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "bulk"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/studio/boards/:id/batches"
-   },
-   "tool": {
-    "name": "studio_record_studio_board_batches",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "recorded"
     ],
     "outputSource": "derived"
    },
@@ -31836,113 +30953,6 @@
    "toolKind": "read"
   },
   {
-   "key": "tenancy.setScopeLevels",
-   "kind": "action",
-   "source": "generated",
-   "module": "tenancy",
-   "class": "setScopeLevels",
-   "permission": "structure.edit",
-   "permissions": [
-    "structure.edit"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Change the levels the tenant uses. `dryRun` returns the preview; a commit applies it in one step.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "config": {
-      "type": "object",
-      "properties": {
-       "enabled": {
-        "type": "array",
-        "items": {
-         "type": "string"
-        }
-       },
-       "labels": {
-        "type": "object",
-        "additionalProperties": {
-         "type": "object",
-         "properties": {
-          "label": {
-           "type": "string"
-          },
-          "pluralLabel": {
-           "type": "string"
-          }
-         }
-        }
-       }
-      },
-      "required": [
-       "enabled"
-      ]
-     },
-     "dryRun": {
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "config",
-     "dryRun"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/tenancy/scope-levels"
-   },
-   "tool": {
-    "name": "tenancy_set_scope_levels",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "applied",
-     "snapshot.account.id",
-     "snapshot.consoleRole",
-     "snapshot.grantedPaths[]",
-     "snapshot.memberships[].personas[]",
-     "snapshot.memberships[].tenant.brandColor",
-     "snapshot.memberships[].tenant.dataRegion",
-     "snapshot.memberships[].tenant.id",
-     "snapshot.memberships[].tenant.slug",
-     "snapshot.scopeConfig.enabled[]",
-     "snapshot.scopes[].id",
-     "snapshot.scopes[].name",
-     "snapshot.scopes[].parentId",
-     "snapshot.scopes[].path",
-     "snapshot.scopes[].status",
-     "snapshot.scopes[].tenantId",
-     "snapshot.scopes[].type",
-     "snapshot.tenant.accountId",
-     "snapshot.tenant.brandColor",
-     "snapshot.tenant.businessType",
-     "snapshot.tenant.dataRegion",
-     "snapshot.tenant.id",
-     "snapshot.tenant.reportingCurrency",
-     "snapshot.tenant.slug",
-     "snapshot.tenant.sports[].activeAttributeKeys[]",
-     "snapshot.tenant.sports[].enabled",
-     "snapshot.tenant.sports[].sportKey"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
    "key": "tenancy.setSportAttributes",
    "kind": "action",
    "source": "generated",
@@ -32052,74 +31062,6 @@
    },
    "tool": {
     "name": "tenancy_set_sport_enabled",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "activeAttributeKeys[]",
-     "enabled",
-     "sportKey",
-     "terminology.event",
-     "terminology.events",
-     "terminology.position",
-     "terminology.score",
-     "terminology.squad",
-     "terminology.training",
-     "terminology.venue"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "tenancy.setSportTerminology",
-   "kind": "action",
-   "source": "generated",
-   "module": "tenancy",
-   "class": "setSportTerminology",
-   "permission": "structure.edit",
-   "permissions": [
-    "structure.edit"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "`{}` restores the registry wording.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "sportKey": {
-      "type": "string"
-     },
-     "terminology": {
-      "type": "object",
-      "additionalProperties": {
-       "type": "string"
-      }
-     }
-    },
-    "required": [
-     "sportKey",
-     "terminology"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "PUT",
-    "path": "/tenancy/sports/:sportKey/terminology"
-   },
-   "tool": {
-    "name": "tenancy_set_sport_terminology",
     "default": false,
     "hints": {
      "readOnlyHint": false,

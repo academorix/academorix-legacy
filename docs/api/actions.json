@@ -37,7 +37,7 @@
   "withResource": 331,
   "withApp": 20,
   "live": 241,
-  "sensitive": 120,
+  "sensitive": 121,
   "tools": 0
  },
  "actions": [
@@ -64572,7 +64572,7 @@
    "invalidates": [],
    "app": null,
    "live": false,
-   "sensitive": false,
+   "sensitive": true,
    "tool": {
     "name": "ocr_get_job",
     "default": false

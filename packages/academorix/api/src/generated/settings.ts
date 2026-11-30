@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "12ovnmr";
+export const SETTINGS_REGISTRY_FINGERPRINT = "dlkvd3";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -164,6 +164,7 @@ export type SettingKey =
   | "identity.stepUp.codeMinutes"
   | "identity.stepUp.resendSeconds"
   | "identity.stepUp.sendLimit"
+  | "incidents.hiddenKinds"
   | "invoicing.dueDays"
   | "invoicing.family.consolidate"
   | "invoicing.lateFee.amountMinor"
@@ -396,6 +397,8 @@ export type SettingKey =
   | "skills.clips.retentionDays"
   | "skills.leaderboard.showNames"
   | "staff.officialPhoto.missing"
+  | "staff.photo.noticeAcknowledged"
+  | "staff.photo.requireAcknowledgement"
   | "stories.autoPublishScoreCards"
   | "studio.eventMaps.purge.enabled"
   | "studio.eventMaps.retentionMonths"
@@ -610,6 +613,7 @@ export interface SettingValues {
   "identity.stepUp.codeMinutes": number;
   "identity.stepUp.resendSeconds": number;
   "identity.stepUp.sendLimit": number;
+  "incidents.hiddenKinds": ("behaviour" | "near_miss")[];
   "invoicing.dueDays": number;
   "invoicing.family.consolidate": boolean;
   "invoicing.lateFee.amountMinor": number;
@@ -842,6 +846,8 @@ export interface SettingValues {
   "skills.clips.retentionDays": number;
   "skills.leaderboard.showNames": boolean;
   "staff.officialPhoto.missing": "warn" | "block";
+  "staff.photo.noticeAcknowledged": string;
+  "staff.photo.requireAcknowledgement": boolean;
   "stories.autoPublishScoreCards": boolean;
   "studio.eventMaps.purge.enabled": boolean;
   "studio.eventMaps.retentionMonths": number;
@@ -3602,6 +3608,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "string[]",
     "default": [],
     "scopes": [
+      "platform",
       "tenant"
     ],
     "keywords": [
@@ -4575,6 +4582,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "max": 10,
     "unit": "setting.unit.sends",
     "operatorOnly": true
+  }),
+  "incidents.hiddenKinds": /* @__PURE__ */ formMeta("incidents.hiddenKinds", {
+    "module": "safety",
+    "type": "string[]",
+    "default": [],
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "incident",
+      "kinds",
+      "types",
+      "hide",
+      "behaviour",
+      "near miss",
+      "safeguarding"
+    ],
+    "page": "privacy",
+    "group": "incidents",
+    "order": 1,
+    "options": [
+      {
+        "id": "behaviour",
+        "i18n": "setting.option.incidentKind.behaviour"
+      },
+      {
+        "id": "near_miss",
+        "i18n": "setting.option.incidentKind.near_miss"
+      }
+    ],
+    "surfaces": [
+      "console",
+      "mobile"
+    ]
   }),
   "invoicing.dueDays": /* @__PURE__ */ formMeta("invoicing.dueDays", {
     "module": "commerce",
@@ -9662,6 +9704,46 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       }
     ]
   }),
+  "staff.photo.noticeAcknowledged": /* @__PURE__ */ formMeta("staff.photo.noticeAcknowledged", {
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "user"
+    ],
+    "keywords": [
+      "staff",
+      "photo",
+      "notice",
+      "acknowledge",
+      "2026-11-26"
+    ],
+    "page": "general",
+    "group": "staffPhotos",
+    "order": 3,
+    "customPage": "users-access",
+    "perTenantUser": true
+  }),
+  "staff.photo.requireAcknowledgement": /* @__PURE__ */ formMeta("staff.photo.requireAcknowledgement", {
+    "module": "tenancy",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "staff",
+      "photo",
+      "official photo",
+      "notice",
+      "acknowledge",
+      "families"
+    ],
+    "page": "general",
+    "group": "staffPhotos",
+    "order": 2,
+    "customPage": "users-access"
+  }),
   "stories.autoPublishScoreCards": /* @__PURE__ */ formMeta("stories.autoPublishScoreCards", {
     "module": "assistant",
     "type": "boolean",
@@ -11356,6 +11438,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.identity.stepUp.resendSeconds.description",
   "setting.identity.stepUp.sendLimit",
   "setting.identity.stepUp.sendLimit.description",
+  "setting.incidents.hiddenKinds",
+  "setting.incidents.hiddenKinds.description",
   "setting.invoicing.dueDays",
   "setting.invoicing.dueDays.description",
   "setting.invoicing.family.consolidate",
@@ -11605,6 +11689,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.foundingOffer.plan.enterprise",
   "setting.option.foundingOffer.plan.pro",
   "setting.option.foundingOffer.plan.starter",
+  "setting.option.incidentKind.behaviour",
+  "setting.option.incidentKind.near_miss",
   "setting.option.kybGate.connect_paid_plan",
   "setting.option.kybGate.first_payout",
   "setting.option.kycSubject.academy_owner",
@@ -11943,6 +12029,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.skills.leaderboard.showNames.description",
   "setting.staff.officialPhoto.missing",
   "setting.staff.officialPhoto.missing.description",
+  "setting.staff.photo.noticeAcknowledged",
+  "setting.staff.photo.noticeAcknowledged.description",
+  "setting.staff.photo.requireAcknowledgement",
+  "setting.staff.photo.requireAcknowledgement.description",
   "setting.stories.autoPublishScoreCards",
   "setting.stories.autoPublishScoreCards.description",
   "setting.studio.eventMaps.purge.enabled",

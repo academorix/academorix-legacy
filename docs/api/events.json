@@ -3,8 +3,8 @@
  "version": 1,
  "totals": {
   "topics": 135,
-  "subscriptions": 306,
-  "cronJobs": 146,
+  "subscriptions": 308,
+  "cronJobs": 149,
   "services": 50
  },
  "topics": [
@@ -924,6 +924,11 @@
      "source": "services/coaching/video-analysis/highlights-internal.ts"
     },
     {
+     "name": "video-season-reel-consent",
+     "service": "video-analysis",
+     "source": "services/coaching/video-analysis/season-reel-internal.ts"
+    },
+    {
      "name": "video-skills-consent",
      "service": "video-analysis",
      "source": "services/coaching/video-analysis/skills-internal.ts"
@@ -1607,7 +1612,13 @@
    "supersedes": null,
    "webhookEvents": [],
    "source": "services/money/commerce/events.ts",
-   "subscriptions": []
+   "subscriptions": [
+    {
+     "name": "facilities-package-paid",
+     "service": "facilities",
+     "source": "services/academy/facilities/hire-packages.ts"
+    }
+   ]
   },
   {
    "topic": "iam-job-requested",
@@ -4418,6 +4429,13 @@
    "source": "services/coaching/video-analysis/internal.ts"
   },
   {
+   "name": "video-season-reel-retention",
+   "service": "video-analysis",
+   "schedule": "55 3 * * *",
+   "every": null,
+   "source": "services/coaching/video-analysis/season-reel-internal.ts"
+  },
+  {
    "name": "video-tracking-tick",
    "service": "video-analysis",
    "schedule": null,
@@ -4451,6 +4469,20 @@
    "schedule": null,
    "every": "1m",
    "source": "services/platform/website/jobs.ts"
+  },
+  {
+   "name": "workforce-handover-retention",
+   "service": "workforce",
+   "schedule": "35 3 * * *",
+   "every": null,
+   "source": "services/academy/workforce/handover-retention.ts"
+  },
+  {
+   "name": "workforce-status-sweep",
+   "service": "workforce",
+   "schedule": null,
+   "every": "10m",
+   "source": "services/academy/workforce/status-sweep.ts"
   }
  ]
 }

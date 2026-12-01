@@ -4,7 +4,7 @@
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md
 import { spawnSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const REPO = "@repo/";
@@ -36,7 +36,8 @@ export function findTests(repoRoot, group) {
 
 /**
  * @param {string} repoRoot
- * @param {{ default?: object[], variants?: Record<string, object[]>, tests?: string }} spec
+ * @param {{ default?: object[], variants?: Record<string, object[]>, tests?: string, alsoTests?: string[] }} spec - `alsoTests`:
+ *   repo-relative test files run with the `tests` group (each must exist)
  * @param {string[]} rawArgs
  * @returns {number} exit code
  */
@@ -52,6 +53,14 @@ export function runSteps(repoRoot, spec, rawArgs) {
     if (files.length === 0) {
       process.stderr.write(`no tests under __tests__/${spec.tests}\n`);
       return 1;
+    }
+    for (const rel of spec.alsoTests ?? []) {
+      const p = join(repoRoot, rel);
+      if (!existsSync(p)) {
+        process.stderr.write(`a listed test is missing: ${rel}\n`);
+        return 1;
+      }
+      if (!files.includes(p)) files.push(p);
     }
     steps = [
       { argv: ["node", "--no-warnings", "--experimental-transform-types", "--test", ...files] },

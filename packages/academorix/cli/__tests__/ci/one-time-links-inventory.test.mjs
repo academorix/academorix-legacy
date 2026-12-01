@@ -654,7 +654,11 @@ test("the POST_ONLY links answer GET with a page and consume only on POST", () =
     const path = key.slice(2);
     const file = found.get(key);
     const src = blankComments(readFileSync(join(repo, file), "utf8"));
-    assert.match(src, /from\s+"(?:\.\.\/)+lib\/link-page"/, `${key}: ${file} uses ${LINK_PAGE}`);
+    assert.match(
+      src,
+      /from\s+"(?:#lib|(?:\.\.\/)+(?:platform\/)?service-kit)\/link-page"/,
+      `${key}: ${file} uses ${LINK_PAGE}`,
+    );
     const handler = rawHandlerOf(src, path);
     assert.ok(handler !== null, `${key}: raw route not found in ${file}`);
     const legacy = path.endsWith("/:token");

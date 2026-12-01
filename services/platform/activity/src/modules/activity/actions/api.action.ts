@@ -32,7 +32,7 @@ import {
 } from "../services/notify.service";
 import { getOrm } from "../../../database/orm";
 import { ensureRefs, recordOf } from "../../records/actions/records.action";
-import { callerName } from "../../../../caller-name";
+import { callerName } from "../functions/caller-name";
 
 /*
  * Activity (spec 056 §14, D10): one thread per record — comments with one level of replies,

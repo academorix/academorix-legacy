@@ -65,7 +65,7 @@ import type {
   DecideApprovalResultWire,
 } from "../../front_desk/functions/wire.function";
 import { gate } from "../../front_desk/functions/gate.function";
-import { callerName } from "../../../../caller-name";
+import { callerName } from "../../front_desk/functions/caller-name";
 
 /*
  * The approvals inbox (M9): ONE list of pending decisions across modules. A read model —

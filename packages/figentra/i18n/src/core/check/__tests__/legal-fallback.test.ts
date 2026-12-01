@@ -62,10 +62,10 @@ const config: { legalTexts: LegalTexts } = JSON.parse(read("check.config.json"))
 const configured = legalTextKeys(en, config.legalTexts);
 const fileText = read("legal-fallback.keys");
 const file = parseLegalFallbackKeys(fileText);
-/** The listed keys of locales/en.json (no namespace prefix). */
+/** The listed keys of assets/lang/en.json (no namespace prefix). */
 const mainKeys = legalFallbackKeysOf(file.keys, null);
 /** The desktop app's own catalogues (check.config.json legalNamespaces.desktop). */
-const DESKTOP_DIR = "../../../apps/console/src/desktop-strings";
+const DESKTOP_DIR = "../../../apps/academorix/console/src/constants/desktop-strings";
 const desktop = {
   en: catalog(`${DESKTOP_DIR}/en.json`),
   ar: catalog(`${DESKTOP_DIR}/ar.json`),
@@ -141,7 +141,7 @@ describe("legal-fallback.keys", () => {
 
   for (const code of unapproved)
     it(`${code}: carries none of the listed keys (the reader sees the approved English)`, () => {
-      expect(presentLegalFallbackKeys(mainKeys, catalog(`locales/${code}.json`))).toEqual([]);
+      expect(presentLegalFallbackKeys(mainKeys, catalog(`assets/lang/${code}.json`))).toEqual([]);
     });
 
   it("runs on the 13 catalogues that are not approved", () => {
@@ -280,12 +280,12 @@ describe("scripts/check.mjs and legal-fallback.keys", () => {
   const tmp = mkdtempSync(join(tmpdir(), "i18n-legal-"));
   afterAll(() => rmSync(tmp, { recursive: true, force: true }));
   const fake = join(tmp, "a", "b", "pkg");
-  for (const dir of ["scripts", "src/check", "locales"])
+  for (const dir of ["scripts", "src/core/check", "assets/lang"])
     mkdirSync(join(fake, dir), { recursive: true });
   for (const f of ["check.mjs", "legal-fallback-keys.mjs"])
     copyFileSync(join(PKG, "scripts", f), join(fake, "scripts", f));
   for (const f of ["check.ts", "legal-detector.ts"])
-    copyFileSync(join(PKG, "src", "check", f), join(fake, "src", "check", f));
+    copyFileSync(join(PKG, "src", "core", "check", f), join(fake, "src", "core", "check", f));
   symlinkSync(join(PKG, "node_modules"), join(fake, "node_modules"));
   writeFileSync(
     join(fake, "check.config.json"),
@@ -314,9 +314,9 @@ describe("scripts/check.mjs and legal-fallback.keys", () => {
     "x.consent": "I agree to the rules",
     "x.notice": "Your photo is shown to families",
   };
-  writeFileSync(join(fake, "locales", "en.json"), JSON.stringify(enFake));
+  writeFileSync(join(fake, "assets", "lang", "en.json"), JSON.stringify(enFake));
   writeFileSync(
-    join(fake, "locales", "ar.json"),
+    join(fake, "assets", "lang", "ar.json"),
     JSON.stringify({
       "x.title": "العنوان",
       "x.consent": "أوافق على القواعد",
@@ -328,8 +328,8 @@ describe("scripts/check.mjs and legal-fallback.keys", () => {
       encoding: "utf8",
     });
   const check = (ru: Record<string, string>, hi: Record<string, string>) => {
-    writeFileSync(join(fake, "locales", "ru.json"), JSON.stringify(ru));
-    writeFileSync(join(fake, "locales", "hi.json"), JSON.stringify(hi));
+    writeFileSync(join(fake, "assets", "lang", "ru.json"), JSON.stringify(ru));
+    writeFileSync(join(fake, "assets", "lang", "hi.json"), JSON.stringify(hi));
     return spawnSync(process.execPath, [join(fake, "scripts", "check.mjs")], { encoding: "utf8" });
   };
 
@@ -354,10 +354,14 @@ describe("scripts/check.mjs and legal-fallback.keys", () => {
       },
     );
     expect(ru.status).toBe(1);
-    expect(ru.stderr).toContain('locales/ru.json: carries the legal or consent text "x.consent"');
+    expect(ru.stderr).toContain(
+      'assets/lang/ru.json: carries the legal or consent text "x.consent"',
+    );
     const hi = check({ "x.title": "Заголовок" }, { "x.title": "शीर्षक", "x.notice": "सूचना" });
     expect(hi.status).toBe(1);
-    expect(hi.stderr).toContain('locales/hi.json: carries the legal or consent text "x.notice"');
+    expect(hi.stderr).toContain(
+      'assets/lang/hi.json: carries the legal or consent text "x.notice"',
+    );
   });
 
   it("exits 1 when legal-fallback.keys is not the detector's output", () => {
@@ -379,12 +383,12 @@ describe("scripts/check.mjs and the desktop catalogues (legalNamespaces)", () =>
   const tmp = mkdtempSync(join(tmpdir(), "i18n-legal-desktop-"));
   afterAll(() => rmSync(tmp, { recursive: true, force: true }));
   const fake = join(tmp, "a", "b", "pkg");
-  for (const dir of ["scripts", "src/check", "locales", "desk"])
+  for (const dir of ["scripts", "src/core/check", "assets/lang", "desk"])
     mkdirSync(join(fake, dir), { recursive: true });
   for (const f of ["check.mjs", "legal-fallback-keys.mjs"])
     copyFileSync(join(PKG, "scripts", f), join(fake, "scripts", f));
   for (const f of ["check.ts", "legal-detector.ts"])
-    copyFileSync(join(PKG, "src", "check", f), join(fake, "src", "check", f));
+    copyFileSync(join(PKG, "src", "core", "check", f), join(fake, "src", "core", "check", f));
   symlinkSync(join(PKG, "node_modules"), join(fake, "node_modules"));
   writeFileSync(
     join(fake, "check.config.json"),
@@ -411,7 +415,10 @@ describe("scripts/check.mjs and the desktop catalogues (legalNamespaces)", () =>
     ["ar", "العنوان"],
     ["ru", "Заголовок"],
   ] as const)
-    writeFileSync(join(fake, "locales", `${code}.json`), JSON.stringify({ "x.title": text }));
+    writeFileSync(
+      join(fake, "assets", "lang", `${code}.json`),
+      JSON.stringify({ "x.title": text }),
+    );
   writeFileSync(
     join(fake, "desk", "en.json"),
     JSON.stringify({

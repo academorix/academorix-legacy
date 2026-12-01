@@ -7,7 +7,7 @@ import { tenantCaller } from "#lib/authz";
 import { safeSend } from "#lib/realtime/relay";
 import { hub } from "../listeners/fanout.listener";
 import type { PresenceOutFrame } from "../services/hub.service";
-import { callerName } from "../../../../caller-name";
+import { callerName } from "../functions/caller-name";
 
 /** Inbound frame (flat; narrowed by `parsePresenceClientMessage`). */
 interface PresenceInFrame {

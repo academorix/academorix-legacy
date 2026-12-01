@@ -36,7 +36,7 @@ import type {
   DayPassViewWire,
 } from "../../front_desk/functions/wire.function";
 import { gate } from "../../front_desk/functions/gate.function";
-import { callerName } from "../../../../caller-name";
+import { callerName } from "../../front_desk/functions/caller-name";
 
 /*
  * Day passes (M9): a single-day entry to a venue, sold at the desk as ONE commerce order

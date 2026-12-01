@@ -19,7 +19,7 @@ import { idempotencyStore } from "../../../infra/cache";
 import { RecordQrRow, RecordRefRow, type RecordQr } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { signQrToken, verifyQrToken } from "../services/secrets.service";
-import { callerName } from "../../../../caller-name";
+import { callerName } from "../../activity/functions/caller-name";
 
 /*
  * Record identity (spec 056 §16, D8):

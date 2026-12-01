@@ -19,7 +19,7 @@ import {
 import { hub } from "../listeners/fanout.listener";
 import type { DocOutFrame } from "../services/hub.service";
 import { gate } from "../functions/gate.function";
-import { callerName } from "../../../../caller-name";
+import { callerName } from "../functions/caller-name";
 
 interface SyncHandshake {
   boardId: string;

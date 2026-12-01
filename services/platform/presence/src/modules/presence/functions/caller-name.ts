@@ -1,6 +1,6 @@
 import { identity } from "~encore/clients";
 
-import { callerNameVia } from "../service-kit/caller-name";
+import { callerNameVia } from "../../../../../service-kit/caller-name";
 
 /*
  * This service's name helpers (lib/caller-name.ts): AuthData carries ids only (ACA-2952 trace leak

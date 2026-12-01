@@ -43,7 +43,7 @@ import type {
   TillTotalsWire,
 } from "../../front_desk/functions/wire.function";
 import { gate } from "../../front_desk/functions/gate.function";
-import { callerName } from "../../../../caller-name";
+import { callerName } from "../../front_desk/functions/caller-name";
 
 /*
  * Cash handling at the desk (X.71). A cashier opens a till with a float, records cash in / out,

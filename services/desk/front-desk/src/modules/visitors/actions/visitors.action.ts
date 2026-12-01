@@ -34,7 +34,7 @@ import {
 import { recordSystemAudit } from "../functions/system-audit.function";
 import type { VisitorLogWire, VisitorViewWire } from "../../front_desk/functions/wire.function";
 import { gate } from "../../front_desk/functions/gate.function";
-import { callerName } from "../../../../caller-name";
+import { callerName } from "../../front_desk/functions/caller-name";
 
 /*
  * The visitor log (M9): a display name only (no phone / ID numbers), the "never alone with

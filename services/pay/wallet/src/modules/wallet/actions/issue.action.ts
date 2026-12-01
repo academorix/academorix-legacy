@@ -23,7 +23,7 @@ import { getOrm } from "../../../database/orm";
 import { wire } from "../services/passes.service";
 import { appleWalletConfig, googleWalletConfig } from "../services/secrets.service";
 import type { IssuedPassWire } from "../services/wire.service";
-import { callerName } from "../../../../caller-name";
+import { callerName } from "../functions/caller-name";
 
 /*
  * `POST /wallet/passes` and `POST /wallet/passes/own`, written by hand (not generated), moved here

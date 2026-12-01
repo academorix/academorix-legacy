@@ -13,7 +13,7 @@ import {
 } from "../../../../../../platform/service-kit/realtime/sync-socket";
 import { hub } from "../listeners/fanout.listener";
 import type { SiteOutFrame } from "../services/hub.service";
-import { callerName } from "../../../../caller-name";
+import { callerName } from "../functions/caller-name";
 
 /** Inbound frame (flat; narrowed by `parseDocClientMessage`). */
 interface SiteInFrame {

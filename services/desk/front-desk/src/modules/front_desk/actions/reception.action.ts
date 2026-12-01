@@ -40,7 +40,7 @@ import type {
   WalkInMatchWire,
 } from "../functions/wire.function";
 import { gate } from "../functions/gate.function";
-import { callerName } from "../../../../caller-name";
+import { callerName } from "../functions/caller-name";
 
 /*
  * Reception (M9): today's board, desk check-in (Arrived / Checked in only) and walk-in lookup.

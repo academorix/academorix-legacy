@@ -87,6 +87,7 @@
     "breach:clock:test": "node --test tools/scripts/breach-clock.test.mjs",
     "stripe:test-set": "node tools/scripts/stripe-test-set.mjs",
     "stripe:test-set:test": "node --test tools/scripts/stripe-test-set.test.mjs",
+    "deps:scan": "node ci/scripts/dependency-scan.mjs",
     "flags:expiry": "node tools/scripts/flag-expiry.mjs",
     "flags:expiry:test": "node --test tools/scripts/flag-expiry.test.mjs tools/scripts/addon-facts.test.mjs tools/scripts/addon-manifest.test.mjs",
     "ids:types": "node tools/scripts/id-types.mjs",

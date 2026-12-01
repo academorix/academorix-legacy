@@ -2135,6 +2135,19 @@ export const CAPABILITY_FLAGS = {
    */
   "billing.packs.video": offEverywhere("Billing: Video Analytics packs on sale", true),
   /**
+   * The Video Analytics packs' carve (ACA-2796): on → the packs are served by
+   * services/vision/video-allowance (each academy's rows copied there once, on its first call),
+   * tenancy's billing grants and reads there and tenancy's old internal names forward there; off →
+   * tenancy serves them from its own tables, as before. Global only (where an academy's data
+   * lives is not the academy's switch); read by tenancy, ai and video-allowance through
+   * `config.platformCapabilityFlag` (`VIDEO_ALLOWANCE_CARVE_FLAG`, platform/service-kit/carve-flags.ts).
+   * Off everywhere until the copy is checked on staging.
+   */
+  "carve.video_allowance.enabled": offEverywhere(
+    "Carve: Video Analytics packs served by video-allowance",
+    false,
+  ),
+  /**
    * An operator's contracted Sidekick credits a month for one academy (Enterprise and custom
    * deals). 0 = the plan's; a figure only ever raises the plan's allowance. Set per academy.
    */

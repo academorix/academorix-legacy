@@ -9,7 +9,7 @@ import { configureFormats, formatDate, formatDateIn, setFormatLocale } from "./d
  * name inside the left-to-right sentence and reordered its numbers ("1 2026 ،اکتوبر").
  */
 
-const RTL_LETTER = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
+const RTL_LETTER = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/;
 
 describe("formatDateIn", () => {
   afterEach(() => setFormatLocale("en"));

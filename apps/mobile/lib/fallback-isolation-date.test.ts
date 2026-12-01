@@ -74,8 +74,8 @@ const KEY = "familyConsent.given.on";
 const AT = "2026-10-01T09:00:00Z";
 const VERSION = "3";
 /** Hebrew, Arabic (with its presentation forms) and Syriac letters: a right-to-left script. */
-const RTL_LETTER = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
-const BIDI_CONTROLS = /[‎‏‪-‮⁦-⁩]/;
+const RTL_LETTER = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/;
+const BIDI_CONTROLS = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
 
 const provider = (locale: string, child: ReturnType<typeof createElement>): string =>
   renderToStaticMarkup(

@@ -3950,6 +3950,20 @@
     "path": "/support/help",
     "resource": "support"
   },
+  "support.consoleContent": {
+    "expose": true,
+    "auth": false,
+    "method": "GET",
+    "path": "/public/console-content",
+    "resource": "support"
+  },
+  "support.whatsNew": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/whats-new",
+    "resource": "support"
+  },
   "support.listTickets": {
     "expose": true,
     "auth": true,

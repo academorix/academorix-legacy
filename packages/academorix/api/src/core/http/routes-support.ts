@@ -860,6 +860,23 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  signInSlides: {
+    service: "support",
+    endpoint: "GET /public/console-content",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.support.consoleContent({
+          context: q.context,
+          ...(q.locale !== undefined ? { locale: q.locale } : {}),
+        }),
+      ),
+  },
+  whatsNewNotes: {
+    service: "support",
+    endpoint: "GET /support/whats-new",
+    impl: (c) => (q) =>
+      wire(c.enc.support.whatsNew(q.locale !== undefined ? { locale: q.locale } : {})),
+  },
   createSupportTicket: {
     service: "support",
     endpoint: "POST /support/tickets",

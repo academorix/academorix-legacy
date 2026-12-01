@@ -4,7 +4,7 @@ import { defineService } from "../../service-kit/kit/declaration";
  * The declaration of the support service: what packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs reads (it never runs this
  * file) to write encore.service.ts and the other boilerplate files, and, with one actions/<name>.action.ts or
  * queries/<name>.query.ts file per endpoint, api.ts. Literals only. This file is the source of
- * truth: edit it, then run `pnpm academorix gen service`; 2 of 119 endpoints are generated, 117 stay by hand.
+ * truth: edit it, then run `pnpm academorix gen service`; 2 of 121 endpoints are generated, 119 stay by hand.
  *
  * The endpoints in handWritten stay where they are, with the reason each could not be generated.
  */
@@ -158,6 +158,10 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       { export: "help", file: "./modules/support/actions/help.action" },
       // the transaction is not `withTenant(await getOrm(), a, async (em) => ...)` (a different orm, a sync callback or a pattern)
       { export: "createTicket", file: "./modules/support/actions/help.action" },
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only (ACA-757)
+      { export: "consoleContent", file: "./modules/help_desk/actions/console-content.action" },
+      // the session is read with caller(), which does not need an active academy (ACA-757)
+      { export: "whatsNew", file: "./modules/help_desk/actions/console-content.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "isOperator", file: "./modules/support_access/actions/internal.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only

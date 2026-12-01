@@ -395,6 +395,59 @@ export interface HelpWire {
   searchUrl: string;
 }
 
+/** Which sign-in screen a slide is for (Studio `signInSlide.context`, ACA-757). */
+export type SignInSlideContextWire = "signin" | "signup";
+
+/** The scenes the console can draw (its `SIGN_IN_SCENES`); a slide naming another is never sent. */
+export type SignInSlideSceneWire =
+  | "coach"
+  | "family"
+  | "front_desk"
+  | "owner"
+  | "trial"
+  | "founding";
+
+/** One slide of the console's sign-in panel (Studio `signInSlide`, ACA-757). */
+export interface SignInSlideWire {
+  /** The document's slug (also the analytics `slide_id`). */
+  id: string;
+  scene: SignInSlideSceneWire;
+  title: string;
+  /** "" when the document has no body. */
+  body: string;
+  /** `YYYY-MM-DD`: shown from this day; null = at once. */
+  from: string | null;
+  /** `YYYY-MM-DD`: shown until the end of this day; null = no end. */
+  until: string | null;
+}
+
+/**
+ * `GET /public/console-content`: the published slides of one sign-in screen. EMPTY while the
+ * `console.content.sanity` flag is off, nothing is published or the CDN can't be read: the
+ * console then shows its built-in slides, so sign-in never depends on Sanity.
+ */
+export interface SignInSlidesWire {
+  context: SignInSlideContextWire;
+  slides: SignInSlideWire[];
+}
+
+/** One "What's new" note (Studio `whatsNewNote`, ACA-757). */
+export interface WhatsNewNoteWire {
+  /** The document's slug. */
+  id: string;
+  title: string;
+  summary: string;
+  /** `YYYY-MM-DD`. */
+  publishedAt: string;
+  /** An https link to the full note; null = none. */
+  href: string | null;
+}
+
+/** `GET /support/whats-new`: the newest notes for the caller's personas; empty = the built-ins. */
+export interface WhatsNewNotesWire {
+  notes: WhatsNewNoteWire[];
+}
+
 export interface SupportTicketWire {
   /** `stk_…` */
   id: string;

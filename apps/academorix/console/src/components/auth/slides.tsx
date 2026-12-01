@@ -1,3 +1,4 @@
+import { useSignInSlides as useServedSignInSlides } from "@academorix/api/react";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { PersonAvatar } from "@academorix/ui/web";
 import { Check, Clock, CreditCard, Persons, ShieldCheck, Xmark } from "@gravity-ui/icons";
@@ -48,19 +49,25 @@ const SCENES: Record<SignInScene, () => ReactNode> = {
   founding: FoundingOffer,
 };
 
-/** The slides of a context in the current language: built-in content through the one reader. */
+/**
+ * The slides of a context in the current language, through the one reader: the Studio's slides
+ * served by `GET /public/console-content` (ACA-757; asked for the sign-in panel only, the one that
+ * shows them) and the built-in content whenever the read fails, is pending or comes back empty.
+ */
 export function useSignInSlides(context: AuthContextKind): readonly Slide[] {
   const { t, locale } = useI18n();
+  const served = useServedSignInSlides({ context, locale }, { enabled: context === "signin" }).data;
   return useMemo(
     () =>
       readSignInSlides(
         context,
         (key) => t.dynamic(key, key),
         new Date().toISOString(),
+        served,
       ).slides.flatMap((s) => (isKnownScene(s.scene) ? [{ ...s, Visual: SCENES[s.scene] }] : [])),
     // `t` changes with the language; the reader is pure.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [context, locale],
+    [context, locale, served],
   );
 }
 

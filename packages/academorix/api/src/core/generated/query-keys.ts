@@ -8308,6 +8308,14 @@ export const endpointSpecs = {
       invalidates: ["support"],
       idempotent: true,
     },
+    /** `GET /public/console-content` (support.consoleContent) */
+    signInSlides: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      params: ["context", "locale"],
+      key: ["support", "signInSlides"],
+    },
     /** `POST /support/tickets` (support.createTicket) */
     createSupportTicket: {
       resource: "support",
@@ -8544,6 +8552,14 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       key: ["support", "session"],
+    },
+    /** `GET /support/whats-new` (support.whatsNew) */
+    whatsNewNotes: {
+      resource: "support",
+      op: "list",
+      method: "GET",
+      params: ["locale"],
+      key: ["support", "whatsNewNotes"],
     },
   },
   tenancy: {
@@ -11576,6 +11592,7 @@ export const endpointKeys = {
   support: {
     apiKeyRequestList: (params: object = {}) => endpointKey(endpointSpecs.support.apiKeyRequestList, params),
     infiniteApiKeyRequestList: (params: object = {}) => infiniteKey(endpointSpecs.support.apiKeyRequestList, params),
+    signInSlides: (params: object = {}) => endpointKey(endpointSpecs.support.signInSlides, params),
     supportTicket: (id: unknown) => endpointKey(endpointSpecs.support.supportTicket, { id }),
     supportGrantActivity: (id: unknown) => endpointKey(endpointSpecs.support.supportGrantActivity, { id }),
     helpFor: (params: object = {}) => endpointKey(endpointSpecs.support.helpFor, params),
@@ -11597,6 +11614,7 @@ export const endpointKeys = {
     supportChatIdentity: () => endpointKey(endpointSpecs.support.supportChatIdentity),
     supportRouting: () => endpointKey(endpointSpecs.support.supportRouting),
     supportSession: () => endpointKey(endpointSpecs.support.supportSession),
+    whatsNewNotes: (params: object = {}) => endpointKey(endpointSpecs.support.whatsNewNotes, params),
   },
   tenancy: {
     closureCertificateLink: () => endpointKey(endpointSpecs.tenancy.closureCertificateLink),

@@ -14,6 +14,7 @@ import {
 } from "./src/constants/env.constant";
 import { resolve } from "./src/functions/presentation/resolve.function";
 import {
+  CONSOLE_CONTENT_TYPES,
   HELP_TYPES,
   LIBRARY_TYPES,
   PAGE_BUILDER_TYPES,
@@ -39,6 +40,7 @@ const TRANSLATED_TYPES: readonly string[] = [
   ...PAGE_BUILDER_TYPES,
   ...LIBRARY_TYPES,
   ...HELP_TYPES,
+  ...CONSOLE_CONTENT_TYPES,
 ];
 const LOCALIZED_TYPES: readonly string[] = [...TRANSLATED_TYPES, ...SINGLETON_TYPES];
 

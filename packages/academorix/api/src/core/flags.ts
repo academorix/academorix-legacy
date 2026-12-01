@@ -2563,6 +2563,24 @@ export const CAPABILITY_FLAGS = {
    */
   "console.layoutOverview": offEverywhere("Console: layout overview settings page", true),
   /**
+   * The console's Studio-backed content (ACA-757, row C10): the sign-in panel's slides
+   * (`GET /public/console-content`, a public read before sign-in) and the "What's new" notes
+   * (`GET /support/whats-new`) come from the Studio's `signInSlide` / `whatsNewNote` documents,
+   * read by support over Sanity's public CDN (no token in any client). Off, both answer empty and
+   * the console shows its built-in slides and release notes, which also stay the fallback on an
+   * error or an empty answer. Platform-wide (no academy or member override): the sign-in page has
+   * no academy. HIGH (a public read): on in development and staging, OFF in production until an
+   * operator turns it on after the read is seen working in staging.
+   */
+  "console.content.sanity": {
+    label: "Console: sign-in slides and What's new from the Studio",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Assistant quality as named modes (AI-L7, ACA-1515): Fast, Balanced and Smart instead of model
    * names, the academy's default mode and its lock (Settings › AI), and the mode picker in the
    * console and mobile composers. Off in every environment until a Platform Operator turns it on

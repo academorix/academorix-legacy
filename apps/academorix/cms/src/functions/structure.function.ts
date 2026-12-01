@@ -13,6 +13,7 @@ import DocumentTextIcon from "@sanity/icons/DocumentText";
 import DocumentsIcon from "@sanity/icons/Documents";
 import FolderIcon from "@sanity/icons/Folder";
 import HelpCircleIcon from "@sanity/icons/HelpCircle";
+import ImageIcon from "@sanity/icons/Image";
 import PlayIcon from "@sanity/icons/Play";
 import MenuIcon from "@sanity/icons/Menu";
 import RocketIcon from "@sanity/icons/Rocket";
@@ -130,6 +131,18 @@ export const structure: StructureResolver = (S) =>
             .items([
               typeGroup(S, "helpTopic", "Help topics", HelpCircleIcon),
               typeGroup(S, "helpCategory", "Help categories", FolderIcon),
+            ]),
+        ),
+      S.listItem()
+        .id("console-content")
+        .title("Console content")
+        .icon(ImageIcon)
+        .child(
+          S.list()
+            .title("Console content")
+            .items([
+              typeGroup(S, "signInSlide", "Sign-in slides", ImageIcon),
+              typeGroup(S, "whatsNewNote", "What's new", RocketIcon),
             ]),
         ),
       S.divider(),

@@ -1,5 +1,5 @@
 import type { AcademyPlanId } from "./academy-plans";
-import { isAddOnComing, isAddOnNotConfigured } from "./add-on-availability";
+import { isAddOnComing, isAddOnNotConfigured, type AddOnEnvConfig } from "./add-on-availability";
 import { ADD_ONS, type AddOnDefinition, type AddOnId } from "./pricing-catalogue";
 
 /*
@@ -153,30 +153,38 @@ export const addOnPilotSwitch = (id: AddOnId): string | null => ADD_ON_PILOT_SWI
 
 /**
  * An add-on's status. Order: Coming while the price book has it off sale (`isAddOnComing`) or
- * production is not configured for it (`isAddOnNotConfigured`), then the Ops status chip of its landing page when one is set, then the
+ * the environment it is read in is not configured for it (`isAddOnNotConfigured` with `config`, the
+ * caller's own environment's configuration: `envConfig()` on the server, `addOnEnvConfig` of the
+ * store's environment; ACA-2971 lt5), then the Ops status chip of its landing page when one is set, then the
  * owner's Live list (every add-on with a landing page, 16 Nov), then the price book's launch
  * state; then its pilot switch (`switchOn`: false wherever `addOnPilotSwitch` names a switch that
  * is off, true for an add-on with none), which makes it Coming. Null: unlisted, never shown. The
  * caller reads the switch (the server for the caller's academy, the store for where it is served)
- * and must pass it: there is no default that would forget it.
+ * and its environment's configuration, and must pass both: there is no default that would forget
+ * either.
  */
 export function addOnStoreStatus(
   id: AddOnId,
   chip: string | null,
   switchOn: boolean,
+  config: AddOnEnvConfig,
 ): AddOnStoreStatus | null {
-  const landing = addOnLandingStoreStatus(id, chip);
+  const landing = addOnLandingStoreStatus(id, chip, config);
   if (landing === null) return null;
   return switchOn ? landing : "coming";
 }
 
 /** The landing's own answer for an add-on, before its pilot switch. */
-function addOnLandingStoreStatus(id: AddOnId, chip: string | null): AddOnStoreStatus | null {
+function addOnLandingStoreStatus(
+  id: AddOnId,
+  chip: string | null,
+  config: AddOnEnvConfig,
+): AddOnStoreStatus | null {
   // An add-on the price book has off sale (the Ads connector, CTO 28 Nov) is Coming whatever its
   // Ops chip or switch says, first, as the landing's `statusOf` reads it: the server never offers
-  // what the store shows as Coming. So is an add-on production is not configured for yet (Own
-  // WhatsApp number, ACA-2971: `NOT_CONFIGURED_ADD_ONS`), the list the landing's `statusOf` reads.
-  if (isAddOnComing(id) || isAddOnNotConfigured(id)) return "coming";
+  // what the store shows as Coming. So is an add-on this environment is not configured for (Own
+  // WhatsApp number in production, ACA-2971), as the store's `addOnStatus` reads it there.
+  if (isAddOnComing(id) || isAddOnNotConfigured(id, config)) return "coming";
   if (ADD_ON_STATUS_SLUG[id] !== null) {
     if (isChip(chip)) return chip === "live" ? "live" : chip === "beta_invite" ? "beta" : "coming";
     return "live";

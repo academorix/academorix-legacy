@@ -189,7 +189,7 @@
    "files": 86,
    "source": 68,
    "tests": 1,
-   "lines": 21859,
+   "lines": 21874,
    "database": null,
    "tables": []
   },
@@ -205,7 +205,7 @@
    "files": 3008,
    "source": 1080,
    "tests": 154,
-   "lines": 298796,
+   "lines": 299173,
    "database": null,
    "tables": []
   },
@@ -373,7 +373,7 @@
    "files": 695,
    "source": 398,
    "tests": 285,
-   "lines": 161447,
+   "lines": 161583,
    "database": null,
    "tables": []
   },
@@ -1649,7 +1649,7 @@
    "files": 235,
    "source": 127,
    "tests": 87,
-   "lines": 36455,
+   "lines": 36456,
    "database": null,
    "tables": []
   },
@@ -2284,7 +2284,7 @@
    "files": 409,
    "source": 200,
    "tests": 135,
-   "lines": 91760,
+   "lines": 91763,
    "database": "tenancy",
    "tables": [
     "academy_invites",
@@ -2502,7 +2502,7 @@
     "files": 8022,
     "source": 4059,
     "tests": 1638,
-    "lines": 1199041
+    "lines": 1199569
    },
    "care": {
     "files": 496,
@@ -2556,7 +2556,7 @@
     "files": 4858,
     "source": 2564,
     "tests": 1369,
-    "lines": 710340
+    "lines": 710344
    },
    "shop": {
     "files": 69,
@@ -2612,7 +2612,7 @@
     "files": 753,
     "source": 368,
     "tests": 251,
-    "lines": 168419
+    "lines": 168422
    },
    "notify": {
     "files": 458,
@@ -2648,7 +2648,7 @@
     "files": 365,
     "source": 177,
     "tests": 114,
-    "lines": 81732
+    "lines": 81735
    },
    "os:devices": {
     "files": 73,
@@ -2726,13 +2726,13 @@
     "files": 365,
     "source": 177,
     "tests": 114,
-    "lines": 81732
+    "lines": 81735
    },
    "os:unknown": {
     "files": 14331,
     "source": 7452,
     "tests": 2891,
-    "lines": 2107160
+    "lines": 2107689
    },
    "os:verification": {
     "files": 58,
@@ -2842,7 +2842,7 @@
   "platform": {
    "platform": {
     "links": 2232,
-    "sites": 3534
+    "sites": 3535
    },
    "unplaced": {
     "links": 76,
@@ -35863,9 +35863,9 @@
   },
   {
    "path": "services/lib/env-config.ts",
-   "line": 6,
+   "line": 7,
    "lines": [
-    6
+    7
    ],
    "from": "services/lib",
    "to": "packages/academorix/domain",
@@ -35879,9 +35879,11 @@
     "os:unknown"
    ],
    "names": [
+    "WHATSAPP_PHONE_NUMBER_ID",
     "ProviderTier"
    ],
    "toPaths": [
+    "packages/academorix/domain/src/add-on-availability.ts",
     "packages/academorix/domain/src/wearables.ts"
    ]
   },
@@ -41957,9 +41959,9 @@
   },
   {
    "path": "services/platform/tenancy/add-on-install.ts",
-   "line": 35,
+   "line": 36,
    "lines": [
-    35
+    36
    ],
    "from": "services/platform/tenancy",
    "to": "services/lib",
@@ -41983,9 +41985,9 @@
   },
   {
    "path": "services/platform/tenancy/add-on-install.ts",
-   "line": 250,
+   "line": 253,
    "lines": [
-    250
+    253
    ],
    "from": "services/platform/tenancy",
    "to": "services/platform/website",

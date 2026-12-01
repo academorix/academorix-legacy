@@ -24,6 +24,7 @@ export type OpsAction =
   | "erasure"
   | "note"
   | "safeguardingLead"
+  | "dslRota"
   | "website";
 
 const NEEDS: Readonly<Record<OpsAction, string>> = {
@@ -57,6 +58,9 @@ const NEEDS: Readonly<Record<OpsAction, string>> = {
   // Confirming a safeguarding-lead change in a one-owner academy (ACA-2885 s2; the server also asks
   // for a fresh second factor and a reason).
   safeguardingLead: "support",
+  // Clearing the safeguarding-routing dead-letter count after the replay (ACA-2960; the server also
+  // asks for a fresh second factor and a reason).
+  dslRota: "support",
 };
 
 /** The capability an action needs. */

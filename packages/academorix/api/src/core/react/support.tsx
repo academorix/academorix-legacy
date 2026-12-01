@@ -39,6 +39,7 @@ import { useApi } from "./api-context";
  *   - `useOperatorTenantPayments`: a read that is audited and billed per fetch, never refetched
  *     by itself and never kept (`gcTime: 0`), which also refreshes the academy page's trail.
  *   - `useOperatorTenantAddOns`, `useOperatorAddOnAction` (ACA-2501) and
+ *     `useOperatorDslRotaHealth`, `useClearOperatorDslRotaDeadLetters` (ACA-2960) and
  *     `useOperatorSafeguardingLeadConfirmations`, `useConfirmOperatorSafeguardingLead` (ACA-2885
  *     s2): no registry rows yet (they came after ACA-183's support move); the action is one hook
  *     over two endpoints with a precise refresh list (`opsWriteRefreshes("addOn")`).
@@ -68,6 +69,7 @@ export const supportKeys = {
   operatorTenantAddOns: (id: string) => ["support", "operator", "tenant-add-ons", id] as const,
   operatorSafeguardingLead: (id: string) =>
     ["support", "operator", "safeguarding-lead", id] as const,
+  operatorDslRotaHealth: ["support", "operator", "dsl-rota-health"] as const,
   operatorLeads: endpointKeys.support.operatorLeads(),
   operatorFlags: endpointKeys.support.operatorFlags(),
   operatorAnnouncement: endpointKeys.support.operatorAnnouncement(),
@@ -428,6 +430,37 @@ export const useConfirmOperatorSafeguardingLead = () => {
         qc.invalidateQueries({ queryKey: supportKeys.operatorSafeguardingLead(i.tenantId) }),
         qc.invalidateQueries({ queryKey: supportKeys.operatorTenant(i.tenantId) }),
       ]),
+  });
+};
+
+/**
+ * The safeguarding rota's delivery health for Ops Health (ACA-2960): a yes / no, the reasons and
+ * counts only. Never kept across mounts: it answers how things are now.
+ */
+export const useOperatorDslRotaHealth = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorDslRotaHealth,
+    queryFn: () => api.operatorDslRotaHealth(),
+    staleTime: 0,
+    gcTime: 0,
+  });
+};
+
+/**
+ * Clears the safeguarding-routing dead-letter count after the replay (ACA-2960): a reason, one
+ * idempotency key per intent (the step-up dialog re-sends the same request). The health refetches.
+ */
+export const useClearOperatorDslRotaDeadLetters = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (i: { reason: string }) =>
+      api.clearOperatorDslRotaDeadLetters({
+        idempotencyKey: newIdempotencyKey(),
+        reason: i.reason,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: supportKeys.operatorDslRotaHealth }),
   });
 };
 

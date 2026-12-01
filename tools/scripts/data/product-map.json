@@ -327,7 +327,7 @@
    "files": 733,
    "source": 344,
    "tests": 106,
-   "lines": 89564,
+   "lines": 89575,
    "database": null,
    "tables": []
   },
@@ -373,7 +373,7 @@
    "files": 697,
    "source": 399,
    "tests": 286,
-   "lines": 162306,
+   "lines": 162308,
    "database": null,
    "tables": []
   },
@@ -526,7 +526,7 @@
    "files": 25,
    "source": 16,
    "tests": 4,
-   "lines": 5632,
+   "lines": 5652,
    "database": null,
    "tables": []
   },
@@ -1389,10 +1389,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 106,
-   "source": 58,
-   "tests": 28,
-   "lines": 19159,
+   "files": 108,
+   "source": 59,
+   "tests": 29,
+   "lines": 19514,
    "database": "community",
    "tables": [
     "athlete_facts",
@@ -1533,7 +1533,7 @@
    "files": 38,
    "source": 28,
    "tests": 5,
-   "lines": 5483,
+   "lines": 5485,
    "database": "showcase",
    "tables": [
     "handoffs",
@@ -1646,10 +1646,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 235,
+   "files": 236,
    "source": 127,
-   "tests": 87,
-   "lines": 36456,
+   "tests": 88,
+   "lines": 36542,
    "database": null,
    "tables": []
   },
@@ -1905,10 +1905,10 @@
     "os:settings"
    ],
    "shell": false,
-   "files": 75,
+   "files": 76,
    "source": 33,
-   "tests": 34,
-   "lines": 14971,
+   "tests": 35,
+   "lines": 15109,
    "database": "config",
    "tables": [
     "deploy_roll_retires",
@@ -1933,17 +1933,18 @@
     "os:files"
    ],
    "shell": false,
-   "files": 138,
-   "source": 68,
-   "tests": 53,
-   "lines": 24567,
+   "files": 145,
+   "source": 70,
+   "tests": 56,
+   "lines": 27194,
    "database": "files",
    "tables": [
     "erasure_certificates",
     "export_expiry",
     "files",
     "object_cleanup",
-    "scan_queue"
+    "scan_queue",
+    "staff_photo_hashes"
    ]
   },
   {
@@ -2284,7 +2285,7 @@
    "files": 409,
    "source": 200,
    "tests": 135,
-   "lines": 92365,
+   "lines": 92368,
    "database": "tenancy",
    "tables": [
     "academy_invites",
@@ -2502,7 +2503,7 @@
     "files": 8061,
     "source": 4081,
     "tests": 1653,
-    "lines": 1208354
+    "lines": 1208357
    },
    "care": {
     "files": 496,
@@ -2511,10 +2512,10 @@
     "lines": 80286
    },
    "community": {
-    "files": 226,
-    "source": 143,
-    "tests": 41,
-    "lines": 36970
+    "files": 228,
+    "source": 144,
+    "tests": 42,
+    "lines": 37325
    },
    "competitions": {
     "files": 166,
@@ -2553,10 +2554,10 @@
     "lines": 0
    },
    "platform": {
-    "files": 4868,
-    "source": 2570,
-    "tests": 1372,
-    "lines": 713778
+    "files": 4877,
+    "source": 2572,
+    "tests": 1377,
+    "lines": 716662
    },
    "shop": {
     "files": 69,
@@ -2568,7 +2569,7 @@
     "files": 180,
     "source": 121,
     "tests": 25,
-    "lines": 25766
+    "lines": 25768
    },
    "sites": {
     "files": 744,
@@ -2612,7 +2613,7 @@
     "files": 753,
     "source": 368,
     "tests": 251,
-    "lines": 169024
+    "lines": 169027
    },
    "notify": {
     "files": 458,
@@ -2636,7 +2637,7 @@
     "files": 59,
     "source": 35,
     "tests": 15,
-    "lines": 10587
+    "lines": 10607
    },
    "os:collaboration": {
     "files": 47,
@@ -2648,7 +2649,7 @@
     "files": 365,
     "source": 177,
     "tests": 114,
-    "lines": 82337
+    "lines": 82340
    },
    "os:devices": {
     "files": 73,
@@ -2663,10 +2664,10 @@
     "lines": 71619
    },
    "os:files": {
-    "files": 138,
-    "source": 68,
-    "tests": 53,
-    "lines": 24567
+    "files": 145,
+    "source": 70,
+    "tests": 56,
+    "lines": 27194
    },
    "os:identity": {
     "files": 479,
@@ -2705,10 +2706,10 @@
     "lines": 90687
    },
    "os:settings": {
-    "files": 142,
+    "files": 143,
     "source": 66,
-    "tests": 56,
-    "lines": 23711
+    "tests": 57,
+    "lines": 23849
    },
    "os:support-onboarding": {
     "files": 195,
@@ -2726,13 +2727,13 @@
     "files": 365,
     "source": 177,
     "tests": 114,
-    "lines": 82337
+    "lines": 82340
    },
    "os:unknown": {
-    "files": 14363,
-    "source": 7470,
-    "tests": 2903,
-    "lines": 2115528
+    "files": 14366,
+    "source": 7471,
+    "tests": 2905,
+    "lines": 2115984
    },
    "os:verification": {
     "files": 58,
@@ -2841,16 +2842,16 @@
   },
   "platform": {
    "platform": {
-    "links": 2237,
-    "sites": 3546
+    "links": 2240,
+    "sites": 3550
    },
    "unplaced": {
     "links": 76,
     "sites": 78
    },
    "academorix": {
-    "links": 474,
-    "sites": 539
+    "links": 476,
+    "sites": 541
    },
    "care": {
     "links": 28,
@@ -34872,10 +34873,10 @@
    "line": 103,
    "lines": [
     103,
-    251,
-    265,
-    276,
-    298
+    253,
+    267,
+    278,
+    300
    ],
    "from": "services/comms/showcase",
    "to": "services/comms/community",
@@ -37928,9 +37929,9 @@
   },
   {
    "path": "services/platform/files/media-library.ts",
-   "line": 176,
+   "line": 180,
    "lines": [
-    176
+    180
    ],
    "from": "services/platform/files",
    "to": "services/platform/tenancy",
@@ -37954,9 +37955,9 @@
   },
   {
    "path": "services/platform/files/media-library.ts",
-   "line": 184,
+   "line": 188,
    "lines": [
-    184
+    188
    ],
    "from": "services/platform/files",
    "to": "services/comms/community",
@@ -37978,9 +37979,9 @@
   },
   {
    "path": "services/platform/files/media-library.ts",
-   "line": 185,
+   "line": 189,
    "lines": [
-    185
+    189
    ],
    "from": "services/platform/files",
    "to": "services/coaching/development",
@@ -38002,9 +38003,9 @@
   },
   {
    "path": "services/platform/files/notice-holds.ts",
-   "line": 80,
+   "line": 104,
    "lines": [
-    80
+    104
    ],
    "from": "services/platform/files",
    "to": "services/platform/tenancy",
@@ -38048,6 +38049,56 @@
    ],
    "toPaths": [
     "packages/academorix/domain/src/video/wire.ts"
+   ]
+  },
+  {
+   "path": "services/platform/files/staff-photo-hash.ts",
+   "line": 3,
+   "lines": [
+    3
+   ],
+   "from": "services/platform/files",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:files"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "ASSISTANT_ATTACHMENT_PURPOSE"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/assistant-attachments.ts"
+   ]
+  },
+  {
+   "path": "services/platform/files/staff-photo-hashes.ts",
+   "line": 288,
+   "lines": [
+    288
+   ],
+   "from": "services/platform/files",
+   "to": "services/platform/tenancy",
+   "via": "client",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:files"
+   ],
+   "toLabels": [
+    "billing",
+    "os:tenancy",
+    "os:compliance-privacy"
+   ],
+   "names": [
+    "staffPhotosShown"
+   ],
+   "toPaths": [
+    "services/platform/tenancy/staff-photos.ts"
    ]
   },
   {
@@ -135031,8 +135082,8 @@
    "line": 50,
    "lines": [
     50,
-    53,
-    67
+    60,
+    74
    ],
    "from": "services/platform/files",
    "to": "services/platform/files",
@@ -138558,8 +138609,8 @@
    ],
    "linksOut": 408,
    "sitesOut": 651,
-   "linksIn": 1268,
-   "sitesIn": 1460,
+   "linksIn": 1270,
+   "sitesIn": 1462,
    "shellIn": 0,
    "kernelOut": 2470,
    "worst": [
@@ -139342,8 +139393,8 @@
    ],
    "linksOut": 305,
    "sitesOut": 719,
-   "linksIn": 317,
-   "sitesIn": 534,
+   "linksIn": 318,
+   "sitesIn": 535,
    "shellIn": 0,
    "kernelOut": 749,
    "worst": [
@@ -139475,5 +139526,5 @@
    "text": "`https://api.stripe.com/v1/${path}`,"
   }
  ],
- "testRows": 700
+ "testRows": 701
 }

@@ -456,7 +456,7 @@ export async function foundAcademy(
   const founder = authAs({
     tenantID: t.tenantId,
     userID: a.userID,
-    name: await callerName(a),
+    // No `name`: a member's name never rides in AuthData (ACA-2952); callerName reads it.
     grants: [grant("owner", t.rootPath)],
   });
   founder.personID = account.personId;

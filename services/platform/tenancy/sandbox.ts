@@ -19,7 +19,6 @@ import { getOrm } from "./orm";
 import { brandingEntitled, storedTheme, themeWire } from "./theme";
 import { readStoredTheme, writeStoredTheme } from "./theme-store";
 import { loadConfig, tenantById } from "./tree";
-import { callerName } from "./caller-name";
 
 /*
  * Sandbox academy (row 20.28; owner answer 2026-10-17 "Environments"): a live academy may have
@@ -253,7 +252,7 @@ async function provisionSandbox(
   const owner = authAs({
     tenantID: t.tenantId,
     userID: a.userID,
-    name: await callerName(a),
+    // No `name`: a member's name never rides in AuthData (ACA-2952); callerName reads it.
     grants: [grant("owner", t.rootPath)],
   });
   owner.personID = a.personID;

@@ -29,6 +29,7 @@ import { customDomainRemoved } from "./events";
 import { getOrm } from "./orm";
 import { mailDomainNotice, maskAddress } from "./domain-notices";
 import { planOf } from "./plans";
+import { callerName } from "./caller-name";
 
 /*
  * Custom domains (Settings → Domains, BL 3.1, S.12; rows 20.15 / 20.27, ADR 0014 §7).
@@ -652,7 +653,7 @@ export const MAX_HUB_DOMAINS = 2;
  */
 export async function insertDomain(
   em: EntityManager,
-  a: { tenantID: string; userID: string; displayName?: string | null },
+  a: Pick<AuthData, "tenantID" | "userID" | "actorLabel"> & { tenantID: string },
   input: {
     hostname: string;
     purpose: DomainPurpose;
@@ -682,6 +683,8 @@ export async function insertDomain(
         ? `A hub can have ${max} domains. Remove one first.`
         : `An academy can connect ${max} domains. Remove one first.`,
     );
+  // "Added … by <name>": AuthData carries ids only (ACA-2952), so the name is read from identity.
+  const createdByName = (await callerName(a)).trim().slice(0, 120) || null;
   try {
     await em.execute(
       `INSERT INTO custom_domains (id, tenant_id, hostname, purpose, verification_token,
@@ -694,7 +697,7 @@ export async function insertDomain(
         input.purpose,
         randomBytes(16).toString("hex"),
         fromPublicId("user", a.userID),
-        (a.displayName ?? "").trim().slice(0, 120) || null,
+        createdByName,
         hub,
         hub !== null && input.main === true,
       ],

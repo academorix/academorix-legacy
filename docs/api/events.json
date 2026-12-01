@@ -4,7 +4,7 @@
  "totals": {
   "topics": 138,
   "subscriptions": 328,
-  "cronJobs": 162,
+  "cronJobs": 163,
   "services": 50
  },
  "topics": [
@@ -4310,6 +4310,13 @@
    "schedule": null,
    "every": "1m",
    "source": "services/academy/people/crm/registration-kit-outbox.ts"
+  },
+  {
+   "name": "people-return-hold-address-key-purge",
+   "service": "people",
+   "schedule": "40 2 * * *",
+   "every": null,
+   "source": "services/academy/people/return-hold-address-key-purge.ts"
   },
   {
    "name": "people-website-leads-purge",

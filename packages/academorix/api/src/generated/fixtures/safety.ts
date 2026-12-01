@@ -1278,6 +1278,7 @@ export const pickupOverviewFixture: Res<safety.ServiceClient, "pickupOverview"> 
       addedBy: "addedBy",
       addedAt: "addedAt",
       revokedAt: null,
+      suspendedAt: null,
       state: "state",
     },
   ],
@@ -1468,6 +1469,7 @@ export const revokePickupPersonFixture: Res<safety.ServiceClient, "revokePickupP
   addedBy: "addedBy",
   addedAt: "addedAt",
   revokedAt: null,
+  suspendedAt: null,
   state: "state",
 };
 
@@ -1709,6 +1711,7 @@ export const savePickupPersonFixture: Res<safety.ServiceClient, "savePickupPerso
   addedBy: "addedBy",
   addedAt: "addedAt",
   revokedAt: null,
+  suspendedAt: null,
   state: "state",
 };
 
@@ -2240,6 +2243,7 @@ export const updateSafeguardingCaseFixture: Res<safety.ServiceClient, "updateSaf
 export const verifyPickupFixture: Res<safety.ServiceClient, "verifyPickup"> = {
   outcome: "outcome",
   reason: "reason",
+  reasonCode: null,
   athleteId: null,
   athleteName: null,
   collector: null,

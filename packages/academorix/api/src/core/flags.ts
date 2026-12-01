@@ -2566,6 +2566,20 @@ export const CAPABILITY_FLAGS = {
     true,
   ),
   /**
+   * Staff photo notice, who counts as staff for the viewer (ACA-2956): the gate that decides whether
+   * a viewer sees a staff member's approved photo before the notice line is acknowledged trusted the
+   * session's built-in staff role first, which ignores a grant's start and end dates. On, the gate
+   * asks only iam's `activeStaff` (built-in and custom roles, dates applied), so a just-expired or
+   * future-dated staff grant no longer sees unacknowledged photos. Off (the default, in every
+   * environment, production included), the earlier rule stands. An unreadable flag counts as off.
+   * Safeguarding-adjacent, so platform-wide (one switch, no academy or member override); an
+   * operator turns it on in staging first.
+   */
+  "staffPhoto.viewerStaffByGrantDates": offEverywhere(
+    "Staff photos: the viewer counts as staff only through iam (grant dates applied)",
+    false,
+  ),
+  /**
    * section 4): the new frame, rail, top bar, panel slot, account menu, Settings window and Activity.
    * On everywhere from day 1 (owner rule, 20 Nov: every feature ships enabled); an academy or a
    * person can still turn it off while the old shell exists. The Ops console uses no flag.

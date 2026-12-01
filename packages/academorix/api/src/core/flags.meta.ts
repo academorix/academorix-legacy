@@ -1298,6 +1298,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "HIGH-risk rollout (ACA-683 promotions #8c and #8d), per academy, default off: on for a pilot academy first once the adversarial verify passes, then on everywhere and the flag removed",
     removal: "ACA-2964",
   },
+  "staffPhoto.viewerStaffByGrantDates": {
+    owner: "safety",
+    expires: "2027-01-31",
+    reason:
+      "safeguarding-adjacent rollout (ACA-2956), platform-wide, default off: on in staging first, then production, then the flag and the built-in-role shortcut are removed",
+    removal: "ACA-2956",
+  },
   "console.shell.v2": {
     owner: "build-lane",
     expires: "2026-12-04",

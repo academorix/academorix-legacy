@@ -1,3 +1,4 @@
+import { fragmentLink } from "@academorix/domain";
 import type * as BetterAuthInfra from "@better-auth/infra";
 import { passkey } from "@better-auth/passkey";
 import { ACADEMORIX_AUTH_SERVER } from "@academorix/identity/server";
@@ -134,7 +135,7 @@ export const APP_MAGIC_LINK_CALLBACK = "academorix://magic-link";
 
 /**
  * The link a magic-link email carries. A request from the app (its callbackURL) gets the
- * universal / app link `https://<site>/auth/magic?token=…`: the phone opens the app, which
+ * universal / app link `https://<site>/auth/magic#token=…` (ACA-2952): the phone opens the app, which
  * completes the sign-in with its bearer (`GET /auth/magic-link/verify`, no browser cookie).
  * Without the app installed the site's page explains it. Everyone else keeps Better Auth's link.
  */
@@ -146,9 +147,8 @@ export function magicLinkURL(input: { url: string; token: string }, siteUrl: str
     return input.url;
   }
   if (callback !== APP_MAGIC_LINK_CALLBACK) return input.url;
-  const link = new URL("/auth/magic", siteUrl);
-  link.searchParams.set("token", input.token);
-  return link.toString();
+  // ACA-2952: the token in the fragment; the site page and the app read it from there.
+  return fragmentLink(siteUrl, "/auth/magic", { token: input.token });
 }
 
 /** Whether `url` is an absolute http(s) URL on a trusted origin (`https://*.x` wildcards too). */
@@ -347,9 +347,9 @@ function create(
         // sign-in host's page even when the request asked for ops.
         const onOps =
           requestedOrigin !== null && (await isOperatorCached(toPublicId("user", user.id)));
-        const url = new URL(resetPageURLFor(onOps ? requestedOrigin : null));
-        url.searchParams.set("token", token);
-        await sendAuthEmail({ to: user.email, kind: "reset_password", url: url.toString() });
+        // ACA-2952: the token rides in the fragment (`#token=`), never the path or query.
+        const url = fragmentLink(resetPageURLFor(onOps ? requestedOrigin : null), "", { token });
+        await sendAuthEmail({ to: user.email, kind: "reset_password", url });
       },
       // Security alert: the reset link was used. The mailer swallows delivery failures, so the
       // reset itself never fails on email.

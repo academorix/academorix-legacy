@@ -228,7 +228,7 @@ describe("the person's own change: nothing changes until the new address's code"
     const toNew = sent.filter((m) => m.to === next);
     expect(toOld).toHaveLength(1);
     expect(toNew).toHaveLength(1);
-    expect(toOld[0]?.html).toContain("/email/undo?token=");
+    expect(toOld[0]?.html).toContain("/email/undo#token=");
     expect(toNew[0]?.html).not.toContain("/email/undo");
     expect(toOld[0]?.html).not.toContain(next);
     // Trusted devices forgotten; the other session must replace its token; the answer rotated ours.

@@ -78,7 +78,7 @@ describe("magic link for the app", () => {
   it("emails the app link when the app asked for it", () => {
     const url = `https://api.test/auth/magic-link/verify?token=T1&callbackURL=${encodeURIComponent(APP_MAGIC_LINK_CALLBACK)}`;
     expect(magicLinkURL({ url, token: "T1" }, site)).toBe(
-      "https://academorix.com/auth/magic?token=T1",
+      "https://academorix.com/auth/magic#token=T1",
     );
   });
 

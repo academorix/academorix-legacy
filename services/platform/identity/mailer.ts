@@ -1,3 +1,4 @@
+import { toFragmentLink } from "@academorix/domain";
 import { createHash } from "node:crypto";
 
 import { toPublicId } from "@academorix/db";
@@ -655,7 +656,19 @@ export function renderAuthEmail(
 export const RESET_PASSWORD_TTL_SECONDS = 60 * 60;
 
 /** Send one account email. Never throws for a delivery problem (callers must not leak it). */
-export async function sendAuthEmail(input: AuthEmail & { locale?: string | null }): Promise<void> {
+/**
+ * ACA-2952: every link an account email carries has its credential in the FRAGMENT (`#token=…`), never the
+ * path or query, whoever built it (Better Auth's own verification URL included). Pure; tested.
+ */
+export function withFragmentLinks<T extends AuthEmail>(input: T): T {
+  const out = { ...input } as T & { url?: string | null; undoUrl?: string | null };
+  if (typeof out.url === "string") out.url = toFragmentLink(out.url);
+  if (typeof out.undoUrl === "string") out.undoUrl = toFragmentLink(out.undoUrl);
+  return out;
+}
+
+export async function sendAuthEmail(raw: AuthEmail & { locale?: string | null }): Promise<void> {
+  const input = withFragmentLinks(raw);
   const email = normalizeEmail(input.to);
   const url = "url" in input ? (input.url ?? null) : null;
   if (isLocal()) {

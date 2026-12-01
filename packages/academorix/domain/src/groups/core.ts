@@ -65,6 +65,7 @@ export * from "../pinned-pages";
 export * from "../console-layout";
 export * from "../layout-overview";
 export * from "../short-links";
+export * from "../link-credentials";
 export * from "../app-icons";
 export * from "../search";
 export * from "../onboarding-scope";

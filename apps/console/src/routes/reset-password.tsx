@@ -11,13 +11,17 @@ import { PolicyChecklist, usePasswordPolicy } from "@/components/auth/policy-che
 import { PasswordField } from "@/components/password-field";
 import { SignupShell } from "@/components/signup/signup-shell";
 import { useI18n } from "@/lib/i18n";
+import { dropCredential, heldCredential } from "@/lib/link-credentials";
 import { isNetworkFailure } from "@/lib/network-error";
 
+const RESET_PATH = "/reset-password";
+
 /*
- * /reset-password (public): the page the reset email links to — `?token=…`, or
- * `?error=INVALID_TOKEN` when Better Auth already refused the link. The token is read once
- * into state and then dropped from the address bar, so it doesn't linger in history or get
- * copied along with the URL. New password + confirmation → `resetPassword`; the server signs
+ * /reset-password (public): the page the reset email links to — `#token=…` (ACA-2952: the token in
+ * the fragment, never the path or query; the Worker redirects an older `?token=…` link to it), or
+ * `?error=INVALID_TOKEN` when Better Auth already refused the link. Boot takes the token out of the
+ * address bar before anything else reads it (lib/link-credentials.ts); the page reads it once into
+ * state, and drops it once the password is set. New password + confirmation → `resetPassword`; the server signs
  * the account's other sessions out. The rule is the account's effective Password Policy (spec
  * 044: the Platform Minimum, or a stricter academy minimum), shown as a live checklist; the
  * server repeats it and adds the breach check. A spent or expired token shows the
@@ -33,9 +37,9 @@ export default function ResetPasswordPage() {
   const [params] = useSearchParams();
   const reset = useResetPassword();
 
-  // Read once: the URL is cleaned right after (below), the token stays in memory only.
+  // Read once: boot already took it out of the address (ACA-2952); an error answer has none.
   const [token] = useState(() => {
-    const value = params.get("token");
+    const value = heldCredential(RESET_PATH, "token");
     return value && params.get("error") === null ? value : null;
   });
   const [view, setView] = useState<View>(token ? "form" : "invalid");
@@ -50,8 +54,7 @@ export default function ResetPasswordPage() {
   const MAX = policy.maxLength;
 
   useEffect(() => {
-    if (params.has("token") || params.has("error"))
-      void navigate("/reset-password", { replace: true });
+    if (params.has("token") || params.has("error")) void navigate(RESET_PATH, { replace: true });
   }, [params, navigate]);
 
   // A state change (invalid link, success) moves focus to its heading.
@@ -76,6 +79,7 @@ export default function ResetPasswordPage() {
       { token, newPassword: password },
       {
         onSuccess: () => {
+          dropCredential(RESET_PATH);
           setPassword("");
           setConfirm("");
           setView("done");

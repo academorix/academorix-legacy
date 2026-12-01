@@ -8,6 +8,7 @@
 // forwards only Dev tools' two prefixes to the API, after verifying the Cloudflare Access token
 // itself (dev-tools-proxy.ts, access-jwt.ts); production forwards neither.
 import { appLinks } from "./app-links.ts";
+import { legacyCredentialResponse } from "./credential-links.ts";
 import { customHostRoute } from "./custom-host.ts";
 import { oauthProxy } from "./oauth-proxy.ts";
 import { devToolsProxy, devToolsProxyOn } from "./dev-tools-proxy.ts";
@@ -156,6 +157,10 @@ export default {
     }
     const moved = hostRedirect(url, apex);
     if (moved) return secured(Response.redirect(moved.location, moved.status));
+    // ACA-2952: an old link with its credential in the path or query gets ONE no-store redirect to the
+    // fragment form (credential-links.ts), before any page is served. Nothing is logged.
+    const legacy = legacyCredentialResponse(url);
+    if (legacy) return secured(legacy, url.pathname);
     const own = await customHostRoute(
       req,
       url,

@@ -1,4 +1,4 @@
-import { CONNECT_NEXT } from "@/components/website/widgets/connect-model";
+import { CONNECT_NEXT } from "../components/website/widgets/connect-model";
 
 import { DESKTOP_AUTHORIZE_NEXT } from "./desktop-browser-sign-in";
 import { AI_APPROVE_NEXT } from "./ai-approve";

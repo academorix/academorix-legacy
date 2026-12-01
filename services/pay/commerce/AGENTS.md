@@ -133,6 +133,13 @@
 - ZATCA Phase 2 lives in `zatca/`: never log or return the OTP, the private key, the CSID
   secret or a signed XML body; views carry stage / environment / expiry only. Local / test talk
   to the offline fake (`zatca/fake-fatoora.ts`); other non-prod environments to ZATCA's sandbox.
+- UAE e-invoicing lives in `uae-einvoice/` (ACA-28, flag `commerce.einvoicing.uae`, off
+  everywhere, production included): `pint-ae.function.ts` writes PINT AE (UBL 2.1, Peppol) from
+  integer minor units and integer basis points, never a float; `asp.service.ts` is the Accredited
+  Service Provider port; the only adapter is the offline fake (`fake-asp.function.ts`), and
+  production gets none until the owner picks an ASP. `sendUaeEInvoice` reads the flag first and
+  fails closed. Never log a document body; a real adapter's credentials are `secret()`s read
+  through `readAppSecret()`. No endpoint, table or cron yet (they follow the provider ADR).
 - The invoice PDF (`pdf/`, `GET /commerce/invoices/:id/pdf`) is built in memory per request and
   never stored. Fonts and wordmarks are generated from the brand kit into `pdf/font-data.ts` /
   `pdf/logo-data.ts` (OFL in `pdf/OFL.md`); do not hand-edit them. Notifications attaches it to

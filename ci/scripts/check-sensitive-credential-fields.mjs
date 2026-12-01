@@ -54,10 +54,11 @@
 // in a whole URL field (a `url` holding a token) is not name-shaped either; such endpoints (the pay
 // link and live scoreboard link creators) say `sensitive: true` by hand too.
 //
-// fix/no-secrets-in-urls (u5) adds ci/scripts/credential-body-sensitive.test.mjs for its moved body
-// endpoints. When both have landed, that file folds into this one: its endpoints are request-body
-// credentials this check already covers, so its list goes and any assertion it has beyond "is
-// sensitive" becomes a test in sensitive-credential-fields.test.mjs.
+// The endpoints fix/no-secrets-in-urls (u5) moved a token from the path into the body (and the
+// legacy path forms kept during the deploy window) are request-body credentials this check covers:
+// each holds `request:token`. Their own test (ci/scripts/credential-body-sensitive.test.mjs) is
+// folded into sensitive-credential-fields.test.mjs (ACA-2952 fold-in): every assertion it made is a
+// case there ("the u5 moved-token endpoints"), and the file is gone.
 //
 // Exit 0 when every credential-shaped field is on a sensitive endpoint or allow-listed and every
 // bank-shaped field is on a sensitive endpoint, 1 otherwise.

@@ -2,7 +2,9 @@
 /* Tests for check-sensitive-credential-fields.mjs (ACA-2952, docs/standards/security.md): node:test
  * over planted inventories and allow-lists in temp directories, then the real tree. The last test is
  * the gate: every endpoint whose request or response holds a credential-shaped field is
- * `sensitive: true`, or the allow-list names the field with a reason. */
+ * `sensitive: true`, or the allow-list names the field with a reason. The u5 moved-token endpoints
+ * (folded in from the former ci/scripts/credential-body-sensitive.test.mjs) are pinned just before
+ * it, against the service source as well as the inventory. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -464,6 +466,106 @@ test("the allow-list refuses an entry without a reason, a non-credential name an
   assert.throws(() => readAllowList(write({ endpoints: [entry, entry] })), /listed twice/);
   assert.doesNotThrow(() => readAllowList(write({ endpoints: [entry] })));
 });
+
+/* The u5 moved-token endpoints (ACA-2952 v2, CTO 1 Dec 2026, adversarial verify of u5; folded in
+ * from ci/scripts/credential-body-sensitive.test.mjs). A credential that moved out of an API path
+ * into a request BODY must not land in the request's trace instead, so every endpoint that takes one
+ * of the moved tokens (the body form and its legacy path form alike) says `sensitive: true`. The v2
+ * verify found two that did not (the family invite preview and the push device revoke). The check
+ * above already sees each one (`request:token`); these cases pin them by name, against the service
+ * source (so a stale inventory cannot hide a dropped flag) and the inventory alike. A new endpoint
+ * for one of these flows is added here. */
+
+/** [service file, method, path]: each endpoint that carries a moved token (ACA-2952 u5). */
+const U5_MOVED_TOKEN_ENDPOINTS = [
+  // R1: the family invite preview.
+  ["services/academy/people/invites.ts", "POST", "/people/invites/preview"],
+  // Legacy path form: stays until its read is removed (url-credentials-allowlist.json removeAfter
+  // "<app release date + 30d>"); this row goes with it.
+  ["services/academy/people/invites.ts", "GET", "/people/invites/preview/:token"],
+  // G5: a push device's token.
+  ["services/platform/notifications/api.ts", "POST", "/notifications/push-devices/revoke"],
+  // Legacy path form: stays until its read is removed (url-credentials-allowlist.json); this row
+  // goes with it.
+  ["services/platform/notifications/api.ts", "DELETE", "/notifications/push-devices/:token"],
+  // The pay link.
+  ["services/money/commerce/pay-links.ts", "POST", "/commerce/pay-links/view"],
+  // Legacy path form: remove after 2026-12-15 (url-credentials-allowlist.json removeAfter), with
+  // the legacy read; until then this row stays.
+  ["services/money/commerce/pay-links.ts", "GET", "/commerce/pay-links/:token"],
+  ["services/money/commerce/pay-links.ts", "POST", "/commerce/pay-links/intent"],
+  // Legacy path form: remove after 2026-12-15 (url-credentials-allowlist.json removeAfter), with
+  // the legacy read; until then this row stays.
+  ["services/money/commerce/pay-links.ts", "POST", "/commerce/pay-links/:token/intent"],
+  // The live score link.
+  ["services/academy/competition/scoreboard-links.ts", "POST", "/public/scoreboard"],
+  // The Oversight (authority) invitation.
+  [
+    "services/platform/identity/authority-members.ts",
+    "POST",
+    "/public/authority/invitations/lookup",
+  ],
+  // Legacy path form: remove after 2026-12-15 (url-credentials-allowlist.json removeAfter), with
+  // the legacy read; until then this row stays.
+  [
+    "services/platform/identity/authority-members.ts",
+    "GET",
+    "/public/authority/invitations/:token",
+  ],
+];
+
+/** Every `api({ … })` options object of a source file (they hold no nested braces). */
+function sourceEndpointOptions(source) {
+  return [...source.matchAll(/\bapi\(\s*(\{[^{}]*\})/g)].map((m) => {
+    const block = m[1];
+    const str = (key) => new RegExp(`\\b${key}:\\s*"([^"]*)"`).exec(block)?.[1] ?? null;
+    return {
+      method: str("method"),
+      path: str("path"),
+      sensitive: /\bsensitive:\s*true\b/.test(block),
+    };
+  });
+}
+
+test("the source parser reads method, path and sensitive from an options object", () => {
+  const src = `export const a = api(
+  { expose: true, auth: false, method: "POST", path: "/x/y", sensitive: true },
+  async () => ({}),
+);
+export const b = api(
+  {
+    expose: true,
+    method: "GET",
+    path: "/x/:token",
+    tags: ["t"],
+  },
+  async () => ({}),
+);`;
+  assert.deepEqual(sourceEndpointOptions(src), [
+    { method: "POST", path: "/x/y", sensitive: true },
+    { method: "GET", path: "/x/:token", sensitive: false },
+  ]);
+});
+
+const u5Inventory = JSON.parse(readFileSync(join(root, "tests/e2e/api/inventory.json"), "utf8"));
+
+for (const [file, method, path] of U5_MOVED_TOKEN_ENDPOINTS)
+  test(`the u5 moved-token endpoint ${method} ${path} is sensitive (its token stays out of traces)`, () => {
+    // The service source declares it once, with `sensitive: true`.
+    const declared = sourceEndpointOptions(readFileSync(join(root, file), "utf8")).filter(
+      (e) => e.method === method && e.path === path,
+    );
+    assert.equal(declared.length, 1, `${file}: ${method} ${path} declared once`);
+    assert.equal(declared[0].sensitive, true, `${file}: ${method} ${path} needs sensitive: true`);
+    // The inventory the check reads agrees: one entry, from that file, sensitive.
+    const id = `${method} ${path}`;
+    const listed = u5Inventory.endpoints.filter((e) => endpointId(e) === id);
+    assert.equal(listed.length, 1, `${id} is in the inventory once`);
+    assert.ok(String(listed[0].source).startsWith(`${file}:`), `${id} comes from ${file}`);
+    assert.equal(listed[0].sensitive, true, `${id} is sensitive in the inventory`);
+    // And the check itself sees the moved token, so dropping the flag fails the gate below too.
+    assert.ok(credentialFields(listed[0]).includes("request:token"), `${id} holds request:token`);
+  });
 
 test("the repository: every credential-shaped field is on a sensitive endpoint or allow-listed", () => {
   const lines = [];

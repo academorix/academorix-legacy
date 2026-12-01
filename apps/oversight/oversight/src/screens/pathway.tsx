@@ -7,7 +7,7 @@ import type {
 import { usePathway } from "@academorix/oversight-api/react";
 
 import { EntityLink } from "@/components/entity-link/entity-link";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import { SummaryTable, type SummaryColumn } from "@academorix/console-kit";
 import { KpiTile, KpiTiles } from "@/components/kpi/kpi";
 import { CountValue, DataBar, Panel, QueryState, usePrivacyText } from "@/components/kit/kit";
 import { Notice } from "@/components/notice/notice";

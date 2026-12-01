@@ -17,8 +17,8 @@ import {
   SafetyValue,
 } from "@/components/kit/kit";
 import { MenuButton } from "@/components/menu-button/menu-button";
-import { LoadMoreFoot } from "@/components/kit-console/load-more-foot";
-import type { CursorPaging } from "@/components/kit-console/use-cursor-list";
+import { LoadMoreFoot } from "@academorix/console-kit";
+import type { CursorPaging } from "@/hooks/use-cursor-list";
 import { Notice } from "@/components/notice/notice";
 import { ActionLink } from "@/components/pressable/pressable";
 import { useLightUp, useLit } from "@/components/work-surface/hover";

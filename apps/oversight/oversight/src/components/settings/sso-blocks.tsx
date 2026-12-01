@@ -8,7 +8,7 @@ import { Button, Chip } from "@heroui/react";
 
 import { Notice } from "@/components/notice/notice";
 import { useReachText } from "@/components/reach-picker/reach-picker";
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import { SummaryTable, type SummaryColumn } from "@academorix/console-kit";
 import { CopyRow, useCopy } from "@/components/settings/copy-row";
 import { EditConnectionSheet } from "@/components/settings/sso-form";
 import {

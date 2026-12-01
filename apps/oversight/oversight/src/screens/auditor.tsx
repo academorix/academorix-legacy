@@ -16,10 +16,16 @@ import { CircleCheck, CircleDashed, CircleQuestion, Lock, Plus } from "@gravity-
 import { Button, ProgressBar } from "@heroui/react";
 import { useState } from "react";
 
-import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
+import {
+  SummaryTable,
+  type SummaryColumn,
+  StatusChip,
+  EmptyState,
+  PageHeader,
+  PageShell,
+} from "@academorix/console-kit";
 import { ChoiceCards, CountedText } from "@/components/fields/fields";
 import { PersonLine, QueryState } from "@/components/kit/kit";
-import { StatusChip, EmptyState, PageHeader, PageShell } from "@academorix/console-kit";
 import { Notice } from "@/components/notice/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay/overlay";
 import { ActionLink } from "@/components/pressable/pressable";

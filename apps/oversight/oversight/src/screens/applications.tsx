@@ -10,15 +10,17 @@ import { useNavigate } from "react-router";
 
 import { ApplicationStatusChip } from "@/components/application-kit/application-kit";
 import { Ltr } from "@/components/case-kit/case-kit";
-import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
-import { PageShell } from "@academorix/console-kit";
 import {
+  ALL,
+  Filters,
+  type ResourceFilter,
+  PageShell,
   ResourceTable,
   type ResourceColumn,
   type RowAction,
-} from "@/components/kit-console/resource-table";
+} from "@academorix/console-kit";
 import { SubPageHeader } from "@/components/academies-switch/sub-page-header";
-import { useCursorList } from "@/components/kit-console/use-cursor-list";
+import { useCursorList } from "@/hooks/use-cursor-list";
 import { StartRegistrationSheet } from "@/components/start-registration-sheet/start-registration-sheet";
 import { APPLICATION_STATUSES } from "@/functions/applications.function";
 import { useRouteSheet } from "@/functions/drawer.function";

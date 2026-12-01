@@ -153,7 +153,11 @@ test("one rate limit per group, POST only, on the group's hosts, with and withou
   );
   assert.ok(signIn.expression.includes('"/auth/sign-in/email" "/auth/sign-in/email/"'));
   const ai = rules.find((r) => r.ref.endsWith("rl-public-ai-landing"));
-  assert.ok(ai.expression.includes('http.host in {"academorix.com" "www.academorix.com"}'));
+  assert.ok(
+    ai.expression.includes(
+      'http.host in {"academorix.com" "www.academorix.com" "apps.academorix.com"}',
+    ),
+  );
 });
 
 test("bot rules: verified bots and no User-Agent always; the bot score only with Bot Management", () => {

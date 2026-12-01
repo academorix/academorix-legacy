@@ -124,7 +124,7 @@ const pubsubCheck = cachedPubsubHealth(async () => (await canaryDeliveries.get(M
  * "checkedAt":"…"}`, 200 when ok and 503 otherwise, held 15 s in memory per instance.
  */
 export const healthPubsub = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/health/pubsub" },
+  { expose: true, auth: false, method: "GET", path: "/health/pubsub", sensitive: true },
   async (_req, res) => {
     const result = await pubsubCheck();
     res.writeHead(result.ok ? 200 : 503, {

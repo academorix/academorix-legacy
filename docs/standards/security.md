@@ -144,12 +144,16 @@ send the session cookie to every endpoint on the API host, `auth: false` ones to
 - **Declared services** get it from the generator: `tools/scripts/gen-service.mjs` writes `sensitive: true`
   on every exposed endpoint (always `auth: true`); an internal one only when it declares
   `http.sensitive`.
-- **The allow-list** `ci/scripts/sensitive-by-default.json` `public` names the few exposed endpoints that
-  stay recorded, each with its reason: machine probes and static metadata that take no credential, receive
-  no cookie or `Authorization` and return no personal data (`/health`, `/health/deep`, `/health/pubsub`,
-  `/health/payments-webhook`, `/oauth/jwks`, `/oauth/metadata`, `/.well-known/oauth-protected-resource`
-  and its `/mcp`). An `auth: true` endpoint is never listed: the check refuses it, and one with a
-  credential-shaped field or a token in its path.
+- **The allow-list** `ci/scripts/sensitive-by-default.json` `public` is **empty** (CTO 1 Dec 2026, trace
+  leak f1c). The machine probes and static metadata it used to list (`/health`, `/health/deep`,
+  `/health/pubsub`, `/health/payments-webhook`, `/oauth/jwks`, `/oauth/metadata`,
+  `/.well-known/oauth-protected-resource` and its `/mcp`) are sensitive too: they return public data, so
+  only trace detail is lost, and a signed-in browser that opens one no longer leaves its session cookie
+  in a trace. A new entry needs a `proof`, `{ "host": "<hostname>", "evidence": "<where the host is
+  configured and why no browser cookie reaches it>" }`: the endpoint is served only on a host no browser
+  cookie is scoped to. A bare reason is not proof, and a host under `academorix.com`,
+  `academorix.online` or `localhost` (the session cookie's domains) is refused. An `auth: true` endpoint
+  is never listed: the check refuses it, and one with a credential-shaped field or a token in its path.
 - **The check** (T1): `node ci/scripts/check-sensitive-credential-fields.mjs --only exposed` fails on any
   exposed endpoint (typed, raw or streaming) of the inventory that is neither sensitive nor listed, and
   cross-checks the inventory against the source with the TypeScript parser: a file that declares more

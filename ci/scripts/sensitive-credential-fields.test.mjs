@@ -18,6 +18,7 @@ import {
   BANK_WORDS,
   BASELINE_OWNER,
   CREDENTIAL_WORDS,
+  PUBLIC_PROOF_REFUSED_HOSTS,
   TOKEN_PATH_BASELINE_MAX,
   actorLabelFindings,
   canCarrySecret,
@@ -31,6 +32,7 @@ import {
   isCredentialName,
   main,
   nameWords,
+  publicProofProblem,
   isTokenParamName,
   readAllowList,
   readPolicy,
@@ -680,6 +682,11 @@ function wire({
 const PUBLIC_HEALTH = {
   endpoint: "GET /health",
   reason: "the uptime probe: no credential, no cookie, ok and a revision only",
+  proof: {
+    host: "probe.planted-monitor.example",
+    evidence:
+      "planted: the probe host is a separate registrable domain no session cookie is scoped to",
+  },
 };
 
 test("T1: an exposed endpoint that is not sensitive fails; sensitive passes; internal is not read", () => {
@@ -946,6 +953,90 @@ test("T2: the policy refuses a reviewed token, an unowned or oversized baseline 
   );
 });
 
+// ---- f1c: the public allow-list is empty; a new entry needs proof (CTO 1 Dec 2026) ----------
+
+test("f1c: the empty public list passes; an entry with a proof that holds passes", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sensitive-public-proof-"));
+  const write = (data) => {
+    const p = join(dir, `policy-${Math.random().toString(36).slice(2)}.json`);
+    writeFileSync(p, JSON.stringify(data));
+    return p;
+  };
+  assert.deepEqual(readPolicy(write({ public: [] })).public, []);
+  assert.deepEqual(readPolicy(write({})).public, []);
+  assert.equal(readPolicy(write({ public: [PUBLIC_HEALTH] })).public.length, 1);
+  assert.equal(publicProofProblem(PUBLIC_HEALTH), null);
+  // T1 passes on an empty list when every exposed endpoint is sensitive.
+  const r = compareExposed(
+    { endpoints: [wire({ path: "/health", auth: false, sensitive: true })] },
+    { public: [] },
+  );
+  assert.deepEqual([r.unlisted, r.refused, r.stale], [[], [], []]);
+});
+
+test("f1c: a public entry without proof fails: no proof, a sentence, a cookie host, thin evidence", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sensitive-public-proof-"));
+  const write = (data) => {
+    const p = join(dir, `policy-${Math.random().toString(36).slice(2)}.json`);
+    writeFileSync(p, JSON.stringify(data));
+    return p;
+  };
+  const { proof: _proof, ...bare } = PUBLIC_HEALTH;
+  const evidence = PUBLIC_HEALTH.proof.evidence;
+  const cases = [
+    [bare, /no `proof`: a bare reason is not proof/],
+    [{ ...bare, proof: "a monitor, not a browser: no cookie ever reaches it" }, /not a sentence/],
+    [{ ...bare, proof: ["probe.planted-monitor.example"] }, /not a sentence/],
+    [{ ...bare, proof: { evidence } }, /proof\.host/],
+    [{ ...bare, proof: { host: "not a host", evidence } }, /proof\.host/],
+    [{ ...bare, proof: { host: "api.academorix.com", evidence } }, /under academorix\.com/],
+    [{ ...bare, proof: { host: "academorix.com", evidence } }, /under academorix\.com/],
+    [{ ...bare, proof: { host: "API.Academorix.Com", evidence } }, /under academorix\.com/],
+    [{ ...bare, proof: { host: "api.academorix.online", evidence } }, /under academorix\.online/],
+    [{ ...bare, proof: { host: "localhost", evidence } }, /under localhost/],
+    [{ ...bare, proof: { host: "probe.planted-monitor.example" } }, /proof\.evidence/],
+    [
+      { ...bare, proof: { host: "probe.planted-monitor.example", evidence: "a probe host" } },
+      /proof\.evidence/,
+    ],
+    [
+      { ...bare, proof: { host: "probe.planted-monitor.example", evidence: bare.reason } },
+      /repeats the reason/,
+    ],
+  ];
+  for (const [entry, why] of cases) {
+    assert.match(String(publicProofProblem(entry)), why, JSON.stringify(entry));
+    assert.throws(() => readPolicy(write({ public: [entry] })), why, JSON.stringify(entry));
+    // T1 refuses it too, for a policy that did not come through readPolicy.
+    const r = compareExposed(
+      { endpoints: [wire({ path: "/health", auth: false })] },
+      { public: [entry] },
+    );
+    assert.equal(r.refused.length, 1, JSON.stringify(entry));
+    assert.match(r.refused[0].reason, why);
+  }
+  for (const d of ["academorix.com", "academorix.online"])
+    assert.ok(PUBLIC_PROOF_REFUSED_HOSTS.includes(d), `${d}: a session cookie domain is refused`);
+});
+
+test("f1c: the CLI fails on a planted public entry without proof", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sensitive-public-proof-"));
+  const policy = join(dir, "policy.json");
+  const { proof: _proof, ...bare } = PUBLIC_HEALTH;
+  writeFileSync(policy, JSON.stringify({ public: [bare] }));
+  writeFileSync(
+    join(dir, "inventory.json"),
+    JSON.stringify({ endpoints: [wire({ path: "/health", auth: false })] }),
+  );
+  const r = spawnSync(
+    process.execPath,
+    [script, "--only", "exposed", "--inventory", join(dir, "inventory.json"), "--policy", policy],
+    { encoding: "utf8" },
+  );
+  assert.notEqual(r.status, 0);
+  assert.match(r.stdout + r.stderr, /a bare reason is not proof/);
+});
+
 test("the repository: every exposed endpoint is sensitive or public by reason, and no new token path", () => {
   const lines = [];
   const errors = [];
@@ -958,20 +1049,8 @@ test("the repository: every exposed endpoint is sensitive or public by reason, a
   assert.ok(lines.some((l) => /^sensitive-by-default: \d+ exposed endpoints/.test(l)));
   assert.ok(lines.some((l) => /^token-paths: \d+ token-named path segments/.test(l)));
   const policy = readPolicy(join(root, "ci/scripts/sensitive-by-default.json"));
-  // The public list stays this small: machine probes and static metadata, never `auth: true`.
-  assert.deepEqual(
-    policy.public.map((e) => e.endpoint),
-    [
-      "GET /health",
-      "GET /health/deep",
-      "GET /health/pubsub",
-      "GET /health/payments-webhook",
-      "GET /oauth/jwks",
-      "GET /oauth/metadata",
-      "GET /.well-known/oauth-protected-resource",
-      "GET /.well-known/oauth-protected-resource/mcp",
-    ],
-  );
+  // The public list is EMPTY (f1c, CTO 1 Dec 2026): the 8 former entries are sensitive now.
+  assert.deepEqual(policy.public, []);
   // The F3 baseline is the known list of 1 Dec 2026 and only shrinks: an entry outside it fails here.
   const KNOWN_F3 = new Set([
     "GET /people/invites/preview/:token",
@@ -1000,6 +1079,23 @@ test("the repository: every exposed endpoint is sensitive or public by reason, a
   const exposed = inventory.endpoints.filter((e) => e.expose === true);
   for (const e of exposed.filter((x) => x.auth !== false))
     assert.equal(e.sensitive, true, `${endpointId(e)} (auth: true) is sensitive`);
+  // f1c: the former public probes and metadata documents are sensitive, and so is every exposed one.
+  const formerPublic = [
+    "GET /health",
+    "GET /health/deep",
+    "GET /health/pubsub",
+    "GET /health/payments-webhook",
+    "GET /oauth/jwks",
+    "GET /oauth/metadata",
+    "GET /.well-known/oauth-protected-resource",
+    "GET /.well-known/oauth-protected-resource/mcp",
+  ];
+  for (const id of formerPublic) {
+    const e = exposed.find((x) => endpointId(x) === id);
+    assert.ok(e, `${id} is exposed`);
+    assert.equal(e.sensitive, true, `${id} is sensitive`);
+  }
+  for (const e of exposed) assert.equal(e.sensitive, true, `${endpointId(e)} is sensitive`);
 });
 
 // ---- f1v: what the adversarial verify found (ACA-2952) ---------------------------------------

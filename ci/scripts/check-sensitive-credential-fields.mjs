@@ -14,9 +14,15 @@
 //                response header (Set-Cookie) and the payload of an endpoint that is not
 //                `sensitive`, so every exposed endpoint (typed, raw or streaming) says
 //                `sensitive: true` unless ci/scripts/sensitive-by-default.json lists it under
-//                `public` with a reason. A `public` entry is refused when its endpoint has
-//                `auth: true` (it receives Authorization or the cookie by definition), holds a
-//                credential-shaped field or a token-named path segment. The inventory is
+//                `public`. The `public` list is EMPTY (CTO 1 Dec 2026, trace leak f1c: the health
+//                probes, the OAuth jwks / metadata and the two /.well-known documents turned
+//                sensitive, because a signed-in browser sends the cross-subdomain session cookie
+//                to every endpoint on the API host). A new entry needs a `proof`
+//                ({ host, evidence }: the endpoint is served only on a host no browser cookie is
+//                scoped to, PUBLIC_PROOF_REFUSED_HOSTS never; a bare `reason` is not proof), and
+//                is refused when its endpoint has `auth: true` (it receives Authorization or the
+//                cookie by definition), holds a credential-shaped field or a token-named path
+//                segment. The inventory is
 //                cross-checked against the source: a file with more `expose: true` declarations
 //                than the inventory has exposed endpoints from it (an alias import, a declaration
 //                the inventory parser missed) fails, so nothing exposed escapes the check. So
@@ -452,10 +458,53 @@ export const tokenSegments = (endpoint) =>
 const ENDPOINT_ID = /^[A-Z*,]+ \/\S*$/;
 
 /**
+ * The cookie domains a `public` entry's proof host may never be, or sit under: the session
+ * cookie's `Domain` per environment (services/platform/identity/auth-cookies.ts: production
+ * `academorix.com`, staging-aws `academorix.online`) and `localhost` (the host-only local cookie).
+ * Every endpoint on `api.<domain>` receives the cross-subdomain session cookie from a signed-in
+ * browser, so it is never proof.
+ */
+export const PUBLIC_PROOF_REFUSED_HOSTS = ["academorix.com", "academorix.online", "localhost"];
+
+/** The least an entry's `proof.evidence` says (where the host is configured, why no cookie reaches it). */
+export const PUBLIC_PROOF_MIN_EVIDENCE = 40;
+
+const HOSTNAME =
+  /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+
+/**
+ * Why a `public` entry's proof does not hold, or null when it does. The proof is
+ * `{ host, evidence }`: the hostname the endpoint is served on, which no browser cookie is scoped to
+ * (never a PUBLIC_PROOF_REFUSED_HOSTS domain or a subdomain of one), and evidence of at least
+ * PUBLIC_PROOF_MIN_EVIDENCE characters that is not the entry's `reason`. A bare reason, a string
+ * proof or a missing proof is refused (CTO 1 Dec 2026, trace leak f1c).
+ */
+export function publicProofProblem(entry) {
+  const proof = entry?.proof;
+  if (proof === undefined || proof === null)
+    return "no `proof`: a bare reason is not proof; `proof` is { host, evidence } showing the endpoint is unreachable from a cookie-bearing browser";
+  if (typeof proof !== "object" || Array.isArray(proof))
+    return "`proof` is { host, evidence }, not a sentence: a bare reason is not proof";
+  const host = typeof proof.host === "string" ? proof.host.trim().toLowerCase() : "";
+  if (!HOSTNAME.test(host) && host !== "localhost")
+    return "`proof.host` is the hostname the endpoint is served on (a.example.net)";
+  const refused = PUBLIC_PROOF_REFUSED_HOSTS.find((d) => host === d || host.endsWith(`.${d}`));
+  if (refused)
+    return `\`proof.host\` ${host} is under ${refused}, a domain the session cookie is scoped to: a signed-in browser sends the cookie there`;
+  const evidence = typeof proof.evidence === "string" ? proof.evidence.trim() : "";
+  if (evidence.length < PUBLIC_PROOF_MIN_EVIDENCE)
+    return `\`proof.evidence\` says (in ${PUBLIC_PROOF_MIN_EVIDENCE}+ characters) where the host is configured and why no browser cookie reaches it`;
+  if (evidence === String(entry.reason ?? "").trim())
+    return "`proof.evidence` repeats the reason: a bare reason is not proof";
+  return null;
+}
+
+/**
  * Reads and validates ci/scripts/sensitive-by-default.json. Throws on a malformed entry: a reason
  * of 12+ characters everywhere, "<METHOD> <path>" ids, nothing listed twice, a baseline entry that
  * names its remover (BASELINE_OWNER) and fits TOKEN_PATH_BASELINE_MAX, and a reviewed entry that
- * covers a weak word only (a `:token` is never "not a credential").
+ * covers a weak word only (a `:token` is never "not a credential"). Every `public` entry
+ * needs a `proof` that holds (publicProofProblem).
  */
 export function readPolicy(path) {
   const data = JSON.parse(readFileSync(path, "utf8"));
@@ -474,6 +523,8 @@ export function readPolicy(path) {
       throw new Error(
         `${at}: "reason" must say why no credential, cookie or personal data is on its wire`,
       );
+    const proofProblem = publicProofProblem(e);
+    if (proofProblem) throw new Error(`${at}: ${proofProblem}`);
     if (seen.has(e.endpoint)) throw new Error(`${at}: listed twice`);
     seen.add(e.endpoint);
   });
@@ -531,7 +582,8 @@ export function readPolicy(path) {
  * T1. Every exposed endpoint is `sensitive` or listed under `public`.
  *   unlisted  [{ endpoint, source, reason }]: exposed, not sensitive, not listed (the failures)
  *   refused   [{ endpoint, source, reason }]: listed, but the listing is wrong: `auth: true`, a
- *             credential-shaped field or a token-named path segment (failures too)
+ *             credential-shaped field, a token-named path segment or no `proof`
+ *             (publicProofProblem; failures too)
  *   stale     listed entries that match no exposed endpoint, or one that is sensitive now
  *   counted   { exposed, sensitive, listed }
  */
@@ -586,6 +638,12 @@ export function compareExposed(inventory, policy = { public: [] }) {
         endpoint: id,
         source,
         reason: `listed as public, but its path carries ${tokenSegments(endpoint).join(" ")}`,
+      });
+    else if (publicProofProblem(entry))
+      refused.push({
+        endpoint: id,
+        source,
+        reason: `listed as public, but ${publicProofProblem(entry)}`,
       });
   }
   const stale = [...listed.keys()]
@@ -888,7 +946,7 @@ export function main(argv = process.argv.slice(2), log = console.log, err = cons
       for (const s of r.stale) log(`stale sensitive-by-default entry (delete it): ${s}`);
       if (!r.unlisted.length && !r.refused.length && !gaps.length && !encoreGaps.length)
         log(
-          `sensitive-by-default: ${r.counted.exposed} exposed endpoints; ${r.counted.sensitive} are sensitive, ${r.counted.listed} public by a reviewed reason.`,
+          `sensitive-by-default: ${r.counted.exposed} exposed endpoints; ${r.counted.sensitive} are sensitive, ${r.counted.listed} public by proof.`,
         );
       else {
         err(
@@ -905,7 +963,7 @@ export function main(argv = process.argv.slice(2), log = console.log, err = cons
             `  ${g.file}: ${g.declared} \`expose: true\` declarations, ${g.inventory} in the inventory: run \`pnpm api:inventory\`, or declare the endpoint with \`api(...)\` from encore.dev/api`,
           );
         err(
-          "Add `sensitive: true` to the endpoint's options and run `pnpm api:inventory`. Only an `auth: false` endpoint with no credential, no cookie and no personal data on its wire goes under `public` in ci/scripts/sensitive-by-default.json, with its reason.",
+          "Add `sensitive: true` to the endpoint's options and run `pnpm api:inventory`. The `public` list in ci/scripts/sensitive-by-default.json is empty: an entry needs an `auth: false` endpoint with no credential and no personal data on its wire, and a `proof` ({ host, evidence }) that it is served only on a host no browser cookie is scoped to.",
         );
       }
     }

@@ -147,9 +147,12 @@
         "error.code.people_consent_staff_cannot_record",
         "error.code.people_guest_consent_paper_only",
         "error.code.people_lead_marketing_consent_family_only",
-        "error.code.safety_adult_decides_consent",
         "error.code.people_trial_video_adult_trialist_decides"
       ]
+    },
+    {
+      "why": "error/refusal message, nothing is agreed to: the request is refused because from 18 the athlete decides the consent, or because their age could not be checked just now (try again in a moment); the consent wording itself is a legal text",
+      "keys": ["error.code.safety_adult_decides_consent"]
     },
     {
       "why": "help pages and product tours for staff: they explain how consents and privacy settings work; they are not the wording anyone agrees to",

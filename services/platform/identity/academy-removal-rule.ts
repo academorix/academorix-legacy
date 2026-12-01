@@ -124,6 +124,47 @@ export function auditActionOf(
   return "academy_member.removed";
 }
 
+/**
+ * The steps of ending access that follow the membership (ACA-2769 cv, adversarial verify): every
+ * step is tried even when an earlier one failed. Before this, one service failing (people's
+ * guardian links, say) skipped everything after it: the person's open invites, calendar feeds and
+ * live pickup codes stayed live, and the membership's audit entry was never written, because a
+ * repeat finds the membership ended and has nothing left to audit. `run` answers `none` for a step
+ * that failed and remembers it; `rethrow` throws the first failure once every step has run, so the
+ * caller still answers an error (a removal is retried; an account deletion counts the academy as
+ * failed and the erase job runs it again).
+ */
+export interface EndSteps {
+  /** Run one step; a failure is remembered and `none` answered instead. */
+  run<T>(step: string, fn: () => Promise<T>, none: T): Promise<T>;
+  /** The names of the steps that failed, in the order they ran. */
+  readonly failed: readonly string[];
+  /** Throw the first failure, when a step failed. */
+  rethrow(): void;
+}
+
+/** A fresh {@link EndSteps}; `onFail` hears each failure as it happens (a log line). */
+export function endSteps(onFail: (step: string, error: unknown) => void = () => {}): EndSteps {
+  const failed: string[] = [];
+  const errors: unknown[] = [];
+  return {
+    failed,
+    async run<T>(step: string, fn: () => Promise<T>, none: T): Promise<T> {
+      try {
+        return await fn();
+      } catch (e) {
+        failed.push(step);
+        errors.push(e);
+        onFail(step, e);
+        return none;
+      }
+    },
+    rethrow(): void {
+      if (errors.length) throw errors[0];
+    },
+  };
+}
+
 /** The stable codes of the refusals below (`@academorix/domain` error-codes-platform.ts). */
 export type RemovalRefusalCode =
   | "identity_remove_yourself_by_leaving"

@@ -4,9 +4,9 @@
  "totals": {
   "services": 51,
   "sourceFiles": 2813,
-  "sourceLines": 612142,
+  "sourceLines": 612266,
   "testFiles": 1757,
-  "testLines": 429819,
+  "testLines": 429910,
   "endpoints": 3085
  },
  "casts": {
@@ -906,8 +906,8 @@
    }
   },
   "identity": {
-   "sourceLines": 48103,
-   "testLines": 43797,
+   "sourceLines": 48215,
+   "testLines": 43843,
    "casts": {
     "asAny": 0,
     "asNever": 12,
@@ -1196,8 +1196,8 @@
    }
   },
   "people": {
-   "sourceLines": 27663,
-   "testLines": 17745,
+   "sourceLines": 27673,
+   "testLines": 17790,
    "casts": {
     "asAny": 1,
     "asNever": 429,
@@ -1341,7 +1341,7 @@
    }
   },
   "safety": {
-   "sourceLines": 15402,
+   "sourceLines": 15404,
    "testLines": 12038,
    "casts": {
     "asAny": 0,

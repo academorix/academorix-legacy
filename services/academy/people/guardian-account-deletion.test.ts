@@ -13,12 +13,14 @@
  *     grants; a re-link waits (`pending_claim`) and its invite awaits readmission; accepting it
  *     before staff confirm is refused; the confirmation shows "account deleted" and a date only;
  *     once staff confirm (audited) and the person accepts, the link is active and grants return.
+ *   - (cv) the new account is invited as an adult athlete's own login: the deleted account's hold is
+ *     carried by the address before the check, so the acceptance is refused (value-free not_found).
  * Runtime: Encore test (people + identity + iam + safety, real handlers and RLS). Run under the
  * suite lock.
  */
 import { randomUUID } from "node:crypto";
 
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { iam, identity, people } from "~encore/clients";
@@ -278,6 +280,51 @@ describe("account deletion with guardian links (ACA-2769 c1)", () => {
     expect(await holdsOf(B, userId)).toEqual([
       { open: true, end_cause: "account_deleted", keyed: true },
     ]);
+  });
+
+  it("cv: a new account with a deleted guardian's address can't come back as an athlete's own login", async () => {
+    const address = `gad.${letters(8)}@example.com`;
+    const child = await childIn(A, address);
+    const userId = child.guardians[0]!.userId;
+    await A.claim(userId);
+    await identity.requestDeletion(
+      { idempotencyKey: idem() },
+      { authData: A.guardianAuth(userId) },
+    );
+    await identityDb.exec`
+      UPDATE "user" SET "deletion_requested_at" = now() - interval '29 days'
+       WHERE id = ${fromPublicId("user", userId)}`;
+    await identity.eraseDeletedAccounts();
+    await onAccountErased({ version: 1, userId });
+
+    // An adult athlete whose own-login invite goes to the deleted guardian's address: a NEW account
+    // (the erase freed the address), with no guardian row here for saveGuardian to carry the hold.
+    const dateOfBirth = `${new Date().getUTCFullYear() - 20}-01-01`;
+    const adult = await people.createAthlete(
+      draft(A.teams.u10.id, {
+        athlete: { firstName: "Sami", lastName: `Own${letters()}`, dateOfBirth, gender: "male" },
+        documents: [],
+      }) as never,
+      { authData: A.frontDesk },
+    );
+    const sent = await people.inviteAthleteOwnLogin(
+      { idempotencyKey: idem(), athleteId: adult.athlete.id, email: address },
+      { authData: A.owner },
+    );
+    const row = await identityDb.queryRow<{ id: string }>`
+      SELECT id FROM "user" WHERE lower(email) = ${address} AND "erased_at" IS NULL`;
+    const fresh = toPublicId("user", row!.id);
+    expect(fresh).not.toBe(userId);
+    await identityDb.exec`
+      UPDATE "user" SET "emailVerified" = true WHERE id = ${row!.id}`;
+    await expect(
+      people.acceptFamilyInvite(
+        { id: sent.inviteId, idempotencyKey: idem(), dateOfBirth },
+        { authData: A.guardianAuth(fresh) },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    expect(await grantsOf(A, fresh)).toEqual([]);
+    expect((await membershipOf(A, fresh))?.status ?? null).not.toBe("active");
   });
 
   it("accepts account_deleted as a cause; a repeat ends nothing and cancels nothing", async () => {

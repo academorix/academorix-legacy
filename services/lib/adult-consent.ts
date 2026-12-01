@@ -35,8 +35,24 @@ function isoDay(dateOfBirth: unknown): string {
  * or unreadable birth date refuses the guardian (unknown age is never read as a child here).
  */
 export function guardianDecidesConsent(dateOfBirth: unknown, now: Date = new Date()): boolean {
+  const age = readableAge(dateOfBirth, now);
+  return age !== null && age < ADULT_CONSENT_AGE;
+}
+
+/**
+ * Does the athlete decide their consents themself at `now`? Only from the 18th birthday by a
+ * readable birth date (the same UTC calendar days as `guardianDecidesConsent`). A missing or
+ * unreadable birth date answers false here too: with no readable age NOBODY's decision is taken.
+ */
+export function athleteDecidesConsent(dateOfBirth: unknown, now: Date = new Date()): boolean {
+  const age = readableAge(dateOfBirth, now);
+  return age !== null && age >= ADULT_CONSENT_AGE;
+}
+
+/** The age on UTC calendar days at `now`, or null when the birth date is missing or unreadable. */
+function readableAge(dateOfBirth: unknown, now: Date): number | null {
   const day = isoDay(dateOfBirth);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
   const age = ageOn(day, now);
-  return Number.isFinite(age) && age < ADULT_CONSENT_AGE;
+  return Number.isFinite(age) ? age : null;
 }

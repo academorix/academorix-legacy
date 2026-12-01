@@ -26848,6 +26848,8 @@
   "error.code.safety_consent_wording_changed": "تغيّرت صياغة هذه الموافقة. حدِّث التطبيق واقرأ الصياغة الجديدة، ثم أجب مرة أخرى.",
   "error.code.safety_adult_decides_consent": "أصبح هذا الآن قرار الرياضي نفسه.",
   "error.code.people_adult_decides_consent": "أصبح هذا الآن قرار الرياضي نفسه.",
+  "error.code.wearables_adult_decides_consent": "أصبح هذا الآن قرار الرياضي نفسه.",
+  "error.code.wearables_consent_age_unreadable": "تعذّر التحقق الآن ممن يقرر هذه الموافقة. حاول مرة أخرى بعد قليل.",
   "error.code.invalid_scope_path": "هذا النطاق غير صالح.",
   "error.code.invalid_id": "معرّف السجل غير صالح.",
   "error.code.invalid_input": "بعض البيانات غير صالحة. راجعها وحاول مجدداً.",

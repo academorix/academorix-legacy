@@ -1,0 +1,101 @@
+// Academorix file contract:
+// Purpose: Decides whose "Share Footbar data" consent is taken for an athlete under the from-18 rule (R6, ACA-2584): a guardian's only for a child, the athlete's own from 18, fail closed.
+// Boundary: what adult-consent.policy declares and nothing the rest of the wearables module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+import { warn } from "encore.dev/log";
+
+import { people } from "~encore/clients";
+
+import type { AuthData } from "../../../../../../lib/auth-data";
+import { ADULT_DECIDES_CONSENT } from "../../../../../../lib/adult-consent";
+import { coded } from "../../../../../../lib/errors";
+import { isTest } from "../services/footbar-config.service";
+import {
+  allowedForAthlete,
+  heldUnconditionally,
+  relationsOf,
+  requireForAthlete,
+  type AthleteAccess,
+} from "./athlete-access.policy";
+
+/*
+ * The from-18 rule for the "Share Footbar data with <academy>" consent (R6, ACA-2584; main hotfix
+ * h3). The athlete's age is read from people at connect time (`consentDecider`: two booleans, the
+ * birth date never leaves people), on UTC calendar days, the rule safety's Consent Centre and
+ * people's guardian links use (`services/lib/adult-consent.ts`):
+ *
+ *   a guardian           (the `own-children` grant of `wearables.connect`) records it only while
+ *                        the athlete is under 18 by a readable birth date. From the 18th birthday,
+ *                        or with no readable birth date, refused: `wearables_adult_decides_consent`
+ *                        ("This is now the athlete's own decision."). No consent row is written.
+ *   the athlete          from their own login, records it from 18 (their own decision); under 18
+ *                        as before (the athlete role holds no `wearables.connect`: refused).
+ *   staff                holding `wearables.connect` unconditionally (owner, admin, a branch grant):
+ *                        unchanged.
+ *   age unreadable       people does not answer: refused with `wearables_consent_age_unreadable`
+ *                        (fails closed; never falls back to the permission alone).
+ *
+ * Who the caller is comes from people's `relationships` feed, the age from `consentDecider`;
+ * neither is ever taken from the request.
+ */
+
+/** Words for a refusal because people did not answer (a transient failure, not a decision). */
+const AGE_UNREADABLE =
+  "We couldn't check who decides this consent just now. Try again in a moment.";
+
+type Decider = (athleteId: string) => Promise<{ guardianDecides: boolean; selfDecides: boolean }>;
+
+const fromPeople: Decider = (athleteId) => people.consentDecider({ athleteId });
+let deciderOverride: Decider | null = null;
+
+/** Tests only: answer who decides without calling people (a throwing answer = people unreachable). */
+export function setConsentDeciderForTests(f: Decider | null) {
+  if (!isTest()) throw new Error("setConsentDeciderForTests is for tests only");
+  deciderOverride = f;
+}
+
+/** Who decides for this athlete today, or a refusal when people can't say (fails closed). */
+async function decider(athleteId: string) {
+  try {
+    return await (deciderOverride ?? fromPeople)(athleteId);
+  } catch (e) {
+    warn("footbar consent from 18: age unreadable; the consent is refused", {
+      error: e instanceof Error ? e.name : "error",
+    });
+    throw coded.failedPrecondition("wearables_consent_age_unreadable", AGE_UNREADABLE);
+  }
+}
+
+/**
+ * Refuses a caller whose "Share Footbar data" consent may not be taken for this athlete now; run
+ * before the consent row is written. Assumes nothing about the caller's reach: an outsider still
+ * gets not_found, a coach still `wearables_missing_permission`.
+ *
+ * @throws `wearables_athlete_not_found` (not_found); `wearables_missing_permission` /
+ *   `wearables_adult_decides_consent` (permission_denied); `wearables_consent_age_unreadable`
+ *   (failed_precondition) when people does not answer.
+ */
+export async function requireFootbarConsentDecider(
+  a: AuthData,
+  access: AthleteAccess,
+): Promise<void> {
+  const rel = await relationsOf(a);
+  // The athlete themself, from their own login: their own decision from 18.
+  if (rel.athleteId && rel.athleteId === access.athleteId) {
+    if (!(await allowedForAthlete(a, "wearables.view", access)))
+      throw coded.notFound("wearables_athlete_not_found", "athlete not found");
+    if ((await decider(access.athleteId)).selfDecides) return;
+    return requireForAthlete(a, "wearables.connect", access);
+  }
+  await requireForAthlete(a, "wearables.connect", access);
+  // Staff holding the permission unconditionally decide as before. A guardian (the permission
+  // came from `own-children`, or the caller is linked to the athlete as a guardian at all) records
+  // it only for a child.
+  const asGuardian =
+    !heldUnconditionally(a, "wearables.connect", access) ||
+    (rel.childIds ?? []).includes(access.athleteId);
+  if (!asGuardian) return;
+  if (!(await decider(access.athleteId)).guardianDecides)
+    throw coded.permissionDenied("wearables_adult_decides_consent", ADULT_DECIDES_CONSENT);
+}

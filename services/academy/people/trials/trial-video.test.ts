@@ -1,10 +1,12 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { TRIAL_VIDEO_CONSENT_TEXT_VERSION } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { config, people } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs } from "../../../lib/testing";
+import { TrialCandidateRow } from "../entities";
+import { getOrm } from "../orm";
 import { buildTestWorld, idem, letters, type TestWorld } from "../testing";
 
 /*
@@ -172,6 +174,52 @@ describe("trial-day video consent (video.trialDay)", () => {
     expect(yes.videoConsent).toMatchObject({ granted: true, valid: true });
     board = await people.trialBoard({ authData: A.frontDesk });
     expect(board.candidates.find((c) => c.id === kid)!.videoConsent?.valid).toBe(true);
+  });
+
+  it("an unreadable birth date fails closed: neither giver's yes is recorded (R6, ACA-2584)", async () => {
+    await setFlag(A.tenantId, true);
+    const id = (
+      await people.inviteTrialCandidate(
+        {
+          idempotencyKey: idem(),
+          slotId,
+          child: {
+            firstName: "Sami",
+            lastName: `Trial${letters()}`,
+            dateOfBirth: dob(12),
+            gender: "male",
+          },
+          guardian: {
+            firstName: "Rana",
+            lastName: "Trial",
+            email: `rana.${letters()}@example.com`,
+            phone: null,
+          },
+        },
+        { authData: A.frontDesk },
+      )
+    ).id;
+    // A stored birth date that no longer reads as a date (the age is NaN).
+    const setBirthDate = async (dateOfBirth: string) =>
+      withTenant(await getOrm(), { tenantID: A.tenantId }, async (em) => {
+        const c = await em.findOneOrFail(
+          TrialCandidateRow,
+          { id: id as never },
+          { filters: { scope: false } },
+        );
+        c.child = { ...c.child, dateOfBirth };
+        await em.flush();
+        return c.videoConsent ?? null;
+      });
+    const good = dob(12);
+    await setBirthDate("not-a-date");
+    try {
+      expect(await code(record(A.frontDesk, id, true, "guardian"))).toBe("invalid_argument");
+      expect(await code(record(A.frontDesk, id, true, "trialist"))).toBe("invalid_argument");
+    } finally {
+      // Read what is stored and put the readable date back (the board reads every trialist).
+      expect(await setBirthDate(good)).toBeNull();
+    }
   });
 
   it("a coach sees the consent but can't record it", async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ADULT_CONSENT_AGE, guardianDecidesConsent } from "./adult-consent";
+import { ADULT_CONSENT_AGE, athleteDecidesConsent, guardianDecidesConsent } from "./adult-consent";
 
 /* R6 (ACA-2584): the age rule every guardian consent write asks, on UTC calendar days. */
 
@@ -44,5 +44,22 @@ describe("guardianDecidesConsent", () => {
     expect(guardianDecidesConsent(new Date("2015-06-30T00:00:00Z"), now)).toBe(true);
     expect(guardianDecidesConsent(new Date("2008-12-01T00:00:00Z"), now)).toBe(false);
     expect(guardianDecidesConsent("2015-06-30T00:00:00.000Z", now)).toBe(true);
+  });
+});
+
+describe("athleteDecidesConsent (h3: the Footbar connect)", () => {
+  it("the athlete decides from the 18th birthday (UTC), not the day before", () => {
+    const dob = "2008-12-01";
+    expect(athleteDecidesConsent(dob, at("2026-11-30T23:59:59.999Z"))).toBe(false);
+    expect(athleteDecidesConsent(dob, at("2026-12-01T00:00:00.000Z"))).toBe(true);
+    expect(athleteDecidesConsent("2015-06-30", at("2026-12-01T12:00:00Z"))).toBe(false);
+  });
+
+  it("an unreadable birth date: neither the athlete nor a guardian decides", () => {
+    const now = at("2026-12-01T12:00:00Z");
+    for (const dob of ["", null, undefined, "unknown", "2015-13-45", new Date(Number.NaN)]) {
+      expect(athleteDecidesConsent(dob, now)).toBe(false);
+      expect(guardianDecidesConsent(dob, now)).toBe(false);
+    }
   });
 });

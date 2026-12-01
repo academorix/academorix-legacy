@@ -189,7 +189,7 @@
    "files": 86,
    "source": 68,
    "tests": 1,
-   "lines": 21874,
+   "lines": 21876,
    "database": null,
    "tables": []
   },
@@ -202,10 +202,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 3008,
-   "source": 1080,
-   "tests": 154,
-   "lines": 299173,
+   "files": 3011,
+   "source": 1081,
+   "tests": 156,
+   "lines": 299660,
    "database": null,
    "tables": []
   },
@@ -327,7 +327,7 @@
    "files": 733,
    "source": 344,
    "tests": 106,
-   "lines": 89422,
+   "lines": 89499,
    "database": null,
    "tables": []
   },
@@ -373,7 +373,7 @@
    "files": 695,
    "source": 398,
    "tests": 285,
-   "lines": 161583,
+   "lines": 161741,
    "database": null,
    "tables": []
   },
@@ -526,7 +526,7 @@
    "files": 25,
    "source": 16,
    "tests": 4,
-   "lines": 5599,
+   "lines": 5632,
    "database": null,
    "tables": []
   },
@@ -1363,10 +1363,10 @@
     "os:integrations"
    ],
    "shell": false,
-   "files": 61,
-   "source": 44,
-   "tests": 12,
-   "lines": 7899,
+   "files": 64,
+   "source": 46,
+   "tests": 13,
+   "lines": 8654,
    "database": "wearables",
    "tables": [
     "athlete_placements",
@@ -1422,10 +1422,10 @@
     "os:experience"
    ],
    "shell": false,
-   "files": 230,
-   "source": 110,
-   "tests": 65,
-   "lines": 64376,
+   "files": 232,
+   "source": 111,
+   "tests": 66,
+   "lines": 64437,
    "database": "marketing",
    "tables": [
     "audiences",
@@ -1530,10 +1530,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 37,
+   "files": 38,
    "source": 28,
    "tests": 5,
-   "lines": 5248,
+   "lines": 5483,
    "database": "showcase",
    "tables": [
     "handoffs",
@@ -1573,7 +1573,7 @@
    "files": 416,
    "source": 217,
    "tests": 146,
-   "lines": 90677,
+   "lines": 90672,
    "database": "assistant",
    "tables": [
     "ai_drafts",
@@ -1933,10 +1933,10 @@
     "os:files"
    ],
    "shell": false,
-   "files": 134,
-   "source": 66,
-   "tests": 52,
-   "lines": 23742,
+   "files": 138,
+   "source": 68,
+   "tests": 53,
+   "lines": 24567,
    "database": "files",
    "tables": [
     "erasure_certificates",
@@ -2002,10 +2002,10 @@
     "os:security-center"
    ],
    "shell": false,
-   "files": 432,
-   "source": 215,
-   "tests": 157,
-   "lines": 89638,
+   "files": 434,
+   "source": 216,
+   "tests": 158,
+   "lines": 89683,
    "database": "identity",
    "tables": [
     "account",
@@ -2247,7 +2247,7 @@
    "files": 170,
    "source": 88,
    "tests": 64,
-   "lines": 30598,
+   "lines": 30654,
    "database": "support",
    "tables": [
     "account_grants",
@@ -2284,7 +2284,7 @@
    "files": 409,
    "source": 200,
    "tests": 135,
-   "lines": 91763,
+   "lines": 92365,
    "database": "tenancy",
    "tables": [
     "academy_invites",
@@ -2499,16 +2499,16 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 8022,
-    "source": 4059,
-    "tests": 1638,
-    "lines": 1199569
+    "files": 8030,
+    "source": 4063,
+    "tests": 1642,
+    "lines": 1201040
    },
    "care": {
     "files": 496,
     "source": 270,
     "tests": 125,
-    "lines": 80297
+    "lines": 80286
    },
    "community": {
     "files": 226,
@@ -2538,7 +2538,7 @@
     "files": 1218,
     "source": 747,
     "tests": 230,
-    "lines": 249595
+    "lines": 249594
    },
    "pay": {
     "files": 103,
@@ -2553,10 +2553,10 @@
     "lines": 0
    },
    "platform": {
-    "files": 4858,
-    "source": 2564,
-    "tests": 1369,
-    "lines": 710344
+    "files": 4864,
+    "source": 2567,
+    "tests": 1371,
+    "lines": 711986
    },
    "shop": {
     "files": 69,
@@ -2565,10 +2565,10 @@
     "lines": 3610
    },
    "showcase": {
-    "files": 179,
+    "files": 180,
     "source": 121,
     "tests": 25,
-    "lines": 25531
+    "lines": 25766
    },
    "sites": {
     "files": 744,
@@ -2580,7 +2580,7 @@
     "files": 313,
     "source": 199,
     "tests": 68,
-    "lines": 62722
+    "lines": 62717
    },
    "unplaced": {
     "files": 820,
@@ -2612,7 +2612,7 @@
     "files": 753,
     "source": 368,
     "tests": 251,
-    "lines": 168422
+    "lines": 169024
    },
    "notify": {
     "files": 458,
@@ -2636,7 +2636,7 @@
     "files": 59,
     "source": 35,
     "tests": 15,
-    "lines": 10554
+    "lines": 10587
    },
    "os:collaboration": {
     "files": 47,
@@ -2648,7 +2648,7 @@
     "files": 365,
     "source": 177,
     "tests": 114,
-    "lines": 81735
+    "lines": 82337
    },
    "os:devices": {
     "files": 73,
@@ -2657,34 +2657,34 @@
     "lines": 9098
    },
    "os:experience": {
-    "files": 296,
-    "source": 154,
-    "tests": 77,
-    "lines": 71531
+    "files": 298,
+    "source": 155,
+    "tests": 78,
+    "lines": 71592
    },
    "os:files": {
-    "files": 134,
-    "source": 66,
-    "tests": 52,
-    "lines": 23742
+    "files": 138,
+    "source": 68,
+    "tests": 53,
+    "lines": 24567
    },
    "os:identity": {
-    "files": 474,
-    "source": 238,
-    "tests": 170,
-    "lines": 94421
+    "files": 476,
+    "source": 239,
+    "tests": 171,
+    "lines": 94466
    },
    "os:integrations": {
-    "files": 61,
-    "source": 44,
-    "tests": 12,
-    "lines": 7899
+    "files": 64,
+    "source": 46,
+    "tests": 13,
+    "lines": 8654
    },
    "os:marketing": {
-    "files": 230,
-    "source": 110,
-    "tests": 65,
-    "lines": 64376
+    "files": 232,
+    "source": 111,
+    "tests": 66,
+    "lines": 64437
    },
    "os:pricing": {
     "files": 292,
@@ -2699,10 +2699,10 @@
     "lines": 61640
    },
    "os:security-center": {
-    "files": 432,
-    "source": 215,
-    "tests": 157,
-    "lines": 89638
+    "files": 434,
+    "source": 216,
+    "tests": 158,
+    "lines": 89683
    },
    "os:settings": {
     "files": 142,
@@ -2714,7 +2714,7 @@
     "files": 195,
     "source": 104,
     "tests": 69,
-    "lines": 33196
+    "lines": 33252
    },
    "os:tasks-approvals": {
     "files": 61,
@@ -2726,13 +2726,13 @@
     "files": 365,
     "source": 177,
     "tests": 114,
-    "lines": 81735
+    "lines": 82337
    },
    "os:unknown": {
-    "files": 14331,
-    "source": 7452,
-    "tests": 2891,
-    "lines": 2107689
+    "files": 14335,
+    "source": 7453,
+    "tests": 2893,
+    "lines": 2108644
    },
    "os:verification": {
     "files": 58,
@@ -2762,7 +2762,7 @@
     "files": 738,
     "source": 416,
     "tests": 233,
-    "lines": 153733
+    "lines": 153727
    },
    "ui": {
     "files": 144,
@@ -2775,16 +2775,16 @@
  "matrix": {
   "academorix": {
    "platform": {
-    "links": 2464,
-    "sites": 3754
+    "links": 2467,
+    "sites": 3756
    },
    "unplaced": {
     "links": 99,
     "sites": 107
    },
    "academorix": {
-    "links": 1793,
-    "sites": 2452
+    "links": 1794,
+    "sites": 2453
    },
    "care": {
     "links": 123,
@@ -2841,16 +2841,16 @@
   },
   "platform": {
    "platform": {
-    "links": 2232,
-    "sites": 3535
+    "links": 2235,
+    "sites": 3544
    },
    "unplaced": {
     "links": 76,
     "sites": 78
    },
    "academorix": {
-    "links": 466,
-    "sites": 531
+    "links": 470,
+    "sites": 535
    },
    "care": {
     "links": 28,
@@ -2967,8 +2967,8 @@
   },
   "showcase": {
    "platform": {
-    "links": 83,
-    "sites": 128
+    "links": 84,
+    "sites": 130
    },
    "showcase": {
     "links": 66,
@@ -34869,13 +34869,13 @@
   },
   {
    "path": "services/comms/showcase/media.ts",
-   "line": 102,
+   "line": 103,
    "lines": [
-    102,
-    223,
-    237,
-    248,
-    270
+    103,
+    251,
+    265,
+    276,
+    298
    ],
    "from": "services/comms/showcase",
    "to": "services/comms/community",
@@ -34902,9 +34902,9 @@
   },
   {
    "path": "services/comms/showcase/media.ts",
-   "line": 110,
+   "line": 111,
    "lines": [
-    110
+    111
    ],
    "from": "services/comms/showcase",
    "to": "services/coaching/development",
@@ -37928,9 +37928,9 @@
   },
   {
    "path": "services/platform/files/media-library.ts",
-   "line": 167,
+   "line": 176,
    "lines": [
-    167
+    176
    ],
    "from": "services/platform/files",
    "to": "services/platform/tenancy",
@@ -37954,9 +37954,9 @@
   },
   {
    "path": "services/platform/files/media-library.ts",
-   "line": 175,
+   "line": 184,
    "lines": [
-    175
+    184
    ],
    "from": "services/platform/files",
    "to": "services/comms/community",
@@ -37978,9 +37978,9 @@
   },
   {
    "path": "services/platform/files/media-library.ts",
-   "line": 176,
+   "line": 185,
    "lines": [
-    176
+    185
    ],
    "from": "services/platform/files",
    "to": "services/coaching/development",
@@ -37998,6 +37998,32 @@
    ],
    "toPaths": [
     "services/coaching/development/media-library.ts"
+   ]
+  },
+  {
+   "path": "services/platform/files/notice-holds.ts",
+   "line": 80,
+   "lines": [
+    80
+   ],
+   "from": "services/platform/files",
+   "to": "services/platform/tenancy",
+   "via": "client",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:files"
+   ],
+   "toLabels": [
+    "billing",
+    "os:tenancy",
+    "os:compliance-privacy"
+   ],
+   "names": [
+    "staffPhotosShown"
+   ],
+   "toPaths": [
+    "services/platform/tenancy/staff-photos.ts"
    ]
   },
   {
@@ -41710,6 +41736,32 @@
    ]
   },
   {
+   "path": "services/platform/support/ops-add-ons-rule.ts",
+   "line": 10,
+   "lines": [
+    10
+   ],
+   "from": "services/platform/support",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:support-onboarding"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "ADD_ON_NOT_AVAILABLE_MESSAGE",
+    "addOnStartBlock",
+    "AddOnEnvConfig"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/add-on-availability.ts"
+   ]
+  },
+  {
    "path": "services/platform/support/ops-assistant-rule.ts",
    "line": 3,
    "lines": [
@@ -42063,9 +42115,9 @@
   },
   {
    "path": "services/platform/tenancy/add-on-sale-rule.ts",
-   "line": 7,
+   "line": 10,
    "lines": [
-    7
+    10
    ],
    "from": "services/platform/tenancy",
    "to": "packages/academorix/domain",
@@ -42081,11 +42133,15 @@
     "os:unknown"
    ],
    "names": [
-    "isAddOnComing",
-    "AvailabilityBook"
+    "ADD_ON_NOT_AVAILABLE_MESSAGE",
+    "addOnStartBlock",
+    "AddOnEnvConfig",
+    "AvailabilityBook",
+    "AddOnStoreStatus"
    ],
    "toPaths": [
-    "packages/academorix/domain/src/add-on-availability.ts"
+    "packages/academorix/domain/src/add-on-availability.ts",
+    "packages/academorix/domain/src/app-install.ts"
    ]
   },
   {
@@ -42116,6 +42172,60 @@
    ],
    "toPaths": [
     "packages/academorix/domain/src/add-on-stacking.ts"
+   ]
+  },
+  {
+   "path": "services/platform/tenancy/add-on-trial-rule.ts",
+   "line": 8,
+   "lines": [
+    8
+   ],
+   "from": "services/platform/tenancy",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "billing",
+    "os:tenancy",
+    "os:compliance-privacy"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "AddOnEnvConfig",
+    "AddOnStoreStatus"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/add-on-availability.ts",
+    "packages/academorix/domain/src/app-install.ts"
+   ]
+  },
+  {
+   "path": "services/platform/tenancy/add-on-trials.ts",
+   "line": 1,
+   "lines": [
+    1
+   ],
+   "from": "services/platform/tenancy",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "billing",
+    "os:tenancy",
+    "os:compliance-privacy"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "ADD_ON_NOT_AVAILABLE_MESSAGE"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/add-on-availability.ts"
    ]
   },
   {
@@ -136169,10 +136279,10 @@
   },
   {
    "path": "services/platform/tenancy/add-on-purchase.ts",
-   "line": 23,
+   "line": 27,
    "lines": [
-    23,
-    27
+    27,
+    31
    ],
    "from": "services/platform/tenancy",
    "to": "services/platform/tenancy",
@@ -136200,10 +136310,10 @@
   },
   {
    "path": "services/platform/tenancy/add-on-stacking.ts",
-   "line": 22,
+   "line": 23,
    "lines": [
-    22,
-    25
+    23,
+    26
    ],
    "from": "services/platform/tenancy",
    "to": "services/platform/tenancy",
@@ -138280,10 +138390,10 @@
    ],
    "linksOut": 408,
    "sitesOut": 651,
-   "linksIn": 1260,
-   "sitesIn": 1452,
+   "linksIn": 1264,
+   "sitesIn": 1456,
    "shellIn": 0,
-   "kernelOut": 2464,
+   "kernelOut": 2467,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-care.ts:105",
@@ -138507,10 +138617,10 @@
    "linksIn": 45,
    "sitesIn": 45,
    "shellIn": 17,
-   "kernelOut": 83,
+   "kernelOut": 84,
    "worst": [
     {
-     "from": "services/comms/showcase/media.ts:102",
+     "from": "services/comms/showcase/media.ts:103",
      "to": "services/comms/community",
      "sites": 5,
      "names": [
@@ -138565,7 +138675,7 @@
      ]
     },
     {
-     "from": "services/comms/showcase/media.ts:102",
+     "from": "services/comms/showcase/media.ts:103",
      "to": "services/comms/community",
      "sites": 5,
      "names": [
@@ -139062,10 +139172,10 @@
     "services/money/commerce",
     "services/platform/tenancy"
    ],
-   "linksOut": 303,
-   "sitesOut": 717,
-   "linksIn": 316,
-   "sitesIn": 533,
+   "linksOut": 305,
+   "sitesOut": 719,
+   "linksIn": 317,
+   "sitesIn": 534,
    "shellIn": 0,
    "kernelOut": 749,
    "worst": [
@@ -139197,5 +139307,5 @@
    "text": "`https://api.stripe.com/v1/${path}`,"
   }
  ],
- "testRows": 698
+ "testRows": 700
 }

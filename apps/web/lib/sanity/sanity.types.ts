@@ -11409,21 +11409,6 @@ export type CareersRoles = {
   empty: Empty;
 };
 
-export type HelpChatBand = {
-  _type: "helpChatBand";
-  eyebrow?: string;
-  title: string;
-  titleMark?: string;
-  lede?: string;
-  anchor?: string;
-  tone?: "default" | "muted" | "night";
-  button: string;
-  href?: string;
-  note?: string;
-  status?: "shipped" | "beta" | "coming";
-  shot?: ProductShot;
-};
-
 export type ContactDesk = {
   _type: "contactDesk";
   eyebrow?: string;
@@ -21640,9 +21625,6 @@ export type Legal = {
       } & ContactDesk)
     | ({
         _key: string;
-      } & HelpChatBand)
-    | ({
-        _key: string;
       } & CareersRoles)
     | ({
         _key: string;
@@ -22654,9 +22636,6 @@ export type Resource = {
     | ({
         _key: string;
       } & ContactDesk)
-    | ({
-        _key: string;
-      } & HelpChatBand)
     | ({
         _key: string;
       } & CareersRoles)
@@ -23705,9 +23684,6 @@ export type Solution = {
     | ({
         _key: string;
       } & ContactDesk)
-    | ({
-        _key: string;
-      } & HelpChatBand)
     | ({
         _key: string;
       } & CareersRoles)
@@ -24761,9 +24737,6 @@ export type Sport = {
       } & ContactDesk)
     | ({
         _key: string;
-      } & HelpChatBand)
-    | ({
-        _key: string;
       } & CareersRoles)
     | ({
         _key: string;
@@ -25774,9 +25747,6 @@ export type Page = {
     | ({
         _key: string;
       } & ContactDesk)
-    | ({
-        _key: string;
-      } & HelpChatBand)
     | ({
         _key: string;
       } & CareersRoles)
@@ -26985,7 +26955,6 @@ export type AllSanitySchemaTypes =
   | PressDownloads
   | CareersHiring
   | CareersRoles
-  | HelpChatBand
   | ContactDesk
   | ContactHero
   | ContactRoutes
@@ -27670,9 +27639,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & GrowWorks)
-          | ({
-              _key: string;
-            } & HelpChatBand)
           | ({
               _key: string;
             } & Hero)
@@ -28686,9 +28652,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & GrowWorks)
           | ({
               _key: string;
-            } & HelpChatBand)
-          | ({
-              _key: string;
             } & Hero)
           | ({
               _key: string;
@@ -29699,9 +29662,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & GrowWorks)
-          | ({
-              _key: string;
-            } & HelpChatBand)
           | ({
               _key: string;
             } & Hero)
@@ -30749,9 +30709,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & GrowWorks)
-          | ({
-              _key: string;
-            } & HelpChatBand)
           | ({
               _key: string;
             } & Hero)
@@ -31802,9 +31759,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & GrowWorks)
-          | ({
-              _key: string;
-            } & HelpChatBand)
           | ({
               _key: string;
             } & Hero)
@@ -32830,9 +32784,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & GrowWorks)
           | ({
               _key: string;
-            } & HelpChatBand)
-          | ({
-              _key: string;
             } & Hero)
           | ({
               _key: string;
@@ -33842,9 +33793,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & GrowWorks)
-          | ({
-              _key: string;
-            } & HelpChatBand)
           | ({
               _key: string;
             } & Hero)
@@ -34857,9 +34805,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & GrowWorks)
-          | ({
-              _key: string;
-            } & HelpChatBand)
           | ({
               _key: string;
             } & Hero)
@@ -35907,9 +35852,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & GrowWorks)
-          | ({
-              _key: string;
-            } & HelpChatBand)
           | ({
               _key: string;
             } & Hero)
@@ -36960,9 +36902,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & GrowWorks)
-          | ({
-              _key: string;
-            } & HelpChatBand)
           | ({
               _key: string;
             } & Hero)

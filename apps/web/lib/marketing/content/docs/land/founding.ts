@@ -161,7 +161,6 @@ const FOUNDING: PageDoc = {
         src: "/shots/founding/plan-step.webp",
         width: 1600,
         height: 1234,
-        theme: "light",
         url: "console.academorix.com",
         tray: true,
         bar: "none",

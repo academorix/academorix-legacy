@@ -162,7 +162,7 @@ test("keys are named, never valued, and the README names the f1 token's one perm
 
 test("the README imports both widgets made in the dashboard: exact commands, public site keys only", () => {
   const readme = read("README.md");
-  const DOMAINS = { staging: 9, production: 7 };
+  const DOMAINS = { staging: 10, production: 8 };
   for (const [env, key] of Object.entries(SITE_KEYS)) {
     assert.equal(
       tfvarsList(`envs/${env}.tfvars`, "turnstile_domains").length,

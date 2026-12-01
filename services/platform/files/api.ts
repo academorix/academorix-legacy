@@ -833,7 +833,9 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     f.purpose === MATCH_NOTE_PURPOSE ||
     // A media item taken down (ACA-893: staff with media.manage, or a consent withdrawal) is
     // signed for nobody, its uploader included, from the moment it is hidden.
-    f.hiddenAt != null;
+    f.hiddenAt != null ||
+    // A copy held for a staff photo notice (ACA-683 #8c) is signed for nobody until released.
+    f.noticeHeldAt != null;
   return allowed && !sealed;
 }
 
@@ -1049,7 +1051,14 @@ export const attachFiles = api(
           // Only the uploader's own files can be attached by their request.
           // A file being removed (removeOwnedFiles, erasure) is as good as gone.
           // A media item taken down (ACA-893) is gone for every new record too.
-          if (!f || f.uploadedBy !== a.userID || f.status === REMOVING_STATUS || f.hiddenAt)
+          // A copy held for a staff photo notice (ACA-683 #8c) goes to no new record either.
+          if (
+            !f ||
+            f.uploadedBy !== a.userID ||
+            f.status === REMOVING_STATUS ||
+            f.hiddenAt ||
+            f.noticeHeldAt
+          )
             throw coded.notFound("files_file_not_found", "file not found");
           if (req.purposes && !req.purposes.includes(f.purpose))
             throw coded.invalidArgument(
@@ -1242,7 +1251,7 @@ export const fileContent = api(
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, { id: req.fileId as never }),
       );
-      if (!f || f.uploadedBy !== req.uploadedBy || f.hiddenAt)
+      if (!f || f.uploadedBy !== req.uploadedBy || f.hiddenAt || f.noticeHeldAt)
         throw coded.notFound("files_file_not_found", "file not found");
       if (f.status !== "clean")
         throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
@@ -1508,8 +1517,10 @@ export const ownedFileUrl = api(
           purpose: req.purpose,
         }),
       );
-      // Taken down (ACA-893): hidden from every surface at once.
-      if (!f || f.hiddenAt) throw coded.notFound("files_file_not_found", "file not found");
+      // Taken down (ACA-893): hidden from every surface at once. Held for a staff photo notice
+      // (ACA-683 #8c): the same until released.
+      if (!f || f.hiddenAt || f.noticeHeldAt)
+        throw coded.notFound("files_file_not_found", "file not found");
       if (f.status !== "clean")
         throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
       // A staff official photo is only ever its derived copy, never the original.
@@ -1567,6 +1578,8 @@ export const ownedFileUrls = api(
       const urls: { fileId: string; url: string; expiresAt: string }[] = [];
       for (const f of rows) {
         if (f.ownerId !== owners.get(f.id) || f.status !== "clean" || f.hiddenAt) continue;
+        // Held for a staff photo notice (ACA-683 #8c): left out (the feed shows it not ready).
+        if (f.noticeHeldAt) continue;
         if (!f.variants.includes(req.variant)) continue;
         const signed = await careFiles.signedDownloadUrl(variantKey(f.objectKey, req.variant), {
           ttl: DOWNLOAD_TTL_S,

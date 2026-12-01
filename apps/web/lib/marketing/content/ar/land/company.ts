@@ -34,7 +34,9 @@ export const STRINGS: Record<string, string> = {
     "بالإنجليزية والعربية والروسية منذ اليوم الأول، وبأسعار بالدرهم الإماراتي أو الريال السعودي أو الدولار الأمريكي.",
   "United Arab Emirates, Saudi Arabia, across the Gulf":
     "الإمارات العربية المتحدة والسعودية وعموم الخليج",
-  "Where our first academies train.": "حيث تتدرّب أولى أكاديمياتنا.",
+  "Built in the UAE, for academies everywhere": "بُني في الإمارات، لأكاديميات في كل مكان",
+  "Our first academies train in the United Arab Emirates and Saudi Arabia.":
+    "تتدرّب أولى أكاديمياتنا في الإمارات العربية المتحدة والمملكة العربية السعودية.",
   "The app, the console and this site, right to left in Arabic.":
     "التطبيق ولوحة التحكم وهذا الموقع، من اليمين إلى اليسار بالعربية.",
   "AED, SAR or USD": "AED أو SAR أو USD",
@@ -107,14 +109,6 @@ export const STRINGS: Record<string, string> = {
   "How concerns are handled": "كيف نتعامل مع المخاوف",
   "Interviews, partnerships and pictures of the product for articles.":
     "المقابلات والشراكات وصور المنتج للمقالات.",
-  "Quick questions": "أسئلة سريعة",
-  "Questions about the product, plans or how something works, answered from our public pages, with links to where each answer comes from. It never sees your academy's data.":
-    "أسئلة عن المنتج أو الخطط أو طريقة عمل أي ميزة، تُجاب من صفحاتنا العامة مع روابط إلى مصدر كل إجابة. ولا يطّلع أبداً على بيانات أكاديميتك.",
-  "Ask a question": "اطرح سؤالاً",
-  "Health or safeguarding questions get a fixed answer that points you to the right person.":
-    "أسئلة الصحة أو حماية الأطفال لها إجابة ثابتة توجّهك إلى الشخص المناسب.",
-  'The help chat, "Questions about Academorix", answering "Do families pay for the app?": no, academies subscribe and guardians and athletes use the app free of charge, in English, Arabic or Russian. The answer is marked as written by Academorix AI from our public pages.':
-    "محادثة المساعدة «أسئلة عن Academorix» وهي تجيب عن سؤال «هل تدفع العائلات مقابل التطبيق؟»: لا، الأكاديميات هي التي تشترك، وأولياء الأمور والرياضيون يستخدمون التطبيق مجاناً بالإنجليزية أو العربية أو الروسية. والإجابة موسومة بأنها كتبها ذكاء Academorix الاصطناعي من صفحاتنا العامة.",
   "Where we work": "أين نعمل",
   "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.":
     "خيارات محلية للإمارات والسعودية: الفوترة بالدرهم الإماراتي أو الريال السعودي، مع إضافة ضريبة القيمة المضافة حيث يفرضها القانون.",

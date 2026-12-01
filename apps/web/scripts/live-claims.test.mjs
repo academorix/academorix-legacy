@@ -46,6 +46,14 @@
  *   4e. invoices (lt5, ACA-2946): while the company facts say Figentra is not VAT-registered
  *      (`VAT_REGISTERED`), no served string outside the legal texts says "VAT invoice", "tax
  *      invoice" or "فواتير ضريبة", in English, Arabic, Russian or the twelve;
+ *   4f. every Coming app (lt6, ACA-2971), not only a gate's: the set is read from the generated
+ *      catalogue's availability per environment, the one status source (`storeAppStatus`) and the
+ *      landing's not-configured list (`NOT_CONFIGURED_ADD_ONS`). Wherever an app is Coming, the line
+ *      it shows (`storeTagline`: its Coming line) says Coming in English and Arabic, in the source,
+ *      the catalogue and the search index; wherever it is Live, its line never says Coming (Own
+ *      WhatsApp number reads live in staging and development, Coming in production, by the same
+ *      `storeAddOnConfig` as its status). The nine Coming partner apps (the Ads connector, Meta,
+ *      TikTok, QuickBooks, Xero, Odoo, Zendesk, Freshdesk, Tawk.to) are named so none can drop out;
  *   5. the guard fails on planted claims, and passes once production is configured or the owner
  *      allows a gate.
  *
@@ -78,6 +86,8 @@ const { addOnChipKey } = await import(`${P}/addons-prices.ts`);
 const { storeAppStatus } = await import("../lib/apps-store/store-status.ts");
 const { STORE_APP_SOURCES } = await import("../lib/apps-store/catalogue-source.ts");
 const { storeAppId } = await import("../lib/apps-store/catalogue.ts");
+const { COMING_LINE_START, STORE_ENVS, storeTagline } =
+  await import("../lib/apps-store/catalogue-model.ts");
 const { HUB_APP_OF } = await import("../lib/apps-store/hub.ts");
 const STORE_CATALOGUE = JSON.parse(
   readFileSync(resolve(WEB, "lib/apps-store/catalogue.generated.json"), "utf8"),
@@ -590,12 +600,97 @@ function catalogueClaims(
       gate.addOns.some((id) => storeAppId({ kind: "addOn", id }) === e.id) ||
       gate.providers.includes(e.id) ||
       appWords(e).some((w) => gate.names.test(w.text));
-    const tagline = e.tagline?.en;
+    // lt6: the line the search shows in production (`storeTagline`: the Coming line while Coming).
+    const tagline = e.tagline ? storeTagline(e, coming ? "coming" : "live").en : undefined;
     if (coming && ofGate && typeof tagline === "string" && !SAYS_COMING.test(tagline))
       out.push(
         `store search ${e.id} tagline.en: Coming, but the tagline does not say so: ${tagline}`,
       );
   }
+  return out;
+}
+
+/**
+ * The nine partner apps of the Apps store that are Coming everywhere today (lt6, ACA-2971, CTO
+ * 1 Dec 2026): named so that none can drop out of the Coming set unnoticed.
+ */
+const NINE_COMING = [
+  "ads-connector",
+  "meta",
+  "tiktok",
+  "quickbooks",
+  "xero",
+  "odoo",
+  "zendesk",
+  "freshdesk",
+  "tawk-to",
+];
+
+/**
+ * Every app Coming in production (lt6, ACA-2971), read from what the store serves and decides:
+ * the generated catalogue's production availability, the one status source (`STORE.apps`, which
+ * also asks with an Ops record that says Live everywhere), and the landing's not-configured list.
+ */
+function comingInProduction(catalogue = STORE_CATALOGUE, store = STORE) {
+  const ids = new Set(store.apps);
+  for (const e of catalogue.entries ?? [])
+    if (e.availability?.production?.status === "coming") ids.add(e.id);
+  for (const id of NOT_CONFIGURED_ADD_ONS) ids.add(storeAppId({ kind: "addOn", id }));
+  return ids;
+}
+
+/** A line that says Coming in a store language: its start, and for English the Coming words. */
+const linesSayComing = (line) =>
+  typeof line?.en === "string" &&
+  typeof line?.ar === "string" &&
+  line.en.startsWith(COMING_LINE_START.en) &&
+  SAYS_COMING.test(line.en) &&
+  line.ar.startsWith(COMING_LINE_START.ar);
+
+/** A live line that says Coming beside a Live chip (in either language). */
+const liveLineSaysComing = (line) =>
+  (line?.en ?? "").startsWith(COMING_LINE_START.en) ||
+  (line?.ar ?? "").startsWith(COMING_LINE_START.ar);
+
+/**
+ * The lines of every Coming app (lt6, ACA-2971): in each environment of the generated catalogue,
+ * the line the page shows for the status it shows (`storeTagline`) says Coming where the app is
+ * Coming and does not where it is Live; in the search index (no chip of its own), every app Coming
+ * in production shows a Coming line; and in the source rows, every such app has one.
+ */
+function comingLineClaims(
+  { sources = STORE_APP_SOURCES, catalogue = STORE_CATALOGUE, search = STORE_SEARCH } = {},
+  coming = comingInProduction(catalogue),
+) {
+  const out = [];
+  for (const e of catalogue.entries ?? [])
+    for (const env of STORE_ENVS) {
+      const status = e.availability?.[env]?.status;
+      if (!status) continue;
+      const line = storeTagline(e, status);
+      if (status === "coming" && !linesSayComing(line))
+        out.push(
+          `store catalogue ${e.id} (${env}): Coming, but its line does not say so: ${line.en}`,
+        );
+      if (status !== "coming" && liveLineSaysComing(line))
+        out.push(
+          `store catalogue ${e.id} (${env}): ${status}, but its line says Coming: ${line.en}`,
+        );
+    }
+  for (const e of search.apps ?? [])
+    if (coming.has(e.id) && !linesSayComing(storeTagline(e, "coming")))
+      out.push(`store search ${e.id}: Coming in production, but its line does not say so`);
+  for (const row of sources) {
+    const id = storeAppId(row.ref);
+    if (coming.has(id) && !linesSayComing(row.comingTagline))
+      out.push(`store source ${id}: Coming in production, but it has no Coming line`);
+  }
+  for (const id of coming)
+    if (
+      !(search.apps ?? []).some((e) => e.id === id) &&
+      sources.some((r) => storeAppId(r.ref) === id)
+    )
+      out.push(`store search ${id}: Coming in production, but not in the search index`);
   return out;
 }
 
@@ -890,6 +985,131 @@ test("the reviewed mentions each say why, and each is still on the site", () => 
     const used = [...english].some((s) => (typeof m.en === "string" ? m.en === s : m.en.test(s)));
     assert.ok(used, `${m.en} is no longer on the site: take it off the list`);
   }
+});
+
+test("every Coming app says Coming in its own line, wherever it is Coming (lt6)", () => {
+  const coming = comingInProduction();
+  for (const id of NINE_COMING) assert.ok(coming.has(id), `${id} is not Coming in production`);
+  // Every add-on of the landing's list that the store holds, the store itself shows Coming.
+  for (const id of NOT_CONFIGURED_ADD_ONS) {
+    const sid = storeAppId({ kind: "addOn", id });
+    if (STORE_APP_SOURCES.some((r) => storeAppId(r.ref) === sid))
+      assert.ok(STORE.apps.has(sid), `${sid}: on the landing's list, not Coming in the store`);
+  }
+  assert.deepEqual(comingLineClaims(), []);
+});
+
+test("Own WhatsApp number's line follows storeAddOnConfig, like its status (lt6)", () => {
+  const ref = { kind: "addOn", id: "whatsapp_number" };
+  const entry = STORE_CATALOGUE.entries.find((e) => e.id === "whatsapp-number");
+  const searched = STORE_SEARCH.apps.find((e) => e.id === "whatsapp-number");
+  for (const env of STORE_ENVS) {
+    const notConfigured = notConfiguredAddOns(storeAddOnConfig(env)).includes("whatsapp_number");
+    const status = storeAppStatus(ref, env);
+    assert.equal(status === "coming", notConfigured, `${env}: status`);
+    assert.equal(entry.availability[env].status, status, `${env}: the catalogue`);
+    for (const line of [storeTagline(entry, status), storeTagline(searched, status)])
+      if (notConfigured) assert.ok(linesSayComing(line), `${env}: ${line.en}`);
+      else assert.ok(!liveLineSaysComing(line) && !SAYS_COMING.test(line.en), `${env}: ${line.en}`);
+  }
+  // Today: live wording in staging and development, Coming in production.
+  assert.ok(!liveLineSaysComing(storeTagline(entry, entry.availability.staging.status)));
+  assert.ok(linesSayComing(storeTagline(entry, entry.availability.production.status)));
+});
+
+/**
+ * Saudi e-invoicing (ZATCA) is Coming (lt6, ACA-2971): a release note that names it keeps its
+ * history and carries a dated correction line that names it, in English, Arabic and Russian.
+ */
+const ZATCA = { key: "zatca", names: /\bZATCA\b|\be-invoic/i };
+
+test("e-invoicing: a release note that names ZATCA carries its dated correction (lt6)", () => {
+  assert.ok(
+    CHANGELOG.some((e) => ZATCA.names.test(JSON.stringify(e.en))),
+    "no release note names it any more: take the check off",
+  );
+  assert.deepEqual(changelogClaims(ZATCA), []);
+  // Planted: the same release without its correction line fails.
+  const strip = (doc) => ({
+    ...doc,
+    body: doc.body.filter(
+      (b) => !b.children.some((c) => /^Correction|^تصحيح|^Исправление/.test(c.text)),
+    ),
+  });
+  const planted = CHANGELOG.filter((e) => ZATCA.names.test(JSON.stringify(e.en))).map((e) => ({
+    en: strip(e.en),
+    ar: e.ar,
+    ru: e.ru,
+  }));
+  assert.ok(changelogClaims(ZATCA, planted).length >= 2, "no correction, and ar/ru out of step");
+});
+
+test("the Coming-line check fails on planted lines (lt6)", () => {
+  const coming = new Set(["quickbooks"]);
+  const line = (en, ar) => ({ en, ar });
+  const live = line(
+    "Send your invoices and payments to QuickBooks.",
+    "أرسل فواتيرك إلى QuickBooks.",
+  );
+  const soon = line(
+    "Coming: your invoices sent to QuickBooks.",
+    "قريباً: إرسال فواتيرك إلى QuickBooks.",
+  );
+  const at = (production, staging = production) => ({
+    development: { status: staging },
+    staging: { status: staging },
+    production: { status: production },
+  });
+  const cat = (e) => ({ catalogue: { entries: [e] }, search: { apps: [] }, sources: [] });
+  const qb = { id: "quickbooks", tagline: live, comingTagline: soon, availability: at("coming") };
+  assert.deepEqual(comingLineClaims(cat(qb), new Set()), [], "a Coming line passes");
+  // A Coming app with no Coming line, or one in the present tense, in English or in Arabic.
+  assert.equal(comingLineClaims(cat({ ...qb, comingTagline: null }), new Set()).length, 3);
+  assert.equal(
+    comingLineClaims(cat({ ...qb, comingTagline: line(live.en, soon.ar) }), new Set()).length,
+    3,
+  );
+  assert.equal(
+    comingLineClaims(cat({ ...qb, comingTagline: line(soon.en, live.ar) }), new Set()).length,
+    3,
+  );
+  // Live in staging, Coming in production: the live line in staging, the Coming one in production.
+  assert.deepEqual(
+    comingLineClaims(cat({ ...qb, availability: at("coming", "live") }), new Set()),
+    [],
+  );
+  // A live line that says Coming beside a Live chip fails.
+  assert.equal(
+    comingLineClaims(cat({ ...qb, tagline: soon, availability: at("coming", "live") }), new Set())
+      .length,
+    2,
+  );
+  // The search index: a Coming app whose line there is the present tense; a source row without one.
+  const searched = (e) => ({ catalogue: { entries: [] }, search: { apps: [e] }, sources: [] });
+  assert.equal(comingLineClaims(searched({ id: "quickbooks", tagline: live }), coming).length, 1);
+  assert.deepEqual(comingLineClaims(searched({ ...qb }), coming), []);
+  const row = { ref: { kind: "connection", slug: "quickbooks" }, tagline: live };
+  assert.equal(
+    comingLineClaims({ catalogue: { entries: [] }, search: { apps: [qb] }, sources: [row] }, coming)
+      .length,
+    1,
+  );
+  // A Coming app the search does not hold at all.
+  assert.equal(
+    comingLineClaims(
+      {
+        catalogue: { entries: [] },
+        search: { apps: [] },
+        sources: [{ ...row, comingTagline: soon }],
+      },
+      coming,
+    ).length,
+    1,
+  );
+  // The set is read from the store: a planted production Coming joins it.
+  assert.ok(
+    comingInProduction({ entries: [{ id: "plant", availability: at("coming") }] }).has("plant"),
+  );
 });
 
 test("the guard fails on planted claims and passes Coming, a configured production or the owner's yes", () => {

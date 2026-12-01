@@ -122,6 +122,8 @@ const RESERVED: Record<string, string> = {
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the owner persona additions when it lands.",
   "ai.personas.finance":
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the finance persona additions when it lands.",
+  "ai.personas.frontdesk":
+    "Read by services/insights/assistant/chat-agent.ts personaFlags via PERSONA_FLAG (computed key; ACA-2722 role tool set).",
   "ai.workflows.termReports":
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the term reports workflow when it lands.",
   "ai.operator.assist":
@@ -153,6 +155,16 @@ const RESERVED: Record<string, string> = {
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the video summaries slice when it lands.",
   "facilities.hireIncome":
     "Registered 2026-11-17 (venue income, wave 6, flag off everywhere); read by services/academy/facilities/hire-shared.ts requireHireOn through config.capabilityFlag when the hire terms step (venue-build 10) lands.",
+  // Desk hardware's Ops switches (ACA-2792): read by the desktop app's Electron main from GET /me/config
+  // `flags.values` (apps/desktop/src/peripherals, PERIPHERAL_SWITCHES), a folder this scan does not read.
+  "peripherals.barcodeScanner":
+    "Read by apps/desktop/src/peripherals (academySwitchesOf, PERIPHERAL_SWITCHES) from GET /me/config flags.values.",
+  "peripherals.receiptPrinter":
+    "Read by apps/desktop/src/peripherals (academySwitchesOf, PERIPHERAL_SWITCHES) from GET /me/config flags.values.",
+  "peripherals.cashDrawer":
+    "Read by apps/desktop/src/peripherals (academySwitchesOf, PERIPHERAL_SWITCHES) from GET /me/config flags.values.",
+  "peripherals.labelPrinter":
+    "Read by apps/desktop/src/peripherals (academySwitchesOf, PERIPHERAL_SWITCHES) from GET /me/config flags.values.",
 };
 
 describe("flag catalogue coverage", () => {

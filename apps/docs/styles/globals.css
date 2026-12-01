@@ -11,6 +11,8 @@
 @import "@academorix/theming/roles.css";
 /* Illustration tokens (--illustration-*): docs/standards/ui.md, "Illustrations". */
 @import "@academorix/brand/illustrations.css";
+/* The Academorix AI look (--ai-ink, the thinking streak) for the Help Centre Assistant (ACA-2732). */
+@import "@academorix/brand/ai.css";
 /* Self-hosted brand font faces (@fontsource) and their --font-* family variables. */
 @import "./fonts.css";
 
@@ -547,6 +549,81 @@ h1,
 @media (prefers-reduced-motion: reduce) {
   .help-cta,
   .help-button {
+    transition-duration: 0s;
+  }
+}
+
+/*
+ * The Help Centre Assistant (ACA-2732; docs/standards/ui.md "Help Centre Assistant"): its answer
+ * inside the search dialog, and the source numbers ("Sources in AI answers"). A number sits right
+ * after the words it supports: 18 px high, at least 18 px wide, the 4 px control corner, the
+ * secondary surface with one border edge, Geist Mono 11 px tabular, a 24 px hit area. Pressed, it
+ * takes the selected look and lights its row under "From these pages". Tokens only.
+ */
+.help-assistant {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  max-height: 460px;
+  overflow-y: auto;
+  padding: 1rem;
+}
+.help-cite,
+.help-cite-number {
+  display: inline-flex;
+  min-width: 18px;
+  height: 18px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  padding-inline: 4px;
+  background-color: var(--surface-secondary);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.help-cite {
+  position: relative;
+  margin-inline-start: 2px;
+  vertical-align: 0.15em;
+  transition-property: background-color, background-image, box-shadow;
+  transition-duration: var(--motion-quick, 140ms);
+}
+/* The hit area: at least 24 x 24 px, larger than what is drawn. */
+.help-cite::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+}
+@media (hover: hover) {
+  .help-cite:hover:not([aria-pressed="true"]) {
+    background-image: linear-gradient(
+      color-mix(in oklab, var(--foreground) 6%, transparent),
+      color-mix(in oklab, var(--foreground) 6%, transparent)
+    );
+  }
+}
+.help-cite:active:not([aria-pressed="true"]) {
+  background-image: linear-gradient(
+    color-mix(in oklab, var(--foreground) 10%, transparent),
+    color-mix(in oklab, var(--foreground) 10%, transparent)
+  );
+}
+.help-cite[aria-pressed="true"] {
+  background-color: color-mix(in oklab, var(--accent) 14%, var(--surface-secondary));
+  box-shadow: inset 0 0 0 1px var(--lit-edge, var(--mark));
+  font-weight: 700;
+}
+.help-cite:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .help-cite {
     transition-duration: 0s;
   }
 }

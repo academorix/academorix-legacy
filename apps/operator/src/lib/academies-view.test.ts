@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   ACADEMIES_CSV_HEAD,
   academiesCsv,
+  holdsFoundingOffer,
   academyFigures,
   clampPage,
   pageCount,
@@ -38,7 +39,7 @@ test("the header figures count live, trial, past due, athletes and the regions w
     row({ id: "a" }),
     row({ id: "b", planStatus: "trialing", dataRegion: "ksa" }),
     row({ id: "c", live: false, status: "setup", dataRegion: "demo" }),
-    row({ id: "d", usage: { athletes: null, staffLogins: null } }),
+    row({ id: "d", usage: { athletes: null, staffLogins: null }, foundingOffer: "founding_2026" }),
   ];
   const subs = new Map([["a", { billingStatus: "past_due", cancelAtPeriodEnd: false }]]);
   assert.deepEqual(academyFigures(rows, subs), {
@@ -48,6 +49,7 @@ test("the header figures count live, trial, past due, athletes and the regions w
     pastDue: 1,
     athletes: 30,
     liveRegions: 2,
+    founding: 1,
   });
 });
 
@@ -104,4 +106,35 @@ test("the export has the stable head, one row per academy, and neutralises formu
   assert.equal(lines.length, 3);
   assert.ok(lines[1]?.startsWith("'=HYPERLINK(1),a,live,active,pro,10,100,2,5,AE,uae,"));
   assert.ok(lines[2]?.startsWith('"Ace, Club",b,live,pastDue,,10,100,2,5,AE,uae,'));
+});
+
+test("the founding offer counts only an academy that holds a key (ACA-2633)", () => {
+  assert.equal(holdsFoundingOffer({ foundingOffer: "founding_2026" }), true);
+  assert.equal(holdsFoundingOffer({ foundingOffer: null }), false);
+  assert.equal(holdsFoundingOffer({ foundingOffer: "" }), false);
+  assert.equal(holdsFoundingOffer({}), false);
+});
+
+test("the export carries monthly, last active and the offer, and never the owner (ACA-2633)", () => {
+  const owned = {
+    ...row({
+      id: "a",
+      monthly: { amountMinor: 49_900, currency: "AED" },
+      lastActiveAt: "2026-11-29T10:00:00.000Z",
+      foundingOffer: "founding_2026",
+    }),
+    owner: { userId: "usr_1", name: "Lina Haddad" },
+  };
+  const csv = academiesCsv([owned, row({ id: "b", monthly: null })], noSubs);
+  const lines = csv.trimEnd().split("\n");
+  assert.deepEqual(ACADEMIES_CSV_HEAD.slice(-4), [
+    "monthly_minor",
+    "monthly_currency",
+    "last_active",
+    "founding_offer",
+  ]);
+  assert.ok(lines[1]?.endsWith(",49900,AED,2026-11-29T10:00:00.000Z,founding_2026"));
+  assert.ok(lines[2]?.endsWith(",,,,"));
+  assert.ok(!csv.includes("Lina Haddad"));
+  assert.ok(!csv.includes("usr_1"));
 });

@@ -69,6 +69,19 @@ export const ROUTE_FITS = {
     >(true),
   tenancy: fits<Fits<Out<"tenancy">, Wire<"tenancy", "context">>>(true),
   saveMyProfile: fits<Serves<Wire<"identity", "saveMyProfile">, Out<"saveMyProfile">>>(true),
+  oauthConsent: fits<Serves<Wire<"identity", "oauthConsent">, Out<"oauthConsent">>>(true),
+  approvalLinkView:
+    fits<Serves<Wire<"assistant", "approvalLinkView">, Out<"approvalLinkView">>>(true),
+  approvalLinkPress:
+    fits<Serves<Wire<"assistant", "approvalLinkPress">, Out<"approvalLinkPress">>>(true),
+  morningBrief: fits<Fits<Out<"morningBrief">, Wire<"assistant", "morningBrief">>>(true),
+  setMorningBrief: fits<Fits<Out<"setMorningBrief">, Wire<"assistant", "setMorningBrief">>>(true),
+  stopMorningBrief:
+    fits<Serves<Wire<"assistant", "stopMorningBrief">, Out<"stopMorningBrief">>>(true),
+  oauthDecision: fits<Serves<Wire<"identity", "oauthDecision">, Out<"oauthDecision">>>(true),
+  oauthGrants: fits<Serves<Wire<"identity", "oauthGrants">, Out<"oauthGrants">>>(true),
+  revokeOAuthGrant:
+    fits<Serves<Wire<"identity", "revokeOAuthGrant">, Out<"revokeOAuthGrant">>>(true),
   saveMyAvatar: fits<Serves<Wire<"identity", "saveMyAvatar">, Out<"saveMyAvatar">>>(true),
   confirmSecondFactor: fits<Serves<Wire<"identity", "stepUp">, Out<"confirmSecondFactor">>>(true),
   sessionLock: fits<Serves<Wire<"identity", "mySessionLock">, Out<"sessionLock">>>(true),
@@ -121,6 +134,9 @@ export const ROUTE_FITS = {
   revealAuditEvent: fits<Fits<Out<"revealAuditEvent">, Wire<"audit", "revealAuditEvent">>>(true),
   verifyAuditChain: fits<Fits<Out<"verifyAuditChain">, Wire<"audit", "verifyAuditChain">>>(true),
   auditSummary: fits<Fits<Out<"auditSummary">, Wire<"audit", "auditSummary">>>(true),
+  aiActivity: fits<Fits<Out<"aiActivity">, Wire<"audit", "aiActivity">>>(true),
+  myAiActivity: fits<Fits<Out<"myAiActivity">, Wire<"audit", "myAiActivity">>>(true),
+  exportAiActivity: fits<Fits<Out<"exportAiActivity">, Wire<"audit", "exportAiActivity">>>(true),
   addFacilityBlock:
     fits<Fits<Out<"addFacilityBlock">, Wire<"facilities", "addFacilityBlock">>>(true),
   bookFacility: fits<Fits<Out<"bookFacility">, Wire<"facilities", "bookFacility">>>(true),
@@ -366,6 +382,13 @@ export const ROUTE_SERVES = {
   createCase: fits<Serves<Wire<"commerce", "createCase">, Out<"createCase">>>(true),
   updateCase: fits<Serves<Wire<"commerce", "updateCase">, Out<"updateCase">>>(true),
   deskSavedCards: fits<Serves<Wire<"commerce", "deskSavedCards">, Out<"deskSavedCards">>>(true),
+  terminalStatus: fits<Serves<Wire<"commerce", "terminalStatus">, Out<"terminalStatus">>>(true),
+  setTerminalLocation:
+    fits<Serves<Wire<"commerce", "setTerminalLocation">, Out<"setTerminalLocation">>>(true),
+  terminalConnectionToken:
+    fits<Serves<Wire<"commerce", "terminalConnectionToken">, Out<"terminalConnectionToken">>>(true),
+  startTerminalPayment:
+    fits<Serves<Wire<"commerce", "startTerminalPayment">, Out<"startTerminalPayment">>>(true),
   createInvoicePaymentLink:
     fits<Serves<Wire<"commerce", "createInvoicePaymentLink">, Out<"createInvoicePaymentLink">>>(
       true,

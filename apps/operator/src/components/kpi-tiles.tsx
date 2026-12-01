@@ -1,3 +1,4 @@
+import { TriangleExclamation } from "@gravity-ui/icons";
 import { KPI } from "@heroui-pro/react/kpi";
 import { KPIGroup } from "@heroui-pro/react/kpi-group";
 import { Button, Skeleton } from "@heroui/react";
@@ -38,7 +39,8 @@ export function KpiTiles({ label, children }: { label?: string; children: ReactN
  * whole tile a link to the page behind the figure; `onPress` makes it a toggle button that filters
  * the list under it (board OpsAcademies: "figure tiles that filter"), pressed while `isSelected`.
  * `state` covers a figure whose own read is still loading or failed (the dashboard loads each block
- * on its own).
+ * on its own). `warning` marks a figure near or over its allowance (ACA-2634): the hint gets the
+ * warning tone and icon, and its words say why, so the state is never colour alone.
  */
 export function KpiTile({
   label,
@@ -48,6 +50,7 @@ export function KpiTile({
   onPress,
   isSelected = false,
   state = "ready",
+  warning = false,
 }: {
   label: string;
   value: string;
@@ -56,6 +59,7 @@ export function KpiTile({
   onPress?: () => void;
   isSelected?: boolean;
   state?: "loading" | "error" | "ready";
+  warning?: boolean;
 }) {
   const t = useT();
   const body = (
@@ -77,6 +81,11 @@ export function KpiTile({
           )}
           {state === "error" ? (
             <span className="text-xs text-danger">{t("ops.state.error")}</span>
+          ) : hint && warning ? (
+            <span className="flex items-center gap-1 text-xs text-warning">
+              <TriangleExclamation aria-hidden className="size-3 shrink-0" />
+              {hint}
+            </span>
           ) : hint ? (
             <span className="text-xs text-muted">{hint}</span>
           ) : null}

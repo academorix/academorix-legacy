@@ -66,6 +66,7 @@ import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { messagingUnfurl } from "./events";
+import { afterMessagingRetention } from "./cron-heartbeats";
 import { announceThreadEvent } from "./fanout";
 import { unarchiveForNewMessage } from "./unarchive";
 import { gatedCaller } from "./gate";
@@ -2309,28 +2310,30 @@ export async function purgeTenant(
 
 export const purgeDaily = api(
   { expose: false, method: "POST", path: "/internal/messaging/retention/daily" },
-  async (): Promise<{ tenants: number; messages: number }> => {
-    const orm = await getOrm();
-    // guard-queries: global known_tenants lists every tenant for the cron
-    const rows = await orm.em
-      .fork()
-      .getConnection()
-      .execute<{ tenant_id: string }[]>("SELECT tenant_id::text AS tenant_id FROM known_tenants");
-    const out = { tenants: 0, messages: 0 };
-    for (const row of rows) {
-      const tenantId = toPublicId("tenant", row.tenant_id);
-      try {
-        out.messages += (await purgeTenant(tenantId)).messages;
-        out.tenants++;
-      } catch (e) {
-        error("message retention failed for a tenant", {
-          tenant: tenantId,
-          error: e instanceof Error ? e.message : "unknown",
-        });
+  async (): Promise<{ tenants: number; messages: number }> =>
+    // The Better Stack heartbeat pings after a run that finished (cron-heartbeats.ts, ACA-2933).
+    afterMessagingRetention(async () => {
+      const orm = await getOrm();
+      // guard-queries: global known_tenants lists every tenant for the cron
+      const rows = await orm.em
+        .fork()
+        .getConnection()
+        .execute<{ tenant_id: string }[]>("SELECT tenant_id::text AS tenant_id FROM known_tenants");
+      const out = { tenants: 0, messages: 0 };
+      for (const row of rows) {
+        const tenantId = toPublicId("tenant", row.tenant_id);
+        try {
+          out.messages += (await purgeTenant(tenantId)).messages;
+          out.tenants++;
+        } catch (e) {
+          error("message retention failed for a tenant", {
+            tenant: tenantId,
+            error: e instanceof Error ? e.message : "unknown",
+          });
+        }
       }
-    }
-    return out;
-  },
+      return out;
+    }),
 );
 
 export const _retention = new CronJob("messaging-retention", {

@@ -8,6 +8,11 @@
 
 import { makeRecord, StreamInOut, BaseClient, type CallParameters } from "./base";
 import type { agent } from "./agent";
+import type { approvals } from "./approvals";
+import type { brief } from "./brief";
+import type { channels } from "./channels";
+import type { connectors } from "./connectors";
+import type { policy } from "./policy";
 import type { src } from "./src";
 import type { stories } from "./stories";
 import type { walkthroughs } from "./walkthroughs";
@@ -48,6 +53,175 @@ export namespace assistant {
         webSearch: boolean
         uiTools: boolean
         guides: boolean
+    }
+
+    /**
+     * An assistant chat channel on the wire (the rule's and `AssistantChannel`, member for member).
+     */
+    export type AiAssistantChannel = "whatsapp" | "telegram" | "email" | "apple"
+
+    export interface AiChannelConsentWire {
+        channel: AiConsentChannelWire
+        /**
+         * The academy lets this be on now: its AI switch and the channel's ceiling.
+         */
+        available: boolean
+
+        /**
+         * The member's current answer (no record = off).
+         */
+        on: boolean
+
+        /**
+         * When the current answer was recorded; null = never answered.
+         */
+        recordedAt: string | null
+
+        /**
+         * How the current answer came about; null = never answered.
+         */
+        source: ConsentSource | null
+
+        /**
+         * A chat channel: a live verified link exists. Null for the morning brief.
+         */
+        linked: boolean | null
+
+        /**
+         * The linked sender's last four characters, for the member to recognise it; else null.
+         */
+        linkHint: string | null
+    }
+
+    export interface AiChannelConsents {
+        channels: AiChannelConsentWire[]
+        /**
+         * The academy's AI switch.
+         */
+        academyAiOn: boolean
+
+        /**
+         * Academorix AI is for this member (not an athlete under 18, not a role without AI).
+         */
+        eligible: boolean
+    }
+
+    /**
+     * A switch on the wire: the same five as `ConsentChannel` (consent-channels-rule.ts), spelled out
+     * here so the generated client keeps it in `assistant`.
+     */
+    export type AiConsentChannelWire = "whatsapp" | "telegram" | "email" | "apple" | "morning_brief"
+
+    export interface AiDataFlowChannel {
+        channel: AiAssistantChannel
+        provider: string
+        processorKey: string
+        /**
+         * The provider is on the processor register.
+         */
+        inRegister: boolean
+
+        /**
+         * Where it processes, as the register says (`unconfirmed` until confirmed); null = no row.
+         */
+        where: string | null
+
+        location: string | null
+        /**
+         * The academy's record, when one exists.
+         */
+        recordedAt: string | null
+
+        /**
+         * The channel may carry AI messages for this academy now (as far as residency goes).
+         */
+        allowed: boolean
+
+        /**
+         * Why not, when it may not.
+         */
+        refusal: ResidencyRefusal | null
+
+        /**
+         * What has to happen before its place is known.
+         */
+        pending: string
+    }
+
+    export interface AiDataFlowRoute {
+        provider: AiInferenceProvider
+        /**
+         * Amazon Bedrock: the AWS Region. The Claude API: its inference location.
+         */
+        location: string
+
+        /**
+         * Where the legal text says it processes, in its own words.
+         */
+        place: string
+    }
+
+    /**
+     * `GET /assistant/ai/data-flow`: where AI data goes, plus whether the caller may record providers.
+     */
+    export interface AiDataFlowView {
+        canEdit: boolean
+        region: {
+            id: string
+            /**
+             * The id is in the registry.
+             */
+            known: boolean
+
+            /**
+             * The region is open (academies live there).
+             */
+            open: boolean
+
+            /**
+             * The cell serving this answer is the academy's own region.
+             */
+            servedHere: boolean
+
+            name: LocalisedName | null
+        }
+        /**
+         * Where everything the AI surface keeps is stored (the region's hosting place); null = nowhere.
+         */
+        storage: {
+            country: string
+            name: LocalisedName
+        } | null
+
+        /**
+         * The legal version whose approved routes apply (full major.minor.patch); null = malformed.
+         */
+        legalVersion: string | null
+
+        /**
+         * Where our own model may process for this academy (approved provider ∩ region policy).
+         */
+        inference: AiDataFlowRoute[]
+
+        channels: AiDataFlowChannel[]
+        children: {
+            /**
+             * The academy's AI switch is on.
+             */
+            academySwitchOn: boolean
+
+            /**
+             * A child's data reaches AI only with the guardian's AI consent (always true; the rule).
+             */
+            guardianConsentRequired: boolean
+        }
+        /**
+         * The residency answer for the in-app chat right now: allowed, or the first refusal.
+         */
+        chat: {
+            allowed: boolean
+            refusal: ResidencyRefusal | null
+        }
     }
 
     export interface AiDraftWire {
@@ -112,6 +286,11 @@ export namespace assistant {
          */
         day: string
     }
+
+    /**
+     * The AI providers an approved route can name, on the wire (the rule's `AiInferenceProvider`).
+     */
+    export type AiInferenceProvider = "anthropic" | "bedrock"
 
     export type AiLength = "short" | "detailed"
 
@@ -337,7 +516,8 @@ export namespace assistant {
         permissions: boolean
 
         /**
-         * Outside assistant consent and Connected apps (`ai.connectors.consent`).
+         * Outside assistant consent and Connected apps (`ai.connectors.consent`, or `ai.oauth` where this
+         * environment serves the OAuth server: Connected apps then lists the OAuth grants, ACA-2726).
          */
         connectors: boolean
 
@@ -608,13 +788,31 @@ export namespace assistant {
 
     export type ChatOutFrame = agent.AgentOutFrame
 
+    /**
+     * The academy a grant is for: always the session's.
+     */
+    export interface ConnectorAcademyWire {
+        id: string
+        name: string
+    }
+
     export interface ConnectorConsentWire {
         clientId: string
         clientName: string
         /**
-         * What the app may be allowed (the person picks; at least one).
+         * Which catalogue the scopes come from.
+         */
+        catalogue: src.AiConnectorCatalogue
+
+        /**
+         * What the app may be allowed now (the person picks; at least one). Empty = nothing to offer.
          */
         scopes: src.AiConnectorScope[]
+
+        /**
+         * The academy the grant would be for (the session's; switch academy to choose another).
+         */
+        academy: ConnectorAcademyWire
 
         /**
          * The grant lasts this many days.
@@ -622,9 +820,15 @@ export namespace assistant {
         expiresInDays: number
 
         /**
-         * A live grant for this app already exists (Allow replaces it).
+         * A live grant for this app already exists in this academy (Allow replaces it).
          */
         connected: boolean
+
+        /**
+         * The academy connects outside assistants with OAuth (ACA-2726): Allow here mints no pasted
+         * token any more; the person adds Academorix in the assistant and approves it there instead.
+         */
+        pastedTokenRetired: boolean
     }
 
     export interface ConnectorGrantCreated {
@@ -639,17 +843,73 @@ export namespace assistant {
         id: string
         clientId: string
         clientName: string
+        /**
+         * What the person allowed (a guardian's earlier grant keeps its v1 scopes).
+         */
         scopes: src.AiConnectorScope[]
+
+        /**
+         * family (`ai.connectors.consent`) or staff (`ai.connectors.staff`).
+         */
+        kind: src.AiConnectorSide
+
+        /**
+         * What is in force now: the overlap of the four layers, decided by the server on this read.
+         */
+        scopesInEffect: src.AiConnectorAreaScope[]
+
         createdAt: string
         expiresAt: string
         lastUsedAt: string | null
     }
+
+    /**
+     * How a consent record came about.
+     */
+    export type ConsentSource = "settings" | "stop_reply" | "unlink"
 
     export interface CreateGrantRequest {
         idempotencyKey: string
         clientId: string
         clientName?: string
         scopes: string[]
+        /**
+         * legacy (default: a guardian's billing scopes) or area (the v2 area scopes).
+         */
+        catalogue?: string
+    }
+
+    /**
+     * What a question came back as.
+     */
+    export type DocsHelpOutcome = "answered" | "not_found" | "declined"
+
+    /**
+     * One cited page, numbered 1 to n in the order the answer first cites it.
+     */
+    export interface DocsHelpSource {
+        n: number
+        /**
+         * The page path without its language ("/getting-started/owners"); the Help Centre adds the reader's.
+         */
+        path: string
+
+        title: string
+    }
+
+    export interface DocsHelpWire {
+        outcome: DocsHelpOutcome
+        /**
+         * answered: plain sentences with [n] marks for `sources`; declined: the fixed line in the
+         * visitor's language; not_found: empty (the Help Centre shows its own words).
+         */
+        answer: string
+
+        sources: DocsHelpSource[]
+        /**
+         * True only for a model's answer.
+         */
+        aiGenerated: boolean
     }
 
     /**
@@ -830,6 +1090,15 @@ export namespace assistant {
         notify: boolean
     }
 
+    /**
+     * A display name in every catalogue locale (the registry carries them; no screen hard-codes one).
+     */
+    export interface LocalisedName {
+        en: string
+        ar: string
+        ru: string
+    }
+
     export interface MatchReportWire {
         id: string
         fixtureId: string
@@ -928,6 +1197,17 @@ export namespace assistant {
         aiGenerated: boolean
     }
 
+    /**
+     * `POST /assistant/ai/channel-providers`.
+     */
+    export interface RecordChannelProviderRequest {
+        idempotencyKey: string
+        /**
+         * whatsapp | telegram | email | apple
+         */
+        channel: string
+    }
+
     export interface RenameRequest {
         idempotencyKey: string
         /**
@@ -935,6 +1215,11 @@ export namespace assistant {
          */
         title: string
     }
+
+    /**
+     * Why a call may not go ahead (the rule's `ResidencyRefusal`, declared here for the wire).
+     */
+    export type ResidencyRefusal = "region_unknown" | "region_not_open" | "storage_elsewhere" | "legal_version_unknown" | "no_approved_provider" | "provider_not_approved" | "channel_provider_not_in_register" | "channel_location_unconfirmed" | "channel_provider_not_recorded" | "channel_provider_changed" | "children_switch_off" | "children_consent_missing"
 
     export interface RunRequest {
         idempotencyKey: string
@@ -1000,6 +1285,11 @@ export namespace assistant {
         features: AcademyFeaturesPatch
     }
 
+    export interface SetAiChannelConsentRequest {
+        idempotencyKey: string
+        on: boolean
+    }
+
     export interface SetPermissionsRequest {
         idempotencyKey: string
         preset: string
@@ -1053,12 +1343,21 @@ export namespace assistant {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.academyAiFeatures = this.academyAiFeatures.bind(this)
+            this.aiChannelConsents = this.aiChannelConsents.bind(this)
+            this.aiConnectOptions = this.aiConnectOptions.bind(this)
+            this.aiDataFlowView = this.aiDataFlowView.bind(this)
             this.aiHintDismissed = this.aiHintDismissed.bind(this)
             this.aiHintShown = this.aiHintShown.bind(this)
             this.aiHintUsed = this.aiHintUsed.bind(this)
             this.aiHints = this.aiHints.bind(this)
             this.aiPermissions = this.aiPermissions.bind(this)
+            this.aiPolicy = this.aiPolicy.bind(this)
+            this.aiPolicyCeiling = this.aiPolicyCeiling.bind(this)
+            this.appleWebhook = this.appleWebhook.bind(this)
+            this.approvalLinkPress = this.approvalLinkPress.bind(this)
+            this.approvalLinkView = this.approvalLinkView.bind(this)
             this.approveMatchReport = this.approveMatchReport.bind(this)
+            this.approveOutsideApproval = this.approveOutsideApproval.bind(this)
             this.approveStoryDraft = this.approveStoryDraft.bind(this)
             this.assistantAvailability = this.assistantAvailability.bind(this)
             this.assistantChat = this.assistantChat.bind(this)
@@ -1073,45 +1372,96 @@ export namespace assistant {
             this.assistantThreads = this.assistantThreads.bind(this)
             this.assistantWaitlist = this.assistantWaitlist.bind(this)
             this.assistantWorkflows = this.assistantWorkflows.bind(this)
+            this.blockAiClient = this.blockAiClient.bind(this)
+            this.channelLinkStart = this.channelLinkStart.bind(this)
+            this.channelLinks = this.channelLinks.bind(this)
+            this.confirmChannelLinkRequest = this.confirmChannelLinkRequest.bind(this)
+            this.confirmChannelLinkStart = this.confirmChannelLinkStart.bind(this)
+            this.confirmChannelStepUp = this.confirmChannelStepUp.bind(this)
             this.connectorConsent = this.connectorConsent.bind(this)
             this.connectorGrants = this.connectorGrants.bind(this)
+            this.connectorStaffSwitch = this.connectorStaffSwitch.bind(this)
             this.createConnectorGrant = this.createConnectorGrant.bind(this)
             this.createStoryDraft = this.createStoryDraft.bind(this)
+            this.declineOutsideApproval = this.declineOutsideApproval.bind(this)
             this.deleteAssistantThread = this.deleteAssistantThread.bind(this)
             this.discardMatchReport = this.discardMatchReport.bind(this)
             this.discardStoryDraft = this.discardStoryDraft.bind(this)
+            this.docsHelp = this.docsHelp.bind(this)
+            this.docsHelpStatus = this.docsHelpStatus.bind(this)
             this.editAssistantTermDraft = this.editAssistantTermDraft.bind(this)
             this.editStoryDraft = this.editStoryDraft.bind(this)
             this.generateMatchReports = this.generateMatchReports.bind(this)
             this.matchReports = this.matchReports.bind(this)
             this.mcp = this.mcp.bind(this)
+            this.mcpResourceMetadata = this.mcpResourceMetadata.bind(this)
+            this.mcpResourceMetadataRoot = this.mcpResourceMetadataRoot.bind(this)
+            this.mcpServer = this.mcpServer.bind(this)
+            this.morningBrief = this.morningBrief.bind(this)
+            this.moveChannelLink = this.moveChannelLink.bind(this)
             this.myAssistantJobs = this.myAssistantJobs.bind(this)
+            this.operatorAiClientBlocks = this.operatorAiClientBlocks.bind(this)
             this.operatorPlatformGuides = this.operatorPlatformGuides.bind(this)
+            this.outsideApproval = this.outsideApproval.bind(this)
+            this.outsideApprovals = this.outsideApprovals.bind(this)
             this.platformGuides = this.platformGuides.bind(this)
             this.publicHelp = this.publicHelp.bind(this)
             this.publicHelpStatus = this.publicHelpStatus.bind(this)
+            this.recordAiChannelProvider = this.recordAiChannelProvider.bind(this)
+            this.removeAiChannelProvider = this.removeAiChannelProvider.bind(this)
             this.renameAssistantThread = this.renameAssistantThread.bind(this)
             this.resetAiHints = this.resetAiHints.bind(this)
             this.resetPlatformGuide = this.resetPlatformGuide.bind(this)
+            this.revokeChannelLink = this.revokeChannelLink.bind(this)
             this.revokeConnectorGrant = this.revokeConnectorGrant.bind(this)
             this.saveGuide = this.saveGuide.bind(this)
             this.savePlatformGuide = this.savePlatformGuide.bind(this)
             this.savedGuides = this.savedGuides.bind(this)
             this.seedPlatformGuides = this.seedPlatformGuides.bind(this)
             this.setAcademyAiFeatures = this.setAcademyAiFeatures.bind(this)
+            this.setAiChannelConsent = this.setAiChannelConsent.bind(this)
             this.setAiPermissions = this.setAiPermissions.bind(this)
+            this.setAiPolicy = this.setAiPolicy.bind(this)
+            this.setAiPolicyCeiling = this.setAiPolicyCeiling.bind(this)
             this.setAiPreferences = this.setAiPreferences.bind(this)
             this.setAssistantTermDraftStatus = this.setAssistantTermDraftStatus.bind(this)
             this.setAssistantWorkflow = this.setAssistantWorkflow.bind(this)
+            this.setConnectorStaffSwitch = this.setConnectorStaffSwitch.bind(this)
+            this.setMorningBrief = this.setMorningBrief.bind(this)
             this.shareAssistantTermDraft = this.shareAssistantTermDraft.bind(this)
             this.sidekickSettings = this.sidekickSettings.bind(this)
+            this.startChannelLink = this.startChannelLink.bind(this)
+            this.stopMorningBrief = this.stopMorningBrief.bind(this)
             this.storyDrafts = this.storyDrafts.bind(this)
+            this.telegramWebhook = this.telegramWebhook.bind(this)
+            this.unblockAiClient = this.unblockAiClient.bind(this)
+            this.unlinkAiChannel = this.unlinkAiChannel.bind(this)
+            this.viewChannelLinkRequest = this.viewChannelLinkRequest.bind(this)
+            this.viewChannelStepUp = this.viewChannelStepUp.bind(this)
         }
 
         public async academyAiFeatures(): Promise<AcademyFeaturesResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/academy-features`)
             return await resp.json() as AcademyFeaturesResponse
+        }
+
+        public async aiChannelConsents(): Promise<AiChannelConsents> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/ai/channel-consents`)
+            return await resp.json() as AiChannelConsents
+        }
+
+        public async aiConnectOptions(): Promise<connectors.AiConnectOptionsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/ai/connect-options`)
+            return await resp.json() as connectors.AiConnectOptionsWire
+        }
+
+        public async aiDataFlowView(): Promise<AiDataFlowView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/ai/data-flow`)
+            return await resp.json() as AiDataFlowView
         }
 
         public async aiHintDismissed(kind: string, params: HintPress): Promise<AiHintsWire> {
@@ -1185,6 +1535,45 @@ export namespace assistant {
             return await resp.json() as AiPermissionsWire
         }
 
+        public async aiPolicy(): Promise<policy.AiPolicyView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/ai/policy`)
+            return await resp.json() as policy.AiPolicyView
+        }
+
+        public async aiPolicyCeiling(accountId: string): Promise<policy.AiPolicyCeilingView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/ai/organizations/${encodeURIComponent(accountId)}/ceiling`)
+            return await resp.json() as policy.AiPolicyCeilingView
+        }
+
+        /**
+         * `POST /assistant/channels/apple/webhook` — PUBLIC (the MSP → us), signed raw body.
+         */
+        public async appleWebhook(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/assistant/channels/apple/webhook`, body, options)
+        }
+
+        /**
+         * `POST /assistant/approvals/link/press` — ACA-2738: always refused. An email link never approves,
+         * changes or cancels anything; nothing is read, taken, pressed, dropped, audited or published. The
+         * answer says to approve in the app.
+         */
+        public async approvalLinkPress(params: approvals.ApprovalLinkRequest): Promise<approvals.ApprovalLinkPressResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/approvals/link/press`, JSON.stringify(params))
+            return await resp.json() as approvals.ApprovalLinkPressResponse
+        }
+
+        /**
+         * `POST /assistant/approvals/link/view` — what the page shows for one email link. Reads only.
+         */
+        public async approvalLinkView(params: approvals.ApprovalLinkRequest): Promise<approvals.ApprovalLinkViewResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/approvals/link/view`, JSON.stringify(params))
+            return await resp.json() as approvals.ApprovalLinkViewResponse
+        }
+
         public async approveMatchReport(id: string, params: {
     idempotencyKey: string
     /**
@@ -1205,6 +1594,16 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/match-reports/${encodeURIComponent(id)}/approve`, JSON.stringify(body), {headers})
             return await resp.json() as MatchReportWire
+        }
+
+        public async approveOutsideApproval(id: string, params: approvals.OutsideApprovalPressRequest): Promise<{
+    approval: approvals.OutsideApprovalWire
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/approvals/requests/${encodeURIComponent(id)}/approve`, JSON.stringify(params))
+            return await resp.json() as {
+    approval: approvals.OutsideApprovalWire
+}
         }
 
         public async approveStoryDraft(id: string, params: {
@@ -1419,14 +1818,67 @@ export namespace assistant {
 }
         }
 
+        public async blockAiClient(params: policy.AiClientBlockRequest): Promise<{
+    block: policy.AiClientBlockWire
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                clientId: params.clientId,
+                reason:   params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/operator/ai-clients/block`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    block: policy.AiClientBlockWire
+}
+        }
+
+        public async channelLinkStart(channel: string): Promise<channels.ChatStartStatus> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/channel-links/starts/${encodeURIComponent(channel)}`)
+            return await resp.json() as channels.ChatStartStatus
+        }
+
+        public async channelLinks(): Promise<channels.ChannelLinks> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/channel-links`)
+            return await resp.json() as channels.ChannelLinks
+        }
+
+        public async confirmChannelLinkRequest(params: channels.ChannelLinkTokenRequest): Promise<channels.ChannelLinkCode> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/channel-links/requests/confirm`, JSON.stringify(params))
+            return await resp.json() as channels.ChannelLinkCode
+        }
+
+        public async confirmChannelLinkStart(channel: string): Promise<channels.ChannelLinks> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/channel-links/starts/${encodeURIComponent(channel)}/confirm`)
+            return await resp.json() as channels.ChannelLinks
+        }
+
+        public async confirmChannelStepUp(params: channels.ChannelLinkTokenRequest): Promise<channels.ChannelStepUpDone> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/channel-links/step-up/confirm`, JSON.stringify(params))
+            return await resp.json() as channels.ChannelStepUpDone
+        }
+
         public async connectorConsent(params: {
     client: string
     name?: string
+    catalogue?: string
 }): Promise<ConnectorConsentWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                client: params.client,
-                name:   params.name,
+                catalogue: params.catalogue,
+                client:    params.client,
+                name:      params.name,
             })
 
             // Now make the actual call to the API
@@ -1444,6 +1896,12 @@ export namespace assistant {
 }
         }
 
+        public async connectorStaffSwitch(): Promise<connectors.StaffSwitchWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/connectors/staff-switch`)
+            return await resp.json() as connectors.StaffSwitchWire
+        }
+
         public async createConnectorGrant(params: CreateGrantRequest): Promise<ConnectorGrantCreated> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -1452,6 +1910,7 @@ export namespace assistant {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
+                catalogue:  params.catalogue,
                 clientId:   params.clientId,
                 clientName: params.clientName,
                 scopes:     params.scopes,
@@ -1485,6 +1944,16 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/stories/drafts`, JSON.stringify(body), {headers})
             return await resp.json() as stories.StoryDraftWire
+        }
+
+        public async declineOutsideApproval(id: string, params: approvals.OutsideApprovalDeclineRequest): Promise<{
+    approval: approvals.OutsideApprovalWire
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/approvals/requests/${encodeURIComponent(id)}/decline`, JSON.stringify(params))
+            return await resp.json() as {
+    approval: approvals.OutsideApprovalWire
+}
         }
 
         /**
@@ -1531,6 +2000,28 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/stories/drafts/${encodeURIComponent(id)}/discard`, undefined, {headers})
             return await resp.json() as stories.StoryDraftWire
+        }
+
+        public async docsHelp(params: {
+    question: string
+    locale?: string
+}): Promise<DocsHelpWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/public/docs-help`, JSON.stringify(params))
+            return await resp.json() as DocsHelpWire
+        }
+
+        /**
+         * `GET /assistant/public/docs-help/status` — whether the Help Centre shows the Assistant (no sign-in).
+         */
+        public async docsHelpStatus(): Promise<{
+    enabled: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/public/docs-help/status`)
+            return await resp.json() as {
+    enabled: boolean
+}
         }
 
         public async editAssistantTermDraft(id: string, params: {
@@ -1611,10 +2102,43 @@ export namespace assistant {
         }
 
         /**
-         * `POST /assistant/mcp` — the MCP endpoint (signed-in families; tenant from the session).
+         * `POST /assistant/mcp` — the session MCP endpoint (signed-in families; tenant from the session).
          */
         public async mcp(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/assistant/mcp`, body, options)
+        }
+
+        /**
+         * RFC 9728 protected-resource metadata for `/mcp`.
+         */
+        public async mcpResourceMetadata(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/.well-known/oauth-protected-resource/mcp`, body, options)
+        }
+
+        /**
+         * The same metadata at the bare well-known path (clients that look there first).
+         */
+        public async mcpResourceMetadataRoot(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/.well-known/oauth-protected-resource`, body, options)
+        }
+
+        /**
+         * `/mcp` — the MCP endpoint for outside assistants (OAuth bearer tokens only; mcp/endpoint.ts).
+         */
+        public async mcpServer(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/mcp`, body, options)
+        }
+
+        public async morningBrief(): Promise<brief.MorningBriefWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/brief`)
+            return await resp.json() as brief.MorningBriefWire
+        }
+
+        public async moveChannelLink(channel: string): Promise<channels.ChannelLinks> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/channel-links/move-here/${encodeURIComponent(channel)}`)
+            return await resp.json() as channels.ChannelLinks
         }
 
         public async myAssistantJobs(): Promise<{
@@ -1627,6 +2151,18 @@ export namespace assistant {
 }
         }
 
+        public async operatorAiClientBlocks(): Promise<{
+    blocks: policy.AiClientBlockWire[]
+    canEdit: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/operator/ai-clients/blocks`)
+            return await resp.json() as {
+    blocks: policy.AiClientBlockWire[]
+    canEdit: boolean
+}
+        }
+
         public async operatorPlatformGuides(): Promise<{
     tours: walkthroughs.PlatformTourRecord[]
     canEdit: boolean
@@ -1636,6 +2172,26 @@ export namespace assistant {
             return await resp.json() as {
     tours: walkthroughs.PlatformTourRecord[]
     canEdit: boolean
+}
+        }
+
+        public async outsideApproval(id: string): Promise<{
+    approval: approvals.OutsideApprovalWire
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/approvals/requests/${encodeURIComponent(id)}`)
+            return await resp.json() as {
+    approval: approvals.OutsideApprovalWire
+}
+        }
+
+        public async outsideApprovals(): Promise<{
+    approvals: approvals.OutsideApprovalWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/approvals/requests`)
+            return await resp.json() as {
+    approvals: approvals.OutsideApprovalWire[]
 }
         }
 
@@ -1676,6 +2232,18 @@ export namespace assistant {
             return await resp.json() as {
     enabled: boolean
 }
+        }
+
+        public async recordAiChannelProvider(params: RecordChannelProviderRequest): Promise<AiDataFlowView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/ai/channel-providers`, JSON.stringify(params))
+            return await resp.json() as AiDataFlowView
+        }
+
+        public async removeAiChannelProvider(channel: string): Promise<AiDataFlowView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/assistant/ai/channel-providers/${encodeURIComponent(channel)}`)
+            return await resp.json() as AiDataFlowView
         }
 
         /**
@@ -1731,6 +2299,12 @@ export namespace assistant {
             return await resp.json() as {
     tour: walkthroughs.PlatformTourRecord | null
 }
+        }
+
+        public async revokeChannelLink(id: string): Promise<channels.ChannelLinks> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/assistant/channel-links/${encodeURIComponent(id)}`)
+            return await resp.json() as channels.ChannelLinks
         }
 
         public async revokeConnectorGrant(id: string): Promise<{
@@ -1839,6 +2413,12 @@ export namespace assistant {
             return await resp.json() as AcademyFeaturesResponse
         }
 
+        public async setAiChannelConsent(channel: string, params: SetAiChannelConsentRequest): Promise<AiChannelConsents> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/ai/channel-consents/${encodeURIComponent(channel)}`, JSON.stringify(params))
+            return await resp.json() as AiChannelConsents
+        }
+
         public async setAiPermissions(params: SetPermissionsRequest): Promise<AiPermissionsWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -1854,6 +2434,40 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/permissions`, JSON.stringify(body), {headers})
             return await resp.json() as AiPermissionsWire
+        }
+
+        public async setAiPolicy(params: policy.SetAiPolicyRequest): Promise<policy.AiPolicyView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                policy:  params.policy,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/ai/policy`, JSON.stringify(body), {headers})
+            return await resp.json() as policy.AiPolicyView
+        }
+
+        public async setAiPolicyCeiling(accountId: string, params: policy.SetAiPolicyCeilingRequest): Promise<policy.AiPolicyCeilingView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                ceiling: params.ceiling,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/ai/organizations/${encodeURIComponent(accountId)}/ceiling`, JSON.stringify(body), {headers})
+            return await resp.json() as policy.AiPolicyCeilingView
         }
 
         public async setAiPreferences(params: PreferencesRequest): Promise<SidekickSettingsWire> {
@@ -1915,6 +2529,42 @@ export namespace assistant {
             return await resp.json() as workflows.AssistantWorkflowWire
         }
 
+        public async setConnectorStaffSwitch(params: connectors.SetStaffSwitchRequest): Promise<connectors.StaffSwitchWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                on: params.on,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/connectors/staff-switch`, JSON.stringify(body), {headers})
+            return await resp.json() as connectors.StaffSwitchWire
+        }
+
+        public async setMorningBrief(params: brief.SetMorningBriefRequest): Promise<brief.MorningBriefWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                channels: params.channels,
+                locale:   params.locale,
+                optedIn:  params.optedIn,
+                time:     params.time,
+                timeZone: params.timeZone,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/brief`, JSON.stringify(body), {headers})
+            return await resp.json() as brief.MorningBriefWire
+        }
+
         public async shareAssistantTermDraft(id: string, params: {
     idempotencyKey: string
 }): Promise<workflows.TermDraftWire> {
@@ -1934,6 +2584,23 @@ export namespace assistant {
             return await resp.json() as SidekickSettingsWire
         }
 
+        public async startChannelLink(params: channels.ChatStartRequest): Promise<channels.ChatStartWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/channel-links/starts`, JSON.stringify(params))
+            return await resp.json() as channels.ChatStartWire
+        }
+
+        /**
+         * `POST /assistant/brief/stop` — the opt-out link of any brief. Opening the page changes nothing
+         * (a mail scanner is harmless); this press does. The token must be one this member was sent in
+         * this academy (its SHA-256 on one of their run rows); anything else answers the same fixed words.
+         */
+        public async stopMorningBrief(params: brief.StopMorningBriefRequest): Promise<brief.StopMorningBriefResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/brief/stop`, JSON.stringify(params))
+            return await resp.json() as brief.StopMorningBriefResponse
+        }
+
         public async storyDrafts(params: {
     /**
      * open (default) | decided | all
@@ -1951,6 +2618,52 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/stories/drafts`, undefined, {query})
             return await resp.json() as stories.StoryDraftsWire
+        }
+
+        /**
+         * `POST /assistant/channels/telegram/webhook` — PUBLIC (Telegram → us), secret-token header.
+         */
+        public async telegramWebhook(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/assistant/channels/telegram/webhook`, body, options)
+        }
+
+        public async unblockAiClient(params: policy.AiClientBlockRequest): Promise<{
+    clientId: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                clientId: params.clientId,
+                reason:   params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/operator/ai-clients/unblock`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    clientId: string
+}
+        }
+
+        public async unlinkAiChannel(channel: string): Promise<AiChannelConsents> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/assistant/ai/channel-consents/${encodeURIComponent(channel)}/link`)
+            return await resp.json() as AiChannelConsents
+        }
+
+        public async viewChannelLinkRequest(params: channels.ChannelLinkTokenRequest): Promise<channels.ChannelLinkRequestView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/channel-links/requests/view`, JSON.stringify(params))
+            return await resp.json() as channels.ChannelLinkRequestView
+        }
+
+        public async viewChannelStepUp(params: channels.ChannelLinkTokenRequest): Promise<channels.ChannelStepUpView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/channel-links/step-up/view`, JSON.stringify(params))
+            return await resp.json() as channels.ChannelStepUpView
         }
     }
 }

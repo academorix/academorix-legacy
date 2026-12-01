@@ -387,6 +387,17 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         icon: "health",
         aboutKey: "ops.desc.incidents",
       },
+      // Maintenance (ACA-2928): the edge switch that puts the console, Ops and Oversight behind the
+      // outage page. `support` (the incident responders) switches it; the Worker and the API refuse
+      // anyone else. Its path stays reachable at the edge while maintenance is on.
+      {
+        id: "maintenance",
+        to: "/maintenance",
+        labelKey: "ops.nav.maintenance",
+        icon: "health",
+        cap: "support",
+        aboutKey: "ops.desc.maintenance",
+      },
       {
         id: "jobs",
         to: "/jobs",
@@ -422,6 +433,15 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         labelKey: "ops.nav.aiFeedback",
         icon: "ai",
         aboutKey: "ops.ai.feedback.desc",
+      },
+      // Kill switch level 5 (ACA-2746): every operator reads the block list; `platform_config`
+      // changes it (the page says so, like Tours; the server answers `canEdit`).
+      {
+        id: "aiClients",
+        to: "/ai/clients",
+        labelKey: "ops.nav.aiClients",
+        icon: "ai",
+        aboutKey: "ops.ai.clients.desc",
       },
       {
         id: "videoRuns",

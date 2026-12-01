@@ -1,5 +1,12 @@
 import { createHash } from "node:crypto";
 
+import {
+  approvalSourceAccepted,
+  channelNeedsPress,
+  type AcceptedApprovalSource,
+} from "./security/approval-source";
+import type { AssistantChannel } from "./security/channel-rules";
+
 /*
  * The pure rules of write confirmations (confirmations.ts): what a token is bound to, when a
  * stored confirmation matches, and the check every write runs before it calls the owning
@@ -8,7 +15,14 @@ import { createHash } from "node:crypto";
 
 export const CONFIRM_MS = 15 * 60_000;
 
-export type ConfirmChannel = "mcp" | "chat";
+/**
+ * Where a confirmation was issued: `chat` (the in-app approval card, the token's return is the
+ * press), `mcp` (an outside assistant), or a chat app the assistant answers in (ACA-2724 approval
+ * controls; ACA-2717: a turn on WhatsApp, Telegram, email or Apple binds its cards to its channel).
+ * Every channel but `chat` needs a press recorded from an accepted source before the write runs
+ * (`channelNeedsPress`).
+ */
+export type ConfirmChannel = "mcp" | "chat" | AssistantChannel;
 
 export interface ConfirmBinding {
   channel: ConfirmChannel;
@@ -34,6 +48,11 @@ export interface StoredConfirmation {
   turnId: string | null;
   toolCallId: string | null;
   expiresAt: number;
+  /**
+   * The control the person approved with, recorded by `pressConfirmation` (confirmations.ts) on a
+   * channel whose pending id the model can see (`channelNeedsPress`); absent / null = not yet.
+   */
+  pressedBy?: string | null;
 }
 
 /** The arguments a confirmation is bound to: everything but the token, keys sorted. */
@@ -64,6 +83,35 @@ export function confirmationMatches(
     (found.turnId ?? null) === (b.turnId ?? null) &&
     (found.toolCallId ?? null) === (b.toolCallId ?? null)
   );
+}
+
+/**
+ * Threat SA (docs/security/threat-model-ai-surface.md): whether a matching confirmation carries the
+ * person's approval. In chat the token's return is the in-app press (the model never sees it);
+ * on every other channel (MCP today) the model holds the id, so the write also needs a press
+ * recorded from an accepted source. A token in tool input is never one.
+ */
+export function confirmationApproved(found: StoredConfirmation | undefined): boolean {
+  if (!found) return false;
+  return !channelNeedsPress(found.channel) || approvalSourceAccepted(found.pressedBy);
+}
+
+/**
+ * Whether a press from this source may be recorded on this stored confirmation now: an accepted
+ * source (never tool input, chat text, model text or a typed channel message), a channel that
+ * needs one, unexpired, and not pressed already. A control that names its channel (ACA-2724: a
+ * WhatsApp button presses only a WhatsApp question's confirmation) presses nothing else.
+ */
+export function pressAllowed(
+  found: StoredConfirmation | undefined,
+  source: unknown,
+  now: number,
+  channel?: string,
+): source is AcceptedApprovalSource {
+  if (!found || found.expiresAt < now) return false;
+  if (!channelNeedsPress(found.channel) || found.pressedBy) return false;
+  if (channel !== undefined && found.channel !== channel) return false;
+  return approvalSourceAccepted(source);
 }
 
 declare const confirmed: unique symbol;

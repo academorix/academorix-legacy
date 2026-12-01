@@ -12,7 +12,8 @@ import { getOrm } from "./orm";
  * The fan-out's dispatch on today's sending claim (option b replayed onto train/batch-6b): a group
  * of notifications is one claim, a producer's retry sends what its duplicates still have due (and
  * nothing twice), and an empty group never turns into the cron's unscoped run. Push only, the
- * test provider: no real send.
+ * test provider: no real send. `probe` counts pushes handed to the provider, one per recipient,
+ * whether one at a time (`sendPush`) or a group's together (`sendPushBatch`, ACA-2249 w2).
  */
 
 const probe: { calls: number } = { calls: 0 };
@@ -23,6 +24,11 @@ vi.mock("./channels", async (orig) => {
     sendPush: vi.fn(async (...args: Parameters<typeof m.sendPush>) => {
       probe.calls++;
       return m.sendPush(...args);
+    }),
+    // A group's pushes go to the provider together (ACA-2249, w2): one push per recipient each.
+    sendPushBatch: vi.fn(async (...args: Parameters<typeof m.sendPushBatch>) => {
+      probe.calls += args[0].length;
+      return m.sendPushBatch(...args);
     }),
   };
 });

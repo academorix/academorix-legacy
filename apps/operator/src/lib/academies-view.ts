@@ -2,7 +2,8 @@
 // Purpose: the Ops Academies list's derived parts (board OpsAcademies): the header figures, the
 //   figure tiles that filter, the pages of the list and the "Export" file.
 // Boundary: pure; reads only the operator academies list and subscriptions (names, addresses,
-//   states and counts, never a person); a cell that could run as a formula is quoted safely.
+//   states, counts and amounts); the export never carries the owner (a person), and a cell that
+//   could run as a formula is quoted safely.
 // Runtime: browser
 // Governing contract: docs/adr/0015-ops-console.md
 
@@ -26,7 +27,17 @@ export interface AcademyRow extends LifecycleInput, BillingInput {
   createdAt: string;
   usage: { athletes: number | null; staffLogins: number | null };
   limits: { athletes: number | null; staffLogins: number | null };
+  /** ACA-2633: the plan's monthly amount (integer minor units); absent or null when not read. */
+  monthly?: { amountMinor: number; currency: string } | null;
+  /** ACA-2633: when anyone in the academy was last active (ISO); absent or null when unknown. */
+  lastActiveAt?: string | null;
+  /** ACA-2633: the founding offer key the academy holds; absent or null without one. */
+  foundingOffer?: string | null;
 }
+
+/** Whether the academy holds a founding offer (the "Founding offer" tile and view). */
+export const holdsFoundingOffer = (a: Pick<AcademyRow, "foundingOffer">): boolean =>
+  typeof a.foundingOffer === "string" && a.foundingOffer.length > 0;
 
 /* ---------------------------------------------------------------- header figures */
 
@@ -39,6 +50,8 @@ export interface AcademyFigures {
   athletes: number | null;
   /** The data regions that hold at least one live academy. */
   liveRegions: number;
+  /** Academies holding a founding offer (board: "Founding offer", ACA-2633). */
+  founding: number;
 }
 
 export function academyFigures(
@@ -48,6 +61,7 @@ export function academyFigures(
   let live = 0;
   let trial = 0;
   let pastDue = 0;
+  let founding = 0;
   let athletes: number | null = null;
   const regions = new Set<string>();
   for (const a of rows) {
@@ -59,8 +73,17 @@ export function academyFigures(
     if (billing === "trial") trial += 1;
     if (billing === "pastDue") pastDue += 1;
     if (a.usage.athletes !== null) athletes = (athletes ?? 0) + a.usage.athletes;
+    if (holdsFoundingOffer(a)) founding += 1;
   }
-  return { total: rows.length, live, trial, pastDue, athletes, liveRegions: regions.size };
+  return {
+    total: rows.length,
+    live,
+    trial,
+    pastDue,
+    athletes,
+    liveRegions: regions.size,
+    founding,
+  };
 }
 
 /* ---------------------------------------------------------------- figure tiles that filter */
@@ -155,6 +178,10 @@ export const ACADEMIES_CSV_HEAD = [
   "country",
   "region",
   "created",
+  "monthly_minor",
+  "monthly_currency",
+  "last_active",
+  "founding_offer",
 ] as const;
 
 const count = (n: number | null): string => (n === null ? "" : String(n));
@@ -184,6 +211,10 @@ export function academiesCsv(
       a.country ?? "",
       a.dataRegion,
       a.createdAt,
+      a.monthly ? String(a.monthly.amountMinor) : "",
+      a.monthly?.currency ?? "",
+      a.lastActiveAt ?? "",
+      a.foundingOffer ?? "",
     ]
       .map(csvCell)
       .join(","),

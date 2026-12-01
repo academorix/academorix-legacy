@@ -31,6 +31,13 @@ encore secret set --type local      <Name>   # only when you want the real thing
 Check names (never values): `encore secret list` or the Encore Cloud dashboard → Secrets.
 A new value only reaches running code after the next deploy.
 
+**Feature off: the reserved value `unset`.** A secret whose feature is off may hold the exact text `unset`; the code
+reads it as missing, exactly like empty (ACA-2736, `services/lib/secret-sentinel.ts`). Only the exact lower-case
+value counts. The assistant and OAuth secrets (`OAuthSigningKey`, `OAuthSigningKeyPrevious`,
+`AssistantApprovalLinkKey`, `TelegramAssistantBotToken`, `TelegramAssistantWebhookSecret`,
+`WhatsAppAssistantAccessToken`, `AppleMessagesWebhookSecret`) stay `unset` in staging and production until their
+feature is switched on ([infisical.md](infisical.md) 3.2).
+
 Base URLs used below: **staging** `https://staging.api.academorix.com`, **prod** `https://api.academorix.com`
 (written `{API}`). Console: `https://staging.console.academorix.com` / `https://console.academorix.com`.
 
@@ -133,6 +140,55 @@ Set in staging and prod; **not** in local/development (by design).
    from `services/platform/notifications`.
 9. Payment method on the WhatsApp account (conversation-based billing) — otherwise sends fail after the free tier.
 10. Verify: console → Settings → Messaging → WhatsApp → send a test template to your number.
+
+### Telegram (Academorix Assistant bot, ACA-2737) — `TelegramAssistantBotToken`, `TelegramAssistantWebhookSecret`
+Owner step ACA-2759. Staging first, for the demo academy; production stays unset while `ai.channels.telegram` is off
+(unset token = the webhook processes nothing; unset webhook secret = it refuses every request).
+1. In Telegram, open @BotFather → `/newbot` → name "Academorix Assistant" and a username → copy the token →
+   `TelegramAssistantBotToken` (Infisical only; never in a file, a chat or a command line that is logged).
+2. `TelegramAssistantWebhookSecret`: generate yourself (`openssl rand -hex 32`; letters, digits, `_` and `-` only).
+3. Register the webhook (Telegram calls `setWebhook`): URL `{API}/assistant/channels/telegram/webhook`,
+   `secret_token` = the value from step 2, `allowed_updates` = `["message","callback_query"]`. Run it from a shell that
+   reads both values from Infisical, so neither is typed or echoed.
+4. Verify: message the bot from a phone; it answers with the sign-in link to link the chat (ACA-2718), and nothing else
+   until the chat is linked and the academy's `ai.channels.telegram` is on.
+
+### Assistant email (Academorix Assistant by email, ACA-2738) — configuration only, no new secret
+Staging first; production stays empty while `ai.channels.email` is off. Code: `services/insights/assistant/channels/
+email.ts`, `email-rule.ts`; the hand-over in `services/platform/notifications/ses-webhook.ts`. Nothing is received
+until both values of `email.assistantInbound` are set in `services/lib/env-config.ts` (`EMAIL_ASSISTANT_INBOUND`, a
+code change per environment, not a secret). The approval links use the existing `AssistantApprovalLinkKey`.
+1. **Before anything:** open the SES console in `email.ses.region` and check that **email receiving** is offered there.
+   The webhook trusts SNS topics of that region and `email.ses.accountId` only. If receiving is not offered there,
+   stop and ask which region to use (the same data question as sending); never pick one silently.
+2. Choose the address (for example `ai@<receiving domain>`) on a domain or subdomain used for nothing else, and add its
+   MX record in Cloudflare: `inbound-smtp.<region>.amazonaws.com` (priority 10). Verify the domain in SES.
+3. SNS: create a topic (for example `academorix-assistant-inbound`) in the same account and region, and an HTTPS
+   subscription to `{API}/notifications/webhooks/ses` (the webhook confirms it itself once the config is deployed).
+4. SES → Email receiving → a rule set (make it active) → a rule: recipient = the address; spam and virus scanning ON;
+   one action only: **SNS**, the topic from step 3, encoding **UTF-8**. No S3 action: with SNS only, SES keeps no copy
+   of the email (emails over 150 KB are not delivered to SNS and are dropped).
+5. Set `EMAIL_ASSISTANT_INBOUND[<env>] = { address, topic }` (topic NAME only) and deploy. `email.ses.accountId` must
+   already be set for that environment (the webhook answers 503 without it).
+6. Verify: from a mailbox whose domain publishes DMARC (the assistant answers only mail that passes SPF, DKIM and
+   DMARC), write to the address; the reply is the sign-in link to link the address (ACA-2718). Mail the 6-digit code
+   back; then ask a question with the academy's `ai.channels.email` on.
+
+### Apple Messages for Business (Academorix Assistant, ACA-2739) — `AppleMessagesWebhookSecret`
+Owner step ACA-2757 first: choose the Apple-approved messaging service provider (MSP). Nothing here is set until then:
+the code answers only through a fake provider (tests, previews), and production stays unset while `ai.channels.apple`
+is off. Never use an unofficial iMessage relay. Code: `services/insights/assistant/channels/apple.ts`, `apple-rule.ts`.
+1. Register Academorix with Apple Business Register through the chosen MSP; name the MSP in
+   `docs/policies/sub-processors.md` (row "Apple (Messages for Business) and the messaging service provider") and the
+   DPIA R6 row before production.
+2. A builder adds the MSP's live client in `apple.ts` (its credential a new `secret()` name read only through
+   `readAppSecret()`) and maps its webhook payload onto `readAppleEvent`'s fields; confirm the MSP's signature scheme
+   against `APPLE_SIGNATURE_HEADER` (HMAC-SHA256 of the raw body, `sha256=<hex>`).
+3. `AppleMessagesWebhookSecret`: the MSP's webhook signing secret (or generate one, `openssl rand -hex 32`, where the
+   MSP lets you set it) → Infisical only; never in a file, a chat or a command line that is logged.
+4. In the MSP console, point the webhook at `{API}/assistant/channels/apple/webhook` (messages only).
+5. Verify: from an iPhone, open the business chat and write; the reply is the sign-in link to link the chat
+   (ACA-2718), and nothing else until it is linked and the academy's `ai.channels.apple` is on.
 
 ### Email — Resend: `ResendApiKey`, `ResendWebhookSecret`
 1. resend.com → Domains → add `academorix.com` (or a subdomain like `mail.academorix.com`) → add the SPF, DKIM

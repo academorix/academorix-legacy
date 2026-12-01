@@ -42,6 +42,11 @@ export interface NewDraft {
    * not from the video. Absent = false.
    */
   sample?: boolean;
+  /**
+   * The surface the turn was answered on (ACA-2717, channels/adapter.ts `TurnChannel`): every chat
+   * turn records it; absent = null (a card capability, a match report, a brief).
+   */
+  channel?: string | null;
 }
 
 /** Store one draft for the caller; returns its id (`aid_…`). */
@@ -58,6 +63,7 @@ export async function saveDraft(a: Caller, d: NewDraft): Promise<string> {
       ...d,
       content: d.status === "held" ? "" : d.content,
       sample: d.sample === true,
+      channel: d.channel ?? null,
       createdAt: new Date(),
     });
     await em.flush();

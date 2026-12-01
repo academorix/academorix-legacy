@@ -74,6 +74,12 @@ export const ERROR_CODES = [
   "audit_target_id_invalid",
   "audit_reason_required",
   "audit_event_not_found",
+  // the AI activity view (ACA-2745, services/platform/audit/ai-activity.ts)
+  "audit_ai_kind_unknown",
+  "audit_ai_channel_unknown",
+  "audit_ai_person_invalid",
+  "audit_ai_client_invalid",
+  "audit_ai_activity_off",
   // the boards opened from sample matches, read back for the operator sample purge (sample-links.ts)
   "audit_at_most_matches_per_call",
   // webhooks

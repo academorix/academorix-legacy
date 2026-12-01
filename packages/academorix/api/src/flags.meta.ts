@@ -350,6 +350,20 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-01-31",
     removal: "ACA-2901",
   },
+  "care.safeguardingTypeMinimum": {
+    owner: "safety",
+    expires: "2027-03-31",
+    reason:
+      "the safeguarding minimum of document types and incident kinds, and the server refusing a switched-off type (ACA-2708): on in development and staging, off in production until its staging run; then on for good and removed",
+    removal: "services/care/safety/README.md (Incident kinds and the safeguarding minimum)",
+  },
+  "wearables.footbarConsentFromEighteen": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason:
+      "the from-18 rule for the Footbar data-sharing consent (ACA-2674): on in development and staging, off in production until its staging run; then on for good and removed",
+    removal: "services/coaching/wearables/README.md (Who gives the Footbar consent)",
+  },
   "collaboration.liveBoards": {
     owner: "coaching",
     permanent: true,
@@ -365,6 +379,31 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "billing",
     permanent: true,
     reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
+  },
+  "peripherals.barcodeScanner": {
+    owner: "build-lane",
+    permanent: true,
+    reason: "the Ops switch per academy for one desk hardware device (ACA-2792)",
+  },
+  "peripherals.receiptPrinter": {
+    owner: "build-lane",
+    permanent: true,
+    reason: "the Ops switch per academy for one desk hardware device (ACA-2792)",
+  },
+  "peripherals.cashDrawer": {
+    owner: "build-lane",
+    permanent: true,
+    reason: "the Ops switch per academy for one desk hardware device (ACA-2792)",
+  },
+  "peripherals.labelPrinter": {
+    owner: "build-lane",
+    permanent: true,
+    reason: "the Ops switch per academy for one desk hardware device (ACA-2792)",
+  },
+  "peripherals.cardTerminal": {
+    owner: "build-lane",
+    permanent: true,
+    reason: "the Ops switch per academy for one desk hardware device (ACA-2792)",
   },
   "facilities.hireIncome": {
     owner: "billing",
@@ -564,6 +603,78 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
   },
+  "ai.connectors.staff": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "kill switch for staff connector grants (threat model R-6); off in production until the AI day-1 switch-on gates (ACA-2716)",
+  },
+  "ai.approvals.outside": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "kill switch for approvals of outside assistants' writes (threat SA); off in production until the AI day-1 switch-on gates (ACA-2723)",
+  },
+  "ai.tools.generated": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "kill switch for the generated AI tools (threat model R-6); off in production until the AI day-1 switch-on gates and the privacy review (ACA-2721)",
+  },
+  "ai.oauth": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "kill switch for outside assistants' OAuth grants (threat model R-6); off in production until the AI day-1 switch-on gates (ACA-2714)",
+  },
+  "ai.mcp.server": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "kill switch for the MCP server outside assistants call (ACA-2725); off in production until the AI day-1 switch-on gates",
+  },
+  "ai.mcp.apps": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "kill switch for the MCP Apps cards outside assistants draw (ACA-2727); off in production until the AI day-1 switch-on gates",
+  },
+  "ai.policies": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "the academy admin's AI policies, AI activity view and data-flow view; off in production until the AI day-1 switch-on gates (ACA-2744, ACA-2745, ACA-2747)",
+  },
+  "ai.channels.whatsapp": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "off in production until the AI day-1 switch-on gates; the academy's ceiling for a member's channel switch (ACA-2755, ACA-2735)",
+  },
+  "ai.channels.telegram": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "off in production until the AI day-1 switch-on gates; the academy's ceiling for a member's channel switch (ACA-2755, ACA-2737)",
+  },
+  "ai.channels.email": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "off in production until the AI day-1 switch-on gates; the academy's ceiling for a member's channel switch (ACA-2755, ACA-2738)",
+  },
+  "ai.channels.apple": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "off in production until the AI day-1 switch-on gates; the academy's ceiling for a member's channel switch (ACA-2755, ACA-2739)",
+  },
+  "ai.morningBrief": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "off in production until the AI day-1 switch-on gates; the academy's ceiling for a member's channel switch (ACA-2755, ACA-2736)",
+  },
   "ai.personas.coach": {
     owner: "ai",
     permanent: true,
@@ -588,6 +699,18 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "ai",
     permanent: true,
     reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
+  },
+  "ai.personas.frontdesk": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "kill switch for the front desk persona (threat model R-6); off in production until the AI day-1 switch-on gates and the privacy review (ACA-2722)",
+  },
+  "ai.tools.roleSet": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "kill switch for the hand-written role tool set (threat model R-6); off in production until the AI day-1 switch-on gates and the privacy review (ACA-2722)",
   },
   "ai.workflows.termReports": {
     owner: "owner",
@@ -615,6 +738,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason:
       "on in staging and production under the 200 credits a day cap (owner decision 28 Nov 2026, all on, FIG-88); review once the chat has a month of use",
+  },
+  "ai.publicHelp.docs": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "off in production until the AI day-1 switch-on gates; the Help Centre Assistant's own switch beside ai.publicHelp (ACA-2732)",
   },
   "ai.publicHelp.dailyCapCredits": {
     owner: "ai",
@@ -933,5 +1062,19 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2026-12-04",
     reason:
       "the new console shell, on everywhere; the console lead removes the flag with the old shell",
+  },
+  "palette.actions": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "on in staging (K1, ACA-703); production per academy until an operator turns it on (unheld ideas, 28 Nov)",
+    removal: "ACA-703, then onFromLaunch",
+  },
+  "desktop.launcher": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "on in staging (K2, ACA-1201); production per academy until an operator turns it on (unheld ideas, 28 Nov)",
+    removal: "ACA-1201, then onFromLaunch with the Electron cutover",
   },
 };

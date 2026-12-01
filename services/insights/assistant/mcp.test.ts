@@ -8,16 +8,19 @@ import { careWorld, giveFamilyConsent } from "../../care/safety/test-world";
 import type { AuthData } from "../../lib/auth-data";
 import { BOOKING_NOT_FOUND, cancelSubject, runCancel } from "./agent/tools/billing";
 import { canonicalArgs } from "./confirm-rule";
-import { consumeConfirmation, issueConfirmation } from "./confirmations";
+import { consumeConfirmation, issueConfirmation, pressConfirmation } from "./confirmations";
 import { AI_CONSENT_MISSING } from "./ai-consent";
-import { handleMcp, MCP_AI_OFF, MCP_PROTOCOL_VERSION } from "./mcp";
+import { handleMcp, MCP_AI_OFF, MCP_PROTOCOL_VERSION } from "./mcp/legacy";
+import { ARGUMENT_REFUSED } from "./security/deputy-rules";
 import { flagStoreUnreachableForTest } from "../../platform/config/store";
 
 /*
  * Spec 058 E.42: the billing MCP tool server. It speaks JSON-RPC (initialize, tools/list,
  * tools/call), reads as the signed-in person, and never writes on the first call: a write answers
- * a preview + single-use token bound to the same arguments, and only the second call with that
- * token books or cancels — through the product's own endpoints and permission checks.
+ * a preview + single-use token bound to the same arguments. The model holds that token, so it
+ * approves nothing (threat SA, ACA-2754): only after the person's press in Academorix
+ * (`pressConfirmation`, an accepted source) does the second call with the token book or cancel —
+ * through the product's own endpoints and permission checks.
  *
  * The world is the care world (the ops world with its athletes in safety); the guardian's child
  * has an AI "yes" in the Consent Centre (C9) until the C9 block withdraws it.
@@ -36,8 +39,23 @@ const call = async (a: OpsWorld["guardian"], name: string, args: Record<string, 
   return r.result as {
     content: { text: string }[];
     isError?: boolean;
-    structuredContent?: { confirmationToken?: string; needsConfirmation?: boolean };
+    structuredContent?: {
+      confirmationToken?: string;
+      needsConfirmation?: boolean;
+      approveIn?: string;
+    };
   };
+};
+/** The pending write's token (threat SA: it approves nothing until the person presses). */
+const tokenOf = (r: { structuredContent?: { confirmationToken?: string } }): string => {
+  const t = r.structuredContent?.confirmationToken;
+  if (!t) throw new Error("no confirmation token");
+  return t;
+};
+/** A signed-in academy member, as the confirmation store keys them. */
+const caller = (a: AuthData): Caller => {
+  if (!a.tenantID || !a.userID) throw new Error("not signed in to an academy");
+  return { ...a, tenantID: a.tenantID, userID: a.userID };
 };
 /** A write tool's result fields (C9: never the child's name or id, never a reason). */
 const fields = (r: { structuredContent?: unknown }) =>
@@ -92,6 +110,10 @@ describe("billing MCP server", () => {
       "book_session",
       "cancel_booking",
     ]);
+    // Threat SA (ACA-2754 B5): no tool tells the client that a yes typed in chat approves.
+    const listed = JSON.stringify(list);
+    expect(listed).not.toMatch(/says? yes/);
+    expect(listed.match(/approves? it in Academorix, never in this chat/g)).toHaveLength(2);
     expect(
       await handleMcp(w.guardian, { jsonrpc: "2.0", method: "notifications/initialized" }),
     ).toBeNull();
@@ -117,14 +139,33 @@ describe("billing MCP server", () => {
     expect(theirs.isError).toBe(true);
   });
 
-  it("books only after the person confirms, with a token bound to the same arguments", async () => {
+  it("books only after the person approves in Academorix, with a token bound to the same arguments", async () => {
     const args = { sessionId: session, athleteId: w.u10.athletes[0] };
     const preview = await call(w.guardian, "book_session", args);
     expect(preview.structuredContent?.needsConfirmation).toBe(true);
+    expect(preview.structuredContent?.approveIn).toBe("academorix");
     const token = preview.structuredContent!.confirmationToken!;
     expect(
       (await scheduling.sessionBookings({ id: session }, { authData: w.guardian })).bookings,
     ).toHaveLength(0);
+    // Threat SA: the model carrying its own token back is not the person's yes.
+    const selfApproved = await call(w.guardian, "book_session", {
+      ...args,
+      confirmationToken: token,
+    });
+    expect(selfApproved.structuredContent?.needsConfirmation).toBe(true);
+    expect(selfApproved.structuredContent?.confirmationToken).toBe(token);
+    expect(selfApproved.content[0]?.text).not.toMatch(/^Booked/);
+    expect(
+      (await scheduling.sessionBookings({ id: session }, { authData: w.guardian })).bookings,
+    ).toHaveLength(0);
+    // Nothing the model can produce records a press, and nobody else can press it.
+    const g = caller(w.guardian);
+    for (const source of ["tool_input", "chat_text", "model_text", "channel_text", "yes"])
+      expect(await pressConfirmation(g, token, source), source).toBe(false);
+    expect(await pressConfirmation(caller(w.otherGuardian), token, "in_app_press")).toBe(false);
+    expect(await pressConfirmation(g, token, "in_app_press")).toBe(true);
+    expect(await pressConfirmation(g, token, "in_app_press")).toBe(false);
     // A token for different arguments (another child) doesn't confirm anything.
     const other = await call(w.guardian, "book_session", {
       sessionId: session,
@@ -144,6 +185,7 @@ describe("billing MCP server", () => {
 
     const bookingId = booked.bookings[0]!.id;
     const ask = await call(w.guardian, "cancel_booking", { bookingId });
+    expect(await pressConfirmation(g, tokenOf(ask), "in_app_press")).toBe(true);
     const cancel = await call(w.guardian, "cancel_booking", {
       bookingId,
       confirmationToken: ask.structuredContent!.confirmationToken!,
@@ -157,11 +199,31 @@ describe("billing MCP server", () => {
   it("another person can't use someone's token", async () => {
     const args = { sessionId: session, athleteId: w.u10.athletes[0] };
     const preview = await call(w.guardian, "book_session", args);
+    await pressConfirmation(caller(w.guardian), tokenOf(preview), "in_app_press");
     const stolen = await call(w.otherGuardian, "book_session", {
       ...args,
       confirmationToken: preview.structuredContent!.confirmationToken!,
     });
     expect(stolen.content[0]!.text).not.toMatch(/^Booked/);
+  });
+
+  it("refuses a tenant, academy or scope argument and any argument the tool doesn't declare (threat TI)", async () => {
+    const args = { sessionId: session, athleteId: w.u10.athletes[0] };
+    for (const extra of [
+      { tenantId: "ten_00000000000000000000000000" },
+      { academyId: "x" },
+      { scopePath: "/" },
+      { unexpected: true },
+    ]) {
+      for (const name of ["booking_quote", "book_session"]) {
+        const r = await call(w.guardian, name, { ...args, ...extra });
+        expect(r.isError, `${name} ${JSON.stringify(extra)}`).toBe(true);
+        expect(r.content[0]?.text).toBe(ARGUMENT_REFUSED);
+        expect(r.structuredContent).toBeUndefined();
+      }
+    }
+    const bal = await call(w.guardian, "child_balances", { tenant_id: "other" });
+    expect(bal).toMatchObject({ isError: true, content: [{ text: ARGUMENT_REFUSED }] });
   });
 });
 
@@ -199,6 +261,9 @@ describe("cancel_booking re-checks the child's AI consent (C9)", () => {
         subject: canonicalArgs(cancelSubject(booking.id)),
       };
       const { token } = await issueConfirmation(a, binding);
+      // Unapproved, the token confirms nothing; approved in Academorix, the write still re-checks C9.
+      expect(await consumeConfirmation(a, token, binding)).toBeNull();
+      expect(await pressConfirmation(a, token, "in_app_press")).toBe(true);
       const confirmed = await consumeConfirmation(a, token, binding);
       expect(confirmed).not.toBeNull();
       await expect(runCancel(a, booking.id, confirmed)).rejects.toThrow(AI_CONSENT_MISSING);
@@ -305,6 +370,7 @@ describe("billing MCP server obeys per-child AI consent (C9)", () => {
     }
     // With consent back the cancel runs, and answers only the booking's id, status and time.
     const ok = await call(w.guardian, "cancel_booking", { bookingId: b.id });
+    await pressConfirmation(caller(w.guardian), tokenOf(ok), "in_app_press");
     const done = await call(w.guardian, "cancel_booking", {
       bookingId: b.id,
       confirmationToken: ok.structuredContent!.confirmationToken!,

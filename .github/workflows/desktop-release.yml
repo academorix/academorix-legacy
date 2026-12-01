@@ -344,6 +344,12 @@ jobs:
           [ -n "$AWS_ACCESS_KEY_ID" ] || missing="$missing R2_DOWNLOADS_ACCESS_KEY_ID"
           [ -n "$AWS_SECRET_ACCESS_KEY" ] || missing="$missing R2_DOWNLOADS_SECRET_ACCESS_KEY"
           [ -z "$missing" ] || { echo "::error::desktop release cannot be published; missing:$missing (a human sets them)."; exit 1; }
+      # API-compatibility release gate (deploy split w2, ACA-2928): never publish a desktop app that calls an endpoint,
+      # or expects a shape, the API of its channel lacks (production: api.academorix.com, staging: staging.api…). One
+      # GET of that API's /health (no credential) names the commit it serves; both inventories come from git.
+      - name: API compatibility gate
+        shell: bash
+        run: node ci/scripts/api-compat-gate.mjs live --env "$CHANNEL" --release "$GITHUB_SHA" --git-dir .
       - uses: actions/download-artifact@v8
         with:
           pattern: desktop-*

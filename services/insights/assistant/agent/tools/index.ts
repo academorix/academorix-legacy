@@ -5,12 +5,16 @@ import { permittedTools, type AgentProfile } from "../profile";
 import { selectTools } from "../rows";
 import type { AgentTool } from "../types";
 import { athleteTools } from "./athlete";
+import { attendanceMarkTools } from "./attendance-mark";
 import { bookingTools } from "./billing";
 import { coachTools } from "./coach";
 import { familyTools } from "./family";
 import { financeTools } from "./finance";
-import { NO_PERSONAS, type PersonaKey } from "./names";
+import { financeDeskTools } from "./finance-desk";
+import { frontdeskTools } from "./frontdesk";
+import { NO_PERSONAS, PERSONA_KEYS, type PersonaKey } from "./names";
 import { ownerTools } from "./owner";
+import { ownerDeskTools } from "./owner-desk";
 import { readTools } from "./read";
 import { studioTools } from "./studio";
 import { videoTools } from "./video";
@@ -27,7 +31,9 @@ import { videoAskTools } from "./video-ask";
  * person's AI permissions (`ai.permissions`, plan §14): `allowed` null (flag off) keeps the list
  * exactly as it was. Video match numbers (`video_match_stats`) only with `ai.video.summaries`
  * on (phase 5a). "Ask about this match" (`video_match_events`) only with
- * `ai.video.ask` on for a US-region academy (AI scope wave 2).
+ * `ai.video.ask` on for a US-region academy (AI scope wave 2). The hand-written role tool set
+ * (ACA-2722, names.ts ROLE_SET_TOOL_NAMES) only with `ai.tools.roleSet` on (`roleSet`, off
+ * everywhere) AND the persona's own flag on, then narrowed exactly like every other tool.
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -40,6 +46,18 @@ const PERSONA_TOOLS: Record<PersonaKey, (a: Caller, o: { studio: boolean }) => A
   athlete: (a) => athleteTools(a),
   owner: (a) => ownerTools(a),
   finance: (a) => financeTools(a),
+  // Every front desk tool is in the role tool set below.
+  frontdesk: () => [],
+};
+
+/** The role tool set's tools per persona (ACA-2722): only with `ai.tools.roleSet` on. */
+const ROLE_SET_TOOLS: Record<PersonaKey, (a: Caller) => AgentTool[]> = {
+  coach: (a) => attendanceMarkTools(a),
+  family: () => [],
+  athlete: () => [],
+  owner: (a) => ownerDeskTools(a),
+  finance: (a) => financeDeskTools(a),
+  frontdesk: (a) => frontdeskTools(a),
 };
 
 export function toolsFor(
@@ -52,6 +70,8 @@ export function toolsFor(
     videoAsk?: boolean;
     allowed?: ReadonlySet<AiPermissionId> | null;
     personas?: Readonly<Record<PersonaKey, boolean>>;
+    /** `ai.tools.roleSet` (ACA-2722): off = no role tool set tool at all. */
+    roleSet?: boolean;
   } = {},
 ): AgentTool[] {
   const personas = opts.personas ?? NO_PERSONAS;
@@ -59,6 +79,8 @@ export function toolsFor(
   const added = (Object.keys(PERSONA_TOOLS) as PersonaKey[]).flatMap((k) =>
     personas[k] ? PERSONA_TOOLS[k](a, { studio }) : [],
   );
+  const roleKeys: readonly PersonaKey[] = opts.roleSet === true ? PERSONA_KEYS : [];
+  const roleAdded = roleKeys.flatMap((k) => (personas[k] ? ROLE_SET_TOOLS[k](a) : []));
   return permittedTools(
     selectTools(
       [
@@ -70,6 +92,7 @@ export function toolsFor(
         ...(opts.video ? videoTools(a) : []),
         ...(opts.videoAsk ? videoAskTools(a) : []),
         ...added,
+        ...roleAdded,
       ],
       profile,
       writes,

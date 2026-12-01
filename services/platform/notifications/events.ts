@@ -68,6 +68,55 @@ export const whatsappInbound = new Topic<WhatsAppInboundV1>("whatsapp-inbound", 
   deliveryGuarantee: "at-least-once",
 });
 
+/**
+ * `assistant-whatsapp-inbound` v1 — a person wrote to the Academorix Assistant's own WhatsApp
+ * number (ACA-2733, whatsapp-interactive.ts), never the academy messaging number. Only the
+ * assistant channel adapter (ACA-2735) subscribes; comms/messaging never does, so nothing here can
+ * reach a staff-family thread, and nothing sent to the messaging number is ever published here.
+ * Verified (signed webhook), once per Meta message id and fresh (five minutes); a plain message
+ * from a phone that sent STOP to the assistant is never published.
+ *
+ * No academy and no user: the adapter names both from the channel link only (ACA-2718; AGENTS.md
+ * rule 10), never from the number or the text. It carries the sender's number (E.164), because
+ * the adapter links and answers by it, and the sender's own text; neither is ever logged.
+ *
+ * ACA-2734: a pressed reply button, a picked list row or a template's quick-reply button arrives
+ * with `reply` (its reply id, `ax.…`, never a record id) and `contextMessageId` (the assistant's
+ * message it answers); `text` is then the button's or row's title. Typed text never carries a
+ * reply. Both are optional so a message published before them still reads.
+ */
+export interface AssistantWhatsAppReply {
+  kind: "button_reply" | "list_reply" | "quick_reply";
+  /** The reply id the assistant sent; the adapter maps it to the stored answer and re-checks it. */
+  id: string;
+  /** The words on the button or row. */
+  title: string;
+}
+
+export interface AssistantWhatsAppInboundV1 {
+  version: 1;
+  /** `whatsapp-assistant:${providerMessageId}` — redelivery-safe. */
+  dedupeKey: string;
+  providerMessageId: string;
+  /** The sender's WhatsApp number, E.164. */
+  from: string;
+  text: string;
+  /** The message was exactly STOP or START (the messaging number's keywords): already applied to the assistant number. */
+  control: "stop" | "start" | null;
+  /** What the person pressed or picked; null for typed text (ACA-2734). */
+  reply?: AssistantWhatsAppReply | null;
+  /** The Meta id of the assistant's message this answers, when Meta names one (ACA-2734). */
+  contextMessageId?: string | null;
+  /** Meta's time for the message. */
+  sentAt: string;
+  receivedAt: string;
+}
+
+export const assistantWhatsAppInbound = new Topic<AssistantWhatsAppInboundV1>(
+  "assistant-whatsapp-inbound",
+  { deliveryGuarantee: "at-least-once" },
+);
+
 /*
  * `notifications-workflow-tick` — a poke for this service's workflow engine (BL 14.15,
  * workflows.ts): published after a run starts or a WhatsApp receipt completes a step, so the

@@ -2,13 +2,16 @@ import { Time } from "@internationalized/date";
 import { Description, FieldError, Label, TimeField } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { formatClockValue, parseClockValue } from "./clock-field-model";
+import { clockHourCycle, formatClockValue, parseClockValue } from "./clock-field-model";
+import { useTimeFormat } from "./preferences";
 
 /*
  * ClockField — the one time-of-day field (docs/standards/ui.md; backlog S12). HeroUI TimeField
  * with hour and minute segments in the reader's locale, reading and writing the "HH:MM" string
  * the API stores. Screens use this, never a text box with "21:00" as a placeholder, `type="time"`
- * or TimeField directly, so the implementation changes in this one file.
+ * or TimeField directly, so the implementation changes in this one file. The clock is 24-hour
+ * ("22:00") unless the person chose 12-hour in Preferences (ACA-2627); a required field carries no
+ * asterisk (ui.md 5g.6, the theme drops the library's mark).
  */
 export function ClockField({
   label,
@@ -39,10 +42,12 @@ export function ClockField({
   name?: string;
 }) {
   const clock = parseClockValue(value);
+  const timeFormat = useTimeFormat();
   return (
     <TimeField
       className={className}
       granularity="minute"
+      hourCycle={clockHourCycle(timeFormat)}
       isDisabled={isDisabled}
       isInvalid={isInvalid ?? (value !== "" && clock === null)}
       isRequired={isRequired}

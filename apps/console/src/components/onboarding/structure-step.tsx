@@ -550,7 +550,6 @@ export function StructureStep({ ctx }: { ctx: StepContext }) {
               })}
         </span>
       }
-      illustration="structure"
       subtitle={t("console.onb.structure.subtitle")}
       title={t("console.onb.structure.title")}
       onContinue={async () => {

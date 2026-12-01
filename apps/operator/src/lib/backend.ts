@@ -1,4 +1,4 @@
-import { createHttpClient } from "@academorix/api/http";
+import { createHttpClient, type StepUpOptions } from "@academorix/api/http";
 import { createWebIdentityClient } from "@academorix/identity/web";
 import { createSessionLock, openLockChannel } from "@academorix/web-ui/lock";
 
@@ -11,24 +11,29 @@ import { operatorSessionRefused, stepUp } from "./step-up";
  */
 const base = `${window.location.origin}/api`;
 
+/**
+ * A sensitive write refused for want of a fresh second factor opens "Confirm it's you"; once
+ * confirmed the client sends the same request again with the same Idempotency-Key. A locked
+ * session (`operator_session_locked`, `session_locked`) shows the lock screen in every tab; the
+ * refused request waits and is sent again once unlocked. An expired one goes to the sign-in. Shared
+ * with the Worker's own maintenance switch (`lib/maintenance-api.ts`, ACA-2928).
+ */
+export const stepUpOptions: StepUpOptions = {
+  confirm: (reason) => {
+    if (reason === "locked") {
+      sessionLock.markLocked();
+      operatorSessionRefused();
+      return sessionLock.waitForUnlock();
+    }
+    return stepUp.request();
+  },
+  onExpired: operatorSessionRefused,
+};
+
 export const api = createHttpClient({
   baseURL: base,
   auth: { kind: "cookie" },
-  // A sensitive write refused for want of a fresh second factor opens "Confirm it's you"; once
-  // confirmed the client sends the same request again with the same Idempotency-Key. A locked
-  // session (`operator_session_locked`, `session_locked`) shows the lock screen in every tab; the
-  // refused request waits and is sent again once unlocked. An expired one goes to the sign-in.
-  stepUp: {
-    confirm: (reason) => {
-      if (reason === "locked") {
-        sessionLock.markLocked();
-        operatorSessionRefused();
-        return sessionLock.waitForUnlock();
-      }
-      return stepUp.request();
-    },
-    onExpired: operatorSessionRefused,
-  },
+  stepUp: stepUpOptions,
   // `settings`: Platform settings (`PUT /settings/values` at platform scope); the service checks the
   // Operator Flag, the second factor and the roster's `platform_config` itself.
   // `identity`: the account's security summary and step-up (`/identity/me/*`); the sign-in itself

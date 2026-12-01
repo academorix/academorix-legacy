@@ -7,7 +7,7 @@ Backlog 1.2. Names only; no values. Owner steps are marked **You**.
 | Piece | What | Who |
 | --- | --- | --- |
 | Uptime monitors + staging twins | `infra/platform/config/betterstack.json` is the list: website, console, API `/health` (expect 200 with `{"ok":true}`; a database failure answers 5xx), API `/health/deep`, sign-in `/auth/ok`, ops console, help centre and academy websites, each with a `staging.` (or `academorix.online`) twin. `node infra/platform/scripts/betterstack-sync.mjs` plans the changes (dry run); `--apply` creates the missing monitors and aligns the rest. It never deletes or pauses one | Engineering keeps the file; a person runs the sync with the token for that one command |
-| Heartbeats | Notifications sender (5 min, grace 5 min), emergency alerts sender (5 min, grace 2 min), scheduled jobs (1 h, grace 10 min); production only, URLs in the Encore secrets `BetterStackHeartbeat*` (`services/README.md`). The sync reports a missing or changed one and never creates it | Done 25 Nov |
+| Heartbeats | Notifications sender (5 min, grace 5 min), emergency alerts sender (5 min, grace 2 min), scheduled jobs (1 h, grace 10 min); since ACA-2933 also the critical crons after each finished run (late pickup check 5 min, payments outbox relay 1 min, Stripe reconciliation daily, account erasure hourly, medical alert flags hourly, message retention daily) and the Pub/Sub delivery canary (5 min, grace 10 min; its HTTP twin is `GET /health/pubsub`); production only, URLs in the Encore secrets `BetterStackHeartbeat*` (`services/README.md`). The sync reports a missing or changed one and never creates it | Done 25 Nov |
 | Status page | Better Stack status page, custom domain `status.academorix.com` (CNAME in Cloudflare DNS, DNS only); the landing already links to `STATUS_URL` in `apps/web/lib/marketing/site.ts` | Done |
 | Alert policy | A failure must be seen from at least 2 regions (eu, us, as, au; confirmation period 60 s) before an incident opens. **Production** pages the on-call by **phone call and email**; **staging** alerts by **email and push** only. Set per monitor by the sync from `alertPolicy` in the file | CTO decision, 26 Nov |
 | On-call | The owner (interim) until the senior engineer hire (FIG-83). No separate alert mailbox | CTO decision, 26 Nov |
@@ -36,11 +36,17 @@ Setup (**You**, in the Better Stack status-page settings): switch on the automat
 
 ## 2. Incident steps
 
+The full process (severity levels, roles, the privacy and safeguarding track, planned maintenance and the
+postmortem) is in `docs/runbooks/incident-standard.md`, the product-neutral standard. The Academorix part
+(monitors, status page, maintenance switch, lead and audiences) is in
+`docs/runbooks/incident-annex-academorix.md`. Status posts use `docs/runbooks/status-page-templates.md`.
+Where this page and those differ, they win.
+
 1. **Acknowledge** the alert. Open an incident on the status page ("Investigating") within 10 minutes.
 2. **Triage.** Which surface: landing, console, API, mobile? Did a deploy go out in the last hour (Encore MCP `rollout_list`, Actions run list, `wrangler deployments list`)?
 3. **Mitigate first, diagnose after.** If a recent deploy is the likely cause, roll back (section 3). A rollback needs no root cause.
 4. **Communicate.** Update the status page at least every 30 minutes. For a suspected exposure of personal data, also start the breach procedure (`docs/runbooks/breach-procedure.md`) at once: tell the owner and Qossai, open the incident record, and note the time we became aware. The notice to each affected academy is due within 48 hours of that time.
-5. **Resolve.** Mark resolved on the status page, then write a short post-mortem in the issue (timeline, cause, fix, prevention).
+5. **Resolve.** Mark resolved on the status page, then write the postmortem in the issue within 48 hours (`docs/runbooks/postmortem-template.md`).
 
 ## 3. Rollback (one command or click per surface)
 
@@ -116,3 +122,100 @@ that fails (carries `userId` and `error` only). Find the cause in identity (Enco
 for `erase-deleted-accounts`; typical: identity's database, or publishing `account-erased` failed),
 fix and deploy, then check that a later run set `erased_at` for that user and no new alert came. Step
 6 above applies: past day 30, tell the privacy lead.
+
+## 5. Maintenance mode (ACA-2928)
+
+While maintenance is on, the edge Worker answers the approved outage page (the academy-sites outage
+page: 15 languages, right to left where needed, "Try again" and a link to `status.academorix.com`) with
+`503`, `Retry-After: 60`, `Cache-Control: no-store` and `X-Robots-Tag: noindex` for: `console.`,
+`auth.`, `go.`, every `<slug>.academorix.com` academy host, custom hostnames that reach the console,
+`ops.` and Oversight. Never switched: `academorix.com` / `www.`, `apps.`, `help.`, `status.`, `api.`,
+`assets.`, `downloads.`, the pitch deck and the academy websites (`*.sites.academorix.com`,
+`*.academorix.site`, `*-sites-staging.academorix.com`), which keep their own outage page. On Ops,
+`/maintenance`, `/sign-in`, `/api/*` and the built files keep working so an operator can turn it off.
+
+**Who turns it on, and how.** The on-call operator (roster `support`), in **Ops > Platform >
+Maintenance** (`ops.academorix.com/maintenance`): an end time at most 8 hours away, a reason (10 to 500
+characters), "Confirm it's you". It ends by itself at the end time; "Turn off maintenance" ends it
+sooner. It is in the operator trail (Ops > Change history, `maintenance.*`).
+
+**Break-glass (the API is down).** Without the API there is no roster, step-up or trail, so the normal
+switch writes nothing (`maintenance_api_unreachable`). Break-glass is its **own Cloudflare Access
+application** on the path `/ops-maintenance/break-glass` of the Ops hosts, with an email allow policy (the
+owner and the named operators, kept in Cloudflare only, never in this repository;
+`docs/runbooks/ops-access.md` step 7). The Ops Worker checks that path's Access token against the team's
+certs (`https://academorix.cloudflareaccess.com/cdn-cgi/access/certs`), its issuer, expiry and issued-at,
+and that its audience is that application's AUD tag: `BREAK_GLASS_ACCESS_AUD` in
+`apps/operator/wrangler.jsonc` `vars` (configuration, not a secret). The Ops application's token does not
+open it, and its token opens nothing else in Ops. **Empty AUD = break-glass is off** (the shipped default:
+`503 maintenance_break_glass_not_configured`); a missing or bad token answers `403`. It accepts only
+**turning it ON**, only while `API_ORIGIN/health` is not healthy (otherwise `409
+maintenance_break_glass_api_reachable`: use the normal switch), with the end time still required (at most
+8 hours away). In Ops > Maintenance the page sends an ON refused with `maintenance_api_unreachable` once
+more to the break-glass path by itself; `maintenance_break_glass_sign_in_needed` means: open
+`https://<ops host>/ops-maintenance/break-glass` in the browser, sign in there (it answers the switch state
+and the address you signed in with), go back to Ops > Maintenance and press again. The switch is written
+unaudited and journalled; the trail row (`maintenance.break_glass_on`, "(break-glass)", with the address)
+is added when the API answers again. **Turning it OFF always needs the API** (the normal path, refused
+while the API is down; the break-glass path refuses OFF too): once the API answers again, turn it off in
+Ops as usual, or it ends by itself at its end time. An automatic switch-on is separate and still ends by
+itself at the first healthy check.
+
+**Setting up break-glass (once; staging first).**
+
+1. **CTO (Idris)**: create the policy and the application with the bodies in `docs/runbooks/ops-access.md`
+   step 7, in the Academorix Cloudflare account (agents make no Cloudflare writes), and pass the
+   application's AUD tag (not a secret) to the build lane.
+2. **Build lane**: put the AUD tag in `env.staging.vars.BREAK_GLASS_ACCESS_AUD` in
+   `apps/operator/wrangler.jsonc`; Lukas lands it and the operator Worker deploys to staging through CI
+   (`frontends.yml`).
+3. **Owner** (agents never sign in): sign in once through the break-glass path on staging. Open
+   `https://staging.ops.academorix.com/ops-maintenance/break-glass`, sign in with an allowed address: the
+   answer is the switch state with `breakGlass.email` = your address. In a private window, an address that
+   is not on the list must get Access's block page. Then open `https://staging.ops.academorix.com` and
+   check Ops still opens (Access may ask once more: two applications share the host).
+4. **Production**: the same AUD tag in the top-level `vars` (one application covers both hosts), through
+   the normal lane; the production deploy goes through the GitHub Environment approval (the owner).
+
+**Automatic.** The edge Worker's cron checks `API_ORIGIN/health` every minute (5 s timeout). After 3
+failed checks in a row it turns maintenance on; the first healthy check turns it off. A manual "on"
+always wins; turning manual off never ends an automatic one while the API is still failing.
+
+**Where it lives.** One KV namespace per environment, bound as `MAINTENANCE` to the edge Worker and the
+Ops Worker (the same id in `apps/edge/wrangler.jsonc` and `apps/operator/wrangler.jsonc`): keys
+`maintenance:manual` (Ops), `maintenance:auto` (the cron) and `maintenance:journal:*` (switches waiting
+for the operator trail). The edge reads it at most once per 15 seconds per isolate; a KV failure keeps
+the last answer, or "off". Code: `apps/edge/src/maintenance.ts`, `apps/operator/worker/maintenance.ts`,
+`services/platform/support/maintenance-switch.ts`.
+
+**One-time setup (Lukas, before the first deploy of this change).** Creating a namespace is a
+Cloudflare write; run from `apps/edge` with the Academorix account:
+
+```bash
+cd apps/edge
+pnpm exec wrangler kv namespace create academorix-maintenance-staging
+pnpm exec wrangler kv namespace create academorix-maintenance
+```
+
+Each prints an `id`. Put the staging id in place of `ACA-2928-PLACEHOLDER-staging-maintenance-kv-id`
+and the production id in place of `ACA-2928-PLACEHOLDER-production-maintenance-kv-id`, in BOTH
+`apps/edge/wrangler.jsonc` (top level = production, `env.staging`) and `apps/operator/wrangler.jsonc`
+(top level = production, `env.staging`). `src/maintenance.test.ts` fails if the two files disagree. A
+deploy with a placeholder id fails, so this comes first.
+
+**Deploy.** The edge and operator Workers deploy through CI (`frontends.yml`) after the change lands,
+staging first; production through the GitHub Environment approval. Until the edge owns the production
+console routes (ACA-2088 step 4; `apps/edge/src/owned.ts` `production` is empty), the switch has no
+effect in production: the console's own route still serves those hosts.
+
+**Emergency without Ops.** With the namespace id and a Cloudflare login, a person can write the switch
+by hand (it is plain JSON):
+
+```bash
+cd apps/edge
+pnpm exec wrangler kv key put --namespace-id <id> maintenance:manual \
+  '{"on":true,"until":"<ISO end time>","reason":"<why>","by":"<name>","at":"<ISO now>","audited":false}'
+pnpm exec wrangler kv key delete --namespace-id <id> maintenance:manual   # off
+```
+
+Record it in the incident's issue: a hand write never reaches the operator trail.

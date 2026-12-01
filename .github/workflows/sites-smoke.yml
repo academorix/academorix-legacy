@@ -171,7 +171,7 @@ jobs:
           set -euo pipefail
           docker run --rm -v "$PWD/packages/integrations/wordpress:/w:ro" -w /w php:${{ matrix.php }}-cli sh -c '
             n=0
-            for f in $(find academorix-widgets tests -name "*.php" | sort); do
+            for f in $(find src/core/academorix-widgets __tests__ -name "*.php" | sort); do
               php -l "$f" >/dev/null || { echo "syntax error in $f"; exit 1; }
               n=$((n + 1))
             done
@@ -182,7 +182,7 @@ jobs:
         run: |
           set -euo pipefail
           docker run --rm -v "$PWD/packages/integrations/wordpress:/w:ro" -w /w php:${{ matrix.php }}-cli \
-            php -d error_reporting=-1 -d display_errors=1 tests/harness/smoke.php | tee smoke.jsonl
+            php -d error_reporting=-1 -d display_errors=1 __tests__/harness/smoke.php | tee smoke.jsonl
           total="$(grep -c '^{"name"' smoke.jsonl || true)"
           failed="$(grep -c '"ok":false' smoke.jsonl || true)"
           stray="$(grep -vc '^{"name"' smoke.jsonl || true)"

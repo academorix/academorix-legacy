@@ -26,7 +26,7 @@ import { useApi } from "./api-context";
  * The runtime half of the generator rules (14.3): generated hooks are one call into these, so a
  * rule lives here once instead of in every domain file.
  *
- *   useEndpointQuery(spec, params, call)       `[resource, op, params]` key; `sensitive` → gcTime 0
+ *   useEndpointQuery(spec, params, call)       `[resource, op, params]` key; `specialCategory` → gcTime 0
  *   useEndpointInfiniteQuery(spec, params, call)  cursor list, page by page (`nextCursor`, limit ≤ 100)
  *   useEndpointMutation(spec, call)            idempotency key added here; declared invalidations
  *   useEndpointStream(spec, params, open)      latest event over the realtime connection, or null

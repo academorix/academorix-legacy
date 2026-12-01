@@ -76,7 +76,7 @@ describe("validateEndpoint", () => {
     ]);
   });
 
-  it("rejects a missing route, a non-literal option and a sensitive tool", () => {
+  it("rejects a missing route, a non-literal option and a special-category tool", () => {
     expect(validateEndpoint("x.a", { method: "GET" })).toEqual([
       "x.a: an exposed endpoint needs method and path",
     ]);
@@ -94,11 +94,11 @@ describe("validateEndpoint", () => {
       validateEndpoint("x.d", {
         method: "GET",
         path: "/d",
-        sensitive: true,
+        specialCategory: true,
         permission: "d.read",
         tool: { expose: true, risk: "low" },
       }),
-    ).toEqual(["x.d: a sensitive endpoint can't be an AI/MCP tool"]);
+    ).toEqual(["x.d: a special-category endpoint can't be an AI/MCP tool"]);
   });
 });
 

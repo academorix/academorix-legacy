@@ -60,6 +60,7 @@ import {
   ConsoleSessionProvider,
   useConsoleSession,
 } from "@/components/console-session/console-session";
+import { SessionBootScreen, useSessionBoot } from "@/components/console-session/session-outage";
 import { useLiveModulesVersion } from "@/functions/remote-config.function";
 import { BOOT_ACADEMY } from "@/functions/boot/boot-academy.function";
 import { ConsoleTenancy } from "@/components/tenancy/tenancy";
@@ -266,6 +267,9 @@ export function ConsoleGate() {
   // The time this tab was last used, for the desk view's idle sign-out (spec 057 V.28).
   useConsoleActivityBeacon();
   useSessionLock(status === "ready", true);
+  // ACA-3022: the session read failed without an answer or took too long: the outage state, not an
+  // endless loading screen. A 401 still goes to sign-in (`useSignedOutRedirect`).
+  const boot = useSessionBoot();
   // The station hold (review N3, P2, P3) is `StationHold`, at the root above every gate.
   // A ready session means someone signed in by hand: the station sign-out note is spent (R3).
   useEffect(() => {
@@ -283,7 +287,13 @@ export function ConsoleGate() {
 
   // Before any table mounts: saved views are keyed by user and academy (idempotent).
   setMemoryScope(me?.user.id ?? null, me?.activeTenantId ?? null);
-  if (status !== "ready") return <FullScreenSpinner label={t("console.common.loading.console")} />;
+  if (boot.kind !== "go")
+    return (
+      <SessionBootScreen
+        boot={boot}
+        wait={<FullScreenSpinner label={t("console.common.loading.console")} />}
+      />
+    );
   const routes = (
     <Suspense fallback={<PageSkeleton />}>
       {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
@@ -365,7 +375,10 @@ export function KioskGate() {
   // the console, so what happens on this screen must not keep a desk tab or window signed in.
   // The station keeps its own PIN lock; a session locked elsewhere still shows the lock screen.
   useSessionLock(status === "ready", false);
-  if (status !== "ready") return <FullScreenSpinner />;
+  // ACA-3022: the outage state after a failed or too-long session read; no link out on the station.
+  const boot = useSessionBoot();
+  if (boot.kind !== "go")
+    return <SessionBootScreen boot={boot} station wait={<FullScreenSpinner />} />;
   return (
     <LockGate lockScreen={<ConsoleLockScreen />} store={sessionLock}>
       <ConsoleRefine>
@@ -415,7 +428,9 @@ export function OnboardingGate() {
   // `session_locked` is held until unlock (lib/live.ts), so a journey locked here, in another tab or
   // by the server shows the lock screen to unlock from instead of waiting on nothing.
   useSessionLock(status === "ready", true);
-  if (status !== "ready") return <FullScreenSpinner />;
+  // ACA-3022: the outage state after a failed or too-long session read, as on the console.
+  const boot = useSessionBoot();
+  if (boot.kind !== "go") return <SessionBootScreen boot={boot} wait={<FullScreenSpinner />} />;
   return (
     // Nothing of the journey is mounted behind the lock screen: its step unmounts.
     <LockGate lockScreen={<ConsoleLockScreen />} store={sessionLock}>

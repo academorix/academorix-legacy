@@ -1063,7 +1063,7 @@ The new routes are Encore endpoints, not `/auth/*`: Encore parses a JSON body in
 ### Following the flow to where the user lands
 
 The code mail carries no link. The previous address's mail links "This wasn't me" to the sign-in host's
-`/email/undo?token=…` (the page waits for its board: until it exists the flag stays off in production);
+`/email/undo#token=…` (the console page `apps/academorix/console/src/routes/email-undo.tsx`, ACA-2977);
 the page POSTs the token, never a GET that acts (a mail scanner's prefetch must not undo a change). The
 taken-address mail links the sign-in host's `/sign-in` and `/forgot-password`. After a member's undo the
 reset link lands on the sign-in host's `/reset-password`; an operator is told to use Ops recovery. The

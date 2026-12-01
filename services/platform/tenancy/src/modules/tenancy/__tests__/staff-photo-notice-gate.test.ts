@@ -32,6 +32,8 @@ function readers(o: {
   failRequire?: boolean;
   failAcks?: boolean;
   failStaff?: boolean;
+  /** The ACA-2956 flag: absent leaves the reader out; a boolean answers; "throw" fails. */
+  byDates?: boolean | "throw";
 }): StaffPhotoNoticeReaders & {
   acknowledgements: ReturnType<typeof vi.fn>;
 } {
@@ -52,6 +54,14 @@ function readers(o: {
       if (o.failStaff) throw new Error("iam unavailable");
       return o.staff ?? false;
     },
+    ...(o.byDates === undefined
+      ? {}
+      : {
+          viewerStaffByGrantDates: async () => {
+            if (o.byDates === "throw") throw new Error("config unavailable");
+            return o.byDates === true;
+          },
+        }),
   };
 }
 
@@ -100,6 +110,51 @@ describe("staff photo notice gate (ACA-683)", () => {
     expect([...(await initialsOnlyOwners([COACH], custom, readers({ staff: false })))]).toEqual([
       COACH,
     ]);
+  });
+
+  describe("grant dates (ACA-2956, flag staffPhoto.viewerStaffByGrantDates)", () => {
+    // The session still carries a built-in staff role, but iam says the grant is not in date.
+    const lapsed = { userId: DESK, grants: [{ role: "front_desk" }] };
+
+    it("flag off or unreadable: the session's built-in role still counts (earlier rule)", async () => {
+      for (const byDates of [undefined, false, "throw" as const])
+        expect(
+          (await initialsOnlyOwners([COACH], lapsed, readers({ staff: false, byDates }))).size,
+        ).toBe(0);
+    });
+
+    it("flag on: a built-in role iam does not confirm (expired or future grant) sees initials", async () => {
+      const r = readers({ staff: false, byDates: true });
+      expect([...(await initialsOnlyOwners([COACH], lapsed, r))]).toEqual([COACH]);
+    });
+
+    it("flag on: iam confirming the grant in date keeps the photo", async () => {
+      const r = readers({ staff: true, byDates: true });
+      expect((await initialsOnlyOwners([COACH], lapsed, r)).size).toBe(0);
+    });
+
+    it("flag on: an iam failure is initials, never the photo", async () => {
+      const r = readers({ failStaff: true, byDates: true });
+      expect([...(await initialsOnlyOwners([COACH], lapsed, r))]).toEqual([COACH]);
+    });
+
+    it("flag on: a viewer with no iam reader (a family or the public site) is unchanged", async () => {
+      const r = readers({ byDates: true });
+      delete r.viewerIsStaff;
+      expect([...(await initialsOnlyOwners([COACH], lapsed, r))]).toEqual([COACH]);
+      expect([...(await initialsOnlyOwners([COACH], family, readers({ byDates: true })))]).toEqual([
+        COACH,
+      ]);
+    });
+
+    it("the flag is only read when the session role would have been trusted", async () => {
+      const byDates = vi.fn(async () => true);
+      const r = { ...readers({ staff: true }), viewerStaffByGrantDates: byDates };
+      await initialsOnlyOwners([COACH], family, r);
+      expect(byDates).not.toHaveBeenCalled();
+      await initialsOnlyOwners([COACH], lapsed, r);
+      expect(byDates).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("a staff member always sees their own photo", async () => {

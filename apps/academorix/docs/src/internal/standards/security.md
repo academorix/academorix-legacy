@@ -54,7 +54,7 @@ old links working and no flag is needed.
 
 ### The check
 
-`node packages/academorix/cli/src/core/scripts/check/check-url-credentials.mjs` (also `pnpm url-credentials:check`) lists every route
+`node packages/academorix/cli/src/core/scripts/check/check-url-credentials.mjs` (also `pnpm academorix check url-credentials`) lists every route
 param, file-system route segment and query key named `code`, `token`, `secret`, `key`, `otp`, `pin`,
 `password` or `signature` (alone, or as the last word of a longer name such as `inviteToken`,
 `api_key`) in the console, website, sites, mobile and oversight routes and Workers, the services and
@@ -111,8 +111,11 @@ When the check fails:
   redirect, or an API route kept only for installed apps or the deploy window, each with its end.
 - **Workers Logs** (R2): the website and sites Workers keep their own log lines but no invocation
   log (`logs.invocation_logs: false`), pinned by `packages/academorix/cli/__tests__/ci/workers-invocation-logs.test.mjs`.
-- **Open**: `academorix://support/enter?token=` (audit row 14) moves to the fragment; its builder is not
-  in this repository.
+- **Moved in ACA-2989**: the app's support link `academorix://support/enter#token=` (audit row 14). The app
+  reads the fragment, holds the token in memory only (`supportEnterPathOf`; no route param, path or query
+  carries it) and still reads the older `?token=` form (class `legacy`, ends 30 days after the app release).
+  The builder is not in this repository: the operator side that signs the link builds the fragment form only
+  while `identity.appLinksInFragment` is on (OFF in production until the app release is live).
 - **Legacy with an end date** (`removeAfter`): the query token on Better Auth's `/reset-password` and
   `/verify-email` stays accepted for 30 days after the app release, then the read is removed. The date
   is set at release; after it the check prints the entry as overdue.
@@ -135,7 +138,7 @@ token): the link is the credential.
 
 ### The check
 
-`node packages/academorix/cli/src/core/scripts/check/check-sensitive-credential-fields.mjs` (also `pnpm sensitive-credentials:check`) reads
+`node packages/academorix/cli/src/core/scripts/check/check-sensitive-credential-fields.mjs` (also `pnpm academorix check sensitive-credentials`) reads
 the endpoint inventory (`apps/e2e/src/__tests__/api/inventory.json`, which `pnpm api:inventory --check` keeps fresh)
 and walks every request field and every response field at any depth. A field is credential-shaped when
 one word of its name (split at camelCase humps and `_` / `-`) is `token`, `password`, `secret`, `code`,
@@ -152,7 +155,7 @@ When the check fails:
 
 - **It is a credential**: add `sensitive: true` to the endpoint's options and run `pnpm api:inventory`
   (and `pnpm api:catalogue`). Never list it. A `sensitive` row is never an AI or MCP tool (the
-  assistant's safety lines refuse it), so regenerate `pnpm api:mcp-manifest` and `pnpm ai:tool-table`.
+  assistant's safety lines refuse it), so regenerate `pnpm academorix gen mcp-manifest` and `pnpm academorix gen ai-tool-table`.
 - **It is not a credential**: add the field to the allow-list with its reason. `fields` holds a name or
   path suffix that is never a credential anywhere in the API (`idempotencyKey`, `sportKey`,
   `errors[].code`); `endpoints` holds one field of one endpoint (`GET /me/referral`

@@ -627,9 +627,11 @@ test("gate fails closed: no base it can resolve, or no merge-base, is a failure,
 
 test("gate is wired: migrations:check runs numbers and order; CI passes HEAD^1; box-green runs migrations:check", () => {
   const pkg = JSON.parse(readFileSync(join(here, "../../../../../package.json"), "utf8"));
-  assert.equal(
-    pkg.scripts["migrations:order"],
-    "node packages/academorix/cli/src/core/scripts/check/check-migration-order.mjs",
+  // ACA-2999: the root script is the alias ci.yml still calls; the command runs the gate script
+  assert.equal(pkg.scripts["migrations:order"], "pnpm academorix check migration-order");
+  assert.match(
+    readFileSync(join(here, "../../src/core/commands/check/migration-order.command.mjs"), "utf8"),
+    /check\/check-migration-order\.mjs/,
   );
   // development's root migrations:check (numbers, then order) is `academorix check migrations` on Window B
   const command = readFileSync(

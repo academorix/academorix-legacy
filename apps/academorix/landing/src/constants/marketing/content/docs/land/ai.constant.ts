@@ -22,10 +22,8 @@
 import {
   ACADEMY_PLANS,
   ACADEMY_PLAN_IDS,
-  AI_TOKEN_CREDITS_PER_MONTH,
   SIDEKICK_PACKS,
   SIDEKICK_PACK_IDS,
-  TRIAL_DAYS,
   VIDEO_ANALYSES_PER_MONTH,
   VIDEO_MINUTES_PER_UNIT,
   type AcademyPlanId,
@@ -34,6 +32,7 @@ import {
 import { price as priceToken } from "../../../prices/tokens.constant";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import type { AnyDoc, ProductShot } from "../../schema";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 const DL_EN = DATA_LOCATION.en;
@@ -41,7 +40,8 @@ const DL_EN = DATA_LOCATION.en;
 /* ------------------------------------------------------------------------- price book */
 
 const n = (v: number) => v.toLocaleString("en-US");
-const credits = (p: AcademyPlanId) => n(AI_TOKEN_CREDITS_PER_MONTH[p] ?? 0);
+/** A plan's AI credits a month (a plan-value token, filled from the catalogue). */
+const credits = (p: AcademyPlanId) => planValue(`${p}.ai_credits`);
 /** Footage hours a month: videos × the minutes one video covers (price book D5). */
 const hours = (p: AcademyPlanId) => n((VIDEO_ANALYSES_PER_MONTH[p] * VIDEO_MINUTES_PER_UNIT) / 60);
 const planPrice = (p: AcademyPlanId) =>
@@ -51,7 +51,8 @@ const planPrice = (p: AcademyPlanId) =>
 const PACKS = SIDEKICK_PACK_IDS.map((id, i) => {
   const pack = SIDEKICK_PACKS[id];
   const cost = priceToken(`pack.${id}`);
-  return i === 0 ? `${n(pack.credits)} credits for ${cost}` : `${n(pack.credits)} for ${cost}`;
+  const size = planValue(`pack.${pack.id}.units`);
+  return i === 0 ? `${size} credits for ${cost}` : `${size} for ${cost}`;
 }).join(", ");
 
 const plan = (p: AcademyPlanId) => ACADEMY_PLANS[p].name;
@@ -824,7 +825,7 @@ export const DOCS: AnyDoc[] = [
         tone: "muted",
         eyebrow: "Credits",
         title: "On every plan, with a monthly allowance",
-        lede: `Every plan includes AI credits each month. A typical answer uses 2 or 3 credits, and the ${TRIAL_DAYS}-day trial includes credits too.`,
+        lede: `Every plan includes AI credits each month. A typical answer uses 2 or 3 credits, and the ${TRIAL_DAYS_TOKEN}-day trial includes credits too.`,
         checks: [
           "Unused credits don't roll over",
           `Extra packs: ${PACKS}`,
@@ -951,7 +952,7 @@ export const DOCS: AnyDoc[] = [
         title: "See it with your own academy",
         body: "We show you the Assistant on a practice academy set up with your sports, then answer your questions.",
         primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
-        secondary: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
+        secondary: { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF },
         fine: "The trial needs no card. No VAT charged on Academorix prices.",
       },
     ],

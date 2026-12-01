@@ -708,9 +708,10 @@ export const STRINGS: Record<string, string> = {
     "Записи матчей и тренировок превращаются в цифры, которые утверждают ваши тренеры. Измерение идёт по номеру на футболке, а не по лицу.",
   "Footage turned into numbers": "Запись превращается в цифры",
   "an hour of footage beyond your plan's allowance": "за час записи сверх лимита вашего тарифа",
-  "Or 10 hours for {{price:pack.video_10h}}": "Или 10 часов за {{price:pack.video_10h}}",
-  "Included each month: 2 hours on Starter, 4 hours on Pro, 8 hours on Business and 24 hours on Enterprise":
-    "Включено в месяц: 2 часа на Starter, 4 часа на Pro, 8 часов на Business и 24 часа на Enterprise",
+  "Or {{plan:pack.video_10h.hours}} hours for {{price:pack.video_10h}}":
+    "Или {{plan:pack.video_10h.hours}} часов за {{price:pack.video_10h}}",
+  "Included each month: {{plan:starter.video_hours}} hours on Starter, {{plan:pro.video_hours}} hours on Pro, {{plan:business.video_hours}} hours on Business and {{plan:enterprise.video_hours}} hours on Enterprise":
+    "Включено в месяц: {{plan:starter.video_hours}} часа на Starter, {{plan:pro.video_hours}} часа на Pro, {{plan:business.video_hours}} часов на Business и {{plan:enterprise.video_hours}} часа на Enterprise",
   Tracking: "Отслеживание",
   "By shirt number": "По номеру на футболке",
   "U10 Boys v Gulf Stars FC · whole match": "Мальчики до 10 лет против Gulf Stars FC · весь матч",
@@ -808,7 +809,8 @@ export const STRINGS: Record<string, string> = {
     "Цена видеоанализа по тарифам, в {{currency}} в месяц и за час",
   "Footage hours included, a month": "Включено часов записи в месяц",
   "Each extra hour": "Каждый дополнительный час",
-  "Ten hours at once (5 matches)": "Десять часов сразу (5 матчей)",
+  "{{plan:pack.video_10h.hours|Word}} hours at once ({{plan:pack.video_10h.videos}} matches)":
+    "{{plan:pack.video_10h.hours|Word}} часов сразу ({{plan:pack.video_10h.videos}} матчей)",
 
   "Does it recognise faces?": "Распознаёт ли он лица?",
   "No. Players are matched by shirt number, and a coach confirms every match before anyone is linked.":
@@ -839,10 +841,10 @@ export const STRINGS: Record<string, string> = {
   "Payslips and the UAE WPS salary file each month, with bank details masked on every screen.":
     "Расчётные листки и зарплатный файл WPS ОАЭ каждый месяц, банковские данные скрыты на каждом экране.",
   "The month, in four moves": "Месяц в четыре хода",
-  "a month on Starter, {{price:addon.payroll.pro}} on Pro, with 5 employees":
-    "в месяц на Starter, {{price:addon.payroll.pro}} на Pro, для 5 сотрудников",
-  "Included on Business for 25 and Enterprise for 100":
-    "Входит в Business на 25 сотрудников и в Enterprise на 100",
+  "a month on Starter, {{price:addon.payroll.pro}} on Pro, with {{plan:addon.payroll.starter.included}} employees":
+    "в месяц на Starter, {{price:addon.payroll.pro}} на Pro, для {{plan:addon.payroll.starter.included}} сотрудников",
+  "Included on Business for {{plan:addon.payroll.business.included}} and Enterprise for {{plan:addon.payroll.enterprise.included}}":
+    "Входит в Business на {{plan:addon.payroll.business.included}} сотрудников и в Enterprise на {{plan:addon.payroll.enterprise.included}}",
   "Then {{price:addon.payroll.starter.unit}} an employee a month":
     "Далее {{price:addon.payroll.starter.unit}} за сотрудника в месяц",
   "Leave your email and we write to you once, the day Payroll and WPS opens. We charge nothing before then.":
@@ -992,8 +994,8 @@ export const STRINGS: Record<string, string> = {
     "Только зарплатный файл WPS ОАЭ. Он также создаёт обычную ведомость банковского перевода, которую можно импортировать на порталах банков.",
   "{{price:addon.background_checks.starter.unit}} a check, on every plan":
     "{{price:addon.background_checks.starter.unit}} за проверку, на любом тарифе",
-  "100,000 requests a month included on Business, 1,000,000 on Enterprise":
-    "100,000 запросов в месяц включено в Business, 1,000,000 в Enterprise",
+  "{{plan:addon.developer_api.business.included}} requests a month included on Business, {{plan:addon.developer_api.enterprise.included}} on Enterprise":
+    "{{plan:addon.developer_api.business.included}} запросов в месяц включено в Business, {{plan:addon.developer_api.enterprise.included}} в Enterprise",
   "Pay day, sorted.": "День выплаты — без забот.",
   "We set up a practice academy with payroll switched on, so you see a pay run before you pay for anything.":
     "Мы подготовим учебную академию с включённой зарплатой, чтобы вы увидели расчёт до того, как за что-либо платить.",
@@ -1089,18 +1091,18 @@ export const STRINGS: Record<string, string> = {
     "Добросовестное использование: 500 конвертов в месяц на любом тарифе.",
   "{{price:meter.video.footage_minutes}} an hour of footage beyond your plan's allowance":
     "{{price:meter.video.footage_minutes}} за час записи сверх лимита вашего тарифа",
-  "{{price:addon.payroll.starter}} a month on Starter, {{price:addon.payroll.pro}} on Pro, with 5 employees":
-    "{{price:addon.payroll.starter}} в месяц на Starter, {{price:addon.payroll.pro}} на Pro, для 5 сотрудников",
+  "{{price:addon.payroll.starter}} a month on Starter, {{price:addon.payroll.pro}} on Pro, with {{plan:addon.payroll.starter.included}} employees":
+    "{{price:addon.payroll.starter}} в месяц на Starter, {{price:addon.payroll.pro}} на Pro, для {{plan:addon.payroll.starter.included}} сотрудников",
   "Forms back, signed.": "Формы возвращаются подписанными.",
   "We set up a practice academy with e-signatures switched on, so you can send a waiver and sign it yourself before you decide.":
     "Мы подготовим учебную академию с включёнными электронными подписями, чтобы вы могли отправить отказ от претензий и подписать его сами, прежде чем решить.",
   "Developer API: Keys and webhooks to connect your own systems":
     "API для разработчиков: ключи и вебхуки для подключения ваших систем",
   "Your systems, connected": "Ваши системы, подключены",
-  "requests a month included on Business, 1,000,000 on Enterprise":
-    "запросов в месяц включено в Business, 1,000,000 в Enterprise",
-  "Then {{price:meter.api.requests}} per 10,000 requests":
-    "Далее {{price:meter.api.requests}} за 10,000 запросов",
+  "requests a month included on Business, {{plan:addon.developer_api.enterprise.included}} on Enterprise":
+    "запросов в месяц включено в Business, {{plan:addon.developer_api.enterprise.included}} в Enterprise",
+  "Then {{price:meter.api.requests}} per {{plan:meter.api.requests.per}} requests":
+    "Далее {{price:meter.api.requests}} за {{plan:meter.api.requests.per}} запросов",
   "athlete.http": "athlete.http",
   Send: "Отправить",
   GET: "GET",
@@ -1268,7 +1270,8 @@ export const STRINGS: Record<string, string> = {
   "Developer API price by plan, in {{currency}} a month":
     "Цена API для разработчиков по тарифам, в {{currency}} в месяц",
   "Requests included, a month": "Включено запросов в месяц",
-  "Each 10,000 requests beyond that": "Каждые 10,000 запросов сверх этого",
+  "Each {{plan:meter.api.requests.per}} requests beyond that":
+    "Каждые {{plan:meter.api.requests.per}} запросов сверх этого",
   "What can a key reach?": "До чего достаёт ключ?",
   "Only what you pick, and never more than you can do yourself. Medical, safeguarding, messages, pay and bank details are never offered to a key.":
     "Только до выбранного вами и никогда не дальше, чем можете вы сами. Медицинские данные, данные по защите детей, сообщения, зарплата и банковские данные ключу не предлагаются никогда.",

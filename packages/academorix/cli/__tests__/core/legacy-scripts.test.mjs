@@ -14,10 +14,12 @@ test("an old script name expands to the words of its command, flags included", (
   assert.deepEqual(expandLegacy("catalog:fix"), ["check", "catalog", "--fix"]);
   assert.deepEqual(expandLegacy("verify:fast"), ["verify", "--fast"]);
   assert.deepEqual(expandLegacy("units:check:test"), ["test", "units"]);
+  assert.deepEqual(expandLegacy("gen:check"), ["gen", "api", "--check"]);
+  assert.deepEqual(expandLegacy("migrations:order"), ["check", "migration-order"]);
 });
 
 test("a name that is not an old script (a command, a kept script) is left alone", () => {
-  for (const name of ["gen", "dev", "build", "verify", "agents", "meta:nope", ""])
+  for (const name of ["dev", "build", "verify", "agents", "meta:nope", ""])
     assert.equal(expandLegacy(name), null, name);
 });
 

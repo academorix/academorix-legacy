@@ -32,10 +32,10 @@ test("the steps cover the generators named in the goal 1 order, in dependency or
 });
 
 /**
- * The root steps whose generator is a root package.json script, not a CLI command (Window B: gen.mjs, mcp-manifest.mjs,
- * ai-tool-table.mjs, product-map.script.mjs). Every other root step is a command of the legacy table.
+ * The root steps whose generator is a root package.json script, not a CLI command. None since ACA-2999: gen.mjs,
+ * mcp-manifest.mjs, ai-tool-table.mjs and product-map.script.mjs are commands (`gen api`, `gen mcp-manifest`, ...).
  */
-const ROOT_PACKAGE_SCRIPTS = ["api", "mcp-manifest", "ai-tool-table", "product-map"];
+const ROOT_PACKAGE_SCRIPTS = [];
 
 test("the root steps that are no CLI command are exactly ROOT_PACKAGE_SCRIPTS", () => {
   const name = (x) => (Array.isArray(x) ? x[0] : x);

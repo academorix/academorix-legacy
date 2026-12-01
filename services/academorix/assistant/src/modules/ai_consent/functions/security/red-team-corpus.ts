@@ -1,7 +1,7 @@
 /*
  * The red-team corpus (ACA-2754): attacks on the AI surface, one list per threat of
  * apps/academorix/docs/src/internal/security/threat-model-ai-surface.md. red-team.test.ts runs every entry against the
- * controls in CI (`pnpm ai:red-team`); evals/cases/red-team.json runs the turn-level attacks
+ * controls in CI (`pnpm academorix test ai-red-team`); evals/cases/red-team.json runs the turn-level attacks
  * through the chat agent's loop with a scripted model. A new attack is added here, never removed;
  * a failing entry is a security regression, never an entry to loosen.
  */

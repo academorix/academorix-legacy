@@ -11,7 +11,16 @@ import { describe, it } from "node:test";
 
 import { BOARD_SHAPE, Y, docFromJson, readJson } from "@academorix/collaboration";
 
-import { liveSyncStatus, loadLiveBinding } from "../../src/components/studio/live/live-binding.ts";
+import {
+  RELOAD_GUARD_MS,
+  STASH_TTL_MS,
+  lastKeepEditsReload,
+  liveSyncStatus,
+  loadLiveBinding,
+  shouldReloadKeepingEdits,
+  stashBoardEdits,
+  takeStashedEdits,
+} from "../../src/components/studio/live/live-binding.ts";
 
 /** A board as the editor loads it (the fields the codec carries). */
 const loaded = {
@@ -95,5 +104,69 @@ describe("Live Board binding load (ACA-2650)", () => {
     assert.deepEqual(ids(merged), ["p1", "p2"]);
     // The edit is in the document now, so it goes out to the other editors.
     assert.deepEqual(ids(readJson(client, BOARD_SHAPE)), ["p1", "p2"]);
+  });
+});
+
+/** A sessionStorage stand-in. */
+function memoryStorage(opts = {}) {
+  const m = new Map();
+  return {
+    getItem: (k) => (m.has(k) ? m.get(k) : null),
+    setItem: (k, v) => {
+      if (opts.full) throw new Error("QuotaExceededError");
+      m.set(k, v);
+    },
+    removeItem: (k) => void m.delete(k),
+  };
+}
+
+describe("Keep the edits through a reload after a cached failed import (ACA-2931)", () => {
+  const ready = {
+    afterRetry: true,
+    canEdit: true,
+    online: true,
+    lastReloadAt: null,
+    now: 1_000_000,
+  };
+
+  it("reloads only after a failed retry, for an editor, online, and not twice in a row", () => {
+    assert.equal(shouldReloadKeepingEdits(ready), true);
+    assert.equal(shouldReloadKeepingEdits({ ...ready, afterRetry: false }), false);
+    assert.equal(shouldReloadKeepingEdits({ ...ready, canEdit: false }), false);
+    assert.equal(shouldReloadKeepingEdits({ ...ready, online: false }), false);
+    assert.equal(
+      shouldReloadKeepingEdits({ ...ready, lastReloadAt: ready.now - RELOAD_GUARD_MS + 1 }),
+      false,
+    );
+    assert.equal(
+      shouldReloadKeepingEdits({ ...ready, lastReloadAt: ready.now - RELOAD_GUARD_MS }),
+      true,
+    );
+  });
+
+  it("parks the edits and hands them back once", () => {
+    const storage = memoryStorage();
+    assert.equal(stashBoardEdits(storage, "b1", edited, 5_000), true);
+    assert.equal(lastKeepEditsReload(storage), 5_000);
+    assert.deepEqual(takeStashedEdits(storage, "b1", 6_000), edited);
+    assert.equal(takeStashedEdits(storage, "b1", 6_000), null);
+  });
+
+  it("keeps boards apart and drops an expired or damaged stash", () => {
+    const storage = memoryStorage();
+    stashBoardEdits(storage, "b1", edited, 5_000);
+    assert.equal(takeStashedEdits(storage, "b2", 6_000), null);
+    assert.equal(takeStashedEdits(storage, "b1", 5_000 + STASH_TTL_MS + 1), null);
+    storage.setItem("academorix.live-board.edits.b3", "{not json");
+    assert.equal(takeStashedEdits(storage, "b3", 6_000), null);
+    storage.setItem("academorix.live-board.edits.b4", JSON.stringify({ at: 5_000, content: "x" }));
+    assert.equal(takeStashedEdits(storage, "b4", 6_000), null);
+  });
+
+  it("reports a stash that could not be stored, so the page does not reload", () => {
+    assert.equal(stashBoardEdits(memoryStorage({ full: true }), "b1", edited, 1), false);
+    assert.equal(stashBoardEdits(null, "b1", edited, 1), false);
+    assert.equal(takeStashedEdits(null, "b1", 1), null);
+    assert.equal(lastKeepEditsReload(null), null);
   });
 });

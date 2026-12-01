@@ -61,7 +61,7 @@ import { EnumCombobox } from "../pickers";
 import { ViewSegment } from "../layout";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { DataRegionHostingLabel, DataRegionLabel } from "@/components/platform/data-region";
-import { useI18n, useT } from "@/lib/i18n";
+import { T, useI18n, useT } from "@/lib/i18n";
 import { workspaceHost } from "@/lib/workspace-host";
 
 /*
@@ -1041,10 +1041,13 @@ const academyFlow = (t: Translate, countryName: (c: string) => string) =>
     tier: "drawer",
     module: "M1",
     title: t("console.settings.organization.createAcademy"),
-    description: `${t("console.settings.organization.createAcademyDescription")} ${t(
-      "console.signup.academy.dpa",
-      { version: DPA_VERSION },
-    )}`,
+    // The DPA sentence is a legal text: drawn through <T>, marked when shown in English (ACA-3020).
+    description: (
+      <>
+        {t("console.settings.organization.createAcademyDescription")}{" "}
+        <T k="console.signup.academy.dpa" values={{ version: DPA_VERSION }} />
+      </>
+    ),
     submitLabel: t("console.settings.organization.createAcademy"),
     review: false,
     draft: false,

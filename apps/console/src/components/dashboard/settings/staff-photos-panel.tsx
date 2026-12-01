@@ -19,7 +19,7 @@ import { useId, useRef, useState } from "react";
 import { AttentionChip, EmptyState, LifecycleChip } from "@/components/platform";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT, useTn } from "@/lib/i18n";
 import {
   canApprove,
   canRemove,
@@ -151,6 +151,7 @@ function StaffPhotoModeCard() {
  */
 function StaffPhotoNoticeCard() {
   const t = useT();
+  const tn = useTn();
   const settings = useEffectiveSettings("tenant");
   const save = useSaveSetting();
   const entry = settings.data?.entries.find((e) => e.key === REQUIRE_ACK_SETTING) ?? null;
@@ -189,8 +190,8 @@ function StaffPhotoNoticeCard() {
               <Switch.Thumb />
             </Switch.Control>
             {on
-              ? t("console.staffPhoto.notice.settingOn")
-              : t("console.staffPhoto.notice.settingOff")}
+              ? tn("console.staffPhoto.notice.settingOn")
+              : tn("console.staffPhoto.notice.settingOff")}
           </Switch.Content>
         </Switch>
       )}

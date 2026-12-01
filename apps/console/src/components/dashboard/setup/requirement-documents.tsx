@@ -21,7 +21,7 @@ import { Notice } from "@/components/platform";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
 import { StatusChip, type StatusTone } from "@/components/platform/status";
-import { useT } from "@/lib/i18n";
+import { useT, useTn } from "@/lib/i18n";
 
 import { recordRouteGate } from "../crud/record-route";
 import { Field } from "../crud/resource-form";
@@ -192,6 +192,7 @@ export function RequirementDocumentRoute() {
 
 function RequirementDocumentDrawer({ id }: { id: string | undefined }) {
   const t = useT();
+  const tn = useTn();
   const q = useAcademyRequirements();
   const submit = useSubmitRequirement();
   const overlay = useRouteOverlay();
@@ -323,7 +324,7 @@ function RequirementDocumentDrawer({ id }: { id: string | undefined }) {
                 onChange={(v) => setReference(typeof v === "string" ? v : "")}
               />
               <p className="type-caption text-muted">
-                {t("console.setup.requirements.documents.privacy")}
+                {tn("console.setup.requirements.documents.privacy")}
               </p>
             </RouteOverlayForm>
           </DrawerSection>

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import type { FormField, FormValues } from "../crud";
 import { moduleOn } from "@/lib/config";
-import type { useT } from "@/lib/i18n";
+import { T, type useT } from "@/lib/i18n";
 
 import type { SettingsScope } from "./scope";
 import { AddOnRows } from "../plan/add-on-rows";
@@ -53,7 +53,8 @@ export interface RowSpec {
 export interface CardSpec {
   id: string;
   title: string;
-  helper?: string;
+  /** A node, so a legal or consent caption draws through `<T>` (ACA-3020). */
+  helper?: ReactNode;
   fields?: (ctx: SpecContext) => readonly F[];
   rows?: (ctx: SpecContext) => readonly RowSpec[];
   render?: (ctx: SpecContext) => ReactNode;
@@ -267,7 +268,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
         {
           id: "region",
           title: t("console.settings.privacy.regionTitle"),
-          helper: t("console.settings.privacy.regionHelper"),
+          helper: <T k="console.settings.privacy.regionHelper" />,
           flush: true,
           render: () => <DataRegionRows />,
         },

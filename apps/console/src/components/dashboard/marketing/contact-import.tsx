@@ -12,7 +12,7 @@ import { useState } from "react";
 
 import { Notice, SummaryTable } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT, useTn } from "@/lib/i18n";
 
 import { ResourceDrawer, RouteDrawer, RouteOverlayForm, useRouteOverlay } from "../drawer";
 import { MetricKpi } from "../analytics/metric-kpi";
@@ -45,6 +45,7 @@ export function ContactImportRoute() {
 
 function ContactImportForm() {
   const t = useT();
+  const tn = useTn();
   const errorText = useErrorText();
   const overlay = useRouteOverlay();
   const label = useChannelLabel();
@@ -168,7 +169,7 @@ function ContactImportForm() {
               <Checkbox.Control>
                 <Checkbox.Indicator />
               </Checkbox.Control>
-              <Label>{t("marketing.import.attest")}</Label>
+              <Label>{tn("marketing.import.attest")}</Label>
             </Checkbox.Content>
           </Checkbox>
         </RouteOverlayForm>

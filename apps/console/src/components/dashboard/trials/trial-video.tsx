@@ -45,7 +45,7 @@ import { Link, useParams } from "react-router";
 
 import { AiMark } from "@/components/platform/ai-mark";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT, useTn } from "@/lib/i18n";
 
 import { DrawerSection, ResourceDrawer, RouteDrawer, useStackedOverlay } from "../drawer";
 import { formatDate, formatNumber } from "../format";
@@ -457,6 +457,7 @@ export function TrialVideoRoute() {
 
 function SessionDrawer({ slot: s }: { slot: TrialVideoSlot }) {
   const t = useT();
+  const tn = useTn();
   const create = useCreateTrialVideo();
   const assess = useAssessTrialVideo();
   const remove = useDeleteTrialVideo();
@@ -558,7 +559,7 @@ function SessionDrawer({ slot: s }: { slot: TrialVideoSlot }) {
         />
         <p className="type-small flex items-start gap-1.5 text-muted">
           <ShieldCheck aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-          {t("console.trialVideo.privacyNote", { days: s.retentionDays })}
+          {tn("console.trialVideo.privacyNote", { days: s.retentionDays })}
         </p>
         {s.withoutConsent ? (
           <p className="type-small flex items-start gap-1.5 text-muted">

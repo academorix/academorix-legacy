@@ -58,7 +58,15 @@ const warnMissing = import.meta.env.DEV
   ? (key: string) => console.warn(`[i18n] missing "${key}"`)
   : undefined;
 
-export const { useI18n, useT, T } = createI18nHooks<AcademorixMessageKey, AcademorixLocale>();
+/**
+ * `useTn` / `<T>`: a key's text as a node, marked `<bdi lang="en" dir="ltr">` when it shows the
+ * approved English a catalogue leaves out (legal and consent texts, `legal-fallback.keys`; ACA-3020).
+ * Use them for every legal or consent text a screen draws; `t()` stays for attributes.
+ */
+export const { useI18n, useT, useTn, T } = createI18nHooks<
+  AcademorixMessageKey,
+  AcademorixLocale
+>();
 
 type Catalogs = Record<string, Record<string, string>>;
 

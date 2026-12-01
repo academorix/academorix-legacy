@@ -103,7 +103,7 @@ import {
   useUiRunner,
 } from "@/components/platform/ui-tools/runner";
 import { hasUndo, type UndoValue } from "@/components/platform/ui-tools/runner-model";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT, useTn } from "@/lib/i18n";
 
 import { formatNumber, formatTime } from "../datetime";
 import { OverlaySheet, StackedOverlayProvider } from "../drawer";
@@ -249,6 +249,7 @@ let handledRequestAt = 0;
 function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
   const docked = variant === "slot";
   const t = useT();
+  const tn = useTn();
   const { locale } = useI18n();
   const aiLocale = assistantLocale(locale);
   const { isOpen, close, request } = useAssistant();
@@ -1132,7 +1133,7 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
               ) : null}
               {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
               <span className="block font-medium text-foreground">
-                {t("console.assistant.freeTextGuard")}
+                {tn("console.assistant.freeTextGuard")}
               </span>
               {t("console.assistant.footer")}
             </PromptInput.Footer>
@@ -1352,6 +1353,7 @@ function Reply({
   onUndo?: (uiId: string) => void;
 }) {
   const t = useT();
+  const tn = useTn();
   const [editing, setEditing] = useState(false);
   const running = turn.status === "streaming" || turn.status === "paused";
   // Paused at the credit limit: the month's credits for the paused state (the server's ledger).
@@ -1451,8 +1453,8 @@ function Reply({
         <>
           {progress}
           {trail}
-          <Notice data-testid="assistant-attach-refused" kind="danger" title={t(refused.title)}>
-            {"text" in refused.body ? refused.body.text : t(refused.body.key, refused.body.vars)}
+          <Notice data-testid="assistant-attach-refused" kind="danger" title={tn(refused.title)}>
+            {"text" in refused.body ? refused.body.text : tn(refused.body.key, refused.body.vars)}
           </Notice>
         </>
       );
@@ -1463,7 +1465,7 @@ function Reply({
           ? t("console.assistant.threads.notKept")
           : f === "generic" && turn.message
             ? turn.message
-            : t(AI_FAILURE_KEY[f])}{" "}
+            : tn(AI_FAILURE_KEY[f])}{" "}
         {!turn.notKept && (f === "off" || f === "notConfigured")
           ? canManage
             ? t("console.assistant.error.fixAbove")

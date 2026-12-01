@@ -25,7 +25,7 @@ import { useState } from "react";
 
 import { DataRegionHostingLabel } from "@/components/platform/data-region";
 import { notify } from "@/components/platform/notify";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useTn } from "@/lib/i18n";
 
 import { formatDate } from "../format";
 import { EntityCombobox } from "../pickers";
@@ -50,6 +50,7 @@ import { SettingsRow, SettingsRows } from "./kit";
  */
 export function DataRegionRows() {
   const { t, locale } = useI18n();
+  const tn = useTn();
   const { tenant } = useTenant();
   const lead = usePublicWebsitePrivacyLead().data?.contact ?? null;
   const region = tenant?.dataRegion ? dataRegion(tenant.dataRegion) : undefined;
@@ -62,7 +63,7 @@ export function DataRegionRows() {
         <SettingsRow
           description={
             <>
-              {t("console.settings.privacy.regionRowBody")}
+              {tn("console.settings.privacy.regionRowBody")}
               {hosting ? ` ${hosting.note}` : ""}{" "}
               <ExternalLink href={DATA_REGION_HELP_URL}>{t("dataRegion.helpLink")}</ExternalLink>
             </>
@@ -75,7 +76,7 @@ export function DataRegionRows() {
         // Owner decision 17 (C), ACA-2014: the platform's Privacy Lead where a DPO's contact would
         // be. The server's answer only (`GET /website/public/privacy-lead`); hidden while none is set.
         <SettingsRow
-          description={t("console.settings.privacy.privacyLeadBody", { role: lead.name })}
+          description={tn("console.settings.privacy.privacyLeadBody", { role: lead.name })}
           label={t("console.settings.privacy.privacyLead")}
           value={
             <Link

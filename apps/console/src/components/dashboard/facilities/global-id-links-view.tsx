@@ -1,5 +1,5 @@
 import { EmptyState } from "@/components/platform/empty-state";
-import { useT } from "@/lib/i18n";
+import { useT, useTn } from "@/lib/i18n";
 import { isNotAvailable, type PersonLinkView } from "@academorix/api";
 import {
   useLookupAcademorixId,
@@ -67,6 +67,7 @@ const fieldsLabel = (t: ReturnType<typeof useT>, fs: readonly string[]) =>
 
 export function GlobalIdLinksView() {
   const t = useT();
+  const tn = useTn();
   const view = useIamCan("person_links.view");
   const q = usePersonLinks();
   const [tab, setTab] = useState<Tab>("received");
@@ -272,7 +273,7 @@ export function GlobalIdLinksView() {
             {t("console.facilities.globalIdLinks.privacyFirstByDesign")}
           </p>
           <p className="text-muted">
-            {t("console.facilities.globalIdLinks.privacyBody", {
+            {tn("console.facilities.globalIdLinks.privacyBody", {
               medical: t("mobile.idLink.never.medical"),
               safeguarding: t("mobile.idLink.never.safeguarding").toLowerCase(),
             })}

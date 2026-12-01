@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT, useTn } from "@/lib/i18n";
 
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { RoleAvatar } from "../role-avatar";
@@ -31,6 +31,7 @@ export function CardAvatarControl({
   character?: unknown;
 }) {
   const t = useT();
+  const tn = useTn();
   const create = useCreateCardAvatar();
   const current = useAthleteAvatarUrl(x.athleteId);
   const [photo, setPhoto] = useState<FileRef | null>(null);
@@ -135,9 +136,9 @@ export function CardAvatarControl({
       <ConfirmDialog
         isOpen={confirming}
         spec={{
-          title: t("console.playerCard.avatar.confirmTitle", { name }),
-          body: t("console.playerCard.avatar.confirmBody"),
-          confirmLabel: t("console.playerCard.avatar.confirmYes"),
+          title: tn("console.playerCard.avatar.confirmTitle", { name }),
+          body: tn("console.playerCard.avatar.confirmBody"),
+          confirmLabel: tn("console.playerCard.avatar.confirmYes"),
           tone: "default",
         }}
         onConfirm={make}

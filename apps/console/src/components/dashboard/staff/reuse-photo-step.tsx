@@ -5,7 +5,7 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT, useTn } from "@/lib/i18n";
 
 import { ConfirmDialog } from "../crud";
 
@@ -21,6 +21,7 @@ import { ConfirmDialog } from "../crud";
  */
 export function ReusePhotoStep({ disabled }: { disabled?: boolean }) {
   const t = useT();
+  const tn = useTn();
   const elsewhere = useStaffPhotosElsewhere();
   const reuse = useReuseMyStaffPhoto();
   const [picked, setPicked] = useState<StaffPhotoElsewhere | null>(null);
@@ -85,12 +86,12 @@ export function ReusePhotoStep({ disabled }: { disabled?: boolean }) {
         spec={
           picked
             ? {
-                title: t("console.staffPhoto.reuse.consentTitle", { to: data.academyName }),
-                body: t("console.staffPhoto.reuse.consentBody", {
+                title: tn("console.staffPhoto.reuse.consentTitle", { to: data.academyName }),
+                body: tn("console.staffPhoto.reuse.consentBody", {
                   from: picked.academyName,
                   to: data.academyName,
                 }),
-                confirmLabel: t("console.staffPhoto.reuse.confirm"),
+                confirmLabel: tn("console.staffPhoto.reuse.confirm"),
               }
             : null
         }

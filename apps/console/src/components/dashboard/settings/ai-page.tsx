@@ -28,7 +28,7 @@ import { useState } from "react";
 import { AiMark } from "@/components/platform/ai-mark";
 import { ExternalLink } from "@/components/platform/external-link";
 import { errorSentence, notify } from "@/components/platform/notify";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT, useTn } from "@/lib/i18n";
 
 import { ErrorNote, FormSkeleton } from "../ui";
 import { AiAllowancesCard } from "./ai-allowances-card";
@@ -60,6 +60,7 @@ import { ReadOnlyNote, SettingsPage } from "./kit";
 
 export function AiSettingsPage() {
   const t = useT();
+  const tn = useTn();
   const q = useAiSettings();
   // The server's answer is read through `readAiSettings`: an older or newer API can leave a field
   // out, and the page shows a "reload" note for an answer it can't read instead of crashing (ACA-2087).
@@ -69,7 +70,7 @@ export function AiSettingsPage() {
   const availability = useAssistantAvailability(!!settings?.enabled);
   const modesOn = availability.data?.features?.qualityModes === true;
   return (
-    <SettingsPage title={t("settings.item.ai")} description={t("settings.item.ai.description")}>
+    <SettingsPage title={t("settings.item.ai")} description={tn("settings.item.ai.description")}>
       {q.isPending ? (
         <FormSkeleton label={t("console.settings.loading")} rows={4} />
       ) : q.isError ? (
@@ -225,6 +226,7 @@ function ProviderDetails({ info }: { info: ProviderInfo }) {
 
 function AiSettingsCard({ settings }: { settings: AiSettings }) {
   const t = useT();
+  const tn = useTn();
   const name = useProviderName();
   const update = useUpdateAiSettings();
   const check = useCheckAiProvider();
@@ -448,20 +450,20 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
           data-testid="ai-notice"
         >
           <h3 className="font-semibold" id="ai-notice-title">
-            {t("console.assistant.notice.title")}
+            {tn("console.assistant.notice.title")}
           </h3>
           <ul className="type-small list-disc space-y-1.5 ps-5">
-            <li>{t("console.assistant.notice.sent")}</li>
-            <li>{t("console.assistant.notice.to")}</li>
-            <li>{t("console.assistant.notice.children")}</li>
-            <li>{t("console.assistant.notice.staff")}</li>
+            <li>{tn("console.assistant.notice.sent")}</li>
+            <li>{tn("console.assistant.notice.to")}</li>
+            <li>{tn("console.assistant.notice.children")}</li>
+            <li>{tn("console.assistant.notice.staff")}</li>
           </ul>
           <Checkbox isSelected={accepted} onChange={setAccepted}>
             <Checkbox.Content>
               <Checkbox.Control>
                 <Checkbox.Indicator />
               </Checkbox.Control>
-              <Label>{t("console.assistant.notice.accept")}</Label>
+              <Label>{tn("console.assistant.notice.accept")}</Label>
             </Checkbox.Content>
           </Checkbox>
           <div className="flex flex-wrap gap-2">
@@ -472,7 +474,7 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
               size="sm"
               onPress={() => save(true, AI_NOTICE_VERSION)}
             >
-              {t("console.assistant.notice.confirm")}
+              {tn("console.assistant.notice.confirm")}
             </Button>
             <Button
               className="min-h-11 sm:min-h-9"
@@ -483,7 +485,7 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
                 setAccepted(false);
               }}
             >
-              {t("console.assistant.notice.cancel")}
+              {tn("console.assistant.notice.cancel")}
             </Button>
           </div>
         </section>

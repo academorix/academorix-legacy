@@ -19,7 +19,7 @@ import {
   notify,
   type Lifecycle,
 } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT, useTn } from "@/lib/i18n";
 
 import { ConfirmDialog, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { formatDateTime } from "../format";
@@ -175,6 +175,7 @@ export function LiveTab() {
 
 function GoLiveBody({ onClose }: { onClose: () => void }) {
   const t = useT();
+  const tn = useTn();
   const { home } = useCommunity();
   const info = useAudienceInfo();
   const start = useStartLiveSession();
@@ -299,7 +300,7 @@ function GoLiveBody({ onClose }: { onClose: () => void }) {
                   <Checkbox.Control>
                     <Checkbox.Indicator />
                   </Checkbox.Control>
-                  <Label>{t("console.community.live.confirmCamera")}</Label>
+                  <Label>{tn("console.community.live.confirmCamera")}</Label>
                 </Checkbox.Content>
               </Checkbox>
             </div>

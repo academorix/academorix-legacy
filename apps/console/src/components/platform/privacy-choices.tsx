@@ -1,8 +1,8 @@
 import { useConsent } from "@academorix/analytics/react";
 import { Button, Description, Label, Switch } from "@heroui/react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT, useTn } from "@/lib/i18n";
 
 /*
  * Privacy choices as a view of the account drawer (UX backlog B4), replacing the floating consent
@@ -11,6 +11,7 @@ import { useT } from "@/lib/i18n";
  */
 export function PrivacyChoicesView({ onDone }: { onDone?: () => void }) {
   const t = useT();
+  const tn = useTn();
   const consent = useConsent();
   const [analytics, setAnalytics] = useState(consent.state.choices.analytics);
   const [replay, setReplay] = useState(consent.state.choices.replay);
@@ -24,8 +25,8 @@ export function PrivacyChoicesView({ onDone }: { onDone?: () => void }) {
 
   const item = (
     id: string,
-    label: string,
-    description: string,
+    label: ReactNode,
+    description: ReactNode,
     on: boolean,
     set?: (v: boolean) => void,
   ) => (
@@ -43,24 +44,24 @@ export function PrivacyChoicesView({ onDone }: { onDone?: () => void }) {
           </Switch.Content>
         </Switch>
       ) : (
-        <span className="type-small shrink-0 text-muted">{t("consent.alwaysOn")}</span>
+        <span className="type-small shrink-0 text-muted">{tn("consent.alwaysOn")}</span>
       )}
     </li>
   );
 
   return (
     <div className="flex flex-col gap-3" data-testid="privacy-choices-view">
-      <p className="type-small text-muted">{t("consent.preferencesBody")}</p>
+      <p className="type-small text-muted">{tn("consent.preferencesBody")}</p>
       <ul aria-label={t("consent.regionLabel")} className="divide-y divide-separator">
-        {item("necessary", t("consent.necessary"), t("consent.necessaryDescription"), true)}
+        {item("necessary", tn("consent.necessary"), tn("consent.necessaryDescription"), true)}
         {item(
           "analytics",
-          t("consent.analytics"),
-          t("consent.analyticsDescription"),
+          tn("consent.analytics"),
+          tn("consent.analyticsDescription"),
           analytics,
           setAnalytics,
         )}
-        {item("replay", t("consent.replay"), t("consent.replayDescription"), replay, setReplay)}
+        {item("replay", tn("consent.replay"), tn("consent.replayDescription"), replay, setReplay)}
       </ul>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -70,7 +71,7 @@ export function PrivacyChoicesView({ onDone }: { onDone?: () => void }) {
             onDone?.();
           }}
         >
-          {t("consent.save")}
+          {tn("consent.save")}
         </Button>
         <Button
           variant="secondary"
@@ -80,7 +81,7 @@ export function PrivacyChoicesView({ onDone }: { onDone?: () => void }) {
             onDone?.();
           }}
         >
-          {t("consent.acceptAll")}
+          {tn("consent.acceptAll")}
         </Button>
         <Button
           variant="secondary"
@@ -89,7 +90,7 @@ export function PrivacyChoicesView({ onDone }: { onDone?: () => void }) {
             onDone?.();
           }}
         >
-          {t("consent.rejectAll")}
+          {tn("consent.rejectAll")}
         </Button>
       </div>
     </div>

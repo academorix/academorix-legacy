@@ -45,7 +45,7 @@ import { Notice, notify, StatusChip } from "@/components/platform";
 import { ArrowLink } from "@/components/platform/arrow-link";
 import { Pressable } from "@/components/platform/pressable";
 import { SelectedMark } from "@/components/platform/selected-mark";
-import { useT } from "@/lib/i18n";
+import { useT, useTn } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
 import { LangText, ListHead, type LangProps } from "./fields";
@@ -715,6 +715,7 @@ function DrawerBody({
   widthButton: ReactNode;
 }) {
   const t = useT();
+  const tn = useTn();
   const service = useSitePictures();
   const me = useMe().data;
   const stored = service?.pictures.data?.find((p) => p.key === image?.key);
@@ -969,8 +970,8 @@ function DrawerBody({
                 </Checkbox.Control>
                 <Label className="type-small">
                   {shows === "none"
-                    ? t("console.website.picture.confirmNone")
-                    : t("console.website.picture.confirmStaff")}
+                    ? tn("console.website.picture.confirmNone")
+                    : tn("console.website.picture.confirmStaff")}
                 </Label>
               </Checkbox.Content>
             </Checkbox>

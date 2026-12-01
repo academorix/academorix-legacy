@@ -36,11 +36,11 @@ import {
 } from "@gravity-ui/icons";
 import { Button, ProgressBar } from "@heroui/react";
 import { clsx } from "clsx";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import { StatusChip, type StatusTone } from "@/components/platform/status";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, useTn } from "@/lib/i18n";
 import { scrollBehavior } from "@/lib/reduced-motion";
 
 import { formatDate } from "../format";
@@ -273,11 +273,12 @@ function CentreRowView({
   onAccept: () => void;
 }) {
   const { t } = useI18n();
+  const tn = useTn();
   const navigate = useNavigate();
   const nameOf = useRequirementName();
   const style = STATE_STYLE[row.state];
   const name = nameOf(row.key);
-  const line = rowLine(row, t);
+  const line = rowLine(row, t, tn);
   const unlocks =
     row.state !== "done"
       ? t.dynamic(`console.setup.requirements.centre.unlocks.${row.key}`, "")
@@ -372,7 +373,7 @@ function CentreRowView({
             variant={variant}
             onPress={onAccept}
           >
-            {t(
+            {tn(
               row.action.renewal
                 ? "console.setup.requirements.centre.reviewChanges"
                 : "console.setup.requirements.centre.reviewAccept",
@@ -430,12 +431,15 @@ function CentreRowView({
 
 type Translate = ReturnType<typeof useI18n>["t"];
 
-/** The line under a row's name: who accepted which version and when, or the facts behind an item. */
-function rowLine(row: CentreRow, t: Translate): string {
+/**
+ * The line under a row's name: who accepted which version and when, or the facts behind an item.
+ * The acceptance line is a legal text: it draws through `tn`, marked when shown in English (ACA-3020).
+ */
+function rowLine(row: CentreRow, t: Translate, tn: ReturnType<typeof useTn>): ReactNode {
   const a = row.agreement;
   if (a) {
     if (a.acceptance)
-      return t("console.setup.requirements.centre.acceptedBy", {
+      return tn("console.setup.requirements.centre.acceptedBy", {
         name: a.acceptance.signerName,
         version: a.acceptance.version,
         date: formatDate(a.acceptance.acceptedAt),

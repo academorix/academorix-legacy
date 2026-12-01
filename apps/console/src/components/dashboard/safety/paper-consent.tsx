@@ -24,7 +24,7 @@ import { Notice } from "@/components/platform";
 import { ExternalLink } from "@/components/platform/external-link";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { errorSentence, notify } from "@/components/platform/notify";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT, useTn } from "@/lib/i18n";
 
 import { OverlayForm, ResourceDrawer, StackedDrawer, useOverlayLayer } from "../drawer";
 import { SelectField } from "../pickers";
@@ -121,6 +121,7 @@ function PaperFormBody({
   onSave: (values: PaperFormValues) => Promise<PaperFormOutcome>;
 }) {
   const t = useT();
+  const tn = useTn();
   const labels = useSafetyLabels();
   // The layer this form lives in: a dirty form asks before it closes; a saved one closes at once.
   const layer = useOverlayLayer();
@@ -271,7 +272,7 @@ function PaperFormBody({
               <Checkbox.Control>
                 <Checkbox.Indicator />
               </Checkbox.Control>
-              <Label>{t("console.paperForm.attest")}</Label>
+              <Label>{tn("console.paperForm.attest")}</Label>
             </Checkbox.Content>
           </Checkbox>
           {message("attest") ? (

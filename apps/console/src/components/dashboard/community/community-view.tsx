@@ -9,7 +9,7 @@ import { Alert, Button } from "@heroui/react";
 import { useCallback, useMemo, useRef, useState } from "react";
 
 import { ErrorState, errorSentence, notify } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT, useTn } from "@/lib/i18n";
 
 import { ConfirmDialog } from "../crud";
 import { DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
@@ -63,6 +63,7 @@ function CommunityPage({
   home: NonNullable<ReturnType<typeof useCommunityHome>["data"]>;
 }) {
   const t = useT();
+  const tn = useTn();
   const accept = useAcceptCommunityRules();
   const queue = useModerationQueue(home.canModerate);
   const [composer, setComposer] = useState<ComposerMode | null>(null);
@@ -165,21 +166,21 @@ function CommunityPage({
       <ConfirmDialog
         isOpen={rulesOpen}
         spec={{
-          title: t("console.community.rules.title"),
+          title: tn("console.community.rules.title"),
           body: (
             <div className="space-y-3">
-              <p>{t("console.community.rules.intro")}</p>
+              <p>{tn("console.community.rules.intro")}</p>
               <ul className="list-disc space-y-1 ps-5">
-                <li>{t("console.community.rules.kind")}</li>
-                <li>{t("console.community.rules.consent")}</li>
-                <li>{t("console.community.rules.noPrivate")}</li>
-                <li>{t("console.community.rules.report")}</li>
-                <li>{t("console.community.rules.moderators")}</li>
+                <li>{tn("console.community.rules.kind")}</li>
+                <li>{tn("console.community.rules.consent")}</li>
+                <li>{tn("console.community.rules.noPrivate")}</li>
+                <li>{tn("console.community.rules.report")}</li>
+                <li>{tn("console.community.rules.moderators")}</li>
               </ul>
               <ContactLine contact={home.moderationContact} />
             </div>
           ),
-          confirmLabel: t("console.community.rules.accept"),
+          confirmLabel: tn("console.community.rules.accept"),
           tone: "default",
         }}
         onConfirm={async () => {

@@ -38,7 +38,7 @@ import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { SummaryTable } from "@/components/platform/summary-table";
-import { useT } from "@/lib/i18n";
+import { useT, useTn } from "@/lib/i18n";
 
 import { emptyHistory, nudge, pushTag, redoTag, sessionClock, undoTag } from "./event-map-model";
 import { downloadPng, downloadSvg, svgToPng } from "./export";
@@ -230,6 +230,7 @@ function TeamEventMap({
   onTeam: (id: string) => void;
 }) {
   const t = useT();
+  const tn = useTn();
   const config = sport(team.sportKey).studio.eventMap!;
   const sessions = useRecentSessions(team.id);
   const [sessionId, setSessionId] = useState("");
@@ -340,7 +341,7 @@ function TeamEventMap({
               </div>
             )
           }
-          description={t("console.studio.eventMap.privacy")}
+          description={tn("console.studio.eventMap.privacy")}
           title={surfaceOf(config.surface).label}
         >
           {map.isLoading ? (

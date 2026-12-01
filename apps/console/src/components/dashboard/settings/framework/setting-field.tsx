@@ -17,6 +17,7 @@ import { PasswordField } from "@/components/password-field";
 import { SettingSwitch } from "@/components/platform/setting-switch";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { useI18n } from "@/lib/i18n";
+import { useMarkFallback } from "@academorix/i18n/react";
 
 import { ConfirmDialog, Field, type FieldValue, type FormField } from "../../crud";
 import { LabelAdornment } from "../../help/field-help";
@@ -117,6 +118,9 @@ export function SettingField({
   sourceLabel: (source: string, ref: string | null) => string;
 }) {
   const { t } = useI18n();
+  // ACA-3020: a setting's name or description in the approved English (legal-fallback.keys) is
+  // marked lang="en" dir="ltr" where the row draws it as a node (the switch row).
+  const mark = useMarkFallback();
   const shellV2 = useShellV2();
   const tr: Translate = (key, fallback) => t.dynamic(key, fallback ?? key);
   const save = useSaveSetting();
@@ -282,10 +286,14 @@ export function SettingField({
             {/* On / off: the one settings-row switch (ACA-2371), like Your settings. */}
             {field.kind === "switch" ? (
               <SettingSwitch
-                description={field.description}
+                description={
+                  meta.description && field.description
+                    ? mark(meta.description, field.description)
+                    : field.description
+                }
                 isDisabled={!entry.editable || busy || held}
                 isSelected={draft === true}
-                label={field.label}
+                label={mark(meta.label, field.label)}
                 name={field.name}
                 onChange={(on) => setDraft(on)}
               />

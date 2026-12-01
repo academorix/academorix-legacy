@@ -32,7 +32,7 @@ import { AiMark } from "@/components/platform/ai-mark";
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { SummaryTable } from "@/components/platform/summary-table";
-import { useT } from "@/lib/i18n";
+import { useT, useTn } from "@/lib/i18n";
 
 import { ConfirmDialog, type ConfirmSpec } from "../crud";
 import { formatDate, formatNumber } from "../format";
@@ -293,6 +293,7 @@ export function SkillChallengeRoute() {
 
 export function SkillChallengeDetailView({ id }: { id: Id<"skillChallenge"> }) {
   const t = useT();
+  const tn = useTn();
   const on = useFlag("video.skillsChallenges") === true;
   const q = useSkillChallenge(id, on);
   const close = useCloseSkillChallenge();
@@ -436,7 +437,7 @@ export function SkillChallengeDetailView({ id }: { id: Id<"skillChallenge"> }) {
         )}
         <p className="type-small mt-3 flex items-center gap-1.5 text-muted">
           <ShieldCheck aria-hidden className="size-3.5" />
-          {t("console.skills.clipNote")}
+          {tn("console.skills.clipNote")}
         </p>
       </Panel>
       <HowNote />

@@ -376,7 +376,7 @@ Stackra ADR 0360 decision 4 makes every user action a tool by default (`tool: fa
 **opt-in**: an action is a tool only with an `ai` block, and every tool is off until the academy lists it and the
 owner's flags are on (ADR 0054; the owner, 16 Nov: "never propose exposing every action to the AI"). Reason:
 children's data and the legal terms for AI (legal v1.0.2, the DPIA addendum). This is flagged to the owner as a
-deviation, per the 29 Nov ruling: awaiting the owner's acknowledgement.
+deviation, per the 29 Nov ruling: acknowledged by the owner, 1 Dec 2026 (departs from Stackra ADR 0360 decision 4).
 
 ### 6. Security
 

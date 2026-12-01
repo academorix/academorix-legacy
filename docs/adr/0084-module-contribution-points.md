@@ -1,14 +1,15 @@
 # 0084 — Module contribution points: every module declares what it adds; gen writes the registries; shells and the assistant only register them
 
-- Status: Proposed (ACA-2961, ACA-2959, ACA-2962, ACA-2963). The CTO reviews it. Nothing is built or moved by this
+- Status: Proposed, revision 2 (ACA-2961, ACA-2959, ACA-2962, ACA-2963). The CTO approved revision 1 with changes
+  (1 Dec, an independent review of `ba6833df11`); revision 2 applies all fourteen. Nothing is built or moved by this
   ADR. The build is after the Window B merge, one product per wave, with the edge wave ideally before ACA-2928 w3
   (section 11)
 - Date: 2026-12-01
-- Deciders: the owner (1 Dec 2026: "split each AI tools, actions, capabilities per module so each module defines
-  its stuff and the app registers them. One rule: no one module has multiple modules' logic. Total isolation and
-  microservice architecture", then "this is applicable for all other stuff, e.g. settings, reports, widgets, UI
-  components and so on"); the CTO (widened brief, 1 Dec ~07:00Z; edge needs ~07:30Z; locale namespaces ~08:45Z);
-  drafted by Claude
+- Deciders: the owner (30 Nov 2026 UTC: "split each AI tools, actions, capabilities per module so each module
+  defines its stuff and the app registers them. One rule: no one module has multiple modules' logic. Total isolation
+  and microservice arch.", then "this is applicable for all other stuff, e.g. settings, reports, widgets, UI
+  components and so on"); the CTO (widened brief, 1 Dec ~07:00Z; edge needs ~07:30Z; locale namespaces ~08:45Z;
+  revision 2 changes, 1 Dec); drafted by Claude
 - Builds on: ACA-2850 (product isolation, rules 1 to 7, approved 29 Nov), ADR 0054 (AI writes behind approval
   cards, generated tools off by default, never special-category), ADR 0037 (client UI tools and the typed route
   registry), ADR 0050 (the API catalogue from code, `defineAction`), ADR 0053 (apps catalogue row and `assertApp`),
@@ -104,7 +105,7 @@ and modules whose items the file lists.
 | 23 | `packages/academorix/iam/src/permissions.ts` | the permission catalogue (rule 5 item) | iam package | 160 keys | every product |
 | 24 | `packages/figentra/analytics/src/core/catalog.ts`, `events.ts` | the typed analytics events (rule 5 item) | analytics package | 59 events | every product |
 | 25 | `apps/operator/src/lib/nav.ts`, `command-menu.ts`, `module-flags.ts`, `templates-data.ts` | the Ops console's navigation, commands, module switches and templates | Ops | nav 416 lines, commands 72 lines | platform, sites, tenancy, every product's module switch |
-| 26 | `tools/scripts/data/product-units.json`, `product-map.json` | the placement table and the generated product map | tools | 407 units in 17 products | the source of truth for "who owns which unit" |
+| 26 | `tools/scripts/data/product-units.json`, `product-map.json` | the placement table (units, and file rules that place single files of a unit in another product) and the generated product map | tools | 88 units in 17 products, plus file rules | the source of truth for "who owns which unit" (and which files of a mixed unit) |
 | 27 | `apps/edge/src/table.ts`: `TABLES`, `ROUTES`, `BINDINGS`, `PENDING_WORKERS`, `EXCLUDED_HOSTS`, `EDGE_WORKER` | the edge's host → app table per environment, and every zone route it may own with its fallback, probe and expected answer (ACA-2088) | edge (build-lane) | `TABLES` production: 9 exact hosts, 1 redirect, 2 families, 8 reserved, slug and custom domains → console; staging: 6 exact hosts, 2 families. `ROUTES`: 22 production, 14 staging. 7 bindings, 5 excluded hosts, 1 pending Worker (staging Oversight) | web (apex, www, apps., apps-staging), console (auth., console., go., the `<slug>` catch-all, academies' own domains), docs (help., the docs. redirect), operator (ops.), pitch, sites (the two families), oversight (staging; reserved in production); excluded hosts of the Encore gateway (api.), downloads, assets and investors; reserved support, crm, errors |
 | 28 | `apps/edge/src/owned.ts`: `OWNED` | the routes the edge actually attaches, per environment | edge | staging 6, production 2 | docs, sites, operator, console, web (staging); console and operator (production, the ACA-2928 maintenance move) |
 | 29 | `apps/edge/src/detach.ts`: `DETACH_PENDING` | hosts the edge owns that an app Worker still also serves as a Custom Domain (ACA-2177) | edge | staging 4, production 2 | web, console, docs, operator |
@@ -112,16 +113,18 @@ and modules whose items the file lists.
 | 31 | `apps/edge/src/maintenance.ts`: `SWITCHED_APPS`, `NEVER_SWITCHED` | which apps switch to the outage page in maintenance mode, and hosts that never switch (ACA-2928) | edge | 3 apps, 2 hosts | console, operator, oversight; the status page (Better Stack) |
 | 32 | `apps/*/wrangler.jsonc` `custom_domain` entries; `apps/*/runway.yaml` `environments.<env>.hosts` | each app's own hosts, written a second and third time beside rows 27 to 29 | each app | 20 Custom Domain lines in 7 apps (console 5, docs 5, web 4, operator 3, oversight, pitch and sites 1 each); `hosts` in 20 runway files | the app that serves the host |
 | 33 | `apps/console/worker/custom-host.ts`: `PLATFORM_SUFFIXES` | our own domains, never an academy's own domain; a copy of the edge's list | console | 6 suffixes | platform |
-
 | 34 | `packages/figentra/i18n/locales/<code>.json` (15 files) | the product catalogue: one flat file per language, every key fully dotted | i18n package | `en` 37,899 keys under 41 first segments; `ar` 37,899, `ru` 37,569, `es` and `pt-BR` 37,553, `fr` 37,536, `hi` and `ur` 37,322, `de`, `tr`, `fa` and `fil` 34,890, `bn` 25,596, `ml` 7,331, `zh-Hans` 7,318 | keyed by shell, not by module: `console` 21,727 (website 2,517, settings 1,539, commerce 1,339, care 1,069, studio 993, ops 927, finance 834, enrollment 729, athletes 675, development 625 …), `mobile` 6,713, `ops` 3,127, `help` 1,477, `marketing` 1,083, `setting` 986, `auth` 569, then 34 small segments (`nav`, `error`, `theming`, `settings`, `support`, `assistant`, `ai`, `notifications`, `familyConsent`, `consent` …) shared by every product |
 | 35 | `packages/figentra/i18n/locales/<code>/oversight.json`, `locales/oversight-coverage.json` | Oversight's own module catalogue and the coverage manifest its language picker reads | i18n package (written for Oversight) | `en` 9,629, `ar` 9,629, `ru` 262 | oversight; already one namespace per module, in the wrong unit |
 | 36 | `packages/figentra/i18n/definitions/` (`locales.ts`, `index.ts`), `check.config.json`, `readiness.config.json`, `scripts/split-catalogs.mjs` | the locale list and the message key types; the coverage scopes, the shell files that must read every string from the catalogue, the English-only legal keys (ACA-2125); a dry-run splitter by first key segment | i18n package | 15 locales; 11 full and 3 partial targets | platform (the locale list stays the package's; the key types and scopes name every product's keys) |
 | 37 | `apps/web/public/i18n/<code>.json`, `apps/web/lib/i18n/` | the landing's own catalogue, outside the package | web | 14 files; `ar` 12,952 entries | web (landing), with product-page sections for every product |
 | 38 | word tables beside the catalogue: `packages/academorix/emails/src/i18n.ts`; `apps/sites/lib/words.ts`, `last-good-words.ts`, `locales.ts`; `apps/docs/lib/i18n.ts`; `apps/operator/src/lib/website/catalogue-words.ts`, `i18n.ts`; `services/insights/assistant/approvals/words.ts`; `apps/edge/src/state-page.ts` `WORDS`, `apps/edge/src/outage-words.json` | words a unit keeps in its own code or JSON | each unit | emails 262 lines; sites 211; docs 46; Ops website 61; assistant approvals 316 (the approval-card wording of every module whose writes it approves); edge state page `en` and `ar`, outage words in 15 languages | emails (every product's templates), sites, docs, Ops, assistant (every approving module), edge |
+| 39 | `apps/mobile/app/**` (expo-router files) | the phone's route files: one file per screen, most a one-line re-export of a product screen | mobile | 248 files | every product (each file names one module's screen by hand) |
+| 40 | record pages that mount other modules' parts (the console's and the phone's record screens, for example an athlete's) | record tabs, side panels and record actions that another module supplies, imported by hand into the record page | console, mobile | counted per record page in wave 0 (not counted for this ADR) | the module that owns each tab, panel or action |
 
 Rows 1, 18 and 26 are already partly module-owned or generated. Every other row is a hand list in a shell or a
 shared package that names other modules' items. Rows 27 to 33 are the edge's hand lists (section 9). Rows 34 to 38
-are today's catalogues and word tables (section 10); the Shopify extension's `locales/` (30 files) stays as it is,
+are today's catalogues and word tables (section 10); rows 39 and 40 are hand lists of screens and of cross-module
+record parts (section 2); the Shopify extension's `locales/` (30 files) stays as it is,
 because Shopify requires that format. After Window B the edge files move to `workers/platform/edge/src/functions/`
 (`table.function.ts`, `owned.function.ts`, `detach.function.ts`) and the i18n package to its Window B home; the rows
 follow them.
@@ -152,7 +155,8 @@ Academorix kit's `define*` form; Window C converts each one mechanically to Stac
 | --- | --- | --- | --- |
 | Settings | `<module>.settings.ts` (today's `settings-definitions.ts`, `defineSettings`) | the settings service; the settings pages of each shell | unchanged content; the central list of files (row 1) is generated |
 | Settings page | `<name>.settings-page.ts`: id, group, label key, the settings keys it shows, permission | console and mobile settings shells | replaces row 2 |
-| Screen (route) | Stackra `Route` in the module's `./react` / `./native` entry: key `<module>_<stem>`, path, page, permission, module flag | console, mobile, Ops, desktop, Oversight route tables | replaces row 4; mobile route files stay one-line re-exports (rule 6) |
+| Screen (route) | Stackra `Route` in the module's `./react` / `./native` entry: key `<module>_<stem>`, path, page, permission, module flag | console, mobile, Ops, desktop, Oversight route tables | replaces row 4; the phone's expo-router files (row 39, 248 files) are **generated** from the `Route` declarations as one-line re-exports (rule 6), never written by hand |
+| Record extension (cross-module UI) | `<name>.record-extension.ts`: key, the host record kind (`athlete`, `team`, `session`, `family`, `invoice` …, from `@academorix/domain`), placement (`tab`, `panel` or `action`), order, label key, the module's own query or action that fills it, permission, module flag | the host module's record page, through a named slot (Stackra ADR 0350); the host never imports the extension | replaces row 40; a record action that writes runs the declaring module's action |
 | Navigation entry | Stackra `Menu`: key, placement (group, order), label key, pictogram, permission, flag | sidebar, Ops nav, mobile tabs | replaces rows 3 and 25 |
 | Command, menu item, shortcut | `<name>.command.ts`: id, label key (all 15 languages), placement (palette group; desktop File › New, Go …), shortcut, permission, flag; no personal data in a label (ACA-2856) | the ⌘K centre, the desktop menu, tray and Dock, the shortcuts sheet | replaces rows 5 and 6 |
 | Help page | on the `Route`: help keys and Related route keys | the help drawer | replaces row 7 |
@@ -161,7 +165,7 @@ Academorix kit's `define*` form; Window C converts each one mechanically to Stac
 | Search provider | `<name>.search.ts`: kind, the module's search query, permission, the hit shape from `@academorix/domain` | global search (command centre) | replaces row 10 |
 | Set-up step, requirement | `<name>.requirement.ts` / `<name>.setup-step.ts`: key, source (agreement, review, derived), the gate, which academy kinds it applies to, permission | the set-up journey, the requirements centre, the Ops review queue | replaces rows 11 and 12 |
 | Notification kind | `<kind>.notification.ts`: key, category, channels, persona, mandatory, consent kind, template ref | the notifications service | replaces row 13 |
-| Email and PDF template | the template component in the module's package (`emails/`, `documents/`), built on the brand kits (`@academorix/emails`, `@figentra/pdf`) | the notifications service; the PDF renderer | replaces row 14; the kits stay shared |
+| Template (email, PDF, push, SMS, WhatsApp) | `<name>.template.ts`: key, channels, and its variables, each with the field it is filled from (`<service>.<Entity>.<field>`) and that field's class from `docs/privacy/field-classes.json`; the email or PDF component stays in the module's package (`emails/`, `documents/`), built on the brand kits (`@academorix/emails`, `@figentra/pdf`) | the notifications service; the PDF renderer; the WhatsApp channel | replaces rows 14 and 15 (the WhatsApp assistant templates are this kind); the kits stay shared; gen's refusals in section 6 |
 | Connector | `<name>.connector.ts`: id, capability, the module's status query | settings › Connectors | replaces row 21 |
 | AI tool, action, capability | the `ai` block on the module's own `defineAction` / `defineQuery` (section 4) | the assistant registry (chat, MCP, widget) | replaces rows 16 to 20 |
 | UI tool for the assistant (ADR 0037) | on the `Route` or the sheet: `uiTool` id and its record kind | the assistant's UI tools on every client | replaces row 20's lists |
@@ -172,6 +176,12 @@ Academorix kit's `define*` form; Window C converts each one mechanically to Stac
 A contribution that needs data uses a query or action **of its own module**. When an item must combine several
 modules' data (a dashboard tile, the owner's "today" overview), it belongs to the module that owns that read model
 (today: reports, which keeps its snapshot from events), never to a shell and never to the assistant.
+
+A **read model** is declared (`<name>.read-model.ts`: key, its tables, and `derivedFrom`, the published events it
+consumes, by topic and event name from the events catalogue). It is built **only from published events**: it never
+calls another module's query or action and never reads another module's tables. The boundary check refuses a read
+model whose code subscribes to an event not in its `derivedFrom`, or reaches another module any other way (section 7,
+`contribution-foreign-data`).
 
 ### 3. Gen writes the registries and the product manifest
 
@@ -185,6 +195,12 @@ modules' data (a dashboard tile, the owner's "today" overview), it belongs to th
   shell's own `.generated/` (`apps/console/.generated/commands.registry.ts`,
   `services/insights/assistant/.generated/ai.registry.ts`, …). A shell imports only these files and the products'
   contract entries.
+- **The data-class owner map** is `.generated/registries/data-classes.json`, written by the same step: every data
+  class (an entity of `docs/privacy/field-classes.json`, keyed `<service>.<Entity>`, with each field's class:
+  `public`, `internal`, `personal`, `special`, `secret`) mapped to its owning product, unit and module. The product
+  and unit come from `tools/scripts/data/product-units.json` (its file rules included), the module from the
+  `src/modules/<m>/` folder that declares the entity's table. It is the one file the foreign-data rule, the `ai`
+  block's `dataClasses` and the template variables read; no check keeps a second list.
 - **Keys** are dotted snake case and stable: `<product>.<module>.<name>`, and an AI tool keeps the model-visible
   tool name it has today. A rename carries the old key (Stackra's `@Renamed`), so saved views, evals and prompts
   keep working.
@@ -204,25 +220,31 @@ Stackra `Action({...})` unchanged. Fields:
 | Field | Meaning |
 | --- | --- |
 | `name` | the tool's name as the model sees it, lower snake, unique across the registry |
-| `description` | one sentence for the model, as a catalogue key (translated) |
+| `description` | one sentence for the model, a literal **in English only** (model-facing text is never translated and is not a catalogue key); what a person reads (the approval card, a tool's label in settings) comes from the module's namespace |
 | `kind` | `read`, `draft` or `approved_act` |
 | `input` | a reference to the request's zod schema (`meta.input`); gen refuses an argument named for a tenant, academy or scope, or for a never line (ADR 0054) |
 | `output` | the allow-list of response fields (derived by gen from the answer schema, narrowed only by the declaration) and, when a rule needs logic, the module's own **model view** (section 4.3) |
 | `permission` | the action's own permission (`permission.key`), never restated: the registry copies it |
 | `risk` | L0 to L4 (`meta.risk`, Stackra ADR 0099); L3 and L4 are never a tool |
 | `approval` | `none` (reads), `card` (every write: the server-built approval card), `card_step_up` (a write that also needs a fresh step-up, for example money or a message to someone outside the academy) |
-| `dataClasses` | the classes of data it touches (`schedule`, `attendance`, `money`, `contact`, `progress`, `media` …), from a closed list |
-| `personal` | `none`, `pii` or `special`; gen refuses `special` (section 6) |
+| `dataClasses` | the data classes it reads or writes: entities of `docs/privacy/field-classes.json` (`<service>.<Entity>`), each resolved to its owner through `.generated/registries/data-classes.json` (section 3); gen fails a class it can't resolve |
+| `personal` | `none`, `pii` or `special`; gen refuses `special` (section 6) and checks the declaration against the highest field class the input and output touch |
 | `minors` | `true` when it can touch an under-18's data: the consent rule applies and its wave needs an adversarial verify |
+| `dpia` | **required** when `personal` is `pii` or `minors` is `true`: `{ piiRow, note }`, the AGENTS.md PII row the data sits under and the DPIA note (a path and anchor under `docs/policies/`) that covers this tool. Gen **fails** such an entry without it. A `minors: true` entry is never offered on `mcp`, `whatsapp`, `telegram` or `apple` unless its note names that channel (section 4.5) |
 | `consent` | the consent kind it needs (family AI "yes", photo consent …), or none |
 | `channels` | the channels it may be offered on: `in_app`, `widget`, `mcp`, `whatsapp`, `telegram`, `apple`, `email` |
 | `audience` | the personas and roles it is meant for (coach, family, athlete, owner, finance, front desk); presentation only, the permission decides |
 | `entitlement` | the ADR 0053 app key (`meta.app`), the module flag (`meta.module`), and its own feature flag if any |
+| `origin` | where the tool comes from, which decides the flags that gate it (section 4.6): `hand` (a hand-written tool of rows 16, 17 and 19 moved into its module), `generated-pre-0084` (a row of today's generated table, row 18), or `declared` (a tool first declared after this ADR) |
 | `eval` | the id of its eval case; gen fails a tool without one (ADR 0054 decision 6) |
 | `default` | always `false`: a tool is switched on by the academy's own list and the owner's flags, never by the declaration |
 
 A hand-written tool today composes several endpoints and a rule file. In its wave it becomes one or more `ai` blocks
-on the owning module's actions; the rule file becomes that module's model view.
+on the owning module's actions; the rule file becomes that module's model view. The persona rule files (coach,
+family, athlete, owner, finance, front desk) are **split by owning module**: each module keeps the rules for its own
+data, for every persona, in its model view. The shared minimisation that is not about one module's data (first
+names only, never a date of birth, counting a child without an AI "yes" instead of naming them, the planted-name
+floor) stays in the core's `guardModelFacts`.
 
 #### 4.2 The assistant keeps only the agent core
 
@@ -264,18 +286,21 @@ interface AiRegistryEntry {
   product: string; unit: string; module: string;
   action: string;         // the owning action's catalogue key (docs/api/actions.json)
   kind: "read" | "draft" | "approved_act";
-  description: string;    // catalogue key
+  description: string;    // English only, model-facing, never translated
   input: SchemaRef;       // the zod export
   output: { allow: readonly string[]; view: string | null };
   permission: string; permissions: readonly string[];
   risk: "L0" | "L1" | "L2";               // L3 and L4 never reach the registry
   approval: "none" | "card" | "card_step_up";
-  dataClasses: readonly string[];
+  dataClasses: readonly string[];         // "<service>.<Entity>" from field-classes.json
   personal: "none" | "pii";               // "special" never reaches the registry
   minors: boolean; consent: string | null;
+  dpia: { piiRow: string; note: string } | null;  // required when personal is "pii" or minors is true
   channels: readonly AssistantChannel[];
   audience: readonly string[];
   entitlement: { app: string | null; module: string | null; flag: string | null };
+  origin: "hand" | "generated-pre-0084" | "declared";
+  flags: readonly string[];               // the flags that gate it, from its origin (section 4.6)
   eval: string;
   hash: string;           // of the declaration; drift-checked
 }
@@ -296,11 +321,32 @@ this order:
      refunds, permissions, exports, mass messages and deletes are never scopes;
    - `widget`: as `in_app`, except that on a host with `canApprove: false` an approval becomes "approve in the
      console / in the app" (ADR 0083); signed out, the widget gets no registry entry at all, only public pages;
-3. the product's entitlement (`assertApp`), the module flag for the academy, the entry's feature flag,
-   `ai.tools.generated` and the academy's own list (`ai.tools.generated.on`);
+3. the product's entitlement (`assertApp`), the module flag for the academy, the entry's feature flag, and the
+   flags of its `origin` (section 4.6);
 4. the caller's permissions from their AuthData, their AI permissions, the academy's AI policy for their roles;
-5. the exclusions: a role with no AI; consent missing for a `minors` entry; the risk policy (reads L0 to L1, drafts
-   to L2, acts L2 behind the card).
+5. the exclusions: a role with no AI; consent missing for a `minors` entry; a `minors` entry on `mcp`, `whatsapp`,
+   `telegram` or `apple` whose `dpia.note` does not name that channel; the risk policy (reads L0 to L1, drafts to
+   L2, acts L2 behind the card).
+
+For chat (in-app, widget, WhatsApp, Telegram, Apple) and for MCP, the tenant is the one the **channel grant** was
+issued for (the linked chat, the connector grant), never one named in a message or a tool input, and it is checked
+against the caller's memberships on **every turn**, not only when the grant is made.
+
+#### 4.6 The flags follow the tool's origin
+
+Moving a tool must not change whether it is on. The registry copies the gates of the tool's `origin` into `flags`,
+and the gate reads them on every turn:
+
+| `origin` | Gated by | Not gated by |
+| --- | --- | --- |
+| `hand` | the flags that gate it today, unchanged: its persona's `ai.personas.<persona>`, `ai.agent.writeTools` for a write, `ai.tools.roleSet` for a role-set tool, and its consent checks | `ai.tools.generated` and its academy list |
+| `generated-pre-0084` | `ai.tools.generated` and the academy's list (`ai.tools.generated.on`), as today | the persona flags |
+| `declared` | its own feature flag (`entitlement.flag`, required, off by default) and the academy's list | `ai.tools.generated` |
+
+`ai.tools.generated` gates **only** the rows generated before this ADR. Without this split, turning
+`contributions.<product>` on would move today's hand tools behind `ai.tools.generated` (off everywhere) and switch
+them off. A test asserts, per wave, that each moved hand tool is offered to the same callers with the wave's flag on
+as with it off.
 
 ### 5. Filtering is on the server, for every kind
 
@@ -309,6 +355,14 @@ this order:
   generated registries and the caller's permissions, the academy's entitlements, module flags and feature flags,
   and the active scope. A shell renders what is both in its generated registry and in that answer; it never
   recomputes a permission (AGENTS rule 5).
+- **Tenant and scope in that answer.** The tenant is the session's (rule 10); the scope is resolved **only through
+  `resolveActiveScope`**, so a scope outside the caller's grants is never honoured, and the contributed action
+  re-checks it on the server on every call. The answer keeps `Cache-Control: private, no-store`. A shell
+  **refetches** it on every tenant switch and every scope switch, and never reuses one academy's answer for another.
+- **Behind a flag, failing closed.** The visible-ids filter ships behind its own flag, `config.visibleContributions`
+  (off in production until wave 0 is verified). A shell **fails closed**: when the answer is missing, late, malformed
+  or the flag is off for a kind that has moved, it renders none of that kind's contributed items (the shell's chrome
+  still renders), never all of them.
 - The contributed action or query still checks its own permission, tenant and scope on every call. Hiding is
   presentation; the action's check is the guard.
 - Locale namespaces are the one kind that is not filtered by permission: words are public text, bundled per surface,
@@ -320,7 +374,7 @@ Stackra ADR 0360 decision 4 makes every user action a tool by default (`tool: fa
 **opt-in**: an action is a tool only with an `ai` block, and every tool is off until the academy lists it and the
 owner's flags are on (ADR 0054; the owner, 16 Nov: "never propose exposing every action to the AI"). Reason:
 children's data and the legal terms for AI (legal v1.0.2, the DPIA addendum). This is flagged to the owner as a
-deviation, per the 29 Nov ruling.
+deviation, per the 29 Nov ruling: awaiting the owner's acknowledgement.
 
 ### 6. Security
 
@@ -328,14 +382,47 @@ deviation, per the 29 Nov ruling.
   `switchTenant`, the academy host hint checked against the caller's memberships, ADR 0014); a contribution, an
   `ai` input or a page never names a tenant, academy or scope, and gen refuses one that does. The server re-checks
   inside the action on every call, also for a tool call and a widget's page context.
-- **Special-category data never reaches a model.** Gen refuses an `ai` block on an action that is `meta.sensitive`,
-  that belongs to a never-tool service (`care/medical`, safeguarding in `care/safety`, `comms/messaging` bodies,
-  pickup people, documents, `platform/ocr`), or whose input or output names a never line (consents, custody, medical
-  notes, identity documents). The denylist test of ADR 0054 runs over the generated registry. The same lines hold
-  for every other kind: no personal data in a command label, a menu, a search subtitle beyond what the caller's list
-  shows, or a notification preview of safeguarding.
+- **The never-tool list.** The **only** source of what can never be a tool is the set of lists `toolRowRefusal`
+  applies, in `services/insights/assistant/security/safety-lines.ts`: `NEVER_TOOL_SERVICES`, `NEVER_PATTERNS`,
+  `argumentLines` and `channelWriteRefusal` (with the handler facts of `tools/scripts/lib/messaging-facts.mjs`). This
+  ADR keeps no second list; gen runs `toolRowRefusal` on every `ai` block, and a change to the list is a change to
+  that file. Restated in full, as those lists hold it at `ba6833df11`, nothing below can ever be a tool:
+  - **messaging** (`comms/messaging`, message bodies);
+  - **medical** (`care/medical`);
+  - **the medical card in `care/safety`** (the whole service is never-tool);
+  - **safeguarding** (in `care/safety`);
+  - **documents and signatures** (`care/documents`, and any row matching the document, signed-URL, file-URL or
+    signature patterns in any service);
+  - **marketing** (`comms/marketing`);
+  - **audit** (`platform/audit`);
+  - **identity** (`platform/identity`, and identity documents in any service: passport, national or Emirates ID,
+    document numbers);
+  - **support** (`platform/support`);
+  - **OCR** (`platform/ocr`, and OCR, MRZ or Textract rows in any service);
+  - **payroll and bank** (payroll, payslips, pay profiles, salaries, IBAN, bank, WPS, SIF);
+  - **exports** (export, download, CSV, backup, dump, bulk);
+  - **pickup** (pickup people, release codes);
+  - **consents** (any consent row, and any argument that names a consent);
+  - **message sends** (messages, broadcasts, WhatsApp, SMS; a write whose handler reaches the Messages service;
+    a write to people outside the academy that takes free text the model would write);
+  - **deletes** (a `DELETE` method, or a delete, erase, purge, destroy or wipe row);
+  - **secrets** (secrets, credentials, API keys, passwords, signing and private keys).
+
+  The same lists also refuse a `meta.sensitive` row, an L3 or L4 row, video frames and stills, the AI policy and its
+  ceiling, an argument on a never line (custody, medical notes, `canPickUp` …), an argument that names a tenant,
+  academy or scope, and an output field classed `special` or `secret`. The denylist test of ADR 0054 runs over the
+  generated registry. The same lines hold for every other kind: no personal data in a command label, a menu, a
+  search subtitle beyond what the caller's list shows, or a notification preview of safeguarding. Because every
+  `care` service is on this list, no AI tool moves in wave 4 (section 11).
+- **Templates.** Gen refuses a template (section 2) with a variable whose field is classed `special`, and a variable
+  that carries a child's name (an athlete's name fields, unless the template is for adult athletes only) on a channel
+  where AGENTS.md forbids it: nothing of the **medical card** in any notification; no child's name in a **marketing**
+  preview or personalisation; a **message preview** of at most 90 characters and **never an attachment name**; no
+  child's name or detail in a safeguarding notification. A `secret` variable is always refused.
 - **A module only contributes about its own data.** The boundary check (section 7) refuses an `ai` block, a widget,
-  a report or a search provider whose action or query is not in the declaring module's own unit.
+  a report, a search provider, a template or a record extension whose action or query is not in the declaring
+  **module's** own folder (`src/modules/<m>/`), or that returns fields of a data class another product owns (from
+  `.generated/registries/data-classes.json`), unless they come from a declared read model (section 2).
 - **Audit.** The core records every tool call with ids only (who, tool, channel, outcome, the approval id); the
   module's action records its own audit line as today. Neither records a value of special-category or free text.
 - **Approvals and step-up flow through the generic core.** The core builds the card from the registry entry and the
@@ -344,32 +431,57 @@ deviation, per the 29 Nov ruling.
   the model can never approve its own write. `card_step_up` entries need a fresh step-up through identity before the
   write session opens. L3 and L4 actions are never tools.
 - **Minors.** A `minors: true` entry is offered only with the academy's AI switch on and the guardian's consent
-  (legal v1.0.2), never to an athlete under 18 as the caller, and its wave gets an adversarial verify.
-- **Generated tools stay behind the privacy review** (owner, 16 Nov): moving a tool to the registry changes where it
-  is declared, not whether it is on.
+  (legal v1.0.2), never to an athlete under 18 as the caller, never on `mcp`, `whatsapp`, `telegram` or `apple`
+  unless its `dpia.note` names the channel, and its wave gets an adversarial verify.
+- **Privacy.** Owner, 28 Nov: privacy review never blocks. What holds instead is a record: every `ai` block that is
+  `personal: pii` or `minors: true` carries the **required** `dpia` field (the AGENTS.md PII row and the DPIA note),
+  and gen fails an entry without it. Moving a tool to the registry changes where it is declared, not whether it is
+  on (section 4.6).
 
 ### 7. The boundary check: `contribution-boundaries`
 
 A repo-check adapter, `tools/scripts/checks/contribution-boundaries.mjs` (after Window B,
 `academorix check contribution-boundaries` in `packages/academorix/cli`), beside `product-boundaries`. It blocks
-from the first wave, against a baseline that may only shrink (the ACA-2850 rule 1 policy). Rules:
+from the first wave, against a baseline that may only shrink (the ACA-2850 rule 1 policy).
+
+**Where it runs.** It is registered in **both** places, in the same wave 0 commit:
+
+- the repo-check registry, `CHECKS` in `tools/scripts/repo-check.mjs`
+  (`{ id: "contribution-boundaries", module: "./checks/contribution-boundaries.mjs" }`), so `pnpm repo:check` runs
+  it on every pull request;
+- the box-green gate, `GATE_STEPS` in `ci/scripts/box-green-split.mjs`
+  (`{ id: "contribution-boundaries", tool: "pnpm", args: ["run", "--silent", "repo:check", "--only",
+  "contribution-boundaries"], cwd: "." }`), so a train cannot land past it.
+
+**The baseline** is one file, `tools/scripts/data/contribution-boundaries-baseline.json`: per rule, the allowed
+findings, each with its file and count. A finding not in the file fails; a count may only go down, and the check
+rewrites the file only with `--update-baseline` in a commit that lowers a count.
+
+**How `central-list` finds entries.** The baseline names each inventory row's files (section "Inventory") with an
+**extractor**: the exported constant or default export to read, and what one entry is in it (an array element, an
+object key, a `path:` literal of a route object, a key of a JSON file, a file in a folder for row 39). The check
+parses the file (TypeScript AST or JSON; it never runs it), lists the entries, and resolves each entry's owner from
+its key or its import (`<product>.<module>` from the product map, a route's lazy import's unit and module). An
+entry whose owner differs from the file's owner is a `central-list` finding; the row's count is the baseline. A new
+central file is found the same way, by any exported literal list whose entries resolve to two or more modules. Rules:
 
 | Rule | Fails when |
 | --- | --- |
 | `assistant-imports-domain` | a file of `services/insights/assistant` imports anything but its own core, `services/platform/ai`, `.generated/` registries and products' `./contracts` entries (no service folder, no `@academorix/domain` rule module of a product, no `~encore/clients` of a domain service outside the generated dispatcher) |
 | `shell-imports-module-internals` | a shell (an app, or a host service: settings, notifications, search, set-up) imports a module's internals instead of a generated registry or a product's public entry |
 | `central-list` | a shell or shared file lists items that belong to another module (each inventory row is baselined and must reach zero) |
-| `contribution-duplicate-id` | one key or one tool name is declared twice, or is both in a generated registry and in a remaining hand list |
-| `contribution-foreign-data` | a contribution's action or query is not in the declaring module's own unit, or its data classes are not owned by that product (from the product manifest) |
+| `contribution-duplicate-id` | one key or one tool name is declared twice, or is both in a generated registry and in a remaining hand list; names listed in a wave's flag manifest are exempt until that wave's deletion commit (section 11) |
+| `contribution-foreign-data` | checked at the **module** path (`src/modules/<m>/`), not the unit: a contribution's action or query is not in the declaring module's folder; or an action or query returns fields of a data class another product owns (data classes from `docs/privacy/field-classes.json`, owners from `.generated/registries/data-classes.json`), unless they come from a read model the module declares; or a read model reads anything but the published events in its `derivedFrom` |
 | `contribution-unowned` | gen cannot determine a contribution's owning module (Stackra ADR 0111 enforcement) |
-| `ai-never-line` | an `ai` block on a sensitive action, a never-tool service, a special field, or with L3 / L4 risk |
-| `edge-host-two-owners` | two units' `edge:` blocks claim one host, family, route pattern, or the slug or custom-domain catch-all in one environment (section 9.2) |
+| `ai-never-line` | an `ai` block that `toolRowRefusal` refuses (section 6: the never-tool services, the never patterns, the argument lines, channel writes, a sensitive action, a special or secret field, L3 / L4 risk) |
+| `ai-dpia` | an `ai` block that is `personal: pii` or `minors: true` without its `dpia` field, or a `minors` block that lists `mcp`, `whatsapp`, `telegram` or `apple` in `channels` while its `dpia.note` does not name that channel |
+| `template-variable-line` | a template variable classed `special` or `secret`, or a child's name on a channel AGENTS.md forbids it on (section 6) |
+| `edge-host-two-owners` | runs in `ci/scripts/check-runway.mjs`, not here (section 9.2): two units' `edge:` blocks claim one host, family, route pattern, or the slug or custom-domain catch-all in one environment, or one's wildcard covers another's exact host |
 | `edge-hand-host-list` | a host list is written by hand outside `.generated/edge/` (section 9.5) |
 | `locale-foreign-namespace` | code in one module reads a key of a namespace another module owns: a key literal or typed key path (`I18n.<ns>…`, `"<ns>::…"`), or an import of another unit's `assets/lang`; a `public` namespace (section 10.3) and a key handed over by a generated registry entry are allowed |
 | `locale-undeclared` | an `assets/lang/<locale>/<namespace>.json` with no declaration, a declaration with no English file, or a language file with keys the English file does not have |
 
-`turbo boundaries` tags back the import rules at package level. CI runs the check on every pull request; the hourly
-gates do not change.
+`turbo boundaries` tags back the import rules at package level. The hourly gates do not change.
 
 ### 8. What stays where
 
@@ -414,28 +526,48 @@ console both import.
 
 #### 9.2 Runway generates `.generated/edge/`, with one host, one owner
 
-- One runway step, `runway gen edge [--check]` (on today's `tools/scripts/runway-lib.mjs` and `check-runway.mjs`;
-  after Window B, the CLI's runway commands), reads every unit's `edge:` block and writes `.generated/edge/`:
+- One runway step, `runway gen edge [--check]` (on today's `ci/scripts/runway-lib.mjs` and
+  `ci/scripts/check-runway.mjs`; after Window B, the CLI's runway commands), reads every unit's `edge:` block and
+  writes `.generated/edge/`:
   `table.<env>.json` (the host table and routes in the shape `table.ts` exports today), `bindings.<env>.json`, the
   `declared-*` route blocks the edge's `wrangler.jsonc` reads, and `manifest.json` (a version, a content hash, and
   the owning unit of every host and pattern).
 - **One host, one owner** runs at gen time and fails the build when two units claim the same host, family, route
-  pattern, or the slug or custom-domain catch-all in one environment (`edge-host-two-owners`, section 7). It is
-  today's `tools/scripts/edge-domain-check.mjs` static mode moved onto the declarations. The same step also fails
-  when a unit's `wrangler.jsonc` `custom_domain` entry names a host its own `edge:` block does not declare.
+  pattern, or the slug or custom-domain catch-all in one environment (`edge-host-two-owners`, section 7). The rule
+  lives in `ci/scripts/check-runway.mjs` (the runway check, which already reads every `runway.yaml`), not in
+  `contribution-boundaries`. It is today's `tools/scripts/edge-domain-check.mjs` static mode moved onto the
+  declarations. The same step also fails when a unit's `wrangler.jsonc` `custom_domain` entry names a host its own
+  `edge:` block does not declare.
+- **Overlap counts as two owners.** One host, one owner also covers an **overlap**: a wildcard or family of one unit
+  that covers an exact host, a route pattern or a family of another unit (`*.academorix.com/*` over
+  `console.academorix.com/*`, the slug catch-all over a named host, a family over a reserved host). Gen resolves who
+  answers by **Cloudflare's route precedence** (the most specific zone route wins; a Custom Domain wins over a zone
+  route on the same host, ACA-2032) and fails unless every overlap is declared on purpose by the owner of the
+  broader pattern (an `except` list naming the narrower hosts and their owners). **Requirement:**
+  `apps/edge/test/host-matrix.json` gains a case for every overlap in both environments (the host, the unit that
+  must answer, and why by precedence), and the parity test of wave E runs them.
 - `--check` fails CI when the committed `.generated/edge/` is stale, like every other registry in section 3. Gen
   never calls Cloudflare and needs no credential.
 
 #### 9.3 Detach-pending comes from Cloudflare's live state
 
 - `DETACH_PENDING` (row 29) is deleted, not generated. At deploy time the edge job reads the zone's Worker routes
-  and every Worker's Custom Domains with the deploy's own token, **read-only** (GET only), and computes the hosts the
-  edge owns that an app Worker still also serves. The answer goes into the deploy log and the job summary and is
-  never committed.
+  and every Worker's Custom Domains, **read-only**, and computes the hosts the edge owns that an app Worker still
+  also serves. The answer goes into the deploy log and the job summary and is never committed.
+- **A separate read-only token.** The live read uses its own Cloudflare API token, never the deploy token: Workers
+  Routes **read** and Workers Scripts **read**, nothing else (no edit, no KV, no DNS). Its name is chosen in the build
+  and its value is set by a human. The client that uses it is **GET-only**, and a unit test proves it: every request
+  the live read builds is a `GET`, and the client throws on any other method before it sends.
+- **The watch is timed by a named store.** The 24-hour watch after a move is timed from the move's **GitHub
+  Deployment** record (the Deployments API entry the edge job creates in the environment, `staging` or `production`,
+  with the moved hosts in its payload and its `created_at` as the start). The live read reads that record; nothing
+  else times the watch. While production deploys bypass Actions there is no such record, so the production watch is
+  reported only and never fails a deploy.
 - The rule stays the runbook's: in production a host may be attached twice only during the 24-hour watch after its
-  move, timed from the move's deploy record. After the watch the next edge deploy fails and names the host, until
-  the detach change (the app's `custom_domain` entry out of its `wrangler.jsonc`) lands. In staging the pending
-  hosts are reported until the owner's runbook steps are done. The tool never detaches anything itself.
+  move. After the watch the next edge deploy fails and names the host, until the detach change (the app's
+  `custom_domain` entry out of its `wrangler.jsonc`) lands. **Lukas or the CTO run the detach** (the Custom Domain
+  taken off in Cloudflare, then the detach change); in production only after the owner's approval. In staging the
+  pending hosts are reported until Lukas or the CTO have run it. The tool never detaches anything itself.
 - Gen, unit tests and the static check never read Cloudflare. The live read happens only in the deploy job.
 
 #### 9.4 The edge bundles the generated table; a signed KV copy only for fast switches
@@ -445,15 +577,23 @@ console both import.
   `approve-production`. It is the source of truth and always the fallback.
 - A **signed, versioned copy in KV** serves only fast switches (a host back off the edge, a unit out of maintenance
   mode), so a switch does not wait for a rebuild, as the maintenance switch works today. It sits under its own key
-  beside the maintenance keys (which do not change). It holds only a table that gen produced from a reviewed commit,
-  with its version, its content hash and a signature. It is **written only by the deploy job with the deploy token**:
-  no person, no Ops screen and no other Worker writes it, and in production the same `approve-production` approval
-  applies.
-- The edge accepts the KV copy only when the signature verifies against the public key bundled with it, the version
-  is newer than the bundled one, and the table passes the same one-host-one-owner validation. It reads KV at most
-  once per 15 seconds per isolate (as `maintenance.ts` does) and keeps the last good copy; a missing, unreadable,
-  older or badly signed copy means the bundled table answers. The signing key is a CI secret whose name is chosen in
-  the build and whose value a human sets.
+  beside the maintenance keys (which do not change). It holds only a table that gen produced from a reviewed commit.
+  It is **written only by the deploy job with the deploy token**: no person, no Ops screen and no other Worker
+  writes it, and in production the same `approve-production` approval applies.
+- **What is signed:** `{ env, baseHash, version, notAfter }` together with the table, where `env` is the
+  environment, `baseHash` the content hash of the table **bundled in the edge build that is live**, `version` the
+  copy's version and `notAfter` the time after which the copy is void.
+- The edge accepts the KV copy only when the signature verifies against the public key bundled with it, `env` is its
+  own environment, **`baseHash` equals the hash of its own bundled table**, `version` is newer than the bundled one,
+  `notAfter` has not passed, and the table passes the same one-host-one-owner validation. It reads KV at most once
+  per 15 seconds per isolate (as `maintenance.ts` does) and keeps the last good copy; a missing, unreadable, older,
+  expired, foreign-environment, wrong-base or badly signed copy means the bundled table answers.
+- **Every edge deploy clears the key** (the deploy job deletes it before the new build goes live), so a copy made
+  for an older build can never outlive it; the `baseHash` check is the second lock.
+- **The signing key is only a GitHub `production` environment secret** (its name chosen in the build, its value set
+  by a human), readable only by a job that passed `approve-production`. Staging has no KV copy: a staging switch is a
+  normal edge deploy. **No KV copy is written while production deploys bypass Actions**: without the environment
+  there is no approval and no key, and a fast switch is a normal approved edge deploy.
 - R2 is not used: it is for files. KV is for small config read at the edge.
 
 #### 9.5 Hand-written host lists cannot come back
@@ -559,16 +699,29 @@ entry and `negotiate()`) do not wait for this ADR.
 
 - the `contributions` gen step, per-unit outputs and the aggregate, `--check` in CI;
 - the declaration types for every kind in section 2, and `meta.ai` on the kit;
-- the visible-ids answer in `GET /me/config`;
-- the assistant's registry reader and generated dispatcher beside today's hand list;
-- `contribution-boundaries` with today's baseline (the inventory rows), blocking new entries only;
+- the visible-ids answer in `GET /me/config`, behind `config.visibleContributions`, with the shells failing closed
+  (section 5);
+- the data-class owner map `.generated/registries/data-classes.json` (section 3);
+- the assistant's registry reader and generated dispatcher beside today's hand list, with `origin` and `flags` on
+  every entry (section 4.6): today's generated rows become `generated-pre-0084`;
+- `contribution-boundaries` with today's baseline (the inventory rows) in
+  `tools/scripts/data/contribution-boundaries-baseline.json`, registered in `tools/scripts/repo-check.mjs` and in
+  `GATE_STEPS` (`ci/scripts/box-green-split.mjs`), blocking new entries only;
+- the record-extension slots on the record pages (row 40), and the phone's route files generated from the `Route`
+  declarations (row 39), first in check mode against the 248 hand files;
+- the **flag manifest** `tools/scripts/data/contribution-flag-manifest.json` (per wave: its flag
+  `contributions.<product>`, and every key and tool name the wave serves from either side while the flag decides)
+  and the **old → new key map** `tools/scripts/data/contribution-key-map.json` (every hand entry's id → its new
+  `<product>.<module>.<name>` key, and every moved catalogue key → its `<namespace>::<path>`), which the parity
+  snapshot reads;
 - the locale namespace declaration, the catalogue index and the per-shell loaders beside today's flat catalogues
   (the loaders read the generated namespaces and the flat files, and `contribution-duplicate-id` fails a key that is
   in both); `locale-foreign-namespace` and `locale-undeclared` with rows 34 to 38 as their baseline; and a
   read-only **key-ownership map**: every flat key, the files that read it, and their units and modules from the
   product map (see "Locale namespaces in the waves" below);
 - a **parity snapshot** per kind: the ids each shell shows for a fixed set of personas, written before the first
-  wave and compared after every wave.
+  wave and compared after every wave through the old → new key map (a renamed id is the same item; an id the map
+  does not explain fails).
 
 **Then one product per wave,** in this order (ACA-2959's order, with the kernel first because it hosts the
 registers):
@@ -576,9 +729,9 @@ registers):
 | Wave | Product | What moves (main items) | Children's data |
 | --- | --- | --- | --- |
 | 1 | platform and id | settings list (row 1) generated; identity, tenancy, notifications, config, support, ai, files, forms, verification contributions; the host services read registries | yes (account, members): adversarial verify |
-| 2 | academorix (core academy) | people, scheduling, attendance, development, reports, marketing, messaging settings pages, nav, routes, commands, reports, widgets, search, requirements, notifications, emails; the AI tools of rows 16 and 17 for these modules | yes: adversarial verify |
-| 3 | pay | commerce and finance contributions; booking, billing, invoice and reminder tools; the 5 MCP billing tools | yes (family billing): adversarial verify |
-| 4 | care | safety, documents, medical contributions (pages, notifications, requirements, the dashboards); no AI tool can move here, by section 6 | yes, special category: adversarial verify |
+| 2 | academorix (core academy) | people, scheduling, attendance, development, reports, marketing, messaging, and the academorix parts of commerce and finance (booking, family billing, invoices, reminders, the ledger, tax and finance; finance's staff-file and payroll files stay with workforce, wave 11): settings pages, nav, routes, commands, reports, widgets, search, requirements, notifications, templates; the AI tools of rows 16 and 17 for these modules, the booking, billing, invoice, reminder and finance tools, and the 5 MCP billing tools (marketing and messaging get none: section 6) | yes: adversarial verify |
+| 3 | pay | only the pay files of `services/money/commerce` (the Stripe, payments and webhook files the placement table's file rules give to pay: `stripe`, `fake-stripe`, `webhook`, `intents`, `payment-attempts`, `reconcile`, `api-connect`, `payment-config`, `ops-payments`) and their console and Ops contributions; commerce and finance themselves are academorix (wave 2). If the placement is changed first (commerce and finance re-placed into pay in `product-units.json`), they move here instead and wave 2 drops them | yes (family payments): adversarial verify |
+| 4 | care | safety, documents, medical contributions (pages, notifications, requirements, the dashboards, record extensions). No AI tool moves here: every `care` service is on the never-tool list of section 6 (`NEVER_TOOL_SERVICES`) | yes, special category: adversarial verify |
 | 5 | venue and planner | facilities contributions; `venue_bookings`, `venue_occupancy` | no |
 | 6 | vision | video-analysis contributions; `video_match_stats`, `video_match_events`, the facts builders | yes (match footage of children): adversarial verify |
 | 7 | studio | Studio contributions; `my_boards`, board facts | yes (boards name players): adversarial verify |
@@ -600,22 +753,33 @@ Steps:
    table does, in both environments, on every pull request until the switch;
 3. the deploy job computes detach-pending from the live read (section 9.3), first in report mode beside
    `DETACH_PENDING`, until the two agree;
-4. **the switch, one commit per environment, staging first:** the edge imports the generated table, and `table.ts`
-   loses its lists, `owned.ts` and `detach.ts` are deleted, the `declared-*` blocks are generated, and
-   `edge-hand-host-list` goes from report to blocking. No commit has the hand table and the generated table both
-   live. Production follows with the owner's approval, after the staging watch;
-5. the signed KV copy (section 9.4) last, once the bundled table is live in production; until then a fast switch is
-   a normal edge deploy.
+4. **the switch, one commit per environment, staging first:**
+   - the **staging commit** makes the edge read the generated table for staging and removes **only staging's
+     entries**: the staging lists in `table.ts`, `OWNED.staging`, `DETACH_PENDING.staging` and the
+     `declared-staging` block. Production's entries, `owned.ts` and `detach.ts` stay, and `edge-hand-host-list`
+     stays in report mode;
+   - the **production commit**, after the staging watch and with the owner's approval (`approve-production`), makes
+     the edge read the generated table for production, deletes `owned.ts` and `detach.ts` and the rest of
+     `table.ts`'s lists, generates the `declared-production` block, and makes `edge-hand-host-list` **blocking**;
+   - no commit has the hand table and the generated table both live for one environment;
+   - **rollback** for either environment: revert that environment's switch commit, redeploy the edge (in production
+     through `approve-production`), and clear the KV key (section 9.4). Nothing else is needed: the bundled table of
+     the reverted build answers;
+5. the signed KV copy (section 9.4) last, once the bundled table is live in production and production deploys run
+   through Actions again; until then a fast switch is a normal edge deploy.
 
-Its verify (on Lukas's test track, as for every HIGH item): the parity test in both environments; two units
-claiming one host fail gen; a stale `.generated/edge/` fails `--check`; a KV copy with a bad signature, an older
-version, a duplicate host or no key falls back to the bundled table; KV unreadable keeps the last good copy;
+Its verify (on Lukas's test track, as for every HIGH item): the parity test in both environments, with every
+overlap case of `host-matrix.json`; two units claiming one host, or a wildcard covering another unit's exact host
+without an `except`, fail gen; a stale `.generated/edge/` fails `--check`; a KV copy with a bad signature, an older
+version, a passed `notAfter`, another environment, a `baseHash` that is not the bundled table's, a duplicate host
+or no key falls back to the bundled table; an edge deploy leaves the key cleared; the live-read token cannot write
+and its client sends only `GET`; KV unreadable keeps the last good copy;
 maintenance mode switches exactly the hosts it switches today; Ops still needs Access on every path; an unknown host
 still answers the branded 404.
 
 **Done for wave E:** rows 27 to 33 are generated or gone; `edge-hand-host-list` is blocking at a zero baseline;
-detach-pending is computed only from the live read; the edge serves the bundled generated table in staging and in
-production; a host moves by changing one `runway.yaml`.
+detach-pending is computed only from the live read; `owned.ts` and `detach.ts` are deleted; the edge serves the
+bundled generated table in staging and in production; a host moves by changing one `runway.yaml`.
 
 **Locale namespaces in the waves (ACA-2963).** They ride the product waves; there is no separate words wave.
 
@@ -626,8 +790,8 @@ production; a host moves by changing one `runway.yaml`.
 2. One commit per namespace moves its keys **in all 15 languages at once** (never English alone), rewrites the reads
    to the typed key, and deletes the keys from the flat files.
 3. A **catalogue parity check** runs on every move: per language, the merged catalogue (generated plus flat) renders
-   the same messages as before through the key rename map, the counts match, and the locale-coverage ratchet holds.
-   The legal-text tests in `packages/figentra/i18n/src/check/` (family consent wording, data-hosting claims, the AI
+   the same messages as before through the old → new key map (`tools/scripts/data/contribution-key-map.json`), the
+   counts match, and the locale-coverage ratchet holds. The legal-text tests in `packages/figentra/i18n/src/check/` (family consent wording, data-hosting claims, the AI
    notices) move with their namespace and stay green.
 4. Words are not children's data, so a words move adds no adversarial verify of its own; the wave's verify covers its
    other kinds as before.
@@ -647,15 +811,20 @@ baseline; every shell loads only the namespaces the index gives it; no language'
 
 **Side by side, never registered twice:**
 
-- In a wave, each item moves in one commit: the declaration is added in the module and the hand entry is deleted in
-  the same commit. A shell's registry is `generated ∪ remaining hand list` only while the hand list is non-empty, and
-  `contribution-duplicate-id` fails the build if a key or tool name is in both.
-- For AI tools on children's data the switch is a flag, not a second registration: the registry builder takes each
-  tool name from exactly one source, picked by the wave's flag `contributions.<product>` (for example
-  `contributions.academorix`), read on the server. Off (the production default until the wave is verified) serves
-  the hand-written tool; on serves the module's. A test asserts the offered list never holds a name twice in either
-  state. The hand-written file is deleted in the wave's last commit, after the flag is on in production with the
-  owner's yes.
+- In a normal-risk wave, each item moves in one commit: the declaration is added in the module and the hand entry
+  is deleted in the same commit. A shell's registry is `generated ∪ remaining hand list` only while the hand list is
+  non-empty, and `contribution-duplicate-id` fails the build if a key or tool name is in both.
+- In a **HIGH wave** (every wave marked "yes" for children's data; wave E switches by one commit per environment
+  instead, above), **every kind** that moves sits behind
+  the wave's flag `contributions.<product>` (for example `contributions.academorix`), not only the AI tools: the
+  registry builder and each shell's generated registry take each id from exactly one source, picked by the flag,
+  read on the server and handed to the shell through `/me/config`. Off (the production default until the wave is
+  verified) serves the hand entry; on serves the module's. This is a switch, not a second registration: a test
+  asserts the served list never holds an id or tool name twice in either state. The ids the wave serves from
+  either side are listed in the flag manifest (`tools/scripts/data/contribution-flag-manifest.json`), and only
+  those are exempt from `contribution-duplicate-id`, until the wave's **deletion commit**, its last, which deletes
+  the hand entries after the flag is on in production with the owner's yes and takes the wave out of the manifest.
+  Moved AI tools keep their own flags in both states (section 4.6).
 - The tests move with the item: each hand tool's tests (`role-set.test.ts`, `role-set-world.test.ts`, the evals and
   their planted names) become the module's tests and must stay green; the eval set and the denylist run over the
   generated registry.
@@ -723,6 +892,9 @@ contributions.
 - Cost: the parity snapshot and the duplicate check add CI time; the gen step adds one drift check.
 - Risk: moving AI tools near children's data. Mitigated by the flag per wave, the adversarial verify, and the
   unchanged denylist and evals.
+- Risk: a moved item silently switching off or on. Mitigated by the flags following each tool's `origin`, every kind
+  of a HIGH wave behind `contributions.<product>`, shells failing closed on a missing `/me/config` answer, and the
+  parity snapshot through the old → new key map. Cost: a flag manifest per HIGH wave until its deletion commit.
 - Window C must keep the fields when it converts `define*` to Stackra classes; this ADR's tables are the field list.
 - The widget ADR 0083 and ACA-2856 read their lists from this mechanism instead of building their own.
 - The edge: a host move is a one-line change in the owning unit's `runway.yaml`, reviewed with that unit; two
@@ -745,3 +917,38 @@ another repository at run time (Figentra OS registry, Stackra ADR 0436). For the
 precedence between a zone route and a Custom Domain changes (ACA-2032), or if the edge moves off Workers routes. For
 locale namespaces: revisit if ADR 0085 is amended to a different catalogue layout, if Stackra ADR 0080 changes its
 catalogue or key form, or if a translation service becomes the source of truth.
+
+## Revision 2 (CTO: approved with changes, 1 Dec)
+
+The CTO's review of revision 1 (`ba6833df11`) asked for fourteen changes; all are in this text:
+
+1. The never-tool list comes only from `toolRowRefusal`'s lists, restated in full (section 6); wave 4 follows from it.
+2. Moved hand tools keep their flags; `ai.tools.generated` gates only rows generated before this ADR; every entry has
+   an `origin` (sections 4.1, 4.4, 4.6).
+3. Privacy review never blocks (owner, 28 Nov); a required `dpia` field on every `pii` or `minors` block; `minors`
+   entries stay off MCP, WhatsApp, Telegram and Apple unless the note names the channel (sections 4.1, 4.5, 6, 7).
+4. The template kind, `<name>.template.ts`, with classed variables and gen's refusals; the WhatsApp templates row
+   maps to it (sections 2, 6, 7).
+5. Foreign data checked at the module path, data classes from `field-classes.json`, owners in
+   `.generated/registries/data-classes.json` (sections 3, 6, 7).
+6. Read models consume published events only and declare `derivedFrom`; persona rule files split by owning
+   module, the shared minimisation stays in `guardModelFacts` (sections 2, 4.1).
+7. `contribution-boundaries` registered in `tools/scripts/repo-check.mjs` and `GATE_STEPS`, its baseline file, how
+   `central-list` finds entries; runway paths in `ci/scripts/`, `edge-host-two-owners` in `check-runway.mjs`
+   (sections 7, 9.2).
+8. Overlaps count as two owners, resolved by Cloudflare's route precedence, with `host-matrix.json` cases (section
+   9.2).
+9. The KV copy's signed fields, the `baseHash` match, the key cleared on every edge deploy, the signing key only in
+   the GitHub `production` environment, no KV copy while production deploys bypass Actions (section 9.4).
+10. A separate read-only token with a GET-only test, the GitHub Deployment record that times the watch, Lukas or the
+    CTO run the detach (section 9.3).
+11. Wave E's staging commit removes only staging's entries; the production commit deletes `owned.ts` and
+    `detach.ts` and makes `edge-hand-host-list` blocking; the rollback (section 11).
+12. Every kind in a HIGH wave behind `contributions.<product>`; the `/me/config` filter behind
+    `config.visibleContributions`, shells failing closed; the flag manifest's exemption; the old → new key map
+    (sections 5, 7, 11).
+13. `/me/config` scope only through `resolveActiveScope`, refetch on a switch, `private, no-store`; the channel
+    grant's tenant checked on every turn (sections 4.5, 5).
+14. The record-extension kind and inventory row 40; the 248 phone route files generated (row 39); commerce and
+    finance in wave 2, only the pay files in wave 3; row 26 corrected to 88 units; the owner's quote dated 30 Nov
+    UTC; `description` English only (inventory, sections 2, 4.1, 11).

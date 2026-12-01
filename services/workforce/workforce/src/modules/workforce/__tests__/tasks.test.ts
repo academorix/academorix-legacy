@@ -120,6 +120,7 @@ beforeAll(async () => {
     on: true,
     source: "store",
     killSwitch: "clear",
+    academyOff: false,
   });
   vi.spyOn(iam, "activeStaff").mockImplementation((async (req: { userIds: string[] }) => ({
     userIds: req.userIds,
@@ -159,6 +160,7 @@ describe("who may give a task", () => {
       on: false,
       source: "store",
       killSwitch: "clear",
+      academyOff: false,
     });
     const r = await fail(
       workforce.createTask(

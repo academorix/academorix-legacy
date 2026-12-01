@@ -145,6 +145,7 @@ beforeAll(async () => {
     on: moduleOn,
     source: "store",
     killSwitch: "clear",
+    academyOff: false,
   }));
   vi.spyOn(scheduling, "occupancy").mockImplementation((async () => ({
     timeZone: "Asia/Dubai",

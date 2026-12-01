@@ -20,11 +20,21 @@
  *               frame started without sending more frames (an Assistant agent turn writing as the
  *               member) is stopped within 60 s of a revocation, not up to two minutes after
  *               (ACA-2769 w1v).
+ *   outage      when identity cannot answer (an error, `unavailable`, or no answer within
+ *               ASK_TIMEOUT_MS), a connection whose last answer was "live" keeps working for at
+ *               most OUTAGE_GRACE_MS (2 minutes) counted from the question that last answered
+ *               "live" (CTO 1 Dec, g1). Repeated failures never move that point; only a new "live"
+ *               does. While in the grace identity is asked again at most every OUTAGE_RETRY_MS, a
+ *               question is never left waiting past the grace's end, and at the end the connection
+ *               closes with `unavailable`. A connection that never had a "live" answer gets no
+ *               grace. A "revoked" answer is final whenever it comes, grace or not. When identity
+ *               answers "live" again, the normal 60 s window resumes. The grace never outlives the
+ *               lifetime cap: that timer runs on regardless.
  *   refusal     the frame is not applied. The client is sent `error` with the code `signed_out`
  *               (the credential was revoked: the client treats it as a sign-out and does not
- *               reconnect) or `unavailable` (identity could not answer: fails closed; the client
- *               reconnects, and the authHandler judges the credential again), then the stream
- *               closes.
+ *               reconnect) or `unavailable` (identity could not answer and there is no grace left:
+ *               fails closed; the client reconnects, and the authHandler judges the credential
+ *               again), then the stream closes.
  *
  * Pure (timers and an injected question to identity), so the rules are tested without Encore.
  */
@@ -37,6 +47,15 @@ export const REVALIDATE_MS = 60_000;
 
 /** An answer from identity slower than this counts as `unavailable` (fails closed). */
 export const ASK_TIMEOUT_MS = 15_000;
+
+/**
+ * While identity cannot answer, a connection whose last answer was "live" keeps working for at most
+ * this long from the question that last answered "live" (then it closes with `unavailable`).
+ */
+export const OUTAGE_GRACE_MS = 2 * 60_000;
+
+/** Inside the outage grace, identity is asked again at most this often. */
+export const OUTAGE_RETRY_MS = 5_000;
 
 /** The quiet check never re-arms with no delay (a guard against a tight timer loop). */
 const QUIET_FLOOR_MS = 1_000;
@@ -52,10 +71,17 @@ export type SocketEnd = SocketRefusal | "lifetime" | "closed";
 
 /**
  * One connection's view of its credential: asks identity at most once per REVALIDATE_MS (one
- * question in flight at a time) and remembers a refusal for good.
+ * question in flight at a time), rides out an identity outage for at most OUTAGE_GRACE_MS from
+ * the last "live" question, and remembers a refusal for good.
  */
 export class ConnectionGuard {
   private liveUntil = Number.NEGATIVE_INFINITY;
+  /** When the question that last answered "live" was asked (the grace counts from here). */
+  private lastLiveAt = Number.NEGATIVE_INFINITY;
+  /** Inside an outage grace: no new question before this (never past the grace's end). */
+  private holdUntil = Number.NEGATIVE_INFINITY;
+  /** True from the first failed question after a "live" until the next "live". */
+  private inOutage = false;
   private refused: SocketRefusal | null = null;
   private asking: Promise<SocketRefusal | null> | null = null;
 
@@ -67,7 +93,8 @@ export class ConnectionGuard {
   /** Null while the credential stands; otherwise why the connection must end (final). */
   async verify(): Promise<SocketRefusal | null> {
     if (this.refused) return this.refused;
-    if (this.now() < this.liveUntil) return null;
+    const now = this.now();
+    if (now < this.liveUntil || now < this.holdUntil) return null;
     this.asking ??= this.run().finally(() => {
       this.asking = null;
     });
@@ -80,38 +107,69 @@ export class ConnectionGuard {
   }
 
   /**
-   * Milliseconds until the live answer stops being trusted: 0 once it has (or once refused), null
-   * before the first answer (the handshake's own check is the only one so far).
+   * Milliseconds until the live answer (or, in an outage, the grace's hold) stops being trusted: 0
+   * once it has (or once refused), null before the first answer (the handshake's own check is the
+   * only one so far).
    */
   recheckInMs(): number | null {
     if (this.refused) return 0;
     if (this.liveUntil === Number.NEGATIVE_INFINITY) return null;
-    return Math.max(0, this.liveUntil - this.now());
+    return Math.max(0, Math.max(this.liveUntil, this.holdUntil) - this.now());
+  }
+
+  /** The end of the outage grace: fixed by the last "live" question, never by a failure. */
+  private get graceUntil(): number {
+    return this.lastLiveAt + OUTAGE_GRACE_MS;
   }
 
   private async run(): Promise<SocketRefusal | null> {
     // The window counts from the question, never from the answer: a slow answer shortens it.
     const askedAt = this.now();
-    let verdict: ConnectionVerdict;
     // A frame waiting on this question is applied on the facts identity read after `askedAt`; an
-    // answer that takes too long is not trusted (fails closed), so that gap stays small.
+    // answer that takes too long is not trusted (fails closed), so that gap stays small. Inside an
+    // outage grace the wait also never runs past the grace's end.
+    const budget = this.inOutage
+      ? Math.min(ASK_TIMEOUT_MS, this.graceUntil - askedAt)
+      : ASK_TIMEOUT_MS;
+    let verdict: ConnectionVerdict;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const late = new Promise<ConnectionVerdict>((resolve) => {
-      timer = setTimeout(() => resolve("unavailable"), ASK_TIMEOUT_MS);
-    });
-    try {
-      verdict = await Promise.race([this.ask(), late]);
-    } catch {
+    if (budget <= 0) {
       verdict = "unavailable";
-    } finally {
-      clearTimeout(timer);
+    } else {
+      const late = new Promise<ConnectionVerdict>((resolve) => {
+        timer = setTimeout(() => resolve("unavailable"), budget);
+      });
+      try {
+        verdict = await Promise.race([this.ask(), late]);
+      } catch {
+        verdict = "unavailable";
+      } finally {
+        clearTimeout(timer);
+      }
     }
     if (this.refused) return this.refused;
     if (verdict === "live") {
       this.liveUntil = askedAt + REVALIDATE_MS;
+      this.lastLiveAt = askedAt;
+      this.holdUntil = Number.NEGATIVE_INFINITY;
+      this.inOutage = false;
       return null;
     }
-    this.refused = verdict === "revoked" ? "signed_out" : "unavailable";
+    // A revocation is final, grace or not.
+    if (verdict === "revoked") {
+      this.refused = "signed_out";
+      return this.refused;
+    }
+    // Identity could not answer: only a connection that had a "live" answer, and only until two
+    // minutes after the question that gave it (failures never move that point).
+    const answeredAt = this.now();
+    const graceUntil = this.graceUntil;
+    if (answeredAt < graceUntil) {
+      this.inOutage = true;
+      this.holdUntil = Math.min(answeredAt + OUTAGE_RETRY_MS, graceUntil);
+      return null;
+    }
+    this.refused = "unavailable";
     return this.refused;
   }
 }

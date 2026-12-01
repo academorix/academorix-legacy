@@ -20,8 +20,13 @@ vi.mock("encore.dev/api", () => ({
   APIError: class APIError extends Error {},
 }));
 vi.mock("~encore/clients", () => ({ ai: {} }));
+const caller = vi.hoisted(() => ({ fail: false }));
+
 vi.mock("../../lib/authz", () => ({
-  tenantCaller: () => ({ tenantID: "ten_1", userID: "usr_1", displayName: "Coach" }),
+  tenantCaller: () => {
+    if (caller.fail) throw new Error("no tenant");
+    return { tenantID: "ten_1", userID: "usr_1", displayName: "Coach" };
+  },
 }));
 vi.mock("../../lib/errors", () => ({ guard: (f: () => unknown) => f(), coded: {} }));
 vi.mock("./chat-agent", () => ({
@@ -43,6 +48,7 @@ const ask = { t: "ask", v: 2, question: "How many sessions this week?", locale: 
 
 beforeEach(() => {
   vi.useFakeTimers();
+  caller.fail = false;
   agent.startTurn.mockClear();
   agent.resume.mockClear();
   agent.cancel.mockClear();
@@ -102,5 +108,22 @@ describe("assistantChat lifetime cap", () => {
     expect(vi.getTimerCount()).toBe(0);
     await vi.advanceTimersByTimeAsync(MAX_LIFETIME_MS);
     expect(s.closes).toBe(0);
+  });
+
+  it("an errored stream leaves no timer", async () => {
+    const s = fakeSocket();
+    const done = run(s);
+    await vi.advanceTimersByTimeAsync(1_000);
+    s.clientError(new Error("connection reset"));
+    await done;
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(MAX_LIFETIME_MS);
+    expect(s.closes).toBe(0);
+  });
+
+  it("a caller with no tenant leaves no timer", async () => {
+    caller.fail = true;
+    await run(fakeSocket());
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

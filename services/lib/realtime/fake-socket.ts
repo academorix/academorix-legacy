@@ -17,6 +17,8 @@ export interface FakeSocket<In, Out> extends AsyncIterable<In> {
   push(frame: In): void;
   /** The client closes: the inbound iteration ends once the queued frames are read. */
   clientClose(): void;
+  /** The connection fails: the inbound iteration throws `error` once the queued frames are read. */
+  clientError(error: unknown): void;
   /** The handler's send; throws once either side closed, like a real socket. */
   send(frame: Out): void;
   /** The handler's close. */
@@ -38,6 +40,7 @@ export function fakeSocket<In = unknown, Out = unknown>(
   let ended = false;
   let serverClosed = false;
   let closes = 0;
+  let failure: { error: unknown } | null = null;
   const poke = () => {
     const w = wake;
     wake = null;
@@ -53,6 +56,11 @@ export function fakeSocket<In = unknown, Out = unknown>(
       poke();
     },
     clientClose() {
+      ended = true;
+      poke();
+    },
+    clientError(error) {
+      failure = { error };
       ended = true;
       poke();
     },
@@ -72,7 +80,10 @@ export function fakeSocket<In = unknown, Out = unknown>(
           yield inbox.shift() as In;
           continue;
         }
-        if (ended) return;
+        if (ended) {
+          if (failure) throw failure.error;
+          return;
+        }
         await new Promise<void>((resolve) => (wake = resolve));
       }
     },

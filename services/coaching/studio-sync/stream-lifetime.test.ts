@@ -100,4 +100,22 @@ describe("studioSync lifetime cap", () => {
     expect(hub.close).toHaveBeenCalledTimes(1);
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it("an errored stream leaves the hub and no timer", async () => {
+    const s = fakeSocket();
+    const done = run(s);
+    await vi.advanceTimersByTimeAsync(1_000);
+    s.clientError(new Error("connection reset"));
+    await done;
+    expect(hub.close).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(MAX_LIFETIME_MS);
+    expect(s.closes).toBe(0);
+  });
+
+  it("an admission that fails leaves no timer", async () => {
+    hub.open.mockRejectedValueOnce(new Error("admission unavailable"));
+    await expect(run(fakeSocket())).rejects.toThrow("admission unavailable");
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

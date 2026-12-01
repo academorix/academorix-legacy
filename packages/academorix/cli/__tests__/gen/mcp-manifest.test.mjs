@@ -1,4 +1,4 @@
-// node --test packages/academorix/cli/__tests__/gen/mcp-manifest.test.mjs  (pnpm api:mcp-manifest:test)
+// node --test packages/academorix/cli/__tests__/gen/mcp-manifest.test.mjs  (pnpm academorix test gen)
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";

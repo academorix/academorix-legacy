@@ -4,7 +4,7 @@
 //   - bold is checked against the page language's catalogue, word for word, menu paths step by step
 //   - a shot id missing from lib/shots.catalogue.json and a frontmatter v2 problem are findings
 //   - the baseline holds the older articles' debt: a new finding fails, a fixed one can come down
-//   - every article today is within the committed baseline (what `pnpm docs:lint` enforces)
+//   - every article today is within the committed baseline (what `pnpm academorix check docs-lint` enforces)
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";

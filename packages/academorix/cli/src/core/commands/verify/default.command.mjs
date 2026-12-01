@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix verify`: verify (was root script verify).
+// Purpose: `academorix verify`: verify (was root script verify; ACA-2999 moved development's extra root checks and the root-scripts guard in).
 // Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
 // Runtime: node
 // Governing contract: .generated/structure/tools.json
@@ -32,7 +32,29 @@ const spec = {
       argv: ["node", "@repo/packages/academorix/cli/bin/academorix.mjs", "check", "lint-budget"],
     },
     {
+      argv: ["node", "@repo/packages/academorix/cli/bin/academorix.mjs", "check", "root-scripts"],
+    },
+    {
       argv: ["turbo", "run", "lint", "typecheck", "test", "build"],
+    },
+    {
+      argv: [
+        "node",
+        "@repo/packages/academorix/cli/bin/academorix.mjs",
+        "check",
+        "peripherals-imports",
+      ],
+    },
+    {
+      argv: [
+        "node",
+        "@repo/packages/academorix/cli/bin/academorix.mjs",
+        "check",
+        "migration-order",
+      ],
+    },
+    {
+      argv: ["node", "@repo/packages/academorix/cli/bin/academorix.mjs", "test", "recorder"],
     },
   ],
   variants: {

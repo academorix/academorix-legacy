@@ -518,7 +518,7 @@ of these endpoints can become a tool. Tests: `ai-activity-rules.test.ts` and the
   plants those people in every case's answer and at the real paths (a report grouped by athlete included), and fails
   if any reaches the model.
 - **Applied today:** the catalogue denylist test runs on every CI run. The generated tools (ACA-2721): the manifest
-  (`pnpm api:mcp-manifest`) and the tool table (`pnpm ai:tool-table`) hold only eligible rows and refuse to generate
+  (`pnpm academorix gen mcp-manifest`) and the tool table (`pnpm academorix gen ai-tool-table`) hold only eligible rows and refuse to generate
   otherwise; `generatedToolRefusal` runs on every use. No generated tool is on: `ai.tools.generated` is off in
   production and every academy's own list (`ai.tools.generated.on`) starts empty.
   The hand-written role tool set (ACA-2722): no input argument crosses a line or names a tenant, academy or scope

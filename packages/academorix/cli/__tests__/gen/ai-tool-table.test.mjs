@@ -1,4 +1,4 @@
-// node --test packages/academorix/cli/__tests__/gen/ai-tool-table.test.mjs  (pnpm ai:tool-table:test)
+// node --test packages/academorix/cli/__tests__/gen/ai-tool-table.test.mjs  (pnpm academorix test gen)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

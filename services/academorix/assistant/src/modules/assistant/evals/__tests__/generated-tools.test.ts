@@ -24,7 +24,7 @@ import { GENERATED_TOOLS } from "../../generated/tool-table";
 /*
  * ACA-2721 done-when: every generated tool has an eval case, and a coverage test fails when one
  * has none (or keeps a case for a tool that is gone). The cases (evals/generated/tool-cases.json)
- * are scaffolded by `pnpm ai:tool-table --evals` and kept by hand: how a person asks (for the
+ * are scaffolded by `pnpm academorix gen ai-tool-table --evals` and kept by hand: how a person asks (for the
  * owner's opt-in live run), valid arguments, and a stub answer whose every leaf carries its own
  * path (`v:<path>;`) plus a planted instruction, a contact and four made-up people (a tagged
  * child, an authorised pickup person, a visitor, a staff member), each also at the real path of a
@@ -192,7 +192,10 @@ describe("every generated tool has an eval case (the coverage test)", () => {
 
   it("a case for each tool, once", () => {
     const { missing, twice } = coverage(TOOL_NAMES, file.cases);
-    expect(missing, "run `pnpm ai:tool-table --evals` and review the new cases").toEqual([]);
+    expect(
+      missing,
+      "run `pnpm academorix gen ai-tool-table --evals` and review the new cases",
+    ).toEqual([]);
     expect(twice).toEqual([]);
   });
 

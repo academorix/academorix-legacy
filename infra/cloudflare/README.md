@@ -338,27 +338,34 @@ if it is ours (a new release, a consented analytics tag), nothing to do; if not,
 
 ### What Cloudflare keeps, and the privacy settings
 
-- **Kept by Cloudflare:** script URLs, the hosts they connect to, cookie names and attributes (not values), and
-  the page a script was first and last seen on. No form content, no response body.
+- **Kept by Cloudflare:** script URLs, the host they were seen on, and the page a script was first and last seen on
+  (`first_page_url`, `page_urls`: up to 10 recent pages, **with their path**). No form content, no response body.
+- **Not on the Free plan (both zones):** connection monitoring and cookie monitoring are not available, so no
+  cookie names or attributes and no connection targets are kept. They would be on a Business or Enterprise zone.
 - **`useCloudflareReportingEndpoint: true`** (pinned): the browser's reports go to
   `csp-reporting.cloudflare.com`, never through our Workers, our API or our logs.
 - **`useConnectionUrlPath: false`** (pinned): a connection is kept as its host only. A path could carry an id
-  or a code, so it is never analysed.
-- **Page URLs.** "First seen on" is a page URL. The landing and the Help Centre are public pages. The console's
-  pages (and academy sites on `academorix.com`) can carry record ids in the path, so the privacy step below
-  checks what Cloudflare keeps of a page URL before `academorix.com` goes on.
+  or a code, so it is never analysed. It covers connection targets only, **not** the page URL.
+- **Page URLs.** "First seen on" is a page URL, kept with its path despite `useConnectionUrlPath: false`. The
+  landing and the Help Centre are public pages. The console's pages (and academy sites on `academorix.com`) can
+  carry record ids in the path, and an invite code (`/i/<code>`), so `academorix.com` is off (the switch below;
+  `docs/policies/dpia-cloudflare-turnstile-page-shield-addendum-2026-12-01.md`).
 
 ### The switch
 
 | Key | Values | Today |
 | --- | --- | --- |
-| `zones.<zone>.mode` | `off` (monitoring disabled), `monitor` | `monitor` on both zones (applied by the CTO, 1 Dec 2026) |
+| `zones.<zone>.mode` | `off` (monitoring disabled), `monitor` | `off` on `academorix.com`, `monitor` on `academorix.online` (CTO, 1 Dec 2026) |
 | `alerts.mode` | `off` (policies written disabled), `on` | `off` (Free plan; waits for Enterprise) |
 
 The CTO turned Page Shield on in both zones on 1 Dec 2026 with the Cloudflare reporting endpoint on and
-the connection URL path off; `page-shield.json` says the same, so `--diff --part zone` shows both zones
-unchanged. `academorix.com` carries production, so the test pins it to `monitor`: turning it off, or any other
-change, is a reviewed pull request. Rollback is `off` and apply again; nothing else changes.
+the connection URL path off, then, after the privacy review the same day, turned it **off on `academorix.com`**:
+nothing had been collected (0 scripts, 0 page URLs on both zones). `academorix.online` stays `monitor` as the
+test bed (staging-aws and internal tools, fake data only); the read-only scripts check
+(`GET /zones/{id}/page_shield/scripts`) is re-run there after 24 hours to see whether `first_page_url` is filled
+on the Free plan. `page-shield.json` says the same (its `$applied` note), so `--diff --part zone` shows both
+zones unchanged. `academorix.com` carries production, so the test pins it to `off`: turning it on is a reviewed
+pull request. Rollback is `off` and apply again; nothing else changes.
 
 ### Apply (the CTO)
 
@@ -373,18 +380,22 @@ node infra/cloudflare/page-shield/page-shield.mjs --diff --part alerts          
 node infra/cloudflare/page-shield/page-shield.mjs --apply --part alerts
 ```
 
-The zone diff must show both zones `unchanged (enabled true)`: the file matches what the CTO applied. The
-alerts part writes the policies disabled (`alerts.mode` `off`); on a Free zone it waits for Enterprise. Its diff
-must show only `academorix-page-shield--…` names and "others kept" equal to the policies already there.
+The zone diff must show `academorix.com: unchanged (enabled false)` and `academorix.online: unchanged (enabled
+true)`: the file matches what the CTO set. The alerts part writes the policies disabled (`alerts.mode` `off`); on
+a Free zone it waits for Enterprise. Its diff must show only `academorix-page-shield--…` names and "others kept" equal to the policies already there.
 
 ### Switch on
 
 0. Privacy first (Cloudflare-first rule 4): visitors' browsers send Cloudflare reports (their address and
-   browser in transit, the page URL). Cloudflare's Page Shield row goes into the processor register and the
-   DPIA addendum (Layla, then counsel), and that review confirms what Cloudflare keeps of a page URL before
-   `academorix.com` goes on.
-1. Done (the CTO, 1 Dec 2026): `zones."academorix.online".mode` and `zones."academorix.com".mode` `monitor`.
-   Security > Client-side security lists the scripts of the staging-aws, GCP staging and production sites.
+   browser in transit, the page URL). Overtaken on 1 Dec 2026 (both zones went on before the review), and
+   recorded **done** by the commit that adds this line: Cloudflare's Page Shield row is in the processor register
+   (`docs/policies/processor-register.md`), the DPIA addendum
+   (`docs/policies/dpia-cloudflare-turnstile-page-shield-addendum-2026-12-01.md`, for the DPO and counsel) found
+   that page URLs are kept with their path, and `academorix.com` is `off`.
+1. Done (the CTO, 1 Dec 2026): `zones."academorix.online".mode` `monitor`; Security > Client-side security lists
+   the scripts of the staging-aws sites (fake data). `zones."academorix.com".mode` back to `off` the same day.
+   `academorix.com` goes on again only through a reviewed change, after the 24-hour check on `academorix.online`
+   and the separate HIGH item that moves invite codes and reset tokens out of URLs.
 2. Waits for Enterprise (both zones are Free): `alerts.mode` `on`, apply the alerts part; the first
    `new-resources` mail arrives at security@.
 3. Later, with Client-Side Security Advanced: `alerts.advanced` true; content security rules (an allowlist per
@@ -550,8 +561,9 @@ every other rule.
 `node --test ci/scripts/infra-cloudflare-browser-run.test.mjs` checks the f3 pages offline: our own public hosts
 only, no sign-in, cookie, header, script or query string can reach a request, a broken page fails, a 429 is
 retried, the token is never written, and the workflow is inert without its token and has no pull_request trigger.
-`node --test ci/scripts/infra-cloudflare-page-shield.test.mjs` checks f4 offline: both zones are `monitor` as the
-CTO applied them (the zone that carries production pinned to `monitor`), the alerts stay `off` on the Free plan, reports go to Cloudflare's endpoint and connections are kept as hosts only, every
+`node --test ci/scripts/infra-cloudflare-page-shield.test.mjs` checks f4 offline: `academorix.com` (the zone that
+carries production) pinned `off` and `academorix.online` `monitor`, as the CTO set them on 1 Dec 2026, the alerts
+stay `off` on the Free plan, reports go to Cloudflare's endpoint and connections are kept as hosts only, every
 public site host is on a configured zone, only our own notification policies are written, each job needs its
 own `--part`, the plan makes no network call and the token is never printed.
 `node --test ci/scripts/infra-cloudflare-access.test.mjs` checks f5 offline: every application ships off, the Academorix

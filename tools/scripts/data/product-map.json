@@ -33,7 +33,7 @@
    "files": 2463,
    "source": 1802,
    "tests": 543,
-   "lines": 435147,
+   "lines": 435146,
    "database": null,
    "tables": []
   },
@@ -95,7 +95,7 @@
    "files": 1719,
    "source": 1141,
    "tests": 341,
-   "lines": 168347,
+   "lines": 168380,
    "database": null,
    "tables": []
   },
@@ -622,7 +622,7 @@
    "files": 89,
    "source": 36,
    "tests": 26,
-   "lines": 9564,
+   "lines": 9841,
    "database": null,
    "tables": []
   },
@@ -1178,7 +1178,7 @@
    "files": 127,
    "source": 77,
    "tests": 27,
-   "lines": 21746,
+   "lines": 21902,
    "database": "development",
    "tables": [
     "assessments",
@@ -2486,7 +2486,7 @@
     "files": 7879,
     "source": 3968,
     "tests": 1595,
-    "lines": 1160780
+    "lines": 1160971
    },
    "care": {
     "files": 493,
@@ -2540,7 +2540,7 @@
     "files": 4818,
     "source": 2544,
     "tests": 1352,
-    "lines": 699392
+    "lines": 699669
    },
    "shop": {
     "files": 69,
@@ -2582,7 +2582,7 @@
     "files": 420,
     "source": 167,
     "tests": 100,
-    "lines": 65197
+    "lines": 65194
    },
    "workforce": {
     "files": 33,
@@ -2602,7 +2602,7 @@
     "files": 452,
     "source": 265,
     "tests": 132,
-    "lines": 95754
+    "lines": 95789
    },
    "os:access": {
     "files": 125,
@@ -2716,7 +2716,7 @@
     "files": 14169,
     "source": 7354,
     "tests": 2837,
-    "lines": 2063057
+    "lines": 2063487
    },
    "os:verification": {
     "files": 58,
@@ -2759,16 +2759,16 @@
  "matrix": {
   "academorix": {
    "platform": {
-    "links": 2424,
-    "sites": 3708
+    "links": 2425,
+    "sites": 3709
    },
    "unplaced": {
     "links": 98,
     "sites": 106
    },
    "academorix": {
-    "links": 1756,
-    "sites": 2412
+    "links": 1757,
+    "sites": 2414
    },
    "care": {
     "links": 123,
@@ -137355,7 +137355,7 @@
    "linksIn": 1248,
    "sitesIn": 1440,
    "shellIn": 0,
-   "kernelOut": 2424,
+   "kernelOut": 2425,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-care.ts:105",
@@ -138136,8 +138136,8 @@
    ],
    "linksOut": 300,
    "sitesOut": 714,
-   "linksIn": 311,
-   "sitesIn": 527,
+   "linksIn": 313,
+   "sitesIn": 530,
    "shellIn": 0,
    "kernelOut": 743,
    "worst": [

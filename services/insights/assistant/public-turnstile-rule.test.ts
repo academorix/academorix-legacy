@@ -180,13 +180,18 @@ describe("Cloudflare's answer", () => {
 });
 
 describe("the siteverify body", () => {
-  it("carries the secret and the token, and an address only when vouched for", () => {
-    const without = verifyBody({ secret: SECRET, token: "tok", remoteIp: null });
-    expect(without.get("secret")).toBe(SECRET);
-    expect(without.get("response")).toBe("tok");
-    expect(without.has("remoteip")).toBe(false);
-    expect(
-      verifyBody({ secret: SECRET, token: "tok", remoteIp: "198.51.100.7" }).get("remoteip"),
-    ).toBe("198.51.100.7");
+  it("carries the secret and the token, and never remoteip (data minimisation, ACA-2952)", () => {
+    const body = verifyBody({ secret: SECRET, token: "tok" });
+    expect([...body.keys()]).toEqual(["secret", "response"]);
+    expect(body.get("secret")).toBe(SECRET);
+    expect(body.get("response")).toBe("tok");
+    expect(body.has("remoteip")).toBe(false);
+  });
+
+  it("drops an address even when a caller passes one along", () => {
+    const withIp = { secret: SECRET, token: "tok", remoteIp: "198.51.100.7" };
+    const body = verifyBody(withIp);
+    expect(body.has("remoteip")).toBe(false);
+    expect(body.toString()).not.toContain("198.51.100.7");
   });
 });

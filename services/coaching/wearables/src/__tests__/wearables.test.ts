@@ -32,7 +32,9 @@ import {
 import {
   acceptFootbarWebhook,
   processFootbarWebhook,
+  REVOKE_CHECK_PENDING,
 } from "../modules/wearables/actions/footbar-webhook.action";
+import type { RevokeProbeAnswer } from "../modules/wearables/functions/revoke-check.function";
 import {
   deliveryOutcome,
   type AcademyResult,
@@ -445,7 +447,7 @@ describe("revocation", () => {
     expect(c.tokenBlob).toBeNull();
   });
 
-  it("a deauthorization webhook revokes a live connection", async () => {
+  it("a deauthorization webhook revokes a live connection (flag off: on the claim)", async () => {
     const w2 = await wearablesWorld("wbd");
     const r = await wearables.connectFootbar(
       { idempotencyKey: idem(), athleteId: w2.athleteId, consent: true },
@@ -463,11 +465,68 @@ describe("revocation", () => {
         userId: WEBHOOK_DEAUTHORIZED.user_id,
         eventTime: new Date().toISOString(),
       },
-      { client: () => scriptedClient(fb.fetch), events: noEvents },
+      { client: () => scriptedClient(fb.fetch), events: noEvents, authV2: false },
     );
     const s = await wearables.footbarStatus({ athleteId: w2.athleteId }, { authData: w2.owner });
     expect(s.status).toBe("revoked");
     fromPublicId("athlete", w2.athleteId);
+  });
+
+  describe("flag on: a revoke claim is checked with Footbar first (ACA-2981)", () => {
+    async function connected(label: string) {
+      const wx = await wearablesWorld(label);
+      const r = await wearables.connectFootbar(
+        { idempotencyKey: idem(), athleteId: wx.athleteId, consent: true },
+        { authData: wx.owner },
+      );
+      await handleFootbarCallback({ code: `c-${label}`, state: r.state }, noEvents);
+      return wx;
+    }
+    async function rowOf(wx: WearablesWorld) {
+      const orm = await getOrm();
+      return withTenant(orm, { tenantID: wx.tenantId }, (em) =>
+        em.findOneOrFail(ConnectionRow, { athleteId: wx.athleteId as never }),
+      );
+    }
+    const claim = (answer: RevokeProbeAnswer) =>
+      processFootbarWebhook(
+        {
+          idempotencyKey: `d:${answer}:${Date.now()}`,
+          kind: "deauthorized",
+          aspect: null,
+          sessionId: null,
+          userId: WEBHOOK_DEAUTHORIZED.user_id,
+          eventTime: new Date().toISOString(),
+        },
+        { events: noEvents, authV2: true, probe: async () => answer },
+      );
+
+    it("a forged claim (Footbar says the token is valid) keeps the connection and its tokens", async () => {
+      const wx = await connected("wrf");
+      await claim("valid");
+      const c = await rowOf(wx);
+      expect(c.status).toBe("connected");
+      expect(c.tokenBlob).not.toBeNull();
+      expect(c.revokeCheck).toMatchObject({ state: "refused" });
+    });
+
+    it("Footbar unreachable: check pending, nothing purged, the delivery is retried", async () => {
+      const wx = await connected("wrp");
+      expect(await claim("unreachable")).toBe(REVOKE_CHECK_PENDING);
+      const c = await rowOf(wx);
+      expect(c.status).toBe("connected");
+      expect(c.tokenBlob).not.toBeNull();
+      expect(c.revokeCheck).toMatchObject({ state: "pending", attempts: 1 });
+    });
+
+    it("Footbar confirms (401 / invalid_grant): purged", async () => {
+      const wx = await connected("wrr");
+      await claim("revoked");
+      const c = await rowOf(wx);
+      expect(c.status).toBe("revoked");
+      expect(c.tokenBlob).toBeNull();
+      expect(c.revokeCheck).toBeNull();
+    });
   });
 });
 

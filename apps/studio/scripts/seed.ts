@@ -528,6 +528,24 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // (Payroll is not available yet) and 2026-10-11 (an academy's own Stripe account). They ride in
   // library.ndjson; re-import its three changelogEntry documents (and their -ar twins) after
   // change-2026-12-01-landing-truth-lt6.ndjson, diffing the live documents first.
+  // ACA-2940 (owner approved the boards, CTO go 1 Dec 2026, risk normal): the Marketing hero is hero A,
+  // "One yes, every channel": the hero gains `reach` (the stage's words: the composer, the four
+  // channels a campaign is sent on today, the consent record, the unsubscribe, the website, the
+  // results and the two "no" chips); the ad channels stay in the Coming row, never on the stage, and
+  // the Arabic lead writes the name in Arabic letters. Deploy the Studio schema first (`growHero.reach`).
+  // English, Arabic and Russian written; the twelve languages show English for the stage's words
+  // until their translation delta. Import after change-2026-12-01-marketing-channels.ndjson,
+  // change-2026-12-01-whatsapp-ads.ndjson and change-2026-12-01-landing-truth-lt5.ndjson; diff the
+  // live page-product-marketing first: `--replace` discards Studio edits made since the last import.
+  "change-2026-12-01-marketing-hero.ndjson": ["page-product-marketing"],
+  // ACA-2941 (board ContactMap B "Night flight", owner approved 1 Dec 2026; CTO go, risk normal):
+  // the Contact page's "Where we are" becomes the night-flight map (companyFacts layout `flight`
+  // and its words), the title and "Where we work" take the worldwide line, and the local-options
+  // sentence sits under "Where we work". Deploy the Studio schema first (layout `flight`, the
+  // `flight` object, an item's `note`). English, Arabic and Russian are written; the twelve
+  // languages carry the translation delta. Import after change-2026-12-01-landing-truth-lt5.ndjson;
+  // diff the live page-contact first: `--replace` discards Studio edits made since the last import.
+  "change-2026-12-01-contact-map.ndjson": ["page-contact"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

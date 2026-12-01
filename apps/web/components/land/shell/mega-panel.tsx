@@ -47,16 +47,21 @@ const isOversight = (href: string) => /(^|\/)oversight$/.test(href.split(/[?#]/)
 
 /**
  * One row of a menu, one anatomy for every menu (PAGE-TYPES section 12): a tile (a pictogram, a
- * drawn role avatar, a family glyph or the AI mark), the title (14 px / 600), a one-line excerpt
- * (13 px), at least 52 px tall. Named products (Pay, Studio, Sites, Shop, the app, Academorix AI)
- * are one step larger (`lk-named`: 44 px tile, 16 px title). Never a bare text link.
+ * drawn role avatar, a family glyph or the AI mark), the title, a one-line excerpt (13 px), at least
+ * 52 px tall. Never a bare text link. In a mega panel (`panel`) every tile is the same neutral 40 px
+ * tile with a `mark` pictogram, a named product (Pay, Studio, Sites, Shop) keeping its own glyph, not
+ * a bigger tile, and only the current page's tile lime (ui.md "Mega-menu tiles", ACA-2939); there the
+ * Oversight row is the panel's lifted surface, never Night.
  */
 export function MenuLink({
   item,
   status,
+  panel = false,
 }: {
   item: NavItem;
   status: SiteSettingsDoc["land"]["status"];
+  /** Drawn in a header mega panel (the desktop menus), not the phone menu. */
+  panel?: boolean;
 }) {
   const chip = item.badge ? (
     <Status kind={statusKind(item.badge, status)}>{item.badge}</Status>
@@ -98,7 +103,8 @@ export function MenuLink({
         "ld-mlink",
         named && "lk-named",
         !tile && "plain",
-        isOversight(item.href) && "lk-ovs-row dark",
+        isOversight(item.href) && "lk-ovs-row",
+        isOversight(item.href) && !panel && "dark",
       )}
       href={item.href}
       icon={false}
@@ -269,7 +275,7 @@ function GroupColumn({ group, settings }: { group: NavGroup; settings: SiteSetti
       <ul className={cn("lk-mlist", cols === 2 && "c2", cols === 3 && "c3")}>
         {group.items.map((item) => (
           <li key={item.href + item.title}>
-            <MenuLink item={item} status={settings.land.status} />
+            <MenuLink panel item={item} status={settings.land.status} />
           </li>
         ))}
       </ul>
@@ -280,6 +286,17 @@ function GroupColumn({ group, settings }: { group: NavGroup; settings: SiteSetti
       ) : null}
     </div>
   );
+}
+
+/**
+ * Whether a panel shows its featured card: only when every title fits on one line at 1280 px
+ * (ui.md "Mega-menu tiles", CTO 1 Dec 2026, ACA-2939). Beside four item columns the columns narrow
+ * and titles wrap, so a panel of four or more columns drops it and its product keeps its normal tile
+ * (today the Product panel: Studio stays in "Coaching and the app"). Pinned by
+ * scripts/subnav-pill.test.mjs.
+ */
+export function featureFits(span: number): boolean {
+  return span < 4;
 }
 
 /**
@@ -304,7 +321,8 @@ export function MegaPanel({
   const span = groups.reduce((n, g) => n + (g.columns ?? 1), 0);
   const bands = (menu.banners ?? []).filter((b) => b.visual === "oversight");
   const pictures = (menu.banners ?? []).filter((b) => b.visual !== "oversight");
-  const aside = menu.feature || pictures.length;
+  const feature = menu.feature && featureFits(span) ? menu.feature : undefined;
+  const aside = feature || pictures.length;
   const items = (menu.groups ?? []).flatMap((g) => g.items);
   return (
     <div className="flex flex-col gap-5">
@@ -322,10 +340,10 @@ export function MegaPanel({
         ))}
         {aside ? (
           <div className="flex min-w-0 flex-col gap-4 self-stretch">
-            {menu.feature ? (
+            {feature ? (
               <FeatureCard
                 clipLength={settings.land.menu.clipLength}
-                feature={menu.feature}
+                feature={feature}
                 items={items}
                 locale={locale}
               />

@@ -67,7 +67,12 @@ import {
 import { unversionedPhotoPolicy } from "./consent-policy";
 import { lockAthlete } from "./internal";
 import { getOrm } from "./orm";
-import { isSuspendedPerson, requireLinkedInPeople, standingGuardians } from "./pickup-standing";
+import {
+  isSuspendedPerson,
+  pickupLinkInPeople,
+  requirePickupOnInPeople,
+  standingGuardians,
+} from "./pickup-standing";
 import {
   alertView,
   codeView,
@@ -267,8 +272,9 @@ export const savePickupPerson = api(
       const a = tenantCaller();
       return write(a, "savePickupPerson", req.idempotencyKey, async (em) => {
         const x = await requireGuardian(em, a, req.athleteId);
-        // people decides whether this guardian still stands, not safety's cache (ACA-2769).
-        await requireLinkedInPeople(a.tenantID, a.userID, x.id);
+        // people decides whether this guardian still stands, not safety's cache (ACA-2769), and
+        // whether their pickup is on: a guardian whose pickup is off can't hand it to anyone (c2).
+        await requirePickupOnInPeople(a.tenantID, a.userID, x.id);
         await rememberCaller(em, a, "guardian");
         const draft = {
           name: req.name.trim(),
@@ -304,10 +310,15 @@ export const savePickupPerson = api(
             relationship: cur.relationship,
             validUntil: cur.validUntil,
           };
-          // A person added by a guardian who no longer stands is suspended (ACA-2769); a guardian
-          // who still stands saving them again is the re-confirmation: their word now carries it.
+          // A person added by a guardian who no longer stands is suspended (ACA-2769), and one added
+          // by a guardian whose pickup is off is refused at the gate (c2); a guardian who still
+          // stands, pickup on, saving them again is the re-confirmation: their word now carries it.
           const standing = (await standingGuardians(em, [x.id])).get(x.id);
-          const confirming = isSuspendedPerson(cur, standing) && !!standing?.has(a.userID);
+          const confirming =
+            cur.addedBy !== a.userID &&
+            !!standing?.has(a.userID) &&
+            (isSuspendedPerson(cur, standing) ||
+              !(await pickupLinkInPeople(a.tenantID, cur.addedBy, x.id)).canPickUp);
           if (req.photoRef !== cur.photoRef) await attachPhoto(em, x.id, cur.id, req.photoRef);
           Object.assign(cur, {
             ...draft,
@@ -451,8 +462,9 @@ export const issuePickupCode = api(
         await lockAthlete(em, req.athleteId);
         const x = await requireGuardian(em, a, req.athleteId);
         // Re-checked with people under the lock (CTO ruling B): a lost or stale-overtaken
-        // "unlinked" event must not let a removed guardian issue a code; no answer refuses.
-        await requireLinkedInPeople(a.tenantID, a.userID, x.id);
+        // "unlinked" event must not let a removed guardian issue a code, nor may a guardian whose
+        // pickup is off (c2); no answer refuses.
+        await requirePickupOnInPeople(a.tenantID, a.userID, x.id);
         let forName: string | null = null;
         if (req.authorisationId) {
           fromPublicId("pickupAuthorisation", req.authorisationId);
@@ -467,7 +479,14 @@ export const issuePickupCode = api(
               "safety_s_authorisation_is_today",
               `${p.name}'s authorisation is ${state.replace("_", " ")} today`,
             );
-          if (isSuspendedPerson(p, (await standingGuardians(em, [x.id])).get(x.id)))
+          // A person whose adder no longer stands (ACA-2769), or whose adder's pickup is off in
+          // people (c2), is refused at the gate: confirm them first by saving them again.
+          if (
+            isSuspendedPerson(p, (await standingGuardians(em, [x.id])).get(x.id)) ||
+            (!p.isGuardian &&
+              p.addedBy !== a.userID &&
+              !(await pickupLinkInPeople(a.tenantID, p.addedBy, x.id)).canPickUp)
+          )
             throw coded.failedPrecondition(
               "safety_failed_precondition",
               "Save this person again to confirm them before issuing a code",

@@ -71979,7 +71979,7 @@
    "permissionChecks": [],
    "guards": [
     "requireGuardian",
-    "requireLinkedInPeople"
+    "requirePickupOnInPeople"
    ],
    "roleGates": [],
    "risk": null,
@@ -73596,7 +73596,7 @@
    "permissionChecks": [],
    "guards": [
     "requireGuardian",
-    "requireLinkedInPeople"
+    "requirePickupOnInPeople"
    ],
    "roleGates": [],
    "risk": null,

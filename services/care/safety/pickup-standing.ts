@@ -12,7 +12,10 @@
  *     the gate refuses (fail closed) and the lead is alerted, as for an unknown code;
  *   - the gate also honours people's pickup switch (`canPickUp` on the guardian link), read at the
  *     same moment: a guardian whose pickup is off is never released, from the list or by a code
- *     that names them or names nobody (c1).
+ *     that names them or names nobody (c1); nor through someone else: a pickup person they added,
+ *     or a code they issued naming one, is refused while their pickup is off, and they can neither
+ *     add or edit a pickup person nor issue a code (c2). A guardian whose pickup is on saving that
+ *     person again takes them over (`savePickupPerson`).
  * Ids only cross service lines here; never a name.
  */
 import { people } from "~encore/clients";
@@ -84,30 +87,21 @@ export async function pickupLinkInPeople(
 }
 
 /**
- * Does people (the owner of guardian links) hold an ACTIVE guardian link between this user and
- * this athlete right now? Throws when people does not answer: the caller refuses (fail closed).
- */
-export async function linkedInPeople(
-  tenantId: string,
-  userId: string,
-  athleteId: string,
-): Promise<boolean> {
-  return (await pickupLinkInPeople(tenantId, userId, athleteId)).linked;
-}
-
-/**
  * A guardian act that can lead to a release (issuing a code, naming or editing a pickup person)
- * stands only while people still holds an ACTIVE link (ACA-2769, h1v): safety's own guardians table
- * is a cache that a lost or stale-overtaken "unlinked" event can leave behind. No link answers
- * not_found, exactly like `requireGuardian` (no existence leak); a people call that fails throws,
- * so the act is refused (fail closed).
+ * stands only while people holds an ACTIVE link (ACA-2769, h1v: safety's own guardians table is a
+ * cache that a lost or stale-overtaken "unlinked" event can leave behind) AND that link's pickup
+ * switch is on (c2: a guardian whose pickup is off is never released, and handing pickup to
+ * someone else is a release path). Either "no" answers not_found, exactly like `requireGuardian`
+ * (no reason, no existence leak); a people call that fails throws, so the act is refused (fail
+ * closed).
  */
-export async function requireLinkedInPeople(
+export async function requirePickupOnInPeople(
   tenantId: string,
   userId: string,
   athleteId: string,
 ): Promise<void> {
-  if (!(await linkedInPeople(tenantId, userId, athleteId)))
+  const l = await pickupLinkInPeople(tenantId, userId, athleteId);
+  if (!l.linked || !l.canPickUp)
     throw coded.notFound("safety_athlete_not_found", "athlete not found");
 }
 

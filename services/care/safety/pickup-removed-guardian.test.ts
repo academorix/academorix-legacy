@@ -4,7 +4,8 @@
  * live codes; the people they added are suspended until a standing guardian saves them again; the
  * gate checks again against people (the owner of guardian links), so a racing, late, lost or stale
  * event cannot release a child; the gate honours people's pickup switch (`canPickUp`) at decision
- * time, failing closed when people does not answer; and the refusal is neutral (no reason, no name).
+ * time, failing closed when people does not answer, including for the people a pickup-off guardian
+ * added and the codes they issued for them (c2); and the refusal is neutral (no reason, no name).
  */
 import { newPublicId, withTenant } from "@academorix/db";
 import { PICKUP_CODE_NO_LONGER_VALID, PICKUP_NOT_ON_LIST } from "@academorix/domain";
@@ -78,6 +79,36 @@ async function peoplePickup(userId: string, athleteId: string, canPickUp: boolea
 
 const issue = (g: AuthData, athleteId: string, authorisationId: string | null = null) =>
   safety.issuePickupCode({ idempotencyKey: idem(), athleteId, authorisationId }, { authData: g });
+
+/** A pickup person saved by `g` (a new one, or `id` saved again). */
+const savePerson = (g: AuthData, athleteId: string, name: string, id?: string) =>
+  safety.savePickupPerson(
+    {
+      idempotencyKey: idem(),
+      athleteId,
+      ...(id ? { id } : {}),
+      name,
+      relationship: "nanny",
+      phone: null,
+      photoRef: null,
+      validFrom: "2020-01-01",
+      validUntil: null,
+      days: null,
+    },
+    { authData: g },
+  );
+
+/**
+ * The academy's rule that a pickup person (not a guardian) needs a code: off for a test that
+ * releases one from the list. Returns a function that restores the policy as it was.
+ */
+async function personFromList(): Promise<() => Promise<unknown>> {
+  const { pickupPolicy } = await safety.safetySettings({ authData: w.owner });
+  const set = (policy: typeof pickupPolicy) =>
+    safety.savePickupPolicy({ idempotencyKey: idem(), policy }, { authData: w.owner });
+  await set({ ...pickupPolicy, requireCodeForNonGuardians: false });
+  return () => set(pickupPolicy);
+}
 
 const codeRow = async (codeId: string | undefined) =>
   withTenant(await getOrm(), w.owner, (em) => em.findOneOrFail(CodeRow, { id: codeId as never }));
@@ -425,5 +456,108 @@ describe("pickup codes from a removed guardian (ACA-2769)", () => {
       PICKUP_CODE_NO_LONGER_VALID,
       ["Sara"],
     );
+  });
+
+  it("a guardian whose pickup is off releases no one through someone else: the people they added, the codes they issued for them, and no new ones (c2)", async () => {
+    const restore = await personFromList();
+    try {
+      const kid = w.u10.athletes[4]!;
+      const off = await newGuardian(kid, "Delegating Dalia");
+      const co = await newGuardian(kid, "Cohort Camil");
+      // Added and issued for while pickup was on.
+      const friend = await savePerson(off, kid, "Friend Farah");
+      const forFriend = await issue(off, kid, friend.id);
+      const names = ["Dalia", "Camil", "Farah"];
+
+      await peoplePickup(off.userID, kid, false);
+      const eventId = await arrivedSession([kid]);
+      // The person they added, chosen from the list, and the code they issued naming that person.
+      expectNeutral(
+        await verify(eventId, { kind: "person", authorisationId: friend.id }, kid),
+        PICKUP_NOT_ON_LIST,
+        names,
+      );
+      expectNeutral(
+        await verify(eventId, { kind: "code", code: forFriend.code }, kid),
+        PICKUP_CODE_NO_LONGER_VALID,
+        names,
+      );
+      // Refused, not cancelled; the person is not deleted.
+      expect((await codeRow(forFriend.codeId)).cancelledAt).toBeNull();
+      const ov = await safety.pickupOverview({ athleteId: kid }, { authData: co });
+      expect(ov.people.map((p) => p.id)).toContain(friend.id);
+      // While pickup is off they can't add or edit a pickup person, nor issue a code (any kind).
+      expect(await code(savePerson(off, kid, "Another Amal"))).toBe("not_found");
+      expect(await code(savePerson(off, kid, "Friend Farah", friend.id))).toBe("not_found");
+      expect(await code(issue(off, kid))).toBe("not_found");
+      expect(await code(issue(off, kid, friend.id))).toBe("not_found");
+      // A co-guardian can't issue a code for that person before saving them again.
+      expect(await code(issue(co, kid, friend.id))).toBe("failed_precondition");
+
+      // Pickup back on: the person and the code release again (a fresh session each).
+      await peoplePickup(off.userID, kid, true);
+      const s1 = await arrivedSession([kid]);
+      expect(await verify(s1, { kind: "person", authorisationId: friend.id }, kid)).toMatchObject({
+        outcome: "released",
+      });
+      const s2 = await arrivedSession([kid]);
+      expect(await verify(s2, { kind: "code", code: forFriend.code }, kid)).toMatchObject({
+        outcome: "released",
+      });
+
+      // Off again; the co-guardian (pickup on) saves the person again and takes them over.
+      await peoplePickup(off.userID, kid, false);
+      const taken = await savePerson(co, kid, "Friend Farah", friend.id);
+      expect(taken.addedBy).toBe(co.userID);
+      const fresh = await issue(co, kid, friend.id);
+      const s3 = await arrivedSession([kid]);
+      expect(await verify(s3, { kind: "person", authorisationId: friend.id }, kid)).toMatchObject({
+        outcome: "released",
+      });
+      const s4 = await arrivedSession([kid]);
+      expect(await verify(s4, { kind: "code", code: fresh.code }, kid)).toMatchObject({
+        outcome: "released",
+      });
+      // A co-guardian editing a person whose adder's pickup is on does not take them over.
+      const coFriend = await savePerson(co, kid, "Cousin Celine");
+      await peoplePickup(off.userID, kid, true);
+      const offFriend = await savePerson(off, kid, "Neighbour Nawal");
+      expect((await savePerson(co, kid, "Neighbour Nawal", offFriend.id)).addedBy).toBe(off.userID);
+      expect(coFriend.addedBy).toBe(co.userID);
+    } finally {
+      await restore();
+    }
+  });
+
+  it("people unreachable: a pickup person is refused at the gate, and no person is saved and no code issued (c2)", async () => {
+    const restore = await personFromList();
+    try {
+      const kid = w.u10.athletes[4]!;
+      const g = await newGuardian(kid, "Offline Omaira");
+      const sitter = await savePerson(g, kid, "Sitter Sahar");
+      const eventId = await arrivedSession([kid]);
+      const down = vi
+        .spyOn(people, "guardianChildrenInternal")
+        .mockRejectedValue(new Error("people is down"));
+      try {
+        expectNeutral(
+          await verify(eventId, { kind: "person", authorisationId: sitter.id }, kid),
+          PICKUP_NOT_ON_LIST,
+          ["Omaira", "Sahar"],
+        );
+        expect(await code(savePerson(g, kid, "Sitter Sahar", sitter.id))).not.toBe("ok");
+        expect(await code(savePerson(g, kid, "Other Ola"))).not.toBe("ok");
+        expect(await code(issue(g, kid, sitter.id))).not.toBe("ok");
+        expect(await code(issue(g, kid))).not.toBe("ok");
+        expect(down).toHaveBeenCalled();
+      } finally {
+        down.mockRestore();
+      }
+      expect(
+        await verify(eventId, { kind: "person", authorisationId: sitter.id }, kid),
+      ).toMatchObject({ outcome: "released" });
+    } finally {
+      await restore();
+    }
   });
 });

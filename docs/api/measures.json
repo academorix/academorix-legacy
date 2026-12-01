@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 51,
-  "sourceFiles": 2790,
-  "sourceLines": 605593,
-  "testFiles": 1729,
-  "testLines": 421930,
-  "endpoints": 3069
+  "sourceFiles": 2794,
+  "sourceLines": 606683,
+  "testFiles": 1731,
+  "testLines": 422649,
+  "endpoints": 3071
  },
  "casts": {
   "services": {
@@ -221,19 +221,19 @@
  "ceremony": {
   "apiError": 478,
   "can": 518,
-  "coded": 5297,
+  "coded": 5298,
   "defineEndpoint": 0,
-  "fromPublicId": 2140,
-  "guard": 2644,
+  "fromPublicId": 2141,
+  "guard": 2646,
   "idempotent": 828,
   "recordAudit": 727,
-  "recordSystemAudit": 114,
+  "recordSystemAudit": 116,
   "requirePermission": 443,
-  "tenantCaller": 1325,
-  "withTenant": 2251
+  "tenantCaller": 1326,
+  "withTenant": 2257
  },
  "handlers": {
-  "endpoints": 3069,
+  "endpoints": 3071,
   "unmeasured": 2,
   "median": 32,
   "p90": 89,
@@ -732,8 +732,8 @@
    }
   },
   "files": {
-   "sourceLines": 12765,
-   "testLines": 10844,
+   "sourceLines": 13304,
+   "testLines": 11127,
    "casts": {
     "asAny": 0,
     "asNever": 73,
@@ -742,19 +742,19 @@
    "ceremony": {
     "apiError": 0,
     "can": 12,
-    "coded": 113,
+    "coded": 114,
     "defineEndpoint": 0,
-    "fromPublicId": 97,
-    "guard": 59,
+    "fromPublicId": 98,
+    "guard": 61,
     "idempotent": 3,
     "recordAudit": 6,
-    "recordSystemAudit": 5,
+    "recordSystemAudit": 6,
     "requirePermission": 0,
-    "tenantCaller": 43,
-    "withTenant": 78
+    "tenantCaller": 44,
+    "withTenant": 82
    },
    "handlers": {
-    "endpoints": 71,
+    "endpoints": 73,
     "median": 27,
     "p90": 76,
     "max": 178
@@ -1428,8 +1428,8 @@
    }
   },
   "showcase": {
-   "sourceLines": 4492,
-   "testLines": 723,
+   "sourceLines": 4664,
+   "testLines": 786,
    "casts": {
     "asAny": 0,
     "asNever": 0,
@@ -1444,10 +1444,10 @@
     "guard": 16,
     "idempotent": 9,
     "recordAudit": 9,
-    "recordSystemAudit": 2,
+    "recordSystemAudit": 3,
     "requirePermission": 0,
     "tenantCaller": 2,
-    "withTenant": 36
+    "withTenant": 38
    },
    "handlers": {
     "endpoints": 20,
@@ -1718,8 +1718,8 @@
    }
   },
   "wearables": {
-   "sourceLines": 5235,
-   "testLines": 2608,
+   "sourceLines": 5614,
+   "testLines": 2981,
    "casts": {
     "asAny": 0,
     "asNever": 84,

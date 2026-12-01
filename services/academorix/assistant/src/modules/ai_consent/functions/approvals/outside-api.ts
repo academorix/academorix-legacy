@@ -1,6 +1,5 @@
 import type { Money } from "@academorix/domain";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 
 import type { AuthData } from "../../../../../../../platform/service-kit/auth-data";
 import { tenantCaller } from "../../../../../../../platform/service-kit/authz";
@@ -184,9 +183,3 @@ export const sweepOutsideApprovalsHourly = api(
   { expose: false, method: "POST", path: "/internal/assistant/approvals/requests/sweep" },
   async (): Promise<{ expired: number; deleted: number }> => sweepOutsideApprovals(),
 );
-
-export const _outsideApprovalSweep = new CronJob("assistant-outside-approval-sweep", {
-  title: "Expire waiting outside assistant approvals and delete them 30 days later",
-  schedule: "17 * * * *",
-  endpoint: sweepOutsideApprovalsHourly,
-});

@@ -17,7 +17,7 @@ import {
   outcomeOf,
 } from "../../../../platform/service-kit/testing";
 import { flagStoreUnreachableForTest } from "../../../../platform/config/src/modules/flags/services/store.service";
-import { gate } from "../../gate";
+import { gate } from "../modules/safety/functions/gate";
 
 /*
  * The core module gates of safety's pickup, incident, safeguarding, concern, credential, consent, access log and emergency endpoints (CTO ruling D2 (a), ACA-2630): every exposed endpoint of each

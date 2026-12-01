@@ -14,7 +14,7 @@
 /**
  * Every heartbeat the backend pings. The first three watch a whole path; the rest (ACA-2933) are
  * the critical crons, each pinged by `runThenBeat` after a run that finished, and the Pub/Sub
- * canary's delivery (platform/config/pubsub-canary.ts).
+ * canary's delivery (platform/config/src/modules/config/actions/pubsub-canary.ts).
  */
 export type HeartbeatBeat =
   | "notifications"

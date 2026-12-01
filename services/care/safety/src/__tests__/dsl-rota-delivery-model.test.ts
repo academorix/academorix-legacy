@@ -29,7 +29,7 @@ import {
   type DeliveryStore,
   type DslRotaRaisedMark,
   type PendingEntry,
-} from "../../dsl-rota-delivery-model";
+} from "../modules/dsl_rota/functions/dsl-rota-delivery-model";
 
 /*
  * ACA-2933 (freeze promotion #7): the `safety-dsl-rota` delivery monitor. The threshold logic is
@@ -504,7 +504,10 @@ describe("wiring (source)", () => {
     join(here, "../modules/read_model/listeners/wiring.listener.ts"),
     "utf8",
   );
-  const binding = readFileSync(join(here, "../../dsl-rota-delivery.ts"), "utf8");
+  const binding = readFileSync(
+    join(here, "../modules/dsl_rota/actions/dsl-rota-delivery.ts"),
+    "utf8",
+  );
 
   it("the subscription runs through the monitor with the pinned retry policy", () => {
     const decl = /new Subscription\(grantChanged, "safety-dsl-rota", \{([\s\S]*?)\n\}\);/.exec(

@@ -17,7 +17,7 @@ import { createHmac } from "node:crypto";
 import { files, iam, notifications, scheduling } from "~encore/clients";
 import { coded } from "#lib/errors";
 import { ownLoginOf } from "#lib/own-login";
-import { athleteOwnLoginGate } from "../../../../own-login-flag";
+import { athleteOwnLoginGate } from "../../safety/services/own-login-flag";
 
 import type { AuthData } from "#lib/auth-data";
 import { can } from "#lib/authz";

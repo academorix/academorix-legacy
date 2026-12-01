@@ -1,6 +1,5 @@
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
-import { secret } from "encore.dev/config";
 import { warn } from "encore.dev/log";
 import { config } from "~encore/clients";
 
@@ -21,6 +20,7 @@ import {
   type TurnstileRefusal,
   type TurnstileVerdict,
 } from "./public-turnstile-rule";
+import { turnstileSecretKey, turnstileSiteKey } from "../../../infra/secrets";
 
 /*
  * Cloudflare Turnstile on the public AI (ACA-2952 wave f1), the Encore side. The decisions are pure
@@ -37,9 +37,6 @@ import {
  * Never logs or returns the secret, the token or the visitor's address, and never sends the
  * address to siteverify (data minimisation, ACA-2952): the body is the secret and the token only.
  */
-
-const turnstileSecretKey = secret("TurnstileSecretKey");
-const turnstileSiteKey = secret("TurnstileSiteKey");
 
 /** The real call: Cloudflare's siteverify, 5 s. Never reached under `encore test`. */
 async function cloudflareVerify(body: URLSearchParams): Promise<TurnstileVerdict> {

@@ -659,7 +659,7 @@ export function deployVerdict({
 // ---- the roll ledger (ACA-2851 r3, CTO Idris 29 Nov 2026, FIG-88) ----------------------------------------------------
 //
 // After every successful roll a deploy path appends one record to the environment's ledger (POST
-// /internal/deploy/rolls, services/platform/config/deploy-ledger.ts): the commit that serves, and for every database the
+// /internal/deploy/rolls, services/platform/config/src/modules/deploy/functions/deploy-ledger.ts): the commit that serves, and for every database the
 // migration files it carries (name + SHA-256) with the applied version the server read from that database when it
 // recorded. The guard reads the records (GET) and judges every release file numbered above a database's FIRST recorded
 // version from them; at or below it (history older than the ledger) the git first-parent inference above still decides.

@@ -9,7 +9,7 @@ import {
   latestAttestationsParams,
   textArrayLiteral,
   withoutAttestationFlags,
-} from "../../attestation-read";
+} from "../modules/config/functions/attestation-read";
 
 /*
  * The attestation ledger read (ACA-2630, 22d round 4b), as plain code. Lukas's 22d phase A log

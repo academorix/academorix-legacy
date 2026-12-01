@@ -78,7 +78,7 @@ export const ERROR_CODES = [
   "audit_target_id_invalid",
   "audit_reason_required",
   "audit_event_not_found",
-  // the AI activity view (ACA-2745, services/platform/audit/ai-activity.ts)
+  // the AI activity view (ACA-2745, services/platform/audit/src/modules/audit/actions/ai-activity.ts)
   "audit_ai_kind_unknown",
   "audit_ai_channel_unknown",
   "audit_ai_person_invalid",

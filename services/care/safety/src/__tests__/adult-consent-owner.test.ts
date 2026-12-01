@@ -8,7 +8,7 @@ import {
   ADULT_DECIDES_CONSENT,
   ADULT_DECIDES_CONSENTS,
 } from "../modules/read_model/services/core.service";
-import { athleteOwnLoginGate } from "../../own-login-flag";
+import { athleteOwnLoginGate } from "../modules/safety/services/own-login-flag";
 import { careWorld, code, type CareWorld } from "./test-world";
 
 /*

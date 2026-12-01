@@ -1094,7 +1094,7 @@ export const CAPABILITY_FLAGS = {
   },
   /**
    * The safeguarding minimum of document types and incident kinds (ACA-2708, carried from ACA-1938;
-   * `services/academorix/people/src/modules/athletes/actions/document-type-gate.ts`, `services/care/safety/incident-kind-gate.ts`).
+   * `services/academorix/people/src/modules/athletes/actions/document-type-gate.ts`, `services/care/safety/src/modules/safety/listeners/incident-kind-gate.ts`).
    * With it on: an academy's `documents.hiddenTypes` can no longer hide the medical form, the photo
    * consent or "Other document"; the people service refuses a new document (or a type changed to one)
    * of a type the academy hides (`people_document_type_off`); the academy's `incidents.hiddenKinds`

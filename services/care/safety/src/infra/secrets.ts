@@ -32,3 +32,5 @@ export const betterStackHeartbeatEmergency = secret("BetterStackHeartbeatEmergen
  * environment) keeps it one-way. Local runs and tests use a fixed development key.
  */
 export const pickupCodePepper = secret("PickupCodePepper");
+
+export const betterStackHeartbeatLatePickups = secret("BetterStackHeartbeatLatePickups");

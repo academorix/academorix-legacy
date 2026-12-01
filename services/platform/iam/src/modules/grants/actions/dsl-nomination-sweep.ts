@@ -22,7 +22,6 @@
 import { safeguardingLeadExpiredIntents } from "@academorix/domain";
 import { toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 import { notifications } from "~encore/clients";
 
@@ -126,9 +125,3 @@ export const dslNominationSweep = api(
   async (): Promise<{ academies: number; closed: number; noticed: number }> =>
     runDslNominationSweep(),
 );
-
-export const _dslNominationSweep = new CronJob("iam-dsl-nomination-expiry-sweep", {
-  title: "Close safeguarding lead requests that ran out after 7 days and tell the person who asked",
-  every: "1h",
-  endpoint: dslNominationSweep,
-});

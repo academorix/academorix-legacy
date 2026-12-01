@@ -1,11 +1,11 @@
 import { appMeta } from "encore.dev";
-import { secret } from "encore.dev/config";
 
 import { readAppSecret } from "../../../../../../platform/service-kit/secrets";
 import { fakeLiveAllowed } from "./live-provider-env";
 import type { CameraStreamProvider } from "./stream-provider";
 import { CloudflareCameraStreams, parseStreamAccount } from "./stream-provider-cloudflare";
 import { FakeCameraStreams } from "./stream-provider-fake";
+import { cloudflareStream } from "../../../infra/secrets";
 
 /*
  * Which provider serves cameras that stream themselves (ACA-2830, ADR 0034):
@@ -18,8 +18,6 @@ import { FakeCameraStreams } from "./stream-provider-fake";
  * is `fakeLiveAllowed` (staging and production names refuse it whatever type Encore gives them). Cameras stay behind
  * `venue.cameras.available` and `venue.cameras`, both off everywhere: the secret alone turns nothing on.
  */
-
-const cloudflareStream = secret("CloudflareStream");
 
 export const fakeStreams = new FakeCameraStreams();
 

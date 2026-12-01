@@ -5,13 +5,11 @@
  * `BetterStackHeartbeatMessagingRetention`, set by a human in production only (unset = no ping),
  * read through `readAppSecret`. No thread, message or member is sent or logged.
  */
-import { secret } from "encore.dev/config";
 import { warn } from "encore.dev/log";
 
 import { runThenBeat } from "../../../../../../platform/service-kit/heartbeat";
 import { readAppSecret } from "../../../../../../platform/service-kit/secrets";
-
-const betterStackHeartbeatMessagingRetention = secret("BetterStackHeartbeatMessagingRetention");
+import { betterStackHeartbeatMessagingRetention } from "../../../infra/secrets";
 
 /** Runs the retention purge, then pings its heartbeat when the run finished. */
 export function afterMessagingRetention<T>(work: () => Promise<T>): Promise<T> {

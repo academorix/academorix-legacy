@@ -21,7 +21,7 @@ import {
   type AuditLine,
   type DatabaseRead,
   type ServeDeps,
-} from "../../deploy-migrations";
+} from "../modules/deploy/functions/deploy-migrations";
 
 /*
  * `GET /internal/deploy/migrations` (ACA-2851), the pure rules, with fakes only (no Encore, no
@@ -106,7 +106,10 @@ describe("the token", () => {
   });
 
   it("is compared in constant time: both sides hashed to equal length, then timingSafeEqual, never ===", () => {
-    const src = readFileSync(join(here, "../../deploy-migrations.ts"), "utf8");
+    const src = readFileSync(
+      join(here, "../modules/deploy/functions/deploy-migrations.ts"),
+      "utf8",
+    );
     const start = src.indexOf("export function tokenMatches(");
     const body = src.slice(start, src.indexOf("\n}\n", start));
     expect(body).toMatch(/createHash\("sha256"\)\.update\(presented, "utf8"\)\.digest\(\)/);
@@ -326,7 +329,7 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 const sourceFiles = walk(services).filter((f) => !f.endsWith(".test.ts"));
 const rel = (f: string) => relative(services, f).split("\\").join("/");
-const guardSrc = readFileSync(join(here, "../../deploy-guard.ts"), "utf8");
+const guardSrc = readFileSync(join(here, "../modules/deploy/actions/deploy-guard.ts"), "utf8");
 
 describe("wiring", () => {
   it("deploy-databases.ts names every database declared under services/, once, sorted", () => {
@@ -334,7 +337,10 @@ describe("wiring", () => {
     for (const f of sourceFiles)
       for (const m of readFileSync(f, "utf8").matchAll(/new\s+SQLDatabase\s*\(\s*"([\w-]+)"/g))
         if (m[1] !== undefined) declared.add(m[1]);
-    const listSrc = readFileSync(join(here, "../../deploy-databases.ts"), "utf8");
+    const listSrc = readFileSync(
+      join(here, "../modules/deploy/services/deploy-databases.ts"),
+      "utf8",
+    );
     const listed = [...listSrc.matchAll(/^ {4}name: "([\w-]+)",$/gm)].map((m) => m[1]);
     const named = [...listSrc.matchAll(/SQLDatabase\.named\("([\w-]+)"\)/g)].map((m) => m[1]);
     expect(declared.size).toBeGreaterThanOrEqual(41);
@@ -348,7 +354,7 @@ describe("wiring", () => {
     const users = sourceFiles
       .filter((f) => /from "\.\/deploy-databases"|deploy-databases"/.test(readFileSync(f, "utf8")))
       .map(rel);
-    expect(users).toEqual(["platform/config/deploy-guard.ts"]);
+    expect(users).toEqual(["platform/config/src/modules/deploy/actions/deploy-guard.ts"]);
   });
 
   it("DeployGuardToken is declared once, read only through readAppSecret, and no other file reads it or its header", () => {
@@ -361,11 +367,11 @@ describe("wiring", () => {
       if (/\bdeployGuardToken\b|configuredToken\b/.test(text)) holds.push(rel(f));
       if (/x-deploy-guard-token|DEPLOY_GUARD_HEADER/i.test(text)) headerUsers.push(rel(f));
     }
-    expect(declares).toEqual(["platform/config/deploy-guard.ts"]);
-    expect(holds).toEqual(["platform/config/deploy-guard.ts"]);
+    expect(declares).toEqual(["platform/config/src/modules/deploy/actions/deploy-guard.ts"]);
+    expect(holds).toEqual(["platform/config/src/modules/deploy/actions/deploy-guard.ts"]);
     expect(headerUsers.sort()).toEqual([
-      "platform/config/deploy-guard.ts",
-      "platform/config/deploy-migrations.ts",
+      "platform/config/src/modules/deploy/actions/deploy-guard.ts",
+      "platform/config/src/modules/deploy/functions/deploy-migrations.ts",
     ]);
     expect(guardSrc.match(/secret\("DeployGuardToken"\)/g)).toHaveLength(1);
     expect(guardSrc.match(/\bdeployGuardToken\b/g)).toHaveLength(2);
@@ -395,7 +401,10 @@ describe("wiring", () => {
     expect(SQL_VERSIONS).toBe(
       "SELECT version::text AS version, dirty FROM public.schema_migrations",
     );
-    const listSrc = readFileSync(join(here, "../../deploy-databases.ts"), "utf8");
+    const listSrc = readFileSync(
+      join(here, "../modules/deploy/services/deploy-databases.ts"),
+      "utf8",
+    );
     const entries = [...listSrc.matchAll(/^ {4}name: "([\w-]+)",$/gm)].length;
     // Each entry: exactly these two calls, each with its constant and no second argument.
     const calls = [...listSrc.matchAll(/(\w+)\.(\w+)(?:<\w+>)?\(([^)]*)\)/g)]

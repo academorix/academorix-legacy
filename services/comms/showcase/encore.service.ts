@@ -7,7 +7,7 @@ import {
   readOnlyAuthInternal,
   readOnlyGuard,
 } from "../../platform/service-kit/read-only";
-import { supportRecorder } from "./support-recorder";
+import { supportRecorder } from "./src/modules/showcase/functions/support-recorder";
 
 /**
  * showcase (spec 059) — the academy's studio: pieces (collages, photo sets and clips) made only

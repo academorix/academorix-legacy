@@ -6,7 +6,7 @@ import { safety, settings } from "~encore/clients";
 import { idem } from "#lib/testing";
 import type { SettingsChangedV1 } from "../../../../../../platform/settings/src/infra/topics";
 import { dropConsentPolicy, photoPolicyFrom } from "../services/consent-policy.service";
-import { onPhotoReaskChanged } from "../../../../consent-reannounce";
+import { onPhotoReaskChanged } from "../../safety/listeners/consent-reannounce";
 import { ConsentRow } from "../../../database/entities/entities";
 import * as events from "../../../infra/topics";
 import { getOrm } from "../../../database/orm";

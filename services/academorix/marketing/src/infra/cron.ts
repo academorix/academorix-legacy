@@ -2,6 +2,7 @@
 import { CronJob } from "encore.dev/cron";
 import { runDispatch } from "../modules/campaigns/actions/api-campaigns.action";
 import { sweepMarketingJobInputs } from "../modules/campaigns/actions/job-inputs.action";
+import { runBoostSync } from "../modules/site/actions/api-boost";
 import { runSiteDownloadSweep } from "../modules/site/actions/site-downloads.action";
 import { sweepSiteForms } from "../modules/site/actions/site-forms.action";
 import { runSiteImageSweep } from "../modules/site/actions/site-images.action";
@@ -76,4 +77,10 @@ export const _retryWebsiteLeads = new CronJob("marketing-website-leads-retry", {
   title: "Email website form submissions the landing could not deliver (retry + 30-day purge)",
   every: "5m",
   endpoint: retryWebsiteLeads,
+});
+
+export const _boostSync = new CronJob("marketing-boost-sync", {
+  title: "Boost: pause adverts whose switch or add-on ended, end finished boosts, refresh counts",
+  every: "1h",
+  endpoint: runBoostSync,
 });

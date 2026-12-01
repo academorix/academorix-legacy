@@ -3,8 +3,8 @@ import { CronJob } from "encore.dev/cron";
 import { recoverDemoSeed } from "../database/seeders/demo-ops.seeder";
 import { domainHealthSweep } from "../modules/domain/actions/domain-health.action";
 import { erasureCertificateSweep } from "../modules/erasure_certificate/actions/erasure-certificate.action";
-import { erasureSweep } from "../modules/erasure/actions/erasure.action";
 import { erasureTombstoneSweep } from "../modules/erasure/actions/erasure-tombstones.action";
+import { erasureSweep } from "../modules/erasure/actions/erasure.action";
 import { foundingNoticeSweep } from "../modules/founding/actions/founding-notice.action";
 import { backfillOrganizationOwners } from "../modules/org/actions/org-jobs.action";
 import { staffTransferSweep } from "../modules/staff/actions/staff-assignments.action";
@@ -18,6 +18,7 @@ import { sweepTenancyJobInputs } from "../modules/tenancy/actions/job-inputs.act
 import { runWorkflows } from "../modules/tenancy/actions/jobs.action";
 import { trialSweep } from "../modules/tenancy/actions/plans.action";
 import { sweepRealmHosts } from "../modules/tenancy/actions/realms.action";
+import { adoptRequirementItems } from "../modules/tenancy/actions/requirements-adopt";
 import { refreshStaleRollups } from "../modules/tenancy/actions/rollups.action";
 import { moveLegacyTypeOptIns } from "../modules/tenancy/actions/type-modules.action";
 
@@ -143,4 +144,10 @@ export const _staffPhotoLeaverCheck = new CronJob("tenancy-staff-photo-leaver-ch
   title: "Take down leavers' staff photos a lost event missed; alert Ops (counts only)",
   every: "15m",
   endpoint: staffPhotoLeaverCheck,
+});
+
+export const _requirementsAdopt = new CronJob("tenancy-requirements-adopt", {
+  title: "Requirements: hand the old review items to the one register",
+  schedule: "*/10 * * * *",
+  endpoint: adoptRequirementItems,
 });

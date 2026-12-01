@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { InferEntity } from "@mikro-orm/core";
 import { appMeta } from "encore.dev";
-import { secret } from "encore.dev/config";
 import { config } from "~encore/clients";
 
 import type { AuthData } from "../../../../../../../platform/service-kit/auth-data";
@@ -35,6 +34,7 @@ import {
   type StoredSetRow,
 } from "./redeem";
 import { approvalWords } from "./words";
+import { assistantApprovalLinkKey as linkKeySecret } from "../../../../infra/secrets";
 
 /*
  * The approval controls' store and wiring (ACA-2724): assistant_approval_sets
@@ -56,8 +56,6 @@ import { approvalWords } from "./words";
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
-
-const linkKeySecret = secret("AssistantApprovalLinkKey");
 
 let testLinkKey: string | null | undefined;
 /** Tests only: the link key to use (null = unset), or undefined for the environment's. */

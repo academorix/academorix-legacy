@@ -29,7 +29,7 @@ import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { readOnlyError } from "#lib/read-only";
 import { recordAudit } from "../../safety/functions/audit-publish.function";
-import { consentChangeDetails } from "../../../../consent-audit";
+import { consentChangeDetails } from "../../safety/functions/consent-audit";
 import { visibleKindsFor } from "../../safety/listeners/consent-features.listener";
 import { consentChanged } from "../../../infra/topics";
 import { idempotencyStore } from "../../../infra/cache";
@@ -100,7 +100,7 @@ import type {
   PickupPersonWire,
   SessionTrackerWire,
 } from "../../safety/functions/wire.function";
-import { gate } from "../../../../gate";
+import { gate } from "../../safety/functions/gate";
 
 /*
  * Family endpoints. A guardian reads and manages only their own children (another family's

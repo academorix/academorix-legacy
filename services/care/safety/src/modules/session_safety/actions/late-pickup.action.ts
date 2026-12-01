@@ -6,7 +6,7 @@ import { notifications, scheduling, settings } from "~encore/clients";
 
 import { authAs } from "#lib/synthetic-auth";
 import { dslRota, loadSettings } from "../../read_model/services/core.service";
-import { afterLatePickups } from "../../../../cron-heartbeats";
+import { afterLatePickups } from "../../safety/services/cron-heartbeats";
 import { MarkRow } from "../../../database/entities/entities";
 import { knownTenants } from "../../read_model/actions/internal.action";
 import { getOrm } from "../../../database/orm";

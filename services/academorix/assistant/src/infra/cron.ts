@@ -1,6 +1,7 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
 import { sweepApprovalSetsHourly } from "../modules/ai_consent/functions/approvals/api";
+import { sweepOutsideApprovalsHourly } from "../modules/ai_consent/functions/approvals/outside-api";
 import {
   purgeOldBriefRunsDaily,
   runMorningBriefsQuarterly,
@@ -124,4 +125,10 @@ export const _matchReportRetention = new CronJob("assistant-match-report-retenti
     "Purge match report drafts after 90 days and approved reports after 7 years (2 if no child) from approval",
   schedule: "57 3 * * *",
   endpoint: purgeOldMatchReportsDaily,
+});
+
+export const _outsideApprovalSweep = new CronJob("assistant-outside-approval-sweep", {
+  title: "Expire waiting outside assistant approvals and delete them 30 days later",
+  schedule: "17 * * * *",
+  endpoint: sweepOutsideApprovalsHourly,
 });

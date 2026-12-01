@@ -1,6 +1,5 @@
 import { FAMILY_CONSENT_KIND } from "@academorix/domain";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { Subscription } from "encore.dev/pubsub";
 
 import {
@@ -34,9 +33,3 @@ export const seasonReelRetentionDaily = api(
   { expose: false, method: "POST", path: "/internal/video/season-reel/retention/daily" },
   async (): Promise<{ deleted: number }> => runSeasonReelRetention(),
 );
-
-export const _seasonReelRetention = new CronJob("video-season-reel-retention", {
-  title: "Season reels: delete 60 days after the season ends",
-  schedule: "55 3 * * *",
-  endpoint: seasonReelRetentionDaily,
-});

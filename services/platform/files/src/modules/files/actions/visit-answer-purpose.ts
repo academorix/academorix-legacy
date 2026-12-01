@@ -2,7 +2,7 @@
  * The two answer purposes of an Oversight visit (BACKEND-BRIEF A13, ACA-878 / IN-14; CTO decision of
  * 26 Nov): `visit_video` (a clip of at most 30 seconds) and `visit_voice_note` (at most 30 seconds).
  * Their own module, pure, so the limits and the scan rule are written once and the Oversight service's
- * recording permits (`services/oversight/oversight/answer-media.ts`) are checked against them by test.
+ * recording permits (`services/oversight/oversight/src/modules/answer_media/functions/answer-media.ts`) are checked against them by test.
  *
  * Where they stand: these are NOT client upload purposes of this service. `PURPOSES` in api.ts is the
  * list a member's `requestUpload` accepts, and it does not hold them, so a tenant upload with either is

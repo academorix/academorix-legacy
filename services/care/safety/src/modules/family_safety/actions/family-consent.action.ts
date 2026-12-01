@@ -45,7 +45,7 @@ import type {
   FamilyConsentReportWire,
   FamilyConsentStatusWire,
 } from "../../safety/functions/wire.function";
-import { gate } from "../../../../gate";
+import { gate } from "../../safety/functions/gate";
 
 /*
  * First-use family consent (owner decision of 27 Nov 2026, FIG-88; domain safety/family-consent.ts).

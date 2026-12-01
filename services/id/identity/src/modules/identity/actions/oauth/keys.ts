@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto";
 
-import { secret } from "encore.dev/config";
 import {
   calculateJwkThumbprint,
   exportJWK,
@@ -20,6 +19,10 @@ import {
   type AccessTokenClaims,
   type Ed25519PrivateJwk,
 } from "./rules";
+import {
+  oAuthSigningKey as oauthSigningKey,
+  oAuthSigningKeyPrevious as oauthSigningKeyPrevious,
+} from "../../../../infra/secrets";
 
 /*
  * The access tokens' signing keys (ACA-2714). Names only: the owner sets each value in Infisical
@@ -35,9 +38,6 @@ import {
  * includes the reserved value `unset` (ACA-2736): a previous key reading it means there is none
  * (rules.ts `signingKeyPlan`). A token is never logged.
  */
-
-const oauthSigningKey = secret("OAuthSigningKey");
-const oauthSigningKeyPrevious = secret("OAuthSigningKeyPrevious");
 
 type SignKey = Awaited<ReturnType<typeof importJWK>>;
 

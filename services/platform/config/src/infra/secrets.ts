@@ -13,3 +13,8 @@ export const betterStackHeartbeatScheduler = secret("BetterStackHeartbeatSchedul
  * read only through `readAppSecret`; unset = no forwarded IP is trusted.
  */
 export const edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret");
+
+export const betterStackHeartbeatPubsubCanary = secret("BetterStackHeartbeatPubsubCanary");
+
+/** The deploy guard's token (value set by a human per environment; names only in the repo). */
+export const deployGuardToken = secret("DeployGuardToken");

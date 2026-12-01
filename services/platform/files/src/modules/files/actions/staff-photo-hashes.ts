@@ -1,7 +1,6 @@
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
 import { config, tenancy } from "~encore/clients";
 
@@ -541,10 +540,3 @@ export const staffPhotoHashBackfill = api(
   { expose: false, method: "POST", path: "/internal/files/staff-photo-hash-backfill" },
   async (): Promise<StaffPhotoHashCronResult> => guard(() => runStaffPhotoHashCron()),
 );
-
-export const _staffPhotoHashBackfill = new CronJob("files-staff-photo-hash-backfill", {
-  title:
-    "Hash staff official photos that have no content hash yet; delete hashes of uploads never attached",
-  every: "15m",
-  endpoint: staffPhotoHashBackfill,
-});

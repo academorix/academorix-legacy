@@ -1,6 +1,5 @@
 import { fromPublicId, tryFromPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 
 import type { AuthData } from "../../../../../../../platform/service-kit/auth-data";
 import { caller } from "../../../../../../../platform/service-kit/authz";
@@ -339,10 +338,3 @@ export const purgeOAuth = api(
   async (): Promise<{ codes: number; tokens: number; grants: number; clients: number }> =>
     purgeEnded(new Date()),
 );
-
-/** Daily: what ended 30 days ago, and registered clients unused for 30 days with no grant. */
-export const _purgeOAuthDaily = new CronJob("identity-oauth-purge", {
-  title: "Delete ended OAuth codes, tokens and grants, and unused registered clients",
-  schedule: "27 3 * * *",
-  endpoint: purgeOAuth,
-});

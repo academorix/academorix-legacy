@@ -29,7 +29,7 @@ import {
   LATEST_ATTESTATIONS_SQL,
   latestAttestationsParams,
   withoutAttestationFlags,
-} from "../../../../attestation-read";
+} from "../../config/functions/attestation-read";
 import { getOrm } from "../../../database/orm";
 
 /*

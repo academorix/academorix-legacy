@@ -25,8 +25,8 @@ import {
   type ReadDeps,
   type RecordDeps,
   type RollRecord,
-} from "../../deploy-ledger";
-import type { DatabaseMigrations } from "../../deploy-migrations";
+} from "../modules/deploy/functions/deploy-ledger";
+import type { DatabaseMigrations } from "../modules/deploy/functions/deploy-migrations";
 
 /*
  * The roll ledger (ACA-2851 r3), the pure rules, with fakes only (no Encore, no database, no real token). Threat model
@@ -595,8 +595,11 @@ const sourceFiles = walk(services).filter((f) => !f.endsWith(".test.ts"));
 const rel = (f: string) => relative(services, f).split("\\").join("/");
 
 describe("wiring", () => {
-  const guardSrc = readFileSync(join(here, "../../deploy-guard.ts"), "utf8");
-  const storeSrc = readFileSync(join(here, "../../deploy-ledger-store.ts"), "utf8");
+  const guardSrc = readFileSync(join(here, "../modules/deploy/actions/deploy-guard.ts"), "utf8");
+  const storeSrc = readFileSync(
+    join(here, "../modules/deploy/functions/deploy-ledger-store.ts"),
+    "utf8",
+  );
   const migration = readFileSync(
     join(here, "..", "database", "migrations", "4_deploy_roll_ledger.up.sql"),
     "utf8",
@@ -631,7 +634,7 @@ describe("wiring", () => {
     expect(guardSrc).toMatch(
       /return \{ env: meta\.environment\.name, revision: meta\.build\.revision, deployId: meta\.deploy\.id \};/,
     );
-    const src = readFileSync(join(here, "../../deploy-ledger.ts"), "utf8");
+    const src = readFileSync(join(here, "../modules/deploy/functions/deploy-ledger.ts"), "utf8");
     expect(src).toMatch(/if \(!tokenMatches\(presented, expected\)\) return "mismatch";/);
     // The body is read only after the token check returned null.
     const serve = src.slice(src.indexOf("export async function serveRecordRoll("));
@@ -650,11 +653,13 @@ describe("wiring", () => {
     const setters = sourceFiles
       .filter((f) => readFileSync(f, "utf8").includes("app.deploy_ledger"))
       .map(rel);
-    expect(setters).toEqual(["platform/config/deploy-ledger-store.ts"]);
+    expect(setters).toEqual([
+      "platform/config/src/modules/deploy/functions/deploy-ledger-store.ts",
+    ]);
     const users = sourceFiles
       .filter((f) => /from "\.\/deploy-ledger-store"/.test(readFileSync(f, "utf8")))
       .map(rel);
-    expect(users).toEqual(["platform/config/deploy-guard.ts"]);
+    expect(users).toEqual(["platform/config/src/modules/deploy/actions/deploy-guard.ts"]);
   });
 
   it("migration 4: append-only for everyone, RLS enabled and forced, no policy that changes or removes a row", () => {

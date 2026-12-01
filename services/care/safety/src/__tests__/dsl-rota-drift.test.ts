@@ -21,7 +21,7 @@ import {
   hasDrift,
   rotaDrift,
   rotaRepairAudit,
-} from "../../dsl-rota-drift";
+} from "../modules/dsl_rota/functions/dsl-rota-drift";
 
 describe("rotaDrift (pure)", () => {
   it("a rota that agrees with iam has no drift", () => {

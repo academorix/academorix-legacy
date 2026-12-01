@@ -9,7 +9,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { audit } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../../../../service-kit/testing";
-import { aiActivityDeps } from "../../../../ai-activity";
+import { aiActivityDeps } from "../actions/ai-activity";
 import { appendAuditEvent } from "../services/chain.service";
 import { auditRecorded } from "../../../infra/topics";
 

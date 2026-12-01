@@ -27,7 +27,7 @@ import {
   isSpecialIdentifier,
   parseAiActivityFilter,
   type AiActivityFilter,
-} from "../../../../ai-activity-rules";
+} from "../services/ai-activity-rules";
 
 const USER = "usr_01JABCDEFGHJKMNPQRSTVWXYZ0";
 const OTHER = "usr_01JZZZZZZZZZZZZZZZZZZZZZZ0";

@@ -5,6 +5,8 @@ import { retentionDaily } from "../modules/match_analysis/actions/internal.actio
 import { batchPoll } from "../modules/match_analysis/actions/worker-api.action";
 import { skillsRetentionDaily } from "../modules/skills_challenges/actions/skills-internal.action";
 import { trialRetentionDaily } from "../modules/trial_day/actions/trial-day-api.action";
+import { trackingTickEndpoint } from "../modules/video_analysis/functions/platform-internal";
+import { seasonReelRetentionDaily } from "../modules/video_analysis/functions/season-reel-internal";
 
 export const _highlightRetention = new CronJob("video-highlights-retention", {
   title: "Video highlights: delete reels after the season ends",
@@ -34,4 +36,16 @@ export const _trialRetention = new CronJob("video-trial-retention", {
   title: "Trial-day video: delete trialists' clips and stats after the trial closes",
   schedule: "55 3 * * *",
   endpoint: trialRetentionDaily,
+});
+
+export const _videoTrackingTick = new CronJob("video-tracking-tick", {
+  title: "Video analysis: move tracking files on (rewrites owed, recomputes, retention)",
+  every: "10m",
+  endpoint: trackingTickEndpoint,
+});
+
+export const _seasonReelRetention = new CronJob("video-season-reel-retention", {
+  title: "Season reels: delete 60 days after the season ends",
+  schedule: "55 3 * * *",
+  endpoint: seasonReelRetentionDaily,
 });

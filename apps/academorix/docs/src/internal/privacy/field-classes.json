@@ -514,7 +514,7 @@
    "fields": 238
   },
   "comms/showcase": {
-   "file": "services/comms/showcase/field-classes.ts",
+   "file": "services/comms/showcase/src/database/entities/field-classes.ts",
    "entities": {
     "HandoffRow": {
      "table": "handoffs",
@@ -670,7 +670,7 @@
    "fields": 16
   },
   "oversight/handshake": {
-   "file": "services/oversight/handshake/field-classes.ts",
+   "file": "services/oversight/handshake/src/database/entities/field-classes.ts",
    "entities": {
     "ContactCodeRow": {
      "table": "handshake_contact_codes",
@@ -733,7 +733,7 @@
    "unknownEntities": []
   },
   "oversight/oversight": {
-   "file": "services/oversight/oversight/field-classes.ts",
+   "file": "services/oversight/oversight/src/database/entities/field-classes.ts",
    "entities": {
     "AnswerMediaSettingsRow": {
      "table": "authority_answer_media_settings",

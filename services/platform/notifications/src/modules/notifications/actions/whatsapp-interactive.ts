@@ -1,5 +1,4 @@
 import { isStopKeyword, type WhatsAppMessage as ChannelWhatsAppMessage } from "@academorix/domain";
-import { secret } from "encore.dev/config";
 import { error, warn } from "encore.dev/log";
 
 import { replayVerdict } from "../../../../../../academorix/assistant/src/modules/ai_consent/functions/security/channel-rules";
@@ -45,6 +44,7 @@ import {
   whatsappAppSecret,
   whatsappCredentials,
 } from "../../whatsapp/services/whatsapp-send.service";
+import { whatsAppAssistantAccessToken as assistantAccessToken } from "../../../infra/secrets";
 
 /*
  * The Academorix Assistant's own WhatsApp sender (ACA-2733), kept apart from the academy
@@ -93,8 +93,6 @@ import {
  * adapter names both from the channel link (ACA-2718), never from the number or the text.
  * Never logs a number, a body or a credential.
  */
-
-const assistantAccessToken = secret("WhatsAppAssistantAccessToken");
 
 /** The prefix of every assistant inbound dedupe key (the messaging relay's is `whatsapp:`). */
 export const ASSISTANT_DEDUPE_PREFIX = "whatsapp-assistant:";

@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { FLAG_CATALOGUE } from "@academorix/api";
 
-import { INCIDENT_ONLY_OFF_FLAGS, incidentOnlyOffRefused } from "../../incident-only-off";
+import {
+  INCIDENT_ONLY_OFF_FLAGS,
+  incidentOnlyOffRefused,
+} from "../modules/config/functions/incident-only-off";
 
 /* ACA-2919 kill switch: the revoked-before check goes off only through the Ops incident pause. */
 

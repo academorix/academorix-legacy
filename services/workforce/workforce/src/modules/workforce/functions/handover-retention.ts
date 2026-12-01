@@ -1,6 +1,5 @@
 import { toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
 
 import { guard } from "../../../../../../platform/service-kit/errors";
@@ -56,9 +55,3 @@ export const handoverRetentionDaily = api(
   { expose: false, method: "POST", path: "/internal/workforce/handover-retention" },
   async (): Promise<{ deleted: number }> => guard(() => purgeHandovers()),
 );
-
-export const _handoverRetention = new CronJob("workforce-handover-retention", {
-  title: "Shift handovers: delete 90 days after they were written",
-  schedule: "35 3 * * *",
-  endpoint: handoverRetentionDaily,
-});

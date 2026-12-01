@@ -6,7 +6,7 @@ import attendance from "../../../../../../academorix/attendance/src/modules/atte
 import calendar from "../../../../../../academorix/calendar-sync/src/modules/calendar_sync/functions/settings-definitions.function";
 import commerce from "../../../../../../pay/commerce/src/modules/settings/functions/settings-definitions.function";
 import community from "../../../../../../community/community/src/modules/community/functions/settings-definitions.function";
-import showcase from "../../../../../../comms/showcase/settings-definitions";
+import showcase from "../../../../../../comms/showcase/src/modules/showcase/functions/settings-definitions";
 import config from "../../../../../config/src/modules/flags/functions/settings.function";
 import facilities from "../../../../../../venue/facilities/src/modules/bookings/functions/settings-definitions.function";
 import files from "../../../../../files/src/modules/files/functions/settings-definitions.function";

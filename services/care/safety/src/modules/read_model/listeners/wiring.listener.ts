@@ -21,9 +21,9 @@ import {
   type TeamChangedV1,
 } from "../../../../../../platform/tenancy/src/infra/topics";
 import { rememberTenant, type Em } from "../services/core.service";
-import { syncRotaMember } from "../../../../dsl-rota-check";
-import { dslRotaDeliveryTracked } from "../../../../dsl-rota-delivery";
-import { DSL_ROLE } from "../../../../dsl-rota-drift";
+import { syncRotaMember } from "../../dsl_rota/actions/dsl-rota-check";
+import { dslRotaDeliveryTracked } from "../../dsl_rota/actions/dsl-rota-delivery";
+import { DSL_ROLE } from "../../dsl_rota/functions/dsl-rota-drift";
 import { AthleteRow, AthleteTeamRow } from "../../../database/entities/entities";
 import { applyStaff, upsertAthlete, upsertTeam } from "../actions/internal.action";
 import { tellOwnersNoLead } from "../../safeguarding/actions/no-lead.action";

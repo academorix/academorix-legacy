@@ -1,7 +1,6 @@
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { RequirementStatus } from "@academorix/domain";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error as logError, info } from "encore.dev/log";
 import { verification } from "~encore/clients";
 
@@ -282,12 +281,6 @@ export const adoptRequirementItems = api(
   { expose: false, method: "POST", path: "/internal/tenancy/requirements/adopt" },
   async (): Promise<AdoptTally & { remaining: number }> => adoptLegacyItems(),
 );
-
-export const _requirementsAdopt = new CronJob("tenancy-requirements-adopt", {
-  title: "Requirements: hand the old review items to the one register",
-  schedule: "*/10 * * * *",
-  endpoint: adoptRequirementItems,
-});
 
 export interface RequirementsAdoptionWire {
   /** Old items not handed over yet (0 once the move is finished). */

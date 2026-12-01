@@ -36,7 +36,10 @@ import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "#lib/support-
 import { readType, typeVerdict } from "#lib/type-gate";
 import { academyCapabilityOn, killSwitchOf } from "../../../../../service-kit/flag-answer";
 import { publishOverrideChanged, recordAudit } from "../../config/functions/audit-publish.function";
-import { INCIDENT_ONLY_OFF_REFUSAL, incidentOnlyOffRefused } from "../../../../incident-only-off";
+import {
+  INCIDENT_ONLY_OFF_REFUSAL,
+  incidentOnlyOffRefused,
+} from "../../config/functions/incident-only-off";
 import { idempotencyStore } from "../../../infra/cache";
 import {
   changeHistory,

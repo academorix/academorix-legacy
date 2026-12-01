@@ -2,7 +2,6 @@ import type { IncomingMessage } from "node:http";
 
 import type { TelegramMessage } from "@academorix/domain";
 import { api } from "encore.dev/api";
-import { secret } from "encore.dev/config";
 import { warn } from "encore.dev/log";
 
 import {
@@ -23,6 +22,10 @@ import {
   type TelegramBot,
   type TelegramWebhookDeps,
 } from "./telegram-rule";
+import {
+  telegramAssistantBotToken as botToken,
+  telegramAssistantWebhookSecret as webhookSecret,
+} from "../../../../infra/secrets";
 
 /*
  * ACA-2737 — the Telegram channel's Encore side; the rules are channels/telegram-rule.ts.
@@ -46,9 +49,6 @@ import {
  * linked person's academy; this file reads no tenant, no academy and no person: the link does.
  * Never logs a Telegram user id, a chat id, a message, a token or a URL with the token in it.
  */
-
-const botToken = secret("TelegramAssistantBotToken");
-const webhookSecret = secret("TelegramAssistantWebhookSecret");
 
 /** The Bot API's base; the token is a path segment, so a request URL is never logged. */
 const BOT_API = "https://api.telegram.org";

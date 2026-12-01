@@ -8,14 +8,12 @@
  * alerts (`identity.account_erase_failed`) still name a failed erase.
  */
 import { api } from "encore.dev/api";
-import { secret } from "encore.dev/config";
 import { warn } from "encore.dev/log";
 
 import { runThenBeat } from "../../../../../../platform/service-kit/heartbeat";
 import { readAppSecret } from "../../../../../../platform/service-kit/secrets";
 import { eraseDeletedAccounts } from "../../account/actions/account-erase-job.action";
-
-const betterStackHeartbeatAccountErase = secret("BetterStackHeartbeatAccountErase");
+import { betterStackHeartbeatAccountErase } from "../../../infra/secrets";
 
 /** Internal: the erase cron's endpoint, the erase job then its heartbeat. */
 export const eraseDeletedAccountsCron = api(

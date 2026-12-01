@@ -25,8 +25,11 @@ import {
   type RetireAuditLine,
   type RetireDeps,
   type RetireText,
-} from "../../deploy-retire";
-import { RETIRE_APPROVERS, type RetireApprover } from "../../deploy-retire-approvers";
+} from "../modules/deploy_retire/functions/deploy-retire";
+import {
+  RETIRE_APPROVERS,
+  type RetireApprover,
+} from "../modules/deploy_retire/functions/deploy-retire-approvers";
 import {
   canonicalKeyBytes,
   fingerprintOf,
@@ -42,7 +45,7 @@ import {
   SSH_KEY_TYPES,
   sshString,
   verifySshSignature,
-} from "../../deploy-retire-signature";
+} from "../modules/deploy_retire/functions/deploy-retire-signature";
 
 /*
  * The roll ledger's retire list (ACA-2851 r4), the pure rules, with fakes and throw-away keys only (no Encore, no
@@ -728,7 +731,10 @@ function keyOf(k: TestKey) {
 describe("the approver list", () => {
   it("this release's list is usable: handles, accepted public keys, every name and key once, no private key", () => {
     expect(approverTable(RETIRE_APPROVERS).ok).toBe(true);
-    const src = readFileSync(join(here, "../../deploy-retire-approvers.ts"), "utf8");
+    const src = readFileSync(
+      join(here, "../modules/deploy_retire/functions/deploy-retire-approvers.ts"),
+      "utf8",
+    );
     expect(src).not.toMatch(/PRIVATE KEY|BEGIN OPENSSH/);
   });
 
@@ -919,7 +925,10 @@ describe("POST: two different people, each really checked", () => {
     // The list cannot hold one key material twice, so the endpoint's own check is defence in depth: the rule it applies.
     expect(sameKeyMaterial(keyOf(ANA), keyOf(sameKeyAs(ANA, "ana-hw", "ssh:")))).toBe(true);
     expect(sameKeyMaterial(keyOf(ANA), keyOf(BEN))).toBe(false);
-    const src = readFileSync(join(here, "../../deploy-retire.ts"), "utf8");
+    const src = readFileSync(
+      join(here, "../modules/deploy_retire/functions/deploy-retire.ts"),
+      "utf8",
+    );
     const serve = src.slice(src.indexOf("export async function serveRecordRetire("));
     expect(serve).toMatch(
       /if \(sameKeyMaterial\(proposerKey, approverKey\)\)\s+return refuse\(\s+"self_approval"/,
@@ -1260,14 +1269,20 @@ describe("r7: A and -A are one key (the canonical material masks the sign bit)",
     expect(sameKeyMaterial(keyOf(ANA), keyOf(negationOf(ANA, "ana-neg", null)))).toBe(true);
     expect(sameKeyMaterial(keyOf(CAM), keyOf(negationOf(CAM, "cam-neg", null)))).toBe(true);
     expect(sameKeyMaterial(keyOf(ANA), keyOf(BEN))).toBe(false);
-    const rules = readFileSync(join(here, "../../deploy-retire.ts"), "utf8");
+    const rules = readFileSync(
+      join(here, "../modules/deploy_retire/functions/deploy-retire.ts"),
+      "utf8",
+    );
     // The rules never compare raw bytes, wire forms or fingerprints, and never hash a key themselves.
     expect(rules).not.toMatch(/\.raw\b|\.wire\b|keyMaterialOf\(|fingerprintOf\(|createHash/);
     expect(rules).toMatch(/seen\.has\(key\.material\)/);
     expect(rules).toMatch(
       /proposerKeyMaterial: proposerKey\.material,\s+approverKeyMaterial: approverKey\.material,/,
     );
-    const sig = readFileSync(join(here, "../../deploy-retire-signature.ts"), "utf8");
+    const sig = readFileSync(
+      join(here, "../modules/deploy_retire/functions/deploy-retire-signature.ts"),
+      "utf8",
+    );
     const fnOf = (name: string) => {
       const from = sig.indexOf(`export function ${name}(`);
       return sig.slice(from, sig.indexOf("\n}\n", from));
@@ -1482,9 +1497,15 @@ function walk(dir: string, out: string[] = []): string[] {
 const rel = (f: string) => relative(services, f).split("\\").join("/");
 
 describe("wiring", () => {
-  const guardSrc = readFileSync(join(here, "../../deploy-guard.ts"), "utf8");
-  const storeSrc = readFileSync(join(here, "../../deploy-ledger-store.ts"), "utf8");
-  const rulesSrc = readFileSync(join(here, "../../deploy-retire.ts"), "utf8");
+  const guardSrc = readFileSync(join(here, "../modules/deploy/actions/deploy-guard.ts"), "utf8");
+  const storeSrc = readFileSync(
+    join(here, "../modules/deploy/functions/deploy-ledger-store.ts"),
+    "utf8",
+  );
+  const rulesSrc = readFileSync(
+    join(here, "../modules/deploy_retire/functions/deploy-retire.ts"),
+    "utf8",
+  );
   const migration = readFileSync(
     join(here, "..", "database", "migrations", "5_deploy_roll_retires.up.sql"),
     "utf8",
@@ -1504,7 +1525,9 @@ describe("wiring", () => {
       .filter((f) => !f.endsWith(".test.ts") && !f.endsWith("deploy-guard.ts"))
       .filter((f) => /\/internal\/deploy\/retires/.test(readFileSync(f, "utf8")))
       .map(rel);
-    expect(elsewhere).toEqual(["platform/config/deploy-retire.ts"]);
+    expect(elsewhere).toEqual([
+      "platform/config/src/modules/deploy_retire/functions/deploy-retire.ts",
+    ]);
   });
 
   it("the route goes through the shared token check, this release's approver list and the server's own build", () => {

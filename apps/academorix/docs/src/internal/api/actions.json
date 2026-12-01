@@ -11185,7 +11185,7 @@
     "type": "AiActivityPageWire",
     "hash": "0a84853ca589"
    },
-   "source": "services/platform/audit/ai-activity.ts"
+   "source": "services/platform/audit/src/modules/audit/actions/ai-activity.ts"
   },
   {
    "key": "audit.auditLog",
@@ -11380,7 +11380,7 @@
     "type": "AiActivityExportWire",
     "hash": "d52d33d15f9a"
    },
-   "source": "services/platform/audit/ai-activity.ts"
+   "source": "services/platform/audit/src/modules/audit/actions/ai-activity.ts"
   },
   {
    "key": "audit.myAiActivity",
@@ -11427,7 +11427,7 @@
     "type": "MyAiActivityPageWire",
     "hash": "4535e3ff1c7c"
    },
-   "source": "services/platform/audit/ai-activity.ts"
+   "source": "services/platform/audit/src/modules/audit/actions/ai-activity.ts"
   },
   {
    "key": "audit.purgeAll",
@@ -29947,7 +29947,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/platform/config/deploy-guard.ts"
+   "source": "services/platform/config/src/modules/deploy/actions/deploy-guard.ts"
   },
   {
    "key": "config.health",
@@ -30079,7 +30079,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/platform/config/pubsub-canary.ts"
+   "source": "services/platform/config/src/modules/config/actions/pubsub-canary.ts"
   },
   {
    "key": "config.listFlagAttestations",
@@ -30433,7 +30433,7 @@
     "type": null,
     "hash": "113bb02f9d1d"
    },
-   "source": "services/platform/config/pubsub-canary.ts"
+   "source": "services/platform/config/src/modules/config/actions/pubsub-canary.ts"
   },
   {
    "key": "config.readDeployRolls",
@@ -30479,7 +30479,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/platform/config/deploy-guard.ts"
+   "source": "services/platform/config/src/modules/deploy/actions/deploy-guard.ts"
   },
   {
    "key": "config.recordDeployRetire",
@@ -30525,7 +30525,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/platform/config/deploy-guard.ts"
+   "source": "services/platform/config/src/modules/deploy/actions/deploy-guard.ts"
   },
   {
    "key": "config.recordDeployRoll",
@@ -30571,7 +30571,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/platform/config/deploy-guard.ts"
+   "source": "services/platform/config/src/modules/deploy/actions/deploy-guard.ts"
   },
   {
    "key": "config.schedulerHeartbeat",
@@ -49445,7 +49445,7 @@
     "type": "ReceptionScreenWire",
     "hash": "cf06271d98d7"
    },
-   "source": "services/desk/front-desk/reception-screen.ts"
+   "source": "services/desk/front-desk/src/modules/front_desk/actions/reception-screen.ts"
   },
   {
    "key": "frontdesk.recordTillMovement",
@@ -50236,7 +50236,7 @@
     "type": "BeginHandshakeResponse",
     "hash": "b806210c8883"
    },
-   "source": "services/oversight/handshake/api.ts"
+   "source": "services/oversight/handshake/src/modules/handshake/actions/api.ts"
   },
   {
    "key": "handshake.completePublicHandshake",
@@ -50280,7 +50280,7 @@
     "type": "HandshakeConfirmationResponse",
     "hash": "d5933dfed79b"
    },
-   "source": "services/oversight/handshake/api.ts"
+   "source": "services/oversight/handshake/src/modules/handshake/actions/api.ts"
   },
   {
    "key": "handshake.confirmInspectionHandshake",
@@ -50326,7 +50326,7 @@
     "type": "HandshakeConfirmationResponse",
     "hash": "d5933dfed79b"
    },
-   "source": "services/oversight/handshake/api.ts"
+   "source": "services/oversight/handshake/src/modules/handshake/actions/api.ts"
   },
   {
    "key": "handshake.getHandshakeLicenceContact",
@@ -50370,7 +50370,7 @@
     "type": "LicenceContactResponse",
     "hash": "956bb840c5da"
    },
-   "source": "services/oversight/handshake/api.ts"
+   "source": "services/oversight/handshake/src/modules/handshake/actions/api.ts"
   },
   {
    "key": "handshake.getInspectionHandshake",
@@ -50414,7 +50414,7 @@
     "type": "HandshakeStatusResponse",
     "hash": "e96e35386658"
    },
-   "source": "services/oversight/handshake/api.ts"
+   "source": "services/oversight/handshake/src/modules/handshake/actions/api.ts"
   },
   {
    "key": "handshake.requestHandshakeContactCode",
@@ -50458,7 +50458,7 @@
     "type": "ContactCodeRequestedResponse",
     "hash": "797e992ed129"
    },
-   "source": "services/oversight/handshake/api.ts"
+   "source": "services/oversight/handshake/src/modules/handshake/actions/api.ts"
   },
   {
    "key": "handshake.saveHandshakeLicenceContact",
@@ -50502,7 +50502,7 @@
     "type": "LicenceContactResponse",
     "hash": "956bb840c5da"
    },
-   "source": "services/oversight/handshake/api.ts"
+   "source": "services/oversight/handshake/src/modules/handshake/actions/api.ts"
   },
   {
    "key": "iam.academyPrivilegedHolders",
@@ -82256,7 +82256,7 @@
     "type": "AnswerMediaSettingsResponse",
     "hash": "60a7ee354470"
    },
-   "source": "services/oversight/oversight/answer-media-api.ts"
+   "source": "services/oversight/oversight/src/modules/answer_media/actions/answer-media-api.ts"
   },
   {
    "key": "oversight.getInspectorDeviceKey",
@@ -82300,7 +82300,7 @@
     "type": "InspectorDeviceKeyResponse",
     "hash": "2730b2ac2f5b"
    },
-   "source": "services/oversight/oversight/device-key-api.ts"
+   "source": "services/oversight/oversight/src/modules/device_key/actions/device-key-api.ts"
   },
   {
    "key": "oversight.getOversightFigures",
@@ -82344,7 +82344,7 @@
     "type": "FiguresResponse",
     "hash": "b6543dafd1d7"
    },
-   "source": "services/oversight/oversight/api.ts"
+   "source": "services/oversight/oversight/src/modules/oversight/actions/api.ts"
   },
   {
    "key": "oversight.getOversightMapTile",
@@ -82388,7 +82388,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/oversight/oversight/map-tiles-api.ts"
+   "source": "services/oversight/oversight/src/modules/map_tiles/actions/map-tiles-api.ts"
   },
   {
    "key": "oversight.getOversightMapTileGlyphs",
@@ -82432,7 +82432,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/oversight/oversight/map-tiles-api.ts"
+   "source": "services/oversight/oversight/src/modules/map_tiles/actions/map-tiles-api.ts"
   },
   {
    "key": "oversight.getOversightMapTileSprite",
@@ -82476,7 +82476,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/oversight/oversight/map-tiles-api.ts"
+   "source": "services/oversight/oversight/src/modules/map_tiles/actions/map-tiles-api.ts"
   },
   {
    "key": "oversight.getOversightMapTileStyle",
@@ -82520,7 +82520,7 @@
     "type": null,
     "hash": "74234e98afe7"
    },
-   "source": "services/oversight/oversight/map-tiles-api.ts"
+   "source": "services/oversight/oversight/src/modules/map_tiles/actions/map-tiles-api.ts"
   },
   {
    "key": "oversight.getOversightMapTiles",
@@ -82564,7 +82564,7 @@
     "type": "OversightMapTilesResponse",
     "hash": "31ad9aa9309d"
    },
-   "source": "services/oversight/oversight/map-tiles-api.ts"
+   "source": "services/oversight/oversight/src/modules/map_tiles/actions/map-tiles-api.ts"
   },
   {
    "key": "oversight.listAuditEntries",
@@ -82608,7 +82608,7 @@
     "type": "AuditEntriesResponse",
     "hash": "9abe2e2b4dbb"
    },
-   "source": "services/oversight/oversight/audit-api.ts"
+   "source": "services/oversight/oversight/src/modules/audit/actions/audit-api.ts"
   },
   {
    "key": "oversight.permitAnswerRecording",
@@ -82654,7 +82654,7 @@
     "type": "PermitAnswerRecordingResponse",
     "hash": "15feaa247b75"
    },
-   "source": "services/oversight/oversight/answer-media-api.ts"
+   "source": "services/oversight/oversight/src/modules/answer_media/actions/answer-media-api.ts"
   },
   {
    "key": "oversight.replaceAuthorityRegister",
@@ -82698,7 +82698,7 @@
     "type": null,
     "hash": "c13b1a7477cf"
    },
-   "source": "services/oversight/oversight/api.ts"
+   "source": "services/oversight/oversight/src/modules/oversight/actions/api.ts"
   },
   {
    "key": "oversight.runAnswerMediaPurge",
@@ -82742,7 +82742,7 @@
     "type": "AnswerMediaPurgeResult",
     "hash": "6e928a7f79f2"
    },
-   "source": "services/oversight/oversight/answer-media-api.ts"
+   "source": "services/oversight/oversight/src/modules/answer_media/actions/answer-media-api.ts"
   },
   {
    "key": "oversight.runDeviceKeyPurge",
@@ -82786,7 +82786,7 @@
     "type": "DeviceKeyPurgeResult",
     "hash": "7716054c41ec"
    },
-   "source": "services/oversight/oversight/device-key-api.ts"
+   "source": "services/oversight/oversight/src/modules/device_key/actions/device-key-api.ts"
   },
   {
    "key": "oversight.runOversightFiguresJob",
@@ -82830,7 +82830,7 @@
     "type": "FiguresJobResult",
     "hash": "f851d37c4625"
    },
-   "source": "services/oversight/oversight/figures-job.ts"
+   "source": "services/oversight/oversight/src/modules/oversight/actions/figures-job.ts"
   },
   {
    "key": "oversight.setAnswerMediaSettings",
@@ -82876,7 +82876,7 @@
     "type": "AnswerMediaSettingsResponse",
     "hash": "60a7ee354470"
    },
-   "source": "services/oversight/oversight/answer-media-api.ts"
+   "source": "services/oversight/oversight/src/modules/answer_media/actions/answer-media-api.ts"
   },
   {
    "key": "oversight.verifyAuthorityAudit",
@@ -82920,7 +82920,7 @@
     "type": "VerifyAuditResponse",
     "hash": "893741355625"
    },
-   "source": "services/oversight/oversight/audit-api.ts"
+   "source": "services/oversight/oversight/src/modules/audit/actions/audit-api.ts"
   },
   {
    "key": "people.acceptFamilyInvite",
@@ -93966,7 +93966,7 @@
     "type": null,
     "hash": "556cff141dd3"
    },
-   "source": "services/care/safety/paper-forms.ts"
+   "source": "services/care/safety/src/modules/safety/actions/paper-forms.ts"
   },
   {
    "key": "safety.cancelPickupCode",
@@ -94150,7 +94150,7 @@
     "type": null,
     "hash": "2c15ee8720b1"
    },
-   "source": "services/care/safety/dsl-rota-delivery.ts"
+   "source": "services/care/safety/src/modules/dsl_rota/actions/dsl-rota-delivery.ts"
   },
   {
    "key": "safety.clearDslRotaDeadLetters",
@@ -94194,7 +94194,7 @@
     "type": null,
     "hash": "1e68616c9411"
    },
-   "source": "services/care/safety/dsl-rota-delivery.ts"
+   "source": "services/care/safety/src/modules/dsl_rota/actions/dsl-rota-delivery.ts"
   },
   {
    "key": "safety.closeEmergencyBroadcast",
@@ -94533,7 +94533,7 @@
     "type": "CredentialTrainingWire",
     "hash": "7425133c03bc"
    },
-   "source": "services/care/safety/training.ts"
+   "source": "services/care/safety/src/modules/safety/actions/training.ts"
   },
   {
    "key": "safety.demoCoverage",
@@ -94677,7 +94677,7 @@
     "type": null,
     "hash": "2fc06e2f4a9d"
    },
-   "source": "services/care/safety/dsl-rota-check.ts"
+   "source": "services/care/safety/src/modules/dsl_rota/actions/dsl-rota-check.ts"
   },
   {
    "key": "safety.dslRotaCheckCron",
@@ -94723,7 +94723,7 @@
     "type": null,
     "hash": "2fc06e2f4a9d"
    },
-   "source": "services/care/safety/dsl-rota-check.ts"
+   "source": "services/care/safety/src/modules/dsl_rota/actions/dsl-rota-check.ts"
   },
   {
    "key": "safety.dslRotaDeliveryHealth",
@@ -94767,7 +94767,7 @@
     "type": "DslRotaHealth",
     "hash": "1d418daeebda"
    },
-   "source": "services/care/safety/dsl-rota-delivery.ts"
+   "source": "services/care/safety/src/modules/dsl_rota/actions/dsl-rota-delivery.ts"
   },
   {
    "key": "safety.dslRotaMembers",
@@ -95311,7 +95311,7 @@
     "type": null,
     "hash": "3d4ef1179164"
    },
-   "source": "services/care/safety/paper-forms.ts"
+   "source": "services/care/safety/src/modules/safety/actions/paper-forms.ts"
   },
   {
    "key": "safety.incident",
@@ -95691,7 +95691,7 @@
     "type": "CredentialTrainingWire",
     "hash": "7425133c03bc"
    },
-   "source": "services/care/safety/training.ts"
+   "source": "services/care/safety/src/modules/safety/actions/training.ts"
   },
   {
    "key": "safety.mediaConsents",
@@ -95871,7 +95871,7 @@
     "type": "MyTrainingWire",
     "hash": "e90bef87e1d4"
    },
-   "source": "services/care/safety/training.ts"
+   "source": "services/care/safety/src/modules/safety/actions/training.ts"
   },
   {
    "key": "safety.noLeadReminder",
@@ -96007,7 +96007,7 @@
     "type": null,
     "hash": "8285f7718385"
    },
-   "source": "services/care/safety/paper-forms.ts"
+   "source": "services/care/safety/src/modules/safety/actions/paper-forms.ts"
   },
   {
    "key": "safety.photoConsents",
@@ -96512,7 +96512,7 @@
     "type": null,
     "hash": "d2a5e0260959"
    },
-   "source": "services/care/safety/login-help-access.ts"
+   "source": "services/care/safety/src/modules/safety/actions/login-help-access.ts"
   },
   {
    "key": "safety.recordOwnConsents",
@@ -96558,7 +96558,7 @@
     "type": null,
     "hash": "48ff1fd45bf4"
    },
-   "source": "services/care/safety/paper-forms.ts"
+   "source": "services/care/safety/src/modules/safety/actions/paper-forms.ts"
   },
   {
    "key": "safety.recordPaperConsentForm",
@@ -96606,7 +96606,7 @@
     "type": "PaperFormRecordedWire",
     "hash": "af9a7bea6b03"
    },
-   "source": "services/care/safety/paper-forms.ts"
+   "source": "services/care/safety/src/modules/safety/actions/paper-forms.ts"
   },
   {
    "key": "safety.recordRtpClearance",
@@ -97264,7 +97264,7 @@
     "type": null,
     "hash": "dcfecf6781ca"
    },
-   "source": "services/care/safety/safeguarding-training.ts"
+   "source": "services/care/safety/src/modules/safety/actions/safeguarding-training.ts"
   },
   {
    "key": "safety.safetyAthleteName",
@@ -97947,7 +97947,7 @@
     "type": "CredentialTrainingWire",
     "hash": "7425133c03bc"
    },
-   "source": "services/care/safety/training.ts"
+   "source": "services/care/safety/src/modules/safety/actions/training.ts"
   },
   {
    "key": "safety.signOffIncident",
@@ -98399,7 +98399,7 @@
     "type": "TrainingBoardWire",
     "hash": "7198e589da22"
    },
-   "source": "services/care/safety/training.ts"
+   "source": "services/care/safety/src/modules/safety/actions/training.ts"
   },
   {
    "key": "safety.updateSafeguardingCase",
@@ -103916,7 +103916,7 @@
     "type": "PieceDetailWire",
     "hash": "053ee8860bd5"
    },
-   "source": "services/comms/showcase/api-pieces.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/api-pieces.ts"
   },
   {
    "key": "showcase.cancelRender",
@@ -103967,7 +103967,7 @@
     "type": "JobWire",
     "hash": "f5269fd1ee1c"
    },
-   "source": "services/comms/showcase/api-render.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/api-render.ts"
   },
   {
    "key": "showcase.createPiece",
@@ -104019,7 +104019,7 @@
     "type": "PieceDetailWire",
     "hash": "053ee8860bd5"
    },
-   "source": "services/comms/showcase/api-pieces.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/api-pieces.ts"
   },
   {
    "key": "showcase.deletePiece",
@@ -104069,7 +104069,7 @@
     "type": null,
     "hash": "cecca218d619"
    },
-   "source": "services/comms/showcase/api-pieces.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/api-pieces.ts"
   },
   {
    "key": "showcase.downloadOutput",
@@ -104119,7 +104119,7 @@
     "type": null,
     "hash": "64be155249bd"
    },
-   "source": "services/comms/showcase/api-outputs.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/api-outputs.ts"
   },
   {
    "key": "showcase.getPiece",
@@ -104168,7 +104168,7 @@
     "type": "PieceDetailWire",
     "hash": "053ee8860bd5"
    },
-   "source": "services/comms/showcase/api-pieces.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/api-pieces.ts"
   },
   {
    "key": "showcase.listPieces",
@@ -104216,7 +104216,7 @@
     "type": "Page",
     "hash": "a766f44bf4ec"
    },
-   "source": "services/comms/showcase/api-pieces.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/api-pieces.ts"
   },
   {
    "key": "showcase.listRenders",
@@ -104264,7 +104264,7 @@
     "type": "RenderQueueWire",
     "hash": "0110a8910ea2"
    },
-   "source": "services/comms/showcase/api-render.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/api-render.ts"
   },
   {
    "key": "showcase.pieceOutputs",
@@ -104313,7 +104313,7 @@
     "type": "PieceOutputsWire",
     "hash": "5ff55ea956ab"
    },
-   "source": "services/comms/showcase/api-outputs.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/api-outputs.ts"
   },
   {
    "key": "showcase.publishRender",
@@ -104363,7 +104363,7 @@
     "type": null,
     "hash": "7870016359f4"
    },
-   "source": "services/comms/showcase/api-outputs.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/api-outputs.ts"
   },
   {
    "key": "showcase.removePieceSource",
@@ -104414,7 +104414,7 @@
     "type": "PieceDetailWire",
     "hash": "053ee8860bd5"
    },
-   "source": "services/comms/showcase/api-pieces.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/api-pieces.ts"
   },
   {
    "key": "showcase.renderPiece",
@@ -104464,7 +104464,7 @@
     "type": null,
     "hash": "d35b6f0c25dd"
    },
-   "source": "services/comms/showcase/api-render.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/api-render.ts"
   },
   {
    "key": "showcase.retentionSweep",
@@ -104508,7 +104508,7 @@
     "type": null,
     "hash": "6ca7d251abe2"
    },
-   "source": "services/comms/showcase/internal.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/internal.ts"
   },
   {
    "key": "showcase.retryRender",
@@ -104559,7 +104559,7 @@
     "type": "JobWire",
     "hash": "f5269fd1ee1c"
    },
-   "source": "services/comms/showcase/api-render.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/api-render.ts"
   },
   {
    "key": "showcase.runRenderJobs",
@@ -104605,7 +104605,7 @@
     "type": null,
     "hash": "1c163c9d7009"
    },
-   "source": "services/comms/showcase/internal.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/internal.ts"
   },
   {
    "key": "showcase.showcaseHome",
@@ -104654,7 +104654,7 @@
     "type": "ShowcaseHomeWire",
     "hash": "e94d37040577"
    },
-   "source": "services/comms/showcase/api-pieces.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/api-pieces.ts"
   },
   {
    "key": "showcase.showcaseMedia",
@@ -104702,7 +104702,7 @@
     "type": "Page",
     "hash": "448b0ef441d1"
    },
-   "source": "services/comms/showcase/api-pieces.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/api-pieces.ts"
   },
   {
    "key": "showcase.takedownHandoffs",
@@ -104746,7 +104746,7 @@
     "type": null,
     "hash": "2c30cfe19b21"
    },
-   "source": "services/comms/showcase/internal.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/internal.ts"
   },
   {
    "key": "showcase.takedownSweep",
@@ -104792,7 +104792,7 @@
     "type": null,
     "hash": "314780cff615"
    },
-   "source": "services/comms/showcase/internal.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/internal.ts"
   },
   {
    "key": "showcase.updatePiece",
@@ -104843,7 +104843,7 @@
     "type": "PieceDetailWire",
     "hash": "053ee8860bd5"
    },
-   "source": "services/comms/showcase/api-pieces.ts"
+   "source": "services/comms/showcase/src/modules/showcase/actions/api-pieces.ts"
   },
   {
    "key": "site-sync.websiteSync",

@@ -7,14 +7,12 @@
  * through `readAppSecret`. No child, record or academy is sent or logged.
  */
 import { api } from "encore.dev/api";
-import { secret } from "encore.dev/config";
 import { warn } from "encore.dev/log";
 
 import { runThenBeat } from "../../../../../../platform/service-kit/heartbeat";
 import { readAppSecret } from "../../../../../../platform/service-kit/secrets";
 import { republishAlertFlags } from "./alert-flag.action";
-
-const betterStackHeartbeatMedicalFlags = secret("BetterStackHeartbeatMedicalFlags");
+import { betterStackHeartbeatMedicalFlags } from "../../../infra/secrets";
 
 /** Internal: the republish cron's endpoint, the republish then its heartbeat. */
 export const republishAlertFlagsCron = api(

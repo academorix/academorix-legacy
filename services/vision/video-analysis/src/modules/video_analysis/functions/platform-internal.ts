@@ -6,7 +6,6 @@
 
 import { toPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error as logError } from "encore.dev/log";
 
 import { getOrm } from "../../../database/orm";
@@ -55,9 +54,3 @@ export const trackingTickEndpoint = api(
   { expose: false, method: "POST", path: "/internal/video/tracking/tick" },
   async (): Promise<{ visited: number }> => runTrackingTick(),
 );
-
-export const _videoTrackingTick = new CronJob("video-tracking-tick", {
-  title: "Video analysis: move tracking files on (rewrites owed, recomputes, retention)",
-  every: "10m",
-  endpoint: trackingTickEndpoint,
-});

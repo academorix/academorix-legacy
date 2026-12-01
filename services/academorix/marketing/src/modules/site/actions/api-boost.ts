@@ -19,7 +19,6 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, pageLimit } from "@academorix/db";
 import { APIError, api, type Header, type Query } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
 import { people } from "~encore/clients";
 
@@ -1247,9 +1246,3 @@ export const runBoostSync = api(
     return { academies, statesSwept };
   },
 );
-
-export const _boostSync = new CronJob("marketing-boost-sync", {
-  title: "Boost: pause adverts whose switch or add-on ended, end finished boosts, refresh counts",
-  every: "1h",
-  endpoint: runBoostSync,
-});

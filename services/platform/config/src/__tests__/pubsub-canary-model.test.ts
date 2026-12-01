@@ -15,7 +15,7 @@ import {
   deliveryOnTime,
   newestDelivery,
   pubsubHealth,
-} from "../../pubsub-canary-model";
+} from "../modules/config/functions/pubsub-canary-model";
 
 const NOW = Date.parse("2026-11-30T21:00:00.000Z");
 

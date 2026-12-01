@@ -1790,7 +1790,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "view",
   ),
   // An owner or admin exported the academy's AI activity view as CSV (ACA-2745,
-  // services/platform/audit/ai-activity.ts): the row count and the filter's words only, never a row
+  // services/platform/audit/src/modules/audit/actions/ai-activity.ts): the row count and the filter's words only, never a row
   "ai_activity.exported": a("AI activity exported", "access", "report", "export", "access"),
   // settings framework (spec 049): one key at one scope; values masked by sensitivity
   "setting.changed": a("Setting changed", "settings", "setting", "update"),

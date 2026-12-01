@@ -6,7 +6,7 @@ import {
   LATEST_ATTESTATIONS_SQL,
   latestAttestationsParams,
   textArrayLiteral,
-} from "../../attestation-read";
+} from "../modules/config/functions/attestation-read";
 
 /*
  * ACA-2587, 22d round 4b (wave w2): the Ops console's attestation list (`listFlagAttestations`,

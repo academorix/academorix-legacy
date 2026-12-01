@@ -65,3 +65,9 @@ export const ssoSecretKeyring = secret("SsoSecretKeyring");
  * read only through `readAppSecret`; unset = no forwarded IP is trusted.
  */
 export const edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret");
+
+export const betterStackHeartbeatAccountErase = secret("BetterStackHeartbeatAccountErase");
+
+export const oAuthSigningKey = secret("OAuthSigningKey");
+
+export const oAuthSigningKeyPrevious = secret("OAuthSigningKeyPrevious");

@@ -2,3 +2,5 @@
 import { secret } from "encore.dev/config";
 
 export const esriApiKey = secret("EsriApiKey");
+
+export const cloudflareStream = secret("CloudflareStream");

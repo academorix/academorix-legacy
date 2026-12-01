@@ -351,7 +351,7 @@ Three layers stop that:
    `backend.yml` (deploy job, staging / dev / prod and rollbacks), `packages/academorix/cli/src/core/scripts/box/academorix-deploy` (box staging and
    production) and `packages/academorix/cli/src/core/scripts/deploy/deploy-backend.sh` (by hand). It reads the deployed revision from the environment's
    `<base>/health` and every database's applied migration versions with ONE `GET <base>/internal/deploy/migrations`
-   (config service, `services/platform/config/deploy-guard.ts`), and compares the release against each database's
+   (config service, `services/platform/config/src/modules/deploy/actions/deploy-guard.ts`), and compares the release against each database's
    **applied set, file by file** (below). `<base>` is
    `DEPLOY_GUARD_BASE_URL` when set (an https origin; a variable of each GitHub Environment, never repository-wide), else `https://<env>-academorix-xt52.encr.app`.
    Local use: `pnpm migrations:guard --dry-run --env <env> --release <sha> [--deployed-sha <sha>] [--applied file.json]`
@@ -487,7 +487,7 @@ retired record and says so.
   deploy-retire@academorix.com`; Ed25519, or a hardware-backed `sk-ssh-ed25519` key, which must be touched; no other
   key type is accepted); the private key never leaves their machine or hardware key. The server checks both
   signatures against the public keys in
-  `services/platform/config/deploy-retire-approvers.ts`, a file of the release: adding or removing an approver is a
+  `services/platform/config/src/modules/deploy_retire/functions/deploy-retire-approvers.ts`, a file of the release: adding or removing an approver is a
   reviewed commit the owner and Qossai approve, and it takes effect only with the release that carries it, so a token
   holder alone
   can neither sign nor add a name. No shared secret is in a file and no new secret is introduced. The sk-ed25519
@@ -609,7 +609,7 @@ guard can read anything and before the flip:
 - the first two retire approvers (the owner and Qossai): each adds their SSH PUBLIC key line (`~/.ssh/<key>.pub`,
   Ed25519 or
   `sk-ssh-ed25519` only: an ECDSA, RSA, DSA or certificate line makes the list unusable) to
-  `services/platform/config/deploy-retire-approvers.ts` in one reviewed commit (round 4). A key is its canonical key
+  `services/platform/config/src/modules/deploy_retire/functions/deploy-retire-approvers.ts` in one reviewed commit (round 4). A key is its canonical key
   material, the 32 bytes with the sign bit masked, so a key and its negation are one person (round 7). A public key is
   not a secret; never a private key;
 - box 1 (an OWNER step: the folder is root-owned): install `packages/academorix/cli/src/core/scripts/check/migration-deploy-guard.mjs`,

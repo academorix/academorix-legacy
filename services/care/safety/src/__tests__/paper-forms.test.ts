@@ -16,7 +16,7 @@ import {
   pendingPaperScan,
 } from "../../../../academorix/people/src/__tests__/testing";
 import { answersFrom } from "../../../../academorix/marketing/src/modules/site/actions/site-images.action";
-import { reannouncePhotoConsents } from "../../consent-reannounce";
+import { reannouncePhotoConsents } from "../modules/safety/listeners/consent-reannounce";
 import { ADULT_DECIDES_CONSENT } from "../modules/read_model/services/core.service";
 import * as events from "../infra/topics";
 import { getOrm } from "../database/orm";

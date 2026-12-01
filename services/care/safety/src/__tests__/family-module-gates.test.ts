@@ -13,7 +13,7 @@ import {
   outcomeOf,
 } from "../../../../platform/service-kit/testing";
 import { flagStoreUnreachableForTest } from "../../../../platform/config/src/modules/flags/services/store.service";
-import { gate } from "../../gate";
+import { gate } from "../modules/safety/functions/gate";
 import { careWorld, giveFamilyConsent, settled, type CareWorld } from "./test-world";
 
 /*

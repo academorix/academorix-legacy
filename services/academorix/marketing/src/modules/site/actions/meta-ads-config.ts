@@ -1,5 +1,4 @@
 import { appMeta } from "encore.dev";
-import { secret } from "encore.dev/config";
 
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 
@@ -10,6 +9,10 @@ import {
 } from "../../../../../../platform/service-kit/provider-mode";
 import { readAppSecret } from "../../../../../../platform/service-kit/secrets";
 import { createFakeMetaGraph, type FakeMetaGraph } from "./meta-ads-fake";
+import {
+  metaAdsAppSecret as appSecret,
+  metaAdsTokenEncryptionKey as tokenKey,
+} from "../../../infra/secrets";
 
 /*
  * The Meta ad-account connector's configuration (ACA-1521). Application secrets, names only; a
@@ -28,9 +31,6 @@ import { createFakeMetaGraph, type FakeMetaGraph } from "./meta-ads-fake";
  * Graph call goes through `setMetaAdsFetchForTests` (the fake in meta-ads-fake.ts records each call
  * and never reaches Meta). A preview environment answers from the same fake (row 14.25).
  */
-
-const appSecret = secret("MetaAdsAppSecret");
-const tokenKey = secret("MetaAdsTokenEncryptionKey");
 
 /** The Graph API version every call names (one place to move it). */
 export const META_GRAPH_VERSION = "v21.0";

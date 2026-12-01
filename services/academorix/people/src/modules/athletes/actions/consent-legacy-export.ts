@@ -1,6 +1,5 @@
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { safety } from "~encore/clients";
 
@@ -221,9 +220,3 @@ export const exportLegacyConsents = api(
       return { tenants: tenants.length, failed };
     }),
 );
-
-export const _consentLegacyExport = new CronJob("people-consent-legacy-export", {
-  title: "Hand staff-recorded consents to the Consent Centre as legacy paper records (once each)",
-  every: "5m",
-  endpoint: exportLegacyConsents,
-});

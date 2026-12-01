@@ -1,6 +1,5 @@
 import { toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error as logError, info } from "encore.dev/log";
 
 import { getOrm } from "../../../../../../academorix/calendar-sync/src/database/orm";
@@ -74,9 +73,3 @@ export async function runStatusSweep(now: Date): Promise<StatusSweepResult> {
   if (cleared > 0 || removed > 0) info("workforce status sweep", { academies, cleared, removed });
   return { academies, cleared, removed };
 }
-
-export const _statusSweep = new CronJob("workforce-status-sweep", {
-  title: "Workforce: clear staff status words past their end",
-  every: "10m",
-  endpoint: sweepStatuses,
-});

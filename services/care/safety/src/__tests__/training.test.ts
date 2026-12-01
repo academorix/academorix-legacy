@@ -8,8 +8,8 @@ import { gateTestOperator, idem } from "../../../../platform/service-kit/testing
 import { CredentialRow, TrainingRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { careWorld, inYears, type CareWorld } from "./test-world";
-import * as trainingApi from "../../training";
-import { TRAINING_FLAG } from "../../training";
+import * as trainingApi from "../modules/safety/actions/training";
+import { TRAINING_FLAG } from "../modules/safety/actions/training";
 
 /*
  * ACA-1507, training hours against a staff credential (HIGH: staff credentials, auth). Threat

@@ -51,3 +51,5 @@ export const whatsAppAccessToken = secret("WhatsAppAccessToken");
 export const whatsAppAppSecret = secret("WhatsAppAppSecret");
 
 export const whatsAppWebhookVerifyToken = secret("WhatsAppWebhookVerifyToken");
+
+export const whatsAppAssistantAccessToken = secret("WhatsAppAssistantAccessToken");

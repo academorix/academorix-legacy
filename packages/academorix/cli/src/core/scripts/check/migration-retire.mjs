@@ -3,7 +3,7 @@
 //
 // The roll ledger (services/platform/config, POST/GET /internal/deploy/rolls) is append-only even for its owner. A bad
 // record (a forged file list, a writer fault, a row a later reader cannot parse) is RETIRED: two different people from
-// services/platform/config/deploy-retire-approvers.ts each sign the retire's exact text with their own SSH key, and one
+// services/platform/config/src/modules/deploy_retire/functions/deploy-retire-approvers.ts each sign the retire's exact text with their own SSH key, and one
 // of them submits it. From then on the migration-order guard ignores that record and says so.
 //
 //   1. find the record:  DEPLOY_GUARD_TOKEN=… node packages/academorix/cli/src/core/scripts/check/migration-retire.mjs show --env <env> --record <id>
@@ -43,7 +43,7 @@ const ISSUED = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 const KEYS = ["env", "record", "record-digest", "reason", "proposer", "approver", "issued"];
 
 /**
- * The exact text both people sign (services/platform/config/deploy-retire.ts `retireText` builds the same; both test
+ * The exact text both people sign (services/platform/config/src/modules/deploy_retire/functions/deploy-retire.ts `retireText` builds the same; both test
  * suites pin one vector).
  */
 export function retireText(t) {

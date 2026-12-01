@@ -131,7 +131,7 @@ safety keeps the Designated Safeguarding Lead rota from iam's `grant-changed` ev
 lead.
 
 **How it pages.** Not through a log alert (that would page nobody until the backend's logs reach
-Better Stack). The Pub/Sub delivery canary (`services/platform/config/pubsub-canary.ts`) asks safety
+Better Stack). The Pub/Sub delivery canary (`services/platform/config/src/modules/config/actions/pubsub-canary.ts`) asks safety
 before every heartbeat ping (internal read `GET /internal/safety/dsl-rota-delivery/health`,
 tenant-free, counts only) and pings `BetterStackHeartbeatPubsubCanary` only when the rota's routing
 is healthy: no grant change undelivered for over 10 minutes, no message retrying after a failed
@@ -139,7 +139,7 @@ attempt, no dead letter. If safety does not answer within 3 seconds, the ping is
 withheld ping logs `pubsub_canary_ping_withheld` with one word (`late`, `dsl_rota_unhealthy`,
 `dsl_rota_unreadable`). With no ping, Better Stack opens the incident "Academorix Pub/Sub delivery
 canary" within about 15 minutes (period 5 min, grace 10 min). The thresholds are
-`DSL_ROTA_DELIVERY_THRESHOLDS` in `services/care/safety/dsl-rota-delivery-model.ts` (config, not
+`DSL_ROTA_DELIVERY_THRESHOLDS` in `services/care/safety/src/modules/dsl_rota/functions/dsl-rota-delivery-model.ts` (config, not
 secrets).
 
 **The true backlog.** A message Pub/Sub has not handed to safety yet is invisible to the app. The
@@ -154,7 +154,7 @@ to 5 minutes (`retryPolicy` in `services/care/safety/src/modules/read_model/list
 dead-letters and safety counts it.
 
 **For diagnosis** the check cron `safety-dsl-rota-delivery-check` (every minute,
-`services/care/safety/dsl-rota-delivery.ts`) logs `safety.dsl_rota_routing_delayed` once when a
+`services/care/safety/src/modules/dsl_rota/actions/dsl-rota-delivery.ts`) logs `safety.dsl_rota_routing_delayed` once when a
 grant change has waited over 10 minutes and once for each new dead letter. The line says
 "safeguarding routing delayed" with `reasons` (`oldest_undelivered`, `dead_letter`),
 `oldestUndeliveredMinutes` and `deadLetters`: no academy, person, grant or case, ever. Nothing
@@ -203,7 +203,7 @@ pages on it.
    the privacy and safeguarding track (section 3) in `apps/academorix/docs/src/internal/runbooks/incident-standard.md`.
 
 **How an operator calls the two internal endpoints (steps 5 and 6).** Both are `expose: false`
-(`services/care/safety/dsl-rota-delivery.ts`): the API gateway never serves them from the internet,
+(`services/care/safety/src/modules/dsl_rota/actions/dsl-rota-delivery.ts`): the API gateway never serves them from the internet,
 so a `curl` to `api.academorix.com` cannot reach them, and neither Encore MCP can either (the local
 one's `call_endpoint` reaches only `encore run`; the Encore Cloud one has no call tool). The route is
 the one this repo already uses for an operator-run private endpoint in a deployed environment

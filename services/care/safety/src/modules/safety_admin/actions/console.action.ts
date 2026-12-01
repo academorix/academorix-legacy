@@ -32,7 +32,7 @@ import { can, requirePermission, tenantCaller } from "#lib/authz";
 import { coded, guard, withCode } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../../safety/functions/audit-publish.function";
-import { triageHoursOf } from "../../../../triage-hours";
+import { triageHoursOf } from "../../safety/services/triage-hours";
 import { idempotencyStore } from "../../../infra/cache";
 import {
   athletesById,
@@ -126,7 +126,7 @@ import type {
   PickupPolicyWire,
   AutonomyPolicyWire,
 } from "../../safety/functions/wire.function";
-import { gate } from "../../../../gate";
+import { gate } from "../../safety/functions/gate";
 
 /*
  * Console endpoints. Safety settings, credentials and broadcasts need `safety.manage`; the

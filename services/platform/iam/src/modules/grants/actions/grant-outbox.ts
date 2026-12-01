@@ -20,7 +20,6 @@ import { toPublicId, withGlobal } from "@academorix/db";
 import { createOutbox } from "@academorix/workflows";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
 
 import { grantChanged, type GrantChangedV1 } from "../events/events.event";
@@ -101,10 +100,3 @@ export const relayGrantOutbox = api(
     published: await outbox.drainAll(await pendingGrantChangeTenants()),
   }),
 );
-
-/** Every minute: the grant changes a crash or a failed publish left in the outbox. */
-export const _grantOutboxRelay = new CronJob("iam-grant-outbox-relay", {
-  title: "Relay iam's grant-changed events left in the outbox",
-  every: "1m",
-  endpoint: relayGrantOutbox,
-});

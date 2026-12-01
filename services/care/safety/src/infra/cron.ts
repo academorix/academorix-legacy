@@ -1,5 +1,7 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
+import { dslRotaCheckCron } from "../modules/dsl_rota/actions/dsl-rota-check";
+import { checkDslRotaDelivery } from "../modules/dsl_rota/actions/dsl-rota-delivery";
 import { emergencyHeartbeat } from "../modules/emergency/actions/emergency-heartbeat.action";
 import { runEmergencySweep } from "../modules/emergency/actions/emergency-sweeper.action";
 import { credentialExpiryDaily } from "../modules/read_model/actions/internal.action";
@@ -43,4 +45,18 @@ export const _latePickups = new CronJob("safety-late-pickups", {
   title: "Late pickup: children still waiting after their session ended (count only)",
   every: "5m",
   endpoint: latePickupsNow,
+});
+
+// The name is a literal (Encore reads it statically); it equals DSL_ROTA_CHECK, the alert's target id.
+export const _dslRotaCheck = new CronJob("safety-dsl-rota-check", {
+  title:
+    "Safeguarding lead rota: repair it from iam's dsl grants and alert Ops on any drift (counts only)",
+  every: "15m",
+  endpoint: dslRotaCheckCron,
+});
+
+export const _dslRotaDeliveryCheck = new CronJob("safety-dsl-rota-delivery-check", {
+  title: "DSL rota delivery: log when grant changes wait over 10 min or dead-letter (counts only)",
+  every: "1m",
+  endpoint: checkDslRotaDelivery,
 });

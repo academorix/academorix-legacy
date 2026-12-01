@@ -8,7 +8,6 @@ import {
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 
 import { can, tenantCaller } from "../../../../../../platform/service-kit/authz";
@@ -470,12 +469,6 @@ export const runAthleteHandover = api(
   { expose: false, method: "POST", path: "/internal/people/athlete-handover" },
   async (): Promise<HandoverRun> => guard(() => runHandover()),
 );
-
-export const _athleteHandover = new CronJob("people-athlete-handover", {
-  title: "Tell athletes and guardians 30 days before 18, and hand the account over on the day",
-  every: "1h",
-  endpoint: runAthleteHandover,
-});
 
 // --- the athlete re-shares with a former guardian -------------------------------------------------------
 

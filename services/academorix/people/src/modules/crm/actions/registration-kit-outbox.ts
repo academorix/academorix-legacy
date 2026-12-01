@@ -44,7 +44,6 @@
 import { toPublicId, fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { commerce } from "~encore/clients";
 
@@ -462,10 +461,3 @@ export const relayRegistrationKitReversals = api(
       return out;
     }),
 );
-
-/** The relay's schedule: every minute, so a put-back waits at most a minute after its decision. */
-export const _registrationKitRelay = new CronJob("people-registration-kit-relay", {
-  title: "Put back kit of declined or withdrawn registrations; retry, then alert on a dead letter",
-  every: "1m",
-  endpoint: relayRegistrationKitReversals,
-});

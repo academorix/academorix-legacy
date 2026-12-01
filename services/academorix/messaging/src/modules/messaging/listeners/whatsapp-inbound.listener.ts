@@ -37,7 +37,6 @@ import {
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error as logError, info } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { notifications } from "~encore/clients";
@@ -481,10 +480,3 @@ export const replayHeldReplies = api(
   async (): Promise<{ tenants: number; replayed: number; waiting: number; closed: number }> =>
     replayAllHeld(),
 );
-
-/** Every 5 minutes: the replay sweep (a held reply waits at most that long after reopening). */
-export const _inboundReplay = new CronJob("messaging-inbound-replay", {
-  title: "Replay inbound replies held while messaging was closed, once it is open again",
-  every: "5m",
-  endpoint: replayHeldReplies,
-});

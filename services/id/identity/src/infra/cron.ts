@@ -1,15 +1,16 @@
 // Cron jobs of this service, declared in one place. Each runs an endpoint of the service; the names are the resource names.
 import { CronJob } from "encore.dev/cron";
-import { breachRecheck } from "../modules/identity/actions/breach-check.action";
-import { purgeExpiredExportsNow } from "../modules/identity/actions/data-export.action";
 import { sweepAccountMerges } from "../modules/identity/actions/account-merge-ops";
+import { breachRecheck } from "../modules/identity/actions/breach-check.action";
 import { eraseDeletedAccountsCron } from "../modules/identity/actions/cron-heartbeats";
+import { purgeExpiredExportsNow } from "../modules/identity/actions/data-export.action";
 import { runMemberRecovery } from "../modules/identity/actions/member-recovery";
+import { purgeOAuth } from "../modules/identity/actions/oauth/grants";
 import { pendingReconcile } from "../modules/identity/actions/pending-reconcile.action";
+import { checkVerifyCodeLength } from "../modules/identity/actions/verify-code-length.action";
 import { purgeSecurityEvents } from "../modules/security/events/security-events.event";
 import { purgeSignInResidue } from "../modules/sign_in/actions/sign-in-residue.action";
 import { sweepSsoDomains } from "../modules/sso/actions/sso.action";
-import { checkVerifyCodeLength } from "../modules/identity/actions/verify-code-length.action";
 
 /** Breached-password re-checks queued while the lookup was unavailable (spec 044, 5.4). */
 export const _breachRecheckHourly = new CronJob("identity-breach-recheck", {
@@ -88,4 +89,11 @@ export const _ssoDomainSweep = new CronJob("identity-sso-domain-sweep", {
   title: "Re-check single-sign-on email domains",
   every: "24h",
   endpoint: sweepSsoDomains,
+});
+
+/** Daily: what ended 30 days ago, and registered clients unused for 30 days with no grant. */
+export const _purgeOAuthDaily = new CronJob("identity-oauth-purge", {
+  title: "Delete ended OAuth codes, tokens and grants, and unused registered clients",
+  schedule: "27 3 * * *",
+  endpoint: purgeOAuth,
 });

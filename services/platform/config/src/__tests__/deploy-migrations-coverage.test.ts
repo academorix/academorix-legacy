@@ -105,7 +105,7 @@ function coverageGaps(
       declared.add(name);
       if (!inList.has(name))
         missing.push(
-          `${where}: database "${name}" (${versions}) is missing from platform/config/deploy-databases.ts`,
+          `${where}: database "${name}" (${versions}) is missing from platform/config/src/modules/deploy/services/deploy-databases.ts`,
         );
     }
   }
@@ -113,14 +113,16 @@ function coverageGaps(
     .filter((name) => !declared.has(name))
     .map(
       (name) =>
-        `platform/config/deploy-databases.ts: "${name}" is listed but no service declares it with a migrations folder`,
+        `platform/config/src/modules/deploy/services/deploy-databases.ts: "${name}" is listed but no service declares it with a migrations folder`,
     );
   return { missing, stale };
 }
 
 describe("deploy migrations coverage (pure file scan)", () => {
   const folders = scanMigrationsFolders();
-  const listed = listedDatabases(readFileSync(join(here, "../../deploy-databases.ts"), "utf8"));
+  const listed = listedDatabases(
+    readFileSync(join(here, "../modules/deploy/services/deploy-databases.ts"), "utf8"),
+  );
 
   it("finds the services' migrations folders, each with at least one migration", () => {
     expect(folders.length).toBeGreaterThanOrEqual(47);
@@ -158,11 +160,11 @@ describe("deploy migrations coverage (pure file scan)", () => {
     ];
     const gaps = coverageGaps(sample, ["config", "gone"]);
     expect(gaps.missing).toEqual([
-      'services/comms/showcase: database "showcase" (migrations 1, 2) is missing from platform/config/deploy-databases.ts',
+      'services/comms/showcase: database "showcase" (migrations 1, 2) is missing from platform/config/src/modules/deploy/services/deploy-databases.ts',
       "services/x/orphan: has a migrations folder but declares no SQLDatabase with it",
     ]);
     expect(gaps.stale).toEqual([
-      'platform/config/deploy-databases.ts: "gone" is listed but no service declares it with a migrations folder',
+      'platform/config/src/modules/deploy/services/deploy-databases.ts: "gone" is listed but no service declares it with a migrations folder',
     ]);
     expect(coverageGaps(sample.slice(0, 2), ["config", "showcase"])).toEqual({
       missing: [],

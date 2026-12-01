@@ -9,7 +9,7 @@ import {
   PEOPLE_MERGE_MOVES,
 } from "../../../academorix/people/src/modules/athletes/actions/account-merge-moves";
 import { WORKFORCE_MERGE_MOVES } from "../../../workforce/workforce/src/modules/workforce/functions/account-merge-moves";
-import { SAFETY_MERGE_MOVES } from "../../../care/safety/account-merge-moves";
+import { SAFETY_MERGE_MOVES } from "../../../care/safety/src/modules/safety/functions/account-merge-moves";
 import { COMMUNITY_MERGE_MOVES } from "../../../community/community/src/modules/feed/services/account-merge-moves";
 import { MARKETING_MERGE_MOVES } from "../../../academorix/marketing/src/modules/site/actions/account-merge-moves";
 import { MESSAGING_MERGE_MOVES } from "../../../academorix/messaging/src/modules/messaging/functions/account-merge-moves";

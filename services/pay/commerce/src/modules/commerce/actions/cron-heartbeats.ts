@@ -10,14 +10,14 @@
  * Each URL is an Encore secret set by a human in production only (unset = no ping), read through
  * `readAppSecret`. Nothing about a payer, an amount or an academy is sent or logged.
  */
-import { secret } from "encore.dev/config";
 import { warn } from "encore.dev/log";
 
 import { runThenBeat } from "../../../../../../platform/service-kit/heartbeat";
 import { readAppSecret } from "../../../../../../platform/service-kit/secrets";
-
-const betterStackHeartbeatCommerceRelay = secret("BetterStackHeartbeatCommerceRelay");
-const betterStackHeartbeatReconcile = secret("BetterStackHeartbeatReconcile");
+import {
+  betterStackHeartbeatCommerceRelay,
+  betterStackHeartbeatReconcile,
+} from "../../../infra/secrets";
 
 /** Runs the outbox relay, then pings its heartbeat when the run finished. */
 export function afterCommerceRelay<T>(work: () => Promise<T>): Promise<T> {

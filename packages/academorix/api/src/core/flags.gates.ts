@@ -779,7 +779,7 @@ export const MODULE_SERVER_GATES = {
   showcase: {
     gate: "own",
     paths: ["comms/showcase"],
-    reads: "comms/showcase/authz.ts",
+    reads: "comms/showcase/src/modules/showcase/functions/authz.ts",
     calls: ["assertModuleOn"],
   },
 } as const satisfies Record<ModuleKey, ModuleServerGate>;

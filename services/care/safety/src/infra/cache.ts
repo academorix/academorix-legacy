@@ -8,7 +8,10 @@ import {
 import { cluster } from "#lib/cache-cluster";
 
 import type { IdempotencyKey, IdempotencyRecord } from "#lib/idempotency";
-import type { DslRotaRaisedMark, PendingEntry } from "../../dsl-rota-delivery-model";
+import type {
+  DslRotaRaisedMark,
+  PendingEntry,
+} from "../modules/dsl_rota/functions/dsl-rota-delivery-model";
 
 /**
  * Safety service idempotency store. Short-lived (operations on safety data should

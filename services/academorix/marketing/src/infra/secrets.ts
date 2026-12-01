@@ -44,3 +44,7 @@ export const twentyBaseUrl = secret("TwentyBaseUrl");
  * read only through `readAppSecret`; unset = no forwarded IP is trusted.
  */
 export const edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret");
+
+export const metaAdsAppSecret = secret("MetaAdsAppSecret");
+
+export const metaAdsTokenEncryptionKey = secret("MetaAdsTokenEncryptionKey");

@@ -1,7 +1,6 @@
 import type { IncomingMessage } from "node:http";
 
 import { api } from "encore.dev/api";
-import { secret } from "encore.dev/config";
 import { warn } from "encore.dev/log";
 
 import {
@@ -22,6 +21,7 @@ import {
 } from "./apple-rule";
 import { runChannelMessage } from "./brain";
 import { channelLinkPorts } from "./link";
+import { appleMessagesWebhookSecret as webhookSecret } from "../../../../infra/secrets";
 
 /*
  * ACA-2739 — the Apple Messages for Business channel's Encore side; the rules are
@@ -53,8 +53,6 @@ import { channelLinkPorts } from "./link";
  * linked person's academy; this file reads no tenant, no academy and no person: the link does.
  * Never logs Apple's opaque id, a message, an MSP id or a signature.
  */
-
-const webhookSecret = secret("AppleMessagesWebhookSecret");
 
 interface AppleTestSetup {
   secret: string | null;

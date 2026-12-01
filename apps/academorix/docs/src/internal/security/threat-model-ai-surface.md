@@ -203,7 +203,7 @@ the academy's AI facts (grants, channel links, tool calls, approvals, refusals, 
 audited as `ai_activity.exported` with the row count and the filter's words); a member reads their own under
 Connected apps (`GET /audit/ai-activity/mine`, always the caller, never a person parameter). The view is a projection
 of the sealed audit log, so it can only show what the writers above already kept, and it narrows that again:
-`aiActivityItem` (`services/platform/audit/ai-activity-rules.ts`) passes a tool only when it is shaped like a tool
+`aiActivityItem` (`services/platform/audit/src/modules/audit/services/ai-activity-rules.ts`) passes a tool only when it is shaped like a tool
 name, a code only when it is one word, numbers as counts and scopes as ids, and drops reasons, target labels (except
 an outside app's own name), free-text values and the child's id. Special-category words (medical, safeguarding,
 clinical, injuries, clearances, pickup) are hidden without `audit.reveal_special`, and a CSV cell a spreadsheet would

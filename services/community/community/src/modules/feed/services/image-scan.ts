@@ -1,6 +1,5 @@
 import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { files } from "~encore/clients";
 
@@ -393,10 +392,3 @@ export const imageScanSweep = api(
     return out;
   },
 );
-
-export const _imageScanSweep = new CronJob("community-image-scan", {
-  title:
-    "Community: check new photos with the image moderation provider (holds only, never removes)",
-  every: "2m",
-  endpoint: imageScanSweep,
-});

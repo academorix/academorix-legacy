@@ -5,7 +5,7 @@ import {
   triageHoursVia,
   TRIAGE_SETTINGS_PREFIX,
   type TriageReaders,
-} from "../../triage-hours-rule";
+} from "../modules/safety/functions/triage-hours-rule";
 
 // The settings service accepts a prefix of exactly one module segment (`tenantValuesInternal`,
 // platform/settings/internal.ts); a second dot answers `invalid_argument`.

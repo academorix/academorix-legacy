@@ -36,7 +36,7 @@ import type { AuthData } from "#lib/auth-data";
 import { can, holdsAsStaff, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
-import { requireIncidentKindOn } from "../../../../incident-kind-gate";
+import { requireIncidentKindOn } from "../../safety/listeners/incident-kind-gate";
 import { NO_LEAD_ROUTED_TO, tellOwnersNoLead } from "../../safeguarding/actions/no-lead.action";
 import { recordAudit, recordSystemAudit } from "../../safety/functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
@@ -118,7 +118,7 @@ import type {
   SessionSafetyWire,
   VerifyPickupResultWire,
 } from "../../safety/functions/wire.function";
-import { gate } from "../../../../gate";
+import { gate } from "../../safety/functions/gate";
 
 /*
  * Coach (and front-desk) endpoints: the session safety view, stage marks, the pickup decision at

@@ -19,3 +19,7 @@ export const stripeTestWebhookSecret = secret("StripeTestWebhookSecret");
 export const stripeTestConnectWebhookSecret = secret("StripeTestConnectWebhookSecret");
 
 export const zatcaCredentialKey = secret("ZatcaCredentialKey");
+
+export const betterStackHeartbeatCommerceRelay = secret("BetterStackHeartbeatCommerceRelay");
+
+export const betterStackHeartbeatReconcile = secret("BetterStackHeartbeatReconcile");

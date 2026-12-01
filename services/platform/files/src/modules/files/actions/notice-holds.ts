@@ -1,7 +1,6 @@
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
 import { config, tenancy } from "~encore/clients";
 
@@ -402,13 +401,6 @@ export const noticeHoldSweep = api(
   async (): Promise<{ tenants: number; held: number; restored: number }> =>
     guard(() => sweepNoticeHolds()),
 );
-
-export const _noticeHoldSweep = new CronJob("files-notice-hold-sweep", {
-  title:
-    "Hold family-visible copies of staff photos not cleared for families (notice, replaced, left, withdrawn); restore them when cleared",
-  every: "5m",
-  endpoint: noticeHoldSweep,
-});
 
 /** These files and every copy made from them (copies of copies to `MAX_COPY_DEPTH`). */
 async function descendants(em: EntityManager, roots: readonly FileEntity[]): Promise<FileEntity[]> {

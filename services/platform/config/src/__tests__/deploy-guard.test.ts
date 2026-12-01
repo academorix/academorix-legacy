@@ -4,17 +4,28 @@ import { rlsState } from "@academorix/backend-kit/schema-checks";
 import { describe, expect, it } from "vitest";
 
 import { db } from "../database/database";
-import { configuredToken, deployDatabaseReads } from "../../deploy-guard";
+import { configuredToken, deployDatabaseReads } from "../modules/deploy/actions/deploy-guard";
 import {
   buildRoll,
   serveRecordRoll,
   type LedgerAuditLine,
   type RollSubmission,
-} from "../../deploy-ledger";
-import { appendRetire, appendRoll, readRollPage } from "../../deploy-ledger-store";
-import type { NewRetire } from "../../deploy-retire";
-import { fingerprintOf, keyMaterialOf } from "../../deploy-retire-signature";
-import { readAll, serveDeployMigrations, type AuditLine } from "../../deploy-migrations";
+} from "../modules/deploy/functions/deploy-ledger";
+import {
+  appendRetire,
+  appendRoll,
+  readRollPage,
+} from "../modules/deploy/functions/deploy-ledger-store";
+import type { NewRetire } from "../modules/deploy_retire/functions/deploy-retire";
+import {
+  fingerprintOf,
+  keyMaterialOf,
+} from "../modules/deploy_retire/functions/deploy-retire-signature";
+import {
+  readAll,
+  serveDeployMigrations,
+  type AuditLine,
+} from "../modules/deploy/functions/deploy-migrations";
 import { getOrm } from "../database/orm";
 
 /**

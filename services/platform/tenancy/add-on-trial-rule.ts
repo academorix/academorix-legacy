@@ -1,4 +1,11 @@
-import { ADD_ONS, isAcademyPlanId, type AcademyPlanId, type AddOnId } from "@academorix/domain";
+import {
+  ADD_ONS,
+  addOnStartBlock,
+  isAcademyPlanId,
+  type AcademyPlanId,
+  type AddOnEnvConfig,
+  type AddOnId,
+} from "@academorix/domain";
 
 import type { PlanAppKind } from "./plan-app-table-rule";
 
@@ -7,7 +14,9 @@ import type { PlanAppKind } from "./plan-app-table-rule";
  * holds `settings.billing.manage`) may try an add-on its plan SELLS, once, for the platform's trial
  * days; after that it is bought. An add-on the plan already includes needs no trial, one not on sale
  * on the plan or only by contract is arranged with sales, an app the catalogue has not launched
- * (or that needs a signed DPIA) cannot be opened at all (the app gate refuses it anyway).
+ * (or that needs a signed DPIA) cannot be opened at all (the app gate refuses it anyway), and one
+ * the environment is not configured to run (Own WhatsApp number in production, ACA-2971) is not
+ * available there: the domain's one start rule (`addOnStartBlock`) decides both.
  */
 
 /** The code's trial length: the seed and fallback of the platform setting `billing.addOns.trialDays`. */
@@ -23,6 +32,7 @@ export const ADD_ON_TRIAL_DAYS_KEY = "billing.addOns.trialDays";
 
 export type TrialRefusal =
   | "not_launched"
+  | "not_available"
   | "included"
   | "not_sold"
   | "no_plan"
@@ -45,6 +55,8 @@ export const trialDaysError = (v: unknown): string | null =>
  * Why this academy may not start a trial of `app` now, or null. `plan` is its plan id (null = no
  * plan record, provisioned by sales: no self-serve trial, sales gives the app). `kindOn` is the
  * plan-to-app table in force (plan-app-table-rule.ts, PL-5c); without it the code's table decides.
+ * `config` is the configuration of the environment the server runs in (`envConfig()`): a trial is
+ * a start, so it asks the one start rule first (ACA-2971).
  */
 export function trialRefusal(input: {
   app: AddOnId;
@@ -52,9 +64,13 @@ export function trialRefusal(input: {
   running: boolean;
   everTried: boolean;
   kindOn?: (app: AddOnId, plan: AcademyPlanId) => PlanAppKind;
+  config: AddOnEnvConfig;
 }): TrialRefusal | null {
   const def = ADD_ONS[input.app];
-  if (def.launchState !== "live" || def.needsDpia === true) return "not_launched";
+  const block = addOnStartBlock({ addOn: input.app, holding: false, config: input.config });
+  if (block === "coming" || def.launchState !== "live" || def.needsDpia === true)
+    return "not_launched";
+  if (block === "not_configured") return "not_available";
   if (input.plan === null || !isAcademyPlanId(input.plan)) return "no_plan";
   const kind = input.kindOn?.(input.app, input.plan) ?? def.perPlan[input.plan].kind;
   if (kind === "included") return "included";

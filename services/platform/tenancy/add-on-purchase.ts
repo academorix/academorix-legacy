@@ -5,14 +5,17 @@ import { warn } from "encore.dev/log";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
+import { envConfig } from "../../lib/env-config";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import {
   academyAddOnList,
+  assertAddOnStartable,
   endAddOn,
   startAddOn,
   type AcademyAddOnWire,
   type AddOnSource,
 } from "./add-ons";
+import { startRefusal } from "./add-on-sale-rule";
 import {
   addOnSettlements,
   addOnTerms,
@@ -45,7 +48,13 @@ import { subscriptionRow, type SubscriptionRow } from "./subscription-row";
  *
  * After a plan change (subscribe, the webhook) `settleAddOnSubscriptions` stops the subscriptions
  * of add-ons the new plan includes or no longer sells at the end of their paid period, and ends
- * every one at once when the plan subscription itself is cancelled. Add-on subscription events
+ * every one at once when the plan subscription itself is cancelled.
+ *
+ * Never sell what this environment can't deliver (ACA-2971): before ANY charge, buying asks the one
+ * start rule (`assertAddOnStartable`, add-ons.ts): an add-on Coming in the price book, or one this
+ * environment is not configured to run (Own WhatsApp number in production), is refused with no
+ * Stripe call and no entitlement row. One the academy already holds (a trial, or a purchase that
+ * is stopping) keeps going as before. `canBuy` reads the same rule. Add-on subscription events
  * reach the billing webhook too: `applyAddOnSubscriptionEvent` ends a bought add-on whose
  * subscription Stripe ended, and they never touch the plan's own state or unpaid clock.
  */
@@ -159,6 +168,7 @@ function termsOf(st: BillingState, id: AddOnId): AddOnTerms {
 
 function wiresOf(st: BillingState): BillingAddOnsWire {
   const subscribed = !!liveSubscription(st.row);
+  const config = envConfig();
   return {
     subscribed,
     addOns: st.held.map((h) => {
@@ -174,7 +184,11 @@ function wiresOf(st: BillingState): BillingAddOnsWire {
         active: h.active,
         source: h.source,
         endsAt: h.endsAt,
-        canBuy: subscribed && t.sold && open,
+        canBuy:
+          subscribed &&
+          t.sold &&
+          open &&
+          startRefusal({ addOn: h.id, holding: h.active, config }) === null,
         canCancel: h.active && h.source === "purchase" && !h.endsAt,
       };
     }),
@@ -231,6 +245,9 @@ export const buyAddOn = api(
         },
         async () => {
           const st = await billingState(a.tenantID);
+          const held = heldOf(st, addOn);
+          // First, before any charge: never sell what this environment can't deliver (ACA-2971).
+          assertAddOnStartable(addOn, held.active);
           const live = liveSubscription(st.row);
           if (!live)
             throw coded.failedPrecondition(
@@ -242,7 +259,6 @@ export const buyAddOn = api(
             const [code, message] = NOT_SOLD[terms.why];
             throw coded.failedPrecondition(code, message);
           }
-          const held = heldOf(st, addOn);
           const stopping = held.active && held.source === "purchase" && !!held.endsAt;
           if (held.active && held.source !== "trial" && !stopping)
             throw coded.failedPrecondition(

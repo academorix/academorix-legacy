@@ -8,6 +8,7 @@ import { signStripePayload } from "@academorix/backend-kit/stripe-signature";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { addOnSettlements, addOnTerms } from "./add-on-purchase-rule";
 import { handleBillingWebhook } from "./billing";
+import { billingProvider } from "./billing-provider";
 import { getOrm } from "./orm";
 
 /*
@@ -227,6 +228,54 @@ describe("buying an add-on", () => {
     await expect(
       tenancy.buyAddOn({ idempotencyKey: idem(), addOn: "e_signatures" }, { authData: A.owner }),
     ).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+
+  it("never charges for an add-on this environment can't run (ACA-2971): refused first, nothing bought", async () => {
+    // `encore test` has no WhatsApp phone number id, like production today: Own WhatsApp number is
+    // not configured here. The one start rule answers before the plan, the terms or any charge.
+    const before = (await tenancy.billingAddOns({ authData: A.owner })).addOns.find(
+      (x) => x.id === "whatsapp_number",
+    );
+    expect(before).toMatchObject({ active: false, canBuy: false });
+    await expect(
+      tenancy.buyAddOn({ idempotencyKey: idem(), addOn: "whatsapp_number" }, { authData: A.owner }),
+    ).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: expect.stringContaining("This add-on isn't available yet."),
+    });
+    // No add-on subscription at the provider (nothing charged) and no entitlement row.
+    const p = billingProvider();
+    if (!p) throw new Error("the local fake billing provider is missing");
+    const subs = await p.addOnSubscriptions(await customerOf(A.tenantId));
+    expect(subs.filter((x) => x.addOn === "whatsapp_number")).toEqual([]);
+    const after = (await tenancy.billingAddOns({ authData: A.owner })).addOns.find(
+      (x) => x.id === "whatsapp_number",
+    );
+    expect(after).toMatchObject({ active: false, source: null, canCancel: false });
+    const rows = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute<{ n: number }[]>(
+        `SELECT 1 AS n FROM tenant_add_ons WHERE add_on = 'whatsapp_number'`,
+      ),
+    );
+    expect(rows).toEqual([]);
+  });
+
+  it("no trial of an add-on this environment can't run either (ACA-2971)", async () => {
+    await expect(
+      tenancy.startAddOnTrial(
+        { idempotencyKey: idem(), addOn: "whatsapp_number" },
+        { authData: A.owner },
+      ),
+    ).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: expect.stringContaining("This add-on isn't available yet."),
+    });
+    const rows = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute<{ n: number }[]>(
+        `SELECT 1 AS n FROM tenant_add_ons WHERE add_on = 'whatsapp_number'`,
+      ),
+    );
+    expect(rows).toEqual([]);
   });
 
   it("stops at the end of the paid period, and buying it again resumes it", async () => {

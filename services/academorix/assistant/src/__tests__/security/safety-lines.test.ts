@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
@@ -11,9 +11,11 @@ import {
   argumentLines,
   argumentValueLines,
   channelWriteRefusal,
+  inNeverToolService,
   NEVER_TOOL_SERVICES,
   neverLineOf,
   rowService,
+  rowServiceNames,
   textArgumentPaths,
   toolInputRefusal,
   toolKind,
@@ -33,6 +35,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..
 const RowSchema = z.object({
   key: z.string(),
   name: z.string(),
+  service: z.string(),
   source: z.string(),
   write: z.boolean().nullable(),
   risk: z.string().nullable(),
@@ -76,6 +79,29 @@ const fieldClasses = FieldClasses.parse(
     ),
   ),
 ).services;
+
+/**
+ * Every Encore service in the tree: its name (`new Service("messaging")` in its encore.service.ts)
+ * and its folder under services/ (`academorix/messaging`).
+ */
+function encoreServices(): Map<string, string> {
+  const out = new Map<string, string>();
+  const services = join(root, "services");
+  const walk = (dir: string, depth: number) => {
+    const file = join(dir, "encore.service.ts");
+    if (existsSync(file)) {
+      const name = /new Service\(\s*"([^"]+)"/.exec(readFileSync(file, "utf8"))?.[1];
+      if (name) out.set(name, dir.slice(services.length + 1));
+      return;
+    }
+    if (depth > 3) return;
+    for (const e of readdirSync(dir, { withFileTypes: true }))
+      if (e.isDirectory() && !["node_modules", "encore.gen", ".encore"].includes(e.name))
+        walk(join(dir, e.name), depth + 1);
+  };
+  walk(services, 0);
+  return out;
+}
 
 /** Field names classed special or secret in a service. */
 function specialFieldsOf(service: string): ReadonlySet<string> {
@@ -136,9 +162,51 @@ describe("the safety lines over one row", () => {
 
   it("no row of a never-tool service is a tool", () => {
     for (const service of NEVER_TOOL_SERVICES)
-      expect(toolRowRefusal(row({ source: `services/${service}/api.ts` })), service).toBe(
+      expect(toolRowRefusal(row({ key: `${service}.read`, service })), service).toBe(
         "service_never",
       );
+  });
+
+  // ACA-2958 C5: the list was keyed by folder (`comms/messaging`) and Window B moved every folder
+  // (`academorix/messaging`), so messaging, marketing and identity rows stopped being refused. Keyed
+  // by the Encore service name now: every name is a real service, and a row of one is refused by
+  // its folder on the tree as it is, by its catalogue `service`, by its key, and wherever its folder
+  // moves next.
+  it("every never-tool key names an Encore service that exists (encore.service.ts)", () => {
+    const services = encoreServices();
+    expect(services.size).toBeGreaterThan(30);
+    for (const name of NEVER_TOOL_SERVICES)
+      expect(services.has(name), `${name} is not an encore.service.ts service name`).toBe(true);
+    for (const name of ["messaging", "marketing", "identity"])
+      expect(NEVER_TOOL_SERVICES, name).toContain(name);
+  });
+
+  it("a row of a never-tool service is refused on the current tree, by any one of its names", () => {
+    const services = encoreServices();
+    for (const name of NEVER_TOOL_SERVICES) {
+      const folder = services.get(name) ?? "";
+      const source = `services/${folder}/src/modules/x/actions/api.action.ts`;
+      // the folder alone (a hand-built row: harmless key, no catalogue service)
+      expect(toolRowRefusal(row({ source })), `${name} by folder ${folder}`).toBe("service_never");
+      // the catalogue's service alone, the key alone: the folder moved somewhere unknown
+      const moved = "services/elsewhere/renamed/src/modules/x/actions/api.action.ts";
+      expect(toolRowRefusal(row({ source: moved, service: name })), `${name} by service`).toBe(
+        "service_never",
+      );
+      expect(toolRowRefusal(row({ source: moved, key: `${name}.list` })), `${name} by key`).toBe(
+        "service_never",
+      );
+    }
+    // the planted rows of the regression: messaging, marketing and identity on their new folders
+    for (const source of [
+      "services/academorix/messaging/src/modules/messaging/actions/api.action.ts",
+      "services/academorix/marketing/src/modules/campaigns/actions/api-campaigns.action.ts",
+      "services/id/identity/src/modules/security/actions/security.action.ts",
+    ])
+      expect(toolRowRefusal(row({ source })), source).toBe("service_never");
+    // and a service outside the list is not refused by its name
+    expect(inNeverToolService(row())).toBe(false);
+    expect(rowServiceNames(row({ service: "attendance" }))).toEqual(["attendance"]);
   });
 
   it("payroll and bank, identity documents, exports, frames, secrets, deletes and pickup never", () => {
@@ -148,9 +216,19 @@ describe("the safety lines over one row", () => {
       [{ key: "finance.wpsFile", name: "wpsFile" }, "payroll_or_bank"],
       [{ key: "people.identityDocument", name: "identityDocument" }, "identity_document"],
       [{ key: "people.passportScan", name: "passportScan" }, "identity_document"],
-      // ACA-2721 D8: an OCR job reads identity documents under generic keys.
+      // ACA-2721 D8: an OCR job reads identity documents under generic keys. A key of the ocr
+      // service itself (`ocr.getJob`) is refused first by its service name (ACA-2958 C5); the same
+      // job named in another service's key is still an identity document.
       [
         { key: "ocr.getJob", name: "getJob", endpoint: { expose: true, auth: true, path: "/x" } },
+        "service_never",
+      ],
+      [
+        {
+          key: "files.ocrJob",
+          name: "ocrJob",
+          endpoint: { expose: true, auth: true, path: "/x" },
+        },
         "identity_document",
       ],
       [
@@ -311,7 +389,7 @@ describe("the denylist over the whole catalogue (apps/academorix/docs/src/intern
     for (const r of eligible) {
       expect(["L0", "L1", "L2"], r.key).toContain(r.risk);
       expect(r.sensitive, r.key).toBe(false);
-      expect(NEVER_TOOL_SERVICES, r.key).not.toContain(rowService(r));
+      expect(inNeverToolService(r), r.key).toBe(false);
       expect(r.endpoint.expose && r.endpoint.auth && r.actors.includes("user"), r.key).toBe(true);
     }
   });
@@ -351,9 +429,15 @@ describe("the denylist over the whole catalogue (apps/academorix/docs/src/intern
         r.risk === "L3" ||
         r.risk === "L4" ||
         r.sensitive ||
-        NEVER_TOOL_SERVICES.includes(rowService(r)),
+        NEVER_TOOL_SERVICES.includes(r.service),
     );
     expect(never.length).toBeGreaterThan(0);
+    // every never-tool service has rows in the catalogue, under its Encore name (ACA-2958 C5)
+    for (const s of NEVER_TOOL_SERVICES)
+      expect(
+        catalogue.some((r) => r.service === s),
+        s,
+      ).toBe(true);
     expect(never.filter((r) => toolRowRefusal(r) === null).map((r) => r.key)).toEqual([]);
   });
 });

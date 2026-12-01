@@ -858,8 +858,8 @@ export const moduleFlag = api(
     on: boolean;
     source: "store" | "defaults";
     killSwitch: "engaged" | "clear" | "unknown";
-    /** Always answered; optional so a caller (or a test double) that predates it still types. */
-    academyOff?: boolean;
+    /** Always answered (ACA-2909: required, so every path that builds this answer sets it). */
+    academyOff: boolean;
   }> =>
     guard(async () => {
       if (FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE]?.kind !== "module")

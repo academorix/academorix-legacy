@@ -3386,6 +3386,39 @@
             }
           ]
         },
+        "support.consoleContent": {
+          "hooks": [
+            {
+              "name": "useSignInSlides",
+              "call": "signInSlides",
+              "arg": {
+                "kind": "object",
+                "optional": false
+              },
+              "gate": "opts",
+              "key": ["support", "signInSlides"],
+              "staleTime": 300000,
+              "retry": false,
+              "refetchOnFocus": false
+            }
+          ]
+        },
+        "support.whatsNew": {
+          "hooks": [
+            {
+              "name": "useWhatsNewNotes",
+              "call": "whatsNewNotes",
+              "arg": {
+                "kind": "object",
+                "optional": false
+              },
+              "gate": "opts",
+              "key": ["support", "whatsNewNotes"],
+              "staleTime": 300000,
+              "retry": false
+            }
+          ]
+        },
         "support.listTickets": {
           "hooks": [
             {

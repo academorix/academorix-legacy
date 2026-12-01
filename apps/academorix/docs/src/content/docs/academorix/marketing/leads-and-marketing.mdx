@@ -1,0 +1,86 @@
+---
+title: Leads and marketing
+description: "Follow people who showed interest, then reach families who agreed to hear from you."
+product: academorix
+section: marketing
+status: marketing
+appliesTo: [console]
+updated: 2026-11-20
+sources:
+  - "apps/academorix/console/src/components/dashboard/enrollment/leads-view.tsx"
+  - "apps/academorix/console/src/components/dashboard/marketing/campaigns-view.tsx"
+  - "apps/academorix/console/src/components/dashboard/marketing/consent-ledger-view.tsx"
+  - "services/academorix/marketing/src/modules/consent/services/consent.service.ts"
+permission: marketing.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin", "frontDesk"]} />
+
+**Leads** and the **Marketing** pages are in the **console**. Marketing messages go only to people
+who agreed to receive them.
+
+## Leads
+
+**Leads** is a light CRM for people who have shown interest: a call, a form, a trial request. Move
+each lead through stages until they register or are closed.
+
+1. Add a lead, or review new ones from your forms.
+2. Log calls and notes, and set a follow-up date.
+3. Convert a lead to an athlete when they register.
+
+## Audiences
+
+**Audiences** are saved filters, such as lapsed members or leads from last month. Only people with
+marketing consent are ever included.
+
+1. Create an audience and set its filters.
+2. Check the size and a sample.
+3. Use it in a campaign.
+
+## Templates
+
+**Templates** hold the layout and wording for campaigns, with placeholders for names and dates.
+They never include a child's name. Create a template, write the message, preview it on each
+channel, and use it in a campaign.
+
+## Campaigns
+
+**Campaigns** sends offers and news to audiences who agreed to receive them. A promotional message
+needs consent from each recipient.
+
+<Steps>
+  <Step title="Pick the audience">Create a campaign and choose who it is for.</Step>
+  <Step title="Choose a template">Pick one and preview it.</Step>
+  <Step title="Send or schedule">Follow the results in **Reports**.</Step>
+</Steps>
+
+## Automations
+
+An **automation** sends a message by itself when someone joins an audience, after a wait you choose.
+Each person gets it once, in their own language, and only if they have opted in to marketing on that
+channel.
+
+1. Create an automation and pick the audience that starts it.
+2. Choose the wait and the template to send.
+3. Switch it on: people who join from now on are enrolled.
+
+## Referrals
+
+**Referrals** let families invite friends with a personal link. When the friend joins, both get the
+reward you set, and every referral is tracked. Choose the reward, turn the programme on so families
+see their invite link, and follow invites, sign-ups and rewards in the list.
+
+## Short links
+
+**Short links** are branded addresses that redirect to any page, with a QR code you can print. Each
+scan is counted, so you can see which poster, flyer or campaign brings people in. Create a link,
+open the QR poster to print or download it, and revoke the link when it is no longer needed.
+
+## Reports and settings
+
+**Reports** shows sends, delivery and responses per campaign and channel: use it to learn what
+families respond to. **Settings** control who messages come from, what the opt-in text says and which
+channels are on. Changing the wording creates a new version, so past consents stay valid.

@@ -74,6 +74,52 @@
       "ar": "صفحة الفواتير في لوحة التحكم لأكاديمية إيليت الرياضية."
     }
   },
+  "app-family-schedule": {
+    "app": "mobile",
+    "path": "/family/schedule",
+    "as": "sara@elite.academy",
+    "width": 402,
+    "height": 874,
+    "caption": {
+      "en": "The family schedule in the app: each child's next sessions.",
+      "ar": "جدول العائلة في التطبيق: الحصص القادمة لكل طفل."
+    },
+    "alt": {
+      "en": "The app's schedule for a guardian of two children in the sample academy.",
+      "ar": "جدول التطبيق لوليّ أمر لديه طفلان في الأكاديمية التجريبية."
+    }
+  },
+  "app-coach-today": {
+    "app": "mobile",
+    "path": "/coach",
+    "as": "lina@elite.academy",
+    "width": 402,
+    "height": 874,
+    "wait": "today.content",
+    "caption": {
+      "en": "The coach's day in the app: today's sessions and the attendance to take.",
+      "ar": "يوم المدرب في التطبيق: حصص اليوم والحضور المطلوب تسجيله."
+    },
+    "alt": {
+      "en": "The app's Today screen for a head coach in the sample academy.",
+      "ar": "شاشة اليوم في التطبيق لمدرب رئيسي في الأكاديمية التجريبية."
+    }
+  },
+  "app-athlete-progress": {
+    "app": "mobile",
+    "path": "/athlete/progress",
+    "as": "zain@student.elite.academy",
+    "width": 402,
+    "height": 874,
+    "caption": {
+      "en": "An athlete's own progress in the app.",
+      "ar": "تقدّم الرياضي في التطبيق كما يراه بنفسه."
+    },
+    "alt": {
+      "en": "The app's progress screen for an athlete aged 13 or over in the sample academy.",
+      "ar": "شاشة التقدّم في التطبيق لرياضي عمره 13 عامًا أو أكثر في الأكاديمية التجريبية."
+    }
+  },
   "store-payments": {
     "app": "console",
     "path": "/settings/payments",

@@ -11,6 +11,13 @@
 //              withResponseHeaders (src/functions/edge.function.mjs)
 //   behaviour  the edge helpers on a real Request / Response: Cookie and Authorization are gone,
 //              Set-Cookie is removed, the headers are set, noindex outside production
+//   feedback   the "Was this page helpful?" store (lib/feedback.mjs, ACA-2690) gets the request
+//              without credentials and answers through the same two steps; every environment
+//              names its own HELP_FEEDBACK dataset and HELP_FEEDBACK_LIMITER (wrangler does not
+//              inherit bindings)
+//   logs       invocation logs and traces are off in the top-level block and in every
+//              environment: an invocation log keeps each request's address, user agent and
+//              location, which the store's threat model forbids
 //
 //   node scripts/check-worker-entry.mjs                 check this app
 //   import { workerEntryProblems, edgeBehaviourProblems }   for the tests
@@ -38,6 +45,27 @@ export function workerEntryProblems(wranglerJsonc, entrySource) {
     out.push(`${ENTRY} does not pass requests through withoutCredentials`);
   if (!/withoutSetCookie\(/.test(entry)) out.push(`${ENTRY} does not strip Set-Cookie`);
   if (!/withResponseHeaders\(/.test(entry)) out.push(`${ENTRY} does not set the response headers`);
+  if (/handleFeedback\(/.test(entry)) {
+    if (!/handleFeedback\(\s*withoutCredentials\(request\)/.test(entry))
+      out.push(`${ENTRY} passes the feedback request on with its credentials`);
+    if (!/withResponseHeaders\(\s*withoutSetCookie\(fb\)/.test(entry))
+      out.push(`${ENTRY} answers feedback without stripping Set-Cookie or setting the headers`);
+    // One top-level block and one per environment, each with both feedback bindings.
+    const envs = (config.match(/"(?:staging|staging-aws|dev|preview|production)"\s*:\s*\{/g) ?? [])
+      .length;
+    for (const name of ['"binding": "HELP_FEEDBACK"', '"name": "HELP_FEEDBACK_LIMITER"']) {
+      const seen = config.split(name).length - 1;
+      if (seen !== envs + 1) out.push(`${name} is declared ${seen} times, not ${envs + 1}`);
+    }
+    // No per-request log of the visitor: each block turns invocation logs and traces off.
+    const offLogs = (config.match(/"invocation_logs"\s*:\s*false/g) ?? []).length;
+    if (offLogs !== envs + 1 || /"invocation_logs"\s*:\s*true/.test(config))
+      out.push(`"invocation_logs": false is set ${offLogs} times, not ${envs + 1}`);
+    const offTraces = (config.match(/"traces"\s*:\s*\{\s*"enabled"\s*:\s*false\s*\}/g) ?? [])
+      .length;
+    if (offTraces !== envs + 1)
+      out.push(`"traces": { "enabled": false } is set ${offTraces} times, not ${envs + 1}`);
+  }
   return out;
 }
 
@@ -47,7 +75,7 @@ const SESSION = "__Secure-better-auth.session_token=secret; amx_ad=1";
 export function edgeBehaviourProblems(edge) {
   const out = [];
   try {
-    for (const path of ["/", "/ar/getting-started/owners", "/api/search", "/sitemap.xml"]) {
+    for (const path of ["/", "/ar/start/choose-your-role/owner", "/api/search", "/sitemap.xml"]) {
       const h = edge.withoutCredentials(
         new Request(`https://help.academorix.com${path}`, {
           headers: { cookie: SESSION, authorization: "Bearer visitor", "accept-language": "ar" },

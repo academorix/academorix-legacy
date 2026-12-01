@@ -1,6 +1,6 @@
 # Academorix AI sources and providers: design boards (ACA-1399, 2026-11-27)
 
-The boards owed by ACA-1399 part 2: the Ops provider switch, an academy's own AI key, the `[n]` source
+The boards owed by ACA-1399 part 2 (carried by ACA-2502 item 2, checked against development on 1 Dec 2026): the Ops provider switch, an academy's own AI key, the `[n]` source
 numbers, the Sources list, the clip source and the uncited marker, on the console and the phone, Paper (light)
 and Night (dark), English and Arabic (right to left). Same format as `apps/academorix/docs/src/internal/product/design/ai-look`: each `*.dc.html` is
 one artboard in the canvas's Design Component format (it needs the canvas runtime, `support.js`, to render
@@ -69,5 +69,10 @@ selected or open and disabled states. No board carries notes: what each one show
 5. **Arabic copy** for the sources, the phone key screen and the settings window labels is new on these boards
    (the Ops and key-card strings are the catalogue's own); it goes through the Arabic review with the rest.
 
-Not on these boards: widening `ai.video.ask.allowedRegions` to `uae` stays the owner's decision; the boards do
-not assume it.
+Not on these boards: the region rule for match video questions. The operator setting
+`ai.video.ask.allowedRegions` that these boards were drawn beside is retired (CTO, 26 Nov, ACA-1422). The rule
+now is the academy's own switch `ai.video.ask.outsideUs` (Settings > AI, "Match video AI outside the US",
+ACA-2499): off by default, turned on only by a manager who accepts the current words, and decided by the server
+(`videoOutsideUs.on`), never by the screen. The console moment panel and the phone match-moment section follow
+that switch (ACA-2502 item 1); the boards here do not assume it is on and show no region wording of their own.
+The "Data goes to the United States" line on the Ops boards is the provider's processing region, read-only there.

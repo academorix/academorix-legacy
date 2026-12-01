@@ -8,24 +8,37 @@ prerendered at build and served by a Cloudflare Worker through OpenNext, like th
 ```bash
 pnpm --filter @academorix/docs dev          # http://localhost:3250
 pnpm --filter @academorix/docs build        # next build (static pages + the search index)
-pnpm --filter @academorix/docs build:cf     # Worker entry check, then the OpenNext build
+pnpm --filter @academorix/docs build:cf     # publish gate, Worker entry check, then the OpenNext build
+pnpm --filter @academorix/docs facts:gen    # status and permission facts from flags.ts and the iam catalogue
 pnpm --filter @academorix/docs smoke:cf     # run that build under local workerd and fetch a few pages
 pnpm --filter @academorix/docs test         # content, links, translations table, edge rules, corpus drift
 ```
 
 ## Content
 
-- Articles are MDX in `content/docs/<section>/<article>.mdx`, with `title` and `description` in
-  the frontmatter. Each folder's `meta.json` sets the section title and the order; every article
-  must be listed there (`scripts/__tests__/content.test.mjs`).
+- Articles are MDX in `src/content/docs/<product>/<section>/<page>.mdx` (docs plan section 5),
+  served at `/<lang>/<product>/<section>/<page>`, with the twelve frontmatter v2 fields
+  (`src/internal/standards/docs-frontmatter.md`, checked by `src/functions/frontmatter.ts`: `next
+  build` fails on a missing one). The status badge and the "Needs:" permission are worked out from
+  `status` and `permission` through `src/functions/product-facts.generated.json` (`pnpm --filter
+  @academorix/docs facts:gen` after a flags.ts or permission change), never typed. Care, Pay and
+  Shop pages publish only with `review: done`: `build:cf` runs `scripts/check-publish.mjs` first.
+  Each folder's `meta.json` sets its title and order (the root lists the products, a product its
+  sections, a section its pages); every article must be listed there
+  (`scripts/__tests__/content.test.mjs`). Slugs are English in every language, lowercase,
+  hyphenated, four words at most.
+- A slug never changes without a row in `src/functions/url-map.mjs`: `src/functions/redirects.mjs`
+  turns each row into permanent redirects in every language, and
+  `scripts/__tests__/redirects.test.mjs` follows every old address. The articles moved to this
+  scheme on 28 Nov 2026 (ACA-2682) by `scripts/move-to-product-urls.mjs`.
 - Write for the current product only: check the code, the i18n catalogs and the specs before
   stating anything, and never describe a feature that doesn't ship. Plain, short, sentence case
   (apps/academorix/docs/src/internal/standards/ui.md §6).
 - Components: Fumadocs' defaults (`<Callout>`, `<Cards>`/`<Card>`, tables). No other markup.
-- Links between articles are absolute paths without a language (`/getting-started/roles`);
+- Links between articles are absolute paths without a language (`/academorix/settings-and-roles/roles`);
   `src/components/mdx/mdx.tsx` sends each reader to the article in their language.
 - `assistant: false` in an article's frontmatter keeps it out of the assistant's corpus (it stays on
-  the site). Use it for an article that is mostly special-category (medical, safeguarding), which
+  the site; every other article says `assistant: true`). Use it for an article that is mostly special-category (medical, safeguarding), which
   the assistant's checks would strip to fragments.
 
 ## Internal documents
@@ -82,6 +95,18 @@ apps/academorix/docs/src/internal/standards/ui.md applies: Fumadocs UI is themed
 (Barlow, Barlow Condensed; Tajawal and Changa for Arabic; Roboto for Cyrillic), the brand wordmark
 (`public/brand`, copied from `packages/academorix/brand/assets/logos`) and the brand illustration set
 (`src/components/brand-illustration/brand-illustration.tsx`).
+
+The home's people (Help Centre style v2 "People", HelpV2Home) are the fictional cast from the design
+repository (`imagery/CAST.md`), 256 px WebP in `public/people`: the staff official photos
+(`_assets/mobile-staff-<name>.webp` as `staff-<name>.webp`: Khalid owner, Mariam admin, Dalia staff,
+Noor front desk, Yusuf finance, Omar coach, Leila medical), the athlete's 3D head
+(`_assets/mobile-char-layla-head-256.webp`) and the support person (`_assets/mobile-support-qossai.webp`,
+with the verified mark). The parent tile keeps the brand guardian pictogram (CTO ruling 29 Nov: no
+realistic guardian photo as a profile picture). The branded 404's role pills (HelpNotFound) show the
+same faces at 32 px, from the one table in `lib/role-photos.ts`. The Operator role (Academorix's own
+staff) shows the support person; the Authority, whose officials are not in the cast, shows the brand
+report pictogram (`ROLE_PICTOGRAMS`). The Authority's role page takes Oversight's stage for its badge and
+its search rule (`ROLE_PAGE_PRODUCTS` in `lib/products.ts`): "Beta, by invitation", `noindex`.
 
 ## Search, SEO, privacy
 

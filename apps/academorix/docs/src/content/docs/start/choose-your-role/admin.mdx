@@ -1,0 +1,108 @@
+---
+title: Working as an admin
+description: "Run the academy day to day in the console: structure, people, registrations, staff and settings."
+product: start
+section: choose-your-role
+status: none
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "packages/academorix/iam/src/core/permissions/roles.ts"
+  - "apps/academorix/console/src/components/dashboard/nav-model.ts"
+  - "apps/academorix/console/src/components/dashboard/my-profile-view.tsx"
+  - "services/id/identity/src/modules/identity/services/auth.service.ts"
+permission: console.workspace
+shots:
+  - "console-structure"
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["admin"]} />
+
+<RolePath
+  role="admin"
+  steps={[
+    { href: "/academorix/set-up/structure", minutes: 5 },
+    { href: "/academorix/set-up/seasons-and-teams", minutes: 5 },
+    { href: "/academorix/people/athletes", minutes: 5 },
+    { href: "/academorix/people/families", minutes: 4 },
+    { href: "/academorix/enrolment/registrations", minutes: 5 },
+    { href: "/academorix/schedule/sessions", minutes: 5 },
+    { href: "/academorix/communication/announcements-and-messages", minutes: 5 },
+  ]}
+/>
+
+Admins work in the **console**. You can do most of what an owner does, except billing and
+transferring ownership. Your academy may use other words.
+
+<BeforeYouStart>
+
+- An admin role from your academy (see [Roles and what each can do](/academorix/settings-and-roles/roles)).
+- Know that two kinds of information are not yours to read: safeguarding cases and clinical notes.
+  Owners and admins can't read them (see [Who can see what](/care/overview/who-can-see-what)).
+
+</BeforeYouStart>
+
+## Your first day
+
+- Check your name and role under **My profile**.
+- Add a passkey or two-step verification. Admins must add one, within 14 days by default.
+- Look over your branches, seasons and teams under **Organisations & branches**.
+- Invite the staff who are still missing, from **Staff**.
+
+## Every day
+
+- Work through **Registrations**: confirm, waitlist or offer places.
+- Keep athletes, families and staff up to date.
+- Send announcements, and answer the messages that reach you.
+
+## Shape the academy
+
+Under **Organisations & branches** you add branches, choose each branch's billing region, sports,
+capacity and facilities, and optionally group branches into Regions. Seasons, age groups and teams
+come next. Other roles see the structure read-only.
+
+<Screenshot id="console-structure" />
+
+- [Branches and regions](/academorix/set-up/structure)
+- [Seasons, age groups and teams](/academorix/set-up/seasons-and-teams)
+
+## Look after people
+
+<Steps>
+  <Step title="Registrations">
+    **Registrations** lists each application with its season, programme, payment and approval
+    status. A confirmed registration places the athlete on a team and creates their first invoice.
+    When a team is full, move it to the waitlist and offer the place when one opens.
+  </Step>
+  <Step title="Athletes and families">
+    Keep each athlete's profile, guardians, enrolments and documents current. **Families** groups
+    guardians with their children so invoices, consents and messages reach the right people.
+  </Step>
+  <Step title="Staff">
+    Invite staff by email from **Staff** and choose a role. They accept within 7 days. Deactivate
+    someone who leaves; their history is kept.
+  </Step>
+</Steps>
+
+## Settings
+
+**Settings** groups your organisation details, users and access, billing, notifications, security
+and privacy. Owners and admins can change most of them. Every change is recorded in the audit log:
+who changed what, and when. Under **Settings → Security** you can require a passkey or two-step
+verification from more roles.
+
+## Who to ask
+
+- Your academy's owner: billing, your plan and ownership.
+- Academorix support: anything that doesn't work. See [Contact support](/start/contact-support/contact-support).
+
+## If something doesn't work
+
+- **A registration stays pending.** It is usually waiting for a document, a payment or a staff
+  approval.
+- **I can't open a billing or ownership setting.** Those are for the owner.
+- **I can't see a safeguarding case or clinical notes.** That is by design.
+- **An invitation wasn't accepted.** It expires after 7 days; invite the person again. Open
+  invitations count towards your plan's staff-login limit.

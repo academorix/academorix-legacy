@@ -226,6 +226,7 @@ beforeAll(async () => {
     on: true,
     source: "store",
     killSwitch: "clear",
+    academyOff: false,
   });
   vi.spyOn(iam, "activeStaff").mockImplementation((async (req: { userIds: string[] }) => ({
     userIds: req.userIds,
@@ -324,6 +325,7 @@ describe("templates", () => {
       on: false,
       source: "store",
       killSwitch: "clear",
+      academyOff: false,
     });
     expect(await fail(createTemplate(T))).toEqual({
       status: "failed_precondition",

@@ -18,8 +18,8 @@ import {
   moduleDecision,
   readFlag,
   storeAnswer,
+  type FlagAnswer,
   type FlagUnreadableSink,
-  type KillSwitch,
   type ModuleVerdict,
 } from "./flag-answer";
 import { authAs } from "./synthetic-auth";
@@ -132,12 +132,7 @@ export type FlagRead = (
   kind: "module" | "capability",
   key: string,
   authData?: AuthData,
-) => Promise<{
-  on: boolean;
-  source: "store" | "defaults";
-  killSwitch?: KillSwitch;
-  academyOff?: boolean;
-}>;
+) => Promise<FlagAnswer>;
 
 function signedIn(tenantId: string): AuthData | null {
   const a = getAuthData() as AuthData | null;

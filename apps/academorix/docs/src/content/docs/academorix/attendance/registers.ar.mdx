@@ -1,0 +1,37 @@
+---
+title: تسجيل الحضور
+description: "علّم من حضر، وأرسل السجل، وصحّحه لاحقاً عند الحاجة."
+product: academorix
+section: attendance
+status: attendance
+appliesTo: [console, app]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/registers/registers-view.tsx"
+  - "apps/academorix/console/src/components/dashboard/schedule/attendance-correction.tsx"
+  - "services/academorix/attendance/src/modules/attendance/actions/api.action.ts"
+permission: attendance.take
+shots: []
+review: pending
+assistant: true
+---
+
+يسجّل **سجل الحضور** من حضر حصة. وتغذّي المجاميع تحليلات الحضور وتنبيهات الغياب المتكرر.
+
+## تسجيل الحضور
+
+1. افتح حصة اليوم، في لوحة التحكم أو في تطبيق المدرب.
+2. علّم كل رياضي بأنه **حاضر** أو **متأخر** أو **غائب** أو **معذور**. أضف ملاحظة للغياب.
+3. اختر **إرسال السجل**. يؤكّده كبير المدربين أو المدير، ثم يُقفل.
+
+في التطبيق تُحفظ العلامات على الهاتف إذا فقدت الإشارة وتُرسل عند عودة الاتصال. ويحتاج إرسال السجل
+إلى اتصال.
+
+## تصحيح سجل
+
+يمكن لمن لديه الصلاحية من الطاقم تصحيح سجل أُرسل لاحقاً. ويُسجَّل التغيير مع اسم من أجراه.
+
+## من يرى الحضور
+
+يرى أولياء الأمور حضور أطفالهم فقط. وتحوّل **التحليلات** السجلات إلى نسب: الحاضرون والمتأخرون
+مقسومين على المتوقَّعين في الحصص التي أُرسل سجلها. ولا تُحتسب الحصص التي لم يُرسل سجلها.

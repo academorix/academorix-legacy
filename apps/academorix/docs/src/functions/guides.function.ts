@@ -1,10 +1,10 @@
 import type { BrandIllustrationName } from "@academorix/brand/illustrations";
 
 /**
- * The help centre's visual list (ACA-2351): what picture and frame each section and guide shows,
+ * The help centre's visual list (ACA-2351): what picture and frame each product and guide shows,
  * which guides get a short video, and the editor's Popular and New lists. One data file, so a
  * writer or editor changes a list here and never in a component. Every value has a default: a
- * guide not named below takes its section's picture and frame, with no video.
+ * guide not named below takes its section's or product's picture and frame, with no video.
  *
  * Until real captures exist every frame shows the brand illustration (the UI standard,
  * "Illustrations"); a capture that replaces one comes from the sample academy only, at 16:9.
@@ -22,36 +22,66 @@ export interface GuideVisual {
   clip?: string;
 }
 
-/** The nine sections, in the menu's order (src/content/docs/meta.json). */
-export const SECTION_SLUGS = [
-  "getting-started",
-  "academy-setup",
-  "people-and-families",
-  "schedule-and-attendance",
-  "payments-and-invoices",
-  "safety",
-  "mobile-app",
-  "privacy-and-data",
-  "troubleshooting",
+/**
+ * The products, in the menu's order (content/docs/meta.json). Each is a root folder of
+ * `content/docs/<product>/<section>/<page>.mdx` and the first segment of every help URL after the
+ * language (docs plan section 5, lib/url-map.mjs).
+ */
+export const PRODUCT_SLUGS = [
+  "start",
+  "academorix",
+  "app",
+  "pay",
+  "shop",
+  "sites",
+  "studio",
+  "desk",
+  "care",
+  "competitions",
+  "community",
 ] as const;
 
-export type SectionSlug = (typeof SECTION_SLUGS)[number];
+export type ProductSlug = (typeof PRODUCT_SLUGS)[number];
 
-export function isSection(value: string | undefined): value is SectionSlug {
-  return (SECTION_SLUGS as readonly string[]).includes(value ?? "");
+export function isProduct(value: string | undefined): value is ProductSlug {
+  return (PRODUCT_SLUGS as readonly string[]).includes(value ?? "");
 }
 
-/** Each section's picture (its home card and its page) and the frame its guides take by default. */
-export const SECTIONS: Record<SectionSlug, GuideVisual> = {
-  "getting-started": { picture: "onboarding", frame: "console" },
-  "academy-setup": { picture: "structure", frame: "console" },
-  "people-and-families": { picture: "welcome-family", frame: "console" },
-  "schedule-and-attendance": { picture: "attendance", frame: "console" },
-  "payments-and-invoices": { picture: "payment", frame: "console" },
-  safety: { picture: "welcome-safety", frame: "console" },
-  "mobile-app": { picture: "notifications", frame: "phone" },
-  "privacy-and-data": { picture: "security", frame: "picture" },
-  troubleshooting: { picture: "error", frame: "console" },
+/** Each product's picture and the frame its guides take by default. */
+export const PRODUCTS: Record<ProductSlug, GuideVisual> = {
+  start: { picture: "onboarding", frame: "console" },
+  academorix: { picture: "structure", frame: "console" },
+  app: { picture: "notifications", frame: "phone" },
+  pay: { picture: "payment", frame: "console" },
+  shop: { picture: "payment", frame: "console" },
+  sites: { picture: "news-feed", frame: "console" },
+  studio: { picture: "attendance", frame: "console" },
+  desk: { picture: "attendance", frame: "console" },
+  care: { picture: "welcome-safety", frame: "console" },
+  competitions: { picture: "attendance", frame: "console" },
+  community: { picture: "welcome-family", frame: "console" },
+};
+
+/**
+ * A section (`<product>/<section>`) whose guides take another default than their product's. These
+ * keep the pictures each guide had before the URL move (ACA-2682), until the help-canvas boards
+ * set new ones.
+ */
+export const SECTION_VISUALS: Record<string, GuideVisual> = {
+  "start/welcome": { picture: "onboarding", frame: "picture" },
+  "start/your-account": { picture: "preferences", frame: "console" },
+  "start/privacy": { picture: "security", frame: "picture" },
+  "start/troubleshooting": { picture: "error", frame: "console" },
+  "start/contact-support": { picture: "error", frame: "console" },
+  "app/troubleshooting": { picture: "error", frame: "console" },
+  "academorix/people": { picture: "welcome-family", frame: "console" },
+  "academorix/enrolment": { picture: "welcome-family", frame: "console" },
+  "academorix/communication": { picture: "welcome-family", frame: "console" },
+  "academorix/marketing": { picture: "welcome-family", frame: "console" },
+  "academorix/development": { picture: "welcome-family", frame: "console" },
+  "academorix/schedule": { picture: "attendance", frame: "console" },
+  "academorix/attendance": { picture: "attendance", frame: "console" },
+  "academorix/reports": { picture: "attendance", frame: "console" },
 };
 
 /**
@@ -60,64 +90,68 @@ export const SECTIONS: Record<SectionSlug, GuideVisual> = {
  * where data is stored) take a plain picture.
  */
 export const GUIDES: Record<string, Partial<GuideVisual>> = {
-  "/getting-started/owners": { picture: "academy", clip: "1:30" },
-  "/getting-started/staff": { picture: "staff" },
-  "/getting-started/front-desk": { picture: "welcome-register" },
-  "/getting-started/finance": { picture: "fees" },
-  "/getting-started/medical": { picture: "welcome-safety" },
-  "/getting-started/coach": { picture: "welcome-progress", frame: "phone", clip: "1:00" },
-  "/getting-started/parent": { picture: "welcome-family", frame: "phone" },
-  "/getting-started/athlete": { picture: "goal", frame: "phone" },
-  "/getting-started/roles": { picture: "staff", frame: "picture" },
-  "/getting-started/sign-in-and-security": { picture: "security" },
-  "/academy-setup/seasons-and-teams": { picture: "team-pennant" },
-  "/academy-setup/sports-and-terminology": { picture: "sports" },
-  "/academy-setup/settings": { picture: "preferences" },
-  "/people-and-families/athletes": { picture: "welcome-progress" },
-  "/people-and-families/registrations": { picture: "signed-document" },
-  "/people-and-families/staff-and-credentials": { picture: "staff" },
-  "/schedule-and-attendance/sessions": { picture: "empty-schedule" },
-  "/schedule-and-attendance/registers": { picture: "welcome-register", clip: "1:00" },
-  "/schedule-and-attendance/check-in-and-pickup": { picture: "primer-kiosk" },
-  "/schedule-and-attendance/bookings-and-credits": { picture: "empty-week" },
-  "/payments-and-invoices/invoices": { clip: "1:15" },
-  "/payments-and-invoices/memberships-and-pricing": { picture: "plan" },
-  "/payments-and-invoices/refunds": { picture: "fees" },
-  "/safety/who-can-see-what": { picture: "access-log", frame: "picture" },
-  "/safety/incidents-and-emergencies": { picture: "error" },
-  "/safety/consents-and-access-log": { picture: "access-log" },
-  "/mobile-app/getting-the-app": { picture: "primer-profile", clip: "0:45" },
-  "/mobile-app/families": { picture: "welcome-family" },
-  "/mobile-app/coaches": { picture: "welcome-register" },
-  "/mobile-app/athletes": { picture: "goal" },
-  "/privacy-and-data/ai": { picture: "ai-sidekick" },
-  "/privacy-and-data/your-data": { picture: "access-log" },
-  "/privacy-and-data/cookies-and-analytics": { picture: "preferences" },
-  "/troubleshooting/signing-in": { picture: "security" },
-  "/troubleshooting/messages-not-arriving": { picture: "empty-inbox" },
-  "/troubleshooting/app-problems": { frame: "phone" },
-  "/troubleshooting/support-access": { picture: "access-log" },
-  "/troubleshooting/contact-support": { picture: "empty-inbox", frame: "picture" },
+  "/start/choose-your-role/owner": { picture: "academy", clip: "1:30" },
+  "/start/choose-your-role/staff": { picture: "staff" },
+  "/start/choose-your-role/front-desk": { picture: "welcome-register" },
+  "/start/choose-your-role/finance": { picture: "fees" },
+  "/start/choose-your-role/medical": { picture: "welcome-safety" },
+  "/start/choose-your-role/coach": { picture: "welcome-progress", frame: "phone", clip: "1:00" },
+  "/start/choose-your-role/parent": { picture: "welcome-family", frame: "phone" },
+  "/start/choose-your-role/athlete": { picture: "goal", frame: "phone" },
+  "/start/choose-your-role/operator": { picture: "staff" },
+  "/start/choose-your-role/authority": { picture: "security", frame: "picture" },
+  "/start/your-account/switch-academy-or-profile": { frame: "phone" },
+  "/start/your-account/delete-your-account": { picture: "security", frame: "phone" },
+  "/academorix/settings-and-roles/roles": { picture: "staff", frame: "picture" },
+  "/start/sign-in/sign-in-and-security": { picture: "security" },
+  "/academorix/set-up/seasons-and-teams": { picture: "team-pennant" },
+  "/academorix/set-up/sports-and-terminology": { picture: "sports" },
+  "/academorix/settings-and-roles/settings": { picture: "preferences" },
+  "/academorix/people/athletes": { picture: "welcome-progress" },
+  "/academorix/enrolment/registrations": { picture: "signed-document" },
+  "/academorix/people/staff-and-credentials": { picture: "staff" },
+  "/academorix/schedule/sessions": { picture: "empty-schedule" },
+  "/academorix/attendance/registers": { picture: "welcome-register", clip: "1:00" },
+  "/desk/reception/check-in-and-pickup": { picture: "primer-kiosk" },
+  "/academorix/schedule/bookings-and-credits": { picture: "empty-week" },
+  "/pay/invoices/invoices": { clip: "1:15" },
+  "/pay/memberships/memberships-and-pricing": { picture: "plan" },
+  "/pay/refunds/refunds": { picture: "fees" },
+  "/care/overview/who-can-see-what": { picture: "access-log", frame: "picture" },
+  "/care/incidents/incidents-and-emergencies": { picture: "error" },
+  "/care/consents/consents-and-access-log": { picture: "access-log" },
+  "/app/get-the-app/getting-the-app": { picture: "primer-profile", clip: "0:45" },
+  "/app/family/families": { picture: "welcome-family" },
+  "/app/coach/coaches": { picture: "welcome-register" },
+  "/app/athlete/athletes": { picture: "goal" },
+  "/start/privacy/ai": { picture: "ai-sidekick" },
+  "/start/privacy/your-data": { picture: "access-log" },
+  "/start/privacy/cookies-and-analytics": { picture: "preferences" },
+  "/start/troubleshooting/signing-in": { picture: "security" },
+  "/start/troubleshooting/messages-not-arriving": { picture: "empty-inbox" },
+  "/app/troubleshooting/app-problems": { frame: "phone" },
+  "/start/contact-support/support-access": { picture: "access-log" },
+  "/start/contact-support/contact-support": { picture: "empty-inbox", frame: "picture" },
 };
 
 /** The editor's Popular list on the home page, in its order (six fill two rows of three). */
 export const POPULAR: readonly string[] = [
-  "/getting-started/owners",
-  "/getting-started/staff",
-  "/schedule-and-attendance/registers",
-  "/payments-and-invoices/invoices",
-  "/mobile-app/getting-the-app",
-  "/troubleshooting/signing-in",
+  "/start/choose-your-role/owner",
+  "/start/choose-your-role/staff",
+  "/academorix/attendance/registers",
+  "/pay/invoices/invoices",
+  "/app/get-the-app/getting-the-app",
+  "/start/troubleshooting/signing-in",
 ];
 
 /** The editor's New list: a guide and the day it was published (ISO date). */
 export const NEW: readonly { path: string; date: string }[] = [
-  { path: "/getting-started/front-desk", date: "2026-11-25" },
-  { path: "/getting-started/finance", date: "2026-11-25" },
-  { path: "/getting-started/medical", date: "2026-11-25" },
-  { path: "/getting-started/coach", date: "2026-11-25" },
-  { path: "/getting-started/parent", date: "2026-11-25" },
-  { path: "/getting-started/athlete", date: "2026-11-25" },
+  { path: "/start/choose-your-role/front-desk", date: "2026-11-25" },
+  { path: "/start/choose-your-role/finance", date: "2026-11-25" },
+  { path: "/start/choose-your-role/medical", date: "2026-11-25" },
+  { path: "/start/choose-your-role/coach", date: "2026-11-25" },
+  { path: "/start/choose-your-role/parent", date: "2026-11-25" },
+  { path: "/start/choose-your-role/athlete", date: "2026-11-25" },
 ];
 
 /** A guide counts as new for this many days after its date. */
@@ -126,28 +160,32 @@ export const NEW_FOR_DAYS = 60;
 /** The home page's tour video (a placeholder until the owner says where real clips are hosted). */
 export const TOUR: GuideVisual = { picture: "onboarding", frame: "console", clip: "2:00" };
 
-/** The section a guide path belongs to (`/getting-started/owners` → `getting-started`). */
-export function sectionOf(path: string): SectionSlug | undefined {
+/** The product a guide path belongs to (`/start/choose-your-role/owner` → `start`). */
+export function productOf(path: string): ProductSlug | undefined {
   const first = path.split("/").filter(Boolean)[0];
-  return isSection(first) ? first : undefined;
+  return isProduct(first) ? first : undefined;
 }
 
 /**
- * A help path without its language: `/en/getting-started/owners` and `/getting-started/owners`
- * both give `/getting-started/owners` (a hash or query is dropped).
+ * A help path without its language: `/en/start/sign-in/sign-in-and-security` and
+ * `/start/sign-in/sign-in-and-security` both give the latter (a hash or query is dropped).
  */
 export function guidePath(url: string): string {
   const path = url.split(/[?#]/)[0] ?? "";
   return path.replace(/^\/(en|ar|ru)(?=\/|$)/, "") || "/";
 }
 
-/** The picture, frame and video of a guide or section path, with the defaults filled in. */
+/**
+ * The picture, frame and video of a guide, section or product path, with the defaults filled in:
+ * the guide's own entry, then its section's, then its product's.
+ */
 export function guideVisual(url: string): GuideVisual {
   const path = guidePath(url);
-  const section = sectionOf(path);
-  const base = section
-    ? SECTIONS[section]
-    : { picture: "onboarding" as const, frame: "picture" as const };
+  const product = productOf(path);
+  const section = path.split("/").filter(Boolean).slice(0, 2).join("/");
+  const base =
+    SECTION_VISUALS[section] ??
+    (product ? PRODUCTS[product] : { picture: "onboarding" as const, frame: "picture" as const });
   return { ...base, ...GUIDES[path] };
 }
 

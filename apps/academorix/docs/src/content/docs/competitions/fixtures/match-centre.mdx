@@ -1,0 +1,55 @@
+---
+title: Follow a match and share its report
+description: Follow today's matches live, keep playing time fair, and approve the match report families read.
+product: competitions
+section: fixtures
+status: competition
+appliesTo: [console]
+updated: 2026-12-01
+sources:
+  - "apps/academorix/console/src/components/dashboard/competition/match-live.tsx"
+  - "apps/academorix/console/src/components/dashboard/competition/match-reports.tsx"
+permission: competitions.match.score
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["coach", "owner"]} />
+
+**Match centre** shows today's matches as they happen: the score, the log, injury flags and fair
+minutes. If it says **Match Day isn't turned on for this academy.**, the match centre isn't on for your
+academy yet. Your academy may use other words.
+
+## Follow a match
+
+1. Open **Match centre**.
+2. Choose a match from today's list.
+3. Use **Live log and quick add** to record events as they happen.
+
+Coaches record the events of their own teams' matches.
+
+## Keep minutes fair
+
+**Fair minutes** sets a target for each player and shows how far each one is. A player who can't reach
+the target is flagged, so you can bring them on in time. Afterwards, the owner sees the result and how
+many players reached the target.
+
+## Possibly hurt
+
+**Possibly hurt** lists players flagged during the match. It is shown to staff only. Medical staff and
+the child's guardians were told.
+
+## Approve the match report
+
+After full time is confirmed, AI drafts a report. Families see it only once a coach approves it.
+
+1. Open **Match reports**.
+2. Choose **Draft the match reports**.
+3. Read and change the **Report text**.
+4. Choose **Approve and share**, or **Discard**.
+
+## Related
+
+- [Enter a result](/competitions/fixtures/enter-a-result)
+- [Pick a lineup](/studio/boards/pick-a-lineup)

@@ -1,0 +1,43 @@
+---
+title: Correct a mark
+description: Fix one athlete's mark on a submitted register, with a reason that is kept on the audit trail.
+product: academorix
+section: attendance
+status: attendance
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/registers/session-register.tsx"
+  - "apps/academorix/console/src/components/dashboard/schedule/attendance-correction.tsx"
+  - "packages/academorix/iam/src/core/permissions/permissions.ts"
+permission: attendance.correct
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+A submitted register can't be edited like a draft. To fix a wrong mark, you correct that athlete's
+row. Your academy may use other words.
+
+## Correct a mark
+
+1. Open **Attendance → Registers** and open the register.
+2. On the athlete's row, choose **Correct**.
+3. Pick the new status: **Present**, **Late**, **Absent** or **Excused**. You can add the
+   **Minutes late (optional)**.
+4. Under **Why was the mark wrong?**, give a reason of 3 to 280 characters.
+5. Choose **Save correction**.
+
+## What happens next
+
+The new mark replaces the earlier one. The change is kept on the audit trail with your reason. If the session used session credits, they are reversed and applied again to match.
+
+You see **Correct** only if your role may correct registers. Otherwise, ask an admin.
+
+## Related
+
+- [Take a register](/academorix/attendance/take-a-register)
+- [Bookings and session credits](/academorix/schedule/bookings-and-credits)
+- [Read the audit log](/academorix/settings-and-roles/audit-log)

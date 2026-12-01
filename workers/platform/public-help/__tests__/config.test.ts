@@ -1,8 +1,8 @@
 /**
  * The Worker's wrangler config (ACA-2942 S4, ADR 0083 section 6): it stays dark (no route, no
  * workers.dev, no preview URLs) and carries the Cloudflare resources the CTO created on 1 Dec 2026
- * (the flag-mirror KV namespaces and the AI Gateways). The only placeholder left is the Turnstile
- * site key, which is the owner's. Reads the file only; nothing here calls Cloudflare.
+ * (the flag-mirror KV namespaces and the AI Gateways) and the owner's public Turnstile site keys
+ * (1 Dec 2026). No placeholder is left. Reads the file only; nothing here calls Cloudflare.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -92,15 +92,19 @@ test("the JSONC reader keeps URLs inside strings and drops comments and trailing
   });
 });
 
-test("no placeholder is left except the owner's Turnstile site key", () => {
+test("no placeholder is left", () => {
   const placeholders = strings(config)
     .filter(([, v]) => /PLACEHOLDER|^0{20,}\d*$/i.test(v))
     .map(([p]) => p)
     .sort();
-  assert.deepEqual(placeholders, [
-    "env.staging.vars.TURNSTILE_SITE_KEY",
-    "vars.TURNSTILE_SITE_KEY",
-  ]);
+  assert.deepEqual(placeholders, []);
+});
+
+test("each environment has its own public Turnstile site key", () => {
+  const prod = config.vars.TURNSTILE_SITE_KEY;
+  const staging = config.env.staging.vars.TURNSTILE_SITE_KEY;
+  for (const key of [prod, staging]) assert.match(key, /^0x4[A-Za-z0-9_-]{20,}$/);
+  assert.notEqual(prod, staging);
 });
 
 for (const env of ENVS) {

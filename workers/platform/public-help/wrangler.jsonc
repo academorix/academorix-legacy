@@ -8,9 +8,9 @@
 // Cloudflare resources (README.md "Apply steps"; no agent makes a cloud write): the KV namespaces
 // and the AI Gateways were created by the CTO on 1 Dec 2026 and their ids and names are below
 // (KV namespace ids and gateway names are identifiers, not secrets). Still open: the AI Search
-// instances (the owner creates them; each must exist at deploy time), the Turnstile site key
-// (owner; TURNSTILE_SITE_KEY is the one placeholder left, __tests__/config.test.ts guards that) and
-// the three secrets (`wrangler secret put`): TURNSTILE_SECRET_KEY (owner), AI_GATEWAY_TOKEN,
+// instances (the owner creates them; each must exist at deploy time) and the three secrets
+// (Infisical /worker/public-help, read by name at deploy; the Turnstile site keys above are public;
+// __tests__/config.test.ts guards that no placeholder is left): (`wrangler secret put`): TURNSTILE_SECRET_KEY (owner), AI_GATEWAY_TOKEN,
 // VISITOR_SALT. The rate-limit namespace ids are ours to choose (unique on the account; apps/web
 // uses 2001-2005).
 //
@@ -39,8 +39,8 @@
     "AI_GATEWAY_CACHE_TTL": "86400",
     // Section 6: the reserve per answer starts at 3 credits; set from the measured test run.
     "RESERVE_CREDITS": "3",
-    // PLACEHOLDER: the Turnstile widget's public site key (owner creates the widget).
-    "TURNSTILE_SITE_KEY": "PLACEHOLDER-turnstile-site-key",
+    // The Turnstile widget's public site key (owner, 1 Dec 2026; public by design, not a secret).
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGbXOMpe_XI0eUvk",
   },
   "secrets": { "required": ["TURNSTILE_SECRET_KEY", "AI_GATEWAY_TOKEN", "VISITOR_SALT"] },
   // A5: the flag mirror the config service writes (key `public-help/flags`): KV namespace
@@ -76,7 +76,7 @@
         "CLAUDE_OUTPUT_USD_PER_MTOK": "20",
         "AI_GATEWAY_CACHE_TTL": "86400",
         "RESERVE_CREDITS": "3",
-        "TURNSTILE_SITE_KEY": "PLACEHOLDER-turnstile-site-key-staging",
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAGbXJysgfsqJIbIB",
       },
       "secrets": { "required": ["TURNSTILE_SECRET_KEY", "AI_GATEWAY_TOKEN", "VISITOR_SALT"] },
       // KV namespace `academorix-public-help-flags-staging`.

@@ -48,4 +48,14 @@ export {
   RLS_STATE_SQL,
   type TenantTableOptions,
 } from "./rls/rls";
+export {
+  pgArrayLiteral,
+  pgIntArrayLiteral,
+  assertNoArrayParams,
+  arrayParamGuard,
+  arrayParamGuardDefault,
+  listPlaceholders,
+  ArrayParamError,
+  type PgArrayLiteral,
+} from "./pg-array";
 export { encodeCursor, decodeCursor, pageLimit, type CursorKey } from "./cursor";

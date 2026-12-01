@@ -25,6 +25,8 @@ import {
   pageLimit,
   toPublicId,
   tryFromPublicId,
+  pgArrayLiteral,
+  pgIntArrayLiteral,
 } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, ErrCode, type Header } from "encore.dev/api";
@@ -56,19 +58,6 @@ export const MAX_STOCK_STEP = 100_000;
 /** What staff record by hand: `received` adds, `adjusted` adds or takes, `counted` sets the shelf. */
 export type ManualStockReason = "received" | "adjusted" | "counted";
 const MANUAL_REASONS: readonly ManualStockReason[] = ["received", "adjusted", "counted"];
-
-/**
- * One Postgres array literal to bind as `ANY(?::uuid[])` or `unnest(?::text[])`. A JavaScript array
- * cannot be bound there (the driver spreads it into `?, ?, …`); this single string is cast by
- * Postgres instead. Each element is double-quoted with backslashes and quotes escaped, so an empty
- * size (`''`) stays an element; an empty list is `{}`.
- */
-export const pgArrayLiteral = (xs: readonly string[]): string =>
-  `{${xs.map((x) => `"${x.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`).join(",")}}`;
-
-/** One Postgres integer array literal (`NULL` for a missing value) to bind as `?::int[]`. */
-export const pgIntArrayLiteral = (xs: readonly (number | null)[]): string =>
-  `{${xs.map((x) => (x === null ? "NULL" : String(Math.trunc(x)))).join(",")}}`;
 
 /** A stock level as read from `shop_stock` joined to its product. */
 export interface LevelRow {

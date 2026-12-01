@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal, withTenant, pgArrayLiteral } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -17,7 +17,6 @@ import {
 import { FileRow } from "../../../database/entities/entities";
 import { NOTICE_HIDE_FLAG, STAFF_PHOTO_PURPOSE } from "./notice-hold";
 import { getOrm } from "../../../database/orm";
-import { pgArrayLiteral } from "../functions/pg-array-literal.function";
 import { cleanStaffPhotoHashes, linkStaffPhotoHashRows } from "./staff-photo-hash-removal";
 import {
   hashCheckedUpload,

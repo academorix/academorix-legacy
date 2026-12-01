@@ -1,7 +1,13 @@
 # e2e — the Playwright browser and contract suites against a real, locally started Encore backend.
 #
-#   push → main / development, or run by hand (workflow_dispatch). Not on pull requests (CI trim, FIG-88).
-#   Test only: nothing here deploys, and no environment or production input exists.
+#   Run by hand (workflow_dispatch), plus ONE scheduled run a week on `development` (Sunday 02:37 UTC). No
+#   pull_request and no push trigger (CI trim t3, CTO 1 Dec, FIG-88): a daily run would cost about 230 hosted
+#   minutes x 30 = 6,900 a month.
+#   Pull requests into `main`: Lukas dispatches this workflow ONCE on the pull request's head before the owner
+#   merges it (`gh workflow run e2e.yml --ref <head branch>`), and the owner reads that run's result before the
+#   merge (apps/academorix/docs/src/internal/runbooks/ci.md §0, §1, "Production approval").
+#   Pull requests into `development`: box-green runs the suites on the head on our machines before it merges.
+#   Test only: nothing here deploys, no deploy job needs this workflow, and no environment or production input exists.
 #
 # What runs (one matrix row per project shard, `--workers=2` each, Chromium only):
 #   journeys         the apps against the live backend (console dev server on :3200)
@@ -42,18 +48,21 @@
 name: e2e
 
 on:
-  # CI trim (owner 1 Dec, FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): no `pull_request` and no
-  # `merge_group` any more. box-green runs the suites on a pull request's head before it merges; this workflow
-  # runs once on the push that lands it (main, development) and by hand.
-  # packages/academorix/cli/__tests__/ci/pr-trigger-branches.test.mjs pins it.
-  push:
-    branches: [main, development]
+  # CI trim (owner 1 Dec, FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): no `pull_request`, no
+  # `merge_group` and no `push` (t3, CTO 1 Dec). box-green runs the suites on a pull request's head before it merges
+  # into development; Lukas dispatches this workflow once on the head of a pull request into main before the owner
+  # merges it; the weekly schedule checks development. packages/academorix/cli/__tests__/ci/pr-trigger-branches.test.mjs
+  # pins it (no pull request, no push, a run by hand, exactly one weekly schedule).
   workflow_dispatch:
+  schedule:
+    # Weekly, NOT daily. GitHub starts a schedule from the default branch (development); every checkout below also
+    # names `development` for a scheduled run, so the run tests development whatever the default branch becomes.
+    - cron: "37 2 * * 0" # Sunday 02:37 UTC (06:37 UAE)
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # A newer push to a PR supersedes the older run; a push to integrate/** always finishes.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # Runs by hand and the weekly run always finish; a second dispatch on the same ref waits for the first.
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -79,6 +88,9 @@ jobs:
       E2E_LANDING_PORT: ${{ matrix.landing_port }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The weekly run tests development; a run by hand tests the ref it was dispatched on (an empty ref).
+          ref: ${{ github.event_name == 'schedule' && 'development' || '' }}
       - uses: ./.github/actions/setup
         with:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
@@ -130,6 +142,9 @@ jobs:
       npm_config_confirm_modules_purge: "false"
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The weekly run tests development; a run by hand tests the ref it was dispatched on (an empty ref).
+          ref: ${{ github.event_name == 'schedule' && 'development' || '' }}
       - name: Machine (proof lines)
         # Size, memory, disk and Docker of the machine this job got: the first run on the larger runner prints them.
         run: apps/e2e/scripts/ci/backend.sh machine
@@ -225,6 +240,9 @@ jobs:
       npm_config_confirm_modules_purge: "false"
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The weekly run tests development; a run by hand tests the ref it was dispatched on (an empty ref).
+          ref: ${{ github.event_name == 'schedule' && 'development' || '' }}
       - uses: ./.github/actions/setup
         with:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}

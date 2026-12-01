@@ -21,7 +21,10 @@ GitHub Actions minutes are billed, and box-green already runs every suite on a p
 machines before Mergify merges it (`.mergify.yml`). So a pull request runs only **ci**, **deploy-plan** and
 **security-scans**, plus the few workflows whose paths are their own folder, and a pull request into `main` (a
 promotion) also runs **backend** (**encore tests**, CTO 1 Dec, option b). The heavy suites run once, on the push
-that lands a change, and every trimmed workflow keeps a run by hand (`workflow_dispatch`). The deploy guards
+that lands a change, and every trimmed workflow keeps a run by hand (`workflow_dispatch`). **e2e** runs on no pull
+request and no push at all (t3, CTO 1 Dec): by hand, and once a week on `development`. For a pull request into
+`main`, **Lukas dispatches `e2e` once on the pull request's head** before the owner merges it
+(`gh workflow run e2e.yml --ref <head branch>`), and gives the owner the run's link and result. The deploy guards
 (`approve-production`, `environment-gate-check`, the deploy jobs' `if`s) are unchanged.
 `packages/academorix/cli/__tests__/ci/pr-trigger-branches.test.mjs` pins this table's triggers.
 
@@ -35,7 +38,7 @@ that lands a change, and every trimmed workflow keeps a run by hand (`workflow_d
 | `plumbing-tests` | pull request touching `.github/actions/**`, `backend.yml`, the CLI's shell tests, `ci-*.sh`, `cost-gate.sh`, `encore-test-db-reset.sh` (else skipped); by hand | the CI plumbing's stub tests; not required |
 | `video-worker-tests` | pull request / push into `main` touching `workers/vision/video-analysis/**` (else skipped); by hand | the worker's CPU pytest |
 | `backend` (**encore tests**) | pull request into `main` (the full suite; never deploys); push to `main`, `development`, `integrate/**` (not `integrate/train-*`) touching what an Encore test reads; by hand. **Not on pull requests into `development`** or any other branch | the full Encore suite before a promotion and once per landing; `main` → staging deploy, `integrate/launch` → dev deploy, prod by hand after `/approve` (unchanged) |
-| `e2e` | push to `main`, `development`; by hand. **Not on pull requests** | the Playwright suites once per landing |
+| `e2e` | by hand; **once a week** on `development` (Sunday 02:37 UTC). **Not on pull requests, not on a push.** Lukas dispatches it once on the head of every pull request into `main` before the owner merges | the Playwright suites before a promotion and once a week; a daily run would cost about 230 hosted minutes × 30 = 6,900 a month |
 | `api-e2e` | by hand (unchanged; never was on pull requests) | the ~45-minute API sweep |
 | `backend memory` | push to `main`, `development` touching `services/**`, `packages/**`, the lockfile or its scripts; by hand. **Not on pull requests** | the backend's memory budget |
 | `desktop-e2e` | push to `main`, `development` touching `apps/academorix/console/src-tauri/**`; by hand. **Not on pull requests** | the Tauri shell smoke (macOS / Windows minutes) |
@@ -74,7 +77,7 @@ unaffected. No agent edits the ruleset or branch protection: any change to it is
 | Event | encore tests (backend.yml) | verify (ci.yml) |
 | --- | --- | --- |
 | Pull request into `development`, `staging`, `integrate/**` or `launch/**` | not run (CI trim, §0): box-green runs every suite on the head before it merges | affected workspaces (`turbo --affected`) when every change sits in a workspace tree, else everything |
-| Pull request into `main` | the **full** suite, 9 shards (nothing only when every changed file is a note, `*.md`); kept by the CI trim (CTO 1 Dec, option b, §0); never deploys | everything |
+| Pull request into `main` | the **full** suite, 9 shards (nothing only when every changed file is a note, `*.md`); kept by the CI trim (CTO 1 Dec, option b, §0); never deploys. **e2e** does not start by itself: Lukas dispatches it once on the head before the owner merges (§0) | everything |
 | Push to `integrate/**` | the **full** suite, every commit, never cancelled | everything |
 | Push to `development` (every merge) | the **full** suite (CI trim, §0); no deploy | everything, every commit, never cancelled (ACA-2356 step 3) |
 | Push to `integrate/launch` | as above, then the **dev** deploy once both checks are green | everything |
@@ -82,7 +85,10 @@ unaffected. No agent edits the ruleset or branch protection: any change to it is
 | Manual run | full suite, or none for a deploy-only run (`skip-tests` / `sha`), then the chosen deploy (staging, staging-aws = the UAE rehearsal env alone, dev, prod); staging, staging-aws and prod run only when dispatched from `main`, dev only from `integrate/launch` (ACA-1798), otherwise the deploy job is skipped | everything |
 
 A pull request gets **verify** and box-green, and a pull request into `main` also gets the full **encore tests**;
-everything that lands is still tested in full on the push that follows the merge (§0). Pushes run
+everything that lands is still tested in full on the push that follows the merge (§0). **e2e** is the exception
+(t3, CTO 1 Dec): it runs on no pull request and no push. Before the owner merges a pull request into `main`, Lukas
+dispatches it once on the pull request's head (`gh workflow run e2e.yml --ref <head branch>`) and puts the run's
+link and result in the promotion's digest; on `development` it runs once a week (Sunday 02:37 UTC) and by hand. Pushes run
 backend.yml when anything an Encore test reads changes: `services/`, `packages/`, `apps/`, `docs/`, `tools/`,
 `tests/`, `tools/ci/`, the root manifests and the backend CI.
 
@@ -875,6 +881,12 @@ GitHub Environment "required reviewers" (that needs GitHub Enterprise), so a job
 job named `approve-production` that calls `.github/workflows/approve-production.yml`. That workflow opens
 an issue and waits for an approver's comment. Its logic and tests are `packages/academorix/cli/src/core/scripts/ci/production-approval.script.mjs`
 and `packages/academorix/cli/__tests__/ci/production-approval.test.mjs`.
+
+**e2e before a promotion (CI trim t3, CTO 1 Dec, FIG-88).** `e2e.yml` no longer starts on a pull request or a push.
+Before the owner merges a pull request into `main` (the change that later reaches production), Lukas dispatches
+`e2e` once on that pull request's head (`gh workflow run e2e.yml --ref <head branch>`) and gives the owner the run's
+link and result. No deploy job needs `e2e`, so a deploy never waits for it: the owner reads its result before the
+merge.
 
 ### What is gated
 

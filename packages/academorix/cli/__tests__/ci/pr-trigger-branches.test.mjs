@@ -46,7 +46,6 @@ const ON_PULL_REQUESTS = {
 /** The workflows moved off pull requests: the push branches each runs on now. */
 const MOVED_TO_PUSH = {
   "backend.yml": ["main", "development", "integrate/**", "!integrate/train-*"],
-  "e2e.yml": ["main", "development"],
   "backend-memory.yml": ["main", "development"],
   "desktop-e2e.yml": ["main", "development"],
   "secrets-doctor.yml": ["main", "development"],
@@ -97,7 +96,7 @@ test("no backend deploy can start from a pull request", () => {
   assert.match(jobs["prod-region-guard"].if, /inputs\.env == 'prod'/);
 });
 
-test("backend, e2e, backend memory, desktop-e2e, secrets-doctor and infra-platform run on the push; only backend also on a PR into main", () => {
+test("backend, backend memory, desktop-e2e, secrets-doctor and infra-platform run on the push; only backend also on a PR into main", () => {
   for (const [file, branches] of Object.entries(MOVED_TO_PUSH)) {
     const on = wf(file).on;
     if (file === "backend.yml")
@@ -116,6 +115,53 @@ test("backend, e2e, backend memory, desktop-e2e, secrets-doctor and infra-platfo
     ["workflow_dispatch"],
     "api-e2e: by hand only, as before",
   );
+});
+
+// CI trim t3 (CTO 1 Dec, FIG-88): e2e runs by hand (Lukas dispatches it once on the head of a pull request into main
+// before the owner merges) and once a week on development. Never on a pull request, never on a push.
+test("e2e runs by hand and on exactly one weekly schedule; never on a pull request or a push", () => {
+  const on = wf("e2e.yml").on;
+  for (const event of ["pull_request", "pull_request_target", "merge_group", "push"])
+    assert.equal(event in on, false, `e2e: no ${event}`);
+  assert.ok("workflow_dispatch" in on, "e2e: keeps a run by hand");
+  assert.deepEqual(Object.keys(on).sort(), ["schedule", "workflow_dispatch"]);
+  assert.ok(Array.isArray(on.schedule), "e2e: a schedule list");
+  assert.equal(on.schedule.length, 1, "e2e: exactly one schedule");
+  const fields = on.schedule[0].cron.trim().split(/\s+/);
+  assert.equal(fields.length, 5, "e2e: a five-field cron");
+  const [minute, hour, dayOfMonth, month, dayOfWeek] = fields;
+  assert.match(minute, /^\d+$/, "e2e: one fixed minute");
+  assert.match(hour, /^\d+$/, "e2e: one fixed hour");
+  assert.equal(dayOfMonth, "*");
+  assert.equal(month, "*");
+  assert.match(dayOfWeek, /^[0-6]$/, "e2e: one day a week, never daily");
+  // The weekly run checks out development in every job; a run by hand keeps the ref it was dispatched on.
+  for (const [id, job] of Object.entries(wf("e2e.yml").jobs)) {
+    const checkout = job.steps.find((s) => String(s.uses).startsWith("actions/checkout@"));
+    assert.equal(
+      checkout.with?.ref,
+      "${{ github.event_name == 'schedule' && 'development' || '' }}",
+      `${id}: the weekly run checks out development`,
+    );
+  }
+  // The runbook and the header say who dispatches e2e on a pull request into main.
+  assert.match(text("e2e.yml"), /Lukas dispatches this workflow ONCE on the pull request's head/);
+  const runbook = readFileSync(
+    join(
+      workflows,
+      "..",
+      "..",
+      "apps",
+      "academorix",
+      "docs",
+      "src",
+      "internal",
+      "runbooks",
+      "ci.md",
+    ),
+    "utf8",
+  );
+  assert.match(runbook, /Lukas dispatches `e2e` once on the pull request's head/);
 });
 
 test("the backend deploy still starts only from a push to main or integrate/launch (a push to development tests only)", () => {

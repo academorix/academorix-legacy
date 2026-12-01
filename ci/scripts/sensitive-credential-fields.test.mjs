@@ -1358,3 +1358,30 @@ test("f2 T2: a legacy row is dated, capped at 2027-01-31, names its replacement,
   ]);
   assert.equal(compareTokenPaths(inventory, policy, "2026-12-16").counted.legacy, 1);
 });
+
+test("f2v T2: a short secret name fires as a whole word only, and is never reviewed", () => {
+  for (const name of ["t", "T", "tok", "resetTok", "pwd", "userPwd", "passwd", "hmac", "urlHmac"])
+    assert.equal(isTokenParamName(name), true, name);
+  for (const name of ["theme", "tokyo", "target", "type", "hmacro", "x", "tId"])
+    assert.equal(isTokenParamName(name), false, name);
+  const inventory = { endpoints: [wire({ path: "/planted/open/:t", auth: false })] };
+  assert.deepEqual(
+    compareTokenPaths(inventory, { tokenPaths: { reviewed: [] } }, "2026-12-01").unlisted.map(
+      (u) => `${u.endpoint} ${u.segment}`,
+    ),
+    ["GET /planted/open/:t :t"],
+  );
+  const dir = mkdtempSync(join(tmpdir(), "sensitive-whole-"));
+  const p = join(dir, "policy.json");
+  writeFileSync(
+    p,
+    JSON.stringify({
+      tokenPaths: {
+        reviewed: [
+          { endpoint: "GET /planted/open/:t", segment: ":t", reason: "a short name, honest" },
+        ],
+      },
+    }),
+  );
+  assert.throws(() => readPolicy(p), /never reviewed/);
+});

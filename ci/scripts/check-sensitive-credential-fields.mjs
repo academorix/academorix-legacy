@@ -430,6 +430,14 @@ export const TOKEN_PATH_STRONG_WORDS = [
 export const TOKEN_PATH_WEAK_WORDS = ["code", "key", "pin", "ticket"];
 
 /**
+ * Short names of a secret that fire only as a WHOLE word (f2v, T2 named-around: `:t` is this
+ * repository's own token key, `t=` in every link page, feed and upload URL). Matched as one whole
+ * word of the name (`:t`, `:T`, `:resetTok`, `:userPwd`), never inside or at the edge of another
+ * word (`:theme`, `:tokyo` and `:hmacro` do not fire). Like the strong words, never reviewed.
+ */
+export const TOKEN_PATH_WHOLE_WORDS = ["t", "tok", "pwd", "passwd", "hmac"];
+
+/**
  * The most entries `tokenPaths.baseline` may hold. It was 17 on 1 Dec 2026 (the F3 paths); trace-leak
  * lane 2 (f2) moved every one out of the path, so it is 0: the baseline is EMPTY and stays empty (a
  * new token path is fixed, never baselined).
@@ -447,6 +455,7 @@ export const BASELINE_OWNER = "removed by trace-leak lane 2 (F3)";
 export const TOKEN_PATH_LEGACY_LATEST = "2027-01-31";
 
 const STRONG = new Set(TOKEN_PATH_STRONG_WORDS);
+const WHOLE = new Set(TOKEN_PATH_WHOLE_WORDS);
 const WEAK = new Set(TOKEN_PATH_WEAK_WORDS);
 const singular = (w) => (w.endsWith("s") ? w.slice(0, -1) : w);
 
@@ -461,7 +470,7 @@ const STRONG_EDGE = TOKEN_PATH_STRONG_WORDS.filter((w) => w.length < 5);
 
 /** Whether one lower-case word holds a strong word (whole, inside, or at an edge for short ones). */
 function holdsStrong(w) {
-  if (STRONG.has(w) || STRONG.has(singular(w))) return true;
+  if (STRONG.has(w) || STRONG.has(singular(w)) || WHOLE.has(w)) return true;
   if (STRONG_INNER.some((s) => w.includes(s))) return true;
   return STRONG_EDGE.some((s) => w.startsWith(s) || w.endsWith(s) || singular(w).endsWith(s));
 }

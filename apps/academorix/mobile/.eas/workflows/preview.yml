@@ -35,3 +35,14 @@ jobs:
     after: [build_ios, build_android]
     params:
       message: "Preview builds (staging API) are ready. Scan a QR code on the device to install."
+
+  # Cloud simulators (ACA-288): the sign-in smoke and the en/ar × light/dark tab screenshots on an
+  # iPhone simulator and an Android emulator, with the Android APK built above (the iOS preview
+  # build is a device build, so simulators.yml repacks or builds a simulator one of this commit).
+  # Starts after both builds, so at most 2 macOS jobs run at once; caps and minutes: simulators.yml.
+  simulators:
+    name: Simulators (sign-in smoke, tab screenshots)
+    needs: [build_ios, build_android]
+    uses: ./.eas/workflows/simulators.yml
+    with:
+      android_build_id: ${{ needs.build_android.outputs.build_id }}

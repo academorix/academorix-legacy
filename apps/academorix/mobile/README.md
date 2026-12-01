@@ -127,6 +127,39 @@ eas build --profile preview --platform ios     # install from the build page / Q
 `staging` EAS Workflow, which is started by hand (`workflow_dispatch` only; it does not run on a push
 to `main`) — see [`apps/academorix/docs/src/internal/runbooks/mobile-release.md`](../docs/src/internal/runbooks/mobile-release.md).
 
+## Cloud simulators (EAS, Expo Starter)
+
+`.eas/workflows/simulators.yml` opens the app on a cloud **iPhone simulator** and an **Android
+emulator** and runs the Maestro flows in `__tests__/maestro/simulators/`: the sign-in smoke (the
+family demo persona signs in, Home shows, signs out), then screenshots of every family tab in
+English and Arabic × light and dark (`sim-shots/<lang>-<theme>-NN-<tab>.png`, uploaded as the
+run's `ios-screenshots` / `android-screenshots` artifacts).
+
+- **When:** after each preview build (`preview.yml` calls it with its Android APK; the iPhone gets a
+  simulator build of the same commit), nightly Monday to Friday at 01:30 GMT (schedules run only on
+  the default branch), or by hand. Never on a push or a pull request.
+- **Builds:** the `e2e` profile (iOS simulator, Android APK, staging API). A build of the same
+  app version (the runtime version) is repacked with the new JavaScript; a version bump builds again.
+- **Accounts:** the demo academy's seeded family account only. The EAS `preview` environment holds
+  `MAESTRO_EMAIL_SARA` and `MAESTRO_DEMO_PASSWORD` as secret variables, set by a human (the same
+  ones `e2e.yml` uses). No value is ever written in a flow or a workflow.
+- **Caps and cost:** the Starter plan gives 60 free simulator minutes a month, then USD 0.10 a
+  minute, 115-minute sessions and 2 concurrent macOS jobs. One run at a time (a newer run waits);
+  each run uses at most one macOS job at once; each session is shut down after 60 minutes by a
+  watchdog; each session prints `[simulators] <platform> session: N min` in its "Minutes used"
+  step. Expect about 25 to 30 minutes a run (two sessions), so the nightly run alone passes the free
+  minutes within the first week of a month (about USD 50 to 60 a month); pause the schedule in
+  `simulators.yml` when that is not wanted. `scripts/functions/simulators-workflow.mjs` (its unit
+  test) refuses a per-change trigger, a cap at or over 115 minutes or a missing minute log.
+
+```bash
+# in apps/academorix/mobile (each run uses paid minutes)
+npx eas-cli workflow:validate .eas/workflows/simulators.yml
+npx eas-cli workflow:run .eas/workflows/simulators.yml
+# the same flows on your own simulator with an e2e build installed (never the shared dev one):
+maestro --device <udid> test -e EMAIL_SARA=… -e DEMO_PASSWORD=… __tests__/maestro/simulators
+```
+
 ## Card payments (Stripe test mode)
 
 `src/functions/stripe.function.ts` decides the state from the build:

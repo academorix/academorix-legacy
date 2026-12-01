@@ -38,7 +38,7 @@ function Choice<T extends string>({
   disabled,
 }: {
   value: T;
-  options: readonly { id: T; label: string }[];
+  options: readonly { id: T; label: string; testID?: string }[];
   onChange: (v: T) => void;
   disabled?: boolean;
 }) {
@@ -47,7 +47,11 @@ function Choice<T extends string>({
       isDisabled={disabled}
       value={value}
       onChange={onChange}
-      options={options.map((o) => ({ value: o.id, label: o.label }))}
+      options={options.map((o) => ({
+        value: o.id,
+        label: o.label,
+        ...(o.testID ? { testID: o.testID } : {}),
+      }))}
     />
   );
 }
@@ -74,6 +78,8 @@ export function AppearanceEditor() {
           options={(["system", "light", "dark"] as const).map((m) => ({
             id: m,
             label: t(`theming.mode.${m}`),
+            // Maestro selector (the simulators workflow sets light / dark per screenshot run).
+            testID: `settings.appearance.mode.${m}`,
           }))}
           value={output.mode}
           onChange={(mode) => setAppearance({ mode })}

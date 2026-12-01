@@ -1,0 +1,204 @@
+# Cloud simulators (Expo Starter "Simulators"): open the app on an iPhone simulator and an Android
+# emulator and run the Maestro flows in __tests__/maestro/simulators/:
+#   - sign-in-smoke.yaml     sign in as the family demo persona (Sara), Home shows, sign out
+#   - tab-screenshots.yaml   every family tab in en and ar × light and dark (`sim-shots/*.png`)
+# When it runs (never on a push or a pull request):
+#   - after each preview build: preview.yml calls this file and passes its Android APK; the iOS
+#     preview build is a device build, so the iPhone runs a simulator build of the same commit
+#   - nightly on working days, 01:30 GMT (a schedule runs only on the default branch)
+#   - by hand: `npx eas-cli workflow:run .eas/workflows/simulators.yml` in apps/academorix/mobile
+# Builds: the `e2e` profile (simulator / APK, staging API). A build of the same runtime version is
+# repacked with this commit's JavaScript instead of rebuilt; a new app version builds once. Builds
+# are matched by runtime_version, never by fingerprint: app.json's policy is `appVersion`, so a
+# native change needs a version bump (scripts/runtime-policy.mjs, mobile lint).
+#
+# Caps (Starter: 60 free simulator minutes a month, then $0.10 a minute; 115-minute sessions;
+# 2 concurrent macOS jobs):
+#   - one run at a time (the `simulators` concurrency group; a newer run waits, never cancels);
+#     each run has at most ONE macOS job running (iOS build or repack, then the iPhone session),
+#     the preview call starts only after the preview iOS build finished, so never more than 2
+#   - each session arms a watchdog that shuts the simulator down after SIM_SESSION_CAP_MINUTES
+#     (60, under the 115-minute limit); the flows themselves take about 10 to 15 minutes
+#   - every session prints "[simulators] <platform> session: N min" (the minutes used) at the end
+#   - two sessions a run (iPhone + Android): about 25 to 30 minutes a run, so the nightly run
+#     alone uses the free minutes in its first few nights; runbook: README.md "Cloud simulators"
+#
+# Secrets (a human sets each value in the EAS `preview` environment; nothing is written here):
+# MAESTRO_DEMO_PASSWORD and MAESTRO_EMAIL_SARA, the same secret variables e2e.yml uses (the demo
+# academy's seeded family account, never a real person). Maestro reads MAESTRO_-prefixed variables.
+#
+# Unvalidated: `npx -y eas-cli@latest workflow:validate .eas/workflows/simulators.yml` needs a
+# signed-in CLI, and the first run is a human step (it uses paid minutes). Device names depend on
+# the runner image (the job log lists them); the watchdog and minute clock are best effort.
+name: Simulators
+
+on:
+  workflow_dispatch:
+    inputs:
+      android_build_id:
+        type: string
+        required: false
+        default: ""
+        description: "An Android APK build to test instead of the e2e build (preview.yml passes its own)."
+  workflow_call:
+    inputs:
+      android_build_id:
+        type: string
+        required: false
+        default: ""
+        description: "The preview workflow's Android APK build id."
+  schedule:
+    - cron: "30 1 * * 1-5"
+
+concurrency:
+  group: simulators
+  cancel_in_progress: false
+
+jobs:
+  runtime:
+    name: Runtime version
+    outputs:
+      runtime_version: ${{ steps.version.outputs.runtime_version }}
+    steps:
+      - uses: eas/checkout
+      - id: version
+        # appVersion policy: the runtime version is expo.version.
+        run: set-output runtime_version "$(node -p 'require("./app.json").expo.version')"
+
+  # --- iPhone ------------------------------------------------------------------------------
+  ios_get_build:
+    name: Find an iOS simulator build (e2e) for this runtime
+    needs: [runtime]
+    type: get-build
+    params:
+      platform: ios
+      profile: e2e
+      runtime_version: ${{ needs.runtime.outputs.runtime_version }}
+      wait_for_in_progress: true
+
+  ios_repack:
+    name: Repack the iOS simulator build with this commit
+    needs: [ios_get_build]
+    if: ${{ needs.ios_get_build.outputs.build_id }}
+    type: repack
+    environment: preview
+    runs_on: macos-medium
+    params:
+      build_id: ${{ needs.ios_get_build.outputs.build_id }}
+
+  ios_build:
+    name: Build iOS simulator (e2e)
+    needs: [ios_get_build]
+    if: ${{ !needs.ios_get_build.outputs.build_id }}
+    type: build
+    params:
+      platform: ios
+      profile: e2e
+
+  ios_simulator:
+    name: iPhone simulator (sign-in smoke, tab screenshots)
+    after: [ios_repack, ios_build]
+    type: maestro
+    environment: preview
+    runs_on: macos-medium
+    env:
+      SIM_SESSION_CAP_MINUTES: "60"
+    params:
+      build_id: ${{ needs.ios_repack.outputs.build_id || needs.ios_build.outputs.build_id }}
+      flow_path: __tests__/maestro/simulators
+      device_identifier: iPhone 17 Pro
+      retries: 1
+    hooks:
+      before_maestro_tests:
+        - name: Session cap and minute clock
+          run: |
+            cap="${SIM_SESSION_CAP_MINUTES:-60}"
+            date +%s > "$HOME/.sim-session-start"
+            nohup sh -c 'sleep "$1"; echo "[simulators] session cap reached, shutting the simulator down"; xcrun simctl shutdown all' sh "$((cap * 60))" >/dev/null 2>&1 &
+            echo "$!" > "$HOME/.sim-session-watchdog"
+            echo "[simulators] ios session cap: ${cap} min (Expo's session limit is 115 min)"
+      after_maestro_tests:
+        - name: Minutes used
+          if: ${{ always() }}
+          run: |
+            start="$(cat "$HOME/.sim-session-start" 2>/dev/null || date +%s)"
+            secs=$(( $(date +%s) - start ))
+            echo "[simulators] ios session: $(( (secs + 59) / 60 )) min (${secs} s); beyond the 60 free minutes a month each minute costs USD 0.10"
+            pid="$(cat "$HOME/.sim-session-watchdog" 2>/dev/null || true)"
+            if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; fi
+        - name: Upload the screenshots
+          if: ${{ always() }}
+          uses: eas/upload_artifact
+          with:
+            type: other
+            name: ios-screenshots
+            path: "**/sim-shots/*.png"
+
+  # --- Android -----------------------------------------------------------------------------
+  android_get_build:
+    name: Find an Android APK (e2e) for this runtime
+    needs: [runtime]
+    if: ${{ !inputs.android_build_id }}
+    type: get-build
+    params:
+      platform: android
+      profile: e2e
+      runtime_version: ${{ needs.runtime.outputs.runtime_version }}
+      wait_for_in_progress: true
+
+  android_repack:
+    name: Repack the Android APK with this commit
+    needs: [android_get_build]
+    if: ${{ needs.android_get_build.outputs.build_id }}
+    type: repack
+    environment: preview
+    params:
+      build_id: ${{ needs.android_get_build.outputs.build_id }}
+
+  android_build:
+    name: Build Android APK (e2e)
+    needs: [android_get_build]
+    if: ${{ !needs.android_get_build.outputs.build_id }}
+    type: build
+    params:
+      platform: android
+      profile: e2e
+
+  android_emulator:
+    name: Android emulator (sign-in smoke, tab screenshots)
+    after: [android_repack, android_build]
+    type: maestro
+    environment: preview
+    runs_on: linux-medium-nested-virtualization
+    env:
+      SIM_SESSION_CAP_MINUTES: "60"
+    params:
+      build_id: ${{ inputs.android_build_id || needs.android_repack.outputs.build_id || needs.android_build.outputs.build_id }}
+      flow_path: __tests__/maestro/simulators
+      device_identifier: pixel_6
+      retries: 1
+    hooks:
+      before_maestro_tests:
+        - name: Session cap and minute clock
+          run: |
+            cap="${SIM_SESSION_CAP_MINUTES:-60}"
+            date +%s > "$HOME/.sim-session-start"
+            nohup sh -c 'sleep "$1"; echo "[simulators] session cap reached, stopping the emulator"; adb emu kill' sh "$((cap * 60))" >/dev/null 2>&1 &
+            echo "$!" > "$HOME/.sim-session-watchdog"
+            echo "[simulators] android session cap: ${cap} min (Expo's session limit is 115 min)"
+      after_maestro_tests:
+        - name: Minutes used
+          if: ${{ always() }}
+          run: |
+            start="$(cat "$HOME/.sim-session-start" 2>/dev/null || date +%s)"
+            secs=$(( $(date +%s) - start ))
+            echo "[simulators] android session: $(( (secs + 59) / 60 )) min (${secs} s); beyond the 60 free minutes a month each minute costs USD 0.10"
+            pid="$(cat "$HOME/.sim-session-watchdog" 2>/dev/null || true)"
+            if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; fi
+        - name: Upload the screenshots
+          if: ${{ always() }}
+          uses: eas/upload_artifact
+          with:
+            type: other
+            name: android-screenshots
+            path: "**/sim-shots/*.png"

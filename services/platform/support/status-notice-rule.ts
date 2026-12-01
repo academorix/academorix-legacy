@@ -20,12 +20,31 @@ import { createHash } from "node:crypto";
 
 export const PRODUCT = "Academorix";
 
-export const STATUS_NOTICE_KINDS = ["incident", "maintenance"] as const;
-export type StatusNoticeKind = (typeof STATUS_NOTICE_KINDS)[number];
+/** Written out (not `(typeof X)[number]`): the type reaches endpoint signatures, and Encore's parser
+ * cannot read an indexed access on a `const` array. The arrays below are checked against it. */
+export type StatusNoticeKind = "incident" | "maintenance";
+export const STATUS_NOTICE_KINDS = [
+  "incident",
+  "maintenance",
+] as const satisfies readonly StatusNoticeKind[];
 
-export const INCIDENT_TEXTS = ["investigating", "identified", "monitoring", "resolved"] as const;
-export const MAINTENANCE_TEXTS = ["scheduled", "completed"] as const;
-export type StatusNoticeText = (typeof INCIDENT_TEXTS)[number] | (typeof MAINTENANCE_TEXTS)[number];
+export type StatusNoticeText =
+  | "investigating"
+  | "identified"
+  | "monitoring"
+  | "resolved"
+  | "scheduled"
+  | "completed";
+export const INCIDENT_TEXTS = [
+  "investigating",
+  "identified",
+  "monitoring",
+  "resolved",
+] as const satisfies readonly StatusNoticeText[];
+export const MAINTENANCE_TEXTS = [
+  "scheduled",
+  "completed",
+] as const satisfies readonly StatusNoticeText[];
 
 /** The incident severities that send (SEV1 = critical, SEV2 = major). */
 export const EMAIL_SEVERITIES = ["critical", "major"] as const;

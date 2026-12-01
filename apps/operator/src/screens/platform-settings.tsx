@@ -16,6 +16,7 @@ import {
   useSupportSession,
 } from "@academorix/api/react";
 import { pendingReviewLine } from "@academorix/i18n";
+import { useMarkFallback } from "@academorix/i18n/react";
 import { Button, Chip, Label, Link, Switch, toast } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -332,6 +333,9 @@ function SettingRow({
   // The server's answer decides whether this key may be changed; the roster role only hides.
   const canEdit = mayChange && entry.editable && isEditable(kind);
   const description = meta.description ? t.dynamic(meta.description, "") : "";
+  // ACA-3020: a legal setting's name and description in the approved English are marked lang="en"
+  // dir="ltr" (driven by the key, so a setting text legal-fallback.keys adds is marked with no change).
+  const mark = useMarkFallback();
   // ACA-2987: a legal text reads in the approved English until its translation is signed off.
   const pending = pendingReviewLine(t, legalTextsOf(meta));
   const link = linkOf(meta);
@@ -342,14 +346,18 @@ function SettingRow({
     >
       <div className="min-w-0 flex-1 basis-64 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="font-medium">{name}</p>
+          <p className="font-medium">{mark(meta.label, name)}</p>
           <Chip color={entry.overridden ? "accent" : "default"} size="sm" variant="soft">
             <Chip.Label>
               {entry.overridden ? t("ops.settings.badge.changed") : t("ops.settings.badge.default")}
             </Chip.Label>
           </Chip>
         </div>
-        {description ? <p className="max-w-prose text-sm text-muted">{description}</p> : null}
+        {description ? (
+          <p className="max-w-prose text-sm text-muted">
+            {mark(meta.description ?? "", description)}
+          </p>
+        ) : null}
         {pending ? <p className="max-w-prose text-xs text-muted">{pending}</p> : null}
         <code className="block text-xs text-muted" dir="ltr">
           {meta.key}

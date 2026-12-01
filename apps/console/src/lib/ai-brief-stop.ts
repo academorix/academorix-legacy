@@ -1,6 +1,7 @@
 /*
  * The page a morning brief's opt-out link opens (ACA-2736, services/insights/assistant/brief):
- * `/ai/brief/stop?t=<token>` on the console. The person signs in the normal way (a family member
+ * `/ai/brief/stop#t=<token>` on the console (ACA-2952: the token in the fragment, held at boot by
+ * lib/link-credentials.ts; an old `?t=` link is redirected by the Worker). The person signs in the normal way (a family member
  * has no console role: the tab is flagged so sign-in keeps their session for this page) and presses
  * the one button. Opening the link changes nothing; the server checks whose brief it is. These
  * helpers only read the link's one value and route the person through sign-in and back.
@@ -11,8 +12,11 @@ export const AI_BRIEF_STOP_PATH = "/ai/brief/stop";
 
 const TOKEN = "bs\\.[A-Za-z0-9_-]{43}";
 
-/** A post-sign-in destination that is this page with exactly its one value. */
-export const AI_BRIEF_STOP_NEXT = new RegExp(`^/ai/brief/stop\\?t=${TOKEN}$`);
+/**
+ * A post-sign-in destination: this page, bare. ACA-2952: never the token, which the link carries in
+ * its fragment and the page holds (lib/link-credentials.ts).
+ */
+export const AI_BRIEF_STOP_NEXT = /^\/ai\/brief\/stop$/;
 
 /** The link's token from the page's query string, or null when it is missing or malformed. */
 export function briefStopTokenOf(search: string): string | null {
@@ -21,10 +25,9 @@ export function briefStopTokenOf(search: string): string | null {
   return new RegExp(`^${TOKEN}$`).test(t) ? t : null;
 }
 
-/** The page's own address for a token, for sign-in's `next`. */
+/** The page's own address for a token, for sign-in's `next`: the bare page (ACA-2952). */
 export function aiBriefStopPath(token: string): string | null {
-  const path = `${AI_BRIEF_STOP_PATH}?t=${token}`;
-  return AI_BRIEF_STOP_NEXT.test(path) ? path : null;
+  return new RegExp(`^${TOKEN}$`).test(token) ? AI_BRIEF_STOP_PATH : null;
 }
 
 /** Where to send a signed-out person: sign-in, which comes back to this exact link. */

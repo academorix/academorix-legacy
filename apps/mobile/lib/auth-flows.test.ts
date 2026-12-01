@@ -55,6 +55,14 @@ describe("magic-link universal link", () => {
     expect(magicLinkPathOf("/auth/magic")).toBe("/magic-link");
   });
 
+  it("reads the token from the fragment (ACA-2952), the app scheme's fallback button too", () => {
+    expect(magicLinkPathOf("https://academorix.com/auth/magic#token=t-2")).toBe(
+      "/magic-link?token=t-2",
+    );
+    expect(magicLinkPathOf("/ar/auth/magic#token=x")).toBe("/magic-link?token=x");
+    expect(magicLinkPathOf("academorix://magic-link#token=y")).toBe("/magic-link?token=y");
+  });
+
   it("leaves every other path alone", () => {
     expect(magicLinkPathOf("/s/abc")).toBeNull();
     expect(magicLinkPathOf("/auth/magical?token=x")).toBeNull();

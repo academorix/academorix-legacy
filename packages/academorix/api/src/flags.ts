@@ -1032,6 +1032,24 @@ export const CAPABILITY_FLAGS = {
    * (`identity.emailStepUpForEnrolled`) and ACA-2773 (`identity.academyRemoval`) go on in production only after this
    * one is on. Global only: no academy or user can switch it.
    */
+  /**
+   * ACA-2952 (CTO 1 Dec, no code, token or secret in a URL path or query): the links the PHONE APP opens
+   * carry their credential in the fragment (the app's magic link `https://<site>/auth/magic#token=…`, the
+   * family invite `https://<site>/join#token=…`). An app build from before
+   * ACA-2952 reads only the query, so this stays OFF in production until the app release that reads the
+   * fragment is live; then a Platform Operator turns it ON. Off: the magic link keeps `?token=`, the
+   * invite `/join/<token>`.
+   * Console and website links are not behind it (their old links redirect once to the fragment form).
+   * Global only.
+   */
+  "identity.appLinksInFragment": {
+    label: "App links carry their code in the fragment",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
   "identity.tokenRevocationCheck": {
     label: "Ended sessions stop working at once (revoked-before check)",
     kind: "capability",

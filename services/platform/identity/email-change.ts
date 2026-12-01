@@ -1,3 +1,4 @@
+import { fragmentLink } from "@academorix/domain";
 import { fromPublicId, toPublicId, uuidv7 } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -486,8 +487,8 @@ async function runConfirm(
 /** After the change committed: tell it (the dispatcher writes the event, the audit lines and the mails). */
 async function tellEmailChanged(a: AuthData, uid: string, c: Confirmed): Promise<void> {
   if (isLocal()) devUndo.set(a.userID, c.token);
-  const undo = new URL(authPage("/email/undo"));
-  undo.searchParams.set("token", c.token);
+  // ACA-2952: the token in the fragment, never the path or query.
+  const undo = new URL(fragmentLink(authPage("/email/undo"), "", { token: c.token }));
   await recordAccountChange({
     event: "email.changed",
     userUuid: uid,

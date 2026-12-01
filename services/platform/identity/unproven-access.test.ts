@@ -104,7 +104,7 @@ async function attackerRegisters(address: string, password: string): Promise<str
 /** The last link emailed to the address (the dev outbox), opened the way its kind says. */
 async function openLastLink(address: string): Promise<void> {
   const { entry } = await identity.signupOutbox({ email: address });
-  const token = new URL(entry!.url).searchParams.get("token")!;
+  const token = new URLSearchParams(new URL(entry!.url).hash.slice(1)).get("token")!;
   if (entry!.kind === "magic_link")
     await getAuth().api.magicLinkVerify({ query: { token }, headers: new Headers() });
   else await getAuth().api.verifyEmail({ query: { token } });
@@ -468,7 +468,7 @@ describe("after the purge the person sets a password themselves", () => {
     expect(await identity.forgotPassword({ email: address })).toEqual({ status: "reset_sent" });
     const entry = devOutboxEntry(address);
     expect(entry?.kind).toBe("reset_password");
-    const token = new URL(entry!.url).searchParams.get("token")!;
+    const token = new URLSearchParams(new URL(entry!.url).hash.slice(1)).get("token")!;
     const chosen = throwaway("victim");
     expect(await identity.resetPassword({ token, newPassword: chosen })).toEqual({
       status: "password_reset",
@@ -493,7 +493,9 @@ describe("an invitee who resets their password before their first sign-in link k
     expect((await userOf(address))?.emailVerified).toBe(false);
 
     expect(await identity.forgotPassword({ email: address })).toEqual({ status: "reset_sent" });
-    const token = new URL(devOutboxEntry(address)!.url).searchParams.get("token")!;
+    const token = new URLSearchParams(new URL(devOutboxEntry(address)!.url).hash.slice(1)).get(
+      "token",
+    )!;
     const chosen = throwaway("invitee");
     expect(await identity.resetPassword({ token, newPassword: chosen })).toEqual({
       status: "password_reset",
@@ -602,7 +604,9 @@ describe("a verification with no request writes no mark", () => {
     const address = email("no-request");
     const password = throwaway("owner");
     await register(address, password);
-    const token = new URL(devOutboxEntry(address)!.url).searchParams.get("token")!;
+    const token = new URLSearchParams(new URL(devOutboxEntry(address)!.url).hash.slice(1)).get(
+      "token",
+    )!;
     await getAuth().api.verifyEmail({ query: { token } });
     expect((await userOf(address))?.emailVerified).toBe(true);
     expect(await credentialCount(address)).toBe(0);

@@ -22,7 +22,9 @@ import { SecretLeakError, assertNoSecret } from "./sentinel";
 import { effectiveFlags, isPlatform, platformStatus, releasePolicies } from "./store";
 
 /*
- *   GET /config/bootstrap?platform=ios|android|web&version=1.4.0[&invite=…|&workspace=…]
+ *   GET /config/bootstrap?platform=ios|android|web&version=1.4.0[&workspace=…|&host=…]
+ *       ACA-2952 (gap G3): an `invite=<token>` is never read: a credential in the query of a public,
+ *       cacheable URL lands in CDN and proxy logs. The console exchanges its invite instead.
  *       PUBLIC by necessity: a client needs it before anyone signs in (release policy, platform
  *       status, locales, global flags, hinted academy branding). Reads no cookie, no bearer and
  *       no AuthData. `Cache-Control: public, max-age=60`.
@@ -140,8 +142,8 @@ export async function serveBootstrap(
         headers: { "Retry-After": "60" },
         body: errorBody("resource_exhausted", RATE_LIMITED),
       };
+    // ACA-2952 (gap G3): no `invite` from the query, ever (a credential in a URL).
     let hint = pickHint({
-      invite: query.get("invite"),
       workspace: query.get("workspace"),
       host: query.get("host"),
     });

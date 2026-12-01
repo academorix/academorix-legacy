@@ -11,7 +11,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
  * signs a browser in. So, in the raw `/auth/*` handler and before Better Auth sees the request:
  *
  *   GET / HEAD on one of those routes   answers a small page with ONE button (nothing is read, written or
- *                                       consumed; no-store, no-referrer, no scripts);
+ *                                       consumed; no-store, no-referrer, one hashed script, ACA-2952);
  *   POST /auth/links/confirm            the button, or the app: only this consumes the link. It is turned into
  *                                       the original Better Auth verify request, so the cookie, the redirect
  *                                       and the bearer token behave exactly as before.
@@ -33,6 +33,20 @@ import type { IncomingMessage, ServerResponse } from "node:http";
  *
  * Other GET routes that carry a token (invite preview, authority invitation lookup, pay link, share, short
  * links) only READ; they are pinned by `one-time-links.test.ts` (an inventory of every Better Auth GET route).
+ *
+ * ACA-2952 (no code, token or secret in a URL path or query): the emailed link carries the token in the
+ * FRAGMENT (`/auth/verify-email?callbackURL=…#token=…`; mailer.ts `sendAuthEmail` writes every account
+ * email's link that way), so it never reaches a server log, a proxy, Page Shield or a `Referer`:
+ *
+ *   GET with no token in the query      the page; its one hashed inline script reads the fragment, takes it
+ *                                       out of the address (`replaceState`) and fills the form's token. The
+ *                                       nonce cookie is per PAGE (a random id the form carries), since the
+ *                                       server never sees the token here;
+ *   GET with `?token=` (an old email)   ONE redirect to the fragment form, `no-store`, `no-referrer`; the
+ *                                       value is never logged;
+ *   GET /auth/reset-password/<token>    Better Auth's built-in reset redirect, which would answer the token in
+ *                                       a `Location` query: one redirect to the console's reset page with the
+ *                                       token in the fragment instead (`resetPage`).
  */
 
 export type LinkKind = "magic-link" | "email-verification" | "delete-user";
@@ -174,11 +188,27 @@ export function noticeHtml(notice: Notice, lang: Lang): string {
   return pageHtml(lang, w.title, `<p>${esc(w.note)}</p>`);
 }
 
-/** The confirmation page. Self-contained: no script, no external resource, system fonts, light and dark. */
+/**
+ * The page's only script (ACA-2952): reads the token from the fragment, takes the fragment out of the address
+ * bar at once (the history never keeps it) and puts the token in the form. With no token the button stays off.
+ * Allowed by its hash only (`FRAGMENT_SCRIPT_HASH`), so the page still runs nothing else.
+ */
+export const FRAGMENT_SCRIPT =
+  '(function(){var h=new URLSearchParams(location.hash.slice(1));var t=h.get("token")||"";' +
+  'try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}' +
+  'var f=document.getElementById("otl-token");var b=document.getElementById("otl-go");' +
+  "if(f)f.value=t;if(b&&!t)b.disabled=true;})();";
+export const FRAGMENT_SCRIPT_HASH = `sha256-${createHash("sha256").update(FRAGMENT_SCRIPT).digest("base64")}`;
+
+/**
+ * The confirmation page. Self-contained: no external resource, system fonts, light and dark. The token is
+ * never in the page the server sends: the fragment script puts it in the form (ACA-2952). `page` names this
+ * page's nonce cookie (`nonceCookieFor(page)`).
+ */
 export function interstitialHtml(input: {
   kind: LinkKind;
-  token: string;
   callbackURL: string;
+  page: string;
   nonce: string;
   lang: Lang;
 }): string {
@@ -189,11 +219,13 @@ export function interstitialHtml(input: {
     `<p>${esc(NOTE[input.lang])}</p>
 <form method="post" action="${CONFIRM_ROUTE}">
 <input type="hidden" name="kind" value="${input.kind}">
-<input type="hidden" name="token" value="${esc(input.token)}">
+<input type="hidden" name="token" id="otl-token" value="">
 <input type="hidden" name="callbackURL" value="${esc(input.callbackURL)}">
+<input type="hidden" name="page" value="${esc(input.page)}">
 <input type="hidden" name="nonce" value="${esc(input.nonce)}">
-<button type="submit">${esc(w.button)}</button>
-</form>`,
+<button type="submit" id="otl-go">${esc(w.button)}</button>
+</form>
+<script>${FRAGMENT_SCRIPT}</script>`,
   );
 }
 
@@ -240,6 +272,34 @@ const PAGE_HEADERS = {
     "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
 } as const;
 
+/** The confirmation page's headers: the notice page's, plus its one script by hash (ACA-2952). */
+const INTERSTITIAL_HEADERS = {
+  ...PAGE_HEADERS,
+  "content-security-policy": `${PAGE_HEADERS["content-security-policy"]}; script-src '${FRAGMENT_SCRIPT_HASH}'`,
+} as const;
+
+/** The headers of the one redirect an old link (the token in its query or path) gets (ACA-2952). */
+const LEGACY_REDIRECT_HEADERS = {
+  "cache-control": "no-store",
+  "referrer-policy": "no-referrer",
+  "x-robots-tag": "noindex",
+} as const;
+
+/**
+ * The old link's fragment form: the same path and query with `token` moved to the fragment. Pure; relative.
+ * Built here, not by URL parsing of a logged value: the caller answers it and logs nothing.
+ */
+export function fragmentFormOf(pathname: string, search: string): string {
+  const q = new URLSearchParams(search);
+  const token = q.get("token") ?? "";
+  q.delete("token");
+  const rest = q.toString();
+  return `${pathname}${rest ? `?${rest}` : ""}#${new URLSearchParams({ token }).toString()}`;
+}
+
+/** Better Auth's built-in reset redirect: `/auth/reset-password/<token>` (ACA-2952 audit row 4). */
+const RESET_REDIRECT = /^\/auth\/reset-password\/([^/]+)$/;
+
 const equalStrings = (a: string, b: string): boolean => {
   const x = Buffer.from(a);
   const y = Buffer.from(b);
@@ -271,7 +331,12 @@ export interface ConfirmInput {
   callbackURL: string;
   /** Present for a browser form; absent for a JSON caller (the app). */
   nonce: string | null;
+  /** The page id whose nonce cookie the form proves (ACA-2952); null on a page from before it (per token). */
+  page: string | null;
 }
+
+/** A page id: 24 random bytes, base64url. */
+const PAGE_ID = /^[\w-]{32}$/;
 
 /** The body of the confirm POST (form or JSON); null when it is not one we accept. */
 export function parseConfirm(contentType: string | undefined, raw: string): ConfirmInput | null {
@@ -294,7 +359,14 @@ export function parseConfirm(contentType: string | undefined, raw: string): Conf
   if (typeof token !== "string" || !token || token.length > 512) return null;
   const callbackURL = typeof f.callbackURL === "string" ? f.callbackURL.slice(0, 2048) : "";
   const nonce = typeof f.nonce === "string" ? f.nonce : null;
-  return { kind, token, callbackURL, nonce: type === "application/json" ? null : (nonce ?? "") };
+  const page = typeof f.page === "string" && PAGE_ID.test(f.page) ? f.page : null;
+  return {
+    kind,
+    token,
+    callbackURL,
+    nonce: type === "application/json" ? null : (nonce ?? ""),
+    page: type === "application/json" ? null : page,
+  };
 }
 
 /** The Better Auth URL a confirmed link becomes. */
@@ -378,7 +450,12 @@ function refuse(
 export async function handleOneTimeLink(
   req: IncomingMessage,
   resp: ServerResponse,
-  opts: { isTrustedOrigin: (origin: string) => boolean; links: LinkChecks },
+  opts: {
+    isTrustedOrigin: (origin: string) => boolean;
+    links: LinkChecks;
+    /** The console's reset-password page (ACA-2952): where Better Auth's built-in reset redirect goes. */
+    resetPage?: () => string;
+  },
 ): Promise<boolean> {
   const url = new URL(req.url ?? "", "http://x");
   const method = (req.method ?? "GET").toUpperCase();
@@ -411,7 +488,8 @@ export async function handleOneTimeLink(
       return true;
     }
     if (input.nonce !== null) {
-      const held = cookieOf(req.headers.cookie, nonceCookieFor(input.token));
+      // The page's own cookie (ACA-2952: per page id); a page served before it named the cookie by the token.
+      const held = cookieOf(req.headers.cookie, nonceCookieFor(input.page ?? input.token));
       if (!held || !input.nonce || !equalStrings(held, input.nonce)) {
         json(resp, 403, {
           code: "permission_denied",
@@ -455,26 +533,60 @@ export async function handleOneTimeLink(
 
   if ((method === "GET" || method === "HEAD") && consumingKindOf(url.pathname)) {
     const kind = consumingKindOf(url.pathname)!;
-    const token = url.searchParams.get("token") ?? "";
-    // No token: nothing to consume; Better Auth answers its own invalid-token response.
-    if (!token) return false;
+    // ACA-2952: an old email's link (`?token=`) gets ONE redirect to the fragment form; nothing is logged.
+    if (url.searchParams.has("token")) {
+      resp.writeHead(302, {
+        ...LEGACY_REDIRECT_HEADERS,
+        location: fragmentFormOf(url.pathname, url.search),
+      });
+      resp.end();
+      return true;
+    }
+    const page = randomBytes(24).toString("base64url");
     const nonce = randomBytes(24).toString("base64url");
     resp.writeHead(200, {
-      ...PAGE_HEADERS,
-      "set-cookie": `${nonceCookieFor(token)}=${nonce}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${NONCE_TTL_SECONDS}`,
+      ...INTERSTITIAL_HEADERS,
+      "set-cookie": `${nonceCookieFor(page)}=${nonce}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${NONCE_TTL_SECONDS}`,
     });
     if (method === "HEAD") resp.end();
     else
       resp.end(
         interstitialHtml({
           kind,
-          token,
           callbackURL: url.searchParams.get("callbackURL") ?? "",
+          page,
           nonce,
           lang: langOf([req.headers["accept-language"]].flat()[0]),
         }),
       );
     return true;
   }
+
+  // ACA-2952 audit row 4: Better Auth's own `GET /reset-password/<token>` answers the token in a redirect's
+  // query. Our email never uses it; anyone who does gets the console's reset page with the token in the fragment.
+  const reset =
+    (method === "GET" || method === "HEAD") && RESET_REDIRECT.exec(canonicalPath(url.pathname));
+  if (reset && opts.resetPage) {
+    const token = url.pathname.split("/").pop() ?? "";
+    let page: URL;
+    try {
+      page = new URL(opts.resetPage());
+    } catch {
+      return false;
+    }
+    page.search = "";
+    page.hash = new URLSearchParams({ token: decodeSafe(token) }).toString();
+    resp.writeHead(302, { ...LEGACY_REDIRECT_HEADERS, location: page.toString() });
+    resp.end();
+    return true;
+  }
   return false;
+}
+
+function decodeSafe(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
 }

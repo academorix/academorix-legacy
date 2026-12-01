@@ -34,4 +34,13 @@ describe("inviteRouteOf", () => {
     expect(inviteRouteOf("short")).toBeNull();
     expect(inviteRouteOf("https://academorix.com/s/abcdefgh")).toBeNull();
   });
+
+  it("reads the fragment form (ACA-2952), the app scheme's fallback button too", () => {
+    expect(joinPathOf("https://academorix.com/join#token=abc_123-x")).toBe("/join/abc_123-x");
+    expect(joinPathOf("/ar/join#token=abc12345")).toBe("/join/abc12345");
+    expect(joinPathOf("academorix://join#token=abc12345&ref=FRIEND12")).toMatch(
+      /^\/join\/abc12345/,
+    );
+    expect(joinPathOf("https://academorix.com/join#ref=X")).toBeNull();
+  });
 });

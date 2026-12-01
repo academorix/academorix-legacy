@@ -3,10 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import type { BaseClient } from "../generated/encore/base";
 import { commerce } from "../generated/encore/commerce";
 import { competition } from "../generated/encore/competition";
+import { development } from "../generated/encore/development";
 import { identity } from "../generated/encore/identity";
 import { notifications } from "../generated/encore/notifications";
 import { people } from "../generated/encore/people";
-import type { RouteContext } from "./routes";
+import { HTTP_ROUTES, type RouteContext } from "./routes";
 import { FAMILY_INVITE_ROUTES } from "./routes-family-invites";
 import { MATCH_ROUTES } from "./routes-match";
 import { OPS_ROUTES } from "./routes-ops";
@@ -136,5 +137,50 @@ describe("u5: the authority (Oversight) invitation lookup", () => {
     expect(calls[0]!.method).toBe("POST");
     expect(calls[0]!.path).toBe("/public/authority/invitations/lookup");
     expectBodyOnly(calls[0]!, INVITATION);
+  });
+});
+
+describe("trace leak f2: the share links", () => {
+  const SHARE = "fake-share-token-0000000000000000000000000001";
+
+  it("the generated client POSTs the share token in the body for the revoke and the public view", async () => {
+    const { base, calls } = transport();
+    const client = new development.ServiceClient(base);
+    await client.revokeShareLinkByBody({ token: SHARE, idempotencyKey: "k1" });
+    await client.publicShareView({ token: SHARE });
+    expect(calls.map((x) => [x.method, x.path])).toEqual([
+      ["POST", "/development/shares/revoke"],
+      ["POST", "/public/shares/view"],
+    ]);
+    for (const call of calls) expectBodyOnly(call, SHARE);
+  });
+
+  it("the contract calls (console, app, website) reach the body forms", async () => {
+    const { base, calls } = transport();
+    const c = {
+      enc: { development: new development.ServiceClient(base) },
+    } as unknown as RouteContext;
+    expect(HTTP_ROUTES.revokeShareLink!.endpoint).toBe("POST /development/shares/revoke");
+    expect(HTTP_ROUTES.publicShare!.endpoint).toBe("POST /public/shares/view");
+    await HTTP_ROUTES.revokeShareLink!.impl(c)({ token: SHARE, idempotencyKey: "k2" });
+    await HTTP_ROUTES.publicShare!.impl(c)(SHARE);
+    expect(calls.map((x) => x.method)).toEqual(["POST", "POST"]);
+    for (const call of calls) expectBodyOnly(call, SHARE);
+  });
+});
+
+describe("trace leak f2: revoking a notification short link", () => {
+  const CODE = "AbCdEfGhIjKlMnOpQrStUv";
+
+  it("the generated client POSTs the code in the body, never the path", async () => {
+    const { base, calls } = transport();
+    await new notifications.ServiceClient(base).revokeShortLinkByBody({
+      code: CODE,
+      idempotencyKey: "k1",
+    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.method).toBe("POST");
+    expect(calls[0]!.path).toBe("/notifications/short-links/revoke");
+    expectBodyOnly(calls[0]!, CODE);
   });
 });

@@ -17,6 +17,7 @@ import { emailFrameOf } from "../../lib/email-frame";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { legacyOpen } from "../../lib/legacy-window";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordChanged } from "../../platform/live/events";
@@ -683,8 +684,12 @@ export const PREVIEW_MOVED =
  * flag `identity.appLinksInFragment` is OFF (production until the app that reads the fragment and
  * calls the POST is out), emails still carry `/join/<token>` and older apps still open it, so this
  * answers as before. Once the flag is ON it answers ONLY a redirect hint (`failed_precondition`,
- * PREVIEW_MOVED), never the academy or the address. Remove the route 30 days after that app
- * release (allow-list `removeAfter`, set at release).
+ * PREVIEW_MOVED), never the academy or the address. Trace leak f2: whatever the flag, the window
+ * ends on 2026-12-15 (lib/legacy-window.ts `invitePreview`, policy `tokenPaths.legacy`); after it the
+ * row answers only the hint and the route is deleted. While the flag is OFF in production it still
+ * answers the preview (the released app reads only this path): the flag is the production gate. The
+ * path it is called on is recorded by Encore: its trace sampling is 0% for the window
+ * (docs/runbooks/trace-leak-legacy-rows.md).
  */
 export const previewFamilyInviteByPath = api(
   {
@@ -696,7 +701,7 @@ export const previewFamilyInviteByPath = api(
   },
   async ({ token }: { token: string }): Promise<InvitePreviewWire> =>
     guard(async () => {
-      if (await appLinksInFragment())
+      if (!legacyOpen("invitePreview") || (await appLinksInFragment()))
         throw coded.failedPrecondition("people_invite_not_found", PREVIEW_MOVED);
       return inviteByToken(token);
     }),

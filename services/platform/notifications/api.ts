@@ -31,6 +31,7 @@ import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { legacyOpen, movedHint } from "../../lib/legacy-window";
 import { readOnlyError, suspendedError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
 import { heartbeats, idempotencyStore } from "./cache";
@@ -794,12 +795,32 @@ export const unregisterPushDevice = api(
   async (req: { token: string }): Promise<{ devices: number }> => revokeOwnPushDevice(req.token),
 );
 
+/** What the legacy revoke answers after its window: where the revoke went (never a count). */
+export const PUSH_REVOKE_MOVED = movedHint("POST /notifications/push-devices/revoke");
+
 /**
- * `DELETE /notifications/push-devices/:token` — LEGACY (ACA-2952 G5): the same revoke for app
- * builds released before the body form, which still call this path on sign-out (a revoke that
- * stopped working would keep pushing to a signed-out phone). New clients use
- * `POST /notifications/push-devices/revoke`. Remove once the minimum supported app version is past
- * the body form (allow-list class `legacy`).
+ * The legacy revoke's answer at `now` (exported for tests): inside the window the one write (the
+ * caller's own device revoked; the answer is a count of the caller's own devices, no data of
+ * anyone else); after it, only the hint.
+ */
+export async function legacyPushRevoke(
+  token: string,
+  now: Date,
+  revoke: (token: string) => Promise<{ devices: number }> = revokeOwnPushDevice,
+): Promise<{ devices: number }> {
+  if (!legacyOpen("pushDeviceRevoke", now))
+    throw coded.notFound("notifications_not_found", PUSH_REVOKE_MOVED);
+  return revoke(token);
+}
+
+/**
+ * `DELETE /notifications/push-devices/:token` — LEGACY (ACA-2952 G5, trace leak f2): the same
+ * revoke for app builds released before the body form, which still call this path on sign-out (a
+ * revoke that stopped working would keep pushing to a signed-out phone). New clients use
+ * `POST /notifications/push-devices/revoke`. Window: through 2026-12-15 (lib/legacy-window.ts
+ * `pushDeviceRevoke`, policy `tokenPaths.legacy`); after it the row answers only the hint, and the
+ * route is deleted. The path it is called on is recorded by Encore: the row's trace sampling is 0%
+ * for the window (docs/runbooks/trace-leak-legacy-rows.md).
  */
 export const unregisterPushDeviceByPath = api(
   {
@@ -810,7 +831,8 @@ export const unregisterPushDeviceByPath = api(
     sensitive: true,
     tags: ["safety-always"],
   },
-  async (req: { token: string }): Promise<{ devices: number }> => revokeOwnPushDevice(req.token),
+  async (req: { token: string }): Promise<{ devices: number }> =>
+    guard(() => legacyPushRevoke(req.token, new Date())),
 );
 
 /** A fallback order names each known hop at most once (13.8); an empty list turns fallback off. */

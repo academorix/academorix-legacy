@@ -203,8 +203,12 @@ scouting (restricted) and awards / certificates (the minors consent rule).`,
       { export: "createShareLink", file: "./api-shares" },
       // more than one transaction or a different transaction helper (withScope, withGlobal, withSystem): withGlobal
       { export: "revokeShareLink", file: "./api-shares" },
+      // the same revoke, token in the body (trace leak f2); shares revokeShare with the legacy row above
+      { export: "revokeShareLinkByBody", file: "./api-shares" },
       // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
       { export: "publicShare", file: "./api-shares" },
+      // unauthenticated (auth: false): the public view, token in the body (trace leak f2)
+      { export: "publicShareView", file: "./api-shares" },
       // cache.ts is not the standard idempotency keyspace the generator writes, and a generated write needs it declared
       { export: "recordTestResults", file: "./api-tests" },
       // the endpoint is called as a function from other code of its own file

@@ -8,6 +8,7 @@ import { tenancy } from "~encore/clients";
 
 import { envConfig } from "../../lib/env-config";
 import { guard, coded } from "../../lib/errors";
+import { movedHint } from "../../lib/legacy-window";
 import { invoiceDueMinor, invoiceWire, PAYABLE } from "./billing";
 import { methodBlocker } from "./refund-cancel-rules";
 import { refundCancelPolicyAt } from "./tax-policy";
@@ -457,18 +458,21 @@ export const payLinkView = api(
     }),
 );
 
+/** What the legacy pay-link rows answer: where the token goes now (never the amount or a secret). */
+export const PAY_LINK_MOVED = movedHint("POST /commerce/pay-links/view (token in the body)");
+
 /**
- * `GET /commerce/pay-links/:token` — LEGACY (ACA-2952 u5) for a website build from before the body
- * form, during the deploy window only (the site's server is the only caller). Remove after
- * 2026-12-15 (allow-list `removeAfter`).
+ * `GET /commerce/pay-links/:token` — LEGACY (ACA-2952 u5, trace leak f2). The site's server is the
+ * only caller and is deployed with this release, so the row answers ONLY the hint (never the
+ * amount or the academy) until it is deleted after 2026-12-15 (lib/legacy-window.ts `payLink`,
+ * policy `tokenPaths.legacy`). The path it is called on is recorded by Encore: its trace sampling
+ * is 0% for the window (docs/runbooks/trace-leak-legacy-rows.md).
  */
 export const payLinkViewByPath = api(
   { expose: true, auth: false, method: "GET", path: "/commerce/pay-links/:token", sensitive: true },
-  async (req: { token: string }): Promise<PayLinkViewWire> =>
+  async (_req: { token: string }): Promise<PayLinkViewWire> =>
     guard(async () => {
-      const link = await resolveLink(req.token);
-      await gate.requireModuleForAcademy("invoices", link.tenantID);
-      return payLinkViewOf(link);
+      throw coded.notFound("commerce_this_payment_link_is_no_longer_valid", PAY_LINK_MOVED);
     }),
 );
 
@@ -599,9 +603,8 @@ export const payLinkIntent = api(
 );
 
 /**
- * `POST /commerce/pay-links/:token/intent` — LEGACY (ACA-2952 u5) for a website build from before
- * the body form, during the deploy window only (the site's server is the only caller). Remove after
- * 2026-12-15 (allow-list `removeAfter`).
+ * `POST /commerce/pay-links/:token/intent` — LEGACY (ACA-2952 u5, trace leak f2): ONLY the hint
+ * (never a client secret), like `payLinkViewByPath`, until it is deleted after 2026-12-15.
  */
 export const payLinkIntentByPath = api(
   {
@@ -612,13 +615,11 @@ export const payLinkIntentByPath = api(
     sensitive: true,
     tags: ["financial"],
   },
-  async (req: {
+  async (_req: {
     idempotencyKey: Header<"Idempotency-Key">;
     token: string;
   }): Promise<PayLinkIntentWire> =>
     guard(async () => {
-      const link = await resolveLink(req.token);
-      await gate.requireModuleForAcademy("invoices", link.tenantID);
-      return payLinkIntentOf(link, req);
+      throw coded.notFound("commerce_this_payment_link_is_no_longer_valid", PAY_LINK_MOVED);
     }),
 );

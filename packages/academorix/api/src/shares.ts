@@ -97,10 +97,10 @@ export interface SharesApi {
   createShareLink(
     input: Idempotent & ShareSubject & { locale: ShareLocale; ttlDays?: number },
   ): Promise<ShareLink>;
-  /** `PUT /development/shares/:token/revoke` — the creator or academy staff. Idempotent. */
+  /** `POST /development/shares/revoke` — the creator or academy staff. Idempotent. Token in the body. */
   revokeShareLink(input: Idempotent & { token: string }): Promise<{ revoked: true }>;
   /**
-   * `GET /public/shares/:token` — no auth. The snapshot, or `null` for an unknown, expired
+   * `POST /public/shares/view` — no auth; the token in the body. The snapshot, or `null` for an unknown, expired
    * or revoked token (indistinguishable on purpose).
    */
   publicShare(token: string): Promise<ShareSnapshot | null>;

@@ -111,6 +111,7 @@ import {
 } from "./rate-limits";
 import { driveFallbacks, startFallbackIn, registerFallbackHops } from "./workflows";
 import { groupAnswer, planSendUnits, settleGroupFailure } from "./push-batch";
+import { oneClickUrl } from "../../lib/fragment-link";
 
 /*
  * The pipeline: intent → shouldDeliver(recipient's preferences) → one inbox row (deduped on
@@ -2034,7 +2035,9 @@ async function attemptOn(
         // RFC 8058 one-click unsubscribe on every marketing email (6.2).
         headers: unsubscribe
           ? {
-              "List-Unsubscribe": `<${unsubscribe}>`,
+              // The emailed link keeps its token in the fragment; the one-click POST can't send a
+              // fragment, so the header carries it in the query (trace leak f2, fragment-link.ts).
+              "List-Unsubscribe": `<${oneClickUrl(unsubscribe)}>`,
               "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
             }
           : undefined,

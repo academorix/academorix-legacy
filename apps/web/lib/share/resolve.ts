@@ -5,8 +5,9 @@ import { edgeForwardHeaders } from "../edge-headers";
 /**
  * Resolves a share token to its public snapshot. Server only (route files and OG images).
  *
- * It calls the development service's public endpoint `GET /public/shares/:token` on the API of
- * this environment — no credentials, nothing but the token leaves this server:
+ * It calls the development service's public endpoint `POST /public/shares/view` on the API of
+ * this environment, the token in the BODY, never the API path (ACA-2952 trace leak f2: Encore
+ * records the URL path of every request) — no credentials, nothing but the token leaves this server:
  *
  *   ACADEMORIX_APP_ENV=development (default)   ACADEMORIX_API_URL, or the local Encore API
  *   ACADEMORIX_APP_ENV=staging | production    ACADEMORIX_API_URL (required: without it every
@@ -27,8 +28,10 @@ export async function resolveShare(token: string): Promise<ShareSnapshot | null>
   if (mode.mode !== "http") return null;
   const origin = mode.baseURL;
   try {
-    const res = await fetch(`${origin}/public/shares/${encodeURIComponent(token)}`, {
-      headers: await edgeForwardHeaders(),
+    const res = await fetch(`${origin}/public/shares/view`, {
+      method: "POST",
+      headers: { ...(await edgeForwardHeaders()), "content-type": "application/json" },
+      body: JSON.stringify({ token }),
       // A redirect must never carry the proof header to another host.
       redirect: "manual",
       next: { revalidate: 60, tags: [`share:${token}`] },

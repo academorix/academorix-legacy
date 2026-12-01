@@ -12,8 +12,9 @@ status **`box-gate/green`** (§0). Values are never written here, only names. Wh
   requires **verify** and **encore tests** there.
 - After t5 neither check runs on a pull request any more (both run by hand only, on our self-hosted runners). The
   owner added a **Repository-admin bypass for pull requests only** on 1 Dec, so pull requests into `development` land
-  through that bypass once the box gates are green. **Owner step:** replace the two required checks with the box's
-  status **`box-gate/green`** (or keep relying on the bypass). See "Required checks after t5" in §0.
+  through that bypass once the box gates are green. **Decision (CTO, 1 Dec):** the ruleset stays as it is; pull
+  requests into `development` keep landing through the owner's Repository-admin bypass. See "Required checks after
+  t5" in §0.
 - `main` has **no required reviewers**: that needs GitHub Enterprise for a private repository.
 - **Production** is protected by other means: the box gate on the exact commit, Encore manual deploys, the box
   approvers file, and pull requests into `main` that only the owner merges.
@@ -136,8 +137,8 @@ it. After t5:
 
 - **Neither required check runs on a pull request any more** (both run by hand only, on our runners). A pull request
   into `development` lands only through the admin bypass, after the box gates (box-green on the head, Mergify's
-  queue). **The owner must either replace `verify` + `encore tests` in the ruleset with the commit status
-  `box-gate/green` (posted by the relay for the box's verdict), or keep relying on the bypass.** No agent edits the
+  queue). **Decision (CTO, 1 Dec): the ruleset is not changed; pull requests into `development` keep landing through
+  the owner's Repository-admin bypass** once the box has posted `box-gate/green` for the head. No agent edits the
   ruleset.
 - **Pull requests into `main`** are not covered by that ruleset (it targets `development`), so nothing GitHub-side
   blocks their merge; only the owner merges them. Before he does, Lukas confirms box-green on the head and dispatches

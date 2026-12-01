@@ -26912,6 +26912,7 @@
   "error.code.files_media_purpose_not_in_library": "Die Mediathek enthält nur Community-, Ziel- und Mitarbeitendenfotos.",
   "error.code.files_media_staff_photo_notice_pending": "Dieses Foto kann erst dorthin, wo Familien es sehen, wenn das abgebildete Teammitglied den Fotohinweis bestätigt hat.",
   "error.code.files_media_takedown_reason_required": "Nennen Sie den Grund, warum dieses Foto entfernt wird.",
+  "error.code.files_upload_matches_staff_photo": "Dieses Foto ist das offizielle Foto eines Teammitglieds und noch nicht für Familien freigegeben, daher kann es hier nicht verwendet werden.",
   "nav.item.media-library": "Mediathek",
   "nav.desc.media-library": "Fotos mit Einwilligung und deren Entfernung",
   "console.media.intro": "Fotos, die die Akademie bereits mit Einwilligung besitzt: Community-Beiträge, Ziel-Check-ins und freigegebene Mitarbeitendenfotos. Nur Inhaber:innen und Admins sehen diese Seite.",

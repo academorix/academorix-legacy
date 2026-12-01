@@ -2521,13 +2521,23 @@ export const CAPABILITY_FLAGS = {
    * (its community copy is signed for nobody; never deleted) and comes back by itself once they
    * acknowledge, and (b) the media library refuses to copy their photo into a slot families see
    * (a community post), while posts already copied are hidden the same way. Hide and restore are
-   * audited with ids only. OFF everywhere, platform only (crons read it, no member behind them):
-   * HIGH risk, it stays off until the adversarial verify passes. Off releases every hold within
-   * one sweep (5 minutes).
+   * audited with ids only. Promotion #8d (d1) adds (c): an upload into any slot families or the
+   * public see whose DECODED pixels exactly match a staff photo that is not shown and acknowledged
+   * (pending, waiting for the notice, withdrawn, replaced) is refused
+   * (`files_upload_matches_staff_photo`, services/platform/files/staff-photo-hashes.ts); off,
+   * nothing is decoded or compared, and (#8d d4, CTO ruling 0) nothing about a staff photo's bytes
+   * is processed or stored either: no hash is recorded (upload, copy, widths, the backfill cron
+   * returns before any read) and no copy's source photo id is written; turned on, the backfill
+   * hashes the staff photos that exist then. PER ACADEMY, default OFF everywhere (#8d d4b, CTO
+   * 1 Dec): an operator turns it on for a pilot academy first (the academy layer); every gated path
+   * reads it for THAT academy (`config.academyCapabilityFlag`, crons included), and OFF at either
+   * level is OFF: a stored global OFF is a kill switch no academy ON overrides, and an academy's
+   * stored OFF beats a global ON. Never per member. HIGH risk, it stays off until the adversarial
+   * verify passes. Off releases every hold within one sweep (5 minutes).
    */
   "staffPhoto.hideUnacknowledgedPublished": offEverywhere(
     "Staff photos: hide published family-visible copies until the notice is acknowledged",
-    false,
+    true,
   ),
   /**
    * The console's new shell (console revamp R1-04 to R1-15, docs/plans/console-revamp-2026-11-13.md

@@ -11,6 +11,8 @@ export {
   DEFAULT_CONSENT_COPY,
   type ConsentBannerCopy,
   type ConsentBannerProps,
+  type ConsentCopyField,
+  type ConsentCopyMark,
 } from "./consent-banner";
 export { localStorageConsent } from "./storage";
 export {

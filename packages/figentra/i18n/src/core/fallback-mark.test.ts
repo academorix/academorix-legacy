@@ -6,10 +6,11 @@ import { isolateAs, stripBidiControls, unwrapIsolate } from "./rtl";
 
 /*
  * A key the active catalogue lacks shows the default language's text (English). The translator
- * reports that language (`t.langOf`) so a renderer can mark it, and inside a page of the other
- * direction returns the text isolated in its own (LRI … PDI), so an English consent point inside a
- * Persian screen keeps its order and leaves the sentence around it alone.
+ * reports that language (`t.langOf`) so a renderer can mark it (`<T>`, `useTn`), and returns the
+ * text unchanged: no bidi control character is added at the translator (CTO, ACA-3020), because a
+ * string also feeds attributes, placeholders, comparisons and copy-paste.
  */
+const CONTROLS = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
 
 const locales = defineLocales(
   {
@@ -35,14 +36,14 @@ const i18n = (locale: "en" | "fa" | "de" | "ar-XB", overrides?: Record<string, s
   createI18n({ locales, catalogs, locale, overrides });
 
 describe("the translator marks text shown in the fallback language", () => {
-  it("Persian: an English fallback reports its language and comes back isolated left-to-right", () => {
+  it("Persian: an English fallback reports its language and comes back as plain text", () => {
     const { t } = i18n("fa");
-    expect(t("consent.point")).toBe("⁦Your data is stored in Qatar (Doha).⁩");
+    expect(t("consent.point")).toBe("Your data is stored in Qatar (Doha).");
     expect(t.langOf("consent.point")).toBe("en");
-    expect(t.dynamic("consent.point", "x")).toBe(
-      isolateAs("Your data is stored in Qatar (Doha).", "ltr"),
-    );
-    expect(t("hi", { name: "Sara" })).toBe("⁦Hi Sara⁩");
+    expect(t.dynamic("consent.point", "x")).toBe("Your data is stored in Qatar (Doha).");
+    expect(t("hi", { name: "Sara" })).toBe("Hi Sara");
+    for (const s of [t("consent.point"), t.dynamic("consent.point", "x"), t("hi", { name: "S" })])
+      expect(s).not.toMatch(CONTROLS);
   });
 
   it("only fallback values: a translated key, an override and an unknown key stay unmarked", () => {
@@ -56,7 +57,7 @@ describe("the translator marks text shown in the fallback language", () => {
     expect(t.dynamic("nope", "Code text")).toBe("Code text");
   });
 
-  it("German: same direction, so no isolate in the text, but the language is still reported", () => {
+  it("German: the language is reported, the text is plain", () => {
     const { t } = i18n("de");
     expect(t("consent.point")).toBe("Your data is stored in Qatar (Doha).");
     expect(t.langOf("consent.point")).toBe("en");

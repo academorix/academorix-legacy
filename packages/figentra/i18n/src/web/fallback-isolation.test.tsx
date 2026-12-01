@@ -1,0 +1,235 @@
+/**
+ * @file fallback-isolation.test.tsx
+ * @description ACA-3020 (CTO, 1 Dec 2026): on the web, a key `legal-fallback.keys` lists is drawn in
+ * Urdu and Persian as `<bdi lang="en" dir="ltr">` around the approved English, through the same
+ * path every screen uses (`<T>`, `useTn`, `useMarkFallback` with the console's and Ops's
+ * `markFallbackWeb`), while a string the language translates stays as it is.
+ *   - Auto-coverage: every key of the file, read at test time.
+ *   - One block per web screen family (console consent and legal settings, sign-up, privacy choices
+ *     and the cookie banner, trial and match video): the listed keys its screens name, and that
+ *     those screens draw none of them with a plain t() outside `fallback-isolation.json`.
+ *   - A key the list gains is marked with no code change: only the catalogue loses it.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { ACADEMORIX_CATALOGS, ACADEMORIX_LOCALES } from "../../definitions";
+import { createTranslator, type Catalog } from "../core/translator";
+import {
+  listedKeyLiterals,
+  parseFallbackIsolation,
+  plainListedCalls,
+} from "../check/fallback-isolation";
+import { parseLegalFallbackKeys } from "../check/legal-detector";
+import { I18nProvider, T, useI18n, useMarkFallback, useTn } from "../react/context";
+import { markFallbackWeb } from "./fallback";
+
+const PKG = fileURLToPath(new URL("../../", import.meta.url));
+const ROOT = join(PKG, "..", "..", "..");
+const read = (rel: string): string => readFileSync(join(PKG, rel), "utf8");
+const legal = parseLegalFallbackKeys(read("legal-fallback.keys"));
+const listed: ReadonlySet<string> = new Set(legal.keys);
+const inventory = parseFallbackIsolation(JSON.parse(read("fallback-isolation.json")));
+const en: Catalog = ACADEMORIX_CATALOGS.en ?? {};
+const english = createTranslator({ locale: "en", messages: en });
+const RTL_UNAPPROVED = ["ur", "fa"] as const;
+const BIDI_CONTROLS = /[‎‏‪-‮⁦-⁩]/;
+const OPEN = '<bdi lang="en" dir="ltr">';
+
+/** HTML the server renderer writes for a text node. */
+const escapeHtml = (s: string): string =>
+  s
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#x27;");
+
+/** Draws each key as one `<p>` in `locale`, through T, useTn and useMarkFallback. */
+function page(locale: string, keys: readonly string[], catalogs = ACADEMORIX_CATALOGS): string[][] {
+  function Rows() {
+    const { t } = useI18n();
+    const tn = useTn();
+    const mark = useMarkFallback();
+    return (
+      <>
+        {keys.map((k) => (
+          <div key={k}>
+            <p>
+              <T k={k} />
+            </p>
+            <p>{tn(k)}</p>
+            <p>{mark(k, t(k))}</p>
+          </div>
+        ))}
+      </>
+    );
+  }
+  const html = renderToStaticMarkup(
+    <I18nProvider
+      catalogs={catalogs}
+      locale={locale}
+      locales={ACADEMORIX_LOCALES}
+      renderFallback={markFallbackWeb}
+    >
+      <Rows />
+    </I18nProvider>,
+  );
+  return [...html.matchAll(/<div>(.*?)<\/div>/gs)].map((m) =>
+    [...(m[1] ?? "").matchAll(/<p>(.*?)<\/p>/gs)].map((p) => p[1] ?? ""),
+  );
+}
+
+/** Every listed key a family's screens name, and the screens' plain calls outside the inventory. */
+function family(files: readonly string[]) {
+  const keys = new Set<string>();
+  const stray: string[] = [];
+  for (const file of files) {
+    const src = readFileSync(join(ROOT, file), "utf8");
+    for (const k of listedKeyLiterals(src, listed)) if (en[k] !== undefined) keys.add(k);
+    for (const c of plainListedCalls(src, listed)) {
+      const e = inventory.plainCalls.find((p) => p.file === file && p.key === c.key);
+      if (!e) stray.push(`${file}:${c.line} ${c.key}`);
+    }
+  }
+  return { keys: [...keys].sort(), stray };
+}
+
+/** A key the language translates, as plain text the renderer will not escape differently. */
+function translatedIn(locale: string, candidates: readonly string[]): string {
+  const cat = ACADEMORIX_CATALOGS[locale] ?? {};
+  return (
+    candidates.find(
+      (k) => cat[k] !== undefined && cat[k] !== en[k] && !/[{}&<>"']/.test(cat[k] ?? ""),
+    ) ?? "common.cancel"
+  );
+}
+
+describe("auto-coverage: every key of legal-fallback.keys, in Urdu and Persian (web)", () => {
+  const keys = legal.keys.filter((k) => en[k] !== undefined);
+
+  it("reads the list from the file", () => {
+    expect(keys.length).toBeGreaterThan(300);
+    for (const code of RTL_UNAPPROVED) {
+      expect(ACADEMORIX_LOCALES.get(code).dir).toBe("rtl");
+      expect(legal.approved).not.toContain(code);
+    }
+  });
+
+  it.each(RTL_UNAPPROVED)(
+    "%s: T, useTn and useMarkFallback draw each as <bdi lang=en dir=ltr>",
+    (code) => {
+      const rows = page(code, keys);
+      expect(rows).toHaveLength(keys.length);
+      rows.forEach((cells, i) => {
+        const key = keys[i] ?? "";
+        const want = `${OPEN}${escapeHtml(english(key))}</bdi>`;
+        for (const cell of cells) {
+          expect(cell, `${code} ${key}`).toBe(want);
+          expect(cell, `${code} ${key}`).not.toMatch(BIDI_CONTROLS);
+        }
+      });
+    },
+  );
+
+  it("English and Arabic (approved) draw the same keys unmarked", () => {
+    for (const code of ["en", "ar"]) {
+      const rows = page(code, keys.slice(0, 40));
+      for (const cells of rows) for (const cell of cells) expect(cell).not.toContain("<bdi");
+    }
+  });
+});
+
+const FAMILIES: Record<string, readonly string[]> = {
+  "console consent and legal settings": [
+    "apps/console/src/components/dashboard/setup/accept-agreement-dialog.tsx",
+    "apps/console/src/components/dashboard/setup/requirements-centre.tsx",
+    "apps/console/src/components/dashboard/settings/ai-page.tsx",
+    "apps/console/src/components/dashboard/settings/ai-video-outside-us-card.tsx",
+    "apps/console/src/components/dashboard/settings/privacy-cards.tsx",
+    "apps/console/src/components/dashboard/settings/specs.tsx",
+    "apps/console/src/components/dashboard/settings/staff-photos-panel.tsx",
+    "apps/console/src/components/dashboard/settings/organization-page.tsx",
+    "apps/console/src/components/dashboard/staff/photo-notice.tsx",
+    "apps/console/src/components/dashboard/staff/reuse-photo-step.tsx",
+    "apps/console/src/components/family-consent/family-consent-step.tsx",
+    "apps/console/src/components/dashboard/apps/apps-store.tsx",
+  ],
+  "sign-up": [
+    "apps/console/src/components/signup/academy-step.tsx",
+    "apps/console/src/components/signup/account-step.tsx",
+    "apps/console/src/components/signup/region-choice.tsx",
+    "apps/console/src/components/auth/sign-in/method-step.tsx",
+  ],
+  "privacy choices and the cookie banner": [
+    "apps/console/src/components/platform/privacy-choices.tsx",
+    "apps/console/src/lib/analytics.tsx",
+    "apps/console/src/components/platform/account-drawer.tsx",
+    "apps/console/src/components/platform/settings-window/you-body.tsx",
+  ],
+  "trial and match video": [
+    "apps/console/src/components/dashboard/trials/trial-video.tsx",
+    "apps/console/src/components/dashboard/video/match-review.tsx",
+    "apps/console/src/components/dashboard/video/highlight-queue.tsx",
+    "apps/console/src/components/dashboard/video/skills.tsx",
+  ],
+};
+
+describe.each(Object.entries(FAMILIES))("screen family: %s (web)", (_name, files) => {
+  const { keys, stray } = family(files);
+
+  it("its screens name listed keys and draw none with a plain t() outside fallback-isolation.json", () => {
+    expect(keys.length).toBeGreaterThan(0);
+    expect(stray).toEqual([]);
+  });
+
+  it.each(RTL_UNAPPROVED)(
+    "%s: each listed key it shows gets lang=en dir=ltr; a translated string is unchanged",
+    (code) => {
+      for (const [i, cells] of page(code, keys).entries()) {
+        const key = keys[i] ?? "";
+        for (const cell of cells)
+          expect(cell, `${code} ${key}`).toBe(`${OPEN}${escapeHtml(english(key))}</bdi>`);
+      }
+      const own = translatedIn(code, ["common.cancel", "common.save", "consent.cookies"]);
+      const [cells] = page(code, [own]);
+      for (const cell of cells ?? []) expect(cell).toBe(ACADEMORIX_CATALOGS[code]?.[own]);
+    },
+  );
+});
+
+describe("a key the list gains is marked with no code change", () => {
+  // A string Urdu translates today, drawn by the same component a screen uses.
+  const urdu = ACADEMORIX_CATALOGS.ur ?? {};
+  const fresh =
+    Object.keys(urdu).find(
+      (k) => !listed.has(k) && urdu[k] !== en[k] && !/[{}&<>"']/.test(`${urdu[k]}${en[k] ?? ""}`),
+    ) ?? "";
+
+  it("before: translated, drawn as Urdu with no mark", () => {
+    expect(fresh).not.toBe("");
+    const [cells] = page("ur", [fresh]);
+    for (const cell of cells ?? []) expect(cell).toBe(urdu[fresh]);
+  });
+
+  it("after listing it (the gate drops it from every unapproved catalogue): drawn <bdi lang=en dir=ltr>", () => {
+    const relisted = new Set([...listed, fresh]);
+    const dropped = Object.fromEntries(
+      Object.entries(ACADEMORIX_CATALOGS).map(([code, cat]) => [
+        code,
+        legal.approved.includes(code)
+          ? cat
+          : Object.fromEntries(Object.entries(cat).filter(([k]) => !relisted.has(k))),
+      ]),
+    );
+    for (const code of RTL_UNAPPROVED) {
+      const [cells] = page(code, [fresh], dropped);
+      for (const cell of cells ?? [])
+        expect(cell, code).toBe(`${OPEN}${escapeHtml(en[fresh] ?? "")}</bdi>`);
+    }
+  });
+});

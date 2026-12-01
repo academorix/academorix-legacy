@@ -37,6 +37,11 @@
       "types": "./dist/src/check/check.d.mts",
       "default": "./dist/src/check/check.mjs"
     },
+    "./check/fallback-isolation": {
+      "academorix-source": "./src/check/fallback-isolation.ts",
+      "types": "./dist/src/check/fallback-isolation.d.mts",
+      "default": "./dist/src/check/fallback-isolation.mjs"
+    },
     "./definitions": {
       "academorix-source": "./definitions/index.ts",
       "types": "./dist/definitions/index.d.mts",

@@ -1,0 +1,651 @@
+{
+  "$comment": [
+    "ACA-3020 (CTO, 1 Dec 2026): every screen draws a key listed in legal-fallback.keys through the isolating path",
+    "(useTn / <T> / useMarkFallback: <bdi lang=\"en\" dir=\"ltr\"> on the web, a nested Text with accessibilityLanguage",
+    "\"en\" and writingDirection \"ltr\" on the phone). A plain t() call of a listed key stays only where the text cannot",
+    "be a node; each file's plain calls of a listed key are counted here with their sinks and reason. src/check/fallback-isolation.test.ts fails on",
+    "a plain t() call of a listed key beyond the calls counted here, and on an entry that no longer matches its calls.",
+    "Sinks: attribute (aria-label, accessibilityLabel/Hint), toast, native-alert (Alert.alert), native-header (native",
+    "stack title), string-prop (a component prop that is plain text by design, with why), banner-copy (strings the",
+    "consent banner marks where it draws them), marked-at-render (composed, then marked as one run)."
+  ],
+  "scanned": [
+    "apps/console/src",
+    "apps/mobile/app",
+    "apps/mobile/components",
+    "apps/mobile/lib",
+    "apps/operator/src"
+  ],
+  "plainCalls": [
+    {
+      "file": "apps/console/src/components/dashboard/setup/accept-agreement-dialog.tsx",
+      "key": "console.setup.requirements.centre.accept.close",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/console/src/components/dashboard/setup/accept-agreement-dialog.tsx",
+      "key": "console.setup.requirements.centre.accept.done",
+      "calls": 1,
+      "sinks": ["toast"],
+      "why": "toast or notification text (string only)"
+    },
+    {
+      "file": "apps/console/src/components/dashboard/setup/accept-agreement-dialog.tsx",
+      "key": "console.setup.requirements.centre.accept.doneBody",
+      "calls": 1,
+      "sinks": ["toast"],
+      "why": "toast or notification text (string only)"
+    },
+    {
+      "file": "apps/console/src/components/dashboard/staff/photo-notice.tsx",
+      "key": "console.staffPhoto.notice.acknowledgeA11y",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/console/src/components/dashboard/staff/photo-notice.tsx",
+      "key": "console.staffPhoto.notice.saved",
+      "calls": 1,
+      "sinks": ["toast"],
+      "why": "toast or notification text (string only)"
+    },
+    {
+      "file": "apps/console/src/components/family-consent/family-consent-step.tsx",
+      "key": "familyConsent.agree.saved",
+      "calls": 1,
+      "sinks": ["toast"],
+      "why": "toast or notification text (string only)"
+    },
+    {
+      "file": "apps/console/src/components/platform/privacy-choices.tsx",
+      "key": "consent.regionLabel",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/console/src/lib/analytics.tsx",
+      "key": "consent.acceptAll",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/console/src/lib/analytics.tsx",
+      "key": "consent.alwaysOn",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/console/src/lib/analytics.tsx",
+      "key": "consent.analytics",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/console/src/lib/analytics.tsx",
+      "key": "consent.analyticsDescription",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/console/src/lib/analytics.tsx",
+      "key": "consent.back",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/console/src/lib/analytics.tsx",
+      "key": "consent.body",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/console/src/lib/analytics.tsx",
+      "key": "consent.choose",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/console/src/lib/analytics.tsx",
+      "key": "consent.close",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/console/src/lib/analytics.tsx",
+      "key": "consent.necessary",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/console/src/lib/analytics.tsx",
+      "key": "consent.necessaryDescription",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/console/src/lib/analytics.tsx",
+      "key": "consent.preferencesBody",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/console/src/lib/analytics.tsx",
+      "key": "consent.preferencesTitle",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/console/src/lib/analytics.tsx",
+      "key": "consent.regionLabel",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/console/src/lib/analytics.tsx",
+      "key": "consent.rejectAll",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/console/src/lib/analytics.tsx",
+      "key": "consent.replay",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/console/src/lib/analytics.tsx",
+      "key": "consent.replayDescription",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/console/src/lib/analytics.tsx",
+      "key": "consent.save",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/console/src/lib/analytics.tsx",
+      "key": "consent.title",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/mobile/app/_layout.tsx",
+      "key": "mobile.seasonReel.consent.sheetTitle",
+      "calls": 1,
+      "sinks": ["native-header"],
+      "why": "native stack screen title (string only); the sheet draws its own header through tn"
+    },
+    {
+      "file": "apps/mobile/app/community/live/go.tsx",
+      "key": "mobile.community.live.confirmCamera",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/community/rules.tsx",
+      "key": "mobile.community.rules.accept",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/consent.tsx",
+      "key": "mobile.consent.allowA11y",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/consent.tsx",
+      "key": "mobile.consent.decline",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/consent.tsx",
+      "key": "mobile.consent.saveChoice",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/consent.tsx",
+      "key": "mobile.consent.usageData",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/documents/sign/[id].tsx",
+      "key": "mobile.documents.signForm.agree",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/documents/sign/[id].tsx",
+      "key": "mobile.documents.signForm.decline",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/extras/[id].tsx",
+      "key": "mobile.extras.agree",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/family-consent.tsx",
+      "key": "familyConsent.agree.continue",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/family-consent.tsx",
+      "key": "familyConsent.agree.label",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/family-consent.tsx",
+      "key": "familyConsent.agree.needed",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/family-consent.tsx",
+      "key": "familyConsent.agree.saved",
+      "calls": 1,
+      "sinks": ["toast"],
+      "why": "toast or notification text (string only)"
+    },
+    {
+      "file": "apps/mobile/app/family-consent.tsx",
+      "key": "familyConsent.given.on",
+      "calls": 1,
+      "sinks": ["marked-at-render"],
+      "why": "composed with the channel word into one sentence, then marked as one run (useMarkFallback(\"familyConsent.given.on\", …))"
+    },
+    {
+      "file": "apps/mobile/app/family-consent.tsx",
+      "key": "familyConsent.readOnly.continue",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/family-consent.tsx",
+      "key": "familyConsent.settings.row",
+      "calls": 2,
+      "sinks": ["string-prop"],
+      "why": "QueryPending title is the loading skeleton's accessible label; Stack.Screen title is the native header title (string only)"
+    },
+    {
+      "file": "apps/mobile/app/family-consent.tsx",
+      "key": "familyConsent.withdraw.action",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/family-consent.tsx",
+      "key": "familyConsent.withdraw.body",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/app/family-consent.tsx",
+      "key": "familyConsent.withdraw.confirm",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/app/family-consent.tsx",
+      "key": "familyConsent.withdraw.done",
+      "calls": 1,
+      "sinks": ["toast"],
+      "why": "toast or notification text (string only)"
+    },
+    {
+      "file": "apps/mobile/app/family-consent.tsx",
+      "key": "familyConsent.withdraw.title",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/app/footbar/connect/[athleteId].tsx",
+      "key": "mobile.footbar.connect.agreeA11y",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/footbar/connect/[athleteId].tsx",
+      "key": "mobile.footbar.connect.consentSwitch",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.cardPhoto.agree",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.cardPhoto.agreeBody",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.cardPhoto.agreeTitle",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.cardPhoto.withdraw",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.cardPhoto.withdrawBody",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.cardPhoto.withdrawTitle",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.safety.consents.allowTitle",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.safety.consents.followBody",
+      "calls": 3,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.safety.consents.followBodySelf",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.safety.consents.paper.confirmBody",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert message (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.safety.consents.paper.confirmTitle",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.safety.consents.turnOffTitle",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/app/safety/incident/[id].tsx",
+      "key": "mobile.safety.incident.confirmBody",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/app/safety/incident/[id].tsx",
+      "key": "mobile.safety.incident.signOffLabel",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/season-reel/[athleteId]/consent.tsx",
+      "key": "mobile.seasonReel.consent.agree",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/season-reel/[athleteId]/consent.tsx",
+      "key": "mobile.seasonReel.consent.failed",
+      "calls": 1,
+      "sinks": ["toast"],
+      "why": "toast or notification text (string only)"
+    },
+    {
+      "file": "apps/mobile/app/season-reel/[athleteId]/consent.tsx",
+      "key": "mobile.seasonReel.consent.submit",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/season-reel/[athleteId]/index.tsx",
+      "key": "mobile.seasonReel.consent.manageTitle",
+      "calls": 1,
+      "sinks": ["string-prop"],
+      "why": "Section title: also the section action's testID and spoken header"
+    },
+    {
+      "file": "apps/mobile/app/season-reel/[athleteId]/index.tsx",
+      "key": "mobile.seasonReel.consent.on",
+      "calls": 1,
+      "sinks": ["string-prop"],
+      "why": "Pill label: a status word that is also the pill's accessible label"
+    },
+    {
+      "file": "apps/mobile/app/season-reel/[athleteId]/index.tsx",
+      "key": "mobile.seasonReel.failed.body",
+      "calls": 1,
+      "sinks": ["string-prop"],
+      "why": "state description built with withPending (string); the pending-review line follows it"
+    },
+    {
+      "file": "apps/mobile/app/season-reel/[athleteId]/index.tsx",
+      "key": "mobile.seasonReel.withdraw.body",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/app/season-reel/[athleteId]/index.tsx",
+      "key": "mobile.seasonReel.withdraw.button",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/season-reel/[athleteId]/index.tsx",
+      "key": "mobile.seasonReel.withdraw.confirm",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/app/season-reel/[athleteId]/index.tsx",
+      "key": "mobile.seasonReel.withdraw.done",
+      "calls": 1,
+      "sinks": ["toast"],
+      "why": "toast or notification text (string only)"
+    },
+    {
+      "file": "apps/mobile/app/season-reel/[athleteId]/index.tsx",
+      "key": "mobile.seasonReel.withdraw.keep",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/app/season-reel/[athleteId]/index.tsx",
+      "key": "mobile.seasonReel.withdraw.title",
+      "calls": 2,
+      "sinks": ["native-alert", "toast"],
+      "why": "Alert.alert title, message or button (native dialog, string only); toast or notification text (string only)"
+    },
+    {
+      "file": "apps/mobile/app/settings.tsx",
+      "key": "familyConsent.settings.row",
+      "calls": 1,
+      "sinks": ["string-prop"],
+      "why": "NavRow label: also builds the row's spoken link name (linkSpokenLabel)"
+    },
+    {
+      "file": "apps/mobile/app/settings.tsx",
+      "key": "familyConsent.settings.rowGiven",
+      "calls": 1,
+      "sinks": ["string-prop"],
+      "why": "NavRow description: also builds the row's spoken link name (linkSpokenLabel)"
+    },
+    {
+      "file": "apps/mobile/app/settings.tsx",
+      "key": "familyConsent.settings.rowNeeded",
+      "calls": 1,
+      "sinks": ["string-prop"],
+      "why": "NavRow description: also builds the row's spoken link name (linkSpokenLabel)"
+    },
+    {
+      "file": "apps/mobile/app/staff/(desk)/payment.tsx",
+      "key": "mobile.desk.payment.cardOnFile.consent",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/app/wallet.tsx",
+      "key": "mobile.wallet.ai.description",
+      "calls": 1,
+      "sinks": ["string-prop"],
+      "why": "AiCard description is a string (the card builds its accessible text from it)"
+    },
+    {
+      "file": "apps/mobile/components/ai/chat/ask-card.tsx",
+      "key": "mobile.ai.freeTextGuard",
+      "calls": 2,
+      "sinks": ["string-prop"],
+      "why": "FormField description is a string (formFieldBelow decides between it and the error); also the input's accessibilityHint"
+    },
+    {
+      "file": "apps/mobile/components/ai/chat/step-progress.tsx",
+      "key": "mobile.ai.steps.label",
+      "calls": 2,
+      "sinks": ["attribute"],
+      "why": "the accordion trigger's accessible label; the visible line draws it through tn"
+    },
+    {
+      "file": "apps/mobile/components/event/session-booking-panel.tsx",
+      "key": "mobile.event.booking.agreePayg",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/components/family-consent/child-consent-notice.tsx",
+      "key": "familyConsent.child.giveAction",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/components/player-card/enrollment-card.tsx",
+      "key": "mobile.playerCard.avatar.help",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/components/safety/card-photo-consent.tsx",
+      "key": "mobile.cardPhoto.agreeA11y",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/components/safety/card-photo-consent.tsx",
+      "key": "mobile.cardPhoto.withdrawA11y",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/mobile/components/safety/trial-video-consents.tsx",
+      "key": "console.trialVideo.consent.text.guardian",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/components/safety/trial-video-consents.tsx",
+      "key": "mobile.trialVideo.agreeTitle",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/mobile/components/safety/trial-video-consents.tsx",
+      "key": "mobile.trialVideo.withdrawTitle",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    }
+  ]
+}

@@ -2318,6 +2318,9 @@ is shown. A design board of a screen has no frame: the board is the screen.
 - Real content only: the screen inside a frame is the real product screen with the fictional cast, never
   grey bars standing in for names. Captions sit under the frame with the speed-bar mark.
 - Right to left: the content mirrors; the device hardware does not.
+- **MUST** In Arabic, Urdu and Persian the phone status bar mirrors, as iOS and Android do: the time on the right,
+  signal, Wi-Fi and battery on the left. The device never mirrors: Dynamic Island, notch, camera and buttons stay
+  where they are (CTO, 1 Dec).
 - **Every product picture answers a press** (owner, 19 and 26 Nov; ACA-2302). Every product picture on the landing
   site, captured (LiveShot) or hand-built, answers a press: segments and tabs switch, switches flip, rows open their
   detail, other pressables show the example note ("Example screen: nothing here is saved or sent."); local state only;

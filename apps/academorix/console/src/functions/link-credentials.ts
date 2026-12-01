@@ -30,6 +30,10 @@ export const CREDENTIAL_PAGES: readonly CredentialPage[] = [
   { path: "/reset-password", keys: ["token"] },
   { path: "/security/wasnt-me", keys: ["token"] },
   { path: "/email/undo", keys: ["token"] },
+  // ACA-2998 F22: the Oversight invitation, emailed (`/authority-invite`) or handed off by the
+  // Oversight Worker (`/authority-invitation?return=<host>`).
+  { path: "/authority-invite", keys: ["token"] },
+  { path: "/authority-invitation", keys: ["token"] },
   { path: "/ai/approve", keys: ["s"] },
   { path: "/ai/brief/stop", keys: ["t"] },
   { path: "/connect/", keys: ["code"] },

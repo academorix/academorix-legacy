@@ -28,6 +28,11 @@ import { AI_APPROVE_PATH, aiApprovePending } from "../../functions/ai-approve";
 import { AI_BRIEF_STOP_PATH, aiBriefStopPending } from "../../functions/ai-brief-stop";
 import { OAUTH_AUTHORIZE_PATH, oauthConnectPending } from "../../functions/oauth-authorize";
 import { CHAT_LINK_PATH, chatLinkPending } from "../../functions/chat-link";
+import {
+  AUTHORITY_INVITATION_PATH,
+  AUTHORITY_INVITE_PATH,
+  authorityInvitePending,
+} from "../../functions/authority-invite";
 import { invokeShell, isTauriShell } from "../../functions/desktop-env.function";
 import { desktopText } from "../../functions/desktop-i18n.function";
 import {
@@ -100,6 +105,9 @@ const SIGN_IN_PAGES = new Set([
   AI_BRIEF_STOP_PATH,
   // Linking a chat to the Assistant: it shows the chat and the code to type back (ACA-2718).
   CHAT_LINK_PATH,
+  // An Oversight invitation (ACA-2998 F22): the invited official signs in and accepts on this host.
+  AUTHORITY_INVITE_PATH,
+  AUTHORITY_INVITATION_PATH,
 ]);
 
 /**
@@ -429,12 +437,14 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         // Nor a family member on their way to an email approval link (ACA-2724).
         // Nor one on their way to a morning brief's opt-out link (ACA-2736).
         // Nor one on their way to linking their own chat to the Assistant (ACA-2718).
+        // Nor an invited official on their way to accepting an Oversight invitation (ACA-2998).
         if (
           !pendingInvite() &&
           !oauthConnectPending() &&
           !aiApprovePending() &&
           !aiBriefStopPending() &&
-          !chatLinkPending()
+          !chatLinkPending() &&
+          !authorityInvitePending()
         )
           refuseOnConsole(holdsConsoleSession(who));
       } catch {

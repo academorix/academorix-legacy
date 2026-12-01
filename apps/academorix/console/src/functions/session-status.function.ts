@@ -13,7 +13,11 @@ export const roleless = (path: string) =>
   // console role; the server decides whose brief it is.
   path === "/ai/brief/stop" ||
   // Linking a chat to the Assistant (ACA-2718): a family member links their own chat the same way.
-  path === "/link/chat";
+  path === "/link/chat" ||
+  // The Oversight invitation (ACA-2998 F22): the invited official has no console role and may have no
+  // academy; the server decides whether this account is the invited one.
+  path === "/authority-invite" ||
+  path === "/authority-invitation";
 
 /** The gate's view of the session. A signed-in person is never "signed_out" because of a missing role. */
 export function sessionStatus(i: {

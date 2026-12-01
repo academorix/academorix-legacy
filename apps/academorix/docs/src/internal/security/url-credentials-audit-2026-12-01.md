@@ -125,7 +125,7 @@ Wave 1 changes no behaviour, so no flag. Wave 2: old links keep working through 
 | Row | Flow | Now | Old form |
 | --- | ---- | --- | -------- |
 | 11 tail (R1) | Family invite preview API | `POST /people/invites/preview`, token in the body | `GET /people/invites/preview/:token` legacy: the preview while `identity.appLinksInFragment` is off, a redirect hint only once it is on; remove 30 days after the app release |
-| 12 | Oversight (authority) invitation | email `/authority-invite#token=`; page `/invitation#token=`; lookup `POST /public/authority/invitations/lookup`; hand-off a form POST to `/auth/invitation`, then `/authority-invitation?return=<host>#token=` | `/invitation/<token>`: one Worker redirect; `GET /public/authority/invitations/:token` legacy until 2026-12-15 |
+| 12 | Oversight (authority) invitation | email `/authority-invite#token=`; page `/invitation#token=`; lookup `POST /public/authority/invitations/lookup`; hand-off a form POST to `/auth/invitation`, then `/authority-invitation?return=<host>#token=`; both pages exist on the sign-in host (ACA-2998 F22) | `/invitation/<token>`: one Worker redirect; `GET /public/authority/invitations/:token` legacy until 2026-12-15 |
 | 13 | Pay link | `/pay#token=`; `POST /api/pay/view` and `/api/pay/intent`; `POST /commerce/pay-links/view` and `/intent` | `/pay/<token>`: one redirect; the commerce path routes legacy until 2026-12-15; `/api/pay/<token>/intent` removed |
 | 18 | Certificate QR `/c/` | by design (public face only), `apps/academorix/landing/scripts/__tests__/certificate-public-face.test.mjs` | — |
 | 19 | Live scoreboard | `/live#token=`; `POST /api/live`; `POST /public/scoreboard` | `/live/<token>`: one redirect; the API path is gone |

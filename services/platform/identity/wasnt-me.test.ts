@@ -73,15 +73,24 @@ const sessionsOf = async (uid: string) =>
     }>`SELECT count(*)::int AS n FROM "session" WHERE "userId" = ${uid}`
   )?.n ?? 0;
 
-/** Confirm a session with the emailed code, as the lock screen (locked) or a step-up would. */
-async function emailConfirm(userId: string, token: string, extra: Record<string, unknown> = {}) {
+/**
+ * Confirm a session with the emailed code, as the lock screen (locked) or a step-up would. Returns the
+ * session's token from then on: a step-up gives the proved session a new one (ACA-2769, flag
+ * `identity.sessionRotation`) and the old one is refused at once, so callers keep using the answer.
+ */
+async function emailConfirm(
+  userId: string,
+  token: string,
+  extra: Record<string, unknown> = {},
+): Promise<string> {
   const a = { ...(await authOf(token)), tenantID: TENANT, ...extra } as Awaited<
     ReturnType<typeof authOf>
   >;
   await identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: a });
   const code = devStepUpCode(userId) ?? "";
   expect(code).toMatch(/^\d{6}$/);
-  await identity.stepUp({ idempotencyKey: idem(), code }, { authData: a });
+  const proved = await identity.stepUp({ idempotencyKey: idem(), code }, { authData: a });
+  return proved.sessionToken ?? token;
 }
 
 /** The "This wasn't me" token of the last notice mailed to `email`. */
@@ -122,7 +131,7 @@ describe("an email unlock by a member with a passkey (flag on)", () => {
   it("writes an audit line per unlock: the actor, email_code, the surface, hashed IP / UA", async () => {
     spyAll();
     const m = await member("wm-audit", { passkey: true });
-    await emailConfirm(m.userId, m.tokens[0]!, { sessionLocked: true });
+    m.tokens[0] = await emailConfirm(m.userId, m.tokens[0]!, { sessionLocked: true });
     const line = auditLines().find((l) => l.action === "step_up.email_code_used");
     expect(line).toBeDefined();
     expect(line!.tenantId).toBe(TENANT);
@@ -141,14 +150,14 @@ describe("an email unlock by a member with a passkey (flag on)", () => {
     expect(events?.n).toBe(1);
 
     // A second unlock is a second line.
-    await emailConfirm(m.userId, m.tokens[0]!, {});
+    m.tokens[0] = await emailConfirm(m.userId, m.tokens[0]!, {});
     expect(auditActions().filter((x) => x === "step_up.email_code_used")).toHaveLength(2);
   });
 
   it("sends the member the notice by email and in the inbox, with the This wasn't me link", async () => {
     spyAll();
     const m = await member("wm-notice", { passkey: true });
-    await emailConfirm(m.userId, m.tokens[0]!, {});
+    m.tokens[0] = await emailConfirm(m.userId, m.tokens[0]!, {});
     expect(linkTokenOf(m.email)).toMatch(/^wm1\./);
     expect(inbox).toHaveBeenCalledTimes(1);
     const intent = (inbox.mock.calls[0]![0] as unknown as { intents: Record<string, unknown>[] })
@@ -170,7 +179,7 @@ describe("an email unlock by a member with a passkey (flag on)", () => {
   it("a member with no passkey and no app gets no notice (the code is their factor)", async () => {
     spyAll();
     const m = await member("wm-none", { passkey: false });
-    await emailConfirm(m.userId, m.tokens[0]!, {});
+    m.tokens[0] = await emailConfirm(m.userId, m.tokens[0]!, {});
     expect(auditActions()).not.toContain("step_up.email_code_used");
     expect(inbox).not.toHaveBeenCalled();
     expect(devOutboxEntry(m.email)?.kind ?? null).not.toBe("email_unlock");
@@ -181,7 +190,7 @@ describe("POST /identity/me/wasnt-me", () => {
   it("after a sign-in or step-up check, ends every session of the member", async () => {
     spyAll();
     const m = await member("wm-end", { passkey: true, sessions: 3 });
-    await emailConfirm(m.userId, m.tokens[0]!, { sessionLocked: true });
+    m.tokens[0] = await emailConfirm(m.userId, m.tokens[0]!, { sessionLocked: true });
     const token = linkTokenOf(m.email);
     expect(await sessionsOf(m.uid)).toBe(3);
 
@@ -192,7 +201,7 @@ describe("POST /identity/me/wasnt-me", () => {
     ).toBe("step_up_required");
     expect(await sessionsOf(m.uid)).toBe(3);
 
-    await emailConfirm(m.userId, m.tokens[1]!, {});
+    m.tokens[1] = await emailConfirm(m.userId, m.tokens[1]!, {});
     const confirmed = await authOf(m.tokens[1]!);
     const out = await identity.wasntMe({ idempotencyKey: idem(), token }, { authData: confirmed });
     expect(out.sessionsEnded).toBe(3);
@@ -208,15 +217,15 @@ describe("POST /identity/me/wasnt-me", () => {
   it("is single use", async () => {
     spyAll();
     const m = await member("wm-once", { passkey: true, sessions: 1 });
-    await emailConfirm(m.userId, m.tokens[0]!, {});
+    m.tokens[0] = await emailConfirm(m.userId, m.tokens[0]!, {});
     const token = linkTokenOf(m.email);
     await identity.wasntMe(
       { idempotencyKey: idem(), token },
       { authData: await authOf(m.tokens[0]!) },
     );
     // Signed in again, confirmed again (that confirmation mails a new link; the old one is spent).
-    const again = (await getAuth().api.signInEmail({ body: { email: m.email, password } })).token;
-    await emailConfirm(m.userId, again, {});
+    let again = (await getAuth().api.signInEmail({ body: { email: m.email, password } })).token;
+    again = await emailConfirm(m.userId, again, {});
     expect(
       await stable(
         identity.wasntMe({ idempotencyKey: idem(), token }, { authData: await authOf(again) }),
@@ -228,7 +237,7 @@ describe("POST /identity/me/wasnt-me", () => {
   it("expires: an out-of-date token, or a row past its expiry, ends nothing", async () => {
     spyAll();
     const m = await member("wm-exp", { passkey: true, sessions: 2 });
-    await emailConfirm(m.userId, m.tokens[0]!, {});
+    m.tokens[0] = await emailConfirm(m.userId, m.tokens[0]!, {});
     const a = await authOf(m.tokens[0]!);
     const linkId = randomBytes(32).toString("base64url");
     const past = Math.floor(Date.now() / 1000) - 60;
@@ -254,10 +263,10 @@ describe("POST /identity/me/wasnt-me", () => {
     spyAll();
     const a = await member("wm-a", { passkey: true, sessions: 1 });
     const b = await member("wm-b", { passkey: true, sessions: 2 });
-    await emailConfirm(a.userId, a.tokens[0]!, {});
+    a.tokens[0] = await emailConfirm(a.userId, a.tokens[0]!, {});
     const token = linkTokenOf(a.email);
     // B, confirmed and in another academy, presents A's link: it reads as a broken link.
-    await emailConfirm(b.userId, b.tokens[0]!, { tenantID: "ten_wasntmeother" });
+    b.tokens[0] = await emailConfirm(b.userId, b.tokens[0]!, { tenantID: "ten_wasntmeother" });
     const bAuth = { ...(await authOf(b.tokens[0]!)), tenantID: "ten_wasntmeother" };
     expect(
       await stable(identity.wasntMe({ idempotencyKey: idem(), token }, { authData: bAuth })),
@@ -275,7 +284,7 @@ describe("POST /identity/me/wasnt-me", () => {
   it("is refused inside a support session", async () => {
     spyAll();
     const m = await member("wm-support", { passkey: true });
-    await emailConfirm(m.userId, m.tokens[0]!, {});
+    m.tokens[0] = await emailConfirm(m.userId, m.tokens[0]!, {});
     const token = linkTokenOf(m.email);
     const actingFor = {
       operatorUserID: "usr_op",
@@ -302,7 +311,7 @@ describe("flag identity.emailStepUpForEnrolled off (production)", () => {
   it("nothing runs: no notice, no audit line, and a link minted earlier ends nothing", async () => {
     spyAll();
     const m = await member("wm-off", { passkey: true, sessions: 1 });
-    await emailConfirm(m.userId, m.tokens[0]!, {});
+    m.tokens[0] = await emailConfirm(m.userId, m.tokens[0]!, {});
     const token = linkTokenOf(m.email);
     audits.mockClear();
     inbox.mockClear();
@@ -310,7 +319,7 @@ describe("flag identity.emailStepUpForEnrolled off (production)", () => {
     emailStepUpGate.read = async () => false;
     // A member with no factor still confirms by email, and is told nothing (no notice exists).
     const plain = await member("wm-off-plain", { passkey: false });
-    await emailConfirm(plain.userId, plain.tokens[0]!, {});
+    plain.tokens[0] = await emailConfirm(plain.userId, plain.tokens[0]!, {});
     // The member with a passkey cannot use the emailed code at all with the flag off.
     const a = { ...(await authOf(m.tokens[0]!)), tenantID: TENANT };
     expect(await stable(identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: a }))).toBe(

@@ -582,14 +582,16 @@ export const aiVideoFootageOperator = api(
       videoOperatorOnly();
       const now = new Date();
       const orm = await getOrm();
-      const ids = (
-        await orm.em
-          .fork()
-          .getConnection()
-          .execute<{ tenant_id: string }[]>(
-            "SELECT tenant_id::text AS tenant_id FROM known_tenants",
-          )
-      ).map((r) => toPublicId("tenant", r.tenant_id));
+      const ids =
+        // guard-queries: global known_tenants is the platform's academy index, read for the operator's roll-up
+        (
+          await orm.em
+            .fork()
+            .getConnection()
+            .execute<{ tenant_id: string }[]>(
+              "SELECT tenant_id::text AS tenant_id FROM known_tenants",
+            )
+        ).map((r) => toPublicId("tenant", r.tenant_id));
       const academies: VideoFootageAcademyWire[] = [];
       for (const tenantId of ids) {
         try {

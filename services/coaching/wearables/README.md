@@ -72,6 +72,22 @@ base64: a `/` breaks the URL path):
 With the flag off a pair is compared whole and every delivery is refused, so never set a pair while
 the flag is off in that environment.
 
+**A revoke claim is checked with Footbar** (flag on, ACA-2981; `functions/revoke-check.function.ts`).
+A delivery saying `authorized: "false"` is a claim only: anyone holding the path token could send it.
+The worker makes one read-only call with the connection's stored token (`GET /v1/session/list/`, same
+token store and advisory lock as every refresh) and then:
+
+| Footbar answers                                   | The connection                                                                                       |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 401 to the GET (after one refresh) or `invalid_grant` | revoked and its tokens purged, as before (kept if it was reconnected after the check began)          |
+| 2xx                                               | kept; "revoke claim refused" logged (ids only) and counted as a path-token miss on the sender's network; new claims within 10 min refused without a probe |
+| timeout, network error, 5xx, 429, 403, budget spent, a token endpoint error with no OAuth `error` | kept, marked `revoke_check` pending; the delivery is retried on the worker's retry policy (30 s doubling, capped at 10 min); after 5 probes the check gives up and nothing is purged |
+
+One check runs per connection at a time (a compare-and-set on `connections.revoke_check`). The GET
+times out after 10 s; a refresh the probe starts is never aborted (an aborted refresh Footbar already
+rotated would lose the one-time refresh token and turn the next probe into a false `invalid_grant`). With
+the flag off the claim purges on its word, as before.
+
 ## Generated files
 
 `service.declaration.ts` declares the service (name, middlewares, edge proof, database, idempotency, audit, erasure,

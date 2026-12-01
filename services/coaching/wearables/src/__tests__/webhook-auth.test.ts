@@ -371,3 +371,46 @@ describe("adversarial: get around the check", () => {
       expect(eventTimeVerdict(t, NOW)).not.toBe("fresh");
   });
 });
+
+describe("adversarial: a forged revoke at the intake (ACA-2981 g2)", () => {
+  const deauth = (over: Record<string, unknown> = {}) =>
+    body({
+      object_type: "user",
+      object_id: 4242,
+      aspect_type: "update",
+      updates: { authorized: "false" },
+      ...over,
+    });
+
+  it("without the token: 404 whatever the token looks like, and no claim reaches the worker", async () => {
+    const w = world();
+    for (const t of ["", "x", `${NEW}x`, NEW.toUpperCase(), `${NEW},${NEW}`, NEW.slice(1)])
+      expect(await runIntake(t, NEW, deauth(), v2, w)).toMatchObject({ status: 404 });
+    expect(w.queued).toHaveLength(0);
+  });
+
+  it("with the token: queued once as a claim only; a replay of it is a duplicate", async () => {
+    const w = world();
+    expect(await runIntake(NEW, NEW, deauth(), v2, w)).toMatchObject({
+      status: 200,
+      outcome: "queued",
+    });
+    expect(w.queued).toEqual([expect.objectContaining({ kind: "deauthorized", userId: 4242 })]);
+    expect(await runIntake(NEW, NEW, deauth(), v2, w)).toMatchObject({ status: 200 });
+    expect(
+      await runIntake(NEW, NEW, deauth({ updates: { authorized: false } }), v2, w),
+    ).toMatchObject({
+      status: 200,
+    });
+    expect(w.queued).toHaveLength(1);
+  });
+
+  it("a captured revoke re-sent outside the window is dropped, never queued", async () => {
+    const w = world();
+    const old = deauth({
+      event_time: new Date(NOW - WEBHOOK_MAX_EVENT_AGE_MS - 60_000).toISOString(),
+    });
+    expect(await runIntake(NEW, NEW, old, v2, w)).toMatchObject({ status: 200 });
+    expect(w.queued).toHaveLength(0);
+  });
+});

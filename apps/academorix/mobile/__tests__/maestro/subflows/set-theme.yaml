@@ -1,0 +1,26 @@
+# Put the signed-in persona's appearance mode to THEME ("light" or "dark") from Me → Settings →
+# Appearance (src/components/appearance/appearance-editor.tsx, `settings.appearance.mode.<mode>`),
+# then back to the account tab. The mode is applied at once and saved to the account and the
+# device; dark ("Night") is the app's default. A no-op tap when THEME is already current. When the
+# academy locks the mode the option is disabled and the shots keep the academy's mode.
+# env: THEME (light|dark)
+appId: app.academorix.mobile
+---
+- tapOn: "Me|حسابي|Family|العائلة"
+- scrollUntilVisible:
+    element:
+      id: "me.settings"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "me.settings"
+- scrollUntilVisible:
+    element:
+      id: "settings.appearance.mode.${THEME}"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "settings.appearance.mode.${THEME}"
+- waitForAnimationToEnd:
+    timeout: 5000
+- back

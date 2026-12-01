@@ -26,6 +26,7 @@ import { recordAudit, recordSystemAudit } from "../../people/functions/audit-pub
 import { idempotencyStore } from "../../../infra/cache";
 import {
   afterGuardianLinked,
+  consentsFrom,
   liveAthlete,
   newLinkStatus,
   renumber,
@@ -1719,7 +1720,8 @@ interface ChangeEmailRequest extends Idem {
 /**
  * `PATCH /people/invites/:id/email` — the address was wrong: the unclaimed links move to the
  * new address's account, the old invite is revoked and a new one goes out. Audited (both
- * addresses, as PII).
+ * addresses, as PII). The moved link keeps the old link's (frozen) consent ticks, except on a link
+ * to the athlete's own login (hotfix #6): that one takes none.
  */
 export const changeFamilyInviteEmail = api(
   { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/people/invites/:id/email" },
@@ -1778,6 +1780,17 @@ export const changeFamilyInviteEmail = api(
                 const links = await em.find(GuardianLinkRow, { athleteId: x.id as never });
                 const old = links.find((l) => l.userId === oldUser && l.status === "pending_claim");
                 if (!old) continue;
+                // Hotfix #6 (ACA-2584): a link to the athlete's own login, or one made by it (staff
+                // re-addressing their own record), takes no consent ticks; the old link's are not
+                // carried over. Read from the locked row (any status, any age), not from the copy
+                // read before the transaction.
+                const ownLogin = (
+                  await em.findOne(AthleteRow, { id: x.id as never }, { filters: { scope: false } })
+                )?.userId;
+                const ticks =
+                  ownLogin != null && (ownLogin === next.userId || ownLogin === a.userID)
+                    ? consentsFrom(undefined)
+                    : { consents: { ...old.consents }, consentLog: { ...old.consentLog } };
                 if (!links.some((l) => l.userId === next.userId))
                   links.push(
                     em.create(GuardianLinkRow, {
@@ -1787,8 +1800,8 @@ export const changeFamilyInviteEmail = api(
                       relationship: old.relationship,
                       isPrimary: old.isPrimary,
                       order: old.order,
-                      consents: { ...old.consents },
-                      consentLog: { ...old.consentLog },
+                      consents: ticks.consents,
+                      consentLog: ticks.consentLog,
                       custodyNote: old.custodyNote ?? null,
                       canPickUp: old.canPickUp,
                       communication: { ...old.communication },

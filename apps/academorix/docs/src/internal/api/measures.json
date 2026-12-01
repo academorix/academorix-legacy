@@ -4,15 +4,15 @@
  "totals": {
   "services": 51,
   "sourceFiles": 2971,
-  "sourceLines": 626378,
-  "testFiles": 1774,
-  "testLines": 437194,
-  "endpoints": 3101
+  "sourceLines": 626644,
+  "testFiles": 1777,
+  "testLines": 437666,
+  "endpoints": 3102
  },
  "casts": {
   "services": {
    "asAny": 11,
-   "asNever": 3814,
+   "asNever": 3818,
    "asUnknownAs": 109
   },
   "workspaces": {
@@ -236,19 +236,19 @@
  "ceremony": {
   "apiError": 478,
   "can": 520,
-  "coded": 5334,
+  "coded": 5340,
   "defineEndpoint": 0,
   "fromPublicId": 2185,
-  "guard": 2666,
+  "guard": 2667,
   "idempotent": 827,
   "recordAudit": 736,
   "recordSystemAudit": 123,
   "requirePermission": 443,
-  "tenantCaller": 1336,
-  "withTenant": 2291
+  "tenantCaller": 1337,
+  "withTenant": 2292
  },
  "handlers": {
-  "endpoints": 3101,
+  "endpoints": 3102,
   "unmeasured": 2,
   "median": 34,
   "p90": 92,
@@ -573,7 +573,7 @@
    }
   },
   "community": {
-   "sourceLines": 11496,
+   "sourceLines": 11497,
    "testLines": 8333,
    "casts": {
     "asAny": 2,
@@ -1211,29 +1211,29 @@
    }
   },
   "people": {
-   "sourceLines": 29163,
-   "testLines": 18603,
+   "sourceLines": 29262,
+   "testLines": 18814,
    "casts": {
     "asAny": 1,
-    "asNever": 430,
+    "asNever": 434,
     "asUnknownAs": 6
    },
    "ceremony": {
     "apiError": 18,
     "can": 79,
-    "coded": 313,
+    "coded": 317,
     "defineEndpoint": 0,
     "fromPublicId": 177,
-    "guard": 156,
+    "guard": 157,
     "idempotent": 72,
     "recordAudit": 70,
     "recordSystemAudit": 15,
     "requirePermission": 40,
-    "tenantCaller": 129,
-    "withTenant": 216
+    "tenantCaller": 130,
+    "withTenant": 217
    },
    "handlers": {
-    "endpoints": 162,
+    "endpoints": 163,
     "median": 50,
     "p90": 111,
     "max": 326
@@ -1356,8 +1356,8 @@
    }
   },
   "safety": {
-   "sourceLines": 16260,
-   "testLines": 13015,
+   "sourceLines": 16335,
+   "testLines": 13130,
    "casts": {
     "asAny": 0,
     "asNever": 286,
@@ -1366,7 +1366,7 @@
    "ceremony": {
     "apiError": 2,
     "can": 17,
-    "coded": 154,
+    "coded": 156,
     "defineEndpoint": 0,
     "fromPublicId": 84,
     "guard": 99,
@@ -1385,7 +1385,7 @@
    }
   },
   "scheduling": {
-   "sourceLines": 13046,
+   "sourceLines": 13051,
    "testLines": 7634,
    "casts": {
     "asAny": 0,
@@ -1733,8 +1733,8 @@
    }
   },
   "wearables": {
-   "sourceLines": 6340,
-   "testLines": 3783,
+   "sourceLines": 6426,
+   "testLines": 3929,
    "casts": {
     "asAny": 0,
     "asNever": 85,

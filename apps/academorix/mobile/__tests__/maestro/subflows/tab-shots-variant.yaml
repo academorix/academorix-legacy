@@ -1,0 +1,40 @@
+# One screenshot pass over the family tabs for the simulators workflow (../simulators/
+# tab-screenshots.yaml): set the language and the mode, then shoot each tab.
+# Tabs have no testID (NativeTabs.Trigger takes none), so they are addressed by their en|ar label.
+# env: LANG (en|ar), THEME (light|dark). The app must be signed in as a family persona.
+appId: app.academorix.mobile
+---
+- runFlow:
+    file: set-language.yaml
+    env:
+      LANG: ${LANG}
+- runFlow:
+    file: set-theme.yaml
+    env:
+      THEME: ${THEME}
+- tapOn: "Home|الرئيسية"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: sim-shots/${LANG}-${THEME}-01-home
+- tapOn: "Schedule|الجدول"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: sim-shots/${LANG}-${THEME}-02-schedule
+- tapOn: "Progress|التقدم"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: sim-shots/${LANG}-${THEME}-03-progress
+# Hidden when the academy has no invoices module.
+- runFlow:
+    when:
+      visible: "Payments|المدفوعات"
+    commands:
+      - tapOn: "Payments|المدفوعات"
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - takeScreenshot: sim-shots/${LANG}-${THEME}-04-payments
+- tapOn: "Family|العائلة"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: sim-shots/${LANG}-${THEME}-05-family
+- tapOn: "Home|الرئيسية"

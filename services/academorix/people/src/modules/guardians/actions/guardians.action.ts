@@ -184,6 +184,15 @@ export async function saveGuardianLinkAs(
     a.tenantID,
     identityOf({ ...req.guardian, relationship: req.relationship }),
   );
+  // Hotfix #6 (ACA-2584): the athlete's own login is never linked as their own guardian (the
+  // guardian-first twin of `linkAthleteLogin`'s rule, the own-login invite's code): the child's
+  // consents would then be decided by the child's own account. Read from the stored login, any
+  // status or age.
+  if (athlete.userId != null && athlete.userId === g.userId)
+    throw coded.failedPrecondition(
+      "people_own_login_not_a_guardian",
+      "The athlete's own login can't be linked as their guardian",
+    );
   const { before, isNew } = await withTenant(orm, a, async (em) => {
     const prev = await em.findOne(GuardianLinkRow, {
       athleteId: athlete.id as never,
@@ -375,7 +384,9 @@ interface SetConsentsRequest {
  * (CTO ruling, FIG-88): staff can NEVER record a consent as if the guardian gave it, so a staff
  * caller answers `people_consent_staff_cannot_record` (they put the guardian's signed paper form
  * on file through safety instead). The decision goes to the Consent Centre, the one store
- * (`safety.recordOwnConsents`, as the guardian themself), and the mirror follows at once.
+ * (`safety.recordOwnConsents`, as the guardian themself), and the mirror follows at once. The
+ * athlete's own login (linked as their own guardian) answers `people_only_athlete_s_guardians`
+ * (hotfix #6); safety checks the same again.
  */
 export const setConsents = api(
   {
@@ -408,6 +419,17 @@ export const setConsents = api(
             const v = await loadViewer(em, a);
             const { athlete: athleteInner } = await visibleAthlete(em, v, req.athleteId);
             const as = guardianOrStaff(v, athleteInner, "guardians.manage", "record consent");
+            // Hotfix #6 (ACA-2584, main's h5v rule): the athlete's own login never records their
+            // consent as a guardian (a link to themself), whatever the status or age: from their
+            // own record (v.selfAthleteId) or the stored login itself (archived, under 13).
+            if (
+              v.selfAthleteId === athleteInner.id ||
+              (athleteInner.userId != null && athleteInner.userId === a.userID)
+            )
+              throw coded.permissionDenied(
+                "people_only_athlete_s_guardians",
+                "only the athlete's guardians can record consent",
+              );
             if (as !== "guardian" || (req.guardianUserId && req.guardianUserId !== a.userID))
               throw coded.permissionDenied(
                 "people_consent_staff_cannot_record",

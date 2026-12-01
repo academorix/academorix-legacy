@@ -1,0 +1,52 @@
+# Simulators: the family persona's main tabs in English and Arabic, light and dark
+# (.eas/workflows/simulators.yml). One sign-in, then four passes; each pass sets the language
+# (Me → Settings → Language, restarts the app) and the mode (Settings → Appearance), then shoots
+# Home, Schedule, Progress, Payments (when the academy has invoices) and Family as
+# sim-shots/<lang>-<theme>-NN-<tab>.png. The workflow uploads them as the run's artifact.
+# Language and mode are saved to the shared demo account, so Sara is put back to English and the
+# default dark mode when the flow ends, pass or fail (onFlowComplete), and signed out.
+#
+# env (from your shell or the EAS `preview` environment; never write a value here):
+#   EMAIL_SARA     the demo academy's family account (EAS: MAESTRO_EMAIL_SARA)
+#   DEMO_PASSWORD  the demo world's password (EAS: MAESTRO_DEMO_PASSWORD)
+appId: app.academorix.mobile
+tags: [simulators, screenshots]
+onFlowComplete:
+  - runFlow:
+      file: ../subflows/set-language.yaml
+      env:
+        LANG: en
+  - runFlow:
+      file: ../subflows/set-theme.yaml
+      env:
+        THEME: dark
+  - runFlow: ../subflows/sign-out-persona.yaml
+---
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Sara Al Mansoori
+      EMAIL: '${typeof EMAIL_SARA !== "undefined" ? EMAIL_SARA : typeof MAESTRO_EMAIL_SARA !== "undefined" ? MAESTRO_EMAIL_SARA : ""}'
+- extendedWaitUntil:
+    visible: "Home|الرئيسية"
+    timeout: 30000
+- runFlow:
+    file: ../subflows/tab-shots-variant.yaml
+    env:
+      LANG: en
+      THEME: dark
+- runFlow:
+    file: ../subflows/tab-shots-variant.yaml
+    env:
+      LANG: en
+      THEME: light
+- runFlow:
+    file: ../subflows/tab-shots-variant.yaml
+    env:
+      LANG: ar
+      THEME: light
+- runFlow:
+    file: ../subflows/tab-shots-variant.yaml
+    env:
+      LANG: ar
+      THEME: dark

@@ -30,6 +30,7 @@ import {
   consoleCovers,
   fullName,
   guardiansOf,
+  isAthleteOwnLogin,
   rememberCaller,
   rememberTenant,
   userNames,
@@ -212,7 +213,8 @@ export const familyConsentStatus = api(
  * refused (`safety_family_consent_version_changed`) and nothing is recorded, so the app reloads and
  * shows the new words. The same yes to the same version is not recorded again (a retry, a second
  * device). Refused in a support session (`safety_consent_not_in_support_session`): consent is the
- * guardian's own act. Idempotent per Idempotency-Key.
+ * guardian's own act. Hotfix #6: never recorded by an athlete's own login for themself (linked as
+ * their own guardian). Idempotent per Idempotency-Key.
  */
 export const giveFamilyConsent = api(
   { expose: true, sensitive: true, auth: true, method: "POST", path: "/safety/family-consent" },
@@ -241,6 +243,11 @@ export const giveFamilyConsent = api(
         for (const x of kids) {
           const own = latestFamilyConsentBy(entries, x.id as string, a.userID);
           if (familyConsentGrantCurrent(own)) continue;
+          // Hotfix #6 (ACA-2584), as `requireConsentDecider`: the athlete's own login linked as
+          // their own guardian gives no family consent for themself (every child here is under
+          // 18). Safety's copy of the login, else people; people not answering throws, so nothing
+          // is recorded for anyone (fails closed). Their other children, if any, are unaffected.
+          if (await isAthleteOwnLogin(a, x)) continue;
           if (!remembered) {
             await rememberCaller(em, a, "guardian");
             remembered = true;

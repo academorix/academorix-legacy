@@ -3,13 +3,14 @@
 - Status: Proposed, revision 2 (ACA-2961, ACA-2959, ACA-2962, ACA-2963). The CTO approved revision 1 with changes
   (1 Dec, an independent review of `ba6833df11`); revision 2 applies all fourteen. Nothing is built or moved by this
   ADR. The build is after the Window B merge, one product per wave, with the edge wave ideally before ACA-2928 w3
-  (section 11)
+  (section 11). The CTO's order ruling (1 Dec ~07:10Z) puts the shared domain split before wave 0 and wave 2
+  (section 11, with ADR 0087 decisions 14 and 15)
 - Date: 2026-12-01
 - Deciders: the owner (30 Nov 2026 UTC: "split each AI tools, actions, capabilities per module so each module
   defines its stuff and the app registers them. One rule: no one module has multiple modules' logic. Total isolation
   and microservice arch.", then "this is applicable for all other stuff, e.g. settings, reports, widgets, UI
   components and so on"); the CTO (widened brief, 1 Dec ~07:00Z; edge needs ~07:30Z; locale namespaces ~08:45Z;
-  revision 2 changes, 1 Dec); drafted by Claude
+  revision 2 changes, 1 Dec; the order ruling ~07:10Z); drafted by Claude
 - Builds on: ACA-2850 (product isolation, rules 1 to 7, approved 29 Nov), ADR 0054 (AI writes behind approval
   cards, generated tools off by default, never special-category), ADR 0037 (client UI tools and the typed route
   registry), ADR 0050 (the API catalogue from code, `defineAction`), ADR 0053 (apps catalogue row and `assertApp`),
@@ -20,7 +21,9 @@
   `docs/runbooks/edge.md`; for locale namespaces (section 10): ADR 0085 ("One i18n system for every surface",
   ACA-2963; drafted on `docs/adr-0085-i18n-2026-12-01`, not yet on development), the repo-layout standard
   (`docs/standards/repo-layout.md` section 3, `assets/lang/<locale>/<module>.json`) and the locale-coverage ratchet
-  (`tools/scripts/locale-coverage-baseline.mjs`)
+  (`tools/scripts/locale-coverage-baseline.mjs`); for the order (section 11): ADR 0087 ("Window C: area layout,
+  registry tooling, imports", ACA-2975; `0087-window-c-area-layout-registry-tooling-and-imports.md`, drafted on
+  `docs/adr-window-c-2026-12-01`, not yet on development), decisions 7.6, 14 and 15
 - Follows Stackra: ADR 0111 ("the module is the unit of contribution; services and apps only host modules"),
   ADR 0350 (slots, inert contributions), ADR 0360 (one AI spine, approval modes, the never-bypass floor), ADR 0436
   (products ship packages, shells register them), ADR 0099 (risk L0 to L4), ADR 0080 with `@stackra/i18n`
@@ -697,6 +700,23 @@ messages) is rendered from the owning module's namespace in the recipient's lang
 edge wave (below) needs only Window B, because runway's generator exists today. ADR 0085's first steps (the `./edge`
 entry and `negotiate()`) do not wait for this ADR.
 
+**The order after Window C (CTO, 1 Dec ~07:10Z).** The same order is recorded in ADR 0087 decisions 14 and 15
+(`0087-window-c-area-layout-registry-tooling-and-imports.md`, ACA-2975; drafted on `docs/adr-window-c-2026-12-01`,
+not yet on development):
+
+1. **The shared domain split** (ADR 0087 decision 15), a later change with its own record: a codemod, generated,
+   never by hand, moves the truly shared parts of `@academorix/domain` into `packages/shared/domain` and rewrites
+   the imports (`api`, `iam`, `emails` and `brand` are reviewed the same way). Wave 2's 369 platform → product
+   package imports leave with it, **before wave 2** (ADR 0087 decision 14, the inversion note).
+2. **Wave 0**, the mechanism (below).
+3. **Wave 2**, academorix (core academy). Its package imports have already left with the split, so wave 2 itself
+   removes only its client calls, subscriptions and relative imports.
+
+Wave 3 (pay) counts at **file level**: the Window C build adds a file-level baseline for pay (ADR 0087 decision
+7.6), so the links of pay's nine files (wave 3 below) are counted per file and their moves lower the baseline in
+wave 3, not in wave 2. The ruling names no other wave: the others keep the order of the table below, and the edge
+wave (E) still needs only the Window B merge.
+
 **Wave 0, the mechanism (no product moves):**
 
 - the `contributions` gen step, per-unit outputs and the aggregate, `--check` in CI;
@@ -726,7 +746,7 @@ entry and `negotiate()`) do not wait for this ADR.
   does not explain fails).
 
 **Then one product per wave,** in this order (ACA-2959's order, with the kernel first because it hosts the
-registers):
+registers; the shared domain split comes before wave 0, above):
 
 | Wave | Product | What moves (main items) | Children's data |
 | --- | --- | --- | --- |
@@ -880,6 +900,9 @@ contributions.
     source.
 15. **Every namespace readable by every module.** Rejected: it is today's shared catalogue under a new layout; a
     module would come to depend on another's wording. Only the short `public` list is shared.
+16. **Wave 2 before the shared domain split.** Rejected (CTO order ruling, 1 Dec ~07:10Z): wave 2 could not remove
+    its 369 package imports without the split, so the split lands first, then wave 0, then wave 2 (section 11;
+    ADR 0087 decisions 14 and 15).
 
 ## Consequences
 

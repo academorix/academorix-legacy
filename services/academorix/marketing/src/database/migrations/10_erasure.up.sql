@@ -3,7 +3,7 @@
 -- personal data and templates the academy's own content. consent_records carries tenant_id, so
 -- the exception also checks the row's tenant; template_versions has none (a child of templates,
 -- reached by its cascade), so its exception keys on `app.erasing` alone. DELETE only; the
--- setting is transaction-local and only services/platform/service-kit/tenant-erasure.ts sets it.
+-- setting is transaction-local and only services/lib/tenant-erasure.ts sets it.
 CREATE OR REPLACE FUNCTION consent_records_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'DELETE'

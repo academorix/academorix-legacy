@@ -292,7 +292,7 @@ CREATE POLICY athlete_facts_migration_bypass ON athlete_facts
 
 -- Posts and comments are safeguarding evidence: a row is deleted only by the purge once past
 -- `retain_until` (removed items), by story expiry (an expired story with no open report), or by
--- erasure (`app.erasing`, set only by services/platform/service-kit/tenant-erasure.ts and the account-erasure
+-- erasure (`app.erasing`, set only by services/lib/tenant-erasure.ts and the account-erasure
 -- job, and only for the transaction's own tenant).
 CREATE OR REPLACE FUNCTION community_keep_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

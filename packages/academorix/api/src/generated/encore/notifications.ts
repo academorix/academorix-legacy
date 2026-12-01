@@ -570,6 +570,7 @@ export namespace notifications {
             this.templateCopy = this.templateCopy.bind(this)
             this.testNotificationChannel = this.testNotificationChannel.bind(this)
             this.unregisterPushDevice = this.unregisterPushDevice.bind(this)
+            this.unregisterPushDeviceByPath = this.unregisterPushDeviceByPath.bind(this)
             this.updateNotificationDefaults = this.updateNotificationDefaults.bind(this)
             this.updateNotificationPreferences = this.updateNotificationPreferences.bind(this)
             this.updateSmsProviderConfig = this.updateSmsProviderConfig.bind(this)
@@ -1190,10 +1191,31 @@ export namespace notifications {
         }
 
         /**
-         * `DELETE /notifications/push-devices/:token` — revoke the caller's push device (sign-out,
-         * spec 050 14.2). Owner-scoped: another user's token is a silent no-op. Naturally idempotent.
+         * `POST /notifications/push-devices/revoke` — revoke the caller's push device (sign-out,
+         * spec 050 14.2). The push token travels in the BODY, never the path (ACA-2952 G5: an API path
+         * lands in request logs and traces, and push tokens are never logged). Owner-scoped: another
+         * user's token is a silent no-op. Naturally idempotent.
          */
-        public async unregisterPushDevice(token: string): Promise<{
+        public async unregisterPushDevice(params: {
+    token: string
+}): Promise<{
+    devices: number
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/push-devices/revoke`, JSON.stringify(params))
+            return await resp.json() as {
+    devices: number
+}
+        }
+
+        /**
+         * `DELETE /notifications/push-devices/:token` — LEGACY (ACA-2952 G5): the same revoke for app
+         * builds released before the body form, which still call this path on sign-out (a revoke that
+         * stopped working would keep pushing to a signed-out phone). New clients use
+         * `POST /notifications/push-devices/revoke`. Remove once the minimum supported app version is past
+         * the body form (allow-list class `legacy`).
+         */
+        public async unregisterPushDeviceByPath(token: string): Promise<{
     devices: number
 }> {
             // Now make the actual call to the API

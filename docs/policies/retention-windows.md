@@ -63,6 +63,10 @@ earlier than the one they were told when they asked. A longer one only keeps the
   version, never from a setting.
 - **Staff photo purge (30):** the purge schedule stores its due dates (`staff_photo_purge_schedule`), so changing the
   number needs its own design (what happens to dates already scheduled).
+- **Staff photo hashes (ACA-683 #8d d5):** `staff_photo_hashes` rows are deleted with the person, in the same step as
+  the staff photo purge above (day 30 after leaving, a late return, the account erasure; files `removeStaffPhotoHashes`
+  from tenancy's purge), and rows of uploads never attached to a staff record 1 day after their file is gone
+  (`ORPHAN_HASH_DAYS`, files backfill cron). Kept in code: they follow the staff photo window, not a setting.
 - **Logs only:** webhook delivery log (30), website content counts (90).
 - **Contract wording:** "export for 30 days, deleted within 90 days after" in the Terms, the privacy notice and the DPA is
   a contract term, not a purge window in code.

@@ -60,6 +60,7 @@ import type { CommunityEvent } from "./hub";
 import { markTakeDown, sendTakeDownNotices } from "./external-records";
 import { applyImageCheck, checkPostImages, needsImageScan } from "./image-scan";
 import { followersOf, moderatorIds, sendNotices, type Notice } from "./notify";
+import { pgArrayLiteral } from "./pg-array-literal";
 import { postEvent } from "./signals";
 import { homeQuickReactions } from "./quick-reactions";
 import { countWrite } from "./rate";
@@ -889,7 +890,9 @@ export const updatePost = api(
                   fromPublicId("tenant", a.tenantID),
                   postUuid,
                   p.body,
-                  `{${p.taggedAthleteIds.map((t) => `"${t}"`).join(",")}}`,
+                  // ACA-683: every tag quoted AND escaped, so a stored tag with `"`, `\`, `,`
+                  // or `}` keeps its version record intact (no 22P02, no extra tags).
+                  pgArrayLiteral(p.taggedAthleteIds),
                   p.state,
                   new Date(),
                   fromPublicId("user", a.userID),

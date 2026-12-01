@@ -2825,6 +2825,25 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "delete",
     "security",
   ),
+  // ACA-683 #8d d5: a person's staff photo hashes deleted with them (30-day leaver purge, late
+  // return, account erasure). Target the staff record; counts only (rows, photos, held copies kept,
+  // unheld copies); never a copy's id, a hash or a name.
+  "file.staff_photo_hashes_removed": a(
+    "Staff photo hashes deleted with the staff member's photos",
+    "athletes",
+    "staff",
+    "delete",
+    "security",
+  ),
+  // ACA-683 #8d d5: hashes of staff photo uploads never attached to a staff record, deleted a day
+  // after their file is gone (the backfill cron). Counts only.
+  "file.staff_photo_hash_orphans_removed": a(
+    "Unattached staff photo upload hashes deleted",
+    "athletes",
+    "consistency_check",
+    "delete",
+    "security",
+  ),
   // C-12: an object removal that kept failing (object key + attempts, never a file name).
   "file.object_cleanup_stuck": a(
     "File cleanup stuck",

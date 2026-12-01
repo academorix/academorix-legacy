@@ -569,6 +569,7 @@ export const acceptAuthorityInvitation = api(
     method: "POST",
     path: "/authority/invitations/accept",
     tags: ["personal"],
+    sensitive: true,
   },
   async (req: { token: string }): Promise<{ authority: { shortName: string; name: string } }> =>
     guard(async () => {

@@ -4,9 +4,9 @@ import { wearables } from "~encore/clients";
 
 import { idem } from "../../../../lib/testing";
 import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";
-import { handleFootbarCallback } from "../../connect";
 import { ConnectionRow, SessionRow } from "../../entities";
 import { getOrm } from "../../orm";
+import { consentGiverFixture } from "../contracts/testing/test-fixtures";
 import { fakeFootbar, wearablesWorld, type WearablesWorld } from "../contracts/testing/test-world";
 
 const code = async (p: Promise<unknown>) => {
@@ -22,15 +22,18 @@ let A: WearablesWorld;
 let B: WearablesWorld;
 let sessionA: string;
 
+/*
+ * Tenant A's athlete is a child: under the from-18 rule (ACA-2674, pinned on for this file) their
+ * guardian connects Footbar. The link is live, with sessions imported, before tenant B tries it.
+ */
+const consentGiver = consentGiverFixture();
+
 beforeAll(async () => {
+  consentGiver.pin();
   setFootbarFetchForTests(fakeFootbar().fetch);
   A = await wearablesWorld("wia");
   B = await wearablesWorld("wib");
-  const r = await wearables.connectFootbar(
-    { idempotencyKey: idem(), athleteId: A.athleteId, consent: true },
-    { authData: A.owner },
-  );
-  await handleFootbarCallback({ code: "c", state: r.state }, async () => []);
+  await consentGiver.connectAs(A, consentGiver.guardianOf(A), "c");
   const orm = await getOrm();
   sessionA = await withTenant(
     orm,
@@ -38,7 +41,10 @@ beforeAll(async () => {
     async (em) => (await em.findOneOrFail(SessionRow, {})).id,
   );
 });
-afterAll(() => setFootbarFetchForTests(null));
+afterAll(() => {
+  setFootbarFetchForTests(null);
+  consentGiver.restore();
+});
 
 describe("wearables isolation", () => {
   it("list: tenant B sees none of A's sessions", async () => {

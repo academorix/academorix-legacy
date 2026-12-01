@@ -114,7 +114,7 @@ export async function readCapped(
  * 15 minutes, one object key), exactly like the signed bucket URL it replaces. No cookie is read.
  */
 export const uploadContent = api.raw(
-  { expose: true, auth: false, method: "PUT", path: "/file-uploads/:token" },
+  { expose: true, auth: false, method: "PUT", path: "/file-uploads/:token", sensitive: true },
   async (req, resp) => {
     const token = decodeURIComponent((req.url ?? "").split("?")[0]!.split("/").pop() ?? "");
     let out: UploadResult;

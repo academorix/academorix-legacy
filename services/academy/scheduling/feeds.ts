@@ -219,7 +219,7 @@ export const calendarFeeds = api(
 
 /** Subscribe: a new link for the same owner replaces (revokes) the caller's old one. */
 export const createCalendarFeed = api(
-  { expose: true, auth: true, method: "POST", path: "/calendar/feeds" },
+  { expose: true, auth: true, method: "POST", path: "/calendar/feeds", sensitive: true },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     owner: OwnerWire;

@@ -449,7 +449,13 @@ function failed(e: unknown): never {
 
 /** `POST /identity/me/passkeys/native/options` — creation options for the platform ceremony. */
 export const nativePasskeyOptions = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/passkeys/native/options" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/identity/me/passkeys/native/options",
+    sensitive: true,
+  },
   async (req: { authorization: Header<"Authorization"> }): Promise<NativePasskeyOptionsResponse> =>
     guard(async () => {
       caller();
@@ -467,7 +473,13 @@ export const nativePasskeyOptions = api(
 
 /** `POST /identity/me/passkeys/native/verify` — store the passkey the platform created. */
 export const nativePasskeyVerify = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/passkeys/native/verify" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/identity/me/passkeys/native/verify",
+    sensitive: true,
+  },
   async (req: NativePasskeyVerifyRequest): Promise<NativePasskeyVerifyResponse> =>
     guard(async () => {
       const a = caller();

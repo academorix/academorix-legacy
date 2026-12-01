@@ -40,7 +40,7 @@ const localeOf = (v: string | undefined): SiteLocale | null =>
   SITE_LOCALES.find((l) => l === v) ?? null;
 
 export const siteSearch = api(
-  { expose: true, auth: false, method: "GET", path: "/sites/search" },
+  { expose: true, auth: false, method: "GET", path: "/sites/search", sensitive: true },
   async (req: {
     host: Query<"host">;
     /** The visitor's words (at most `SITE_SEARCH_LIMITS.query` characters are read). */

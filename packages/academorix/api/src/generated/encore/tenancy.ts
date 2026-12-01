@@ -6,7 +6,7 @@
 /* jshint ignore:start */
 /*jslint-disable*/
 
-import { makeRecord, mustBeSet, BaseClient, type CallParameters } from "./base";
+import { BROWSER, makeRecord, mustBeSet, BaseClient, type CallParameters } from "./base";
 import type { contracts } from "./contracts";
 import type { lib } from "./lib";
 import type { seed } from "./seed";
@@ -1107,7 +1107,24 @@ export namespace tenancy {
         address: string
     }
 
+    /**
+     * The answer of the three academy-founding endpoints: the academy, and the session's new
+     * credential (ACA-2769) after the founder's session entered it, handed on as switch-tenant does.
+     */
     export interface CreatedAcademyWire {
+        /**
+         * Always set: a cookie session's new session cookie, or an already-expired cookie of another
+         * name when nothing rotated or the caller is not a cookie session. Optional in the type only (the
+         * API contract's shapes fit the wire); every answer sets it.
+         */
+        setCookie?: string
+
+        /**
+         * A bearer app's new session token (the phone app, the frozen desktop console); never for a
+         * cookie session. The API client hands it to the app's token store; the old token is refused.
+         */
+        sessionToken?: string
+
         tenantId: string
         slug: string
         name: string
@@ -4819,7 +4836,13 @@ export namespace tenancy {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/signup/academy`, JSON.stringify(body), {headers})
-            return await resp.json() as CreatedAcademyWire
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as CreatedAcademyWire
+            if (!BROWSER) {
+                rtn.setCookie = mustBeSet("Header `set-cookie`", resp.headers.getSetCookie()[0])
+            }
+            return rtn
         }
 
         /**
@@ -4903,7 +4926,13 @@ export namespace tenancy {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/academies`, JSON.stringify(body), {headers})
-            return await resp.json() as CreatedAcademyWire
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as CreatedAcademyWire
+            if (!BROWSER) {
+                rtn.setCookie = mustBeSet("Header `set-cookie`", resp.headers.getSetCookie()[0])
+            }
+            return rtn
         }
 
         /**
@@ -4975,7 +5004,13 @@ export namespace tenancy {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/academies`, JSON.stringify(body), {headers})
-            return await resp.json() as CreatedAcademyWire
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as CreatedAcademyWire
+            if (!BROWSER) {
+                rtn.setCookie = mustBeSet("Header `set-cookie`", resp.headers.getSetCookie()[0])
+            }
+            return rtn
         }
 
         /**

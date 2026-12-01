@@ -353,7 +353,12 @@ const NO_PROOF: VerifyDeviceProofResponse = {
  * answers `ok: false` and the product refuses with its own word.
  */
 export const verifyDeviceProof = api(
-  { expose: false, method: "POST", path: "/internal/identity/device-proof/verify" },
+  {
+    expose: false,
+    method: "POST",
+    path: "/internal/identity/device-proof/verify",
+    sensitive: true,
+  },
   async (req: VerifyDeviceProofRequest): Promise<VerifyDeviceProofResponse> =>
     guard(async () => {
       const purpose = purposeOf(req.purpose);

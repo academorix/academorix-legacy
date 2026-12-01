@@ -9,10 +9,13 @@
 -- photo that is not, right now, shown and acknowledged (pending, waiting for the notice,
 -- withdrawn, replaced, rejected, purged).
 --
--- The row outlives the file on purpose (no foreign key, no cascade): a withdrawn photo must keep
--- matching after its file is deleted. It holds a file id, a width word and two hashes only: no
--- name, no staff, person or user id, never the image. Tenant-owned (RLS ENABLE + FORCE); tenant
--- erasure deletes it with the academy's other rows. Filled when a staff photo is uploaded and
+-- The row outlives the FILE on purpose (no foreign key, no cascade): a withdrawn photo must keep
+-- matching after its file is deleted, while the person is staff or inside the 30-day leaver
+-- window. It does not outlive the PERSON: migration 17 (#8d d5) links it to the staff record and
+-- the leaver purge, a late return and the account erasure delete it. It holds a file id, a width
+-- word and two hashes (personal data: derived from one person's photo), never a name or the
+-- image. Tenant-owned (RLS ENABLE + FORCE); tenant erasure deletes it with the academy's other
+-- rows. Filled when a staff photo is uploaded and
 -- derived, and backfilled for existing photos by the `files-staff-photo-hash-backfill` cron
 -- (per academy, under its RLS context), since a migration cannot decode an image.
 

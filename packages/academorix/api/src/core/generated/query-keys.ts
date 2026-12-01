@@ -10856,6 +10856,15 @@ export const endpointSpecs = {
       invalidates: ["workforceTasks", "workforceChecklists", "workforceInsight"],
       idempotent: true,
     },
+    /** `POST /workforce/templates/:id/apply` (workforce.applyTemplate) */
+    applyWorkforceRotaTemplate: {
+      resource: "workforceRotaTemplates",
+      op: "action",
+      method: "POST",
+      params: ["id", "dryRun", "fromDate", "toDate"],
+      invalidates: ["workforceShifts", "workforcePlan", "workforceInsight", "workforceBoard"],
+      idempotent: true,
+    },
     /** `POST /workforce/task-templates/:id/archive` (workforce.archiveTaskTemplate) */
     archiveWorkforceTaskTemplate: {
       resource: "workforceTaskTemplates",
@@ -10865,6 +10874,15 @@ export const endpointSpecs = {
       invalidates: ["workforceTaskTemplates"],
       idempotent: true,
     },
+    /** `POST /workforce/templates/:id/archive` (workforce.archiveTemplate) */
+    archiveWorkforceRotaTemplate: {
+      resource: "workforceRotaTemplates",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["workforceRotaTemplates"],
+      idempotent: true,
+    },
     /** `POST /workforce/devices` (workforce.askDevice) */
     askWorkforceDevice: {
       resource: "workforceDevices",
@@ -10872,6 +10890,31 @@ export const endpointSpecs = {
       method: "POST",
       params: ["label", "platform", "publicKey"],
       invalidates: ["workforceDevices"],
+      idempotent: true,
+    },
+    /** `POST /workforce/shifts/:id/assign` (workforce.assignShift) */
+    assignWorkforceShift: {
+      resource: "workforceShifts",
+      op: "action",
+      method: "POST",
+      params: ["id", "staffId"],
+      invalidates: ["workforceShifts", "workforcePlan", "workforceInsight", "workforceBoard"],
+      idempotent: true,
+    },
+    /** `POST /workforce/shifts/:id/cancel` (workforce.cancelShift) */
+    cancelWorkforceShift: {
+      resource: "workforceShifts",
+      op: "action",
+      method: "POST",
+      params: ["id", "reason"],
+      invalidates: [
+        "workforceShifts",
+        "workforcePlan",
+        "workforceInsight",
+        "workforceBoard",
+        "workforceTasks",
+        "workforceChecklists",
+      ],
       idempotent: true,
     },
     /** `POST /workforce/tasks/:id/cancel` (workforce.cancelTask) */
@@ -10902,6 +10945,15 @@ export const endpointSpecs = {
       invalidates: ["workforceTasks", "workforceChecklists", "workforceInsight"],
       idempotent: true,
     },
+    /** `POST /workforce/shifts` (workforce.createShift) */
+    createWorkforceShift: {
+      resource: "workforceShifts",
+      op: "create",
+      method: "POST",
+      params: ["endsAt", "note", "offSite", "remoteAllowed", "role", "startsAt", "venueId"],
+      invalidates: ["workforceShifts", "workforcePlan", "workforceInsight", "workforceBoard"],
+      idempotent: true,
+    },
     /** `POST /workforce/tasks` (workforce.createTask) */
     createWorkforceTask: {
       resource: "workforceTasks",
@@ -10918,6 +10970,15 @@ export const endpointSpecs = {
       method: "POST",
       params: ["items", "kind", "name", "venueId"],
       invalidates: ["workforceTaskTemplates"],
+      idempotent: true,
+    },
+    /** `POST /workforce/templates` (workforce.createTemplate) */
+    createWorkforceRotaTemplate: {
+      resource: "workforceRotaTemplates",
+      op: "create",
+      method: "POST",
+      params: ["name", "note", "slots", "venueId"],
+      invalidates: ["workforceRotaTemplates"],
       idempotent: true,
     },
     /** `GET /workforce/hours-to-pay` (workforce.hoursToPay) */
@@ -10949,12 +11010,21 @@ export const endpointSpecs = {
       method: "GET",
       params: ["staffId", "status"],
     },
+    /** `GET /workforce/open-shifts` (workforce.listOpenShifts) */
+    workforceOpenShifts: {
+      resource: "workforceShifts",
+      op: "list",
+      method: "GET",
+      params: ["from", "to", "venueId"],
+      key: ["workforceShifts", "open"],
+    },
     /** `GET /workforce/shifts` (workforce.listShifts) */
     workforceShifts: {
       resource: "workforceShifts",
       op: "list",
       method: "GET",
       params: ["cursor", "from", "limit", "status", "to", "venueId"],
+      paginated: "cursor",
     },
     /** `GET /workforce/task-templates` (workforce.listTaskTemplates) */
     workforceTaskTemplates: {
@@ -10970,6 +11040,21 @@ export const endpointSpecs = {
       method: "GET",
       params: ["cursor", "from", "limit", "mine", "shiftId", "staffId", "state", "to"],
     },
+    /** `GET /workforce/templates` (workforce.listTemplates) */
+    workforceRotaTemplates: {
+      resource: "workforceRotaTemplates",
+      op: "list",
+      method: "GET",
+      params: ["includeArchived", "venueId"],
+    },
+    /** `GET /workforce/plan/check` (workforce.planCheck) */
+    workforcePlanCheck: {
+      resource: "workforcePlan",
+      op: "list",
+      method: "GET",
+      params: ["from", "to", "venueId"],
+      key: ["workforcePlan", "check"],
+    },
     /** `POST /workforce/presence/proof` (workforce.provePresence) */
     proveWorkforcePresence: {
       resource: "workforcePresence",
@@ -10979,6 +11064,15 @@ export const endpointSpecs = {
       invalidates: ["workforcePresence"],
       idempotent: true,
       sensitive: true,
+    },
+    /** `POST /workforce/shifts/publish` (workforce.publishRota) */
+    publishWorkforceRota: {
+      resource: "workforceShifts",
+      op: "action",
+      method: "POST",
+      params: ["force", "fromDate", "reason", "toDate", "venueId"],
+      invalidates: ["workforceShifts", "workforcePlan", "workforceInsight", "workforceBoard"],
+      idempotent: true,
     },
     /** `POST /workforce/tasks/:id/reopen` (workforce.reopenTask) */
     reopenWorkforceTask: {
@@ -11023,6 +11117,15 @@ export const endpointSpecs = {
       method: "PATCH",
       params: ["id", "items", "name", "venueId"],
       invalidates: ["workforceTaskTemplates"],
+      idempotent: true,
+    },
+    /** `PUT /workforce/templates/:id` (workforce.updateTemplate) */
+    updateWorkforceRotaTemplate: {
+      resource: "workforceRotaTemplates",
+      op: "update",
+      method: "PUT",
+      params: ["id", "name", "note", "slots"],
+      invalidates: ["workforceRotaTemplates"],
       idempotent: true,
     },
     /** `GET /workforce/insight` (workforce.workforceInsight) */
@@ -11745,9 +11848,13 @@ export const endpointKeys = {
     workforceChecklists: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceChecklists, params),
     workforceClock: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceClock, params),
     workforceDevices: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceDevices, params),
+    workforceOpenShifts: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceOpenShifts, params),
     workforceShifts: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceShifts, params),
+    infiniteWorkforceShifts: (params: object = {}) => infiniteKey(endpointSpecs.workforce.workforceShifts, params),
     workforceTaskTemplates: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceTaskTemplates, params),
     workforceTasks: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceTasks, params),
+    workforceRotaTemplates: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceRotaTemplates, params),
+    workforcePlanCheck: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforcePlanCheck, params),
     workforceInsight: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceInsight, params),
   },
   workforceBoard: {
@@ -11889,6 +11996,8 @@ export const resourceRoots = {
   workforceClock: ["workforceClock"],
   workforceDevices: ["workforceDevices"],
   workforceInsight: ["workforceInsight"],
+  workforcePlan: ["workforcePlan"],
+  workforceRotaTemplates: ["workforceRotaTemplates"],
   workforceShifts: ["workforceShifts"],
   workforceTaskTemplates: ["workforceTaskTemplates"],
   workforceTasks: ["workforceTasks"],

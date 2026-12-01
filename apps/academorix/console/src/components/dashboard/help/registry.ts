@@ -186,7 +186,19 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   "venue-bench": ["/academy/facilities/venue-bench", ["facilities", "venue", "bookings"]],
   // Workforce (ACA-1364, help-content.test: every live top-level page has a help page).
   "workforce-overview": ["/workforce", ["workforce-rota", "payroll", "staff"]],
-  "workforce-rota": ["/workforce/rota", ["workforce-overview", "workforce-tasks", "staff"]],
+  "workforce-rota": [
+    "/workforce/rota",
+    ["workforce-overview", "workforce-open-shifts", "workforce-shift-templates", "staff"],
+  ],
+  // Duty rota planning (ACA-2485): open shifts and shift templates.
+  "workforce-open-shifts": [
+    "/workforce/open-shifts",
+    ["workforce-rota", "workforce-shift-templates", "staff"],
+  ],
+  "workforce-shift-templates": [
+    "/workforce/shift-templates",
+    ["workforce-rota", "workforce-open-shifts", "facilities"],
+  ],
   "workforce-tasks": [
     "/workforce/tasks",
     ["workforce-checklists", "workforce-templates", "workforce-rota"],

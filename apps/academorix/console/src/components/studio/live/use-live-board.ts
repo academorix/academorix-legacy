@@ -7,8 +7,12 @@ import { participantColour } from "@/components/dashboard/presence/presence-avat
 
 import type { RemotePeer } from "../board-canvas";
 import {
+  lastKeepEditsReload,
   liveSyncStatus,
   loadLiveBinding,
+  shouldReloadKeepingEdits,
+  stashBoardEdits,
+  takeStashedEdits,
   type LiveBindingState,
   type LiveSyncStatus,
 } from "./live-binding";
@@ -43,6 +47,10 @@ export interface RemoteAi {
  * solo editor opens with no Yjs at all (budget audit R6). When that import fails, the board is
  * "Not synced" (live-binding.ts, ACA-2650): nothing is pulled over the editor, so its edits stay,
  * and `retrySync` loads the binding again, which writes them into the document on its first pull.
+ *
+ * A browser may keep the failed import cached for the life of the page, so a retry fails again
+ * (ACA-2931). Then the page reloads WITH the edits: they are parked in sessionStorage and put
+ * back by the reloaded editor (live-binding.ts), instead of being dropped by a plain reload.
  */
 
 /** The document binding and the remote-update origin, from the lazy live chunk. */
@@ -52,6 +60,37 @@ interface Binding {
 }
 
 const loadBinding = () => import("./live-board-sync");
+
+/** sessionStorage, or null where the browser blocks it. */
+function editsStorage(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Reload the page keeping the board's edits (ACA-2931). Does nothing, so the edits stay in the
+ * page, when they cannot be parked, when offline (the page would not come back) or when a
+ * keep-edits reload just happened (no reload loop).
+ */
+function reloadKeepingEdits(boardId: string, canEdit: boolean, content: BoardContent): void {
+  if (typeof window === "undefined") return;
+  const storage = editsStorage();
+  const now = Date.now();
+  const go = shouldReloadKeepingEdits({
+    afterRetry: true,
+    canEdit,
+    online: navigator.onLine !== false,
+    lastReloadAt: lastKeepEditsReload(storage),
+    now,
+  });
+  if (!go || !stashBoardEdits(storage, boardId, content, now)) return;
+  // The editor's own "leave with unsaved edits?" prompt must not stop this reload: the edits go along.
+  window.addEventListener("beforeunload", (e) => e.stopImmediatePropagation(), { capture: true });
+  window.location.reload();
+}
 
 export interface LiveBoard {
   /** Live mode is on and the session exists (even while reconnecting). */
@@ -108,6 +147,20 @@ export function useLiveBoard({
   const cursorRef = useRef<{ x: number; y: number } | null>(null);
   const selectionRef = useRef<readonly string[]>([]);
   const canEdit = !!state?.canEdit;
+  const canEditRef = useLatest(canEdit);
+  const replaceRef = useLatest(replacePresent);
+  // True while a retry (not the first load) is in flight.
+  const retryingRef = useRef(false);
+
+  // After a keep-edits reload (below): put the parked edits back once, before anything loads.
+  // The binding then starts from the board as loaded and writes them on its first pull.
+  const restored = useRef(false);
+  useEffect(() => {
+    if (!enabled || restored.current) return;
+    restored.current = true;
+    const parked = takeStashedEdits(editsStorage(), boardId, Date.now());
+    if (parked) replaceRef.current(parked as BoardContent);
+  }, [boardId, enabled, replaceRef]);
 
   // The binding loads once, when the first session exists. A chunk that fails to load leaves the
   // board "Not synced" until retrySync loads it again (the session alone can still say synced).
@@ -120,14 +173,21 @@ export function useLiveBoard({
     })).then((out) => {
       if (gone) return;
       if (out.kind === "ready") {
+        retryingRef.current = false;
         setBinding(out.binding);
         setBindingState("ready");
-      } else setBindingState("failed");
+      } else {
+        // A retry that fails too: the failed import is probably cached by the browser (ACA-2931).
+        const afterRetry = retryingRef.current;
+        retryingRef.current = false;
+        setBindingState("failed");
+        if (afterRetry) reloadKeepingEdits(boardId, canEditRef.current, presentRef.current);
+      }
     });
     return () => {
       gone = true;
     };
-  }, [session, binding, bindingState, base]);
+  }, [session, binding, bindingState, base, boardId, canEditRef, presentRef]);
 
   // flush (and pull) drop the queued batch themselves (live-board-sync.ts).
   const flush = useCallback(() => {
@@ -194,7 +254,10 @@ export function useLiveBoard({
     state,
     sync: session ? liveSyncStatus(synced, bindingState) : null,
     retrySync: () => {
-      if (bindingState === "failed") setBindingState("loading");
+      if (bindingState === "failed") {
+        retryingRef.current = true;
+        setBindingState("loading");
+      }
     },
     peers,
     setAwareness: (cursor, selection) => {

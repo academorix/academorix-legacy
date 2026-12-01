@@ -223,8 +223,8 @@ export async function latestAttestationRows(): Promise<AttestationRow[]> {
         at: Date | string;
       }[]
     >(
-      // One array literal, never a JavaScript array: em.execute spreads an array parameter into
-      // a list and Postgres answers 42601 (./attestation-read.ts).
+      // One array literal, never a JavaScript array: em.execute writes an array parameter into the
+      // SQL as a comma list ('a', 'b') and Postgres answers 42601 (./attestation-read.ts).
       LATEST_ATTESTATIONS_SQL,
       latestAttestationsParams(),
     ),

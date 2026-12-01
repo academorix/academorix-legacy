@@ -1088,6 +1088,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason: "credit packs stay off until pack sales are decided",
   },
+  "carve.video_allowance.enabled": {
+    owner: "billing",
+    expires: "2027-03-31",
+    reason:
+      "carve switch (ACA-2796): off until the per-academy copy is checked on staging; removed with tenancy's old tables",
+  },
   "ai.credits.contractAllowance": {
     owner: "billing",
     permanent: true,
@@ -1167,6 +1173,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "F2: mileage claims (money), server only; off until its screens ship (design first) and the owner launches it",
     removal: "Linear ACA-1507",
+  },
+  "commerce.einvoicing.uae": {
+    owner: "billing",
+    expires: "2027-06-30",
+    reason:
+      "UAE e-invoicing (money, tax filing): fake ASP only; off until the owner registers the UAE TRN, picks an ASP and the provider adapter ships",
+    removal: "Linear ACA-28",
   },
   "video.trialDay": {
     owner: "coaching",

@@ -4,7 +4,7 @@
 // Runtime: node
 // Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 
-import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant, pgArrayLiteral } from "@academorix/db";
 import {
   checkEptsEligible,
   matchWearableSession,
@@ -77,9 +77,6 @@ export const schedulingEvents: EventSource = async (tenantId, from, to) => {
 };
 
 const HOUR = 3_600_000;
-
-/** A uuid[] literal (the driver would otherwise expand a JS array into a value list). */
-const pgArray = (uuids: string[]) => `{${uuids.join(",")}}`;
 
 /**
  * Upsert one Footbar session for a connection, match it to the athlete's scheduled session
@@ -229,7 +226,7 @@ async function eptsStatuses(
   const rows = await em.execute<{ id: string; status: string }[]>(
     `SELECT wearable_session_id::text AS id, status FROM epts_requests
       WHERE tenant_id = ?::uuid AND wearable_session_id = ANY(?::uuid[]) AND status IN ('queued','preparing','ready')`,
-    [tenantUuid, pgArray(ids.map((i) => fromPublicId("wearableSession", i)))],
+    [tenantUuid, pgArrayLiteral(ids.map((i) => fromPublicId("wearableSession", i)))],
   );
   const out = new Map<string, "preparing" | "ready">();
   for (const r of rows) {
@@ -522,7 +519,7 @@ export async function teamLoadHandler(
   const conns = ids.length
     ? await em.execute<{ athlete_id: string; status: string }[]>(
         "SELECT athlete_id::text AS athlete_id, status FROM connections WHERE athlete_id = ANY(?::uuid[])",
-        [pgArray(ids.map((i) => fromPublicId("athlete", i)))],
+        [pgArrayLiteral(ids.map((i) => fromPublicId("athlete", i)))],
       )
     : [];
   return { ...window, tenantId: a.tenantID, rosterCount: roster.length, ids, sessions, conns };

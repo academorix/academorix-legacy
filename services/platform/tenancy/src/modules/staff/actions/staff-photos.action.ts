@@ -7,7 +7,14 @@ import {
   type StaffPhotoMode,
   type StaffPhotoStatus,
 } from "@academorix/domain";
-import { fromPublicId, toPublicId, tryFromPublicId, withGlobal, withTenant } from "@academorix/db";
+import {
+  fromPublicId,
+  toPublicId,
+  tryFromPublicId,
+  withGlobal,
+  withTenant,
+  pgArrayLiteral,
+} from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 import { error, info as logInfo, warn } from "encore.dev/log";
@@ -240,7 +247,7 @@ const system = (tenantId: string) => authAs({ tenantID: tenantId, name: SYSTEM }
 
 /** A Postgres uuid[] literal of these raw uuids (nulls dropped). */
 const uuids = (ids: readonly (string | null | undefined)[]) =>
-  `{${ids.filter((u): u is string => !!u).join(",")}}`;
+  pgArrayLiteral(ids.filter((u): u is string => !!u));
 
 /** Status as everyone else sees it: a leaver's approved photo no longer counts. */
 const statusOf = (r: PhotoRow | null | undefined) =>

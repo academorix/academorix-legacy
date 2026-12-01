@@ -1,4 +1,4 @@
-import { withGlobal } from "@academorix/db";
+import { withGlobal, pgArrayLiteral } from "@academorix/db";
 import { errorCodeOf } from "@academorix/domain";
 import { config } from "~encore/clients";
 
@@ -99,7 +99,7 @@ export async function keepChips(keys: readonly string[]): Promise<() => Promise<
     em.getConnection().execute<Kept[]>(
       `SELECT key, status, notes::text AS notes, changed_by::text AS changed_by, reason
            FROM website_status_chips WHERE key = ANY(?::text[])`,
-      [`{${keys.map((k) => `"${k}"`).join(",")}}`],
+      [pgArrayLiteral(keys)],
     ),
   );
   return async () => {

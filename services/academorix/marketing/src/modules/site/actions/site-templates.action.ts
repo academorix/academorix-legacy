@@ -34,7 +34,7 @@ import {
   type StarterWordName,
   type StarterWords,
 } from "@academorix/domain";
-import { withGlobal } from "@academorix/db";
+import { withGlobal, pgArrayLiteral } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 
@@ -333,7 +333,7 @@ async function ensureTemplates(em: EntityManager): Promise<void> {
         t.key,
         JSON.stringify(texts.name),
         JSON.stringify(texts.description),
-        pgArray(t.suits),
+        pgArrayLiteral(t.suits),
         t.key,
         t.needs ? JSON.stringify(t.needs) : null,
         SITE_TEMPLATE_DEFAULT_COLOURS[t.key],
@@ -342,9 +342,6 @@ async function ensureTemplates(em: EntityManager): Promise<void> {
     );
   }
 }
-
-const pgArray = (xs: readonly string[]): string =>
-  `{${xs.map((x) => `"${x.replace(/["\\]/g, "")}"`).join(",")}}`;
 
 async function loadAll(
   em: EntityManager,
@@ -618,7 +615,7 @@ async function insertVersion(
       version,
       JSON.stringify(from.name),
       JSON.stringify(from.description),
-      pgArray(from.suits),
+      pgArrayLiteral(from.suits),
       from.layout,
       from.needs ? JSON.stringify(from.needs) : null,
       from.colour,
@@ -784,7 +781,7 @@ export const opsEditSiteTemplate = api(
               [
                 JSON.stringify({ ...draft.name, ...name }),
                 JSON.stringify({ ...draft.description, ...description }),
-                pgArray(suits ?? draft.suits),
+                pgArrayLiteral(suits ?? draft.suits),
                 req.layout ?? draft.layout,
                 (req.needs === undefined ? draft.needs : req.needs)
                   ? JSON.stringify(req.needs === undefined ? draft.needs : req.needs)

@@ -281,6 +281,47 @@ tool: from w3 on, a staging backend roll without the installed gate is refused (
 gates stay advisory until `/etc/academorix-deploy/production-backend-gate` is placed (owner / CTO call, after staging
 proves them). `client-calls/` is created by the tools under `/work/state/deploy` (no install step).
 
+## Oversight on staging (ACA-2864): reinstall, then the first `academorix-oversight-staging` deploy
+
+**Why a reinstall.** The wrapper installed on 30 Nov (the deploy split, from `tools/box/`) still runs
+`tools/scripts/deploy-frontends.sh` and `tools/scripts/seed-env.sh`. Since the layout move those files live under
+`packages/academorix/cli/src/core/scripts/deploy/`, so every box frontends run of a current `development` sha fails
+before a step starts, Oversight included. Install the deploy tool, the wrapper and the API gate again, from one landed
+sha, in one go. Lukas or the CTO runs it (sudo on box 1). No value is typed and no secret is read.
+
+1. **Install** from the deployed checkout at the landed sha. Each installed file is kept first as `.before-2864`;
+   roll back by copying it back.
+
+   ```bash
+   cd /work/state/deploy/wt-frontends && sudo -u academorix-deploy git -c safe.directory=/work/git/academorix.git fetch -q origin && sudo -u academorix-deploy git checkout -q --force --detach <landed sha> && sudo cp -p /usr/local/bin/academorix-deploy /usr/local/bin/academorix-deploy.before-2864 && sudo cp -p /usr/local/lib/academorix-deploy/academorix-deploy-frontends /usr/local/lib/academorix-deploy/academorix-deploy-frontends.before-2864 && sudo install -m 0755 packages/academorix/cli/src/core/scripts/box/academorix-deploy /usr/local/bin/academorix-deploy && sudo install -m 0755 packages/academorix/cli/src/core/scripts/box/academorix-deploy-frontends /usr/local/lib/academorix-deploy/academorix-deploy-frontends && sudo install -m 0644 packages/academorix/cli/src/core/scripts/check/api-compat-gate.mjs /usr/local/lib/academorix-deploy/api-compat-gate.mjs
+   ```
+
+2. **Check** that each installed file is the sha's blob, and that the wrapper names the new script path. Every line
+   must say `ok`.
+
+   ```bash
+   cd /work/state/deploy/wt-frontends && for p in box/academorix-deploy:/usr/local/bin/academorix-deploy box/academorix-deploy-frontends:/usr/local/lib/academorix-deploy/academorix-deploy-frontends check/api-compat-gate.mjs:/usr/local/lib/academorix-deploy/api-compat-gate.mjs; do src="packages/academorix/cli/src/core/scripts/${p%%:*}"; dst="${p#*:}"; [ "$(sudo -u academorix-deploy git rev-parse "HEAD:$src")" = "$(sudo -u academorix-deploy git hash-object "$dst")" ] && echo "ok $dst" || echo "MISMATCH $dst"; done; grep -q 'packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh' /usr/local/lib/academorix-deploy/academorix-deploy-frontends && ! grep -q 'tools/scripts/deploy-frontends.sh' /usr/local/lib/academorix-deploy/academorix-deploy-frontends && echo "ok wrapper path"
+   ```
+
+3. **Dry run.** `frontends-only` carries Oversight (`all` on staging) and, unlike the `oversight` target, does not
+   wait for a staging backend rollout at the sha. It still needs the quick check, a `launch/*` tip and the API gate.
+
+   ```bash
+   sudo -u academorix-deploy /usr/local/bin/academorix-deploy frontends-staging-launch <sha> frontends-only --dry-run
+   ```
+
+   The plan must list `oversight` between the ops console and the landing.
+
+4. **Deploy.** The same command without `--dry-run`, or the CI path (`frontends.yml`, staging: `deploy-frontends.sh
+   staging all` runs the same `oversight` step). The step builds Oversight in production mode and runs `wrangler
+   deploy --env staging` from `apps/oversight/oversight`, which creates the Worker `academorix-oversight-staging`
+   (workers.dev off, no routes). The log must show `oversight rc=0`. Production stays off: the wrapper and
+   `deploy-frontends.sh` both refuse `prod oversight`.
+
+5. **Then the edge binding.** Only once `academorix-oversight-staging` exists: land the held edge branch (the
+   `OVERSIGHT` service binding in the edge Worker's staging environment, Oversight off the staging pending list).
+   Binding it earlier breaks the edge deploy (29 Nov). Production keeps no Oversight binding.
+
 ## Tests
 
 `node --test packages/academorix/cli/__tests__/box/academorix-deploy.test.mjs packages/academorix/cli/__tests__/box/academorix-deploy-frontends.test.mjs

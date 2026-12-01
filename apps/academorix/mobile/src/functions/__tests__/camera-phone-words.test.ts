@@ -9,7 +9,7 @@ import {
   publishTarget,
   recordAction,
   shouldPublish,
-} from "../camera-phone-words";
+} from "../camera-phone-words.function";
 
 /* The phone camera's Record screen choices (ACA-2830). */
 

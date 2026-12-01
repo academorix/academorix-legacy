@@ -1,5 +1,5 @@
 import { ID_PREFIX } from "@academorix/domain";
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant, pgArrayLiteral } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 
@@ -87,10 +87,6 @@ const uuidOfBody = (body: string) => {
   }
 };
 
-/** A Postgres array literal (the query builder would spread a JS array into a list). Values here
- *  are table names, uuids and base32 bodies — no quotes or backslashes. */
-const pgArray = (xs: readonly string[]) => `{${xs.map((x) => `"${x}"`).join(",")}}`;
-
 interface Column {
   t: string;
   c: string;
@@ -120,7 +116,7 @@ export async function purgeSampleRows(
     `SELECT table_name AS t, column_name AS c, data_type AS dt, udt_name AS udt
        FROM information_schema.columns
       WHERE table_schema = current_schema() AND table_name = ANY(?::text[])`,
-    [pgArray(tables)],
+    [pgArrayLiteral(tables)],
   );
   const pks = await conn.execute<{ t: string; cols: string[] }[]>(
     `SELECT tc.table_name AS t, array_agg(k.column_name::text ORDER BY k.ordinal_position) AS cols
@@ -155,8 +151,8 @@ export async function purgeSampleRows(
       }
       // Entity tables: their own key column holds a registered record.
       const entity = new Set<string>();
-      const regUuids = pgArray([...registered]);
-      const regBodies = pgArray([...registered].map(bodyOf));
+      const regUuids = pgArrayLiteral([...registered]);
+      const regBodies = pgArrayLiteral([...registered].map(bodyOf));
       for (const t of targets) {
         const key = keyOf.get(t);
         if (!key) continue;
@@ -169,8 +165,8 @@ export async function purgeSampleRows(
         if (hit) entity.add(t);
       }
       for (let sweep = 0; sweep < 25; sweep++) {
-        const uuids = pgArray([...ids]);
-        const bodies = pgArray([...ids].map(bodyOf));
+        const uuids = pgArrayLiteral([...ids]);
+        const bodies = pgArrayLiteral([...ids].map(bodyOf));
         let thisSweep = 0;
         for (const t of targets) {
           if (failed.has(t)) continue;

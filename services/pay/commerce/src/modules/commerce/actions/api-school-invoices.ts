@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, toPublicId, pgArrayLiteral } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 
@@ -66,8 +66,6 @@ const MAX_SPLIT_ATHLETES = 100;
 
 const addDays = (d: string, n: number) =>
   new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-
-const pgArray = (ids: readonly string[]) => `{${ids.join(",")}}`;
 
 // --- reads ---------------------------------------------------------------------------------------
 
@@ -525,7 +523,7 @@ async function planSplit(
        FROM memberships
       WHERE tenant_id = ${T} AND athlete_id = ANY(?::uuid[]) AND status <> 'cancelled'
       ORDER BY athlete_id, created_at DESC`,
-    [pgArray(uuids)],
+    [pgArrayLiteral(uuids)],
   );
   const shareRows = await em.execute<
     {
@@ -545,7 +543,7 @@ async function planSplit(
        FROM billing_account_athletes b
        JOIN billing_accounts a ON a.id = b.account_id AND a.tenant_id = ${T}
       WHERE b.tenant_id = ${T} AND b.athlete_id = ANY(?::uuid[]) AND a.status = 'active'`,
-    [pgArray(uuids)],
+    [pgArrayLiteral(uuids)],
   );
   const accounts = new Map<string, { name: string; currency: string }>();
   for (const r of shareRows)

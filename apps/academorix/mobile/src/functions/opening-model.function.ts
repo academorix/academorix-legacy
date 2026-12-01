@@ -1,6 +1,6 @@
 import { openingState, type OpeningSchedule } from "@academorix/ui/opening";
 
-import type { OpeningBeatTable, OpeningHaptic } from "./opening-beats";
+import type { OpeningBeatTable, OpeningHaptic } from "../types/opening-beats.type";
 
 /*
  * Everything the first-open opening decides, as plain functions (ACA-2835; the picture is

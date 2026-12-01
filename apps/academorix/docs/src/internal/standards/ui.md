@@ -3581,7 +3581,7 @@ item open it with `?id=`: that card comes first, in any state, and its press is 
 
 **On the phone (ACA-2726).** The app's "Connect an outside assistant" form sheet (`apps/academorix/mobile/src/app/ai/connect.tsx`)
 is the same consent screen. The sign-in host's `/oauth/authorize` link opens it (associated domains and verified app
-links; `lib/oauth-connect.ts`); without the app the web page above shows. The pasted connector code is retired.
+links; `src/functions/oauth-connect.function.ts`); without the app the web page above shows. The pasted connector code is retired.
 
 - **MUST** The same content in the same order as the web card, in the sheet's own patterns: the `AiPoster` with
   "<client> wants to work for you" and the address it returns to (isolated) or "the app on this device"; the warning
@@ -4830,7 +4830,7 @@ budget.
   timeline (`@academorix/ui/opening`): ten sport pictograms cut instantly in a 120 pt centre box (the launch
   screen's symbol), stand on a 128 pt ring (32 pt, muted), the ring closes into the mark (brand mark colour,
   never an academy's) and the mark rests until 4,120 ms, when page 1 mounts. Every time, size and haptic is
-  one table (`apps/academorix/mobile/src/functions/opening-beats.ts`). The whole screen is one button, "Tap to skip", the same
+  one table (`apps/academorix/mobile/src/constants/opening-beats.constant.ts`). The whole screen is one button, "Tap to skip", the same
   words as the hint under the mark. Reduce Motion: the final frame (the mark, still) for 1,500 ms, no
   haptic. Haptics off (the app's setting, the iPhone's System Haptics, Android's Touch feedback): the same
   motion, silent. No sound. The sports and the mark hold no text and never mirror in Arabic; only the hint

@@ -61,7 +61,7 @@ import {
   useSettlePendingLink,
 } from "@/src/components/deep-link-runtime/deep-link-runtime";
 import { MessageDeliveryAcks } from "@/src/components/message-delivery/message-delivery";
-import { PushRepeatGuard } from "@/src/functions/push-repeat-guard";
+import { PushRepeatGuard } from "@/src/components/push-repeat-guard/push-repeat-guard";
 import { api } from "@/src/functions/api.function";
 import { reportError, withErrorReporting } from "@/src/functions/error-reporting.function";
 import { applyStoredAppearance } from "@/src/functions/appearance.function";
@@ -94,7 +94,7 @@ import { ThemeRuntime } from "@/src/components/theme-runtime/theme-runtime";
 import { BODY_MAX_FONT_SCALE } from "@/src/components/ui/typography";
 import { startupFonts } from "@/src/functions/typography.function";
 import { MutationQueueProvider } from "@/src/components/queue-runtime/queue-runtime";
-import { hideLaunchScreen } from "@/src/functions/launch-screen";
+import { hideLaunchScreen } from "@/src/functions/launch-screen.function";
 import { expoNetworkSource } from "@/src/functions/network-source.function";
 import { connectOnlineManager } from "@/src/functions/network-wiring.function";
 import { sheetScreens } from "@/src/functions/sheet-routes.function";

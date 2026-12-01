@@ -383,7 +383,9 @@ deploy_oversight() {
   echo "== oversight: build"
   VITE_OVERSIGHT_MODE=production OVERSIGHT_BUILD_ID="$sha" vault pnpm --filter @academorix/oversight build
   echo "== oversight: deploy"
-  (cd apps/oversight && vault pnpm exec wrangler deploy "${wrangler_env[@]}" \
+  # From the app folder that holds its wrangler.jsonc (apps/oversight/oversight since the layout move;
+  # apps/oversight is only the product folder and has no Worker config).
+  (cd apps/oversight/oversight && vault pnpm exec wrangler deploy "${wrangler_env[@]}" \
     --var "BUILD_ID:$sha" --var "API_ORIGIN:$api" --var "AUTH_ORIGIN:$console_url")
 }
 

@@ -2135,6 +2135,19 @@ export const CAPABILITY_FLAGS = {
    */
   "billing.packs.video": offEverywhere("Billing: Video Analytics packs on sale", true),
   /**
+   * The Video Analytics packs' carve (ACA-2796): on → the packs are served by
+   * services/vision/video-allowance (each academy's rows copied there once, on its first call),
+   * tenancy's billing grants and reads there and tenancy's old internal names forward there; off →
+   * tenancy serves them from its own tables, as before. Global only (where an academy's data
+   * lives is not the academy's switch); read by tenancy, ai and video-allowance through
+   * `config.platformCapabilityFlag` (`VIDEO_ALLOWANCE_CARVE_FLAG`, platform/service-kit/carve-flags.ts).
+   * Off everywhere until the copy is checked on staging.
+   */
+  "carve.video_allowance.enabled": offEverywhere(
+    "Carve: Video Analytics packs served by video-allowance",
+    false,
+  ),
+  /**
    * An operator's contracted Sidekick credits a month for one academy (Enterprise and custom
    * deals). 0 = the plan's; a figure only ever raises the plan's allowance. Set per academy.
    */
@@ -2251,6 +2264,18 @@ export const CAPABILITY_FLAGS = {
    * endpoint answers `finance_mileage_off` and nothing is stored. Screens wait for their board.
    */
   "finance.mileageClaims": offEverywhere("Finance: mileage claims from the staff app", true),
+  /**
+   * UAE e-invoicing (ACA-28): an academy's invoices and credit notes written as PINT AE (UBL 2.1,
+   * Peppol) and handed to its Accredited Service Provider, in integer minor units
+   * (services/pay/commerce/src/modules/uae-einvoice). Money and a tax filing, so it is off
+   * everywhere, production included, in no all-on list: the only ASP adapter is the offline fake
+   * (production gets none), and the owner still has to register the UAE TRN and open the ASP
+   * account. Off: nothing is written or sent. A Platform Operator turns it on for one academy.
+   */
+  "commerce.einvoicing.uae": offEverywhere(
+    "Commerce: UAE e-invoicing (PINT AE through an accredited service provider)",
+    true,
+  ),
   /**
    * Trial-day assessment from video (AI scope wave 2): an academy films a trial session; trialists
    * whose guardian (or who, as adults) recorded a video consent on the trial get clips and stats

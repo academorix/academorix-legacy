@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant, pgArrayLiteral } from "@academorix/db";
 import { api } from "encore.dev/api";
 
 import { tenantCaller } from "#lib/authz";
@@ -108,7 +108,7 @@ export const membersByEmail = api(
           `SELECT u.id AS id, lower(u.email) AS email FROM "user" u
             WHERE lower(u.email) = ANY(?::text[])
               AND EXISTS (SELECT 1 FROM memberships m WHERE m.tenant_id = ?::uuid AND m.user_id::text = u.id AND m.status = 'active')`,
-          [`{${emails.map((e) => `"${e.replace(/["\\]/g, "")}"`).join(",")}}`, tenantUuid],
+          [pgArrayLiteral(emails), tenantUuid],
         ),
       );
       return { members: rows.map((r) => ({ email: r.email, userId: toPublicId("user", r.id) })) };

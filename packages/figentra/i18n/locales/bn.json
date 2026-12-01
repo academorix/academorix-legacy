@@ -25770,5 +25770,6 @@
   "status.banner.affected.app": "Academorix অ্যাপ",
   "status.banner.open": "সিস্টেমের অবস্থা",
   "status.banner.close": "অবস্থার ব্যানার বন্ধ করুন",
-  "status.banner.postedOn": "অবস্থার পাতায়"
+  "status.banner.postedOn": "অবস্থার পাতায়",
+  "status.banner.details": "বিস্তারিত অবস্থার পাতায়"
 }

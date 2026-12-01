@@ -35379,5 +35379,6 @@
   "status.banner.affected.app": "Academorix uygulaması",
   "status.banner.open": "Sistem durumu",
   "status.banner.close": "Durum bandını kapat",
-  "status.banner.postedOn": "Durum sayfasında"
+  "status.banner.postedOn": "Durum sayfasında",
+  "status.banner.details": "Ayrıntılar durum sayfasında"
 }

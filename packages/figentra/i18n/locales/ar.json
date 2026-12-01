@@ -38812,5 +38812,6 @@
   "status.banner.affected.app": "تطبيق Academorix",
   "status.banner.open": "حالة النظام",
   "status.banner.close": "أغلق شريط الحالة",
-  "status.banner.postedOn": "على صفحة الحالة"
+  "status.banner.postedOn": "على صفحة الحالة",
+  "status.banner.details": "تفاصيل في صفحة الحالة"
 }

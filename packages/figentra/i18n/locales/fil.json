@@ -35379,5 +35379,6 @@
   "status.banner.affected.app": "Academorix app",
   "status.banner.open": "Status ng system",
   "status.banner.close": "Isara ang status banner",
-  "status.banner.postedOn": "Sa status page"
+  "status.banner.postedOn": "Sa status page",
+  "status.banner.details": "Mga detalye sa status page"
 }

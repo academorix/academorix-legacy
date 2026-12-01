@@ -2,7 +2,12 @@ import {
   parseStatusFile,
   STATUS_REFRESH_MS,
   statusBanner,
+  statusLine,
+  statusSecondary,
+  type StatusAffected,
   type StatusFile,
+  type StatusLine,
+  type StatusSecondary,
 } from "@academorix/domain";
 
 /*
@@ -15,7 +20,8 @@ import {
  *                      file older than the edge's own stale limit is "unreadable" (null)
  *   statusView         what the app shows: nothing (operational, unreadable, closed by the person),
  *                      the existing MaintenanceScreen (maintenance under way), or the feedback banner
- *                      (an incident, or maintenance to come) carrying the status page's title
+ *                      (an incident, or maintenance to come): the localised line first, the posted
+ *                      title after it only in the screen's language (bb3, statusBannerWords)
  *   holdStatusFile     the file the app acts on after each read: a good read replaces it at once;
  *                      maintenance under way that is already showing is kept through up to
  *                      STATUS_HOLD_FAILED_READS failed reads in a row (r4, hold the last good state)
@@ -25,9 +31,14 @@ import {
  * Never a false outage: anything this file cannot read shows exactly what the app showed before
  * the status file existed (nothing). The one exception only KEEPS a state: the maintenance screen
  * already on show stays through a short run of failed reads, so one dropped read in a window does
- * not flash the app back on; a failed read never creates a state. The banner's words are the report's title as the operator
- * posted it on the status page (the owner-approved templates, docs/runbooks/status-page-templates.md);
- * the app adds no words of its own.
+ * not flash the app back on; a failed read never creates a state.
+ *
+ * The banner's words (ACA-2938 bb3, CTO 1 Dec 2026; ui.md "System status banner"): the first line is
+ * always the localised line for the report's stage (`status.banner.line.*`), in the person's language.
+ * The title the operator posted (the owner-approved templates, docs/runbooks/status-page-templates.md)
+ * follows as a muted second line only when the post carries the screen's language; otherwise it is
+ * dropped and "Details on the status page" (`status.banner.details`) opens the post, beside
+ * "System status".
  */
 
 /** A file whose `checkedAt` is older than this is unreadable (apps/edge/src/status.ts STALE_MS). */
@@ -60,6 +71,8 @@ export type StatusView =
       readonly tone: "warning" | "info";
       /** The report's title as posted on the status page; null when the file carries none. */
       readonly title: string | null;
+      /** The localised first line's stage and window (domain `statusLine`). */
+      readonly line: StatusLine;
       /** Where "System status" goes: the report on the status page, or the page. */
       readonly url: string;
       /** What closing the banner remembers (domain `statusDismissKey`). */
@@ -95,15 +108,78 @@ export function statusView(file: StatusFile | null, dismissed: string | null): S
   if (file.state === "maintenance" && file.phase === "running")
     return { kind: "maintenance", until: file.end };
   const banner = statusBanner(file, dismissed);
-  if (!banner) return NONE;
+  const line = statusLine(file);
+  if (!banner || !line) return NONE;
   const incident = banner.kind === "incident";
   return {
     kind: "banner",
     state: incident ? "incident" : "maintenancePlanned",
     tone: incident ? "warning" : "info",
     title: file.title,
+    line,
     url: banner.url,
     dismissKey: banner.dismissKey,
+  };
+}
+
+/** The catalogue keys the banner's words read; written out so each one stays checkable. */
+export type StatusBannerKey =
+  | "status.banner.line.investigating"
+  | "status.banner.line.maintenanceSoon"
+  | "status.banner.line.maintenanceRunning"
+  | "status.banner.affected.all"
+  | "status.banner.impact.maintenanceScheduled"
+  | "status.banner.impact.maintenanceRunning";
+
+/** What the words need: the translator and the person's date and time formats (lib/format). */
+export interface StatusWordsDeps {
+  /** The screen's language (the catalogue's tag: `en`, `ar`, `fr`, ...). */
+  readonly language: string;
+  readonly t: (key: StatusBannerKey, values?: Record<string, string>) => string;
+  /** "Sun 6 Dec" in the person's time zone. */
+  readonly date: (iso: string) => string;
+  /** "02:00" in the person's time zone. */
+  readonly time: (iso: string) => string;
+}
+
+/** The banner's words: the localised line, then the posted title or the link to the post. */
+export interface StatusBannerWords {
+  readonly line: string;
+  readonly secondary: StatusSecondary;
+}
+
+/** The service's catalogue key (`status.banner.affected.*`). */
+const AFFECTED_KEY: Record<StatusAffected, StatusBannerKey> = { all: "status.banner.affected.all" };
+
+/** The localised first line; a maintenance window without its times says the state word instead. */
+function lineWords(line: StatusLine, deps: StatusWordsDeps): string {
+  const affected = deps.t(AFFECTED_KEY[line.affected]);
+  if (line.stage === "investigating")
+    return deps.t("status.banner.line.investigating", { affected });
+  if (line.stage === "maintenanceSoon") {
+    if (!line.start || !line.end) return deps.t("status.banner.impact.maintenanceScheduled");
+    return deps.t("status.banner.line.maintenanceSoon", {
+      date: deps.date(line.start),
+      start: deps.time(line.start),
+      end: deps.time(line.end),
+      affected,
+    });
+  }
+  if (!line.end) return deps.t("status.banner.impact.maintenanceRunning");
+  return deps.t("status.banner.line.maintenanceRunning", { end: deps.time(line.end), affected });
+}
+
+/**
+ * What the banner says (bb3): the localised line is always first; the posted title follows only when
+ * the post carries the screen's language, else the banner links to the post (domain `statusSecondary`).
+ */
+export function statusBannerWords(
+  view: Extract<StatusView, { kind: "banner" }>,
+  deps: StatusWordsDeps,
+): StatusBannerWords {
+  return {
+    line: lineWords(view.line, deps),
+    secondary: statusSecondary({ title: view.title, url: view.url }, deps.language),
   };
 }
 

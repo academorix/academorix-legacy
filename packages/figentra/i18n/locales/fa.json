@@ -35379,5 +35379,6 @@
   "status.banner.affected.app": "اپلیکیشن Academorix",
   "status.banner.open": "وضعیت سامانه",
   "status.banner.close": "بستن نوار وضعیت",
-  "status.banner.postedOn": "در صفحه وضعیت"
+  "status.banner.postedOn": "در صفحه وضعیت",
+  "status.banner.details": "جزئیات در صفحه وضعیت"
 }

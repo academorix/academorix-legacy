@@ -3,6 +3,7 @@ import { api, APIError } from "encore.dev/api";
 import { ai } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
+import { framesWhile, lifetime } from "../../lib/realtime/lifetime";
 import { agentFlag, agentSession } from "./chat-agent";
 import { CHAT_HELD, dispatchChat, type ChatInFrame, type ChatOutFrame } from "./chat-dispatch";
 import { checkDraft } from "./checks";
@@ -206,6 +207,11 @@ export async function answerAsk(f: ChatInFrame, deps: ChatDeps = LIVE): Promise<
   }
 }
 
+/**
+ * The chat socket. The permission is read from the connection's AuthData at open, so the socket
+ * closes after `MAX_LIFETIME_MS` (30 min, as live / messaging) and a reconnect re-reads it
+ * (ACA-2769); a running step is aborted as on any close, a paused turn waits in its cache.
+ */
 export const assistantChat = api.streamInOut<ChatInFrame, ChatOutFrame>(
   { expose: true, auth: true, path: "/assistant/chat", sensitive: true },
   async (stream) => {
@@ -216,10 +222,11 @@ export const assistantChat = api.streamInOut<ChatInFrame, ChatOutFrame>(
         // the client went away
       }
     };
+    const life = lifetime(() => stream.close());
     try {
       const a = tenantCaller() as ReturnType<typeof tenantCaller> & { userID: string };
       const agent = agentSession(a, send);
-      await dispatchChat(stream, send, {
+      await dispatchChat(framesWhile(stream, life), send, {
         // Read per frame: an operator can turn the agent off mid-session.
         agentOn: () => agentFlag(a).catch(() => false),
         v1: (f) => answerAsk(f),
@@ -227,6 +234,8 @@ export const assistantChat = api.streamInOut<ChatInFrame, ChatOutFrame>(
       });
     } catch {
       // dropped connection / no tenant
+    } finally {
+      life.end();
     }
   },
 );

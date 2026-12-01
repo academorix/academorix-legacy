@@ -214,7 +214,13 @@ export const GATE_STEPS = [
   // ACA-2851 (CTO 29 Nov, FIG-88): unique migration numbers and the migration-order gate (a train may only add
   // migrations above development's highest per database; MIGRATION_ORDER_BASE names a train base when it is not
   // development). Encore skips a migration at or below a database's recorded version, silently.
-  { id: "migrations:check", tool: "pnpm", args: ["run", "--silent", "migrations:check"], cwd: "." },
+  // Window B: development's root migrations:check is `academorix check migrations` (numbers, then order).
+  {
+    id: "migrations:check",
+    tool: "pnpm",
+    args: ["run", "--silent", "academorix", "check", "migrations"],
+    cwd: ".",
+  },
 ];
 
 /** The shard whose `run` runs the gate steps (every plan has a shard 1), and its result file. */

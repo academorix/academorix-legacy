@@ -68,13 +68,13 @@ function makeRepo() {
   return { dir, git, put, rm, commit };
 }
 
-/** A service with a database and migrations 1..n. */
+/** A service with a database and migrations 1..n, in Window B's layout (`<svc>/src/database/`). */
 function service(repo, svc, db, numbers) {
   repo.put(
-    `services/${svc}/db.ts`,
+    `services/${svc}/src/database/database.ts`,
     `export const db = new SQLDatabase("${db}", { migrations: "./migrations" });\n`,
   );
-  for (const n of numbers) repo.put(`services/${svc}/migrations/${n}_m${n}.up.sql`);
+  for (const n of numbers) repo.put(`services/${svc}/src/database/migrations/${n}_m${n}.up.sql`);
 }
 
 // ---- pure parts -------------------------------------------------------------------------------------------------
@@ -502,7 +502,7 @@ test("every migration folder of this repository maps to exactly one database", (
 function gateRepo() {
   const r = makeRepo();
   service(r, "care/safety", "safety", [1, 18, 19]);
-  service(r, "comms/marketing", "marketing", [50]);
+  service(r, "academorix/marketing", "marketing", [50]);
   const base = r.commit("development");
   return { r, base };
 }
@@ -631,16 +631,23 @@ test("gate is wired: migrations:check runs numbers and order; CI passes HEAD^1; 
     pkg.scripts["migrations:order"],
     "node packages/academorix/cli/src/core/scripts/check/check-migration-order.mjs",
   );
-  assert.match(pkg.scripts["migrations:check"], /check-migration-numbers\.mjs/);
-  assert.match(pkg.scripts["migrations:check"], /migrations:order/);
+  // development's root migrations:check (numbers, then order) is `academorix check migrations` on Window B
+  const command = readFileSync(
+    join(here, "../../src/core/commands/check/migrations.command.mjs"),
+    "utf8",
+  );
+  assert.match(command, /check-migration-numbers\.script\.mjs[\s\S]*check-migration-order\.mjs/);
   const ci = readFileSync(join(here, "../../../../../.github/workflows/ci.yml"), "utf8");
   assert.match(ci, /MIGRATION_ORDER_BASE: HEAD\^1/);
-  assert.match(ci, /pnpm migrations:check/);
+  assert.match(ci, /pnpm academorix check migrations && pnpm migrations:order/);
   const boxGreen = readFileSync(
     join(here, "../../src/core/scripts/ci/box-green-split.script.mjs"),
     "utf8",
   );
-  assert.match(boxGreen, /id: "migrations:check"/);
+  assert.match(
+    boxGreen,
+    /id: "migrations:check",\s*tool: "pnpm",\s*args: \["run", "--silent", "academorix", "check", "migrations"\]/,
+  );
 });
 
 // ---- the sweep ----------------------------------------------------------------------------------------------------

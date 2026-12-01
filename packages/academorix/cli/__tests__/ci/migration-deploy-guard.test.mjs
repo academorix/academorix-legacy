@@ -89,13 +89,13 @@ function fixture(change = () => {}, { mode = "blocking", deployedMode = null } =
   git("init", "-q", "-b", "main");
   const svc = (path, name, numbers) => {
     put(
-      `services/${path}/db.ts`,
+      `services/${path}/src/database/database.ts`,
       `export const db = new SQLDatabase("${name}", { migrations: "./migrations" });\n`,
     );
-    for (const n of numbers) put(`services/${path}/migrations/${n}_m${n}.up.sql`);
+    for (const n of numbers) put(`services/${path}/src/database/migrations/${n}_m${n}.up.sql`);
   };
   svc("care/safety", "safety", [1, 18, 19]);
-  svc("comms/marketing", "marketing", [50]);
+  svc("academorix/marketing", "marketing", [50]);
   setMode(deployedMode);
   const deployed = commit("deployed");
   change({ put, svc, rm: (p) => rmSync(join(dir, p)) });
@@ -862,7 +862,7 @@ test("never writes: three GETs, read-only git, and no file touched", async () =>
 
 test("never writes and never holds a database credential (source): no write call, no command, no DB login", () => {
   for (const f of ["migration-deploy-guard.mjs", "migration-order-lib.mjs"]) {
-    const src = readFileSync(join(here, f), "utf8");
+    const src = readFileSync(join(here, "../../src/core/scripts/check", f), "utf8");
     for (const banned of [
       "writeFileSync",
       "appendFileSync",

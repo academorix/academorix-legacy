@@ -338,7 +338,11 @@ test("wired: the box deploy writes the ledger only after ROLLOUT end rc=0, throu
 
 test("the writer posts, so it is not the guard: the guard and its library still never POST", () => {
   for (const f of ["migration-deploy-guard.mjs", "migration-order-lib.mjs"])
-    assert.equal(readFileSync(join(here, f), "utf8").includes('"POST"'), false, f);
+    assert.equal(
+      readFileSync(join(here, "../../src/core/scripts/check", f), "utf8").includes('"POST"'),
+      false,
+      f,
+    );
   const writer = readFileSync(
     join(here, "../../src/core/scripts/check/migration-roll-ledger.mjs"),
     "utf8",

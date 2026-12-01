@@ -37,9 +37,93 @@ export function parseMigrationPath(path, blob) {
   };
 }
 
-/** `services/care/safety/src/database/migrations` → `care/safety`. */
+/**
+ * Window B (ACA-2841) moved every migrations folder to `services/<product>/<service>/src/database/migrations` and 27
+ * services to another product folder. A database keeps development's service key across the move, so the merge-time
+ * gate, the sweep and the deploy guard judge a Window B tree against a revision in development's layout (a deployed
+ * commit, a merge-base, a first-parent history from before the move) as one service, exactly as development judged two
+ * commits of its own layout. Window B's folder (between `services/` and `/src/database/migrations`) → development's
+ * key; a folder not listed keeps its own path as its key. Checked against every database of the tree, by name, by
+ * migration-service-keys.test.mjs (development 35ac9f5f30's 47 databases).
+ */
+export const WINDOW_B_SERVICE_KEYS = Object.freeze({
+  "academorix/assistant": "insights/assistant",
+  "academorix/attendance": "academy/attendance",
+  "academorix/calendar-sync": "academy/calendar-sync",
+  "academorix/development": "coaching/development",
+  "academorix/marketing": "comms/marketing",
+  "academorix/messaging": "comms/messaging",
+  "academorix/onboarding": "platform/onboarding",
+  "academorix/people": "academy/people",
+  "academorix/reports": "insights/reports",
+  "academorix/scheduling": "academy/scheduling",
+  "academorix/structure": "academy/structure",
+  "academorix/wearables": "coaching/wearables",
+  "community/community": "comms/community",
+  "competitions/competition": "academy/competition",
+  "desk/front-desk": "academy/front-desk",
+  "id/identity": "platform/identity",
+  "id/person-registry": "platform/person-registry",
+  "pay/commerce": "money/commerce",
+  "pay/finance": "money/finance",
+  "pay/wallet": "platform/wallet",
+  "planner/planner": "academy/planner",
+  "showcase/mediaday": "coaching/mediaday",
+  "sites/website": "platform/website",
+  "studio/studio": "coaching/studio",
+  "venue/facilities": "academy/facilities",
+  "vision/video-analysis": "coaching/video-analysis",
+  "workforce/workforce": "academy/workforce",
+});
+
+/** development's key → Window B's folder (between `services/` and `/src/database/migrations`). */
+const WINDOW_B_FOLDER_OF = new Map(
+  Object.entries(WINDOW_B_SERVICE_KEYS).map(([folder, key]) => [key, folder]),
+);
+/** A Window B migrations folder: `services/<folder>/src/database/migrations`. */
+const WINDOW_B_DIR = /^services\/(.+)\/src\/database\/migrations$/;
+
+/**
+ * A migration folder's service key, in either layout: `services/care/safety/migrations` (development) and
+ * `services/care/safety/src/database/migrations` (Window B) → `care/safety`; a service Window B moved to another
+ * product keeps development's key (`services/id/identity/src/database/migrations` → `platform/identity`).
+ */
 export function serviceOf(dir) {
+  const wb = WINDOW_B_DIR.exec(dir);
+  if (wb) return WINDOW_B_SERVICE_KEYS[wb[1]] ?? wb[1];
   return dir.replace(/^services\//, "").replace(/\/migrations$/, "");
+}
+
+/**
+ * Every folder a migration folder's service keeps its files in, in either layout (the folder itself first): a commit
+ * holds one of them, so reading all of them reads the service at any commit, before or after the move.
+ * @param {string} dir
+ * @returns {string[]}
+ */
+export function layoutDirs(dir) {
+  const key = serviceOf(dir);
+  return [
+    ...new Set([
+      dir,
+      `services/${key}/migrations`,
+      `services/${WINDOW_B_FOLDER_OF.get(key) ?? key}/src/database/migrations`,
+    ]),
+  ];
+}
+
+/**
+ * An inventory (folder → files) keyed by service instead (serviceOf): the files of one service in either layout read
+ * as one list. On a tree of one layout it is the inventory itself, keyed by service.
+ * @param {Map<string, Array> | null | undefined} inv
+ * @returns {Map<string, Array>}
+ */
+export function byService(inv) {
+  const out = new Map();
+  for (const [dir, list] of inv ?? []) {
+    const key = serviceOf(dir);
+    out.set(key, [...(out.get(key) ?? []), ...list]);
+  }
+  return out;
 }
 
 /**
@@ -105,8 +189,12 @@ export function findDuplicates(inv) {
  */
 export function mergeOrderProblems({ head, mergeBase, baseTip }) {
   const problems = [];
+  // by service, so a base in development's layout and a head in Window B's compare one database (serviceOf)
+  const mergeBaseOf = byService(mergeBase);
+  const baseTipOf = byService(baseTip);
   for (const [dir, list] of head) {
-    const base = [...(mergeBase.get(dir) ?? []), ...(baseTip.get(dir) ?? [])];
+    const key = serviceOf(dir);
+    const base = [...(mergeBaseOf.get(key) ?? []), ...(baseTipOf.get(key) ?? [])];
     const top = highest(base);
     if (top === null) continue;
     const known = new Set(base.map((e) => e.file));
@@ -133,10 +221,13 @@ export function mergeOrderProblems({ head, mergeBase, baseTip }) {
  */
 export function belowDeployed({ candidates, deployed, applied = new Map() }) {
   const out = [];
+  // by service, so a deployed tree in development's layout and candidates in Window B's compare one database
+  const deployedOf = byService(deployed);
+  const appliedOf = new Map([...applied].map(([d, v]) => [serviceOf(d), v]));
   for (const [dir, list] of candidates) {
-    const dep = deployed.get(dir) ?? [];
+    const dep = deployedOf.get(serviceOf(dir)) ?? [];
     const depTop = highest(dep);
-    const app = applied.get(dir);
+    const app = applied.get(dir) ?? appliedOf.get(serviceOf(dir));
     const limit = Math.max(depTop ?? -1, typeof app === "number" ? app : -1);
     if (limit < 0) continue;
     const known = new Set(dep.map((e) => e.file));
@@ -260,6 +351,7 @@ export function revMigrationHistory(git, revs) {
     "services/*migrations/*.up.sql",
   ]).stdout;
   const events = new Map();
+  const seq = new Map(); // event → its place in the log (newest first), to merge one service's folders in log order
   let commit = "";
   for (const line of out.split("\n")) {
     if (line.startsWith("\u0001")) {
@@ -271,10 +363,30 @@ export function revMigrationHistory(git, revs) {
     const e = parseMigrationPath(m[2]);
     if (!e || e.direction !== "up") continue;
     const list = events.get(e.dir) ?? [];
-    list.push({ commit, kind: m[1] === "A" ? "A" : "D", file: e.file, number: e.number });
+    const ev = { commit, kind: m[1] === "A" ? "A" : "D", file: e.file, number: e.number };
+    seq.set(ev, seq.size);
+    list.push(ev);
     events.set(e.dir, list);
   }
-  return { shallow, events };
+  // the same events by service (serviceOf), in log order: a commit that deleted a file from one layout's folder and
+  // added it to the other's (Window B's move) moved it, so that deletion is no deletion of the service's file
+  const byServiceEvents = new Map();
+  for (const [dir, list] of events) {
+    const key = serviceOf(dir);
+    byServiceEvents.set(key, [...(byServiceEvents.get(key) ?? []), ...list]);
+  }
+  for (const [key, list] of byServiceEvents) {
+    const added = new Set(
+      list.filter((ev) => ev.kind === "A").map((ev) => `${ev.commit}:${ev.file}`),
+    );
+    byServiceEvents.set(
+      key,
+      list
+        .filter((ev) => ev.kind !== "D" || !added.has(`${ev.commit}:${ev.file}`))
+        .sort((a, b) => seq.get(a) - seq.get(b)),
+    );
+  }
+  return { shallow, events, byService: byServiceEvents };
 }
 
 /** A cached reader of one folder's up migration file names at a commit (`git ls-tree`). */
@@ -284,11 +396,20 @@ export function makeTreeReader(git) {
     const key = `${commit}:${dir}`;
     const hit = cache.get(key);
     if (hit) return hit;
-    const out = git(["ls-tree", "--name-only", "-z", commit, "--", `${dir}/`]).stdout;
+    // the service's folder in either layout (layoutDirs): a commit from before Window B's move holds the old one
+    const dirs = layoutDirs(dir);
+    const out = git([
+      "ls-tree",
+      "--name-only",
+      "-z",
+      commit,
+      "--",
+      ...dirs.map((d) => `${d}/`),
+    ]).stdout;
     const names = new Set();
     for (const p of out.split("\0")) {
       const e = p ? parseMigrationPath(p) : null;
-      if (e && e.direction === "up" && e.dir === dir) names.add(e.file);
+      if (e && e.direction === "up" && dirs.includes(e.dir)) names.add(e.file);
     }
     cache.set(key, names);
     return names;
@@ -421,6 +542,8 @@ export function deployVerdict({
   const sets = new Map();
   const usable = history && !history.shallow ? history : null;
   const flagged = new Set();
+  // by service (serviceOf), so a deployed revision in development's layout and a Window B release judge one database
+  const deployedOf = deployed ? byService(deployed) : null;
   for (const db of release) {
     const service = serviceOf(db.dir);
     const top = highest(db.entries);
@@ -453,7 +576,7 @@ export function deployVerdict({
       notes.push(`${service}: database ${db.name} has no migration applied yet`);
       continue;
     }
-    const dep = deployed.get(db.dir) ?? [];
+    const dep = deployedOf.get(service) ?? [];
     const recorded =
       Array.isArray(a.versions) && a.versions.length && a.versions.includes(a.version)
         ? a.versions
@@ -462,7 +585,11 @@ export function deployVerdict({
       entries: db.entries,
       deployedEntries: dep,
       recorded,
-      history: usable ? (usable.events.get(db.dir) ?? []) : null,
+      history: usable
+        ? usable.byService
+          ? (usable.byService.get(service) ?? [])
+          : (usable.events.get(db.dir) ?? [])
+        : null,
       treeOf: (commit) => treeOf(commit, db.dir),
     });
     const view = ledger

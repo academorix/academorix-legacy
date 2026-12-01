@@ -51,10 +51,16 @@ export function sweep({ git, base, deployed, revs, applied = {} }) {
   const basePaths = new Set(baseFiles.map((f) => f.path));
   // Candidates: the base's own files, then every file a rev adds over its merge-base, minus what the base holds.
   const candidates = new Map();
+  // one list per service (serviceOf), under the first folder seen for it, so a file Window B moved to its new folder is
+  // one candidate, not two (one file name per service, as it was one path per folder)
+  const folderOf = new Map();
   const add = (e, from) => {
-    const list = candidates.get(e.dir) ?? [];
-    if (!list.some((x) => x.path === e.path)) list.push({ ...e, from });
-    candidates.set(e.dir, list);
+    const key = serviceOf(e.dir);
+    if (!folderOf.has(key)) folderOf.set(key, e.dir);
+    const dir = folderOf.get(key);
+    const list = candidates.get(dir) ?? [];
+    if (!list.some((x) => x.file === e.file)) list.push({ ...e, from });
+    candidates.set(dir, list);
   };
   for (const [, list] of baseInv) for (const e of list) add(e, "base");
   const skipped = [];

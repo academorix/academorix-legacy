@@ -637,7 +637,10 @@ test("run: blanks the id, records the worktree and test DB, restores encore.app 
     calls[1],
   );
   assert.match(calls[1], /scripts\/__tests__\/legal-v1\.test\.mjs$/);
-  assert.ok(calls[2].startsWith(`pnpm ${resolve(w)} run --silent migrations:check`), calls[2]);
+  assert.ok(
+    calls[2].startsWith(`pnpm ${resolve(w)} run --silent academorix check migrations`),
+    calls[2],
+  );
   // Shard 2 in the same worktree: refused before anything runs.
   const r2 = spawnSync(
     process.execPath,
@@ -682,14 +685,20 @@ test("gate steps: every plan carries legal:check and the frozen v1.0 hash test, 
     args: ["run", "--silent", "academorix", "gen", "legal", "--check"],
     cwd: ".",
   });
-  // ACA-2851: the migration numbers and order gate is the root migrations:check script.
+  // ACA-2851: the migration numbers and order gate is development's root migrations:check, now
+  // `academorix check migrations` (numbers, then order).
   assert.deepEqual(GATE_STEPS[2], {
     id: "migrations:check",
     tool: "pnpm",
-    args: ["run", "--silent", "migrations:check"],
+    args: ["run", "--silent", "academorix", "check", "migrations"],
     cwd: ".",
   });
-  assert.match(scripts["migrations:check"], /migrations:order/);
+  assert.equal(scripts["migrations:check"], undefined);
+  const command = readFileSync(
+    join(repo, "packages/academorix/cli/src/core/commands/check/migrations.command.mjs"),
+    "utf8",
+  );
+  assert.match(command, /check-migration-order\.mjs/, "the command runs the order gate too");
 });
 
 test("gate steps: the frozen-hash filter selects exactly the frozen v1.0 cases of legal-v1.test.mjs", () => {

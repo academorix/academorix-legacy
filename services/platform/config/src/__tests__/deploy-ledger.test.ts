@@ -657,7 +657,9 @@ describe("wiring", () => {
       "platform/config/src/modules/deploy/functions/deploy-ledger-store.ts",
     ]);
     const users = sourceFiles
-      .filter((f) => /from "\.\/deploy-ledger-store"/.test(readFileSync(f, "utf8")))
+      .filter((f) =>
+        /from "(?:\.\.?\/)+(?:functions\/)?deploy-ledger-store"/.test(readFileSync(f, "utf8")),
+      )
       .map(rel);
     expect(users).toEqual(["platform/config/src/modules/deploy/actions/deploy-guard.ts"]);
   });

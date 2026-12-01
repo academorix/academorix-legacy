@@ -112,10 +112,16 @@ describe("finance-ops gate: which endpoints it covers", () => {
   });
 
   it("finance gates the P&L and budget edits; the overview and the budget list stay open", () => {
-    const dir = join(__dirname, "../../../../../finance");
-    expect(endpointsGatedAs([join(dir, "api.ts")], "financeOps")).toEqual(["pnl"]);
-    expect(endpointsGatedAs([join(dir, "budgets.ts")], "financeOps")).toEqual(["saveBudget"]);
-    expect(endpointsGatedAs([join(dir, "overview.ts")], "financeOps")).toEqual([]);
+    const dir = join(__dirname, "../../../../../finance/src/modules");
+    expect(endpointsGatedAs([join(dir, "finance/actions/api.action.ts")], "financeOps")).toEqual([
+      "pnl",
+    ]);
+    expect(
+      endpointsGatedAs([join(dir, "expense_planning/actions/budgets.action.ts")], "financeOps"),
+    ).toEqual(["saveBudget"]);
+    expect(
+      endpointsGatedAs([join(dir, "reporting/actions/overview.action.ts")], "financeOps"),
+    ).toEqual([]);
   });
 
   it("the overview, the budget list and the ledger export are reports'; the forecast and a wallet invoices'", () => {
@@ -130,7 +136,6 @@ describe("finance-ops gate: which endpoints it covers", () => {
         "upsertProduct",
       ].sort(),
     );
-    const dir = join(__dirname, "../finance");
     expect(
       endpointsGatedAs(
         [

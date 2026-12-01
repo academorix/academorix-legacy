@@ -262,6 +262,7 @@
 /families
 /founding
 /founding/opengraph-image
+/indexnow-key.txt
 /integrations
 /integrations/footbar
 /integrations/footbar/opengraph-image

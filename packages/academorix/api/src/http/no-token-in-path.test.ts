@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { BaseClient } from "../generated/encore/base";
 import { commerce } from "../generated/encore/commerce";
 import { competition } from "../generated/encore/competition";
+import { identity } from "../generated/encore/identity";
 import { notifications } from "../generated/encore/notifications";
 import { people } from "../generated/encore/people";
 import type { RouteContext } from "./routes";
@@ -122,5 +123,18 @@ describe("u5: the pay link", () => {
       ["POST", "/commerce/pay-links/intent"],
     ]);
     for (const call of calls) expectBodyOnly(call, PAY);
+  });
+});
+
+describe("u5: the authority (Oversight) invitation lookup", () => {
+  const INVITATION = "fake-authority-invitation-token-00000000001";
+
+  it("the generated client POSTs the invitation token in the body, never the path", async () => {
+    const { base, calls } = transport();
+    await new identity.ServiceClient(base).authorityInvitation({ token: INVITATION });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.method).toBe("POST");
+    expect(calls[0]!.path).toBe("/public/authority/invitations/lookup");
+    expectBodyOnly(calls[0]!, INVITATION);
   });
 });

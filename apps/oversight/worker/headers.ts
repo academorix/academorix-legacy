@@ -153,7 +153,7 @@ export function robotsTxt(allowRegister: boolean): string {
 }
 
 /** The page an academy off Academorix opens with a token in its address: it leaves with no referrer at all. */
-export const NO_REFERRER_PAGES: readonly string[] = ["/confirm-visit"];
+export const NO_REFERRER_PAGES: readonly string[] = ["/confirm-visit", "/invitation"];
 
 /**
  * The referrer policy of a page. The token of `/confirm-visit` sits in the fragment, which a browser never sends
@@ -162,7 +162,8 @@ export const NO_REFERRER_PAGES: readonly string[] = ["/confirm-visit"];
  */
 export function referrerPolicyFor(pathname: string): string {
   const route = pathname.replace(/\/+$/, "") || "/";
-  return NO_REFERRER_PAGES.includes(route)
+  // ACA-2952 u5: the invitation page (`/invitation#token=…`) and an older `/invitation/<token>`.
+  return NO_REFERRER_PAGES.includes(route) || route.startsWith("/invitation/")
     ? "no-referrer"
     : (SECURITY_HEADERS["Referrer-Policy"] as string);
 }

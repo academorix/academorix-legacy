@@ -98,7 +98,7 @@ const PUBLIC_GET = {
   "GET /people/public/:tenantId/registration-options": ["READ", "public registration form options"],
   "GET /public/authority/invitations/:token": [
     "READ",
-    "invitation lookup; accepting is POST with a session",
+    "LEGACY invitation lookup (ACA-2952 u5; the body form is POST /public/authority/invitations/lookup); accepting is POST with a session",
   ],
   "GET /public/marketing/l/:code": [
     "READ",

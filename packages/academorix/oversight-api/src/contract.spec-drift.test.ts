@@ -150,7 +150,8 @@ describe("route table: services", () => {
 
   it("moves the sign-in session's calls to its paths", () => {
     const at = (m: OversightMethod) => `${OVERSIGHT_ROUTES[m].verb} ${OVERSIGHT_ROUTES[m].path}`;
-    expect(at("getInvitation")).toBe("GET /public/authority/invitations/:token");
+    // ACA-2952 u5: the invitation's token in the body, never the path.
+    expect(at("getInvitation")).toBe("POST /public/authority/invitations/lookup");
     expect(at("acceptInvitation")).toBe("POST /authority/invitations/accept");
     expect(at("inviteOfficial")).toBe("POST /authority/invitations");
     expect(at("getDirectoryConnection")).toBe("GET /authority/sso");

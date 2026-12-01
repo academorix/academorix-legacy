@@ -205,7 +205,9 @@ export interface SwitchTenantResponse extends TenancySnapshotWire, RotatedCreden
  * academy does not follow the member into the next.
  */
 export const switchTenant = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/switch-tenant" },
+  // `sensitive`: the answer carries the session's new token (ACA-2769), also when tenancy's academy
+  // founding calls it; Encore keeps the request and answer bodies out of its traces.
+  { expose: true, auth: true, method: "POST", path: "/identity/switch-tenant", sensitive: true },
   async (req: SwitchTenantRequest): Promise<SwitchTenantResponse> =>
     guard(async () => {
       const a = caller();

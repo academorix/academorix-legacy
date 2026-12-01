@@ -45,7 +45,7 @@ import { refuseApiKeyOnOrganization, refuseUntilOrgSignIn } from "./org-sign-in-
 import { getOrm } from "./orm";
 import { orgMemberNotice } from "./org-member-notices";
 import { readRollup } from "./rollups";
-import { foundAcademy, RULES, type CreatedAcademyWire } from "./signup";
+import { foundAcademy, foundAndEnter, RULES, type CreatedAcademyWire } from "./signup";
 import { academyWire } from "./tree";
 import { profileOf } from "./realms";
 import { assertGuestMayHold, assertMoveMakesNoGuests } from "./org-guests";
@@ -341,27 +341,26 @@ function validated(req: CreateAcademyBody) {
  * plan, one branch); the organization's members who reach every academy get access to it.
  */
 export const createOrganizationAcademy = api(
-  { expose: true, auth: true, method: "POST", path: "/organizations/:id/academies" },
+  // `sensitive`: the answer can carry the creator's new session token (ACA-2769, signup.ts).
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/organizations/:id/academies",
+    sensitive: true,
+  },
   async (req: CreateAcademyBody & { id: string }): Promise<CreatedAcademyWire> =>
     guard(async () => {
       const a = caller();
       validated(req);
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: null,
-          actor: idempotencyActor(a),
-          op: `createAcademy:${a.userID}`,
-          key: req.idempotencyKey,
-        },
-        async () => {
-          await membership(a, req.id, "create_academy");
-          return foundAcademy(a, req, {
-            organizationId: req.id,
-            userRule: RULES.orgAcademyUser,
-          });
-        },
-      );
+      // The session enters the new academy after the founding, outside the replay store.
+      return foundAndEnter(a, req, async () => {
+        await membership(a, req.id, "create_academy");
+        return foundAcademy(a, req, {
+          organizationId: req.id,
+          userRule: RULES.orgAcademyUser,
+        });
+      });
     }),
 );
 
@@ -371,20 +370,14 @@ export const createOrganizationAcademy = api(
  * Shares the sign-up's idempotency namespace and per-user limit.
  */
 export const createStandaloneAcademy = api(
-  { expose: true, auth: true, method: "POST", path: "/academies" },
+  // `sensitive`: the answer can carry the founder's new session token (ACA-2769, signup.ts).
+  { expose: true, auth: true, method: "POST", path: "/academies", sensitive: true },
   async (req: CreateAcademyBody): Promise<CreatedAcademyWire> =>
     guard(async () => {
       const a = caller();
       validated(req);
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: null,
-          actor: idempotencyActor(a),
-          op: `createAcademy:${a.userID}`,
-          key: req.idempotencyKey,
-        },
-        () => foundAcademy(a, req, { organizationId: null, userRule: RULES.academyUser }),
+      return foundAndEnter(a, req, () =>
+        foundAcademy(a, req, { organizationId: null, userRule: RULES.academyUser }),
       );
     }),
 );

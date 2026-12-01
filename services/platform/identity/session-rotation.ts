@@ -8,6 +8,7 @@ import { config } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
+import { NO_ROTATION_COOKIE } from "../../lib/session-credential";
 import { grantChanged, type GrantChangedV1 } from "../iam/events";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
@@ -59,9 +60,8 @@ export interface RotatedCredential {
   sessionToken?: string;
 }
 
-/** The `Set-Cookie` sent when no session cookie is set: another name, already expired. */
-export const NO_ROTATION_COOKIE =
-  "academorix-rotation-none=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax";
+/** The `Set-Cookie` sent when no session cookie is set (lib/session-credential.ts, shared with tenancy). */
+export { NO_ROTATION_COOKIE };
 
 export const SESSION_ROTATION_FLAG = "identity.sessionRotation";
 
@@ -108,11 +108,18 @@ export async function rotateSession(
       AND "refreshBound" IS NOT TRUE
     RETURNING "expiresAt"`;
   if (!row) return null;
+  // The old token is already dead: a security event that fails to record must not lose the only
+  // token the client can still be handed (a signed-out member, ACA-2769 halfway failure).
   await recordSecurityEvent({
     action: "session.rotated",
     actorId: toPublicId("user", userUuid),
     details: { reason },
-  });
+  }).catch((e: unknown) =>
+    warn("session rotation: security event not recorded", {
+      reason,
+      error: e instanceof Error ? e.name : "error",
+    }),
+  );
   return { token, expiresAt: new Date(row.expiresAt) };
 }
 
@@ -139,6 +146,9 @@ export async function rotateCallerSession(
   // for on purpose (a marked session), always answers.
   if ((reason === "step_up" || reason === "tenant_switch") && !(await sessionRotationGate.flag()))
     return { setCookie: NO_ROTATION_COOKIE };
+  // Everything that can fail before the cookie is made is done before the token is replaced, so a
+  // rotation never leaves the member with a dead old token and no new one (ACA-2769).
+  if (carrier === "cookie") await getAuth().$context;
   const rotated = await rotateSession(a.sessionID, fromPublicId("user", a.userID), reason);
   if (!rotated) return { setCookie: NO_ROTATION_COOKIE };
   if (carrier === "token") return { setCookie: NO_ROTATION_COOKIE, sessionToken: rotated.token };

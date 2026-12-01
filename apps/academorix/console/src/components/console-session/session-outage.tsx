@@ -70,13 +70,18 @@ export function SessionBootScreen({
   return boot.kind === "wait" ? wait : <SessionOutage reason={boot.reason} station={station} />;
 }
 
-/** The full-page outage state, with Retry and (outside the station) the status page. */
+/**
+ * The full-page outage state, with Retry and (outside the station) the status page. `onRetry`: what
+ * Retry asks again when it is not the console session (the station hold's own identity check).
+ */
 export function SessionOutage({
   reason,
   station = false,
+  onRetry,
 }: {
   reason: SessionOutageReason;
   station?: boolean;
+  onRetry?: () => void;
 }) {
   const t = useT();
   const { retrySession } = useConsoleSession();
@@ -88,7 +93,7 @@ export function SessionOutage({
             aria-label={t("console.outage.retryLabel")}
             className="min-h-11 sm:min-h-9"
             variant="primary"
-            onPress={retrySession}
+            onPress={onRetry ?? retrySession}
           >
             {t("console.outage.retry")}
           </Button>

@@ -60,7 +60,12 @@ import {
   ConsoleSessionProvider,
   useConsoleSession,
 } from "@/components/console-session/console-session";
-import { SessionBootScreen, useSessionBoot } from "@/components/console-session/session-outage";
+import {
+  SessionBootScreen,
+  SessionOutage,
+  useSessionBoot,
+} from "@/components/console-session/session-outage";
+import { startSessionBootLimit } from "@/functions/boot/session-boot.function";
 import { useLiveModulesVersion } from "@/functions/remote-config.function";
 import { BOOT_ACADEMY } from "@/functions/boot/boot-academy.function";
 import { ConsoleTenancy } from "@/components/tenancy/tenancy";
@@ -143,18 +148,30 @@ function StationHold() {
   // nothing renders until that is known, so a page can't start its work while held (review S5).
   const [sessionUserId, setSessionUserId] = useState<string | null | undefined>(undefined);
   const needSession = owner !== null && loaded === null;
+  // ACA-3022: the ask has the gates' time limit; past it the outage state (no link out on a station
+  // device) instead of an endless loading screen. Still held: nothing renders until identity answers.
+  const [ask, setAsk] = useState(0);
+  const [stalledAsk, setStalledAsk] = useState<number | null>(null);
   useEffect(() => {
     if (!needSession) return;
     let live = true;
+    const cancel = startSessionBootLimit(() => live && setStalledAsk(ask));
     void identity
       .session()
       .then((s) => live && setSessionUserId(s?.userId ?? null))
-      .catch(() => live && setSessionUserId(null));
+      .catch(() => live && setSessionUserId(null))
+      .finally(cancel);
     return () => {
       live = false;
+      cancel();
     };
-  }, [needSession]);
-  if (needSession && sessionUserId === undefined) return <FullScreenSpinner />;
+  }, [needSession, ask]);
+  if (needSession && sessionUserId === undefined)
+    return stalledAsk === ask ? (
+      <SessionOutage onRetry={() => setAsk((n) => n + 1)} reason="timeout" station />
+    ) : (
+      <FullScreenSpinner />
+    );
   const held = heldFor(owner, { me: loaded, sessionUserId: sessionUserId ?? null })
     ? stationRedirect(pathname, true)
     : null;

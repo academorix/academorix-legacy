@@ -172,6 +172,7 @@ describe("causes", () => {
       ["removed", "removed", "academy_member.removed"],
       ["left", "left", "academy_member.left"],
       ["deprovisioned", "removed", "academy_member.deprovisioned"],
+      ["account_deleted", "left", "academy_member.account_deleted"],
     ]);
   });
 });

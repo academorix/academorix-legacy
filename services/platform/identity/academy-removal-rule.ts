@@ -9,7 +9,11 @@
  *   - `left`           the person left the academy themself ("Leave this academy");
  *   - `deprovisioned`  the organization's directory took the person away (SCIM `active:false`,
  *                      SCIM DELETE, or the last mapped single sign-on group removed) and they hold no
- *                      grant the academy gave directly.
+ *                      grant the academy gave directly;
+ *   - `account_deleted` the person asked for their account to be deleted, or the erase job erased
+ *                      it (ACA-2769, account-deletion-access.ts): every membership they hold ends,
+ *                      recorded as ended by the academy (`academy`), so an organization's sync never
+ *                      makes it active again.
  *
  * Who ended it (`memberships.ended_via`, migration 48):
  *   - `academy`        the academy itself: "Remove from academy" or "Leave this academy". An
@@ -23,11 +27,16 @@
 import { toPublicId, tryFromPublicId } from "@academorix/db";
 import { notificationIntent, type NotificationIntent } from "@academorix/domain";
 
-/** Why a membership ended; also the `memberships.end_cause` column (migration 47). */
-export type EndCause = "removed" | "left" | "deprovisioned";
+/** Why a membership ended; also the `memberships.end_cause` column (migrations 47 and 59). */
+export type EndCause = "removed" | "left" | "deprovisioned" | "account_deleted";
 
 /** Every cause, in the order the migration's CHECK lists them. */
-export const END_CAUSES: readonly EndCause[] = ["removed", "left", "deprovisioned"];
+export const END_CAUSES = [
+  "removed",
+  "left",
+  "deprovisioned",
+  "account_deleted",
+] as const satisfies readonly EndCause[];
 
 /** Who ended a membership; also the `memberships.ended_via` column (migration 48). */
 export type EndVia = "academy" | "organization";
@@ -65,16 +74,24 @@ export function heldByAcademy(m: HeldFacts): boolean {
   return (m.status === "removed" || m.status === "left") && m.endedVia === "academy";
 }
 
-/** The membership status an ended membership takes: `left` for a person who left, else `removed`. */
+/**
+ * The membership status an ended membership takes: `left` for a person who left or deleted their
+ * account (their own choice), else `removed`.
+ */
 export function endedStatusOf(cause: EndCause): "removed" | "left" {
-  return cause === "left" ? "left" : "removed";
+  return cause === "left" || cause === "account_deleted" ? "left" : "removed";
 }
 
 /** The audit action recorded for each cause (packages/figentra/audit actions.ts). */
 export function auditActionOf(
   cause: EndCause,
-): "academy_member.removed" | "academy_member.left" | "academy_member.deprovisioned" {
+):
+  | "academy_member.removed"
+  | "academy_member.left"
+  | "academy_member.deprovisioned"
+  | "academy_member.account_deleted" {
   if (cause === "left") return "academy_member.left";
+  if (cause === "account_deleted") return "academy_member.account_deleted";
   if (cause === "deprovisioned") return "academy_member.deprovisioned";
   return "academy_member.removed";
 }

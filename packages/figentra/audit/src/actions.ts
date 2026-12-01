@@ -1249,6 +1249,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "security",
   ),
+  // ACA-2769: the person asked for their account to be deleted (or it was erased), so every
+  // membership they held ended with it (identity/account-deletion-access.ts). The user id only.
+  "academy_member.account_deleted": a(
+    "Left the academy: account deleted",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
   "staff_invite.created": a("Staff invited", "access", "staff_invite", "create", "security"),
   "staff_invite.revoked": a(
     "Staff invite revoked",

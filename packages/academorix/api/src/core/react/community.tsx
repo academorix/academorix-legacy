@@ -35,7 +35,7 @@ import { optimisticUpdate } from "./optimistic";
  * that carries a key and no target scope come from `generated/hooks/community.ts` (`pnpm gen:hooks`;
  * resource "community" in services/endpoints.json, the "community" domain of hooks.config.json). The
  * reads keep the "community" root; a write refreshes it, the notification inbox and the audit log.
- * The moderation queue and the DSL oversight are `sensitive`: never kept once unused. The hooks below
+ * The moderation queue and the DSL oversight are `specialCategory`: never kept once unused. The hooks below
  * that follow the stream add it to the generated read (`refetchInterval` from the socket's state).
  *
  * Stays here, with its reason:

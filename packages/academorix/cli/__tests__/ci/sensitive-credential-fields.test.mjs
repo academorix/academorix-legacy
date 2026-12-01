@@ -27,6 +27,7 @@ import {
   main,
   nameWords,
   readAllowList,
+  registrySensitiveKeys,
   ruleCovers,
   specialCategoryDisagreements,
 } from "../../src/core/scripts/check/check-sensitive-credential-fields.mjs";
@@ -760,9 +761,9 @@ test("an endpoint the registry calls special-category is Encore sensitive too (A
     endpoint: "other",
   };
   const registry = {
-    "medical.medicalRoster": { sensitive: true },
+    "medical.medicalRoster": { specialCategory: true },
     "other.other": { resource: "other" },
-    "gone.gone": { sensitive: true },
+    "gone.gone": { specialCategory: true },
   };
   assert.deepEqual(specialCategoryDisagreements({ endpoints: [medical, other] }, registry), [
     {
@@ -794,6 +795,45 @@ test("an endpoint the registry calls special-category is Encore sensitive too (A
   assert.equal(named.status, 1);
   assert.match(named.stderr, /GET \/medical\/roster/);
   assert.match(named.stderr, /special-category/);
+});
+
+test("`sensitive` is never a key of the registry; the flag is `specialCategory` (ACA-3002 item 3)", () => {
+  // The guard: Encore's word for traces never comes back as a registry key, on any row.
+  assert.deepEqual(registrySensitiveKeys({}), []);
+  assert.deepEqual(registrySensitiveKeys(null), []);
+  assert.deepEqual(
+    registrySensitiveKeys({
+      "a.one": { resource: "a", specialCategory: true },
+      "b.two": { resource: "b", sensitive: true },
+      "c.three": { resource: "c", sensitive: false },
+      "d.four": { resource: "d" },
+    }),
+    ["b.two", "c.three"],
+    "any own `sensitive` key fails, whatever its value",
+  );
+  // Through the CLI: a planted registry with a `sensitive` key fails and names the row.
+  const dir = mkdtempSync(join(tmpdir(), "sensitive-fields-retired-"));
+  writeFileSync(join(dir, "inventory.json"), JSON.stringify({ endpoints: [] }));
+  writeFileSync(join(dir, "allow.json"), JSON.stringify({ fields: {}, endpoints: [] }));
+  const base = [
+    script,
+    "--inventory",
+    join(dir, "inventory.json"),
+    "--allow",
+    join(dir, "allow.json"),
+  ];
+  writeFileSync(join(dir, "good.json"), JSON.stringify({ "a.one": { specialCategory: true } }));
+  const good = spawnSync(process.execPath, [...base, "--registry", join(dir, "good.json")], {
+    encoding: "utf8",
+  });
+  assert.equal(good.status, 0, good.stdout + good.stderr);
+  writeFileSync(join(dir, "bad.json"), JSON.stringify({ "b.two": { sensitive: true } }));
+  const bad = spawnSync(process.execPath, [...base, "--registry", join(dir, "bad.json")], {
+    encoding: "utf8",
+  });
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /b\.two/);
+  assert.match(bad.stderr, /specialCategory/);
 });
 
 test("the ACA-3002 bearer links and the special-category reads are sensitive in the repository", () => {
@@ -842,6 +882,12 @@ test("the ACA-3002 bearer links and the special-category reads are sensitive in 
   assert.equal(byId.get("GET /finance/staff/:staffId/file").sensitive, true);
   const registry = JSON.parse(readFileSync(join(root, "services/endpoints.json"), "utf8"));
   assert.deepEqual(specialCategoryDisagreements(inventory, registry), []);
+  // ACA-3002 item 3: the committed registry has no `sensitive` key, and the rows that carry the flag say specialCategory.
+  assert.deepEqual(registrySensitiveKeys(registry), []);
+  assert.ok(
+    Object.values(registry).some((row) => row.specialCategory === true),
+    "the special-category rows are in the registry",
+  );
 });
 
 test("the repository: every credential-shaped field is on a sensitive endpoint or allow-listed", () => {

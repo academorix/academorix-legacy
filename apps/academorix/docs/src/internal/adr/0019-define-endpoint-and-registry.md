@@ -21,14 +21,14 @@ idempotency, AI/MCP tool exposure. Each consumer keeps its own list, or none. Th
 
 1. **`defineEndpoint(options, handler)`** in a package's `src/api/` (from `@academorix/backend-kit/endpoint`).
    Options: `method`, `path`, `auth`, `expose`, `resource`, `invalidates`, `idempotent`, `permission`,
-   `sensitive`, `audit`, `tool`. Request/response types come from the handler signature.
+   `specialCategory` (named `sensitive` until ACA-3002 item 3), `audit`, `tool`. Request/response types come from the handler signature.
 2. **Build time only.** Compose evaluates the options (they must be literal-serialisable; anything else is
    rejected) and emits a literal `api({ … }, (req) => h.run(req))` per endpoint. No runtime route/controller
    layer — `api()` stays the route, so static parsing, the typed client and tracing are untouched.
 3. **One registry per app**: `services/endpoints.json`, committed and `--check`ed, read by the hooks generator
    (ADR-0018), the Refine provider, the permission catalog, AI/MCP tools, ⌘K and the API docs / `inventory.json`.
 4. **Validation in compose**: every write is `idempotent` and has a `permission` and an `audit` action; every
-   `sensitive` endpoint is excluded from tools.
+   `specialCategory` endpoint is excluded from tools.
 5. **App-level defaults** (middlewares, idempotency store, rate limits, delivery guarantee) live in the
    `kind-encore-app` manifest; the gateway / CORS stays there too (one gateway per product).
 6. **No DI container** — plain lazily created objects; tests swap providers through the registries (ADR-0017).

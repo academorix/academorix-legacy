@@ -1,6 +1,6 @@
 // The endpoint registry rows of a declaration (row 14.22 / FS-Q, lead's YES 19 Nov: services/endpoints.json is
 // emitted from the declarations instead of hand-edited). A row is the metadata Encore does not carry:
-// `resource` and `invalidates` (hooks, Refine), `permission`, `audit`, `sensitive`, `idempotent`, plus the
+// `resource` and `invalidates` (hooks, Refine), `permission`, `audit`, `specialCategory`, `idempotent`, plus the
 // wire facts (`expose`, `auth`, `method`, `path`) the hooks generator reads. The field order is the order the
 // committed file already has, so a declared service's rows stay where they were.
 //
@@ -37,7 +37,9 @@ export function registryRows(model) {
     if (e.permission && typeof e.permission === "object" && typeof e.permission.key === "string")
       row.permission = e.permission.key;
     if (e.audit && typeof e.audit.action === "string") row.audit = e.audit.action;
-    if (e.http.sensitive === true || meta.sensitive === true) row.sensitive = true;
+    // `specialCategory` (ACA-3002 item 3; the key was `sensitive`): the client keeps no read of this
+    // endpoint (gcTime 0, never persisted). Encore's own `http.sensitive` (traces) keeps its name in `api()`.
+    if (e.http.sensitive === true || meta.sensitive === true) row.specialCategory = true;
     rows.push([registryKey(model.name, e.name), row]);
   }
   return rows;

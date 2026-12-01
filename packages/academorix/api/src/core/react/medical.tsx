@@ -45,6 +45,6 @@ export const useMedicalProfile = (
     staleTime: 0,
     refetchOnWindowFocus: false,
     retry: false,
-    ...cacheOptions({ resource: "medical", op: "get", sensitive: true }),
+    ...cacheOptions({ resource: "medical", op: "get", specialCategory: true }),
   });
 };

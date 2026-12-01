@@ -283,7 +283,13 @@ function client(id: string | undefined, name: string | undefined) {
 const live = (now: Date) => ({ revokedAt: null, expiresAt: { $gt: now } });
 
 export const connectorConsent = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/connectors/consent" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/assistant/connectors/consent",
+  },
   async (req: {
     client: Query<"client">;
     name?: Query<"name">;
@@ -474,7 +480,13 @@ export const createConnectorGrant = api(
 );
 
 export const connectorGrants = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/connectors/grants" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/assistant/connectors/grants",
+  },
   async (): Promise<{ grants: ConnectorGrantWire[] }> =>
     guard(async () => {
       const a: Caller = tenantCaller();
@@ -494,7 +506,13 @@ export const connectorGrants = api(
 );
 
 export const revokeConnectorGrant = api(
-  { expose: true, auth: true, method: "DELETE", path: "/assistant/connectors/grants/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/assistant/connectors/grants/:id",
+  },
   async (req: { id: string }): Promise<{ grant: ConnectorGrantWire }> =>
     guard(async () => {
       const a: Caller = tenantCaller();

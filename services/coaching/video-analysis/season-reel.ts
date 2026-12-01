@@ -41,6 +41,7 @@ import {
   type SeasonReelContent,
 } from "./season-reel-entities";
 import type { SeasonReelStateWire } from "./season-reel-wire";
+import { callerName } from "./caller-name";
 
 /*
  * The season in review reel (L-C1, ACA-1452; board mobile-canvas `MobileFamilySeasonReel`), behind
@@ -552,7 +553,7 @@ export async function agreeToSeasonReel(
       decision: "agreed",
       deciderRole: s.decider === "adult_self" ? "adult_self" : "guardian",
       decidedBy: a.userID,
-      decidedByName: a.displayName,
+      decidedByName: await callerName(a),
       textVersion: SEASON_REEL_CONSENT_TEXT_VERSION,
       decidedAt: now,
     });
@@ -626,7 +627,7 @@ export async function withdrawReelFor(a: Caller, athleteId: string): Promise<Sea
       decision: "withdrawn",
       deciderRole: s.decider === "adult_self" ? "adult_self" : "guardian",
       decidedBy: a.userID,
-      decidedByName: a.displayName,
+      decidedByName: await callerName(a),
       textVersion: null,
       decidedAt: now,
     });

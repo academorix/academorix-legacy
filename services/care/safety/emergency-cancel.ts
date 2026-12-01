@@ -212,10 +212,7 @@ export async function runJobCancel(tenantId: string, broadcastId: string): Promi
 }
 
 /** The sender's authority now, or null when it can't be read (logged, value-free). */
-async function senderAuth(
-  tenantId: string,
-  b: Pick<Broadcast, "sentBy" | "sentByName">,
-): Promise<A | null> {
+async function senderAuth(tenantId: string, b: Pick<Broadcast, "sentBy">): Promise<A | null> {
   try {
     const [resolved, plan] = await Promise.all([
       iam.resolve({ userID: b.sentBy as string, tenantID: tenantId }),
@@ -225,7 +222,7 @@ async function senderAuth(
       ...authAs({
         tenantID: tenantId,
         userID: b.sentBy as string,
-        name: b.sentByName,
+        // No `name`: a member's name never rides in AuthData (ACA-2952); callerName reads it.
         grants: resolved.grants,
         readOnly: plan.readOnly || plan.staffReadOnly === true,
         suspended: plan.suspended === true,

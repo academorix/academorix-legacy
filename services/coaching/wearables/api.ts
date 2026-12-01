@@ -59,7 +59,13 @@ import {
 
 /** One athlete's Footbar link as the family / athlete / coach sees it. */
 export const footbarStatus = api(
-  { expose: true, auth: true, method: "GET", path: "/wearables/footbar/status/:athleteId" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/wearables/footbar/status/:athleteId",
+    sensitive: true,
+  },
   async (req: { athleteId: string }): Promise<WearableConnectionViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -73,7 +79,7 @@ export const footbarStatus = api(
 
 /** An athlete's or a team's imported sessions (newest first, at most 100). */
 export const wearableSessions = api(
-  { expose: true, auth: true, method: "GET", path: "/wearables/sessions" },
+  { expose: true, auth: true, method: "GET", path: "/wearables/sessions", sensitive: true },
   async (req: SessionsQuery): Promise<{ sessions: WearableSessionRowWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -89,7 +95,7 @@ export const wearableSessions = api(
 
 /** One session with its metrics and EPTS timeline (if fetched). */
 export const wearableSession = api(
-  { expose: true, auth: true, method: "GET", path: "/wearables/sessions/:id" },
+  { expose: true, auth: true, method: "GET", path: "/wearables/sessions/:id", sensitive: true },
   async (req: { id: string }): Promise<WearableSessionDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -105,7 +111,13 @@ export const wearableSession = api(
 
 /** Weekly load per rostered athlete of a team (the coach's load report). */
 export const teamLoad = api(
-  { expose: true, auth: true, method: "GET", path: "/wearables/teams/:teamId/load" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/wearables/teams/:teamId/load",
+    sensitive: true,
+  },
   async (req: { teamId: string; weeks?: Query<number> }): Promise<TeamLoadWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -119,7 +131,13 @@ export const teamLoad = api(
 
 /** Every imported session matched to one scheduled session / match. */
 export const eventLoad = api(
-  { expose: true, auth: true, method: "GET", path: "/wearables/events/:eventId/load" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/wearables/events/:eventId/load",
+    sensitive: true,
+  },
   async (req: { eventId: string }): Promise<EventLoadWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -133,7 +151,13 @@ export const eventLoad = api(
 
 /** The latest timeline for a session (null before any confirmed fetch). */
 export const eptsTimeline = api(
-  { expose: true, auth: true, method: "GET", path: "/wearables/epts/timeline/:wearableSessionId" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/wearables/epts/timeline/:wearableSessionId",
+    sensitive: true,
+  },
   async (req: { wearableSessionId: string }): Promise<{ timeline: EptsTimelineWire | null }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -146,7 +170,13 @@ export const eptsTimeline = api(
 
 /** Settings → Integrations → Footbar: connection counts, the weekly meter, webhook health. */
 export const footbarIntegration = api(
-  { expose: true, auth: true, method: "GET", path: "/wearables/footbar-integration" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/wearables/footbar-integration",
+    sensitive: true,
+  },
   async (): Promise<FootbarIntegrationWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -160,7 +190,7 @@ export const footbarIntegration = api(
 
 /** Confirm a quote (the cost was shown) and queue the paid fetch. Returns `preparing`. */
 export const fetchEpts = api(
-  { expose: true, auth: true, method: "POST", path: "/wearables/epts/fetch" },
+  { expose: true, auth: true, method: "POST", path: "/wearables/epts/fetch", sensitive: true },
   async (req: FetchEptsRequest): Promise<EptsTimelineWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -192,7 +222,13 @@ export const fetchEpts = api(
 
 /** Purge the tokens, stop the sync, apply the retention choice. */
 export const disconnectFootbar = api(
-  { expose: true, auth: true, method: "POST", path: "/wearables/footbar/disconnect" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/wearables/footbar/disconnect",
+    sensitive: true,
+  },
   async (req: DisconnectRequest): Promise<WearableConnectionViewWire> =>
     guard(async () => {
       const a = tenantCaller();

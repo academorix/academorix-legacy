@@ -70,7 +70,13 @@ import type {
 } from "./wire";
 
 export const awardTemplates = api(
-  { expose: true, auth: true, method: "GET", path: "/development/award-templates" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/development/award-templates",
+    sensitive: true,
+  },
   async (): Promise<{ templates: AwardTemplateViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -83,7 +89,13 @@ export const awardTemplates = api(
 
 /** The shareable certificate — `failed_precondition` for a minor without photo consent. */
 export const shareAward = api(
-  { expose: true, auth: true, method: "GET", path: "/development/awards/:awardId/share" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/development/awards/:awardId/share",
+    sensitive: true,
+  },
   async (req: { awardId: string }): Promise<AwardShareWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -95,7 +107,13 @@ export const shareAward = api(
 
 /** The player card of one placement: current values, suggested pre-fill, the rendered card. */
 export const playerCard = api(
-  { expose: true, auth: true, method: "GET", path: "/development/cards/:enrollmentId" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/development/cards/:enrollmentId",
+    sensitive: true,
+  },
   async (req: { enrollmentId: string }): Promise<CardViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -106,7 +124,13 @@ export const playerCard = api(
 
 /** Every saved assessment of an athlete, newest first (notes for staff only). */
 export const athleteAssessments = api(
-  { expose: true, auth: true, method: "GET", path: "/development/athletes/:athleteId/assessments" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/development/athletes/:athleteId/assessments",
+    sensitive: true,
+  },
   async (req: { athleteId: string }): Promise<{ assessments: AssessmentWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -121,7 +145,7 @@ export const athleteAssessments = api(
  * never leave here.
  */
 export const developmentOverview = api(
-  { expose: true, auth: true, method: "GET", path: "/development/overview" },
+  { expose: true, auth: true, method: "GET", path: "/development/overview", sensitive: true },
   async (): Promise<DevelopmentOverviewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -138,6 +162,7 @@ export const cardHistoryOf = api(
     auth: true,
     method: "GET",
     path: "/development/athletes/:athleteId/card-history",
+    sensitive: true,
   },
   async (req: {
     athleteId: string;
@@ -151,7 +176,13 @@ export const cardHistoryOf = api(
 );
 
 export const athleteGoals = api(
-  { expose: true, auth: true, method: "GET", path: "/development/athletes/:athleteId/goals" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/development/athletes/:athleteId/goals",
+    sensitive: true,
+  },
   async (req: { athleteId: string }): Promise<AthleteGoalsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -162,7 +193,7 @@ export const athleteGoals = api(
 );
 
 export const goal = api(
-  { expose: true, auth: true, method: "GET", path: "/development/goals/:goalId" },
+  { expose: true, auth: true, method: "GET", path: "/development/goals/:goalId", sensitive: true },
   async (req: { goalId: string }): Promise<GoalDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -178,6 +209,7 @@ export const goalOptions = api(
     auth: true,
     method: "GET",
     path: "/development/athletes/:athleteId/goal-options",
+    sensitive: true,
   },
   async (req: { athleteId: string }): Promise<GoalOptionsWire> =>
     guard(async () => {
@@ -190,7 +222,7 @@ export const goalOptions = api(
 
 /** Staff: counts, proposals to review, behind and due soon (one team, or every team they cover). */
 export const teamGoals = api(
-  { expose: true, auth: true, method: "GET", path: "/development/goals-overview" },
+  { expose: true, auth: true, method: "GET", path: "/development/goals-overview", sensitive: true },
   async (req: { teamId?: Query<"teamId"> }): Promise<TeamGoalsOverviewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -202,7 +234,7 @@ export const teamGoals = api(
 );
 
 export const goalSettings = api(
-  { expose: true, auth: true, method: "GET", path: "/development/settings/goals" },
+  { expose: true, auth: true, method: "GET", path: "/development/settings/goals", sensitive: true },
   async (): Promise<GoalSettingsViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -215,7 +247,7 @@ export const goalSettings = api(
 
 /** Gradings the caller can read (staff over the team), newest first. */
 export const gradings = api(
-  { expose: true, auth: true, method: "GET", path: "/development/gradings" },
+  { expose: true, auth: true, method: "GET", path: "/development/gradings", sensitive: true },
   async (req: {
     teamId?: Query<"teamId">;
     status?: Query<"status">;
@@ -228,7 +260,7 @@ export const gradings = api(
 );
 
 export const grading = api(
-  { expose: true, auth: true, method: "GET", path: "/development/gradings/:id" },
+  { expose: true, auth: true, method: "GET", path: "/development/gradings/:id", sensitive: true },
   async (req: { id: string }): Promise<GradingSessionDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -239,7 +271,13 @@ export const grading = api(
 
 /** A graded team's students and where each stands — "ready to grade" first. */
 export const gradingReadiness = api(
-  { expose: true, auth: true, method: "GET", path: "/development/teams/:teamId/grading-readiness" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/development/teams/:teamId/grading-readiness",
+    sensitive: true,
+  },
   async (req: { teamId: string }): Promise<GradingReadinessListWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -250,7 +288,13 @@ export const gradingReadiness = api(
 
 /** An athlete's gradings (passed, not yet, absent), newest first: staff and the family. */
 export const athleteGradings = api(
-  { expose: true, auth: true, method: "GET", path: "/development/athletes/:athleteId/gradings" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/development/athletes/:athleteId/gradings",
+    sensitive: true,
+  },
   async (req: { athleteId: string }): Promise<{ entries: GradingHistoryEntryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -264,7 +308,13 @@ export const athleteGradings = api(
  * guardians and the athlete see `family` notes only. Anyone else: not found.
  */
 export const athleteNotes = api(
-  { expose: true, auth: true, method: "GET", path: "/development/athletes/:athleteId/notes" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/development/athletes/:athleteId/notes",
+    sensitive: true,
+  },
   async (req: NoteListQuery & { athleteId: string }): Promise<CoachNoteListWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -275,7 +325,7 @@ export const athleteNotes = api(
 
 /** The coach's feed: notes on the teams the caller's grants cover (optionally one team). */
 export const coachNotes = api(
-  { expose: true, auth: true, method: "GET", path: "/development/notes" },
+  { expose: true, auth: true, method: "GET", path: "/development/notes", sensitive: true },
   async (req: NoteListQuery & { teamId?: Query<string> }): Promise<CoachNoteListWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -285,7 +335,13 @@ export const coachNotes = api(
 );
 
 export const pathwayBoard = api(
-  { expose: true, auth: true, method: "GET", path: "/development/pathways/:id/board" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/development/pathways/:id/board",
+    sensitive: true,
+  },
   async (req: { id: string }): Promise<PathwayBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -297,7 +353,7 @@ export const pathwayBoard = api(
 );
 
 export const scoutingOverview = api(
-  { expose: true, auth: true, method: "GET", path: "/development/scouting" },
+  { expose: true, auth: true, method: "GET", path: "/development/scouting", sensitive: true },
   async (): Promise<ScoutingOverviewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -308,7 +364,7 @@ export const scoutingOverview = api(
 );
 
 export const scoutingNotes = api(
-  { expose: true, auth: true, method: "GET", path: "/development/scouting/notes" },
+  { expose: true, auth: true, method: "GET", path: "/development/scouting/notes", sensitive: true },
   async (req: {
     kind: Query<"kind">;
     id: Query<"id">;
@@ -323,7 +379,13 @@ export const scoutingNotes = api(
 
 /** The tests a team's sport runs at its age group. Staff over the team only. */
 export const testBattery = api(
-  { expose: true, auth: true, method: "GET", path: "/development/teams/:teamId/battery" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/development/teams/:teamId/battery",
+    sensitive: true,
+  },
   async (req: { teamId: string }): Promise<TestBatteryViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -335,7 +397,7 @@ export const testBattery = api(
 
 /** Test sessions of the teams the caller may read, newest first. */
 export const testSessions = api(
-  { expose: true, auth: true, method: "GET", path: "/development/test-sessions" },
+  { expose: true, auth: true, method: "GET", path: "/development/test-sessions", sensitive: true },
   async (req: { teamId?: Query<"teamId"> }): Promise<{ sessions: TestSessionRowWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -346,7 +408,13 @@ export const testSessions = api(
 );
 
 export const testSession = api(
-  { expose: true, auth: true, method: "GET", path: "/development/test-sessions/:id" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/development/test-sessions/:id",
+    sensitive: true,
+  },
   async (req: { id: string }): Promise<TestSessionDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -358,7 +426,13 @@ export const testSession = api(
 
 /** Latest result per battery test per athlete, with band, percentile and trend. */
 export const teamTestBoard = api(
-  { expose: true, auth: true, method: "GET", path: "/development/teams/:teamId/test-board" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/development/teams/:teamId/test-board",
+    sensitive: true,
+  },
   async (req: { teamId: string }): Promise<TeamTestBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -370,7 +444,13 @@ export const teamTestBoard = api(
 
 /** One athlete's tests: coach / staff over a placement, a guardian, or the athlete. */
 export const athletePerformance = api(
-  { expose: true, auth: true, method: "GET", path: "/development/athletes/:athleteId/performance" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/development/athletes/:athleteId/performance",
+    sensitive: true,
+  },
   async (req: { athleteId: string }): Promise<AthletePerformanceWire> =>
     guard(async () => {
       const a = tenantCaller();

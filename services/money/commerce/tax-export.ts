@@ -183,6 +183,7 @@ async function documentRows(raw: {
 export const exportTaxDocuments = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/exports/tax-documents",

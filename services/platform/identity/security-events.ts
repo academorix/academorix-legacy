@@ -59,6 +59,7 @@ const beforeOf = (v: string | undefined) => {
 export const mySecurityEvents = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/identity/me/security/events",
@@ -87,6 +88,7 @@ async function realmEvents(kind: string, id: string, before: Date) {
 export const authoritySecurityEvents = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/authority/security-events",
@@ -109,7 +111,13 @@ export const authoritySecurityEvents = api(
  * (`manage_sso`: owners, and admins who reach every academy).
  */
 export const organizationSecurityEvents = api(
-  { expose: true, auth: true, method: "GET", path: "/organizations/:id/security-events" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/organizations/:id/security-events",
+  },
   async (req: { id: string; before?: Query<"before"> }): Promise<{ events: SecurityEventWire[] }> =>
     guard(async () => {
       await requireOrgPermission(req.id, "manage_sso");

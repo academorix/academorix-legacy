@@ -165,7 +165,13 @@ export interface StaffEmailProposalWire {
 
 /** `POST /identity/staff/:userId/email/propose` — see the header. */
 export const proposeStaffEmail = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/staff/:userId/email/propose" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/identity/staff/:userId/email/propose",
+  },
   async (req: ProposeStaffEmailRequest): Promise<StaffEmailProposalWire> =>
     guard(async () => {
       await requireAccountChanges();
@@ -235,7 +241,13 @@ export interface StaffEmailProposalStatusWire {
 
 /** `GET /identity/staff/:userId/email/proposal` — see the header. */
 export const staffEmailProposal = api(
-  { expose: true, auth: true, method: "GET", path: "/identity/staff/:userId/email/proposal" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/identity/staff/:userId/email/proposal",
+  },
   async (req: { userId: string }): Promise<StaffEmailProposalStatusWire> =>
     guard(async () => {
       await requireAccountChanges();
@@ -268,7 +280,13 @@ export interface WithdrawStaffEmailProposalRequest {
 
 /** `DELETE /identity/staff/:userId/email/proposal` — see the header. */
 export const withdrawStaffEmailProposal = api(
-  { expose: true, auth: true, method: "DELETE", path: "/identity/staff/:userId/email/proposal" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/identity/staff/:userId/email/proposal",
+  },
   async (req: WithdrawStaffEmailProposalRequest): Promise<{ withdrawn: boolean }> =>
     guard(async () => {
       await requireAccountChanges();

@@ -28,6 +28,7 @@ import {
 import { getOrm } from "./orm";
 import type { CoachNoteListWire, CoachNoteWire } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
+import { callerName } from "./caller-name";
 
 /*
  * Coach notes (§14.1): free-text observations a coach writes on an athlete, on one of the
@@ -196,7 +197,13 @@ interface AddCoachNoteRequest {
 
 /** Add a note on one of the athlete's current teams (`playercard.assess` on that team). */
 export const addCoachNote = api(
-  { expose: true, auth: true, method: "POST", path: "/development/athletes/:athleteId/notes" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/development/athletes/:athleteId/notes",
+  },
   async (req: AddCoachNoteRequest): Promise<CoachNoteWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -234,7 +241,7 @@ export const addCoachNote = api(
               athleteId: req.athleteId as never,
               teamId: team.id,
               authorUserId: a.userID as never,
-              authorName: a.displayName,
+              authorName: await callerName(a),
               body: req.body.trim(),
               visibility: req.visibility,
               period: req.period?.trim() || null,
@@ -260,7 +267,13 @@ interface CoachNoteVisibilityRequest {
 
 /** Share with the family or take back to coach-only. Idempotent: the same value is a no-op. */
 export const setCoachNoteVisibility = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/notes/:noteId/visibility" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/notes/:noteId/visibility",
+  },
   async (req: CoachNoteVisibilityRequest): Promise<CoachNoteWire> =>
     guard(async () => {
       const a = tenantCaller();

@@ -63,7 +63,6 @@ async function supportSessionFor(m: Member): Promise<AuthData> {
     ...(await auth(m)),
     actingFor: {
       operatorUserID: newPublicId("user"),
-      operatorName: "Sami Support",
       grantID: "sag_own_session_test",
       grantScope: "account",
       sessionID: "ims_own_session_test",

@@ -213,7 +213,7 @@ function requireStatusReader(a: Caller): void {
  * desk before it offers "Tap to Pay" and by the payment settings.
  */
 export const terminalStatus = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/terminal" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/terminal" },
   async (): Promise<TerminalStatusWire> =>
     guard(async () => {
       const a = await deskOrdersCaller();
@@ -291,6 +291,7 @@ function locationInput(
 export const setTerminalLocation = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/commerce/admin/terminal/location",

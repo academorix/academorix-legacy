@@ -151,7 +151,13 @@ async function settingsWire(
  * switch, and every academy in the caller's reach with whether its website is published.
  */
 export const orgSiteHub = api(
-  { expose: true, auth: true, method: "GET", path: "/organizations/:id/website-hub" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/organizations/:id/website-hub",
+  },
   async ({ id }: { id: string }): Promise<OrgHubSettingsWire> =>
     guard(async () => {
       const a = caller();
@@ -186,7 +192,13 @@ const PROBLEM_MESSAGES: Record<string, string> = {
  * with ids and the switch only.
  */
 export const saveOrgSiteHub = api(
-  { expose: true, auth: true, method: "PUT", path: "/organizations/:id/website-hub" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/organizations/:id/website-hub",
+  },
   async (req: Idem & { id: string } & OrgHubSaveInput): Promise<OrgHubSettingsWire> =>
     guard(async () => {
       // The organization guard first (owner / admin, `rename` in orgCan), before any read.

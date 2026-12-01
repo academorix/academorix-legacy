@@ -9,6 +9,7 @@ import { safeSend } from "../../lib/realtime/relay";
 import { ConnectionGuard, serveGuarded } from "../../lib/realtime/sync-socket";
 import { hub } from "./fanout";
 import type { SiteOutFrame } from "./hub";
+import { callerName } from "./caller-name";
 
 /** Inbound frame (flat; narrowed by `parseDocClientMessage`). */
 interface SiteInFrame {
@@ -32,7 +33,7 @@ interface SiteInFrame {
  * (lib/realtime/sync-socket.ts). Revoked: the frame is not applied, `error` `signed_out`, closed.
  */
 export const websiteSync = api.streamInOut<SiteInFrame, SiteOutFrame>(
-  { expose: true, auth: true, path: "/website/sync" },
+  { expose: true, sensitive: true, auth: true, path: "/website/sync" },
   async (stream) => {
     const a = tenantCaller();
     const openedAt = Date.now();
@@ -45,7 +46,7 @@ export const websiteSync = api.streamInOut<SiteInFrame, SiteOutFrame>(
       key: randomUUID(),
       tenantId: a.tenantID,
       userId: a.userID,
-      name: a.displayName,
+      name: await callerName(a),
       send: (m: SiteOutFrame) => {
         safeSend(() => stream.send(m));
       },

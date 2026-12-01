@@ -15,6 +15,7 @@ import * as notify from "./notify";
 import { resetReadinessCache } from "./readiness";
 import { getOrm } from "./orm";
 import { communityWorld, post, setFacts, setSetting, type CommunityWorld } from "./test-world";
+import { syntheticName } from "../../lib/synthetic-auth";
 
 /*
  * PR 874 review, finding 3: who may clear a held item. Nobody approves or restores their own;
@@ -593,7 +594,7 @@ describe("M1: a child-safety report always opens a safeguarding case", () => {
       all.filter((c) => c.raisedByName === "Academy community" && c.athleteId === null).length,
     ).toBeGreaterThanOrEqual(1);
     // The reporter is never named on the case.
-    expect(all.map((c) => c.raisedByName)).not.toContain(W.otherGuardian.displayName);
+    expect(all.map((c) => c.raisedByName)).not.toContain(syntheticName(W.otherGuardian));
   });
 
   /*
@@ -632,7 +633,7 @@ describe("M1: a child-safety report always opens a safeguarding case", () => {
         const { recipientUserId: _to, ...rest } = n;
         const text = JSON.stringify(rest);
         expect(text).not.toContain(reporterName);
-        expect(text).not.toContain(W.otherGuardian.displayName);
+        expect(text).not.toContain(syntheticName(W.otherGuardian));
         expect(text).not.toContain(W.otherGuardian.userID);
       }
 

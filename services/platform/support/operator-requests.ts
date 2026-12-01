@@ -23,7 +23,13 @@ import type { OperatorRequestLogWire } from "./wire";
 const LOG_MAX = 100;
 
 export const operatorTenantRequests = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/tenants/:id/requests" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/tenants/:id/requests",
+  },
   async (req: {
     id: string;
     /** The `nextCursor` of the previous page (an ISO time). */

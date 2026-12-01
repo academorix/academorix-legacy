@@ -72,7 +72,7 @@ describe("POST /signup/account → verify → POST /signup/academy", () => {
     const { token } = await identity.devSignIn({ email: address });
     const before = await resolveAuth({ authorization: `Bearer ${token}` });
     expect(before.tenantID).toBeNull();
-    expect(before.sessionID).not.toBeNull();
+    expect(before.sessionRef).not.toBeNull();
 
     const slug = `happy-${testSlug("h")}`;
     const created = await tenancy.createAcademy(
@@ -102,7 +102,7 @@ describe("POST /signup/account → verify → POST /signup/academy", () => {
 
     // The same session is now in the new academy, as its owner.
     const after = await resolveAuth({ authorization: `Bearer ${live}` });
-    expect(after.sessionID).toBe(before.sessionID);
+    expect(after.sessionRef).toBe(before.sessionRef);
     expect(after.tenantID).toBe(created.tenantId);
     expect(after.grants.map((g) => g.role)).toEqual(["owner"]);
     expect(after.personID).toMatch(/^per_/);

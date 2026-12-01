@@ -19,6 +19,7 @@ import { authorityPrincipalOf } from "./authority-principal-store";
 import { parentIdleFor } from "./realm-policy";
 import { membershipOf } from "./membership-store";
 import { guestRoleRefusalMessage, heldGuestRole } from "./org-sso-sign-in";
+import { sessionIdOf } from "./session-ref";
 
 /*
  * Sign-in on a realm's own host (ADR-0014 §4, row 15.23; generalised by sign-in by realm, step b,
@@ -147,7 +148,8 @@ export async function authorizeRealmHost(
   req: AuthorizeRequest,
   deps: RealmHostDeps = liveRealmHostDeps,
 ): Promise<AuthorizeResponse> {
-  if (!a.sessionID || a.actingFor)
+  const sessionId = sessionIdOf(a);
+  if (!sessionId || a.actingFor)
     throw coded.failedPrecondition(
       "identity_sign_in_again_to_open",
       "sign in again to open this academy's address",
@@ -162,7 +164,7 @@ export async function authorizeRealmHost(
   if (!host || !realm || !(await deps.belongs(a.userID, realm)))
     throw coded.notFound("identity_address_not_found", "address not found");
   // A sign-in that already idled out on this realm's host signs in again (realm-policy.ts).
-  if (realm.kind !== "academy" && (await parentIdleFor(realm.kind, realm.id, a.sessionID)))
+  if (realm.kind !== "academy" && (await parentIdleFor(realm.kind, realm.id, sessionId)))
     throw coded.failedPrecondition(
       "identity_sign_in_again_to_open",
       "sign in again to open this academy's address",
@@ -171,7 +173,7 @@ export async function authorizeRealmHost(
   const expiresAt = new Date(Date.now() + CODE_TTL_MS);
   await db.exec`
     INSERT INTO custom_host_codes (code_hash, session_id, tenant_id, realm_kind, realm_id, host, code_challenge, expires_at)
-    VALUES (${sha256url(code)}, ${a.sessionID}, ${realm.tenantId}, ${realm.kind}, ${realm.id}, ${host},
+    VALUES (${sha256url(code)}, ${sessionId}, ${realm.tenantId}, ${realm.kind}, ${realm.id}, ${host},
       ${req.codeChallenge}, ${expiresAt})`;
   // Housekeeping: expired codes are useless; keep the table small.
   await db.exec`DELETE FROM custom_host_codes WHERE expires_at < now() - interval '1 hour'`;

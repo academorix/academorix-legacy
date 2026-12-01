@@ -484,7 +484,6 @@ describe("a consent is a person's own act, and a quote needs its own words (SI19
     ...a,
     actingFor: {
       operatorUserID: newPublicId("user"),
-      operatorName: "Support",
       grantID: "sag_test",
       grantScope: "academy",
       sessionID: "ims_test",

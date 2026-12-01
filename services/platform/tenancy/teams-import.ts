@@ -176,7 +176,7 @@ export async function runTeamImportJob(
 }
 
 export const importTeams = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/teams/import" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/tenancy/teams/import" },
   async (req: ImportTeamsRequest): Promise<TeamImportResultWire> =>
     guard(async () => {
       const a = tenantCaller();

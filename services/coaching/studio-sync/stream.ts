@@ -15,6 +15,7 @@ import { ConnectionGuard, serveGuarded } from "../../lib/realtime/sync-socket";
 import { hub } from "./fanout";
 import type { DocOutFrame } from "./hub";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 interface SyncHandshake {
   boardId: string;
@@ -43,7 +44,7 @@ interface DocInFrame {
  * (lib/realtime/sync-socket.ts). Revoked: the frame is not applied, `error` `signed_out`, closed.
  */
 export const studioSync = api.streamInOut<SyncHandshake, DocInFrame, DocOutFrame>(
-  { expose: true, auth: true, path: "/studio/sync/:boardId" },
+  { expose: true, sensitive: true, auth: true, path: "/studio/sync/:boardId" },
   async (handshake, stream) => {
     const a = tenantCaller();
     await gate.requireModule("studio", a.tenantID);
@@ -60,7 +61,7 @@ export const studioSync = api.streamInOut<SyncHandshake, DocInFrame, DocOutFrame
       key: randomUUID(),
       tenantId: a.tenantID,
       userId: a.userID,
-      name: a.displayName,
+      name: await callerName(a),
       send: (m: DocOutFrame) => {
         safeSend(() => stream.send(m));
       },

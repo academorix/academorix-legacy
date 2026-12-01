@@ -278,7 +278,7 @@ async function boardRows(a: Caller, ids: string[] | null, status?: string) {
 
 /** `GET /commerce/admin/memberships` — Finance › Memberships (orders.manage). */
 export const adminMemberships = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/memberships" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/memberships" },
   async (req: { status?: Query<"status"> }): Promise<MembershipsBoardWire> =>
     guard(async () => {
       const a = me();
@@ -326,7 +326,13 @@ function deskChange(req: DeskChangeRequest): DeskMembershipChange {
  * granted. Nothing else is charged or refunded. Audited.
  */
 export const adminUpdateMembership = api(
-  { expose: true, auth: true, method: "PUT", path: "/commerce/admin/memberships/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/commerce/admin/memberships/:id",
+  },
   async (req: DeskChangeRequest): Promise<MembershipBoardRowWire> =>
     guard(async () => {
       const a = me();
@@ -493,7 +499,13 @@ interface PayerActionRequest extends Idem {
  * reactivates their child's membership (family app). A guardian who isn't the payer is refused.
  */
 export const payerUpdateMembership = api(
-  { expose: true, auth: true, method: "PUT", path: "/commerce/memberships/:id/action" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/commerce/memberships/:id/action",
+  },
   async (req: PayerActionRequest): Promise<MembershipContractWire> =>
     guard(async () => {
       const a = me();
@@ -593,7 +605,7 @@ export const payerUpdateMembership = api(
  * half; the client composes `family()` from both.
  */
 export const familyBilling = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/family" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/family" },
   async (): Promise<FamilyBillingWire> =>
     guard(async () => {
       const a = me();
@@ -638,6 +650,7 @@ export const familyBilling = api(
 export const familyInvoices = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/family/invoices",
@@ -669,6 +682,7 @@ export const familyInvoices = api(
 export const familyInvoice = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/family/invoices/:id",
@@ -698,7 +712,7 @@ export const familyInvoice = api(
  * else gets not_found. Built in memory per request, never stored.
  */
 export const invoicePdf = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/invoices/:id/pdf" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/invoices/:id/pdf" },
   async (req: { id: string; lang?: Query<"lang"> }): Promise<InvoiceFileWire> =>
     guard(async () => {
       const a = me();
@@ -732,7 +746,13 @@ export const invoicePdf = api(
  * by the payer, a guardian of the athlete and finance staff of the scope; anyone else not_found.
  */
 export const creditNotePdf = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/credit-notes/:id/pdf" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/credit-notes/:id/pdf",
+  },
   async (req: { id: string; lang?: Query<"lang"> }): Promise<InvoiceFileWire> =>
     guard(async () => {
       const a = me();
@@ -999,6 +1019,7 @@ async function adminInvoiceRows(a: Caller, ids: readonly string[]): Promise<Admi
 export const adminInvoices = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/invoices",
@@ -1050,6 +1071,7 @@ export const adminInvoices = api(
 export const adminInvoice = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/invoices/:id",
@@ -1100,6 +1122,7 @@ interface IssueInvoiceRequest extends Idem {
 export const issueOneOffInvoice = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/invoices",
@@ -1190,6 +1213,7 @@ interface VoidRequest extends Idem {
 export const voidInvoices = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/invoices/void",
@@ -1242,6 +1266,7 @@ export const voidInvoices = api(
 export const creditInvoiceBalanceEndpoint = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/invoices/:id/credit-balance",
@@ -1285,7 +1310,13 @@ export const creditInvoiceBalanceEndpoint = api(
  * per invoice per day (a second the same day succeeds without sending again).
  */
 export const remindInvoices = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/invoices/remind" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/invoices/remind",
+  },
   async (req: Idem & { invoiceIds: string[] }): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
@@ -1369,6 +1400,7 @@ interface RecordPaymentRequest extends Idem {
 export const recordInvoicePayment = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/invoices/:id/payments",
@@ -1514,7 +1546,7 @@ export interface PayerOptionWire {
  * phone through `/front-desk/walk-in`) — page with a cursor if an academy outgrows 500 payers.
  */
 export const adminPayers = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/payers" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/payers" },
   async (req: {
     q?: Query<"q">;
     limit?: Query<number, "limit">;

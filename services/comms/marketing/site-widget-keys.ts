@@ -405,7 +405,7 @@ export async function listView(a: Caller): Promise<WidgetKeysWire> {
 
 /** `GET /marketing/site/widget-keys` */
 export const listWidgetKeys = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/widget-keys" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/site/widget-keys" },
   async (): Promise<WidgetKeysWire> =>
     guard(async () => {
       const a = editor();
@@ -424,7 +424,13 @@ interface WidgetKeyCreateRequest {
 
 /** `POST /marketing/site/widget-keys` — a new key (at most 5 working ones). */
 export const createWidgetKey = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/widget-keys" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/widget-keys",
+  },
   async (req: WidgetKeyCreateRequest): Promise<WidgetKeyWire> =>
     guard(async () => {
       const a = editor();
@@ -501,7 +507,13 @@ interface SitesRequest {
 
 /** `PATCH /marketing/site/widget-keys/:id/sites` — add or remove one allowed site. */
 export const changeWidgetKeySites = api(
-  { expose: true, auth: true, method: "PATCH", path: "/marketing/site/widget-keys/:id/sites" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/marketing/site/widget-keys/:id/sites",
+  },
   async (req: SitesRequest): Promise<WidgetKeyWire> =>
     guard(async () => {
       const a = editor();
@@ -559,7 +571,13 @@ interface RotateRequest {
 
 /** `POST /marketing/site/widget-keys/:id/rotate` — a new key with the same name and sites. */
 export const rotateWidgetKey = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/widget-keys/:id/rotate" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/widget-keys/:id/rotate",
+  },
   async (req: RotateRequest): Promise<WidgetKeyWire> =>
     guard(async () => {
       const a = editor();
@@ -635,7 +653,13 @@ interface RevokeRequest {
  * minutes (`step_up_required` otherwise): keys decide where the academy's forms can appear.
  */
 export const revokeWidgetKey = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/widget-keys/:id/revoke" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/widget-keys/:id/revoke",
+  },
   async (req: RevokeRequest): Promise<WidgetKeysWire> =>
     guard(async () => {
       const a = editor();
@@ -691,7 +715,13 @@ interface DismissRequest {
 
 /** `POST /marketing/site/widget-keys/:id/dismiss` — "Not ours": stop warning about a host. */
 export const dismissWidgetHost = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/widget-keys/:id/dismiss" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/widget-keys/:id/dismiss",
+  },
   async (req: DismissRequest): Promise<WidgetKeyWire> =>
     guard(async () => {
       const a = editor();
@@ -820,7 +850,13 @@ export function usageView(
 
 /** `GET /marketing/site/widget-usage?days=7|30` */
 export const widgetUsage = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/widget-usage" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/site/widget-usage",
+  },
   async (req: { days?: Query<"days"> }): Promise<WidgetUsageWire> =>
     guard(async () => {
       const a = editor();
@@ -991,7 +1027,13 @@ export const pageReader = { read: readPage };
 
 /** `POST /marketing/site/widget-check` — "Check my site". */
 export const checkWidgetPage = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/widget-check" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/widget-check",
+  },
   async (req: { url: string }): Promise<WidgetCheckWire> =>
     guard(async () => {
       const a = editor();
@@ -1067,7 +1109,7 @@ export async function keyFor(
  * Holds nothing but public facts (the academy's own sites); never sets or reads a cookie.
  */
 export const widgetAccess = api(
-  { expose: true, auth: false, method: "GET", path: "/sites/widget-access" },
+  { expose: true, sensitive: true, auth: false, method: "GET", path: "/sites/widget-access" },
   async (req: { host: Query<"host">; key: Query<"key"> }): Promise<WidgetAccessWire> =>
     guard(async () => {
       await hitIp(sendLimits, ACCESS_IP);

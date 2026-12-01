@@ -60,6 +60,7 @@ import {
   windowRef,
 } from "./shared";
 import { gate } from "../gate";
+import { callerName } from "../caller-name";
 
 /*
  * Waitlists and offers. One queue per team (siblings, then returning athletes, then everyone,
@@ -156,7 +157,7 @@ async function entryViewOf(
 
 /** `adminWaitlist` — per team: places, window, the ordered queue (waiting first) with offers. */
 export const waitlistBoard = api(
-  { expose: true, auth: true, method: "GET", path: "/people/waitlist" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/waitlist" },
   async (req: { teamId?: Query<"teamId"> }): Promise<WaitlistBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -236,7 +237,7 @@ interface JoinWaitlistRequest {
 
 /** `joinWaitlist` — staff add a known child (or a new one) for a known guardian. */
 export const joinWaitlist = api(
-  { expose: true, auth: true, method: "POST", path: "/people/waitlist" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/waitlist" },
   async (req: JoinWaitlistRequest): Promise<WaitlistEntryViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -361,7 +362,13 @@ interface RemoveEntryRequest {
 
 /** `removeFromWaitlist` — a live offer is withdrawn with it. */
 export const removeFromWaitlist = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/waitlist/:entryId/remove" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/waitlist/:entryId/remove",
+  },
   async (req: RemoveEntryRequest): Promise<WaitlistEntryViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -394,7 +401,7 @@ export const removeFromWaitlist = api(
                 { filters: { scope: false } },
               );
               if (o && o.status === "sent")
-                await closeOffer(em, o, "withdrawn", actorOf(a), req.reason.trim(), now);
+                await closeOffer(em, o, "withdrawn", await actorOf(a), req.reason.trim(), now);
             }
             entry.status = "removed";
             entry.note = req.reason.trim();
@@ -436,7 +443,13 @@ interface SendOfferRequest {
 
 /** `sendOffer` — offer a free place now; out of turn needs a reason. */
 export const sendOffer = api(
-  { expose: true, auth: true, method: "POST", path: "/people/waitlist/:entryId/offer" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/people/waitlist/:entryId/offer",
+  },
   async (req: SendOfferRequest): Promise<OfferViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -498,7 +511,7 @@ export const sendOffer = api(
               team,
               "manual",
               new Date(expiresAt),
-              actorOf(a),
+              await actorOf(a),
               req.planId ?? null,
             );
             if (req.reason?.trim()) o.reason = req.reason.trim();
@@ -514,7 +527,7 @@ export const sendOffer = api(
               em,
               (reg?.leadId as string | null) ?? null,
               "offer",
-              actorOf(a),
+              await actorOf(a),
               `Place offered on ${team.name}`,
             );
             await em.flush();
@@ -529,7 +542,7 @@ export const sendOffer = api(
 
 /** `runWaitlist` — the sweep on demand: expire due offers, then offer every free place. */
 export const runWaitlist = api(
-  { expose: true, auth: true, method: "POST", path: "/people/waitlist/run" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/waitlist/run" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     teamId?: string;
@@ -573,7 +586,7 @@ interface OfferQueryRequest {
 
 /** `adminOffers`, newest first. */
 export const listOffers = api(
-  { expose: true, auth: true, method: "GET", path: "/people/offers" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/offers" },
   async (req: OfferQueryRequest): Promise<{ offers: OfferViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -607,7 +620,13 @@ interface WithdrawOfferRequest {
 
 /** `withdrawOffer` — the child goes back to waiting. */
 export const withdrawOffer = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/offers/:offerId/withdraw" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/offers/:offerId/withdraw",
+  },
   async (req: WithdrawOfferRequest): Promise<OfferViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -632,7 +651,7 @@ export const withdrawOffer = api(
               new Date(),
             );
             if (why) throw coded.failedPrecondition("people_failed_precondition", why);
-            await closeOffer(em, o, "withdrawn", actorOf(a), req.reason.trim());
+            await closeOffer(em, o, "withdrawn", await actorOf(a), req.reason.trim());
             const team = await teamOf(em, o.teamId);
             fx.offer(o, "withdrawn", team.name);
             fx.audit({
@@ -660,7 +679,13 @@ export const withdrawOffer = api(
 
 /** `extendOffer` — a new deadline (a day to two weeks from now). */
 export const extendOffer = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/offers/:offerId/extend" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/offers/:offerId/extend",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     offerId: string;
@@ -737,7 +762,13 @@ interface RespondOfferRequest {
  * the child; declining frees the place and the next family is offered it at once.
  */
 export const respondOffer = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/offers/:offerId/respond" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/offers/:offerId/respond",
+  },
   async (req: RespondOfferRequest): Promise<OfferViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -758,7 +789,7 @@ export const respondOffer = api(
         async () => {
           const orm = await getOrm();
           const fx = new Effects(a.tenantID, a);
-          const by = actorOf(a);
+          const by = await actorOf(a);
           const view = await withTenant(orm, a, async (em) => {
             const o = await offerOr404(em, req.offerId);
             const v = await loadViewer(em, a);
@@ -777,7 +808,7 @@ export const respondOffer = api(
             const reason =
               [
                 req.reason?.trim(),
-                onBehalf ? `Recorded by ${a.displayName} on the family's behalf` : null,
+                onBehalf ? `Recorded by ${await callerName(a)} on the family's behalf` : null,
               ]
                 .filter(Boolean)
                 .join(" · ") || null;
@@ -887,7 +918,7 @@ export const respondOffer = api(
 
 /** `familyEnrollment` — the caller's requests, waitlist places and offers. */
 export const familyEnrollment = api(
-  { expose: true, auth: true, method: "GET", path: "/people/family/enrollment" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/family/enrollment" },
   async (): Promise<FamilyEnrollmentWire> =>
     guard(async () => {
       const a = tenantCaller();

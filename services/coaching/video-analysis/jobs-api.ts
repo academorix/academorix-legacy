@@ -38,7 +38,7 @@ const flagOn = async (a: Caller, key: string) =>
   (await config.capabilityFlag({ key }, { authData: a })).on;
 
 export const myVideoJobs = api(
-  { expose: true, auth: true, method: "GET", path: "/video/jobs" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/video/jobs" },
   async (): Promise<{ jobs: VideoActivityJobWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

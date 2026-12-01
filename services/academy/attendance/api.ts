@@ -594,7 +594,14 @@ async function detectAbsenceStreaks(
 
 /** The register for a session (pre-filled from RSVPs until the first save). */
 export const attendance = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/attendance/:eventId" },
+  {
+    expose: true,
+    sensitive: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/attendance/:eventId",
+  },
   async ({ eventId }: { eventId: string }): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -624,7 +631,14 @@ export const attendance = api(
  * academy is suspended). Safety read.
  */
 export const myRegistersToday = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/attendance/today" },
+  {
+    expose: true,
+    sensitive: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/attendance/today",
+  },
   async (): Promise<{ registers: TodayRegisterWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -683,6 +697,7 @@ interface SaveRequest {
 export const saveAttendance = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/attendance/:eventId",
@@ -827,6 +842,7 @@ export function offlineConflict(
 export const markAthlete = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/attendance/:eventId/marks",
@@ -920,7 +936,7 @@ export const markAthlete = api(
  * confirmed register is never reopened; the note is required.
  */
 export const rejectAttendance = api(
-  { expose: true, auth: true, method: "PUT", path: "/attendance/:eventId/reject" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/attendance/:eventId/reject" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     eventId: string;
@@ -1022,7 +1038,7 @@ export const rejectAttendance = api(
 
 /** Confirm + lock a submitted register (head coach / manager). A second call is a no-op. */
 export const lockAttendance = api(
-  { expose: true, auth: true, method: "PUT", path: "/attendance/:eventId/lock" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/attendance/:eventId/lock" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     eventId: string;
@@ -1095,6 +1111,7 @@ interface CorrectRequest {
 export const correctMark = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/attendance/:eventId/marks/:athleteId/correct",
@@ -1196,6 +1213,7 @@ export const correctMark = api(
 export const athleteAttendance = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/attendance/athletes/:athleteId",
@@ -1261,7 +1279,7 @@ const STREAK_WINDOW = 200;
  * `streak` is null when the caller has no athlete record here. Counts only, no other field.
  */
 export const myTrainingStreak = api(
-  { expose: true, auth: true, method: "GET", path: "/attendance/me/streak" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/attendance/me/streak" },
   async (): Promise<{ streak: { current: number; best: number } | null }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1312,7 +1330,14 @@ export interface RegisterSummaryWire {
  * team) are answered — an unknown or out-of-reach id is simply absent (no register yet).
  */
 export const registerSummaries = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/attendance/registers" },
+  {
+    expose: true,
+    sensitive: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/attendance/registers",
+  },
   async (req: { eventIds: Query<string[]> }): Promise<{ registers: RegisterSummaryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

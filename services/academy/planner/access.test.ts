@@ -38,11 +38,16 @@ describe("canPlan", () => {
   });
 
   it("a write on behalf records the operator as the actor and the member as on-behalf-of", () => {
-    const m = auditMessage(w.operatorAsOwner, w.tenantId, {
-      action: "venue_plan.created",
-      scopePath: w.rootPath,
-      target: { type: "venue_plan", id: "vpl_x" },
-    });
+    const m = auditMessage(
+      w.operatorAsOwner,
+      w.tenantId,
+      {
+        action: "venue_plan.created",
+        scopePath: w.rootPath,
+        target: { type: "venue_plan", id: "vpl_x" },
+      },
+      { name: "Member", operatorName: "Operator" },
+    );
     expect(m.actor.userId).toBe(w.operatorAsOwner.actingFor!.operatorUserID);
     expect(m.actor.onBehalfOf).toMatchObject({ userId: w.owner.userID });
   });

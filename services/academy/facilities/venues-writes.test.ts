@@ -348,12 +348,17 @@ describe("venue audit inside a support session (E8)", () => {
 
   it("the record's actor is the operator, on behalf of the member, with the reason beside it", () => {
     const a = { userID: "usr_member", actingFor: acting } as unknown as AuthData;
-    const msg = auditMessage(a, "ten_1", {
-      action: "venue.published",
-      scopePath: "root",
-      target: { type: "venue", id: "res_1" },
-      reason: supportReason(a),
-    });
+    const msg = auditMessage(
+      a,
+      "ten_1",
+      {
+        action: "venue.published",
+        scopePath: "root",
+        target: { type: "venue", id: "res_1" },
+        reason: supportReason(a),
+      },
+      { name: "Member", operatorName: "Operator" },
+    );
     expect(msg.actor.userId).toBe("usr_op1");
     expect(msg.reason).toBe("support session ims_t1, grant sag_t1");
   });

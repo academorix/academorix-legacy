@@ -179,7 +179,6 @@ describe("change password", () => {
       ...a,
       actingFor: {
         operatorUserID: "usr_operator",
-        operatorName: "Op",
         grantID: "grt_x",
         grantScope: "root",
         sessionID: "ses_x",

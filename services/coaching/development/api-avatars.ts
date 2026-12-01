@@ -126,6 +126,7 @@ export interface CardAvatarWire {
 export const createCardAvatar = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/development/athletes/:athleteId/card-avatar",

@@ -86,6 +86,7 @@ import {
 import { unversionedPhotoPolicy } from "./consent-policy";
 import { notifications, tenancy } from "~encore/clients";
 import { authAs } from "../../lib/synthetic-auth";
+import { callerName } from "./caller-name";
 
 /*
  * Internal endpoints (expose: false) and event handlers.
@@ -658,7 +659,7 @@ export const recordAiAccess = api(
         );
       if (!ids.length) return { written: 0 };
       const source = req.source;
-      const reason = aiAccessLine(source, a.displayName);
+      const reason = aiAccessLine(source, await callerName(a));
       return withTenant(await getOrm(), a, async (em) => {
         const own = {
           childIds: await childIdsOf(em, a.userID),
@@ -681,7 +682,7 @@ export const recordAiAccess = api(
             tenantId: a.tenantID as never,
             athleteId: x.id as never,
             actorUserId: a.userID as never,
-            actorName: a.displayName,
+            actorName: await callerName(a),
             actorRole: primaryRole(a),
             resource: "ai_draft",
             action: "view",
@@ -716,7 +717,7 @@ export const recordVideoAccess = api(
           `${VIDEO_ACCESS_MAX} athletes per call at most`,
         );
       if (!ids.length) return { written: 0 };
-      const reason = videoAccessLine(a.displayName);
+      const reason = videoAccessLine(await callerName(a));
       return withTenant(await getOrm(), a, async (em) => {
         const own = {
           childIds: await childIdsOf(em, a.userID),
@@ -739,7 +740,7 @@ export const recordVideoAccess = api(
             tenantId: a.tenantID as never,
             athleteId: x.id as never,
             actorUserId: a.userID as never,
-            actorName: a.displayName,
+            actorName: await callerName(a),
             actorRole: primaryRole(a),
             resource: VIDEO_ACCESS_RESOURCE,
             action: "view",

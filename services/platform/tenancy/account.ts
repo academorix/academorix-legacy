@@ -127,7 +127,7 @@ async function accountOf(em: EntityManager, tenantId: string) {
 
 /** `GET /account` — the account that owns the active academy. */
 export const account = api(
-  { expose: true, auth: true, method: "GET", path: "/account" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/account" },
   async (): Promise<AccountWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -147,7 +147,7 @@ export const account = api(
 
 /** `GET /account/academies` — every academy under the caller's account. */
 export const accountAcademies = api(
-  { expose: true, auth: true, method: "GET", path: "/account/academies" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/account/academies" },
   async (): Promise<{ academies: AccountAcademyWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -167,7 +167,7 @@ export const accountAcademies = api(
 
 /** `GET /account/entities` — every business entity of the account, archived included. */
 export const businessEntities = api(
-  { expose: true, auth: true, method: "GET", path: "/account/entities" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/account/entities" },
   async (): Promise<{ entities: BusinessEntityWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -224,7 +224,14 @@ interface CreateEntityRequest {
 
 /** `POST /account/entities` */
 export const createBusinessEntity = api(
-  { expose: true, auth: true, method: "POST", path: "/account/entities", tags: ["financial"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/account/entities",
+    tags: ["financial"],
+  },
   async (req: CreateEntityRequest): Promise<BusinessEntityWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -308,6 +315,7 @@ const maskTail = (n: string | null | undefined) => (n ? `…${n.slice(-4)}` : nu
 export const setEntityVatStatus = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/account/entities/:id/vat-status",
@@ -572,7 +580,13 @@ interface EntityStatusRequest {
 
 /** `PUT /account/entities/:id/status` — idempotent state transition. */
 export const setBusinessEntityStatus = api(
-  { expose: true, auth: true, method: "PUT", path: "/account/entities/:id/status" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/account/entities/:id/status",
+  },
   async (req: EntityStatusRequest): Promise<BusinessEntityWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -599,7 +613,13 @@ interface EntityVerificationRequest {
 
 /** `PUT /account/entities/:id/verification` — submit for review; needs an IBAN, complete tax details and a legal document. */
 export const requestEntityVerification = api(
-  { expose: true, auth: true, method: "PUT", path: "/account/entities/:id/verification" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/account/entities/:id/verification",
+  },
   async (req: EntityVerificationRequest): Promise<BusinessEntityWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -644,7 +664,7 @@ export const requestEntityVerification = api(
 
 /** `PATCH /account` — rename the account above the active academy. `settings.tenant.edit`. */
 export const renameAccount = api(
-  { expose: true, auth: true, method: "PATCH", path: "/account" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/account" },
   async (req: { idempotencyKey: Header<"Idempotency-Key">; name: string }): Promise<AccountWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -835,7 +855,7 @@ async function readPage(target: PageTarget) {
 
 /** `GET /settings/:key` — a settings page's stored values (`{}` until saved). `settings.tenant.view`. */
 export const scopeSettings = api(
-  { expose: true, auth: true, method: "GET", path: "/settings/:key" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/settings/:key" },
   async ({ key }: { key: string }): Promise<ScopeSettingsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -852,7 +872,7 @@ export const scopeSettings = api(
  * publishes `settings-changed`; a concurrent save answers `aborted` (reload and retry).
  */
 export const saveScopeSettings = api(
-  { expose: true, auth: true, method: "PATCH", path: "/settings/:key" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/settings/:key" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     key: string;

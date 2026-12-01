@@ -25,6 +25,7 @@ import { API_KEY_PREFIX, hashOf, type ApiKeyAccess } from "./api-key-lookup";
 import { recordAudit } from "./audit-publish";
 import { accountHasFactor } from "./member-factor-guard";
 import { getOrm } from "./orm";
+import { operatorName } from "./caller-names";
 
 /**
  * ACA-2769 e1v: hold the creator's membership of this academy (FOR SHARE) for the rest of the
@@ -196,7 +197,7 @@ async function tellKeyCreated(a: AuthData, keyUuid: string, via: "create" | "rot
     userUuid: fromPublicId("user", a.userID),
     dedupe: keyUuid,
     actor: a.actingFor
-      ? { userId: a.actingFor.operatorUserID, name: a.actingFor.operatorName }
+      ? { userId: a.actingFor.operatorUserID, name: (await operatorName(a)) ?? "Operator" }
       : undefined,
     details: { via },
   });
@@ -243,7 +244,7 @@ function mayManage(a: AuthData): boolean {
 
 /** `GET /identity/api-keys` — the academy's keys, newest first (revoked ones included). */
 export const listApiKeys = api(
-  { expose: true, auth: true, method: "GET", path: "/identity/api-keys" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/identity/api-keys" },
   async (): Promise<ApiKeyList> =>
     guard(async () => {
       const a = tenantCaller();
@@ -389,7 +390,13 @@ export const createApiKey = api(
 
 /** `PUT /identity/api-keys/:keyId/revoke` — the key stops working on its next request. */
 export const revokeApiKey = api(
-  { expose: true, auth: true, method: "PUT", path: "/identity/api-keys/:keyId/revoke" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/identity/api-keys/:keyId/revoke",
+  },
   async (req: { keyId: string; idempotencyKey: Header<"Idempotency-Key"> }): Promise<ApiKeyView> =>
     guard(async () => {
       const a = manager();

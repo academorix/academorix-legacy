@@ -40,7 +40,13 @@ const TENANT = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
 
 /** `GET /commerce/admin/invoices/:id/payments` — the cash / transfer / terminal payments on an invoice. */
 export const invoicePaymentsList = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/invoices/:id/payments" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/invoices/:id/payments",
+  },
   async (req: { id: string }): Promise<{ payments: InvoicePaymentWire[] }> =>
     guard(async () => {
       const a = me();
@@ -111,6 +117,7 @@ interface ReversePaymentRequest {
 export const reverseInvoicePayment = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/invoices/:id/payments/:paymentId/reverse",

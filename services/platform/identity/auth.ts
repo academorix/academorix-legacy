@@ -3,6 +3,7 @@ import { effectiveSessionMaxAgeHours } from "@academorix/identity";
 import { resolvePermissions } from "@academorix/iam";
 import { isLtreePath, toPublicId, tryFromPublicId } from "@academorix/db";
 import { Gateway, type Header } from "encore.dev/api";
+import { AUTH_HANDLER_KEYS, slimAuthData } from "@academorix/backend-kit/auth-data";
 import { authHandler } from "encore.dev/auth";
 import { warn } from "encore.dev/log";
 import { iam, tenancy } from "~encore/clients";
@@ -33,6 +34,7 @@ import { verifyAccessJwt } from "./jwks";
 import { membershipOf } from "./membership-store";
 import { operatorEnrolmentOf, operatorSessionInfo } from "./operator-session";
 import { memberSessionLocked } from "./session-lock";
+import { sealSessionRef } from "./session-ref";
 import { opsAccessGranted } from "./ops-claim";
 import { authorityPrincipalOf } from "./authority-principal-store";
 import {
@@ -353,10 +355,9 @@ export async function authDataFor(
       );
     return {
       userID,
-      displayName: id.name,
       personID: id.personID,
       method: id.method,
-      sessionID: id.sessionID,
+      sessionRef: sealSessionRef(id.sessionID),
       tenantID: null,
       principal: "authority",
       authority,
@@ -474,10 +475,9 @@ export async function authDataFor(
     principal: "member" as const,
     ...(realm ? { realm } : {}),
     ...realmExtras(realmVerdict),
-    displayName: id.name,
     personID: id.personID,
     method: id.method,
-    sessionID: id.sessionID,
+    sessionRef: sealSessionRef(id.sessionID),
     tenantID,
     operator,
     // Never inside an Impersonation Session: the operator's own sign-in is not the member's.
@@ -707,7 +707,9 @@ export async function resolveAuth(p: AuthParams): Promise<AuthData> {
   // An academy's stamp (removal, leaving, deprovisioning): the academy the credential names and
   // the one the request resolved to. The member's other academies are never touched.
   assertLiveInAcademy(stamps, id.issuedAt, [id.activeTenantId, a.tenantID]);
-  return a;
+  // Ids only (ACA-2952 trace leak lane 1): Encore writes this answer into every auth span and every
+  // x-encore-meta-authdata header, so nothing beyond AUTH_DATA_KEYS ever leaves the handler.
+  return slimAuthData(a, AUTH_HANDLER_KEYS);
 }
 
 export const auth = authHandler<AuthParams, AuthData>(resolveAuth);

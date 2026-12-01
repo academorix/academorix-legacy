@@ -175,7 +175,7 @@ async function check(em: EntityManager, f: AutomationFields): Promise<string> {
 
 /** `GET /marketing/automations` — every automation that is not archived, A–Z. */
 export const automations = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/automations" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/automations" },
   async (): Promise<{ items: AutomationViewWire[] }> =>
     guard(async () => {
       const a = me();
@@ -189,7 +189,7 @@ interface AutomationInputWire extends Idem, AutomationFields {}
 
 /** `POST /marketing/automations` — a draft; nothing is sent until it is switched on. */
 export const createAutomation = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/automations" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/marketing/automations" },
   async (req: AutomationInputWire): Promise<AutomationViewWire> =>
     guard(async () => {
       const a = me();
@@ -255,7 +255,13 @@ interface AutomationPatchWire extends Idem, Partial<AutomationFields> {
  * a new wait re-times people still waiting (from when they joined). A new audience is looked at afresh: the people already in it are recorded, not messaged.
  */
 export const updateAutomation = api(
-  { expose: true, auth: true, method: "PATCH", path: "/marketing/automations/:automationId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/marketing/automations/:automationId",
+  },
   async (req: AutomationPatchWire): Promise<AutomationViewWire> =>
     guard(async () => {
       const a = me();
@@ -363,6 +369,7 @@ interface AutomationStatusWire extends Idem {
 export const setAutomationStatus = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/marketing/automations/:automationId/status",

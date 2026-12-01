@@ -118,7 +118,7 @@ function anchorFor(all: Resource[], a: Parameters<typeof can>[0], named: Resourc
 
 /** The catalogue. Managers also see the extras that are switched off. */
 export const hireExtras = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/hire/extras" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/facilities/hire/extras" },
   async (): Promise<{ extras: HireExtraWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -151,7 +151,7 @@ export interface CreateHireExtraRequest {
 }
 
 export const createHireExtra = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/hire/extras" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/facilities/hire/extras" },
   async (req: CreateHireExtraRequest): Promise<HireExtraWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -224,7 +224,13 @@ export interface UpdateHireExtraRequest {
 }
 
 export const updateHireExtra = api(
-  { expose: true, auth: true, method: "PUT", path: "/facilities/hire/extras/:extraId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/facilities/hire/extras/:extraId",
+  },
   async (req: UpdateHireExtraRequest): Promise<HireExtraWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -315,7 +321,13 @@ export interface SwitchHireExtraRequest {
 
 /** Switch an extra on or off (an extra that is off is not offered with a hire and is listed to managers only). */
 export const setHireExtraActive = api(
-  { expose: true, auth: true, method: "PUT", path: "/facilities/hire/extras/:extraId/active" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/facilities/hire/extras/:extraId/active",
+  },
   async (req: SwitchHireExtraRequest): Promise<HireExtraWire> =>
     guard(async () => {
       const a = tenantCaller();

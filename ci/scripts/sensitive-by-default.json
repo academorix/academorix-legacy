@@ -1,0 +1,313 @@
+{
+  "note": "Trace leak lane 1 (ACA-2952, CTO 1 Dec 2026; ci/scripts/check-sensitive-credential-fields.mjs, modes `exposed` and `token-paths`; docs/standards/security.md). Encore records every request header (Authorization, Cookie), every response header (Set-Cookie) and the payload of an endpoint that is not `sensitive`, so EVERY exposed endpoint says `sensitive: true`. `public` is the strict allow-list of exposed endpoints that stay recorded: no credential, no cookie or Authorization (machine probes and static metadata only), no personal data; an endpoint with `auth: true` is never listed (it receives Authorization or the cookie by definition). `tokenPaths.baseline` is the temporary list of paths that carry a bearer value in a path segment (Encore records the URL path even on a sensitive endpoint); each is removed by trace-leak lane 2 (F3) and the list only shrinks. `tokenPaths.reviewed` is a `key` or `code` segment that names a thing (a setting, a form, a sport), never a credential.",
+  "public": [
+    {
+      "endpoint": "GET /health",
+      "reason": "the Better Stack uptime probe: no credential, no cookie (a monitor, not a browser), returns { ok, revision } only"
+    },
+    {
+      "endpoint": "GET /health/deep",
+      "reason": "the status-page probe: no credential, no cookie, returns component words and a time, no tenant, person or host"
+    },
+    {
+      "endpoint": "GET /health/pubsub",
+      "reason": "the Pub/Sub delivery monitor: no credential, no cookie, returns ok/status words and a time"
+    },
+    {
+      "endpoint": "GET /health/payments-webhook",
+      "reason": "the payments webhook monitor: no credential, no cookie, returns ok and check words, no data"
+    },
+    {
+      "endpoint": "GET /oauth/jwks",
+      "reason": "the OAuth public signing keys, fetched by MCP / OAuth clients without a credential; public keys only, no personal data"
+    },
+    {
+      "endpoint": "GET /oauth/metadata",
+      "reason": "the OAuth authorization-server metadata document, static and public, fetched by clients without a credential"
+    },
+    {
+      "endpoint": "GET /.well-known/oauth-protected-resource",
+      "reason": "RFC 9728 protected-resource metadata, static and public, fetched by MCP clients before they hold a credential"
+    },
+    {
+      "endpoint": "GET /.well-known/oauth-protected-resource/mcp",
+      "reason": "RFC 9728 protected-resource metadata for the MCP resource, static and public, fetched before a credential exists"
+    }
+  ],
+  "tokenPaths": {
+    "baseline": [
+      {
+        "endpoint": "GET /people/invites/preview/:token",
+        "segment": ":token",
+        "reason": "invite preview token in the path; removed by trace-leak lane 2 (F3)"
+      },
+      {
+        "endpoint": "* /people/leads/unsubscribe/:token",
+        "segment": ":token",
+        "reason": "lead unsubscribe token in the path; removed by trace-leak lane 2 (F3)"
+      },
+      {
+        "endpoint": "* /marketing/unsubscribe/:token",
+        "segment": ":token",
+        "reason": "marketing unsubscribe token in the path; removed by trace-leak lane 2 (F3)"
+      },
+      {
+        "endpoint": "* /marketing/confirm/:token",
+        "segment": ":token",
+        "reason": "marketing double opt-in confirm token in the path; removed by trace-leak lane 2 (F3)"
+      },
+      {
+        "endpoint": "PUT /development/shares/:token/revoke",
+        "segment": ":token",
+        "reason": "development share token in the path; removed by trace-leak lane 2 (F3)"
+      },
+      {
+        "endpoint": "GET /public/shares/:token",
+        "segment": ":token",
+        "reason": "development share token in the path; removed by trace-leak lane 2 (F3)"
+      },
+      {
+        "endpoint": "GET /commerce/pay-links/:token",
+        "segment": ":token",
+        "reason": "commerce pay-link token in the path; removed by trace-leak lane 2 (F3)"
+      },
+      {
+        "endpoint": "POST /commerce/pay-links/:token/intent",
+        "segment": ":token",
+        "reason": "commerce pay-link token in the path; removed by trace-leak lane 2 (F3)"
+      },
+      {
+        "endpoint": "PUT /file-uploads/:token",
+        "segment": ":token",
+        "reason": "file upload token in the path; removed by trace-leak lane 2 (F3)"
+      },
+      {
+        "endpoint": "GET /public/authority/invitations/:token",
+        "segment": ":token",
+        "reason": "authority invitation token in the path; removed by trace-leak lane 2 (F3)"
+      },
+      {
+        "endpoint": "DELETE /notifications/push-devices/:token",
+        "segment": ":token",
+        "reason": "push device token in the path (AGENTS.md: never logged); removed by trace-leak lane 2 (F3)"
+      },
+      {
+        "endpoint": "POST /integrations/footbar/webhook/:token",
+        "segment": ":token",
+        "reason": "Footbar webhook token in the path; removed by trace-leak lane 2 (F3)"
+      },
+      {
+        "endpoint": "GET /go/:code",
+        "segment": ":code",
+        "reason": "short link code (policy pending); removed by trace-leak lane 2 (F3)"
+      },
+      {
+        "endpoint": "GET /go/l/:code",
+        "segment": ":code",
+        "reason": "marketing short link code (policy pending); removed by trace-leak lane 2 (F3)"
+      },
+      {
+        "endpoint": "GET /public/marketing/l/:code",
+        "segment": ":code",
+        "reason": "marketing short link code (policy pending); removed by trace-leak lane 2 (F3)"
+      },
+      {
+        "endpoint": "PUT /notifications/short-links/:code/revoke",
+        "segment": ":code",
+        "reason": "short link code (policy pending); removed by trace-leak lane 2 (F3)"
+      },
+      {
+        "endpoint": "GET /feeds/:feedId/:token",
+        "segment": ":token",
+        "reason": "the calendar subscription feed's token (`<token>.ics`, hashed at rest, revocable): calendar apps fetch a bare URL, so it moves to the query of this raw sensitive endpoint, which Encore does not record. Found by f1v (the segment was named :file, so T2 could not see it); removed by trace-leak lane 2 (F3)"
+      }
+    ],
+    "reviewed": [
+      {
+        "endpoint": "GET /development/norms/:testKey",
+        "segment": ":testKey",
+        "reason": "a fitness test's catalogue key (sprint_30m), the same for every academy; not a credential"
+      },
+      {
+        "endpoint": "PUT /development/norms/:testKey",
+        "segment": ":testKey",
+        "reason": "a fitness test's catalogue key (sprint_30m), the same for every academy; not a credential"
+      },
+      {
+        "endpoint": "DELETE /forms/:key/draft",
+        "segment": ":key",
+        "reason": "an academy form's key (registration, trial); a name, not a credential"
+      },
+      {
+        "endpoint": "GET /forms/:key/draft",
+        "segment": ":key",
+        "reason": "an academy form's key (registration, trial); a name, not a credential"
+      },
+      {
+        "endpoint": "PUT /forms/:key/draft",
+        "segment": ":key",
+        "reason": "an academy form's key (registration, trial); a name, not a credential"
+      },
+      {
+        "endpoint": "PUT /forms/:key/publish",
+        "segment": ":key",
+        "reason": "an academy form's key (registration, trial); a name, not a credential"
+      },
+      {
+        "endpoint": "GET /forms/:key",
+        "segment": ":key",
+        "reason": "an academy form's key (registration, trial); a name, not a credential"
+      },
+      {
+        "endpoint": "GET /marketing/site/v2/images/:key/url",
+        "segment": ":key",
+        "reason": "a site image's slot key on the academy's website; a name, not a credential"
+      },
+      {
+        "endpoint": "PATCH /marketing/site/v2/images/:key",
+        "segment": ":key",
+        "reason": "a site image's slot key on the academy's website; a name, not a credential"
+      },
+      {
+        "endpoint": "GET /sites/download/:key",
+        "segment": ":key",
+        "reason": "a published website file's public key (the file is public on the academy's live site; the signed URL it redirects to is never in the path)"
+      },
+      {
+        "endpoint": "GET /notifications/admin/templates/:key/:locale",
+        "segment": ":key",
+        "reason": "a notification template's key (booking.confirmed); a name, not a credential"
+      },
+      {
+        "endpoint": "PUT /notifications/admin/templates/:key/:locale",
+        "segment": ":key",
+        "reason": "a notification template's key (booking.confirmed); a name, not a credential"
+      },
+      {
+        "endpoint": "PATCH /ocr/jobs/:id/fields/:key",
+        "segment": ":key",
+        "reason": "an OCR form field's key (date_of_birth); a field name, not a credential"
+      },
+      {
+        "endpoint": "GET /settings/effective/:key",
+        "segment": ":key",
+        "reason": "a setting's key (privacy.analytics); a name, not a credential"
+      },
+      {
+        "endpoint": "GET /settings/history/:key",
+        "segment": ":key",
+        "reason": "a setting's key (privacy.analytics); a name, not a credential"
+      },
+      {
+        "endpoint": "GET /settings/:key",
+        "segment": ":key",
+        "reason": "a setting's key (privacy.analytics); a name, not a credential"
+      },
+      {
+        "endpoint": "PATCH /settings/:key",
+        "segment": ":key",
+        "reason": "a setting's key (privacy.analytics); a name, not a credential"
+      },
+      {
+        "endpoint": "POST /support/operator/notification-copy/:key/:locale/:channel/discard",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "PUT /support/operator/notification-copy/:key/:locale/:channel/draft",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "POST /support/operator/notification-copy/:key/:locale/:channel/publish",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "POST /support/operator/notification-copy/:key/:locale/:channel/withdraw",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "GET /support/operator/notification-copy/:key/:locale",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "POST /internal/ops/notifications/platform-copy/:key/:locale/:channel/discard",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "PUT /internal/ops/notifications/platform-copy/:key/:locale/:channel/draft",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "POST /internal/ops/notifications/platform-copy/:key/:locale/:channel/publish",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "POST /internal/ops/notifications/platform-copy/:key/:locale/:channel/withdraw",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "POST /internal/ops/notifications/platform-copy/:key/:locale",
+        "segment": ":key",
+        "reason": "a platform notification copy key; a name, not a credential"
+      },
+      {
+        "endpoint": "GET /tenancy/requirements/:key/documents/:fileId",
+        "segment": ":key",
+        "reason": "an onboarding requirement's key (trade_licence); a name, not a credential"
+      },
+      {
+        "endpoint": "POST /tenancy/requirements/:key/submit",
+        "segment": ":key",
+        "reason": "an onboarding requirement's key (trade_licence); a name, not a credential"
+      },
+      {
+        "endpoint": "PUT /tenancy/sports/:sportKey/attributes",
+        "segment": ":sportKey",
+        "reason": "a sport's catalogue key (football); a name, not a credential"
+      },
+      {
+        "endpoint": "PUT /tenancy/sports/:sportKey/enabled",
+        "segment": ":sportKey",
+        "reason": "a sport's catalogue key (football); a name, not a credential"
+      },
+      {
+        "endpoint": "PUT /tenancy/sports/:sportKey/terminology",
+        "segment": ":sportKey",
+        "reason": "a sport's catalogue key (football); a name, not a credential"
+      },
+      {
+        "endpoint": "PUT /website/operator/providers/:key",
+        "segment": ":key",
+        "reason": "a website provider's catalogue key; a name, not a credential"
+      }
+    ]
+  },
+  "actorLabels": {
+    "fixtures": [
+      {
+        "file": "services/platform/tenancy/demo-testers.ts",
+        "reason": "labels the seeded demo admin persona (DEMO_ACCOUNTS, a fixture person), never a tester's own name"
+      },
+      {
+        "file": "services/platform/tenancy/demo-world-context.ts",
+        "reason": "labels the fake demo-world personas (lib/seed demo accounts) the demo seed acts as"
+      },
+      {
+        "file": "services/platform/tenancy/dev-seed-website.ts",
+        "reason": "labels the fake dev-seed people the website seed acts as (local, dev and staging seeds only)"
+      },
+      {
+        "file": "services/platform/tenancy/dev-seed-world.ts",
+        "reason": "labels the fake dev-seed staff the world seed acts as (local, dev and staging seeds only)"
+      }
+    ]
+  }
+}

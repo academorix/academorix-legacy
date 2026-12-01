@@ -26,6 +26,7 @@ import {
 import { authorReasonHidden, childSafetyReviewed } from "./review";
 import { stickersWire, type StickerJson } from "./stickers";
 import { videoProvider } from "./video/registry";
+import { callerName } from "./caller-name";
 
 /*
  * Rows → what a member is told. Every list goes through `postViews`, which applies the
@@ -167,8 +168,8 @@ const authorOf = (r: { authorUserId: string; authorName: string; authorKind: str
 });
 
 /** The name stored beside a new post or comment (an under-18 is first name + last initial). */
-export const storedAuthorName = (c: Ctx) =>
-  communityAuthorName({ name: c.a.displayName, minor: c.actor.minor });
+export const storedAuthorName = async (c: Ctx) =>
+  communityAuthorName({ name: await callerName(c.a), minor: c.actor.minor });
 
 export const postFacts = (c: Ctx, p: Post) => ({
   state: p.state as CommunityState,

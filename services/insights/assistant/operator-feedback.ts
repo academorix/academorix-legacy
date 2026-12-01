@@ -193,7 +193,13 @@ const daysOf = (v: unknown) => Math.min(90, Math.max(1, Math.trunc(Number(v ?? 3
  * `not_found` from the middleware; anyone else `permission_denied`.
  */
 export const assistantOperatorFeedback = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/operator/feedback" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/assistant/operator/feedback",
+  },
   async (req: { days?: number }): Promise<OperatorFeedbackWire> =>
     guard(async () => {
       const a = getAuthData() as AuthData | null;

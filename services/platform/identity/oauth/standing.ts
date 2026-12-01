@@ -141,7 +141,7 @@ export async function memberAuthFor(userUuid: string, tenantId: string): Promise
   }
   if (a.tenantID !== tenantId || a.factorEnrolmentDue || a.tenantStatus === "suspended")
     return null;
-  return { ...a, operator: false, actingFor: null, sessionID: null };
+  return { ...a, operator: false, actingFor: null, sessionRef: null };
 }
 
 export type Standing =

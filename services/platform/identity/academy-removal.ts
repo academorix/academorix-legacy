@@ -371,6 +371,7 @@ interface RemoveFromAcademyRequest {
 export const removeFromAcademy = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/identity/academy/members/:userId/remove",
@@ -421,7 +422,7 @@ interface LeaveAcademyRequest {
  * leaving at once can't both go). The same effects as a removal, the caller's own sessions included.
  */
 export const leaveAcademy = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/academy/leave" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/identity/academy/leave" },
   async (req: LeaveAcademyRequest): Promise<AcademyAccessEnded> =>
     guard(async () => {
       const a = tenantCaller();

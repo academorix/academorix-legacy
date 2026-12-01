@@ -95,7 +95,7 @@ async function branchesOf(tenantId: string): Promise<OrganizationMapBranchWire[]
 
 /** `GET /account/map` — the organization's academies in the caller's reach, with branch pins. */
 export const organizationMap = api(
-  { expose: true, auth: true, method: "GET", path: "/account/map" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/account/map" },
   async (): Promise<OrganizationMapWire> =>
     guard(async () => {
       const a = tenantCaller();

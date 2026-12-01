@@ -160,7 +160,7 @@ async function readiness(a: ReturnType<typeof tenantCaller>): Promise<ReadinessW
 
 /** `GET /tenancy/readiness` — every setup step with its state, reason and deep link. */
 export const getReadiness = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/readiness" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/readiness" },
   async (): Promise<ReadinessWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -171,7 +171,7 @@ export const getReadiness = api(
 
 /** `POST /tenancy/go-live` — leave setup mode: families and athletes start receiving things. */
 export const goLive = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/go-live" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/tenancy/go-live" },
   async (req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<ReadinessWire> =>
     guard(async () => {
       const a = tenantCaller();

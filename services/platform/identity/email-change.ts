@@ -50,6 +50,7 @@ import {
   sessionRotationGate,
   type RotatedCredential,
 } from "./session-rotation";
+import { sessionIdOf } from "./session-ref";
 
 /*
  * Change email (ACA-2771; the rules and the threat model: email-change-rule.ts; the table: migration
@@ -257,7 +258,7 @@ export interface MyEmailChangeWire {
 
 /** `GET /identity/me/email/change` — see the header. */
 export const myEmailChange = api(
-  { expose: true, auth: true, method: "GET", path: "/identity/me/email/change" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/identity/me/email/change" },
   async (): Promise<MyEmailChangeWire> =>
     guard(async () => {
       await requireAccountChanges();
@@ -303,7 +304,7 @@ export interface EmailChangeStartedWire {
 
 /** `POST /identity/me/email/change` — see the header. */
 export const changeMyEmail = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/email/change" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/identity/me/email/change" },
   async (req: ChangeMyEmailRequest): Promise<EmailChangeStartedWire> =>
     guard(async () => {
       await requireAccountChanges();
@@ -524,7 +525,7 @@ export const confirmMyEmail = api(
         async (): Promise<{ email: string; undoUntil: string }> => {
           await hit(signupAttempts, EMAIL_CHANGE_CONFIRM_LIMIT, a.userID);
           const rotateOthers = await sessionRotationGate.flag();
-          const outcome = await runConfirm(uid, code, a.sessionID, rotateOthers);
+          const outcome = await runConfirm(uid, code, sessionIdOf(a), rotateOthers);
           if (outcome.kind !== "changed") throw REFUSED_CONFIRM[outcome.kind]();
           await tellEmailChanged(a, uid, outcome.result);
           return { email: outcome.result.email, undoUntil: outcome.result.undoUntil.toISOString() };
@@ -543,7 +544,13 @@ export interface CancelMyEmailChangeRequest {
 
 /** `DELETE /identity/me/email/change` — see the header. */
 export const cancelMyEmailChange = api(
-  { expose: true, auth: true, method: "DELETE", path: "/identity/me/email/change" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/identity/me/email/change",
+  },
   async (req: CancelMyEmailChangeRequest): Promise<{ cancelled: boolean }> =>
     guard(async () => {
       await requireAccountChanges();

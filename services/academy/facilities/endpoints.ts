@@ -70,6 +70,7 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import type { ActionContext } from "../../lib/kit/action";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Facilities & bookings (M11), ported from the fixture adapter. Resources and sessions are
@@ -538,7 +539,7 @@ export async function lock(em: EntityManager, tenantId: string) {
 
 /** Every space with inherited hours / pricing, blocks and upcoming bookings. `facilities.view`. */
 export const facilities = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/facilities" },
   async (q: {
     branchScopeId?: Query<"branchScopeId">;
   }): Promise<{
@@ -605,7 +606,7 @@ interface UpdateFacilityRequest {
 
 /** Hours, pricing, public rules, notes (+ name / capacity on the resource). Optimistic lock. */
 export const updateFacility = api(
-  { expose: true, auth: true, method: "PATCH", path: "/facilities/:resourceId" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/facilities/:resourceId" },
   async (req: UpdateFacilityRequest): Promise<FacilityViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -742,7 +743,13 @@ export const updateFacility = api(
 
 /** Split a space (half pitches, lanes, courts). `facilities.manage`. */
 export const subdivideFacility = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/:resourceId/subdivide" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/facilities/:resourceId/subdivide",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     resourceId: string;
@@ -821,7 +828,7 @@ interface BlockResultWire {
  * `cancelClashingBookings`; clashing sessions are reported (scheduling moves them).
  */
 export const addFacilityBlock = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/blocks" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/facilities/blocks" },
   async (req: AddBlockRequest): Promise<BlockResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -966,7 +973,13 @@ export const addFacilityBlock = api(
 
 /** Reopen a space (the block stays, marked removed). `facilities.manage`. */
 export const removeFacilityBlock = api(
-  { expose: true, auth: true, method: "PUT", path: "/facilities/blocks/:blockId/remove" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/facilities/blocks/:blockId/remove",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     blockId: string;
@@ -1012,7 +1025,7 @@ export const removeFacilityBlock = api(
 
 /** The academy switch for app booking and the billing currency. `facilities.manage`. */
 export const setFacilitySettings = api(
-  { expose: true, auth: true, method: "PUT", path: "/facilities/settings" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/facilities/settings" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     publicBookingEnabled: boolean;
@@ -1074,7 +1087,7 @@ interface BookingsQuery {
 
 /** Bookings under the caller's grants in a window. `facilities.view`. */
 export const facilityBookings = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/bookings" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/facilities/bookings" },
   async (q: BookingsQuery): Promise<{ items: BookingViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1143,7 +1156,13 @@ export function preview(c: Ctx, d: BookingDraftWire, publicBooking = false) {
 
 /** What a booking would hit, and its price (no writes). `facilities.book`. */
 export const previewFacilityBooking = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/bookings/preview" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/facilities/bookings/preview",
+  },
   async (
     d: BookingDraftWire,
   ): Promise<{
@@ -1172,7 +1191,11 @@ export const previewFacilityBooking = api(
     }),
 );
 
-export function resolveCustomer(input: CustomerInput, a: AuthData, source: "console" | "family") {
+export async function resolveCustomer(
+  input: CustomerInput,
+  a: AuthData,
+  source: "console" | "family",
+) {
   if (input.kind === "internal")
     return {
       kind: "internal",
@@ -1188,7 +1211,7 @@ export function resolveCustomer(input: CustomerInput, a: AuthData, source: "cons
     return {
       kind: "member",
       userId: input.userId,
-      name: input.name?.trim() || (input.userId === a.userID ? a.displayName : "Member"),
+      name: input.name?.trim() || (input.userId === a.userID ? await callerName(a) : "Member"),
       email: null,
       phone: null,
     };
@@ -1226,7 +1249,7 @@ async function createBooking(
     );
   if (d.kind !== "hold" && d.kind !== "hire")
     throw coded.invalidArgument("facilities_kind_is_hold_hire", "kind is hold | hire");
-  const customer = resolveCustomer(d.customer, a, opts.source);
+  const customer = await resolveCustomer(d.customer, a, opts.source);
   if (d.kind === "hold" && customer.kind !== "internal")
     throw coded.invalidArgument(
       "facilities_hold_is_for_academy_use",
@@ -1360,7 +1383,7 @@ export async function afterCreate(a: AuthData & { tenantID: string }, row: Booki
 
 /** Hold or hire a space (checked against sessions, blocks and hours). `facilities.book`. */
 export const createFacilityBooking = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/bookings" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/facilities/bookings" },
   async (
     req: BookingDraftWire & {
       idempotencyKey: Header<"Idempotency-Key">;
@@ -1463,7 +1486,13 @@ async function cancelBooking(
 
 /** Cancel a booking (a paid hire is refunded from its order first). `facilities.book`. */
 export const cancelFacilityBooking = api(
-  { expose: true, auth: true, method: "PUT", path: "/facilities/bookings/:bookingId/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/facilities/bookings/:bookingId/cancel",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     bookingId: string;
@@ -1792,7 +1821,7 @@ export async function facilityAvailabilityHandler(
 
 /** A member hire in the app: priced, and billed through a commerce order (booking-created). */
 export const bookFacility = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/book" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/facilities/book" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     resourceId: string;
@@ -1834,7 +1863,7 @@ export const bookFacility = api(
               start: req.start,
               end: req.end,
               headcount: req.headcount,
-              customer: { kind: "member", userId: a.userID, name: a.displayName },
+              customer: { kind: "member", userId: a.userID, name: await callerName(a) },
             },
             { acknowledgeWarnings: false, source: "family", idempotencyKey: req.idempotencyKey },
           );
@@ -1860,7 +1889,13 @@ export async function myFacilityBookingsHandler({
 
 /** A family cancels their own hire before the space's cut-off. */
 export const cancelMyFacilityBooking = api(
-  { expose: true, auth: true, method: "PUT", path: "/facilities/my-bookings/:bookingId/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/facilities/my-bookings/:bookingId/cancel",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     bookingId: string;

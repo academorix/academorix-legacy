@@ -181,7 +181,13 @@ async function rosterConsented(a: Caller, fixture: CoachedFixture): Promise<Set<
 
 /** A match's windows, edges and network numbers, and where its tracking file stands. */
 export const videoMatchAnalytics = api(
-  { expose: true, auth: true, method: "GET", path: "/video/matches/:id/analytics" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/video/matches/:id/analytics",
+  },
   async ({ id }: { id: string }): Promise<VideoMatchAnalyticsWire> =>
     guard(async () => {
       const a = await caller();
@@ -198,7 +204,13 @@ export const videoMatchAnalytics = api(
  * analysed gets the shared results. No GPU, no new analysis.
  */
 export const recomputeVideoMatch = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/recompute" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/matches/:id/recompute",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -251,7 +263,13 @@ async function matchFacts(em: Em, ids: readonly string[]) {
  * whole-match figures (a match's periods and windows are on the match's own board).
  */
 export const videoTeamAnalytics = api(
-  { expose: true, auth: true, method: "GET", path: "/video/teams/:teamId/analytics" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/video/teams/:teamId/analytics",
+  },
   async (req: { teamId: string; season?: Query<string> }): Promise<VideoTeamAnalyticsWire> =>
     guard(async () => {
       const a = await caller();
@@ -310,7 +328,13 @@ export const videoTeamAnalytics = api(
  * `matchId`, that match's figures per period and its 5-minute windows.
  */
 export const videoAthleteAnalytics = api(
-  { expose: true, auth: true, method: "GET", path: "/video/athletes/:athleteId/analytics" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/video/athletes/:athleteId/analytics",
+  },
   async (req: {
     athleteId: string;
     teamId: Query<string>;
@@ -395,7 +419,7 @@ export const videoAthleteAnalytics = api(
  * and the window to play.
  */
 export const searchVideoMoments = api(
-  { expose: true, auth: true, method: "GET", path: "/video/search" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/video/search" },
   async (req: {
     teamId: Query<string>;
     q: Query<string>;

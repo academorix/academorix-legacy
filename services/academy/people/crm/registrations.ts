@@ -218,7 +218,13 @@ async function academyName(tenantId: string): Promise<string> {
 
 /** What the family app can ask for (programmes, teams, whether they're full). */
 export const registrationOptions = api(
-  { expose: true, auth: true, method: "GET", path: "/people/registration-options" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/people/registration-options",
+  },
   async (): Promise<RegistrationOptionsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -241,6 +247,7 @@ export const registrationOptions = api(
 export const publicRegistrationOptions = api(
   {
     expose: true,
+    sensitive: true,
     auth: false,
     method: "GET",
     path: "/people/public/:tenantId/registration-options",
@@ -480,7 +487,7 @@ export async function submit(
       lead.id,
       "system",
       `Registration request received (${channel === "public_link" ? "public link" : "family app"})`,
-      a ? actorOf(a) : null,
+      a ? await actorOf(a) : null,
     );
     if (req.marketingConsent !== lead.consent.marketing)
       lead.consent = {
@@ -550,7 +557,7 @@ export const submittedAudit = (r: RegistrationEntity) => ({
 
 /** The family app: the signed-in guardian asks for a place (`registrations.submit`). */
 export const submitRegistration = api(
-  { expose: true, auth: true, method: "POST", path: "/people/registrations" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/registrations" },
   async (req: SubmitRequest): Promise<RegistrationViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -604,7 +611,13 @@ export const submitRegistration = api(
  * when the child is waitlisted or placed. Idempotency-Key dedupes double submits.
  */
 export const submitPublicRegistration = api(
-  { expose: true, auth: false, method: "POST", path: "/people/public/:tenantId/registrations" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: false,
+    method: "POST",
+    path: "/people/public/:tenantId/registrations",
+  },
   async (req: SubmitRequest & { tenantId: string }): Promise<{ id: string }> =>
     guard(async () => {
       fromPublicId("tenant", req.tenantId);
@@ -664,7 +677,7 @@ interface RegistrationQueryRequest {
 
 /** `adminRegistrations` — newest first. `registrations.review`. */
 export const listRegistrations = api(
-  { expose: true, auth: true, method: "GET", path: "/people/registrations" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/registrations" },
   async (req: RegistrationQueryRequest): Promise<{ registrations: RegistrationViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -688,7 +701,7 @@ export const listRegistrations = api(
 
 /** `adminRegistration` — the request, the teams it could go to (best fit first), the lead, duplicates. */
 export const getRegistration = api(
-  { expose: true, auth: true, method: "GET", path: "/people/registrations/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/registrations/:id" },
   async ({ id }: { id: string }): Promise<RegistrationDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -766,7 +779,13 @@ async function guardianOf(tenantId: string, r: RegistrationEntity): Promise<Reso
  * invoice), waitlist on a full team, decline with a reason, start review; the family withdraws.
  */
 export const decideRegistration = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/registrations/:id/decision" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/registrations/:id/decision",
+  },
   async (req: DecideRegistrationRequest): Promise<RegistrationViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -806,7 +825,7 @@ export const decideRegistration = api(
               ? await guardianOf(a.tenantID, pre)
               : null;
           const fx = new Effects(a.tenantID, a);
-          const by = actorOf(a);
+          const by = await actorOf(a);
           const { r, before, view } = await withTenant(orm, a, async (em) => {
             const reg = await registrationOr404(em, req.id);
             const statusBefore = reg.status;

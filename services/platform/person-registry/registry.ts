@@ -164,7 +164,7 @@ async function checkedLookup(
 
 /** `{ found }` for an ID + date of birth — nothing else, ever. */
 export const lookupPerson = api(
-  { expose: true, auth: true, method: "POST", path: "/person-registry/lookup" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/person-registry/lookup" },
   async (req: { academorixId: string; dateOfBirth: string }): Promise<{ found: boolean }> =>
     guard(async () => {
       registryGate();
@@ -287,7 +287,13 @@ interface RequestLinkRequest {
 
 /** Ask the family to share named fields. A miss is `not_found` exactly like a lookup miss. */
 export const requestLink = api(
-  { expose: true, auth: true, method: "POST", path: "/person-registry/link-requests" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/person-registry/link-requests",
+  },
   async (req: RequestLinkRequest): Promise<LinkRequestWire> =>
     guard(async () => {
       registryGate();
@@ -404,7 +410,13 @@ export async function mayDecide(
 
 /** Requests about the caller's children / themselves (the family's inbox at the home academy). */
 export const receivedLinks = api(
-  { expose: true, auth: true, method: "GET", path: "/person-registry/link-requests/received" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/person-registry/link-requests/received",
+  },
   async (): Promise<{ links: LinkRequestWire[] }> =>
     guard(async () => {
       registryGate();

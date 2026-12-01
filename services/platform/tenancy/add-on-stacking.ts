@@ -237,7 +237,7 @@ const MAX_ADDING = 32;
 
 /** `GET /tenancy/add-ons/stacking` — the caller's academy (checkout, Billing and usage). */
 export const academyAddOnStacking = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/add-ons/stacking" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/add-ons/stacking" },
   async (req: { adding?: Query<string[]> }): Promise<AddOnStackingWire> =>
     guard(async () => {
       const a = tenantCaller();

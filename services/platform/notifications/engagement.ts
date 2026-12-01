@@ -24,6 +24,7 @@ import { gate } from "./gate";
 export const markAnnouncementRead = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/notifications/announcements/:announcementId/read",

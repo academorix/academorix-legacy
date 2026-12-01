@@ -511,7 +511,7 @@ describe("trusting a device (T8, T9)", () => {
     const who = await twoStepAccount("td-proof");
     const signedIn = await finishWithCode(who, await challenge(who, CHROME_MAC), CHROME_MAC);
     const a = await resolveAuth({ cookie: signedIn.sessionCookie });
-    const sessionId = a.sessionID ?? "";
+    const sessionId = a.sessionRef ?? "";
     await db.exec`UPDATE session SET "secondFactor" = 'backup_code' WHERE id = ${sessionId}`;
     expect(
       (await refusal(identity.trustThisDevice({ idempotencyKey: idem() }, { authData: a }))).stable,
@@ -556,7 +556,6 @@ describe("trusting a device (T8, T9)", () => {
       ...a,
       actingFor: {
         operatorUserID: "usr_operator",
-        operatorName: "Op",
         grantID: "grt_x",
         grantScope: "root",
         sessionID: "ses_x",

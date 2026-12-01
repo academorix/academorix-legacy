@@ -33,12 +33,11 @@ const fresh = (a: AuthData): AuthData => ({
  * A real sign-in: the authHandler always sets the session's id. The server-built AuthData `authAs`
  * makes has none (a seed's or a test world's), which the owner-role grant paths let through.
  */
-const session = (a: AuthData): AuthData => ({ ...a, sessionID: "ses_owner_change_test" });
+const session = (a: AuthData): AuthData => ({ ...a, sessionRef: "ses_owner_change_test" });
 
 /** A support session acting as the member. */
 const SUPPORT: NonNullable<AuthData["actingFor"]> = {
   operatorUserID: "usr_operator",
-  operatorName: "Support",
   grantID: "sag_test",
   grantScope: "academy",
   sessionID: "ims_test",

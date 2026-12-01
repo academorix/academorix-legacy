@@ -345,6 +345,7 @@ function checkUrl(u: string, field: string): string {
 export const connectStatus = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/connect",
@@ -555,6 +556,7 @@ export function connectOAuthRedirectUri(consoleUrl = envConfig().consoleUrl): st
 export const startConnectOAuth = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/connect/oauth-link",
@@ -832,6 +834,7 @@ async function recentPayouts(
 export const connectPayouts = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/connect/payouts",
@@ -856,6 +859,7 @@ export interface ConnectPayoutsCsvWire {
 export const connectPayoutsCsv = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/connect/payouts/csv",
@@ -938,6 +942,7 @@ export function payoutPaymentsWire(
 export const connectPayoutPayments = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/connect/payouts/:payoutId/payments",
@@ -1243,6 +1248,7 @@ export function nextPayoutOf(
 export const connectBalance = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/connect/balance",

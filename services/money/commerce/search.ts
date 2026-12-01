@@ -22,7 +22,7 @@ export interface CommerceSearchHitWire {
 
 /** `GET /commerce/search?q=` — up to `limit` (1–10, default 5) hits per kind; empty without either permission. */
 export const searchCommerce = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/search" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/search" },
   async (req: {
     q: Query<"q">;
     limit?: Query<number, "limit">;

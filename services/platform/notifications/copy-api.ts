@@ -171,6 +171,7 @@ async function view(
 export const templateCopy = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/notifications/admin/templates/:key/:locale",
@@ -191,6 +192,7 @@ export const templateCopy = api(
 export const saveTemplateCopy = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/notifications/admin/templates/:key/:locale",

@@ -333,7 +333,13 @@ async function buildSessionReport(req: ReportRequest): Promise<SessionReportWire
 
 /** `GET /commerce/admin/reports/sessions?from=&to=&by=` — entitlements.view. */
 export const sessionReport = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/reports/sessions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/reports/sessions",
+  },
   async (req: ReportRequest): Promise<SessionReportWire> =>
     guard(async () => {
       await gate.requireModule("memberships", me().tenantID);
@@ -352,7 +358,13 @@ interface ReportCsvRequest extends ReportRequest {
  * with the part and the row count only (never a row). `truncated` says the sessions part was cut at 5,000.
  */
 export const sessionReportCsvExport = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/reports/sessions/csv" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/reports/sessions/csv",
+  },
   async (req: ReportCsvRequest): Promise<SessionReportCsvWire> =>
     guard(async () => {
       const a = me();

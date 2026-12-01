@@ -339255,6 +339255,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "id"
    ],
@@ -339341,6 +339342,7 @@
    "expose": true,
    "raw": false,
    "tags": [],
+   "sensitive": true,
    "pathParams": [
     "id"
    ],

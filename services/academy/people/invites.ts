@@ -1988,7 +1988,13 @@ function returnWire(inv: FamilyInviteEntity): GuardianReturnWire {
  * held person is not_found.
  */
 export const guardianReturn = api(
-  { expose: true, auth: true, method: "GET", path: "/people/invites/:id/readmission" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/people/invites/:id/readmission",
+    sensitive: true,
+  },
   async ({ id }: { id: string }): Promise<GuardianReturnWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -2007,7 +2013,13 @@ export const guardianReturn = api(
  * family membership become active). Audited: who confirmed, never a detail. Idempotent.
  */
 export const confirmGuardianReturn = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/invites/:id/readmission/confirm" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/invites/:id/readmission/confirm",
+    sensitive: true,
+  },
   async (req: Idem & { id: string }): Promise<GuardianReturnWire> =>
     guard(async () => {
       const a = tenantCaller();

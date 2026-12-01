@@ -11,6 +11,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded } from "../../lib/errors";
 import { AccountMemberRow, AccountRow, TenantRow, type AccountMember } from "./entities";
+import { refuseApiKeyOnOrganization, refuseUntilOrgSignIn } from "./org-sign-in-gate";
 import { getOrm } from "./orm";
 
 /*
@@ -27,7 +28,9 @@ import { getOrm } from "./orm";
  * it declares the organization permission `org:<action>`. It answers
  *   not_found          the organization is unknown, malformed or the caller is not a member of it
  *                      (no existence leak: another organization's owner learns nothing);
- *   permission_denied  the caller's organization role may not take `action`.
+ *   permission_denied  the caller's organization role may not take `action`;
+ *   permission_denied  (`api_key_not_allowed`) an academy API key, whatever organization is
+ *                      named, before the lookup (ACA-2778 D5: a key is the academy's credential).
  * An academy-only role (a grant inside one academy, no organization membership) is not a member.
  */
 
@@ -38,6 +41,10 @@ export async function membership(
   a: AuthData,
   accountId: string,
 ): Promise<{ org: { id: string; name: string }; me: AccountMember }> {
+  // ACA-2778 D5: an academy API key acts as its creator but is the academy's credential, never
+  // judged by the organization's single sign-on rule; refused before the lookup, the same answer
+  // for every organization id (nothing to learn).
+  refuseApiKeyOnOrganization(a);
   const out = await withGlobal(await getOrm(), async (em) => {
     let org;
     try {
@@ -53,6 +60,9 @@ export async function membership(
     return me ? { org: { id: org.id as string, name: org.name }, me } : null;
   });
   if (!out) throw coded.notFound("tenancy_not_found", NOT_FOUND);
+  // ACA-2778: a member whose session the organization's single sign-on rule refuses. The found
+  // row's canonical id, never the path's spelling (acc_ in another case or the raw uuid).
+  refuseUntilOrgSignIn(a, out.org.id);
   return out;
 }
 

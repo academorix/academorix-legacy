@@ -614,6 +614,10 @@ const ADDED_KINDS = [
   "staff.staff_photo_waiting",
   "staff.staff_photo_approved",
   "staff.staff_photo_rejected",
+  "staff.member_recovery_requested",
+  // ACA-2768 fix round 1: a member's own recovery notices (in-app, push and their number).
+  "account.member_recovery_requested",
+  "account.member_recovery_completed",
   "account.trial_ended",
   "account.subscription_payment_failed",
   "account.operator_action",
@@ -622,6 +626,7 @@ const ADDED_KINDS = [
   "account.invite_accepted",
   "account.invite_expiring",
   "account.organization_member_changed",
+  "account.ownership_transfer",
   "account.organization_break_glass",
   "account.organization_domain_lapsed",
   "account.requirement_requested",

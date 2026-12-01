@@ -340,3 +340,53 @@ export interface StationCheckInWire {
   /** The child's state after this: "arrived" (a name search) or "checked_in". */
   state: string;
 }
+
+// --- the reception screen (L-C1, ACA-1452; mirrored by packages/academorix/api/src/front-desk.ts) ---
+
+/** A session on the lobby screen: never its title, notes, roster or a count of children. */
+export interface ReceptionScreenSessionWire {
+  eventId: string;
+  teamName: string;
+  /** training | match | trial */
+  kind: string;
+  sportKey: string;
+  venue: string;
+  startsAt: string;
+  endsAt: string;
+  /** upcoming | arriving | live | finished */
+  phase: string;
+  cancelled: boolean;
+}
+
+/** Today's match on the lobby screen: counts and club names only. */
+export interface ReceptionScreenScoreWire {
+  fixtureId: string;
+  teamName: string;
+  opponent: string | null;
+  sportKey: string;
+  startsAt: string;
+  status: string;
+  /** Null for a team under 9, and before a count exists. */
+  ours: number | null;
+  theirs: number | null;
+  scoresHidden: boolean;
+}
+
+/** A pinned announcement to families or members (title and a short body). */
+export interface ReceptionScreenNoticeWire {
+  id: string;
+  title: string;
+  body: string;
+  translations: Record<string, { title: string; body: string }>;
+  publishedAt: string;
+}
+
+export interface ReceptionScreenWire {
+  date: string;
+  timeZone: string;
+  /** The branch (scp_…) the screen is narrowed to; null = everything the caller may see. */
+  branchId: string | null;
+  sessions: ReceptionScreenSessionWire[];
+  scores: ReceptionScreenScoreWire[];
+  notices: ReceptionScreenNoticeWire[];
+}

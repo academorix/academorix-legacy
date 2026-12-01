@@ -1,18 +1,27 @@
 import { randomBytes } from "node:crypto";
 
+import { APIError } from "encore.dev/api";
+import { warn as logWarn } from "encore.dev/log";
+
 import type { AuthData } from "../../lib/auth-data";
+import { withCode } from "../../lib/errors";
+import { assertFakesAllowed } from "../../lib/provider-mode";
 import { confirmations } from "./cache";
 import { policyApprovalSourceOpen } from "./policy/store";
 import {
-  CONFIRM_MS,
-  confirmationApproved,
-  confirmationMatches,
-  confirmedWrite,
   pressAllowed,
   type ConfirmBinding,
   type ConfirmChannel,
   type ConfirmedWrite,
 } from "./confirm-rule";
+import {
+  CONFIRM_UNAVAILABLE,
+  consumeIn,
+  ConfirmStoreUnavailable,
+  issueIn,
+  stateIn,
+  type ConfirmStore,
+} from "./confirm-store";
 
 export {
   assertConfirmed,
@@ -25,6 +34,7 @@ export {
   type ConfirmChannel,
   type ConfirmedWrite,
 } from "./confirm-rule";
+export { CONFIRM_UNAVAILABLE } from "./confirm-store";
 
 /*
  * Write confirmations shared by the MCP billing tools and the chat agent (spec 058 E.42;
@@ -37,70 +47,110 @@ export {
  * token, so it proves nothing by itself (threat SA, docs/security/threat-model-ai-surface.md): the
  * write runs only after `pressConfirmation` recorded the person's approval from a control the
  * model can't operate (security/approval-source.ts). The pure rules are in confirm-rule.ts.
+ *
+ * ACA-2893: the tokens live on the no-eviction `strictCluster` (cache.ts), so memory pressure can
+ * no longer drop one between the preview and the yes. When that cluster is full (or the store
+ * fails a read), the write answers `assistant_confirmation_unavailable` (503, retryable): no
+ * preview without a stored token, and a confirmed yes is never turned into a fresh preview. The
+ * store round trip is confirm-store.ts (pure, unit-tested).
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
 
-/** Issue a token for a previewed write (the person's own, 15 minutes, single use). */
+/** Test seam (`encore test` and previews only): run against this store instead of the cache. */
+let storeForTest: ConfirmStore | null = null;
+export function confirmationStoreForTest(store: ConfirmStore | null): void {
+  if (store) assertFakesAllowed("confirmationStoreForTest");
+  storeForTest = store;
+}
+const store = (): ConfirmStore => storeForTest ?? confirmations;
+
+/** The retryable error a write answers when the confirmation store could not hold or check it. */
+export const confirmationUnavailable = (): APIError =>
+  withCode(APIError.unavailable(CONFIRM_UNAVAILABLE), "assistant_confirmation_unavailable");
+
+/** Whether an error is the store's refusal (any shape it reaches a caller in). */
+export const isConfirmationUnavailable = (e: unknown): boolean =>
+  e instanceof ConfirmStoreUnavailable ||
+  (e instanceof APIError && e.code === "unavailable" && e.message === CONFIRM_UNAVAILABLE);
+
+/**
+ * Issue a token for a previewed write (the person's own, 15 minutes, single use). Throws
+ * `confirmationUnavailable()` when the store refuses it (the strict cluster is full): the caller
+ * shows no preview.
+ */
 export async function issueConfirmation(
   a: Caller,
   b: ConfirmBinding,
 ): Promise<{ token: string; expiresAt: number }> {
-  const token = randomBytes(18).toString("base64url");
-  const expiresAt = Date.now() + CONFIRM_MS;
-  await confirmations.set(
-    { tenant: a.tenantID, user: a.userID, token },
-    {
+  try {
+    return await issueIn(
+      store(),
+      { tenant: a.tenantID, user: a.userID },
+      randomBytes(18).toString("base64url"),
+      b,
+      Date.now(),
+    );
+  } catch (e) {
+    if (!(e instanceof ConfirmStoreUnavailable)) throw e;
+    // Never the token, the arguments or the person: the channel and tool are enough to act on.
+    logWarn("assistant: confirmation not stored (strict cache refused the write)", {
       channel: b.channel,
       tool: b.tool,
-      args: b.args,
-      subject: b.subject,
-      turnId: b.turnId ?? null,
-      toolCallId: b.toolCallId ?? null,
-      expiresAt,
-    },
-  );
-  return { token, expiresAt };
+    });
+    throw confirmationUnavailable();
+  }
 }
 
 /**
  * The confirmed write once for a valid, unused token for exactly this binding (the token is then
- * gone); null otherwise (unknown, used, expired, another person / channel / tool / arguments /
- * question / tool call).
+ * gone); null when there is no such confirmation (unknown, used, expired, another person / channel
+ * / tool / arguments / question / tool call). A failed store read is not "no such confirmation":
+ * it throws `confirmationUnavailable()` and the token stays for the retry.
  */
 export async function consumeConfirmation(
   a: Caller,
   token: string | undefined | null,
   b: ConfirmBinding,
 ): Promise<ConfirmedWrite | null> {
-  if (!token || typeof token !== "string" || token.length > 64) return null;
-  const key = { tenant: a.tenantID, user: a.userID, token };
-  const found = await confirmations.get(key).catch(() => undefined);
-  // A mismatch leaves the token for the right arguments (the MCP client may correct a call), and
-  // an unapproved MCP token stays waiting for the person's press.
-  if (!confirmationMatches(found, b, Date.now()) || !confirmationApproved(found)) return null;
-  // Single use, atomically: of two presses racing, only the one that takes the value runs.
-  const taken = await confirmations.getAndDelete(key).catch(() => undefined);
-  if (!confirmationMatches(taken, b, Date.now()) || !confirmationApproved(taken)) return null;
-  return confirmedWrite(token, b);
+  const o = await consumeIn(store(), { tenant: a.tenantID, user: a.userID }, token, b, Date.now);
+  if (o.kind === "confirmed") return o.write;
+  if (o.kind === "unavailable") {
+    logWarn("assistant: confirmation read failed (strict cache)", {
+      channel: b.channel,
+      tool: b.tool,
+    });
+    throw confirmationUnavailable();
+  }
+  return null;
 }
 
 /**
  * Where a presented token stands for exactly this binding: `none` (unknown, used, expired or for
  * something else), `waiting` (the person hasn't approved it yet) or `approved` (the next
- * `consumeConfirmation` runs the write). Reads only.
+ * `consumeConfirmation` runs the write). Reads only. ACA-2893: a failed read is not `none` (that
+ * would show a fresh preview in place of the person's yes): it throws `confirmationUnavailable()`.
  */
 export async function confirmationState(
   a: Caller,
   token: string | undefined | null,
   b: ConfirmBinding,
 ): Promise<"none" | "waiting" | "approved"> {
-  if (!token || typeof token !== "string" || token.length > 64) return "none";
-  const found = await confirmations
-    .get({ tenant: a.tenantID, user: a.userID, token })
-    .catch(() => undefined);
-  if (!confirmationMatches(found, b, Date.now())) return "none";
-  return confirmationApproved(found) ? "approved" : "waiting";
+  const state = await stateIn(
+    store(),
+    { tenant: a.tenantID, user: a.userID },
+    token,
+    b,
+    Date.now(),
+  );
+  if (state === "unavailable") {
+    logWarn("assistant: confirmation read failed (strict cache)", {
+      channel: b.channel,
+      tool: b.tool,
+    });
+    throw confirmationUnavailable();
+  }
+  return state;
 }
 
 /**
@@ -122,13 +172,17 @@ export async function pressConfirmation(
   // app only). A failed read refuses the press.
   if (!(await policyApprovalSourceOpen(a, source).catch(() => false))) return false;
   const key = { tenant: a.tenantID, user: a.userID, token };
-  const found = await confirmations.get(key).catch(() => undefined);
+  const found = await store()
+    .get(key)
+    .catch(() => undefined);
   if (!found || !pressAllowed(found, source, Date.now(), channel)) return false;
-  await confirmations.set(key, { ...found, pressedBy: source });
+  await store().set(key, { ...found, pressedBy: source });
   return true;
 }
 
 /** Drop a token the person declined (best effort; it would expire anyway). */
 export async function dropConfirmation(a: Caller, token: string): Promise<void> {
-  await confirmations.delete({ tenant: a.tenantID, user: a.userID, token }).catch(() => undefined);
+  await store()
+    .delete({ tenant: a.tenantID, user: a.userID, token })
+    .catch(() => undefined);
 }

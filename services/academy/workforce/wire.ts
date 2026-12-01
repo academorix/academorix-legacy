@@ -2,6 +2,7 @@ import type {
   AssignmentEntity,
   AvailabilityEntity,
   ClockEventEntity,
+  HandoverEntity,
   LeaveBalanceEntity,
   LeaveRequestEntity,
   ShiftEntity,
@@ -27,6 +28,7 @@ import type {
   SwapState,
 } from "./rules";
 import type { ClockWord } from "./rules-clock";
+import type { StaffStatusSource, StaffStatusWord } from "@academorix/domain";
 
 /*
  * workforce's wire types: what the endpoints send, with public ids at the boundary and ISO
@@ -211,6 +213,54 @@ export interface PlanFindingWire {
   shiftId: string | null;
   value: number | null;
   limit: number | null;
+}
+
+/*
+ * Staff status (ACA-1837). A status is a WORD (a closed list), where it came from and when it clears;
+ * never a place, a session, a shift or a reason. `ReachableStaffWire` is all a family or the front
+ * desk is given: the person and the word.
+ */
+
+/** What is shown for one staff member now: their live word, else the one worked out for them. */
+export interface ShownStatusWire {
+  word: StaffStatusWord;
+  source: StaffStatusSource;
+  /** When it clears itself (ISO). */
+  clearsAt: string;
+}
+
+/** The staff member's own view: what they set, their automatic choice and what is shown for them. */
+export interface MyStatusWire {
+  /** The word they set, while it is live; null when none was set or it cleared itself. */
+  manual: { word: StaffStatusWord; setAt: string; clearsAt: string } | null;
+  /** They chose to have a status worked out from the schedule and the clock-in. */
+  autoFromSchedule: boolean;
+  shown: ShownStatusWire | null;
+}
+
+/** A manager's row: one staff member (`usr_…`) with the status shown for them. */
+export interface StaffStatusWire extends ShownStatusWire {
+  staffId: string;
+}
+
+export interface StatusListWire {
+  staff: StaffStatusWire[];
+  /** The instant it was worked out at (ISO). */
+  asOf: string;
+  /** True when more people held a status than one read returns. */
+  truncated: boolean;
+}
+
+/** All a family, the front desk or another staff member sees: who, and the word. */
+export interface ReachableStaffWire {
+  staffId: string;
+  word: StaffStatusWord;
+}
+
+export interface ReachableWire {
+  staff: ReachableStaffWire[];
+  asOf: string;
+  truncated: boolean;
 }
 
 const iso = (d: Date | null | undefined): string | null => d?.toISOString() ?? null;
@@ -417,4 +467,106 @@ export interface ChecklistWire {
   complete: boolean;
   /** The live lines, in template order. */
   tasks: WorkforceTaskWire[];
+}
+
+// --- shift handover (ACA-1507) ------------------------------------------------------------------
+
+export interface HandoverChecksWire {
+  keysReturned: boolean;
+  pickupsDone: boolean;
+  issueReported: boolean;
+  equipmentBack: boolean;
+}
+
+/**
+ * A shift handover as its author, its recipient (for one to the next shift: the people who take
+ * over at its venue) and `workforce.view` holders read it. Names come
+ * from the academy's own member list at read time (null when not found); the venue's name from
+ * the schedule. The note is the author's words (never a child's health).
+ */
+export interface HandoverWire {
+  id: string;
+  shiftId: string | null;
+  venueId: string | null;
+  venueName: string | null;
+  /** The handed-over shift's end (ISO), null once the shift is gone. */
+  shiftEndsAt: string | null;
+  fromStaffId: string | null;
+  fromName: string | null;
+  /**
+   * null: for whoever runs the venue's next shift, that is everyone with a live shift at the venue
+   * starting from an hour before the handed-over shift ends until 12 hours after. Also null once a
+   * named recipient's account is erased; that handover never goes to the next shift (it stays with
+   * its author and `workforce.view` holders).
+   */
+  toStaffId: string | null;
+  toName: string | null;
+  checks: HandoverChecksWire;
+  note: string | null;
+  createdAt: string;
+  expiresAt: string;
+  readAt: string | null;
+  readBy: string | null;
+  /**
+   * Nobody has read it yet and the caller is its recipient, or (for one to the next shift) takes
+   * over at its venue; the first of them to read it marks it read.
+   */
+  canMarkRead: boolean;
+}
+
+/** What the read adds to a row: names and the shift's end, all looked up by the endpoint. */
+export interface HandoverLookups {
+  names: ReadonlyMap<string, string>;
+  venueNames: ReadonlyMap<string, string>;
+  shiftEnds: ReadonlyMap<string, Date>;
+  viewer: string;
+  /** The handovers to the next shift that the viewer takes over (`rules-handover.ts` `takenOver`). */
+  takenOver: ReadonlySet<string>;
+}
+
+export const handoverWire = (r: HandoverEntity, l: HandoverLookups): HandoverWire => {
+  const from = r.fromStaffId ?? null;
+  const to = r.toStaffId ?? null;
+  const venue = r.venueId ?? null;
+  const shift = r.shiftId ?? null;
+  return {
+    id: r.id,
+    shiftId: shift,
+    venueId: venue,
+    venueName: venue ? (l.venueNames.get(venue) ?? null) : null,
+    shiftEndsAt: iso(shift ? (l.shiftEnds.get(shift) ?? null) : null),
+    fromStaffId: from,
+    fromName: from ? (l.names.get(from) ?? null) : null,
+    toStaffId: to,
+    toName: to ? (l.names.get(to) ?? null) : null,
+    checks: {
+      keysReturned: r.keysReturned,
+      pickupsDone: r.pickupsDone,
+      issueReported: r.issueReported,
+      equipmentBack: r.equipmentBack,
+    },
+    note: r.note ?? null,
+    createdAt: r.createdAt.toISOString(),
+    expiresAt: r.expiresAt.toISOString(),
+    readAt: iso(r.readAt ?? null),
+    readBy: r.readBy ?? null,
+    canMarkRead: !r.readAt && (to === null ? l.takenOver.has(r.id) : to === l.viewer),
+  };
+};
+
+/** The shift a staff member can hand over now, and who comes next at its venue. */
+export interface HandoverDraftWire {
+  shift: {
+    id: string;
+    venueId: string;
+    venueName: string | null;
+    role: string;
+    startsAt: string;
+    endsAt: string;
+  } | null;
+  /** The people on the venue's next shifts, earliest first (the first is the suggestion). */
+  nextPeople: { staffId: string; name: string | null; shiftStartsAt: string }[];
+  suggestedToStaffId: string | null;
+  /** The longest note the server takes, in characters. */
+  noteMax: number;
 }

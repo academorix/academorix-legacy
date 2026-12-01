@@ -1469,10 +1469,36 @@ async function reconcile(tenantId: string): Promise<number> {
     );
     return { users: all, erased: marked.length };
   });
-  if (!users.length) return erased;
   const ids = users.map((u) => toPublicId("user", u.user_id));
-  const r = await applyMembership(tenantId, ids, await staffNow(ids, system(tenantId)));
+  const r = ids.length
+    ? await applyMembership(tenantId, ids, await staffNow(ids, system(tenantId)))
+    : { left: 0, back: 0 };
+  // ACA-2929: a photo still shown for someone who holds no staff role here (an event that never
+  // arrived, a grant that ended) or for an erased account is drift: it is taken down above, and Ops
+  // is told, with counts only (never a person, a staff record or a file).
+  if (r.left > 0 || erased > 0)
+    await recordSystemAudit(tenantId, SYSTEM, staffPhotoLeaverRepairAudit(r.left, erased));
   return erased + r.left + r.back;
+}
+
+/**
+ * The Ops alert (`consistency.staff_photo_leavers_repaired` → #acx-alerts-prod) for a
+ * reconciliation that took photos down (pure; exported for tests). Counts only.
+ *
+ * @param left - photos of people who no longer hold a staff role, taken down now.
+ * @param erased - photos of erased accounts marked for deletion now.
+ */
+export function staffPhotoLeaverRepairAudit(left: number, erased: number) {
+  return {
+    action: "consistency.staff_photo_leavers_repaired",
+    scopePath: "",
+    target: { type: "consistency_check", id: "tenancy-staff-photo-leavers", label: null },
+    changes: [
+      { field: "left", after: left, class: "internal" as const },
+      { field: "removed", after: erased, class: "internal" as const },
+    ],
+    reason: "Staff photos were still shown for people who left or whose account was erased",
+  };
 }
 
 /**

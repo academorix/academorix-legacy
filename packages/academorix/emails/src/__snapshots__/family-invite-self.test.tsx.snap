@@ -1,0 +1,59 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`family-invite for the athlete's own login > in ar (snapshot) 1`] = `
+{
+  "subject": "دعتك Elite Sports Academy إلى Academorix",
+  "text": "حسابك الخاص
+
+
+انضم إلى Elite Sports Academy
+
+دعتك Elite Sports Academy إلى حساب خاص بك. سنسألك عن تاريخ ميلادك للتأكد من أنه أنت.
+
+الانضمام إلى الأكاديمية https://academorix.com/join/preview-token-never-real
+
+الزر لا يعمل؟ افتح academorix.com/join/preview-token-never-real https://academorix.com/join/preview-token-never-real
+
+1
+افتح الرابط خلال 7 أيام.
+2
+سنرسل رمز دخول إلى هذا العنوان للتأكد من أنه لك.
+3
+شاهد مواعيدك وتقدّمك في حسابك الخاص.
+
+لست المقصود أو لا تعرف هذه الأكاديمية؟ افتح الرابط واختر «لست أنا» — سنبلغ الأكاديمية ولن نشارك أي شيء.
+
+تصلك هذه الرسالة لأن Elite Sports Academy أدخلت هذا العنوان لك.
+
+أُرسلت نيابةً عن Elite Sports Academy عبر أكاديموريكس",
+}
+`;
+
+exports[`family-invite for the athlete's own login > in en (snapshot) 1`] = `
+{
+  "subject": "Elite Sports Academy invited you to Academorix",
+  "text": "Your own login
+
+
+Join Elite Sports Academy
+
+Elite Sports Academy invited you to a login of your own. We'll ask your date of birth to confirm it's you.
+
+Join the academy https://academorix.com/join/preview-token-never-real
+
+Button not working? Open academorix.com/join/preview-token-never-real https://academorix.com/join/preview-token-never-real
+
+1
+Open the link within 7 days.
+2
+We send a sign-in code to this address to confirm it's you.
+3
+See your schedule and progress in your own account.
+
+Not you, or don't know this academy? Open the link and choose “This isn't me” — the academy is told and nothing is shared.
+
+You're getting this because Elite Sports Academy entered this address for you.
+
+Sent for Elite Sports Academy by ACADEMORIX",
+}
+`;

@@ -1,41 +1,37 @@
 /*
- * A factor change identity refused for this session (ACA-2432), and what the page does about it.
- * Identity's factor-bound guard covers accounts with no password (they sign in by link, SSO, UAE
- * PASS or a social account, so a later sign-in never asks for their authenticator) and operators:
- * once the account has a factor, turning it off, new backup codes or adding / removing a passkey
- * needs a session that proved one.
+ * A factor change identity refused for this session (ACA-2432, ACA-2437; fresh since ACA-2769), and
+ * what the page does about it. Once the account has a factor, removing a passkey, turning the
+ * authenticator off, reading or re-keying it, finishing an enrolment and changing the address need a
+ * session that proved a strong factor in the last few minutes (identity/member-factor-rule.ts).
+ * An account with no factor sets up its first passkey or authenticator only from a session that
+ * proved the code emailed to its own address in those minutes (ACA-2769 D1): the same refusal.
  *
- *   second_factor_required                     → "Confirm it's you" (the shared second step: a
- *                                                passkey from a press, a code, or "Use another
- *                                                way", the emailed code among them; each a step-up
- *                                                that marks this session), then the same action
- *                                                once more. A passkey-only account confirms there
- *                                                too (ACA-2901): it is no longer sent to sign in.
+ *   second_factor_required (identity client)   → "Confirm it's you" (passkey on this session,
+ *   step_up_required (API)                       authenticator code, backup code, or the emailed
+ *                                                code when the server's step-up answer allows it;
+ *                                                a passkey-only account confirms there too,
+ *                                                ACA-2901), then the same action once more
+ *   step_up_authenticator_required (API)       → a line: turn on an authenticator or a passkey first
  *   unauthenticated (SESSION_NOT_FRESH)        → a line: sign in again first
  *
  * Pure, so the refusal → confirm → retry order is tested without React.
  */
 
-export type RefusalRoute = "confirm" | "passkey_sign_in" | "fresh_sign_in" | null;
+export type RefusalRoute = "confirm" | "turn_on_factor" | "fresh_sign_in" | null;
 
-/** The account's factors, as `GET /identity/me/security` answers them. */
-export interface FactorsLike {
-  totp: boolean;
-  passkeys: number;
-}
+const fieldOf = (e: unknown, k: string): unknown =>
+  e !== null && typeof e === "object" ? Reflect.get(e, k) : undefined;
 
-const codeOf = (e: unknown): unknown =>
-  e !== null && typeof e === "object" ? (e as { code?: unknown }).code : undefined;
-
-/** What a refusal leads to, from the identity error's code (the factors no longer change it). */
-export function refusalRoute(e: unknown, _factors?: FactorsLike | null): RefusalRoute {
-  const code = codeOf(e);
+/**
+ * What a refusal leads to, from the error's code and, for an API error, its stable code (the caller
+ * reads it with `stableErrorCode` from `@academorix/api`; passed in so this file stays pure).
+ */
+export function refusalRoute(e: unknown, stable?: string): RefusalRoute {
+  const code = fieldOf(e, "code");
+  if (code === "second_factor_required" || stable === "step_up_required") return "confirm";
+  if (stable === "step_up_authenticator_required") return "turn_on_factor";
   if (code === "unauthenticated") return "fresh_sign_in";
-  if (code !== "second_factor_required") return null;
-  // Every account confirms in the dialog: it names each way the account has (from the server, the
-  // factors the server gave the dialog) and always the emailed code, whose answer is the server's
-  // (ACA-2901). The factors are no longer needed to pick the route.
-  return "confirm";
+  return null;
 }
 
 /** The person closed "Confirm it's you": nothing to say, the action simply did not happen. */
@@ -66,16 +62,57 @@ export async function confirmThenRetry<T>(
   }
 }
 
-/** The message key for a refusal that is shown as a line (null: not a refusal, or handled). */
+/**
+ * Whether the account has a factor (a passkey or the authenticator app on), from
+ * `GET /identity/me/security`; undefined while that answer is not in yet.
+ */
+export function accountHasFactor(
+  s: { passkeys: number; totp: boolean | null | undefined } | null | undefined,
+): boolean | undefined {
+  if (!s) return undefined;
+  return s.passkeys > 0 || s.totp === true;
+}
+
+/**
+ * The message key for a refusal that is shown as a line (null: not a refusal, or handled). An
+ * account with no factor yet confirms with the code emailed to its own address (setting up its
+ * first passkey or authenticator needs that, ACA-2769 D1), so its line names that code; while the
+ * account's factors are unknown the line stays the general one.
+ */
 export function refusalKey(
   route: RefusalRoute,
+  hasFactor?: boolean,
 ):
   | "auth.error.secondFactorRequired"
-  | "auth.error.secondFactorPasskey"
+  | "auth.error.confirmWithEmailedCode"
+  | "error.code.step_up_authenticator_required"
   | "auth.error.freshSignIn"
   | null {
-  if (route === "confirm") return "auth.error.secondFactorRequired";
-  if (route === "passkey_sign_in") return "auth.error.secondFactorPasskey";
+  if (route === "confirm")
+    return hasFactor === false
+      ? "auth.error.confirmWithEmailedCode"
+      : "auth.error.secondFactorRequired";
+  if (route === "turn_on_factor") return "error.code.step_up_authenticator_required";
   if (route === "fresh_sign_in") return "auth.error.freshSignIn";
   return null;
+}
+
+export type RefusalKey = NonNullable<ReturnType<typeof refusalKey>>;
+
+/**
+ * What the one-time passkey offer after a password sign-in does when making the passkey failed
+ * and it was not a closed system prompt (that carries on, ACA-2769 D2). `refusal` is
+ * `useConfirmThenRetry().message` of the error.
+ *
+ *   the person closed "Confirm it's you" → carry on into the console, quietly (declining the
+ *                                          confirm declines the offer, as the system prompt does)
+ *   identity refused the set-up          → that refusal's line, never a passkey error
+ *   anything else                        → the passkey's own reason
+ */
+export function offerFailure(
+  refusal: RefusalKey | "declined" | null,
+): { kind: "carry_on" } | { kind: "refusal"; key: RefusalKey } | { kind: "passkey" } {
+  if (refusal === "declined") return { kind: "carry_on" };
+  if (refusal !== null) return { kind: "refusal", key: refusal };
+  return { kind: "passkey" };
 }

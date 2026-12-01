@@ -1388,7 +1388,10 @@ export const siteData = api(
  * Drop an academy's cached live data at once (a chosen team archived, a trial cancelled, a plan
  * retired: site-sources.ts). Only the current published version can be cached.
  */
-export async function dropSiteData(tenantId: string): Promise<void> {
+export async function dropSiteData(
+  tenantId: string,
+  opts: { strict?: boolean } = {},
+): Promise<void> {
   const at = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const [row] = await em.execute<{ published_at: Date | null }[]>(
       `SELECT published_at FROM site_documents WHERE tenant_id = ?::uuid`,
@@ -1396,10 +1399,12 @@ export async function dropSiteData(tenantId: string): Promise<void> {
     );
     return row?.published_at ?? null;
   });
-  if (at)
-    await siteDataCache
-      .delete({ tenant: tenantId, version: String(new Date(at).getTime()) })
-      .catch(() => undefined);
+  if (!at) return;
+  const drop = siteDataCache.delete({ tenant: tenantId, version: String(new Date(at).getTime()) });
+  // `strict` (an event handler, ACA-2929): a failed delete throws so Pub/Sub retries it, rather
+  // than leaving a coach who left on the website until the cache expires. Otherwise best effort.
+  if (opts.strict) await drop;
+  else await drop.catch(() => undefined);
 }
 
 /** The academy's published v2 document, or null (site-sources.ts). */

@@ -1,3 +1,5 @@
+import type { VideoPassMapResult } from "@academorix/domain";
+
 /*
  * video-analysis on the wire (mirrored by packages/academorix/api/src/video.ts). Numbers with
  * their confidence, ids and the coach's roster names only: never a frame, a face, a URL to the
@@ -480,4 +482,41 @@ export interface VideoLibraryWire {
   playlists: VideoPlaylistWire[];
   /** Our side's tracks a mark may name; `name` only for a track linked to a still-consented player. */
   tracks: { trackId: string; shirtNumber: number | null; name: string | null }[];
+}
+
+// --- Pass map and spoken note (video.passMap, video.matchNote; ACA-1430) -------------------------
+
+/**
+ * A match's pass map, patterns and quadrant chart for the team's coach (`buildPassMap` in the
+ * domain package). A track carries a number and a label only when a coach confirmed it and its
+ * athlete still has a video consent (re-read on every call); every other track of ours is just its
+ * track id. Never an athlete id, an opponent or a frame.
+ */
+export interface VideoPassMapWire extends VideoPassMapResult {
+  matchId: string;
+  sportKey: string;
+  /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
+  sample: boolean;
+}
+
+/** What is known of a match's spoken note (never the audio or a link: `VideoMatchNotePlayWire`). */
+export interface VideoMatchNoteInfoWire {
+  id: string;
+  durationS: number;
+  recordedAt: string;
+  /** The caller recorded it (a team's other coach may replace or remove it too). */
+  mine: boolean;
+}
+
+export interface VideoMatchNoteWire {
+  matchId: string;
+  /** Null: no note on this match yet. */
+  note: VideoMatchNoteInfoWire | null;
+}
+
+/** A five-minute signed link to the recording; not cached, one per press, every one audited. */
+export interface VideoMatchNotePlayWire {
+  url: string;
+  expiresAt: string;
+  durationS: number;
 }

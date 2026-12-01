@@ -18,6 +18,7 @@ import {
 import type { MessagingEvent } from "../http/messaging-stream";
 import { useApi } from "./api-context";
 import { usePresenceRoom, useRealtime } from "./collaboration";
+import { useIdempotentWrite } from "./idempotent-write";
 
 /*
  * Messaging (M10) hooks. Reads sit under "messages"; a write refreshes messages, the
@@ -131,6 +132,10 @@ export const messagingKeys = {
     ["messages", "preview", group ? "group" : "direct", [...ids].sort().join(",")] as const,
   search: (q: string) => endpointKeys.messaging.messageSearchFor({ q }),
   heldReplies: () => ["messages", "held-replies"] as const,
+  /** The academy's three quick reactions under a message (ACA-1839). */
+  quickReactions: () => ["messages", "quick-reactions"] as const,
+  /** The academy's crest as a reaction under a message (ACA-1840). */
+  crestReaction: () => ["messages", "crest-reaction"] as const,
 };
 
 export const useMessageInbox = (
@@ -191,6 +196,45 @@ export const useMarkDelivered = () => {
   return useMutation({
     mutationFn: (input: { threadId?: Id<"thread"> | null } = {}) => api.markDelivered(input),
     retry: false,
+  });
+};
+/**
+ * The academy's three quick reactions under a message, the list to pick from and `canManage`
+ * (ACA-1839). Pass `enabled = false` unless the `comms.quickReactions` flag is on: the server
+ * refuses while it is off, and the reaction bar keeps its standard set then.
+ */
+export const useMessagingQuickReactions = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: messagingKeys.quickReactions(),
+    queryFn: () => api.messagingQuickReactions(),
+    // Off, or a refusal: an answer, not something to retry.
+    retry: false,
+    staleTime: 60_000,
+    enabled,
+  });
+};
+/** Staff with `settings.tenant.edit` set the three (ACA-1839); idempotent, refreshes messages. */
+export const useUpdateMessagingQuickReactions = () =>
+  useIdempotentWrite("updateMessagingQuickReactions", {
+    roots: ["messages", "notifications", "audit"],
+  });
+/**
+ * The academy's crest as a reaction under a message (ACA-1840): the token, whether the academy has
+ * a crest and its signed image. Pass `enabled = false` unless the `comms.crestReaction` flag is on:
+ * the server refuses while it is off. The image address works for five minutes, so the answer is
+ * fresh for four and read again after that.
+ */
+export const useMessagingCrestReaction = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: messagingKeys.crestReaction(),
+    queryFn: () => api.messagingCrestReaction(),
+    // Off, or a refusal: an answer, not something to retry.
+    retry: false,
+    staleTime: 4 * 60_000,
+    refetchInterval: 4 * 60_000,
+    enabled,
   });
 };
 /** Raises a safeguarding concern; also refreshes safety's reads. */

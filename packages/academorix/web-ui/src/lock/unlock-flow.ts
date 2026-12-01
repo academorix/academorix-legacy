@@ -1,11 +1,11 @@
-import { isApiError } from "@academorix/api";
-
 import {
-  passkeyFailureCode,
-  passkeyFailureKind,
-  type PasskeyFailureCode,
-  type PasskeyFailureKind,
-} from "./passkey-failure";
+  isApiError,
+  passkeyErrorName,
+  passkeyFailureLine,
+  stableErrorCode,
+  type PasskeyErrorName,
+  type PasskeyFailureLine,
+} from "@academorix/api";
 
 /*
  * The second step of the lock screen and of every "Confirm it's you" (console and Ops), as a store
@@ -14,22 +14,24 @@ import {
  *   - Nothing starts by itself (ACA-2901, CTO 30 Nov). Creating the flow, showing it or
  *     subscribing to it calls nothing; only a press (Unlock / Confirm in passkey mode, or the
  *     "Passkey" way in the choice) starts a passkey prompt.
- *   - There is always another way. "Use another way" opens the choice, which names every way the
- *     account has: Passkey (when this page can run one), Authenticator app, Backup code (only with
- *     unused codes) and Code by email: always on the console, where the server answers when it is
- *     asked for (services/platform/identity/step-up.ts); on Ops only when the server's factor
- *     answer says it may confirm (`emailCode`, never for an operator: ACA-2901 f3). The page never
- *     decides it from a role. When nothing but a passkey is left (an operator with no authenticator
- *     and no backup codes), the choice says who can help instead of showing an empty list.
+ *   - The choice lists exactly the ways the account HAS and the server WILL ACCEPT for this action
+ *     (CTO ruling 30 Nov, ACA-2901 vs ACA-2765): Passkey (the account has one and this page can run
+ *     it), Authenticator app, Backup code (only with unused codes) and Code by email only when the
+ *     server's factor answer says the emailed code may confirm this action (`emailCode`; the lock
+ *     screen reads the unlock answer, a "Confirm it's you" the step-up answer, factors.ts). The page
+ *     never decides it itself, never from a role. "Use another way" is drawn only when there is
+ *     another way (`hasFallback` / `canUseCode`, ACA-2765); with nothing but a passkey left, the
+ *     app's line says who can help instead of an empty choice.
  *   - A passkey prompt runs under our own AbortController: choosing another way, submitting a
  *     code, our own timeout (a little after the server's) and leaving the screen all abort it.
  *   - A passkey prompt that ends without a passkey (cancelled, aborted, timed out) or fails is NOT
- *     a dead end: the flow returns to the choice with one line. A cancel is quiet ("Passkey not
- *     used"); a browser failure that is not a cancel is one plain line by its kind
- *     (passkey-failure.ts, ACA-2707): another Academorix address, no passkey for this address on
- *     this device, or a generic line. Each browser failure (not our own quiet abort) is reported to
- *     the sign-in trail by its error name only. Only a real server answer uses the error state, with
- *     its message; too many tries says so; a lost connection says so.
+ *     a dead end: the flow returns to the choice with one line. Every failure reads through the ONE
+ *     shared map (`passkeyFailureLine` in `@academorix/domain`, ACA-2765): a cancel is the quiet
+ *     line; another Academorix address, no passkey here, a browser that can't use passkeys and
+ *     anything else are one plain line each; the server refusing the assertion is the generic
+ *     passkey line (its words never offer a code). Each browser failure (not our own quiet abort)
+ *     is reported by its error name only. Only a real server answer that is not about the passkey
+ *     uses the error state, with its message; too many tries says so; a lost connection says so.
  */
 
 export type UnlockMode = "passkey" | "totp" | "backup" | "email";
@@ -49,10 +51,10 @@ export interface UnlockFactors {
   /** This page can run a passkey ceremony (WebAuthn, a secure context). */
   passkeyUsable: boolean;
   /**
-   * "Code by email" is listed. Absent or true: listed (the console lists it always). False: the
-   * server's factor answer says it can't confirm here (Ops for an operator, factors.ts).
+   * "Code by email" is listed: only when the server's factor answer says the emailed code may
+   * confirm THIS action (factors.ts; never for an operator, CTO ruling 30 Nov). False otherwise.
    */
-  emailCode?: boolean;
+  emailCode: boolean;
 }
 
 /** The server calls the flow makes (the app wires them to `@academorix/api`). */
@@ -64,17 +66,17 @@ export interface UnlockActions {
   /** Email a code to the member's own address (the server decides whether it may). */
   sendEmailCode(): Promise<{ sentTo: string }>;
   /**
-   * Tell the server a passkey ceremony failed in the browser (its error name only), so the failure
-   * is visible in the sign-in trail (ACA-2707). Fire and forget: a failed report changes nothing on
-   * the page.
+   * Tell the server a passkey ceremony failed in the browser (its error name only, ACA-2765), so
+   * the failure is visible in the security events. Fire and forget: a failed report changes
+   * nothing on the page.
    */
-  reportPasskeyFailure?(code: PasskeyFailureCode): void;
+  reportPasskeyFailure?(name: PasskeyErrorName): void;
 }
 
 export type UnlockNotice =
   | { kind: "passkey_not_used" }
-  /** The browser's passkey ceremony failed for a reason that is not a cancel (ACA-2707). */
-  | { kind: "passkey_failed"; failure: Exclude<PasskeyFailureKind, "not_used"> }
+  /** The passkey failed for a reason that is not a cancel (the shared map's line, ACA-2765). */
+  | { kind: "passkey_failed"; failure: Exclude<PasskeyFailureLine, "not_used"> }
   | { kind: "bad_code" }
   | { kind: "rate_limited" }
   | { kind: "network" }
@@ -91,11 +93,17 @@ export interface UnlockState {
   done: boolean;
 }
 
-/** Whether an error is the browser's "no passkey was used" (closed, cancelled, timed out, aborted). */
+/** The ceremony of every passkey on this screen: a step-up on the session the person already has. */
+const CEREMONY = "step_up";
+
+/**
+ * Whether an error is the browser's "no passkey was used" (closed, cancelled, timed out, aborted),
+ * by the shared map (ACA-2765).
+ */
 export function isPasskeyNotUsed(e: unknown): boolean {
-  if (e === null || typeof e !== "object") return false;
-  const name: unknown = Reflect.get(e, "name");
-  return name === "NotAllowedError" || name === "AbortError" || name === "TimeoutError";
+  return (
+    isBrowserPasskeyError(e) && passkeyFailureLine(passkeyErrorName(e), CEREMONY) === "not_used"
+  );
 }
 
 /** A browser error from the passkey ceremony (not a server answer, not a lost connection). */
@@ -108,26 +116,29 @@ export function isBrowserPasskeyError(e: unknown): boolean {
  * `send`: asking for the emailed code (a refusal is the server's own sentence, never "bad code").
  */
 export function unlockNoticeOf(e: unknown, path: "passkey" | "code" | "send"): UnlockNotice {
-  if (path === "passkey" && isPasskeyNotUsed(e)) return { kind: "passkey_not_used" };
+  if (path === "passkey" && isBrowserPasskeyError(e)) {
+    const line = passkeyFailureLine(passkeyErrorName(e), CEREMONY);
+    return line === "not_used"
+      ? { kind: "passkey_not_used" }
+      : { kind: "passkey_failed", failure: line };
+  }
   if (e instanceof TypeError || isApiError(e, "unavailable")) return { kind: "network" };
   if (isApiError(e, "resource_exhausted")) return { kind: "rate_limited" };
   if (path === "code" && (isApiError(e, "permission_denied") || isApiError(e, "invalid_argument")))
     return { kind: "bad_code" };
+  // The server refused the assertion, or the account has no passkey after all: the passkey's own
+  // line, worded by the page (the server's words never offer a code; ACA-2765).
+  if (path === "passkey" && isApiError(e, "permission_denied"))
+    return { kind: "passkey_failed", failure: "failed" };
+  if (path === "passkey" && stableErrorCode(e) === "identity_step_up_no_passkey")
+    return { kind: "passkey_failed", failure: "none_here" };
   if (isApiError(e)) return { kind: "error", message: e.message };
-  // A browser error that is not a cancel: one plain line by its kind (ACA-2707), and the choice is
-  // on screen.
-  if (path === "passkey") {
-    const failure = passkeyFailureKind(passkeyFailureCode(e));
-    return failure === "not_used"
-      ? { kind: "passkey_not_used" }
-      : { kind: "passkey_failed", failure };
-  }
   return { kind: "error", message: e instanceof Error ? e.message : String(e) };
 }
 
 /**
  * Every way this account may use here, in the order offered. The emailed code is last, and there
- * unless the server's answer said no (`emailCode: false`, Ops for an operator).
+ * only when the server's answer says it may confirm this action (`emailCode`).
  */
 export function waysOf(f: UnlockFactors): UnlockMode[] {
   const ways: UnlockMode[] = [];
@@ -135,7 +146,7 @@ export function waysOf(f: UnlockFactors): UnlockMode[] {
   if (f.totp) ways.push("totp");
   // Backup codes prove an enrolled factor, never stand alone (ACA-2707, the server's rule).
   if (f.backupCodes && (f.totp || f.passkey)) ways.push("backup");
-  if (f.emailCode !== false) ways.push("email");
+  if (f.emailCode) ways.push("email");
   return ways;
 }
 
@@ -152,11 +163,17 @@ export function hasFallback(f: UnlockFactors): boolean {
   return waysOf(f).some((way) => way !== "passkey");
 }
 
+/**
+ * Whether there is a code to offer at all (ACA-2765): only then may any line say "use a code" or
+ * "use another way" (ui.md "Lock screen"). The same answer as `hasFallback`.
+ */
+export const canUseCode = hasFallback;
+
 /** The way the screen opens on (nothing starts: a passkey waits for the press). */
 export function firstMode(f: UnlockFactors): UnlockMode {
   if (f.passkey && f.passkeyUsable) return "passkey";
   if (f.totp) return "totp";
-  if (f.emailCode !== false) return "email";
+  if (f.emailCode) return "email";
   if (f.backupCodes) return "backup";
   // No way at all on this page: the screen opens on the choice, which says who can help.
   return "passkey";
@@ -174,7 +191,7 @@ export function opensOnChoice(f: UnlockFactors): boolean {
 export interface UnlockFlow {
   state(): UnlockState;
   subscribe(listener: () => void): () => void;
-  /** Every way offered (ends with the emailed code unless the server said no). */
+  /** Every way offered (ends with the emailed code when the server said it may confirm). */
   ways(): readonly UnlockMode[];
   /** The primary press in passkey mode: start one prompt. */
   unlock(): void;
@@ -221,9 +238,9 @@ export function createUnlockFlow(opts: {
   let prompt: { controller: AbortController; timer: unknown; quiet: boolean } | null = null;
   let disposed = false;
 
-  const report = (code: PasskeyFailureCode) => {
+  const report = (name: PasskeyErrorName) => {
     try {
-      opts.actions.reportPasskeyFailure?.(code);
+      opts.actions.reportPasskeyFailure?.(name);
     } catch {
       // A report never changes what the person sees.
     }
@@ -279,7 +296,7 @@ export function createUnlockFlow(opts: {
         // The browser's error name (or our timeout) goes to the sign-in trail (ACA-2707); a server
         // refusal is in the trail already.
         if (timedOut) report("TimeoutError");
-        else if (isBrowserPasskeyError(e)) report(passkeyFailureCode(e));
+        else if (isBrowserPasskeyError(e)) report(passkeyErrorName(e));
         set({ busy: null, notice, choosing: true });
       },
     );

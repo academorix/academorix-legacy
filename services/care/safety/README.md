@@ -38,6 +38,11 @@ Ordering: delivery is at-least-once and unordered, so `athlete-registered` only 
 
 Tests: `safety.test.ts` (14), `isolation.test.ts` (4), `migrations.test.ts` (4) — `encore test safety/`.
 
+Login help (ACA-2776): `recordLoginHelp` (`login-help-access.ts`, internal) writes one access-log
+line when a guardian helps their minor back into the minor's own login (people
+`own-login-help.ts`): the guardian is the caller (never a request field), a caller who is not a
+guardian of the athlete here writes nothing; the line names no address or number.
+
 ## Incident kinds and the safeguarding minimum
 
 ACA-2708 (carried from ACA-1938), behind the platform flag `care.safeguardingTypeMinimum` (on in

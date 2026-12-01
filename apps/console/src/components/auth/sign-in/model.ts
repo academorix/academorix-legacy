@@ -31,7 +31,13 @@ export type Step<W extends StepWorkspace = StepWorkspace> =
   /** Home-realm discovery found the realm's single sign-on for this address (ADR 0056). */
   | { kind: "sso"; email: string; label: string; required: boolean; startUrl: string }
   /** "Can't sign in?" (board AuthRecovery). */
-  | { kind: "help" };
+  | { kind: "help" }
+  /**
+   * Self-serve recovery after losing every second factor (ACA-2768): the address, then the emailed
+   * code typed in this browser (recovery-steps.tsx). `from` is where Back returns to.
+   */
+  | { kind: "recover"; from: "help" | "two-factor" }
+  | { kind: "recover-code"; email: string; sentAt: number; from: "help" | "two-factor" };
 
 /** The emailed code: six digits, ten minutes, five tries (server, R1-07). */
 export const CODE_LENGTH = 6;

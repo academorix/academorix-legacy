@@ -3,6 +3,7 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { Text, View } from "react-native";
 
 import { MatchScoreboard } from "@/components/competition/scoreboard";
+import { ScoreboardShare } from "@/components/competition/scoreboard-share";
 import { nameParts } from "@/components/competition/player-tile";
 import { staleSince } from "@/components/development/state-model";
 import { MessageScreen } from "@/components/ui/message-screen";
@@ -29,7 +30,8 @@ import { useToast } from "@/lib/toast";
  * shapes it for the viewer: a family sees the score, the minute and only their own child (the other
  * side is never named, injuries never shown); staff see the log; medical staff see injury flags.
  * It refreshes from the live feed. A family member can turn on "Live match alerts" here (their own
- * choice; a goal push never names another child).
+ * choice; a goal push never names another child). Staff of the team may also share a public live
+ * score link (`ScoreboardShare`, behind `match.scoreboardLink`; counts and team names only).
  */
 export default function MatchLiveScreen() {
   const { t } = useI18n();
@@ -176,6 +178,12 @@ export default function MatchLiveScreen() {
           {m.role === "family" && pushOn ? (
             <Rise index={4}>
               <AlertsOptIn />
+            </Rise>
+          ) : null}
+
+          {m.role === "staff" ? (
+            <Rise index={5}>
+              <ScoreboardShare fixtureId={fixtureId} />
             </Rise>
           ) : null}
         </Screen>

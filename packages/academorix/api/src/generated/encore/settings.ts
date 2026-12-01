@@ -138,6 +138,52 @@ export namespace settings {
         reason?: string | null
     }
 
+    export interface LayoutOverviewDashboardWire {
+        id: string
+        widgets: number
+    }
+
+    export interface LayoutOverviewListWire {
+        table: string
+        views: number
+        hasDefault: boolean
+    }
+
+    export interface LayoutOverviewRoleWire {
+        role: string
+        hidden: number
+        topbar: number
+        sections: string[]
+        pages: { [key: string]: string[] }
+    }
+
+    export interface LayoutOverviewWire {
+        /**
+         * Every view the academy shares, on every list.
+         */
+        views: number
+
+        /**
+         * Lists with at least one shared view, by list id.
+         */
+        lists: LayoutOverviewListWire[]
+
+        /**
+         * Dashboards with an academy default layout, by dashboard id.
+         */
+        dashboards: LayoutOverviewDashboardWire[]
+
+        /**
+         * Widgets on those dashboards.
+         */
+        widgets: number
+
+        /**
+         * Console roles with a saved starting layout, by role key.
+         */
+        roles: LayoutOverviewRoleWire[]
+    }
+
     export interface LockWire {
         scope: string
         ref: string | null
@@ -239,6 +285,7 @@ export namespace settings {
             this.effective = this.effective.bind(this)
             this.effectiveValue = this.effectiveValue.bind(this)
             this.history = this.history.bind(this)
+            this.layoutOverview = this.layoutOverview.bind(this)
             this.putValue = this.putValue.bind(this)
             this.resetValue = this.resetValue.bind(this)
             this.resetValueWithReason = this.resetValueWithReason.bind(this)
@@ -306,6 +353,15 @@ export namespace settings {
             return await resp.json() as {
     items: HistoryEntryWire[]
 }
+        }
+
+        /**
+         * `GET /settings/overview/layout`: the counts of the academy's layout changes.
+         */
+        public async layoutOverview(): Promise<LayoutOverviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/settings/overview/layout`)
+            return await resp.json() as LayoutOverviewWire
         }
 
         /**

@@ -3,11 +3,11 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointInfiniteQuery, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
- * security: hooks for 3 registry endpoint(s). Tenant and scope are never parameters
+ * security: hooks for 17 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -23,6 +23,34 @@ export const useAcademySignInsPage = (params?: In<"academySignIns">, enabled = t
 export const useInfiniteAcademySignInsPage = (params?: Omit<NonNullable<In<"academySignIns">>, "cursor">, enabled = true) =>
   useEndpointInfiniteQuery<NonNullable<In<"academySignIns">>, Out<"academySignIns">>(E.academySignInsPage, params ?? {}, (api, p) => api.academySignIns(p), { enabled });
 
+/** `DELETE /identity/me/email/change` (identity.cancelMyEmailChange); the idempotency key is added here. Refreshes: security. */
+export const useCancelMyEmailChangeMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.cancelMyEmailChange, (api, input: In<"cancelMyEmailChange">) => api.cancelMyEmailChange(input), options);
+
+/** `POST /identity/me/email/change` (identity.changeMyEmail); the idempotency key is added here. Refreshes: security. */
+export const useChangeMyEmailMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.changeMyEmail, (api, input: In<"changeMyEmail">) => api.changeMyEmail(input), options);
+
+/** `POST /identity/me/password` (identity.changeMyPassword); the idempotency key is added here. Refreshes: security. */
+export const useChangeMyPasswordMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.changeMyPassword, (api, input: In<"changeMyPassword">) => api.changeMyPassword(input), options);
+
+/** `POST /identity/me/email/confirm` (identity.confirmMyEmail); the idempotency key is added here. Refreshes: security, me. */
+export const useConfirmMyEmailMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.confirmMyEmail, (api, input: In<"confirmMyEmail">) => api.confirmMyEmail(input), options);
+
+/** `DELETE /identity/me/trusted-devices/:id` (identity.forgetMyTrustedDevice); the idempotency key is added here. Refreshes: security. */
+export const useForgetMyTrustedDeviceMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.forgetMyTrustedDevice, (api, input: In<"forgetMyTrustedDevice">) => api.forgetMyTrustedDevice(input), options);
+
+/** `DELETE /identity/me/trusted-devices` (identity.forgetMyTrustedDevices); the idempotency key is added here. Refreshes: security. */
+export const useForgetMyTrustedDevicesMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.forgetMyTrustedDevices, (api, input: In<"forgetMyTrustedDevices">) => api.forgetMyTrustedDevices(input), options);
+
+/** `GET /identity/me/email/change` (identity.myEmailChange). Idle while `enabled` is false. */
+export const useMyEmailChange = (enabled = true) =>
+  useEndpointQuery(E.myEmailChange, {}, (api) => api.myEmailChange(), { enabled });
+
 /** `GET /identity/me/security` (identity.mySecurity). Idle while `enabled` is false. */
 export const useMySecurity = (enabled = true) =>
   useEndpointQuery(E.mySecurity, {}, (api) => api.mySecurity(), { enabled, staleTime: 30000 });
@@ -34,3 +62,31 @@ export const useMySignInHistoryPage = (params?: In<"mySignInHistory">) =>
 /** `GET /identity/me/security/history` (identity.mySignInHistory), page by page: `fetchNextPage()` sends the last `nextCursor`; limit ≤ 100. */
 export const useInfiniteMySignInHistoryPage = (params?: Omit<NonNullable<In<"mySignInHistory">>, "cursor">) =>
   useEndpointInfiniteQuery<NonNullable<In<"mySignInHistory">>, Out<"mySignInHistory">>(E.mySignInHistoryPage, params ?? {}, (api, p) => api.mySignInHistory(p));
+
+/** `GET /identity/me/trusted-devices` (identity.myTrustedDevices). */
+export const useMyTrustedDevices = (params?: In<"myTrustedDevices">) =>
+  useEndpointQuery<NonNullable<In<"myTrustedDevices">>, Out<"myTrustedDevices">>(E.myTrustedDevices, params ?? {}, (api, p) => api.myTrustedDevices(p));
+
+/** `POST /identity/staff/:userId/email/propose` (identity.proposeStaffEmail); the idempotency key is added here. Refreshes: security. */
+export const useProposeStaffEmailMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.proposeStaffEmail, (api, input: In<"proposeStaffEmail">) => api.proposeStaffEmail(input), options);
+
+/** `POST /identity/staff/:userId/second-step/reset` (identity.resetStaffSecondStep); the idempotency key is added here. Refreshes: security. */
+export const useResetStaffSecondStepMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.resetStaffSecondStep, (api, input: In<"resetStaffSecondStep">) => api.resetStaffSecondStep(input), options);
+
+/** `GET /identity/staff/:userId/email/proposal` (identity.staffEmailProposal). Pass null (or undefined) until ready. */
+export const useStaffEmailProposal = (userId: In<"staffEmailProposal"> | null | undefined) =>
+  useEndpointQuery(E.staffEmailProposal, { userId }, (api) => api.staffEmailProposal(userId as In<"staffEmailProposal">), { enabled: userId != null });
+
+/** `POST /identity/me/trusted-devices` (identity.trustThisDevice); the idempotency key is added here. Refreshes: security. */
+export const useTrustThisDeviceMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.trustThisDevice, (api, input: In<"trustThisDevice">) => api.trustThisDevice(input), options);
+
+/** `POST /identity/email/undo` (identity.undoEmailChange); the idempotency key is added here. Refreshes: security. */
+export const useUndoEmailChangeMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.undoEmailChange, (api, input: In<"undoEmailChange">) => api.undoEmailChange(input), options);
+
+/** `DELETE /identity/staff/:userId/email/proposal` (identity.withdrawStaffEmailProposal); the idempotency key is added here. Refreshes: security. */
+export const useWithdrawStaffEmailProposalMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.withdrawStaffEmailProposal, (api, input: In<"withdrawStaffEmailProposal">) => api.withdrawStaffEmailProposal(input), options);

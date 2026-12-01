@@ -26,6 +26,7 @@ import { iam, safety, tenancy } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, refusalCode, testSlug } from "../../lib/testing";
 import { newMember, recordSafeguardingTraining, recordStaffWithoutTraining } from "./dsl-testing";
+import { loadGrantChangedSubscribers } from "./grant-changed-testing";
 import { getOrm } from "./orm";
 
 async function provision(label: string) {
@@ -110,6 +111,10 @@ describe("safeguarding lead drawer (ACA-2886)", () => {
   let owner: Person;
 
   beforeAll(async () => {
+    // ACA-2929: `encore test` registers a subscription only once its module is imported; without
+    // this, grant-changed reached nobody and the rota wait below timed out. Throws, naming the
+    // subscription, when one is missing.
+    await loadGrantChangedSubscribers();
     A = await provision("dsldra");
     B = await provision("dsldrb");
     owner = await staff(A, "owner");
@@ -254,9 +259,10 @@ describe("safeguarding lead drawer (ACA-2886)", () => {
       expect(s.current.deputy?.userId).toBe(dep.userId);
       expect(await dslGrants(C.tenantId, dep.userId)).toHaveLength(1);
       // The rota follows the grants (safety's read of the role). Safety learns the change from
-      // iam's grant-changed, which encore test delivers asynchronously and late under load (the
-      // late-delivery note in consent-ruling.test.ts, ACA-2630), so the read waits for it with the
-      // same timeout and interval as that test's hand-over waits. The expected value is unchanged.
+      // iam's grant-changed (staged with the grants, ACA-2929), which encore test delivers
+      // asynchronously, and only to subscriptions whose module is loaded (the beforeAll above),
+      // so the read waits for it with the same timeout and interval as consent-ruling.test.ts's
+      // hand-over waits. The expected value is unchanged; the replaced lead's absence is added.
       await vi.waitFor(
         async () => {
           const cover = await safety.staffCover(
@@ -265,6 +271,8 @@ describe("safeguarding lead drawer (ACA-2886)", () => {
           );
           const onRota = new Map(cover.staff.map((x) => [x.userId, x.safeguardingLead]));
           expect(onRota.get(second.userId)).toBe(true);
+          // ACA-2929: the replaced lead is off the rota (their own grant was taken back).
+          expect(onRota.get(first.userId)).not.toBe(true);
         },
         { timeout: 30_000, interval: 500 },
       );

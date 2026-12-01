@@ -43,6 +43,7 @@ import { idempotencyStore } from "./cache";
 import { ScopeConfigRow, ScopeRow, TenantRow, type Scope } from "./entities";
 import type { ScopeNodeWire } from "../../lib/contracts/tenancy";
 import { getOrm } from "./orm";
+import { teamNameOnCreate } from "./naming-rules";
 import {
   loadSeasonRules,
   seasonRegistration,
@@ -1852,14 +1853,20 @@ export const adminTeams = api(
 /**
  * `POST /tenancy/teams` — create (no `teamId`: a new `team` node under the branch) or edit a
  * team's profile and coaches. `teams.create` on the branch (owners / admins / branch managers).
+ * `namePrefix` (create only, ACA-1841): one of the academy's team naming rules, filled with the
+ * age group, kept in front of the name; without it the name is saved exactly as typed.
  */
 export const upsertTeam = api(
   { expose: true, auth: true, method: "POST", path: "/tenancy/teams" },
-  async (req: Idem & TeamSaveInput): Promise<TeamWire> =>
+  async (req: Idem & TeamSaveInput & TeamNaming): Promise<TeamWire> =>
     guard(async () => {
       const a = tenantCaller();
       await gate.requireModule("teams", a.tenantID);
-      checkTeamInput(req);
+      // A name prefix reads the flag and the academy's rules: only for a caller who may save the
+      // team at all (the check `saveTeamAs` makes again).
+      if (req.namePrefix) await requireMayCreateTeam(a, req.branchScopeId);
+      const named = { ...req, name: await teamNameOnCreate(a.tenantID, req) };
+      checkTeamInput(named);
       return idempotent(
         idempotencyStore,
         {
@@ -1868,10 +1875,19 @@ export const upsertTeam = api(
           op: "upsertTeam",
           key: req.idempotencyKey,
         },
-        () => saveTeamAs(a, req, req.idempotencyKey),
+        () => saveTeamAs(a, named, req.idempotencyKey),
       );
     }),
 );
+
+/** The naming-rule part of a team create (ACA-1841). */
+export interface TeamNaming {
+  /**
+   * The academy's team prefix staff kept (as offered, `{ageGroup}` filled in), in front of the
+   * name, never twice. Create only; omit to keep the name exactly as typed.
+   */
+  namePrefix?: string | null;
+}
 
 export interface TeamSaveInput {
   teamId?: string;
@@ -1916,6 +1932,28 @@ export function checkTeamInput(req: TeamSaveInput): void {
     throw coded.invalidArgument("tenancy_one_head_coach_per_team", "one head coach per team");
 }
 
+/** `teams.create` (or `structure.edit`) on the branch, or a refusal. */
+function requireTeamCreatePermission(a: AuthData, branchPath: string): void {
+  if (!can(a, "teams.create", branchPath) && !can(a, "structure.edit", branchPath))
+    throw coded.permissionDenied(
+      "tenancy_missing_permission_teams_create",
+      "missing permission teams.create",
+    );
+}
+
+/** The same permission check ahead of any naming-rule read: the branch, then the permission. */
+async function requireMayCreateTeam(
+  a: AuthData & { tenantID: string },
+  branchScopeId: string,
+): Promise<void> {
+  await withTenant(await getOrm(), a, async (em) => {
+    const x = await loadAcademy(em, a.tenantID);
+    const branch = x.branches.find((b) => b.scopeId === branchScopeId);
+    if (!branch) throw coded.notFound("tenancy_branch_not_found", "branch not found");
+    requireTeamCreatePermission(a, branch.path);
+  });
+}
+
 /**
  * Creates or edits one team for the caller (permission checked on the branch). Not idempotent
  * by itself: the caller wraps it (`upsertTeam`) or makes retries safe (the import refuses a
@@ -1931,11 +1969,7 @@ export async function saveTeamAs(
     const x = await loadAcademy(em, a.tenantID);
     const branch = x.branches.find((b) => b.scopeId === req.branchScopeId);
     if (!branch) throw coded.notFound("tenancy_branch_not_found", "branch not found");
-    if (!can(a, "teams.create", branch.path) && !can(a, "structure.edit", branch.path))
-      throw coded.permissionDenied(
-        "tenancy_missing_permission_teams_create",
-        "missing permission teams.create",
-      );
+    requireTeamCreatePermission(a, branch.path);
     if (req.seasonId && !x.seasons.some((s) => s.id === req.seasonId))
       throw coded.notFound("tenancy_season_not_found", "season not found");
     for (const c of req.coaches)

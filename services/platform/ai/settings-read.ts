@@ -1,5 +1,10 @@
 import { toPublicId, withGlobal } from "@academorix/db";
-import { AI_NOTICE_VERSION, VIDEO_OUTSIDE_US_WORDING_VERSION } from "@academorix/domain";
+import {
+  AI_NOTICE_VERSION,
+  VIDEO_OUTSIDE_US_WORDING_VERSION,
+  academyQualityMode,
+  type AssistantQualityMode,
+} from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
@@ -9,6 +14,8 @@ import {
   AI_PROVIDER_IDS,
   capFromSetting,
   capToSetting,
+  QUALITY_MODE_KEY,
+  QUALITY_MODE_LOCKED_KEY,
   VIDEO_OUTSIDE_US_KEY,
   VIDEO_WORDING_KEY,
 } from "./settings-definitions";
@@ -30,6 +37,10 @@ export interface AiConfig {
   videoOutsideUs?: boolean;
   /** The video words version an admin accepted when turning it on; null if none. */
   videoWordingAccepted?: string | null;
+  /** The Assistant's default quality mode (ACA-1515); Balanced until an admin picks one. */
+  qualityMode?: AssistantQualityMode;
+  /** The academy locked its quality mode for every member (ACA-1515). */
+  qualityModeLocked?: boolean;
 }
 
 export const KEYS = {
@@ -39,6 +50,8 @@ export const KEYS = {
   notice: "ai.noticeAccepted",
   videoOutsideUs: VIDEO_OUTSIDE_US_KEY,
   videoWording: VIDEO_WORDING_KEY,
+  qualityMode: QUALITY_MODE_KEY,
+  qualityModeLocked: QUALITY_MODE_LOCKED_KEY,
 } as const;
 
 /**
@@ -100,6 +113,9 @@ export function resolveAiConfig(
     // No former-table value: the video switch is new with the Settings Service (ACA-1422).
     videoOutsideUs: saved(KEYS.videoOutsideUs)?.value === true,
     videoWordingAccepted: typeof wording === "string" && wording ? wording : null,
+    // No former-table value: quality modes are new with the Settings Service (ACA-1515).
+    qualityMode: academyQualityMode(saved(KEYS.qualityMode)?.value),
+    qualityModeLocked: saved(KEYS.qualityModeLocked)?.value === true,
     provider: (AI_PROVIDER_IDS as readonly unknown[]).includes(provider)
       ? (provider as string)
       : "default",
@@ -148,6 +164,27 @@ export async function saveVideoOutsideUs(
         : []),
     ],
   });
+}
+
+/**
+ * Save the Assistant's quality mode choices as the member who saved them (`usr_…`, ACA-1515): the
+ * default mode and / or the lock (null keeps what is stored). Only PUT /ai/quality-modes calls it,
+ * after checking the flag, the permission and the values.
+ */
+export async function saveQualityModes(
+  tenantId: string,
+  actor: string,
+  c: { mode: AssistantQualityMode | null; locked: boolean | null },
+): Promise<void> {
+  const rows = [
+    ...(c.mode !== null
+      ? [{ layer: "tenant" as const, tenantId, key: KEYS.qualityMode, value: c.mode }]
+      : []),
+    ...(c.locked !== null
+      ? [{ layer: "tenant" as const, tenantId, key: KEYS.qualityModeLocked, value: c.locked }]
+      : []),
+  ];
+  if (rows.length) await settings.importLegacyOverrides({ actor, rows });
 }
 
 /**

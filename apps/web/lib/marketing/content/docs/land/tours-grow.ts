@@ -609,9 +609,13 @@ const MARKETING: PageDoc = {
       _type: "growWorks",
       _key: "works",
       title: "Works with",
-      lede: "Each connection names the provider; you keep your own accounts. Ad channels are coming with the Ads connector. Works with, not endorsed by.",
+      // Google Analytics is Coming like the ad channels (lt5, ACA-2971): no academy can enter its
+      // own GA4 measurement id (no such setting in the console, the sites or settings), and the
+      // only GA4 path is Academorix's own sign-up conversions on the platform id, which is empty in
+      // production (services/lib/env-config.ts AD_CONVERSIONS, services/comms/marketing/ad-conversions.ts).
+      lede: "Each connection names the provider; you keep your own accounts. Google Analytics and the ad channels are coming. Works with, not endorsed by.",
       tiles: [
-        { name: "Google Analytics" },
+        { name: "Google Analytics", coming: true },
         { name: "Meta", coming: true },
         { name: "TikTok", coming: true },
       ],
@@ -1959,7 +1963,8 @@ const SHOP: PageDoc = {
             { text: "Wallet credit first, then card" },
             { text: "Or added to the family's next invoice" },
             { text: "Family prices with VAT included" },
-            { text: "A tax invoice for every order" },
+            // Never "tax invoice" (lt5, ACA-2946): Figentra is not VAT-registered.
+            { text: "An invoice for every order" },
             { text: "Refunds go back the way they paid" },
             { text: "Guests pay by card and become enquiries" },
           ],

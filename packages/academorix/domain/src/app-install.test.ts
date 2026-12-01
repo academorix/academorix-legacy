@@ -23,10 +23,22 @@ import {
   storeShowsInstall,
   type InstallOffer,
 } from "./app-install";
-import { NOT_CONFIGURED_ADD_ONS, isAddOnNotConfigured } from "./add-on-availability";
+import {
+  NOT_CONFIGURED_ADD_ONS,
+  PRODUCTION_ADD_ON_CONFIG,
+  PROVIDER_ENVS,
+  WHATSAPP_PHONE_NUMBER_ID,
+  addOnEnvConfig,
+  isAddOnNotConfigured,
+  notConfiguredAddOns,
+  providerEnvOf,
+} from "./add-on-availability";
 import { ADD_ONS, type AddOnId } from "./pricing-catalogue";
 
 const IDS = Object.keys(ADD_ONS).filter((k): k is AddOnId => k in ADD_ONS);
+/** Production's configuration: what these status tests read unless they name another. */
+const PROD = PRODUCTION_ADD_ON_CONFIG;
+const STAGING = addOnEnvConfig("staging");
 const price = (amountMinor: number, billing: "plan_interval" | "year" = "plan_interval") =>
   ({
     kind: "price",
@@ -84,11 +96,11 @@ describe("the status comes from the one status source", () => {
   it("an add-on with a landing page follows its Ops chip, else the owner's Live list", () => {
     expect(addOnStatusChipKey("own_domain")).toBe("/pricing/add-ons/own-domain");
     expect(addOnStatusChipKey("branded_app")).toBe("/pricing/add-ons/store-app");
-    expect(addOnStoreStatus("live_streaming", "coming", true)).toBe("coming");
-    expect(addOnStoreStatus("live_streaming", "beta_invite", true)).toBe("beta");
-    expect(addOnStoreStatus("live_streaming", "live", true)).toBe("live");
-    expect(addOnStoreStatus("live_streaming", null, true)).toBe("live");
-    expect(addOnStoreStatus("live_streaming", "something else", true)).toBe("live");
+    expect(addOnStoreStatus("live_streaming", "coming", true, PROD)).toBe("coming");
+    expect(addOnStoreStatus("live_streaming", "beta_invite", true, PROD)).toBe("beta");
+    expect(addOnStoreStatus("live_streaming", "live", true, PROD)).toBe("live");
+    expect(addOnStoreStatus("live_streaming", null, true, PROD)).toBe("live");
+    expect(addOnStoreStatus("live_streaming", "something else", true, PROD)).toBe("live");
   });
 
   it("an add-on production is not configured for is Coming whatever the chip or switch (ACA-2971)", () => {
@@ -96,10 +108,39 @@ describe("the status comes from the one status source", () => {
     expect(ADD_ONS.whatsapp_number.launchState).toBe("live");
     for (const chip of [null, "live", "beta_invite", "coming"])
       for (const switchOn of [true, false])
-        expect(addOnStoreStatus("whatsapp_number", chip, switchOn)).toBe("coming");
+        expect(addOnStoreStatus("whatsapp_number", chip, switchOn, PROD)).toBe("coming");
     expect(isAddOnNotConfigured("whatsapp_number")).toBe(true);
     expect(isAddOnNotConfigured("own_domain")).toBe(false);
     expect(isAddOnNotConfigured(null)).toBe(false);
+  });
+
+  it("each environment reads its own configuration: staging installs Own WhatsApp number, production shows Coming (ACA-2971 lt5)", () => {
+    // Staging has Meta's test number, production none (the values env-config.ts selects).
+    expect(WHATSAPP_PHONE_NUMBER_ID.staging).not.toBe("");
+    expect(WHATSAPP_PHONE_NUMBER_ID.production).toBe("");
+    expect(notConfiguredAddOns(STAGING)).toEqual([]);
+    expect(notConfiguredAddOns(PROD)).toEqual(["whatsapp_number"]);
+    expect(isAddOnNotConfigured("whatsapp_number", STAGING)).toBe(false);
+    expect(isAddOnNotConfigured("whatsapp_number", PROD)).toBe(true);
+    // Staging: Live and installable like any live add-on; production: Coming whatever the chip.
+    expect(addOnStoreStatus("whatsapp_number", null, true, STAGING)).toBe("live");
+    expect(addOnStoreStatus("whatsapp_number", "beta_invite", true, STAGING)).toBe("beta");
+    expect(addOnStoreStatus("whatsapp_number", null, true, PROD)).toBe("coming");
+    expect(addOnStoreStatus("whatsapp_number", "live", true, PROD)).toBe("coming");
+    // The landing reads production's list whatever the environment: the default is production's.
+    expect(NOT_CONFIGURED_ADD_ONS).toEqual(notConfiguredAddOns(PROD));
+    expect(isAddOnNotConfigured("whatsapp_number")).toBe(true);
+  });
+
+  it("an app environment reads its provider environment's values: production's, else staging's", () => {
+    expect(providerEnvOf("production")).toBe("production");
+    expect(providerEnvOf("staging")).toBe("staging");
+    expect(providerEnvOf("development")).toBe("staging");
+    expect([...PROVIDER_ENVS]).toEqual(["staging", "production"]);
+    for (const env of PROVIDER_ENVS)
+      expect(addOnEnvConfig(env).whatsapp.phoneNumberId).toBe(WHATSAPP_PHONE_NUMBER_ID[env]);
+    // A configured production would put it back: the rules read the value, not an env name.
+    expect(notConfiguredAddOns({ whatsapp: { phoneNumberId: "123456789" } })).toEqual([]);
   });
 
   it("an add-on without a page reads the price book's launch state and ignores any chip", () => {
@@ -107,19 +148,19 @@ describe("the status comes from the one status source", () => {
     expect(addOnStatusChipKey("wearables")).toBeNull();
     const state = ADD_ONS.wearables.launchState;
     const want = state === "live" ? "live" : state === "unlisted" ? null : ("coming" as const);
-    expect(addOnStoreStatus("wearables", "coming", true)).toBe(want);
+    expect(addOnStoreStatus("wearables", "coming", true, PROD)).toBe(want);
   });
 
   it("its pilot switch off makes it Coming, whatever the chip; on, the landing answer stands", () => {
     for (const chip of [null, "live", "beta_invite", "coming"]) {
-      expect(addOnStoreStatus("live_streaming", chip, false), String(chip)).toBe("coming");
-      expect(addOnStoreStatus("payroll", chip, false), String(chip)).toBe("coming");
+      expect(addOnStoreStatus("live_streaming", chip, false, PROD), String(chip)).toBe("coming");
+      expect(addOnStoreStatus("payroll", chip, false, PROD), String(chip)).toBe("coming");
     }
-    expect(addOnStoreStatus("wearables", null, false)).toBe("coming");
-    expect(addOnStoreStatus("live_streaming", "live", true)).toBe("live");
+    expect(addOnStoreStatus("wearables", null, false, PROD)).toBe("coming");
+    expect(addOnStoreStatus("live_streaming", "live", true, PROD)).toBe("live");
     // An unlisted add-on stays unlisted: a switch never lists it.
-    const unlisted = IDS.filter((id) => addOnStoreStatus(id, null, true) === null);
-    expect(unlisted.map((id) => addOnStoreStatus(id, null, false))).toEqual(
+    const unlisted = IDS.filter((id) => addOnStoreStatus(id, null, true, PROD) === null);
+    expect(unlisted.map((id) => addOnStoreStatus(id, null, false, PROD))).toEqual(
       unlisted.map(() => null),
     );
   });

@@ -77,8 +77,6 @@ export const STRINGS: Record<string, string> = {
     "Создаёт панель управления, приложения и проверки безопасности, которые за ними стоят.",
   "Imports your families and sets up your first branch with you.":
     "Переносит ваши семьи и вместе с вами настраивает первый филиал.",
-  "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf. Personal data is hosted on Google Cloud in Doha, Qatar.":
-    "Академии в ОАЭ, Саудовской Аравии и по всему Заливу. Персональные данные размещены в Google Cloud в Дохе (Катар).",
   Russian: "Русский",
   Places: "Регионы",
   "Questions about Academorix, a partnership or your data: write to us and a person replies.":
@@ -138,8 +136,8 @@ export const STRINGS: Record<string, string> = {
   'The help chat, "Questions about Academorix", answering "Do families pay for the app?": no, academies subscribe and guardians and athletes use the app free of charge, in English, Arabic or Russian. The answer is marked as written by Academorix AI from our public pages.':
     "Чат помощи «Вопросы об Academorix» отвечает на вопрос «Платят ли семьи за приложение?»: нет, подписку оформляют академии, а родители и спортсмены пользуются приложением бесплатно, на английском, арабском или русском. Ответ помечен как написанный ИИ Academorix по нашим открытым страницам.",
   "Where we work": "Где мы работаем",
-  "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf, in English, Arabic and Russian.":
-    "Академии в ОАЭ, Саудовской Аравии и по всему Заливу, на английском, арабском и русском.",
+  "Local options for the UAE and Saudi Arabia: billed in AED or SAR; VAT added where the law requires it.":
+    "Местные варианты для ОАЭ и Саудовской Аравии: счета в AED или SAR; НДС добавляется там, где этого требует закон.",
   [`${DL_EN.long} ${DL_EN.processing}`]: `${DL_RU.long} ${DL_RU.processing}`,
   "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.":
     "Academorix — бренд компании Figentra Technologies FZ-LLC, ОАЭ.",

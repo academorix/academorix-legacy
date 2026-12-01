@@ -342,7 +342,6 @@ async function registerAccountNow(req: RegisterAccountRequest): Promise<Register
   await checkTurnstile({
     token: req.turnstileToken,
     action: "signup",
-    remoteIp: signupIp(),
     hostAllowed: isTrustedHostname,
     policy,
   });

@@ -143904,7 +143904,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/staff-photo-hash-removal.ts:139"
+   "source": "services/platform/files/staff-photo-hash-removal.ts:141"
   },
   {
    "service": "files",

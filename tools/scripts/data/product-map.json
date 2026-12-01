@@ -189,7 +189,7 @@
    "files": 86,
    "source": 68,
    "tests": 1,
-   "lines": 22058,
+   "lines": 22074,
    "database": null,
    "tables": []
   },
@@ -202,10 +202,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 3029,
-   "source": 1093,
-   "tests": 161,
-   "lines": 303536,
+   "files": 3031,
+   "source": 1094,
+   "tests": 162,
+   "lines": 304123,
    "database": null,
    "tables": []
   },
@@ -2499,10 +2499,10 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 8059,
-    "source": 4080,
-    "tests": 1652,
-    "lines": 1207751
+    "files": 8061,
+    "source": 4081,
+    "tests": 1653,
+    "lines": 1208354
    },
    "care": {
     "files": 496,
@@ -2729,10 +2729,10 @@
     "lines": 82337
    },
    "os:unknown": {
-    "files": 14361,
-    "source": 7469,
-    "tests": 2902,
-    "lines": 2114925
+    "files": 14363,
+    "source": 7470,
+    "tests": 2903,
+    "lines": 2115528
    },
    "os:verification": {
     "files": 58,
@@ -2775,12 +2775,12 @@
  "matrix": {
   "academorix": {
    "academorix": {
-    "links": 1797,
-    "sites": 2456
+    "links": 1798,
+    "sites": 2457
    },
    "platform": {
-    "links": 2469,
-    "sites": 3759
+    "links": 2470,
+    "sites": 3760
    },
    "unplaced": {
     "links": 99,
@@ -138561,7 +138561,7 @@
    "linksIn": 1268,
    "sitesIn": 1460,
    "shellIn": 0,
-   "kernelOut": 2469,
+   "kernelOut": 2470,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-care.ts:105",

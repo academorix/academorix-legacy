@@ -469,6 +469,23 @@ async function rootPath(em: EntityManager) {
   return (await em.findOne(ScopeRow, { parentId: null }))?.path ?? "";
 }
 
+/**
+ * Ask the files service to run this academy's notice sweep now (ACA-2993 item 5), so the library
+ * copies of a photo that was just withdrawn, replaced, removed or whose person left are held at
+ * once and not at the next 5-minute sweep. Best effort and never blocks the change: a failure is
+ * logged and the cron sweep catches up. Called as the system for the academy (a subscription or a
+ * cron has no caller); files runs it only for the academy in that session.
+ */
+async function sweepFilesNow(tenantId: string): Promise<void> {
+  try {
+    await files.noticeHoldSweepNow({ authData: system(tenantId) });
+  } catch (e) {
+    warn("staff photo: the files notice sweep could not be started; the cron sweep catches up", {
+      reason: e instanceof Error ? e.message : String(e),
+    });
+  }
+}
+
 const changed = (tenantId: string, path: string, staffId: string) =>
   announce(recordChanged.publish(recordChange(tenantId, path, "staff", staffId, "update")));
 
@@ -875,6 +892,7 @@ async function withdraw(a: Caller, idempotencyKey: string) {
   if (!out) return;
   await flushDoomed(a.tenantID, out.staffId);
   await changed(a.tenantID, out.path, out.staffId);
+  await sweepFilesNow(a.tenantID);
   await recordAudit(a, a.tenantID, {
     action: "staff_photo.withdrawn",
     scopePath: out.path,
@@ -943,6 +961,7 @@ async function removeOwnApproved(a: Caller, idempotencyKey: string) {
   await raceAt("remove:after-commit", a.tenantID);
   await flushDoomed(a.tenantID, out.staffId);
   await changed(a.tenantID, out.path, out.staffId);
+  await sweepFilesNow(a.tenantID);
   await recordAudit(a, a.tenantID, {
     action: "staff_photo.removed",
     scopePath: out.path,
@@ -1094,6 +1113,7 @@ async function decide(
   });
   await flushDoomed(a.tenantID, s.staffId);
   await changed(a.tenantID, path, s.staffId);
+  await sweepFilesNow(a.tenantID);
   await recordAudit(a, a.tenantID, {
     action: req.decision === "approve" ? "staff_photo.approved" : "staff_photo.rejected",
     scopePath: path,
@@ -1192,6 +1212,7 @@ async function removeAll(a: Caller, staffId: string, name: string, path: string,
   await raceAt("remove:after-commit", a.tenantID);
   await flushDoomed(a.tenantID, staffId);
   await changed(a.tenantID, path, staffId);
+  await sweepFilesNow(a.tenantID);
   await recordAudit(a, a.tenantID, {
     action: "staff_photo.removed",
     scopePath: path,
@@ -1263,6 +1284,7 @@ async function addForStaff(
   });
   await flushDoomed(a.tenantID, s.staffId);
   await changed(a.tenantID, path, s.staffId);
+  await sweepFilesNow(a.tenantID);
   await recordAudit(a, a.tenantID, {
     action: "staff_photo.approved",
     scopePath: path,
@@ -1448,6 +1470,8 @@ async function applyMembership(
   });
   for (const r of [...out.back, ...out.left])
     await changed(tenantId, out.path, toPublicId("staff", r.staff_id));
+  // One sweep for the whole batch: leavers' library copies are held at once, a return's restored.
+  if (out.back.length || out.left.length) await sweepFilesNow(tenantId);
   return { left: out.left.length, back: out.back.length };
 }
 
@@ -1736,8 +1760,10 @@ async function auditClaimed(
   reason: string,
   dedupe: string,
 ) {
+  let any = false;
   for (const r of rows) {
     if (!r.approved_file_id && !r.pending_file_id) continue;
+    any = true;
     const staffId = toPublicId("staff", r.staff_id);
     await changed(tenantId, path, staffId);
     await recordSystemAudit(tenantId, SYSTEM, {
@@ -1749,6 +1775,8 @@ async function auditClaimed(
       dedupeKey: `staff_photo.removed:${dedupe}:${staffId}`,
     });
   }
+  // One sweep for the batch (ACA-2993 item 5).
+  if (any) await sweepFilesNow(tenantId);
 }
 
 /**

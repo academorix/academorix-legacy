@@ -813,6 +813,9 @@ export const SERVICE_ERROR_CODES = [
   "wearables_connect_attempt_not_found",
   "wearables_connect_not_allowed_now",
   "wearables_consent_wording_changed",
+  // R6 hotfix (ACA-2584): from 18 a guardian gives no Footbar consent; fail closed
+  "wearables_adult_decides_consent",
+  "wearables_consent_age_unreadable",
   "wearables_data_sharing_consent_is_required",
   "wearables_demo_data_not_allowed_now",
   "wearables_epts_not_allowed_now",

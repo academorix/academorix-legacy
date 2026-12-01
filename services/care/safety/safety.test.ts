@@ -699,14 +699,14 @@ describe("consent center + access log", () => {
       code: "failed_precondition",
       message: ADULT_DECIDES_AI,
     });
-    // …but still decides the other kinds they decide today.
-    expect(await code(decide(w.guardian, adult, "photo"))).toBe("ok");
-    // The adult athlete decides their own AI, and only that kind.
+    // …nor, from 18, any other kind (R6, ACA-2584: adult-consent.test.ts has every kind).
+    expect(await code(decide(w.guardian, adult, "photo"))).toBe("failed_precondition");
+    // The adult athlete decides their own AI, and every other kind too (R6).
     expect(await code(decide(adultUser, adult, "ai"))).toBe("ok");
     expect(
       (await safety.aiConsents({ athleteIds: [adult] }, { authData: w.coach })).allowed,
     ).toEqual([adult]);
-    expect(await code(decide(adultUser, adult, "photo"))).toBe("not_found");
+    expect(await code(decide(adultUser, adult, "photo"))).toBe("ok");
     // An athlete under 18 can't decide their own AI (their guardian does).
     expect(await code(decide(w.teen, w.teenAthleteId, "ai"))).toBe("not_found");
   });

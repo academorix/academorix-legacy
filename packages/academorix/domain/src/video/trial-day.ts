@@ -52,11 +52,15 @@ export interface TrialVideoConsent {
 
 /**
  * Who may give the consent for a trialist of this age: the guardian for a child, the trialist
- * themself from 18. Returns the error to show, or null when the giver fits.
+ * themself from 18. Returns the error to show, or null when the giver fits. FAILS CLOSED (R6,
+ * ACA-2584): an age that can't be read (NaN, from a missing or unreadable birth date) fits
+ * neither giver, so no consent is recorded or counted until the birth date is fixed.
  */
 export function trialVideoConsentGiverError(givenBy: string, age: number): string | null {
   if (!(TRIAL_VIDEO_CONSENT_GIVERS as readonly string[]).includes(givenBy))
     return "Say who gave the consent: the guardian or the trialist";
+  if (!Number.isFinite(age))
+    return "The trialist's date of birth can't be read. Correct it, then record the consent";
   if (age < 18 && givenBy !== "guardian")
     return "A trialist under 18 needs their guardian's consent";
   if (age >= 18 && givenBy !== "trialist") return "An adult trialist gives their own consent";

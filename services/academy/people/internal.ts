@@ -3,6 +3,7 @@ import { ageOn } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
+import { athleteDecidesConsent, guardianDecidesConsent } from "../../lib/adult-consent";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
@@ -35,6 +36,8 @@ import { OWN_LOGIN_MIN_AGE_FLOOR, ownLoginAgeReached, selfLoginOf } from "./self
  *   linkAthleteLogin              give an athlete their own login (`self` access); the dev seed
  *                                 links its adult / older demo athletes
  *   unlinkAthleteLogin            take it away again (`athletes.edit`, audited)
+ *   consentDecider                who decides a consent for an athlete today (wearables' Footbar
+ *                                 connect, R6 / ACA-2584): two booleans, never the birth date
  */
 
 export interface TeamSyncWire {
@@ -513,6 +516,44 @@ export const anyAthleteUnder18 = api(
         const now = new Date();
         return {
           anyUnder18: rows.some((r) => !(ageOn(String(r.dateOfBirth).slice(0, 10), now) >= 18)),
+        };
+      });
+    }),
+);
+
+/** Who decides a consent for one athlete today; booleans only, the birth date never leaves. */
+export interface ConsentDeciderWire {
+  /** A guardian's decision is taken: the athlete is under 18 by a readable birth date. */
+  guardianDecides: boolean;
+  /** The athlete's own decision is taken: 18 or over by a readable birth date. */
+  selfDecides: boolean;
+}
+
+/**
+ * Who decides a consent for this athlete today (R6, ACA-2584; main hotfix h3): the guardian while
+ * the athlete is under 18, the athlete themself from the 18th birthday, on UTC calendar days
+ * (`services/lib/adult-consent.ts`, the rule safety's Consent Centre and people's guardian links
+ * use). FAILS CLOSED: an athlete this academy doesn't have (unknown, or another academy's: RLS
+ * hides it) or a missing / unreadable birth date answers false for both, so nobody's decision is
+ * taken. Tenant from the caller's AuthData, run under RLS. For wearables' Footbar connect.
+ */
+export const consentDecider = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/consent-decider" },
+  async (req: { athleteId: string }): Promise<ConsentDeciderWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("athlete", req.athleteId);
+      return withTenant(await getOrm(), a, async (em) => {
+        const row = await em.findOne(
+          AthleteRow,
+          { id: req.athleteId as never },
+          { filters: { scope: false } },
+        );
+        if (!row) return { guardianDecides: false, selfDecides: false };
+        const now = new Date();
+        return {
+          guardianDecides: guardianDecidesConsent(row.dateOfBirth, now),
+          selfDecides: athleteDecidesConsent(row.dateOfBirth, now),
         };
       });
     }),

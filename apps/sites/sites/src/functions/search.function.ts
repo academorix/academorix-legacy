@@ -14,7 +14,7 @@ import { requestAccess } from "./site.function";
 
 /**
  * The academy site's search (ACA-2482): `GET /sites/search?host=&q=&locale=`, the public endpoint
- * of services/comms/marketing (site-search.ts). The host is the only thing that names the academy;
+ * of services/academorix/marketing (site-search.ts). The host is the only thing that names the academy;
  * the endpoint reads the live published document after its visibility check. Never cached here
  * (`no-store`), nothing logged (the query included). An outage or a refusal is `null`: the page
  * then says the search is not available, never a 500.

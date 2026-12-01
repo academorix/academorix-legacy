@@ -124,9 +124,9 @@ test("the one path allowed is this test file, for generic-api-key only, with no 
   assert.match(pathBlock, /^targetRules = \["generic-api-key"\]$/m);
   assert.ok(
     pathBlock.includes(
-      "paths = ['''^packages/academorix/cli/__tests__/ci/gitleaks-allowlist\\.test\\.mjs$''']",
+      "paths = ['''^(?:ci/scripts|packages/academorix/cli/__tests__/ci)/gitleaks-allowlist\\.test\\.mjs$''']",
     ),
-    "the exact, anchored path",
+    "the exact, anchored path: its Window B home and ci/scripts/, where the history before Window B holds it",
   );
   assert.doesNotMatch(pathBlock, /^\s*(regexes|commits|stopwords)\s*=/m);
   // every block that allows a path is scoped to one rule

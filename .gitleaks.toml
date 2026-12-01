@@ -39,9 +39,11 @@ regexes = [
 [[allowlists]]
 # The share-card token `smoke:http` recorded against the local dev app's fake seed. A fingerprint
 # names one commit, so it stopped matching on CI's merge commit; this names the file and the rule.
+# Window B: the file lives at packages/academorix/api/src/core/http/__recorded__/ (the optional core/); the
+# history keeps the older paths, so they stay matched for the every-ref scan.
 description = "recorded smoke:http fixture (fake seed)"
 targetRules = ["generic-api-key"]
-paths = ['(^|/)packages/(academorix/)?api/src/http/__recorded__/owner-shares\.json$']
+paths = ['(^|/)packages/(academorix/)?api/src/(core/)?http/__recorded__/owner-shares\.json$']
 
 [[allowlists]]
 # services/platform/service-kit/provider-mode.ts PREVIEW_SIGNING / PREVIEW_ACCOUNTS (row 14.25): fixed, public test
@@ -105,13 +107,14 @@ regexes = [
 # END lane fixtures
 
 [[allowlists]]
-# packages/academorix/cli/__tests__/ci/gitleaks-allowlist.test.mjs is the one path allowed (generic-api-key only): it holds, in quotes, the lane
+# packages/academorix/cli/__tests__/ci/gitleaks-allowlist.test.mjs is the one file allowed (generic-api-key only), at its Window B
+# path and at ci/scripts/, where every commit before Window B holds it (the every-ref scan reads that history): it holds, in quotes, the lane
 # fixture lines that the block above pins by exact line (the anchored line regexes cannot match them inside quotes) and
 # three made-up "real-looking" samples that prove a new key is still reported. An exact string per line would defeat its
 # purpose. The same test pins that this block names exactly this path and nothing else.
 description = "the allowlist's own test file (fixture lines and made-up samples)"
 targetRules = ["generic-api-key"]
-paths = ['''^packages/academorix/cli/__tests__/ci/gitleaks-allowlist\.test\.mjs$''']
+paths = ['''^(?:ci/scripts|packages/academorix/cli/__tests__/ci)/gitleaks-allowlist\.test\.mjs$''']
 
 # BEGIN exact values
 [[allowlists]]

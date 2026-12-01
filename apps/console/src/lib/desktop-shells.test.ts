@@ -9,6 +9,8 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 
+import type { NativeCommand } from "@academorix/domain";
+
 import {
   allowDesktopNotifications,
   desktopNotificationState,
@@ -19,6 +21,7 @@ import {
   openScheduleWindow,
   notifyDesktop,
   setDesktopAttention,
+  setDesktopCommands,
   setDesktopMenuState,
   setDesktopMenuText,
   setDesktopOpensAtLogin,
@@ -206,6 +209,41 @@ test("menu clicks: Tauri's desktop:menu event and Electron's reach the same acti
   offElectron();
   assert.ok(!e.listeners.has("desktop:menu"), "stop listening stops");
   assert.deepEqual(seen, ["/schedule/calendar", "/front-desk"]);
+});
+
+test("Electron commands (ACA-2856): the list goes to menu.set_commands; a menu:command id runs like a menu click", async () => {
+  const seen: string[] = [];
+  const e = fakeElectron();
+  const items: NativeCommand[] = [
+    {
+      id: "new-athlete",
+      label: "Register an athlete",
+      placement: ["file.new"],
+      shortcut: "create",
+    },
+  ];
+  setDesktopCommands(items);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(e.calls, [["menu.set_commands", { items }]]);
+  const off = listenMenu(() => ({ navigate: (to: string) => seen.push(to) }));
+  e.listeners.get("menu:command")?.("new-athlete");
+  e.listeners.get("menu:command")?.("reception");
+  // Only a string id is read; anything else is dropped.
+  e.listeners.get("menu:command")?.({ id: "today", url: "https://evil.example" });
+  // An id the console has no command for does nothing.
+  e.listeners.get("menu:command")?.("rm -rf");
+  off();
+  assert.ok(!e.listeners.has("menu:command"), "stop listening stops");
+  assert.deepEqual(seen, ["/people/athletes/new", "/front-desk"]);
+});
+
+test("Tauri and a browser never get menu.set_commands (the Tauri shell keeps its own items)", async () => {
+  const t = fakeTauri();
+  setDesktopCommands([]);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(t.calls, []);
+  Reflect.deleteProperty(globalThis, "__TAURI__");
+  setDesktopCommands([]);
 });
 
 test("Electron notifications: not asked until the press; the press sends the first notification's words", async () => {

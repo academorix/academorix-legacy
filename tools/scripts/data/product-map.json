@@ -30,10 +30,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 2498,
-   "source": 1820,
-   "tests": 560,
-   "lines": 441999,
+   "files": 2503,
+   "source": 1824,
+   "tests": 561,
+   "lines": 442687,
    "database": null,
    "tables": []
   },
@@ -44,10 +44,10 @@
    "product": null,
    "labels": [],
    "shell": false,
-   "files": 117,
-   "source": 64,
-   "tests": 35,
-   "lines": 10658,
+   "files": 119,
+   "source": 65,
+   "tests": 36,
+   "lines": 11611,
    "database": null,
    "tables": []
   },
@@ -108,10 +108,10 @@
     "os:unknown"
    ],
    "shell": true,
-   "files": 403,
-   "source": 271,
-   "tests": 116,
-   "lines": 79640,
+   "files": 409,
+   "source": 275,
+   "tests": 118,
+   "lines": 80526,
    "database": null,
    "tables": []
   },
@@ -370,10 +370,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 693,
-   "source": 397,
-   "tests": 284,
-   "lines": 161054,
+   "files": 695,
+   "source": 398,
+   "tests": 285,
+   "lines": 161417,
    "database": null,
    "tables": []
   },
@@ -2499,10 +2499,10 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 8008,
-    "source": 4052,
-    "tests": 1632,
-    "lines": 1196226
+    "files": 8017,
+    "source": 4058,
+    "tests": 1635,
+    "lines": 1197444
    },
    "care": {
     "files": 496,
@@ -2526,7 +2526,7 @@
     "files": 342,
     "source": 136,
     "tests": 63,
-    "lines": 33348
+    "lines": 33423
    },
    "id": {
     "files": 39,
@@ -2553,10 +2553,10 @@
     "lines": 0
    },
    "platform": {
-    "files": 4854,
-    "source": 2561,
-    "tests": 1368,
-    "lines": 709695
+    "files": 4858,
+    "source": 2564,
+    "tests": 1369,
+    "lines": 710339
    },
    "shop": {
     "files": 69,
@@ -2583,10 +2583,10 @@
     "lines": 62722
    },
    "unplaced": {
-    "files": 818,
-    "source": 461,
-    "tests": 209,
-    "lines": 83985
+    "files": 820,
+    "source": 462,
+    "tests": 210,
+    "lines": 84938
    },
    "venue": {
     "files": 371,
@@ -2729,10 +2729,10 @@
     "lines": 81732
    },
    "os:unknown": {
-    "files": 14314,
-    "source": 7443,
-    "tests": 2884,
-    "lines": 2103644
+    "files": 14326,
+    "source": 7451,
+    "tests": 2888,
+    "lines": 2105562
    },
    "os:verification": {
     "files": 58,
@@ -2759,10 +2759,10 @@
     "lines": 19899
    },
    "tamo": {
-    "files": 737,
-    "source": 415,
+    "files": 738,
+    "source": 416,
     "tests": 233,
-    "lines": 153714
+    "lines": 153733
    },
    "ui": {
     "files": 144,
@@ -2775,16 +2775,16 @@
  "matrix": {
   "academorix": {
    "platform": {
-    "links": 2463,
-    "sites": 3753
+    "links": 2464,
+    "sites": 3754
    },
    "unplaced": {
     "links": 99,
     "sites": 107
    },
    "academorix": {
-    "links": 1790,
-    "sites": 2449
+    "links": 1792,
+    "sites": 2451
    },
    "care": {
     "links": 123,
@@ -2841,16 +2841,16 @@
   },
   "platform": {
    "platform": {
-    "links": 2231,
-    "sites": 3533
+    "links": 2232,
+    "sites": 3534
    },
    "unplaced": {
     "links": 76,
     "sites": 78
    },
    "academorix": {
-    "links": 462,
-    "sites": 527
+    "links": 466,
+    "sites": 531
    },
    "care": {
     "links": 28,
@@ -2903,8 +2903,8 @@
   },
   "desk": {
    "academorix": {
-    "links": 51,
-    "sites": 62
+    "links": 52,
+    "sites": 63
    },
    "desk": {
     "links": 56,
@@ -6330,6 +6330,31 @@
     "useUpdateNotificationPreferences"
    ],
    "toPaths": []
+  },
+  {
+   "path": "apps/console/src/components/dashboard/nav.ts",
+   "line": 2,
+   "lines": [
+    2
+   ],
+   "from": "apps/console",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "defineCommand",
+    "CommandDeclaration"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/commands.ts"
+   ]
   },
   {
    "path": "apps/console/src/components/dashboard/notifications/bell.tsx",
@@ -10809,6 +10834,83 @@
    ],
    "toPaths": [
     "packages/academorix/domain/src/records.ts"
+   ]
+  },
+  {
+   "path": "apps/console/src/components/platform/command-center/command-registry.ts",
+   "line": 7,
+   "lines": [
+    7
+   ],
+   "from": "apps/console",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "nativeCommandListSchema",
+    "nativeCommands",
+    "CommandDeclaration",
+    "CommandShortcut",
+    "NativeCommand"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/commands.ts"
+   ]
+  },
+  {
+   "path": "apps/console/src/components/platform/command-center/commands.ts",
+   "line": 1,
+   "lines": [
+    1
+   ],
+   "from": "apps/console",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "defineCommand",
+    "CommandDeclaration"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/commands.ts"
+   ]
+  },
+  {
+   "path": "apps/console/src/components/platform/command-center/shortcuts-sheet.tsx",
+   "line": 11,
+   "lines": [
+    11
+   ],
+   "from": "apps/console",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "CommandShortcut"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/commands.ts"
    ]
   },
   {
@@ -15892,6 +15994,30 @@
    ],
    "toPaths": [
     "packages/academorix/domain/src/people.ts"
+   ]
+  },
+  {
+   "path": "apps/console/src/lib/desktop.ts",
+   "line": 29,
+   "lines": [
+    29
+   ],
+   "from": "apps/console",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "desk",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "NativeCommand"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/commands.ts"
    ]
   },
   {
@@ -21954,9 +22080,9 @@
   },
   {
    "path": "apps/operator/src/screens/releases.tsx",
-   "line": 11,
+   "line": 12,
    "lines": [
-    11
+    12
    ],
    "from": "apps/operator",
    "to": "packages/academorix/api",
@@ -21970,9 +22096,12 @@
     "os:unknown"
    ],
    "names": [
+    "useOperatorPlatformGuides",
     "useSetOperatorRelease"
    ],
-   "toPaths": []
+   "toPaths": [
+    "packages/academorix/api/src/generated/hooks/assistant.ts"
+   ]
   },
   {
    "path": "apps/operator/src/screens/tenant-detail.tsx",
@@ -53205,8 +53334,9 @@
     8,
     9,
     10,
-    27,
-    28
+    11,
+    29,
+    30
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -53220,19 +53350,20 @@
     "os:unknown"
    ],
    "names": [
+    "desktopCommandList",
     "clearRecents",
+    "useCommandRegistry",
     "notify",
-    "useCanOpen",
     "APP_ENV",
     "useConsoleSession",
     "useI18n",
     "markWorkspaceActive"
    ],
    "toPaths": [
+    "apps/console/src/components/platform/command-center/command-registry",
     "apps/console/src/components/platform/command-center/recents",
-    "apps/console/src/components/platform/notify",
-    "apps/console/src/lib/access",
-    "apps/console/src/lib/config"
+    "apps/console/src/components/platform/command-center/use-command-registry",
+    "apps/console/src/components/platform/notify"
    ]
   },
   {
@@ -70400,6 +70531,30 @@
    ]
   },
   {
+   "path": "apps/console/src/components/platform/command-center/command-registry.ts",
+   "line": 10,
+   "lines": [
+    10
+   ],
+   "from": "apps/console",
+   "to": "apps/console",
+   "via": "relative",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "tamo"
+   ],
+   "names": [
+    "ASSISTANT_COMMANDS"
+   ],
+   "toPaths": [
+    "apps/console/src/components/dashboard/assistant/commands"
+   ]
+  },
+  {
    "path": "apps/console/src/components/platform/command-center/desktop-shortcuts.tsx",
    "line": 4,
    "lines": [
@@ -76819,7 +76974,8 @@
    "lines": [
     6,
     16,
-    33
+    33,
+    40
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -76845,15 +77001,16 @@
    "toPaths": [
     "apps/console/src/components/platform/command-center/shortcuts",
     "apps/console/src/lib/desktop-env",
+    "apps/console/src/components/platform/command-center/command-registry",
     "apps/console/src/components/platform/events"
    ]
   },
   {
    "path": "apps/console/src/lib/desktop.ts",
-   "line": 26,
+   "line": 28,
    "lines": [
-    26,
-    27
+    28,
+    34
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -76870,11 +77027,11 @@
     "electronAllowNotifications",
     "electronNotificationState",
     "electronOpensAtLogin",
+    "electronSetCommands",
     "electronSetOpensAtLogin",
     "electronSetShellPrefs",
     "electronShellPrefs",
-    "listenElectronMenu",
-    "listenElectronShell"
+    "listenElectronCommands"
    ],
    "toPaths": [
     "apps/console/src/lib/electron-commands",
@@ -76883,9 +77040,9 @@
   },
   {
    "path": "apps/console/src/lib/electron-commands.ts",
-   "line": 10,
+   "line": 13,
    "lines": [
-    10
+    13
    ],
    "from": "apps/console",
    "to": "apps/console",
@@ -103969,6 +104126,30 @@
    ]
   },
   {
+   "path": "apps/operator/src/components/about-page.tsx",
+   "line": 3,
+   "lines": [
+    3
+   ],
+   "from": "apps/operator",
+   "to": "apps/operator",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "useI18n"
+   ],
+   "toPaths": [
+    "apps/operator/src/lib/i18n"
+   ]
+  },
+  {
    "path": "apps/operator/src/components/academy-add-ons.tsx",
    "line": 12,
    "lines": [
@@ -104043,13 +104224,13 @@
   },
   {
    "path": "apps/operator/src/components/app-shell.tsx",
-   "line": 52,
+   "line": 54,
    "lines": [
-    52,
-    59,
-    60,
-    63,
-    76
+    54,
+    61,
+    62,
+    66,
+    79
    ],
    "from": "apps/operator",
    "to": "apps/operator",
@@ -104298,6 +104479,30 @@
    ],
    "names": [
     "useT"
+   ],
+   "toPaths": [
+    "apps/operator/src/lib/i18n"
+   ]
+  },
+  {
+   "path": "apps/operator/src/components/rail-counts.tsx",
+   "line": 12,
+   "lines": [
+    12
+   ],
+   "from": "apps/operator",
+   "to": "apps/operator",
+   "via": "relative",
+   "fromProduct": "academorix",
+   "toProduct": "platform",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "useI18n"
    ],
    "toPaths": [
     "apps/operator/src/lib/i18n"
@@ -106176,9 +106381,10 @@
   },
   {
    "path": "apps/operator/src/screens/releases.tsx",
-   "line": 24,
+   "line": 25,
    "lines": [
-    24
+    25,
+    28
    ],
    "from": "apps/operator",
    "to": "apps/operator",
@@ -106192,10 +106398,12 @@
     "os:unknown"
    ],
    "names": [
-    "useEntryWords"
+    "useEntryWords",
+    "pastAnnouncements"
    ],
    "toPaths": [
-    "apps/operator/src/components/release-words"
+    "apps/operator/src/components/release-words",
+    "apps/operator/src/lib/whats-new"
    ]
   },
   {
@@ -138070,10 +138278,10 @@
    ],
    "linksOut": 408,
    "sitesOut": 651,
-   "linksIn": 1255,
-   "sitesIn": 1447,
+   "linksIn": 1260,
+   "sitesIn": 1452,
    "shellIn": 0,
-   "kernelOut": 2463,
+   "kernelOut": 2464,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-care.ts:105",
@@ -138383,8 +138591,8 @@
    "units": [
     "services/academy/front-desk"
    ],
-   "linksOut": 66,
-   "sitesOut": 81,
+   "linksOut": 67,
+   "sitesOut": 82,
    "linksIn": 16,
    "sitesIn": 35,
    "shellIn": 7,
@@ -138911,8 +139119,8 @@
     "services/insights/assistant",
     "services/platform/ai"
    ],
-   "linksOut": 234,
-   "sitesOut": 311,
+   "linksOut": 235,
+   "sitesOut": 312,
    "linksIn": 77,
    "sitesIn": 119,
    "shellIn": 0,
@@ -138987,5 +139195,5 @@
    "text": "`https://api.stripe.com/v1/${path}`,"
   }
  ],
- "testRows": 696
+ "testRows": 698
 }

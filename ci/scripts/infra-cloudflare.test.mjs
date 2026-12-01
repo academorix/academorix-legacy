@@ -33,6 +33,16 @@ const allTf = () =>
     .map((f) => stripComments(read(f)))
     .join("\n");
 
+/**
+ * The PUBLIC site keys of the two Turnstile widgets the CTO made in the dashboard (1 Dec 2026), imported into
+ * Terraform per README.md. A site key ships in every page that shows the widget; the secret keys never
+ * appear in this repository.
+ */
+const SITE_KEYS = {
+  staging: "0x4AAAAAAGadA3p20OQ_2Oga",
+  production: "0x4AAAAAAGadBc0t0oLsuume",
+};
+
 /** The hostnames of a tfvars list `name = [ "a", "b" ]`. */
 function tfvarsList(file, name) {
   const m = stripComments(read(file)).match(new RegExp(`${name}\\s*=\\s*\\[([^\\]]*)\\]`));
@@ -137,7 +147,37 @@ test("keys are named, never valued, and the README names the f1 token's one perm
   for (const name of ["TurnstileSecretKey", "TurnstileSiteKey", "VITE_TURNSTILE_SITE_KEY"])
     assert.ok(readme.includes(name), `README names ${name}`);
   assert.match(readme, /Account > Turnstile > Edit/);
-  // A Turnstile secret starts 0x4AAAAAAA…; no such value is in this root.
+  // A Turnstile key starts 0x4AAAA…. Only the two PUBLIC site keys (the import notes) may be written here;
+  // any other such value (a secret key above all) is refused.
+  const publicSiteKeys = new Set(Object.values(SITE_KEYS));
   for (const f of [...tfFiles(), "README.md", "envs/staging.tfvars", "envs/production.tfvars"])
-    assert.doesNotMatch(read(f), /0x4AAAAAAA[0-9A-Za-z_-]{6,}/, `${f} holds no key`);
+    for (const [key] of read(f).matchAll(/0x4A{4,}[0-9A-Za-z_-]{6,}/g))
+      assert.ok(
+        publicSiteKeys.has(key),
+        `${f} holds ${key.slice(0, 8)}…, which is not a public site key`,
+      );
+  for (const f of [...tfFiles(), "envs/staging.tfvars", "envs/production.tfvars"])
+    assert.doesNotMatch(read(f), /0x4A{4,}/, `${f} holds no key at all`);
+});
+
+test("the README imports both widgets made in the dashboard: exact commands, public site keys only", () => {
+  const readme = read("README.md");
+  const DOMAINS = { staging: 9, production: 7 };
+  for (const [env, key] of Object.entries(SITE_KEYS)) {
+    assert.equal(
+      tfvarsList(`envs/${env}.tfvars`, "turnstile_domains").length,
+      DOMAINS[env],
+      `the ${env} widget has ${DOMAINS[env]} domains`,
+    );
+    assert.ok(
+      readme.includes(
+        `terraform init -reconfigure -backend-config=envs/${env}.gcs.tfbackend\n` +
+          `terraform import -var-file=envs/${env}.tfvars \\\n` +
+          `  cloudflare_turnstile_widget.academorix "$TF_VAR_cloudflare_account_id/${key}"\n`,
+      ),
+      `README imports the ${env} widget into the ${env} state with the account id variable`,
+    );
+    assert.match(readme, new RegExp(`\\| ${env} \\| \`${key}\` \\| ${DOMAINS[env]} `));
+  }
+  assert.match(readme, /secret keys stay in the\ndashboard with the owner/);
 });

@@ -70,7 +70,26 @@ test("a notification is held until clicked or closed, and its click brings the w
 test("sign-out resets the window menu and the badge in main, so a reload while signed out shows no academy", () => {
   assert.match(
     main,
-    /onSignedOut: \(\) => \{\s*launcher\.clear\(\);[\s\S]*?menuState = SIGNED_OUT;\s*unread = 0;\s*applyMenu\(\);\s*showBadge\(\);\s*\}/,
+    /onSignedOut: \(\) => \{\s*launcher\.clear\(\);[\s\S]*?menuState = SIGNED_OUT;\s*commands = \[\];\s*unread = 0;\s*applyCommands\(\);\s*showBadge\(\);\s*\}/,
+  );
+});
+
+test("the modules' commands (ACA-2856): a click sends menu:command with the id alone; signed out they go everywhere", () => {
+  // The window menu and the Dock: the command's id and nothing else; main runs nothing for it.
+  assert.match(
+    main,
+    /case "command":[\s\S]{0,160}?reveal\(\);\s*send\("menu:command", command\.id\);\s*return;/,
+  );
+  assert.equal(main.match(/send\("menu:command"/g)?.length, 1, "one place sends it");
+  // The checked list replaces the last one and redraws the menu, the menu bar and the Dock.
+  assert.match(main, /setCommands: \(list\) => \{\s*commands = list;\s*applyCommands\(\);\s*\}/);
+  // The page saying it is signed out drops the list too.
+  assert.match(main, /if \(!state\.signedIn\) \{\s*commands = \[\];/);
+  // The menu bar and the Dock take only the placed commands, signed in only.
+  assert.match(main, /placed\(model\.commands, "tray", model\.state\.signedIn\)/);
+  assert.match(
+    main,
+    /app\.dock\?\.setMenu\(Menu\.buildFromTemplate\(dockRows\(model\)\.map\(nativeRow\)\)\)/,
   );
 });
 

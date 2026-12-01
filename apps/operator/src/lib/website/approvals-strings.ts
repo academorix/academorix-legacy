@@ -4,6 +4,7 @@ import { defineStrings } from "./i18n";
 export const approvalsStrings = defineStrings(
   {
     title: "Approvals",
+    about: "A second operator checks every price and promotion change before it goes live.",
     description: "A second operator checks every price and promotion change before it goes live.",
     waitingBadge: "{count} waiting for you",
     queueTitle: "Queue",
@@ -125,6 +126,7 @@ export const approvalsStrings = defineStrings(
   },
   {
     title: "الموافقات",
+    about: "يراجع مشغّل ثانٍ كل تغيير في الأسعار أو العروض قبل أن يصبح مباشرًا.",
     description: "يراجع مشغّل ثانٍ كل تغيير في الأسعار أو العروض قبل أن يصبح مباشرًا.",
     waitingBadge: "{count} بانتظارك",
     queueTitle: "الطابور",

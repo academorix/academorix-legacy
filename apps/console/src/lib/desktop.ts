@@ -18,12 +18,19 @@ import {
   electronAllowNotifications,
   electronNotificationState,
   electronOpensAtLogin,
+  electronSetCommands,
   electronSetOpensAtLogin,
   electronSetShellPrefs,
   electronShellPrefs,
+  listenElectronCommands,
   listenElectronMenu,
   listenElectronShell,
 } from "./electron-commands";
+import type { NativeCommand } from "@academorix/domain";
+import {
+  COMMAND_DECLARATIONS,
+  commandRoutes,
+} from "../components/platform/command-center/command-registry";
 import { isElectronShell } from "./electron-shell";
 import {
   OPEN_HELP_EVENT,
@@ -51,11 +58,12 @@ export { desktopPlatform, isDesktop, isKioskPath, isTauriShell, KIOSK_PATH, KIOS
 /** Prefix of a "switch to this academy" menu id; the rest is the academy's id (a hint only). */
 export const ACADEMY_MENU_PREFIX = "academy:";
 
-/** Where the menu's navigation items go. */
+/**
+ * Where the menu's navigation items go: the routes the modules declared for their commands (the command registry,
+ * ACA-2856: register an athlete, today's schedule, reception …) and the shell's sign-in.
+ */
 export const MENU_ROUTES: Readonly<Record<string, string>> = {
-  "new-athlete": "/people/athletes/new",
-  today: "/schedule/calendar",
-  reception: "/front-desk",
+  ...commandRoutes(COMMAND_DECLARATIONS),
   "sign-in": "/sign-in",
 };
 
@@ -93,7 +101,15 @@ export function runMenuAction(id: string, ctx: MenuContext): void {
  * function (a no-op in a browser).
  */
 export function listenMenu(ctx: () => MenuContext): () => void {
-  if (__DESKTOP__ && isElectronShell()) return listenElectronMenu((id) => runMenuAction(id, ctx()));
+  if (__DESKTOP__ && isElectronShell()) {
+    // The shell's own items (`desktop:menu`) and the modules' commands (`menu:command`, ACA-2856): both by id.
+    const offMenu = listenElectronMenu((id) => runMenuAction(id, ctx()));
+    const offCommands = listenElectronCommands((id) => runMenuAction(id, ctx()));
+    return () => {
+      offMenu();
+      offCommands();
+    };
+  }
   const t = tauri();
   if (!t) return () => {};
   const un = t.event.listen("desktop:menu", (e) => runMenuAction(e.payload, ctx()));
@@ -148,6 +164,14 @@ export interface DesktopMenuState {
 const utcOffsetMinutes = () => -new Date().getTimezoneOffset();
 
 export const SIGNED_OUT_MENU: DesktopMenuState = { signedIn: false, enabled: [], academies: [] };
+
+/**
+ * The modules' commands for the native menus (ACA-2856): the Electron app builds File's "new" part, Go, the menu bar
+ * and the Dock menu from this list. The Tauri shell keeps its own items (it is frozen) and reads `enabled`.
+ */
+export function setDesktopCommands(items: readonly NativeCommand[]): void {
+  if (__DESKTOP__ && isElectronShell()) electronSetCommands(items);
+}
 
 /** The window menu, the tray and the Dock menu follow the session (`desktop_set_menu_state`). */
 export function setDesktopMenuState(state: DesktopMenuState): void {

@@ -1,5 +1,6 @@
 // Academorix file contract:
-// Purpose: the shapes of the desktop layer the console shares with both shells: shell preferences, the menu's state and rows.
+// Purpose: the shapes of the desktop layer the console shares with both shells: shell preferences, the menu's state and rows,
+//          and the commands the console's modules declare (ACA-2856).
 // Boundary: data only; checked by functions/shell-input.function.ts before main uses any of it. No personal data.
 // Runtime: Electron main process.
 // Governing contract: README "The desktop layer"; the Tauri shell's prefs.rs and native.rs (same fields, same defaults).
@@ -27,6 +28,23 @@ export interface MenuState {
   /** Optional items the server's answers allow (`new-athlete`, `today`, `reception` …). */
   enabled: readonly string[];
   academies: readonly MenuAcademy[];
+}
+
+/** Where main may place a command the console's modules declare (constants/menu.constant.ts COMMAND_PLACEMENTS). */
+export type CommandPlacement = "file.new" | "go" | "tray" | "dock";
+
+/** A shortcut id of the console's table that main maps to its own accelerator (COMMAND_ACCELERATORS). */
+export type CommandShortcutId = "palette" | "create" | "assistant";
+
+/**
+ * One command of `menu.set_commands`, as checked by functions/command-list.function.ts: a click on it sends back only
+ * `menu:command` with the id; main never runs anything for it. The label is the console's catalogue word, never a name.
+ */
+export interface ShellCommand {
+  id: string;
+  label: string;
+  placement: readonly CommandPlacement[];
+  shortcut: CommandShortcutId | null;
 }
 
 /** The roles Electron runs itself (copy, paste, quit …): the OS items of native.rs. */
@@ -66,6 +84,8 @@ export interface TopMenu {
 /** What a click on one of our menu items does (native.rs `on_menu_event`). */
 export type MenuCommand =
   | { kind: "page"; id: string }
+  /** A command the console declared: main sends `menu:command` with this id and nothing else. */
+  | { kind: "command"; id: string }
   | { kind: "reload" }
   | { kind: "zoom"; change: number | null }
   | { kind: "open"; url: string }

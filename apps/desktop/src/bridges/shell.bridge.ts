@@ -1,15 +1,17 @@
 // Academorix file contract:
 // Purpose: the desktop layer's bridges, the Electron half of what the console asks the Tauri shell for: the first-run welcome
 //          (status, finish), shell preferences (tray, badge, opening sound), open at login, the Dock / taskbar badge, the
-//          window menu (words, state, typing), native notifications (state, the press that turns them on, show) and the
-//          page's "listening" call that hands over links held while it loaded (Tauri `desktop_ready`).
+//          window menu (words, state, typing, the modules' commands: ACA-2856), native notifications (state, the press that
+//          turns them on, show) and the page's "listening" call that hands over links held while it loaded (Tauri
+//          `desktop_ready`).
 // Boundary: main window only; every input is checked (functions/shell-input) before a port runs. The welcome and notification
 //           markers and the preferences live in the app's data folder (functions/shell-state), never in web storage. No
 //           personal data.
 // Runtime: Electron main process.
 // Governing contract: README "The desktop layer"; ACA-1201; ACA-2835 (the opening with sound on desktop); AGENTS.md PII row.
 
-import type { MenuState, ShellPrefs } from "../types/shell.type.ts";
+import type { MenuState, ShellCommand, ShellPrefs } from "../types/shell.type.ts";
+import { parseCommandList } from "../functions/command-list.function.ts";
 import {
   notifyInput,
   parseBadgeInput,
@@ -50,6 +52,8 @@ export interface ShellBridgeDeps {
     setText(labels: Readonly<Record<string, string>>): void;
     setState(state: MenuState): void;
     setTyping(typing: boolean): void;
+    /** The commands the console's modules declared, checked (ACA-2856): File's "new" part, Go, the menu bar, the Dock. */
+    setCommands(commands: readonly ShellCommand[]): void;
   };
   notify: {
     supported(): boolean;
@@ -134,6 +138,17 @@ export function shellBridges(deps: ShellBridgeDeps): RegisteredBridge[] {
       parse: parseMenuState,
       handle: (state) => {
         deps.menu.setState(state);
+        return null;
+      },
+    }),
+    defineBridge({
+      // The console's modules' commands (ACA-2856): checked with zod, capped (80 items, 64-character labels, one id
+      // shape), placed only where the shell allows, shortcuts only by id of main's own table; all or nothing.
+      key: "menu.set_commands",
+      windows: ["main"],
+      parse: parseCommandList,
+      handle: (commands) => {
+        deps.menu.setCommands(commands);
         return null;
       },
     }),

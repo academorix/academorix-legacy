@@ -1,11 +1,18 @@
 // Academorix file contract:
-// Purpose: checks the console's "today" model and turns it into the menu bar's rows.
+// Purpose: checks the console's "today" model and turns it into the menu bar's rows (with the commands the console's modules
+//          placed there, ACA-2856).
 // Boundary: pure; refuses anything outside the shape (sizes, control characters, a path that is not the console's).
 // Runtime: Electron main process.
 // Governing contract: ACA-1201 (menu bar shows today's sessions and alerts); README "The launcher".
 
 import { BridgeInputError } from "../bridges/bridge.kind.ts";
-import type { TodayItem, TodayModel, TodaySection, TrayEntry } from "../types/today.type.ts";
+import type {
+  TodayItem,
+  TodayModel,
+  TodaySection,
+  TrayCommand,
+  TrayEntry,
+} from "../types/today.type.ts";
 import { hasControlOrBackslash, safePath } from "./classify-link.function.ts";
 
 export const MAX_SECTIONS = 4;
@@ -72,7 +79,7 @@ export function parseTodayModel(input: unknown): TodayModel {
  * The menu: "Open the launcher" (with its shortcut shown) and "Show Academorix" first, then each
  * section under its heading (its rows, or its empty note), separated by lines.
  */
-export function trayEntries(model: TodayModel): TrayEntry[] {
+export function trayEntries(model: TodayModel, commands: readonly TrayCommand[] = []): TrayEntry[] {
   if (!model.enabled) return [];
   const out: TrayEntry[] = [
     {
@@ -84,6 +91,15 @@ export function trayEntries(model: TodayModel): TrayEntry[] {
     },
     { kind: "item", id: "show", label: model.openApp, action: { kind: "show" }, shortcut: false },
   ];
+  // The commands the console's modules placed in the menu bar (today's schedule …), after "Show Academorix".
+  for (const c of commands)
+    out.push({
+      kind: "item",
+      id: `command:${c.id}`,
+      label: c.label,
+      action: { kind: "command", id: c.id },
+      shortcut: false,
+    });
   for (const s of model.sections) {
     out.push({ kind: "separator" }, { kind: "heading", label: s.heading });
     if (!s.items.length && s.empty) out.push({ kind: "note", label: s.empty });

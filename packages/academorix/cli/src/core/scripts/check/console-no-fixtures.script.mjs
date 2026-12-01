@@ -77,8 +77,8 @@ function walkDir(dir) {
 function detectBaseDir() {
   // Try to find package.json to determine monorepo root
   let dir = dirname(fileURLToPath(import.meta.url));
-  // Go up two levels from tools/ci to reach monorepo/worktree root
-  dir = join(dir, "..", "..", "..");
+  // packages/academorix/cli/src/core/scripts/check -> the monorepo/worktree root
+  dir = join(dir, "..", "..", "..", "..", "..", "..", "..");
   return dir;
 }
 

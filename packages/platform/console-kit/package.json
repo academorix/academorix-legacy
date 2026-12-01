@@ -21,7 +21,7 @@
     "check:rtl": "node ../../../packages/academorix/cli/bin/academorix.mjs check rtl src",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check .",
-    "postinstall": "node ../../../tools/scripts/heroui-pro-install.mjs @heroui-pro/react"
+    "postinstall": "node ../../../packages/academorix/cli/bin/academorix.mjs deploy heroui-pro-install @heroui-pro/react"
   },
   "peerDependencies": {
     "@gravity-ui/icons": "catalog:",

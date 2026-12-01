@@ -10,7 +10,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { hashConnectorToken, purgeConnectorGrants } from "./connectors";
 import { AssistantConnectorGrantRow } from "./entities";
-import { handleMcp, MCP_CONSENT_REQUIRED, SCOPE_MISSING } from "./mcp";
+import { handleMcp, MCP_CONSENT_REQUIRED, SCOPE_MISSING } from "./mcp/legacy";
 import { onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
 

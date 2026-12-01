@@ -24,11 +24,12 @@ async function staffSession(tenantId: string, tag: string): Promise<string> {
   });
   await identity.addMembership({ userId: user.userId, tenantId, personas: ["family"] });
   const token = (await getAuth().api.signInEmail({ body: { email, password } })).token;
-  await identity.switchTenant(
+  const switched = await identity.switchTenant(
     { idempotencyKey: idem(), tenantId },
     { authData: await resolveAuth({ authorization: `Bearer ${token}` }) },
   );
-  return token;
+  // The switch replaced the session's token (ACA-2769).
+  return switched.sessionToken ?? token;
 }
 
 describe("console handoff (row 4.39)", () => {

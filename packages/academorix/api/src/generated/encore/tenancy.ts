@@ -396,6 +396,33 @@ export namespace tenancy {
         allowed: boolean
     }
 
+    export interface AddOnRequestWire {
+        id: string
+        addOn: src.AddOnId
+        appId: string
+        /**
+         * usr_… of the staff member who asked.
+         */
+        requestedBy: string
+
+        /**
+         * Their name now (identity); null when it can't be read.
+         */
+        requestedByName: string | null
+
+        plan: src.AcademyPlanId
+        currency: "AED"
+        /**
+         * The price quoted when they asked, integer minor units.
+         */
+        priceMinor: number
+
+        unitMinor: number | null
+        state: "pending" | "approved" | "declined"
+        createdAt: string
+        decidedAt: string | null
+    }
+
     export type AddOnSource = "purchase" | "operator" | "contract" | "trial"
 
     export interface AddOnStackingWire {
@@ -1187,7 +1214,23 @@ export namespace tenancy {
         health: DomainHealthView | null
     }
 
+    export interface DecideRequest {
+        idempotencyKey: string
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+    }
+
     export type Decision = "approve" | "reject" | "cancel"
+
+    export interface DeclineAddOnRequestRequest {
+        idempotencyKey: string
+    }
 
     export interface DemoCoverageSummary {
         /**
@@ -1575,6 +1618,125 @@ export namespace tenancy {
         dryRun: boolean
     }
 
+    export interface InstallAccessWire {
+        reads: src.StoreDataKind[]
+        changes: src.StoreDataKind[]
+        never: src.StoreDataKind[]
+    }
+
+    export interface InstallAddOnRequest {
+        idempotencyKey: string
+    }
+
+    export interface InstallAddOnResponse {
+        addOn: AcademyAddOnWire
+        quote: InstallQuoteWire
+    }
+
+    export interface InstallOfferWire {
+        kind: "price" | "included" | "unpriced" | "not_sold"
+        /**
+         * "AED" for a price; null otherwise.
+         */
+        currency: "AED" | null
+
+        /**
+         * The flat price in integer minor units (0 for an add-on billed only by use); null if no price.
+         */
+        amountMinor: number | null
+
+        /**
+         * The price of each unit past the included ones, in integer minor units.
+         */
+        perUnitMinor: number | null
+
+        includedUnits: number | null
+        /**
+         * How the flat price is billed: with the plan (`plan_interval`), `year`, `one_off`, …
+         */
+        billing: string | null
+
+        setupMinor: number | null
+        /**
+         * For `not_sold`: the first plan that sells it.
+         */
+        minimumPlan: src.AcademyPlanId | null
+    }
+
+    export interface InstallQuoteWire {
+        /**
+         * The price book's id (`own_domain`).
+         */
+        addOn: src.AddOnId
+
+        /**
+         * The store's address of the app (`own-domain`).
+         */
+        appId: string
+
+        /**
+         * Live, beta or coming; null when it is never shown.
+         */
+        status: src.AddOnStoreStatus | null
+
+        /**
+         * The academy the session is in, never one the client named.
+         */
+        academy: {
+            id: string
+            name: string
+            plan: src.AcademyPlanId | null
+            planStatus: src.AcademyPlanStatus | null
+        }
+
+        /**
+         * The caller's role names in this academy, for the "You are an owner" line only.
+         */
+        roles: string[]
+
+        offer: InstallOfferWire
+        /**
+         * The first partial month in integer minor units, when the price is monthly and flat.
+         */
+        firstPartialMinor: number | null
+
+        /**
+         * The invoice that carries it (`YYYY-MM-DD`, the 1st of next month).
+         */
+        firstInvoiceOn: string | null
+
+        /**
+         * The plans that include it ("Business and Enterprise include it").
+         */
+        includedOn: src.AcademyPlanId[]
+
+        running: boolean
+        /**
+         * Whether the caller may add it (`settings.billing.manage`): the server's answer.
+         */
+        canManage: boolean
+
+        decision: "install" | "request" | "refused"
+        refusal: src.InstallRefusal | null
+        /**
+         * What it reads, changes and never touches; null for an app the store does not list.
+         */
+        access: InstallAccessWire | null
+
+        /**
+         * The next step after it is on is asking families for consent.
+         */
+        asksFamilyConsent: boolean
+
+        /**
+         * The caller's own pending request for it, if any.
+         */
+        pendingRequest: {
+            id: string
+            createdAt: string
+        } | null
+    }
+
     export interface InvoiceLineWire {
         kind: "plan" | "academy" | "branch"
         tenantId: string | null
@@ -1656,6 +1818,19 @@ export namespace tenancy {
             rejectedAt: string
         } | null
         mode: src.StaffPhotoMode
+    }
+
+    export interface OfferRequest {
+        idempotencyKey: string
+        /**
+         * The organization admin offered ownership (`usr_…`).
+         */
+        toUserId: string
+
+        /**
+         * admin (default): stay an admin afterwards; leave: leave the organization.
+         */
+        afterwards?: string
     }
 
     export interface OnboardingStructureResult {
@@ -2156,10 +2331,17 @@ export namespace tenancy {
         canManage: boolean
     }
 
+    export interface RequestAddOnRequest {
+        idempotencyKey: string
+    }
+
     export type RequirementDetailWire = {
         kind: "payout"
         state: "not_started" | "onboarding" | "restricted" | "active"
         dueCount: number
+    } | {
+        kind: "business_verification"
+        caseId: string | null
     } | {
         kind: "background_checks"
         total: number
@@ -2214,6 +2396,32 @@ export namespace tenancy {
         detail: RequirementDetailWire | null
     }
 
+    /**
+     * A requirement someone else asked for, from the same register (Stripe, the telecom regulator, safety, or
+     * Academorix asking for a document of its own): the second list on the page. A row the academy owes by
+     * key is an item (above), never also a request: one row, one place.
+     */
+    export interface RequirementRequestRecord {
+        id: string
+        /**
+         * The register kind (trade_licence, proof_of_address, background_check, sms_sender_letter, …).
+         */
+        kind: string
+
+        /**
+         * stripe | telecom_regulator | safety | academorix
+         */
+        requester: string
+
+        status: src.RequirementStatus
+        reason: string | null
+        referenceMasked: string | null
+        fileCount: number
+        sentAt: string | null
+        decidedAt: string | null
+        createdAt: string
+    }
+
     export interface RequirementsWire {
         kind: src.RequirementsKind
         /**
@@ -2229,6 +2437,11 @@ export namespace tenancy {
 
         gate: src.GoLiveGate
         items: RequirementItemWire[]
+        /**
+         * Documents others asked for, from the same register (ACA-2586); never an item above.
+         */
+        requests: RequirementRequestRecord[]
+
         agreements: AgreementWire[]
         coaches: CoachVerificationWire[]
         /**
@@ -3101,6 +3314,24 @@ export namespace tenancy {
         idempotencyKey: string
     }
 
+    export interface UpdateNamingRulesRequest {
+        idempotencyKey: string
+        /**
+         * Team prefixes, in the order the hint offers them; one may hold `{ageGroup}`.
+         */
+        team: string[]
+
+        /**
+         * Chat group prefixes.
+         */
+        group: string[]
+
+        /**
+         * Channel prefixes (team conversations and announcements).
+         */
+        channel: string[]
+    }
+
     export interface UsageLedgerLineWire {
         key: UsageMeterKey
         unit: UsageUnit
@@ -3263,9 +3494,12 @@ export namespace tenancy {
             this.academyPlan = this.academyPlan.bind(this)
             this.academyUsageLedger = this.academyUsageLedger.bind(this)
             this.acceptAgreement = this.acceptAgreement.bind(this)
+            this.acceptOrganizationOwnership = this.acceptOrganizationOwnership.bind(this)
             this.account = this.account.bind(this)
             this.accountAcademies = this.accountAcademies.bind(this)
             this.addCustomDomain = this.addCustomDomain.bind(this)
+            this.addOnInstallQuote = this.addOnInstallQuote.bind(this)
+            this.addOnRequests = this.addOnRequests.bind(this)
             this.addOrgHubDomain = this.addOrgHubDomain.bind(this)
             this.addOrganizationHost = this.addOrganizationHost.bind(this)
             this.addOrganizationMember = this.addOrganizationMember.bind(this)
@@ -3295,6 +3529,7 @@ export namespace tenancy {
             this.buyVideoTopUp = this.buyVideoTopUp.bind(this)
             this.cancelAddOn = this.cancelAddOn.bind(this)
             this.cancelClosing = this.cancelClosing.bind(this)
+            this.cancelOrganizationOwnership = this.cancelOrganizationOwnership.bind(this)
             this.cancelWorkflowRun = this.cancelWorkflowRun.bind(this)
             this.changeWorkspaceSlug = this.changeWorkspaceSlug.bind(this)
             this.choosePlan = this.choosePlan.bind(this)
@@ -3313,6 +3548,8 @@ export namespace tenancy {
             this.createStandaloneAcademy = this.createStandaloneAcademy.bind(this)
             this.customDomains = this.customDomains.bind(this)
             this.decideStaffTransfer = this.decideStaffTransfer.bind(this)
+            this.declineAddOnRequest = this.declineAddOnRequest.bind(this)
+            this.declineOrganizationOwnership = this.declineOrganizationOwnership.bind(this)
             this.devExpireTrial = this.devExpireTrial.bind(this)
             this.devFoundingChoice = this.devFoundingChoice.bind(this)
             this.devReplyToCode = this.devReplyToCode.bind(this)
@@ -3329,18 +3566,23 @@ export namespace tenancy {
             this.getRequirements = this.getRequirements.bind(this)
             this.goLive = this.goLive.bind(this)
             this.importTeams = this.importTeams.bind(this)
+            this.installAddOn = this.installAddOn.bind(this)
             this.moveAcademyToOrganization = this.moveAcademyToOrganization.bind(this)
             this.moveBranchToRegion = this.moveBranchToRegion.bind(this)
             this.myOrganizations = this.myOrganizations.bind(this)
             this.myRealms = this.myRealms.bind(this)
             this.myStaffPhoto = this.myStaffPhoto.bind(this)
             this.myTeams = this.myTeams.bind(this)
+            this.namingRules = this.namingRules.bind(this)
+            this.offerOrganizationOwnership = this.offerOrganizationOwnership.bind(this)
             this.orgHubDomains = this.orgHubDomains.bind(this)
             this.orgSiteHub = this.orgSiteHub.bind(this)
             this.organizationBilling = this.organizationBilling.bind(this)
             this.organizationHome = this.organizationHome.bind(this)
             this.organizationMap = this.organizationMap.bind(this)
             this.organizationMembersList = this.organizationMembersList.bind(this)
+            this.organizationOwnershipCandidates = this.organizationOwnershipCandidates.bind(this)
+            this.organizationOwnershipView = this.organizationOwnershipView.bind(this)
             this.photosElsewhere = this.photosElsewhere.bind(this)
             this.policies = this.policies.bind(this)
             this.policyVersions = this.policyVersions.bind(this)
@@ -3353,6 +3595,7 @@ export namespace tenancy {
             this.renameAccount = this.renameAccount.bind(this)
             this.renameOrganization = this.renameOrganization.bind(this)
             this.replyToVerification = this.replyToVerification.bind(this)
+            this.requestAddOn = this.requestAddOn.bind(this)
             this.requestEntityVerification = this.requestEntityVerification.bind(this)
             this.requestStaffTransfer = this.requestStaffTransfer.bind(this)
             this.requirementDocumentUrl = this.requirementDocumentUrl.bind(this)
@@ -3406,6 +3649,7 @@ export namespace tenancy {
             this.tenantTheme = this.tenantTheme.bind(this)
             this.themeDraft = this.themeDraft.bind(this)
             this.updateBusinessEntity = this.updateBusinessEntity.bind(this)
+            this.updateNamingRules = this.updateNamingRules.bind(this)
             this.updateOrganizationMember = this.updateOrganizationMember.bind(this)
             this.updateRegion = this.updateRegion.bind(this)
             this.updateSeasonStatus = this.updateSeasonStatus.bind(this)
@@ -3512,6 +3756,23 @@ export namespace tenancy {
         }
 
         /**
+         * `POST /organizations/:id/ownership/transfers/:transferId/accept` — the admin offered it accepts,
+         * from their own session, with a fresh strong second factor. In one transaction they become an
+         * owner and the old owner an admin (or they leave); then every academy of the organization follows
+         * (the organization's grants, and the old owner's direct ownership released), and both are told.
+         */
+        public async acceptOrganizationOwnership(id: string, transferId: string, params: DecideRequest): Promise<contracts.OwnershipTransferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/ownership/transfers/${encodeURIComponent(transferId)}/accept`, undefined, {headers})
+            return await resp.json() as contracts.OwnershipTransferWire
+        }
+
+        /**
          * `GET /account` — the account that owns the active academy.
          */
         public async account(): Promise<contracts.AccountWire> {
@@ -3558,6 +3819,28 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/domains`, JSON.stringify(body), {headers})
             return await resp.json() as CustomDomainView
+        }
+
+        /**
+         * `GET /tenancy/add-ons/:addOn/install` — the drawer's quote for the caller's academy.
+         */
+        public async addOnInstallQuote(addOn: string): Promise<InstallQuoteWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/add-ons/${encodeURIComponent(addOn)}/install`)
+            return await resp.json() as InstallQuoteWire
+        }
+
+        /**
+         * `GET /tenancy/add-on-requests` — the academy's pending requests, newest first (owners).
+         */
+        public async addOnRequests(): Promise<{
+    requests: AddOnRequestWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/add-on-requests`)
+            return await resp.json() as {
+    requests: AddOnRequestWire[]
+}
         }
 
         /**
@@ -4351,6 +4634,20 @@ export namespace tenancy {
             return await resp.json() as ClosureWire
         }
 
+        /**
+         * `POST /organizations/:id/ownership/transfers/:transferId/cancel` — the owner withdraws it.
+         */
+        public async cancelOrganizationOwnership(id: string, transferId: string, params: DecideRequest): Promise<contracts.OwnershipTransferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/ownership/transfers/${encodeURIComponent(transferId)}/cancel`, undefined, {headers})
+            return await resp.json() as contracts.OwnershipTransferWire
+        }
+
         public async cancelWorkflowRun(id: string, params: CancelWorkflowRunRequest): Promise<lib.WorkflowRunDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -4718,6 +5015,34 @@ export namespace tenancy {
         }
 
         /**
+         * `POST /tenancy/add-on-requests/:id/decline` — decline a pending request (owners).
+         */
+        public async declineAddOnRequest(id: string, params: DeclineAddOnRequestRequest): Promise<AddOnRequestWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/add-on-requests/${encodeURIComponent(id)}/decline`, undefined, {headers})
+            return await resp.json() as AddOnRequestWire
+        }
+
+        /**
+         * `POST /organizations/:id/ownership/transfers/:transferId/decline` — the admin says no.
+         */
+        public async declineOrganizationOwnership(id: string, transferId: string, params: DecideRequest): Promise<contracts.OwnershipTransferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/ownership/transfers/${encodeURIComponent(transferId)}/decline`, undefined, {headers})
+            return await resp.json() as contracts.OwnershipTransferWire
+        }
+
+        /**
          * `POST /dev/expire-trial` — LOCAL ONLY (the `/dev/sign-in` guard, lib/dev-only.ts; `not_found`
          * anywhere but Encore's local cloud). Ends the caller's trial now — tenant from the session,
          * never from input — so the read-only path can be exercised end to end (e2e journey 05). The
@@ -4974,6 +5299,20 @@ export namespace tenancy {
         }
 
         /**
+         * `POST /tenancy/add-ons/:addOn/install` — add it, re-checking everything on the server.
+         */
+        public async installAddOn(addOn: string, params: InstallAddOnRequest): Promise<InstallAddOnResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/add-ons/${encodeURIComponent(addOn)}/install`, undefined, {headers})
+            return await resp.json() as InstallAddOnResponse
+        }
+
+        /**
          * `POST /organizations/:id/academies/move` — move an academy INTO this organization. The caller
          * must own both organizations (`tenantId` is only a hint: an academy outside an organization the
          * caller owns answers `not_found`). The academy keeps everything it holds; what changes:
@@ -5086,6 +5425,34 @@ export namespace tenancy {
 }
         }
 
+        public async namingRules(): Promise<lib.NamingRulesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/naming-rules`)
+            return await resp.json() as lib.NamingRulesWire
+        }
+
+        /**
+         * `POST /organizations/:id/ownership/transfers` — offer the organization to one of its admins.
+         * Nothing changes until they accept; the offer lapses after 7 days. An owner with a fresh strong
+         * second factor; the admin is told, the owner gets a security mail on their own account.
+         */
+        public async offerOrganizationOwnership(id: string, params: OfferRequest): Promise<contracts.OwnershipTransferWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                afterwards: params.afterwards,
+                toUserId:   params.toUserId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/ownership/transfers`, JSON.stringify(body), {headers})
+            return await resp.json() as contracts.OwnershipTransferWire
+        }
+
         /**
          * `GET /organizations/:id/website-hub/domains`
          */
@@ -5146,6 +5513,31 @@ export namespace tenancy {
             return await resp.json() as {
     members: contracts.OrganizationMemberWire[]
 }
+        }
+
+        /**
+         * `GET /organizations/:id/ownership/candidates` — the organization's admins with a verified
+         * address. An owner only; anyone else is refused before anything about a person is read.
+         */
+        public async organizationOwnershipCandidates(id: string): Promise<{
+    candidates: contracts.OwnershipCandidateWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}/ownership/candidates`)
+            return await resp.json() as {
+    candidates: contracts.OwnershipCandidateWire[]
+}
+        }
+
+        /**
+         * `GET /organizations/:id/ownership` — the open offer, for the owner who made it, the admin offered
+         * it and the organization's other owners (null for any other member), and whether the caller may
+         * make an offer now (an owner, with none open).
+         */
+        public async organizationOwnershipView(id: string): Promise<contracts.OwnershipViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/organizations/${encodeURIComponent(id)}/ownership`)
+            return await resp.json() as contracts.OwnershipViewWire
         }
 
         /**
@@ -5338,6 +5730,21 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/branding/reply-to`)
             return await resp.json() as ReplyToVerificationView
+        }
+
+        /**
+         * `POST /tenancy/add-ons/:addOn/requests` — staff who may not manage billing ask the owners to add
+         * it, with the price the server quotes now. Asking again while a request waits returns that one.
+         */
+        public async requestAddOn(addOn: string, params: RequestAddOnRequest): Promise<AddOnRequestWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/add-ons/${encodeURIComponent(addOn)}/requests`, undefined, {headers})
+            return await resp.json() as AddOnRequestWire
         }
 
         /**
@@ -6100,6 +6507,10 @@ export namespace tenancy {
          * active staff records
          * whose person still holds a staff role here; anyone else is left out (no existence leak). At most
          * 200 ids (more are cut); invalid ids are dropped. `size` "256" (default) or "1024" (heroes).
+         * While the academy asks for the staff notice line (ACA-683, `staff.photo.requireAcknowledgement`),
+         * a caller who is not staff here (a guardian, an athlete) gets no link for a person who has not
+         * acknowledged it, so their initials show; staff and the person themself are unchanged
+         * (staff-photo-notice-gate.ts; an unknown state is initials).
          * A GET because it writes nothing: it keeps working while the academy is read-only (a lapsed
          * plan), so pickup and roll-call screens still show who is who. `Cache-Control: private,
          * no-store`: the links are signed for one viewer for 5 minutes.
@@ -6395,6 +6806,24 @@ export namespace tenancy {
             return await resp.json() as contracts.BusinessEntityWire
         }
 
+        public async updateNamingRules(params: UpdateNamingRulesRequest): Promise<lib.NamingRulesWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                channel: params.channel,
+                group:   params.group,
+                team:    params.team,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/naming-rules`, JSON.stringify(body), {headers})
+            return await resp.json() as lib.NamingRulesWire
+        }
+
         /**
          * `PATCH /organizations/:id/members/:userId` — change role and / or reach.
          */
@@ -6621,6 +7050,8 @@ export namespace tenancy {
         /**
          * `POST /tenancy/teams` — create (no `teamId`: a new `team` node under the branch) or edit a
          * team's profile and coaches. `teams.create` on the branch (owners / admins / branch managers).
+         * `namePrefix` (create only, ACA-1841): one of the academy's team naming rules, filled with the
+         * age group, kept in front of the name; without it the name is saved exactly as typed.
          */
         public async upsertTeam(params: {
     idempotencyKey: string
@@ -6637,6 +7068,11 @@ export namespace tenancy {
         staffId: string
         role: "head_coach" | "assistant"
     }[]
+    /**
+     * The academy's team prefix staff kept (as offered, `{ageGroup}` filled in), in front of the
+     * name, never twice. Create only; omit to keep the name exactly as typed.
+     */
+    namePrefix?: string | null
 }): Promise<TeamWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -6651,6 +7087,7 @@ export namespace tenancy {
                 coaches:       params.coaches,
                 level:         params.level,
                 name:          params.name,
+                namePrefix:    params.namePrefix,
                 seasonId:      params.seasonId,
                 sportKey:      params.sportKey,
                 status:        params.status,

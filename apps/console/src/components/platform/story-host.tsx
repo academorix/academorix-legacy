@@ -21,7 +21,12 @@ import { moduleOn } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
 import { useDeferredCatalog, useI18n } from "@/lib/i18n";
 import { runStoryAction, storyActionAvailable } from "@/walkthroughs/actions";
-import { consoleFirstVisitHeld, consoleSectionOf } from "@/walkthroughs/first-visit";
+import {
+  consoleFirstVisitHeld,
+  consoleSectionOf,
+  FIRST_VISIT_OUTCOME_ON_OPEN,
+  storyEndWrites,
+} from "@/walkthroughs/first-visit";
 import type { ConsoleRoleKey, ConsoleStory } from "@/walkthroughs/model";
 import type * as StoriesExports from "@/walkthroughs/stories";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
@@ -41,7 +46,9 @@ const StoryDialog = lazy(() => import("./story-dialog").then((m) => ({ default: 
  * info button replay it, and records what happened (Seen Record + analytics).
  *
  * A visit opens at most one story per page load, never over another dialog, and a story that is
- * skipped or finished is not shown again until its `version` is bumped.
+ * skipped or finished is not shown again until its `version` is bumped. A first-visit story is
+ * recorded the moment it opens (ACA-2646), so a reload or a closed tab mid-story never brings it
+ * back on page load; the page-title info button still replays it.
  */
 
 export type StoryTrigger = "first_visit" | "info_button" | "settings";
@@ -132,8 +139,9 @@ export function StoryProvider({ children }: { children: ReactNode }) {
     [track],
   );
 
-  // First visit to a section: open its story once the page has had a moment to settle.
-  const { ready, seen, accountCreatedAt } = tours;
+  // First visit to a section: open its story once the page has had a moment to settle. Opening it
+  // is seeing it: the Seen Record (settings, user scope) is written at once, so it opens once.
+  const { ready, seen, accountCreatedAt, markSeen } = tours;
   useEffect(() => {
     if (!enabled || !ready || active || shownThisLoad.current) return;
     const story = storyFor(pathname);
@@ -144,10 +152,11 @@ export function StoryProvider({ children }: { children: ReactNode }) {
       if (blocked()) return;
       shownThisLoad.current = true;
       open(story, "first_visit");
+      void markSeen(story.id, story.version, FIRST_VISIT_OUTCOME_ON_OPEN);
     }, 900);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, ready, active, pathname, seen, accountCreatedAt, storyFor, open]);
+  }, [enabled, ready, active, pathname, seen, accountCreatedAt, storyFor, open, markSeen]);
 
   // Retry a write that failed earlier, whenever the tab comes back to the front.
   const { sync } = tours;
@@ -180,8 +189,16 @@ export function StoryProvider({ children }: { children: ReactNode }) {
         version: story.version,
         seconds: Math.round((Date.now() - startedAt) / 1000),
       });
-    // A replay of an already-seen version writes nothing (no history or audit noise).
-    if ((tours.seen[story.id]?.version ?? 0) < story.version)
+    // A replay of an already-seen version writes nothing (no history or audit noise); a first-visit
+    // story recorded on opening is upgraded when the member finishes it.
+    if (
+      storyEndWrites({
+        prior: tours.seen[story.id],
+        version: story.version,
+        firstVisit: trigger === "first_visit",
+        completed,
+      })
+    )
       void tours.markSeen(story.id, story.version, completed ? "completed" : "skipped");
 
     // After the dialog has gone, so focus lands on the destination, not on a closing modal.

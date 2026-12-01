@@ -30,8 +30,9 @@ import { useFactorsChanged } from "@/lib/security";
  * Settings → Two-step verification (spec 044, 6.2 / 6.3; L.37). Turning it on: password → the
  * authenticator set-up (open the otpauth link in an authenticator on this phone, or scan the QR
  * from another device, or type the setup key) → the first 6-digit code → the backup codes, shown
- * once behind "I saved these codes". When it's on: new backup codes, or turn it off — both ask for
- * the password again. The status (on / off, codes left) is `GET /identity/me/security`.
+ * once behind "I saved these codes". When it's on: turn it off (asks for the password again). New
+ * backup codes and how many are left live on their own screen (security/backup-codes.tsx,
+ * ACA-2764). The status is `GET /identity/me/security`.
  */
 
 /** Codes and keys read left to right in every language, digits tabular. */
@@ -47,7 +48,7 @@ type SecurityStatus = MySecurity & { hasPassword?: boolean };
 
 type Flow =
   | { kind: "idle" }
-  | { kind: "password"; action: "enable" | "disable" | "regenerate" }
+  | { kind: "password"; action: "enable" | "disable" }
   | { kind: "scan"; uri: string; secret: string; codes: readonly string[] }
   | { kind: "codes"; codes: readonly string[] };
 
@@ -90,13 +91,10 @@ export default function TwoFactorScreen() {
         const r = await identity.enrollTwoFactor({ password });
         const secret = new URL(r.totpURI).searchParams.get("secret") ?? "";
         setFlow({ kind: "scan", uri: r.totpURI, secret, codes: r.backupCodes });
-      } else if (flow.action === "disable") {
+      } else {
         await identity.disableTwoFactor({ password });
         toastSuccess(toast, t("auth.security.twoFactorOff"));
         reset();
-        await changed();
-      } else {
-        setFlow({ kind: "codes", codes: await identity.regenerateBackupCodes({ password }) });
         await changed();
       }
       setPassword("");
@@ -131,8 +129,6 @@ export default function TwoFactorScreen() {
     }
   }
 
-  const left = status.data?.backupCodesRemaining;
-
   return (
     <Screen contentClassName="gap-6" onRefresh={flow.kind === "idle" ? () => changed() : undefined}>
       {flow.kind !== "codes" ? (
@@ -148,9 +144,6 @@ export default function TwoFactorScreen() {
             testID="twoFactor.status"
             icon={Smartphone}
             title={t("auth.security.twoFactor")}
-            subtitle={
-              on && left != null ? t("auth.security.backupLeft", { count: left }) : undefined
-            }
             accessibilityLabel={`${t("auth.security.twoFactor")}, ${statusWord}`}
             trailing={<Pill label={statusWord} tone={on ? "success" : "neutral"} />}
           />
@@ -182,30 +175,17 @@ export default function TwoFactorScreen() {
               </Button>
             </View>
           ) : on ? (
-            <>
-              <Button
-                size="lg"
-                variant="secondary"
-                testID="twoFactor.regenerate"
-                accessibilityLabel={t("auth.security.regenerate")}
-                onPress={() => setFlow({ kind: "password", action: "regenerate" })}
-              >
-                <Button.Label className="font-body-semibold">
-                  {t("auth.security.regenerate")}
-                </Button.Label>
-              </Button>
-              <Button
-                size="lg"
-                variant="ghost"
-                testID="twoFactor.turnOff"
-                accessibilityLabel={t("auth.security.turnOff")}
-                onPress={() => setFlow({ kind: "password", action: "disable" })}
-              >
-                <Button.Label className="font-body-semibold">
-                  {t("auth.security.turnOff")}
-                </Button.Label>
-              </Button>
-            </>
+            <Button
+              size="lg"
+              variant="ghost"
+              testID="twoFactor.turnOff"
+              accessibilityLabel={t("auth.security.turnOff")}
+              onPress={() => setFlow({ kind: "password", action: "disable" })}
+            >
+              <Button.Label className="font-body-semibold">
+                {t("auth.security.turnOff")}
+              </Button.Label>
+            </Button>
           ) : (
             <Button
               size="lg"

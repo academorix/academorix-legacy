@@ -13,12 +13,13 @@
  * {placeholder}, no email addresses. The marketing site's pages are page-builder documents
  * computed in TypeScript and are not part of it (yet).
  *
- * The engine takes at most HELP_CORPUS_MAX characters, and the whole corpus no longer fits, so
- * the cut is deliberate (`planHelpCorpus`): the in-product help goes first, then the articles in
- * HELP_ARTICLE_PRIORITY order, each one whole; at the first article that would cross the limit,
- * it and every article after it are left out. Nothing is ever sliced mid-text. The left-out
- * articles are named in HELP_CORPUS_LEFT_OUT, and the generator and the test fail when the cut
- * moves, so a person decides where it falls.
+ * The corpus holds every help page and every article the filters keep, each whole, with no size
+ * cut (ACA-2879): the in-product help first, then the articles in HELP_ARTICLE_PRIORITY order
+ * (`planHelpCorpus`). Its sections (one per help page, the form fields, one per article; each
+ * starts with `## ` and none holds a blank line) are separated by a blank line. A question never
+ * gets the whole corpus: help-retrieval.ts splits it back into those sections and sends only the
+ * ones relevant to the question, whole, within a token budget, so a growing Help Centre no longer
+ * pushes articles out.
  *
  * services/scripts/help-corpus-gen.ts writes generated/help-corpus.ts from the three catalogs and
  * the articles (services/scripts/help-articles.ts reads them); help-corpus.test.ts fails when that
@@ -28,7 +29,11 @@
 export const HELP_LOCALES = ["en", "ar", "ru"] as const;
 export type HelpLocale = (typeof HELP_LOCALES)[number];
 
-/** The engine takes at most 120 000 characters of reference text per step. */
+/**
+ * The engine takes at most 120 000 characters of reference text per step (step-call.ts). The
+ * retrieved help stays far below it (help-retrieval.ts HELP_TOKEN_BUDGET); a single section over
+ * it is never sent, and help-corpus.test.ts checks that no section comes near.
+ */
 export const HELP_CORPUS_MAX = 120_000;
 
 const PLACEHOLDER = /\{[A-Za-z0-9_]+\}/;
@@ -53,8 +58,9 @@ const l = {
 
 /**
  * The Help Centre articles in priority order, most important first, by path without the language
- * (`/` is the Help Centre home). When the corpus is over the limit, the articles at the end of this
- * order are the ones left out.
+ * (`/` is the Help Centre home). It orders the articles in the corpus, breaks ties between
+ * equally relevant sections at retrieval, and is what a question that matches no section gets
+ * (help-retrieval.ts): the head of this order.
  *
  * The Help Centre keeps no analytics, so there is no count of reading to sort by. The only
  * priority signal in the repository is the editor's Popular list (apps/docs/lib/guides.ts
@@ -62,7 +68,8 @@ const l = {
  *   1. day-to-day work: people, sessions and registers, payments;
  *   2. the app for each role, then roles and signing in;
  *   3. setup done once (structure, seasons, settings, sports, staff records);
- *   4. safety, troubleshooting, then the AI and your-data pages;
+ *   4. safety, your data and the AI page (the CTO's rulings, 30 Nov: /privacy-and-data/your-data
+ *      and /privacy-and-data/ai are always in the English corpus), then troubleshooting;
  *   5. reference pages last: support access, where data is stored, cookies and analytics, and the
  *      Help Centre home (section cards only, whose words every section page repeats).
  * Every English article the filters keep has exactly one place here (help-corpus.test.ts checks
@@ -99,38 +106,24 @@ export const HELP_ARTICLE_PRIORITY: readonly string[] = [
   "/academy-setup/settings",
   "/academy-setup/sports-and-terminology",
   "/people-and-families/staff-and-credentials",
-  // 4. Safety, troubleshooting, the AI and your data.
+  // 4. Safety, your data and the AI, then troubleshooting.
   "/safety/incidents-and-emergencies",
   "/safety/consents-and-access-log",
+  // The CTO's rulings (30 Nov, ACA-2736): your data and the AI page are always in the English
+  // corpus, so both sit above troubleshooting and lower articles are the ones cut (contact
+  // support among them: the app links to support anyway).
+  "/privacy-and-data/your-data",
+  "/privacy-and-data/ai",
   "/troubleshooting/messages-not-arriving",
   "/troubleshooting/missing-pages-or-data",
   "/troubleshooting/app-problems",
   "/troubleshooting/contact-support",
-  "/privacy-and-data/ai",
-  "/privacy-and-data/your-data",
   // 5. Reference pages, the first to go.
   "/troubleshooting/support-access",
   "/privacy-and-data/where-data-is-stored",
   "/privacy-and-data/cookies-and-analytics",
   "/",
 ];
-
-/**
- * The articles each language's corpus leaves out to stay within HELP_CORPUS_MAX: always the tail
- * of HELP_ARTICLE_PRIORITY (`planHelpCorpus` computes it, this list confirms it). When an article
- * grows or a new one arrives and the cut moves, help-corpus-gen.ts and help-corpus.test.ts fail
- * until this list is updated on purpose. Each article stays on help.academorix.com either way.
- */
-export const HELP_CORPUS_LEFT_OUT: Readonly<Record<HelpLocale, readonly string[]>> = {
-  en: [
-    "/troubleshooting/support-access",
-    "/privacy-and-data/where-data-is-stored",
-    "/privacy-and-data/cookies-and-analytics",
-    "/",
-  ],
-  ar: [],
-  ru: [],
-};
 
 const LOCALE_PREFIX = new RegExp(`^/(${HELP_LOCALES.join("|")})(?=/|$)`);
 
@@ -144,15 +137,18 @@ export function helpArticlePath(url: string): string {
   return path.replace(LOCALE_PREFIX, "") || "/";
 }
 
-/** A corpus and where its cut fell (`planHelpCorpus`). */
+/** A language's corpus and what it holds (`planHelpCorpus`). */
 export interface HelpCorpusPlan {
-  /** The corpus: the in-product help, then every included article whole. */
+  /** The corpus: the in-product help, then every article the filters keep, each whole. */
   text: string;
+  /** The corpus's sections in order (`text` is these joined by a blank line). */
+  sections: string[];
   /** The included articles' paths, in priority order. */
   included: string[];
-  /** The articles left out to fit the limit, in priority order: always the order's tail. */
-  leftOut: string[];
 }
+
+/** What separates two corpus sections: a blank line (no section holds one). */
+export const HELP_SECTION_SEPARATOR = "\n\n";
 
 /**
  * The articles in priority order: the ones `priority` names by their place there, any other after
@@ -171,45 +167,31 @@ function byPriority(articles: readonly HelpArticle[], priority: readonly string[
 }
 
 /**
- * One language's corpus with a deliberate cut. The in-product help (`buildHelpCorpus`'s pages and
- * form fields) always goes in whole; it alone over `max` throws rather than being cut. Then the
- * articles, in `priority` order, each whole: at the first one that would take the corpus over
- * `max`, it and every article after it are left out, even a shorter one that would still fit, so
- * a less important article never takes the place of a more important one. An article the
- * special-category filter empties is neither included nor left out (as before). Never slices.
+ * One language's corpus: the in-product help (`buildHelpCorpus`'s pages and form fields), then
+ * every article in `priority` order, each whole. No size cut (ACA-2879): retrieval picks what a
+ * question gets. An article the special-category filter empties is left out (it has nothing left
+ * to say). Never slices.
  */
 export function planHelpCorpus(
   catalog: Record<string, unknown>,
   exclude: (text: string) => boolean = () => false,
   articles: readonly HelpArticle[] = [],
-  max: number = HELP_CORPUS_MAX,
   priority: readonly string[] = HELP_ARTICLE_PRIORITY,
 ): HelpCorpusPlan {
-  let text = inProductSections(catalog, exclude).join("\n\n");
-  if (text.length > max)
-    throw new RangeError(
-      `the in-product help alone is ${text.length} characters, over the ${max} limit: shorten the help.page.* text`,
-    );
+  const sections = inProductSections(catalog, exclude);
   const included: string[] = [];
-  const leftOut: string[] = [];
   for (const article of byPriority(articles, priority)) {
     const section = helpArticleSection(article, exclude);
     if (!section) continue;
-    const path = helpArticlePath(article.url);
-    const next = text ? `${text}\n\n${section}` : section;
-    if (leftOut.length > 0 || next.length > max) {
-      leftOut.push(path);
-      continue;
-    }
-    text = next;
-    included.push(path);
+    sections.push(section);
+    included.push(helpArticlePath(article.url));
   }
-  return { text, included, leftOut };
+  return { text: sections.join(HELP_SECTION_SEPARATOR), sections, included };
 }
 
 /**
  * One catalog's help text as plain-text sections (one per help page, then the form fields), then
- * the Help Centre articles in priority order up to the deliberate cut (`planHelpCorpus`).
+ * every Help Centre article in priority order (`planHelpCorpus`).
  * `exclude` drops any text holding special-category words (checks.ts `specialTerms`): a page
  * whose title holds one is left out whole, any other line on its own — so the help never brings
  * health or safeguarding vocabulary into a turn the output checks would then hold.
@@ -354,30 +336,49 @@ export function mdxToHelpLines(mdx: string): string[] {
     .filter((t) => t && t !== "-" && t !== ":");
 }
 
+/** Whether a line may go into a corpus: not left out, no email address, no {placeholder}. */
+const keepLine =
+  (exclude: (text: string) => boolean) =>
+  (t: string | null | undefined): t is string =>
+    !!t && !exclude(t) && !EMAIL.test(t) && !PLACEHOLDER.test(t);
+
 /**
- * An article as one corpus section: `## title`, the description, the body lines, then where to
- * read it. Like a help page, an article whose title holds special-category words is left out
- * whole and any other line on its own; lines with an email address or a {placeholder} too.
+ * An article's title and its kept lines (the description, then the body). Like a help page, an
+ * article whose title holds special-category words is left out whole and any other line on its
+ * own; lines with an email address or a {placeholder} too. A heading whose every line was left out
+ * goes with them. Null when nothing is left. Shared by the help corpus (`helpArticleSection`) and
+ * the Help Centre Assistant's per-article corpus (docs-help-build.ts).
  */
-export function helpArticleSection(
+export function helpArticleLines(
   article: HelpArticle,
   exclude: (text: string) => boolean = () => false,
-): string | null {
+): { title: string; lines: string[] } | null {
   const title = clean(article.title);
   if (!title || exclude(title)) return null;
-  const keep = (t: string | null | undefined): t is string =>
-    !!t && !exclude(t) && !EMAIL.test(t) && !PLACEHOLDER.test(t);
+  const keep = keepLine(exclude);
   const description = clean(article.description);
   const kept = mdxToHelpLines(article.body).filter(keep);
   // A heading whose every line was left out goes too (the next line is a heading, or none).
   const heading = (t: string | undefined) => t === undefined || /[:?]$/.test(t);
   const body = kept.filter((t, i) => !(/[:?]$/.test(t) && heading(kept[i + 1])));
   if (!body.length) return null;
+  return { title, lines: [...(keep(description) ? [description] : []), ...body] };
+}
+
+/**
+ * An article as one corpus section: `## title`, the description, the body lines (as
+ * `helpArticleLines` keeps them), then where to read it.
+ */
+export function helpArticleSection(
+  article: HelpArticle,
+  exclude: (text: string) => boolean = () => false,
+): string | null {
+  const kept = helpArticleLines(article, exclude);
+  if (!kept) return null;
   return [
-    `## ${title}`,
-    ...(keep(description) ? [description] : []),
-    ...body,
-    ...(keep(article.url) ? [`${l.article}: ${article.url}`] : []),
+    `## ${kept.title}`,
+    ...kept.lines,
+    ...(keepLine(exclude)(article.url) ? [`${l.article}: ${article.url}`] : []),
   ].join("\n");
 }
 

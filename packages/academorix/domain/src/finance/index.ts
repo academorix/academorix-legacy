@@ -11,3 +11,4 @@ export * from "./journal";
 export * from "./budgets";
 export * from "./pnl";
 export * from "./till";
+export * from "./mileage";

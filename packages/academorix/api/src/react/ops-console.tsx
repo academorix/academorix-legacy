@@ -55,9 +55,38 @@ export const useInviteOperator = () =>
     api.inviteOperator(i),
   );
 
+/*
+ * "Reset second step" (ACA-2707 wave 0) takes two operators: `useResetOperatorFactor` ASKS (roster);
+ * `useOperatorFactorResets` lists the requests and `useDecideOperatorFactorReset` approves or
+ * declines one (another operator holding `roster` or `platform_config`) or withdraws it (the asker).
+ * The server decides who may; `canApprove` / `canCancel` in the list are presentation only.
+ */
+const opsFactorResets: EndpointSpec = { resource: "opsFactorResets", op: "list", method: "GET" };
+const opsFactorResetWrite: EndpointSpec = {
+  resource: "opsFactorResets",
+  op: "action",
+  method: "PUT",
+  invalidates: ["opsFactorResets", "opsRoster", "opsTrail"],
+};
+
 export const useResetOperatorFactor = () =>
-  useEndpointMutation(opsRosterWrite, (api, i: Parameters<typeof api.resetOperatorFactor>[0]) =>
-    api.resetOperatorFactor(i),
+  useEndpointMutation(
+    opsFactorResetWrite,
+    (api, i: Parameters<typeof api.resetOperatorFactor>[0]) => api.resetOperatorFactor(i),
+  );
+
+/** Pending and recent reset requests; never stale (another operator may decide at any time). */
+export const useOperatorFactorResets = (enabled = true) =>
+  useEndpointQuery(opsFactorResets, {}, (api) => api.operatorFactorResets(), {
+    enabled,
+    staleTime: 0,
+  });
+
+export const useDecideOperatorFactorReset = () =>
+  useEndpointMutation(
+    opsFactorResetWrite,
+    (api, i: Parameters<typeof api.decideOperatorFactorReset>[0]) =>
+      api.decideOperatorFactorReset(i),
   );
 
 /*
@@ -121,6 +150,65 @@ export const useRevokeAcademyInvite = () =>
 export const useReleaseFoundingOfferPlace = () =>
   useAcademyInviteWrite((api, i: Parameters<AcademorixClient["releaseFoundingOfferPlace"]>[0]) =>
     api.releaseFoundingOfferPlace(i),
+  );
+
+/*
+ * Ops sales leads (ACA-2636, roster `support`): the five-stage board and the lead drawer. Like the
+ * academy invites, the server takes no idempotency key for these writes (the buttons are disabled
+ * while pending). Send invitation answers the invite code once: dropped from the cache as soon as
+ * the screen lets go (`gcTime: 0`), and it refreshes the invites and founding places too.
+ */
+const opsSalesLeads: EndpointSpec = { resource: "opsSalesLeads", op: "list", method: "GET" };
+const opsSalesLeadWrite: EndpointSpec = {
+  resource: "opsSalesLeads",
+  op: "action",
+  method: "POST",
+  invalidates: ["opsSalesLeads"],
+};
+const opsSalesLeadInvite: EndpointSpec = {
+  resource: "opsSalesLeads",
+  op: "action",
+  method: "POST",
+  invalidates: ["opsSalesLeads", "opsAcademyInvites"],
+};
+
+export const useOperatorSalesLeads = () =>
+  useEndpointQuery(opsSalesLeads, {}, (api) => api.operatorSalesLeads());
+
+function useSalesLeadWrite<I, O>(
+  spec: EndpointSpec,
+  call: (api: AcademorixClient, input: I) => Promise<O>,
+) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation<O, Error, I>({
+    mutationFn: (input) => call(api, input),
+    gcTime: 0,
+    onSettled: () =>
+      Promise.all(invalidationKeys(spec).map((queryKey) => qc.invalidateQueries({ queryKey }))),
+  });
+}
+
+export const useCreateSalesLead = () =>
+  useSalesLeadWrite(
+    opsSalesLeadWrite,
+    (api, i: Parameters<AcademorixClient["createSalesLead"]>[0]) => api.createSalesLead(i),
+  );
+
+export const useUpdateSalesLead = () =>
+  useSalesLeadWrite(
+    opsSalesLeadWrite,
+    (api, i: Parameters<AcademorixClient["updateSalesLead"]>[0]) => api.updateSalesLead(i),
+  );
+
+export const useDeleteSalesLead = () =>
+  useSalesLeadWrite(opsSalesLeadWrite, (api, id: string) => api.deleteSalesLead(id));
+
+/** The code comes back once, in `data.code`: show it, then `reset()`; never store or log it. */
+export const useInviteSalesLead = () =>
+  useSalesLeadWrite(
+    opsSalesLeadInvite,
+    (api, i: Parameters<AcademorixClient["inviteSalesLead"]>[0]) => api.inviteSalesLead(i),
   );
 
 /*

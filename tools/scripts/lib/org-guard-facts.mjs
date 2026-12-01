@@ -37,6 +37,7 @@ export const ORG_GUARDS = Object.freeze({
     files: Object.freeze([
       "services/platform/tenancy/org-guard.ts",
       "services/platform/identity/org-guard.ts",
+      "services/insights/assistant/policy/org-guard.ts",
     ]),
     actionArgument: 1,
   }),

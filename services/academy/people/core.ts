@@ -21,6 +21,7 @@ import { can } from "../../lib/authz";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import {
+  AthleteHandoverRow,
   AthleteRow,
   EnrollmentRow,
   AthleteConsentRow,
@@ -147,6 +148,8 @@ export interface GuardianInput {
   via?: "staff" | "family";
   isPrimary?: boolean;
   custodyNote?: string | null;
+  /** The academy's custody record: false = no parental authority (ACA-2776). Default true. */
+  parentalAuthority?: boolean;
   canPickUp?: boolean;
   communication?: CommunicationPrefs;
 }
@@ -275,7 +278,13 @@ export async function linkGuardian(
   let link = links.find((l) => l.userId === g.userId);
   const { consents, consentLog } = consentsFrom(link);
   if (!link) {
-    const status = await newLinkStatus(em, g.userId, input.via ?? "staff");
+    // ACA-2775: an athlete who took over at 18 decides who sees their record; a guardian added
+    // afterwards starts `former` (no access) until the athlete shares with them.
+    const handedOver = await em.findOne(AthleteHandoverRow, {
+      athleteId: toPublicId("athlete", fromPublicId("athlete", athleteId)),
+      stage: "handed_over",
+    });
+    const status = handedOver ? "former" : await newLinkStatus(em, g.userId, input.via ?? "staff");
     link = em.create(GuardianLinkRow, {
       tenantId: tenantId as never,
       athleteId: athleteId as never,
@@ -286,9 +295,11 @@ export async function linkGuardian(
       consents,
       consentLog,
       custodyNote: input.custodyNote ?? null,
+      parentalAuthority: input.parentalAuthority ?? true,
       canPickUp: input.canPickUp ?? true,
       communication: toComm(input.communication ?? DEFAULT_COMMUNICATION),
       status,
+      shared: [],
       createdAt: now,
       updatedAt: now,
     });
@@ -297,6 +308,7 @@ export async function linkGuardian(
     link.relationship = input.relationship;
     if (input.isPrimary !== undefined) link.isPrimary = input.isPrimary;
     if (input.custodyNote !== undefined) link.custodyNote = input.custodyNote;
+    if (input.parentalAuthority !== undefined) link.parentalAuthority = input.parentalAuthority;
     if (input.canPickUp !== undefined) link.canPickUp = input.canPickUp;
     if (input.communication) link.communication = toComm(input.communication);
     link.updatedAt = now;
@@ -306,7 +318,12 @@ export async function linkGuardian(
   return link;
 }
 
-export type LinkStatus = "pending_claim" | "pending_confirmation" | "active" | "suspended";
+export type LinkStatus =
+  | "pending_claim"
+  | "pending_confirmation"
+  | "active"
+  | "suspended"
+  | "former";
 
 /**
  * A new link's status (spec 052). A guardian who already holds an active link here is a known,

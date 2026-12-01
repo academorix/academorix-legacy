@@ -83,7 +83,8 @@ Sign-in codes, pickup codes and alerts all rely on SMS.
 ## 4. WhatsApp is off (CTO addition; ACA-2209 gates switching it on)
 
 1. No WhatsApp provider credentials exist on production-gcp: the secrets `WhatsAppAccessToken`, `WhatsAppAppSecret` and
-   `WhatsAppWebhookVerifyToken` are **not set** (same names-only check as 3.1).
+   `WhatsAppWebhookVerifyToken` are **not set** (same names-only check as 3.1), nor is the assistant sender's
+   `WhatsAppAssistantAccessToken` (ACA-2733; its production number is owner step ACA-2758).
 2. The academy's WhatsApp setting is **off**: `notifications.familyInvites.whatsapp` reads off for the Oryx academy
    (Settings > notifications, or the settings API as the owner). Record "off".
 3. No WhatsApp message was sent: the delivery log shows no `whatsapp` channel row for the academy.

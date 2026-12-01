@@ -124,4 +124,7 @@ export const PREVIEW_ACCOUNTS = {
   unifonicAppSid: "preview-unifonic-app",
   whatsappPhoneNumberId: "preview-phone-number-id",
   whatsappAccessToken: "preview-whatsapp-access-token",
+  /** The assistant's own sender (ACA-2733), apart from the messaging number above. */
+  whatsappAssistantPhoneNumberId: "preview-assistant-phone-number-id",
+  whatsappAssistantAccessToken: "preview-whatsapp-assistant-access-token",
 } as const;

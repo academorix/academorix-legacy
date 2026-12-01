@@ -195,7 +195,9 @@ describe("the policy is on: POST /signup/account", () => {
 
   it("only our own hosts count: trusted origins yes, an academy website or a stranger no", () => {
     expect(isTrustedHostname("localhost")).toBe(true);
-    expect(isTrustedHostname("console.academorix.com")).toBe(true);
+    // ACA-2766: an environment trusts only its own hosts; production's are not the test run's.
+    expect(isTrustedHostname("console.academorix.com")).toBe(false);
+    expect(isTrustedHostname("staging.console.academorix.com")).toBe(false);
     expect(isTrustedHostname("evil.example")).toBe(false);
     expect(isTrustedHostname("academorix.com.evil.example")).toBe(false);
   });

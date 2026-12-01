@@ -3,8 +3,7 @@ import { ArrowRight } from "@gravity-ui/icons";
 import { ListBox } from "@heroui/react";
 
 import { useAcademyLine, useAcademySideContext } from "@/components/academy-side-kit";
-import { EmptyState } from "@/components/kit-console/empty-state";
-import { PageHeader } from "@/components/kit-console/page-header";
+import { EmptyState, PageHeader } from "@academorix/console-kit";
 import { Panel } from "@/components/kit";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";

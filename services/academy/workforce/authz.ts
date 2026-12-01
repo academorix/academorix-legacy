@@ -38,6 +38,18 @@ import { readAcademy } from "./venues";
  *       catalogue default).
  *   moduleOn(a: Caller): Promise<boolean>
  *       The same answer as a boolean, for the internal contract calls that reply `moduleOn: false`.
+ *   assertHandoverOn(a: Caller): Promise<void>
+ *       Refuses with failed_precondition `workforce_handover_off` while the capability flag
+ *       `workforce.handover` is off for the caller's academy (also when it can't be read). Called
+ *       after `assertModuleOn`, so the module's own refusal comes first.
+ *   assertStatusOn(a: Caller): Promise<void>
+ *       Refuses with failed_precondition `workforce_status_off` while the `workforce.staffStatus`
+ *       capability is off for the caller (also when it can't be read). Call it after `assertModuleOn`.
+ *   statusViewerCaller(): Caller
+ *       tenantCaller + `workforce.status.view` (who is reachable: the status word only).
+ *   readsAsStaff(a: Caller): boolean
+ *       Whether the caller reads staff statuses as staff (`workforce.self`, `workforce.view` or
+ *       `workforce.manage`) rather than as a family member.
  *   auditScopePath(a: AuthData): string
  *       The `scopePath` of an audit input: the caller's academy root, or "" without one.
  *   checkId(kind: IdKind, id: string): string
@@ -276,6 +288,7 @@ const gate = makeModuleGate((_kind, _key, authData) =>
 /** Clears the gate's cached and last-known answers (tests). */
 export function _resetModuleCache(): void {
   gate.reset();
+  statusFlagCache.clear();
 }
 
 /**
@@ -295,6 +308,76 @@ export async function assertModuleOn(a: Caller): Promise<void> {
       "Workforce isn't switched on for this academy",
     );
 }
+
+/** The shift handover's flag (ACA-1507). */
+export const HANDOVER_FLAG = "workforce.handover";
+
+/** `workforce_handover_off` while `workforce.handover` is off for the caller (fails closed). */
+export async function assertHandoverOn(a: Caller): Promise<void> {
+  const on = await config.capabilityFlag({ key: HANDOVER_FLAG }, { authData: a }).then(
+    (r) => r.on,
+    () => false,
+  );
+  if (!on)
+    throw coded.failedPrecondition(
+      "workforce_handover_off",
+      "Shift handovers aren't switched on for this academy",
+    );
+}
+
+// --- staff status (ACA-1837) --------------------------------------------------------------------
+
+const STATUS_FLAG = "workforce.staffStatus";
+/** How long a staff status flag answer is kept (the module gate keeps its own 30 seconds). */
+const STATUS_TTL_MS = 30_000;
+const statusFlagCache = new Map<string, { on: boolean; at: number }>();
+
+/**
+ * The `workforce.staffStatus` capability for the caller's own academy and user: off everywhere
+ * until an operator turns it on for an academy, so every staff status endpoint refuses with `workforce_status_off`
+ * (failed_precondition) while it is off. Read with the request's AuthData, kept 30 seconds; a
+ * failed read is "off" (fails closed). Call it right after `assertModuleOn`: both must be on.
+ */
+export async function assertStatusOn(a: Caller): Promise<void> {
+  const key = `${a.tenantID}\u0000${a.userID}`;
+  const hit = statusFlagCache.get(key);
+  let on: boolean;
+  if (hit && Date.now() - hit.at < STATUS_TTL_MS) on = hit.on;
+  else {
+    try {
+      on = (await config.capabilityFlag({ key: STATUS_FLAG }, { authData: a })).on;
+    } catch {
+      on = false;
+    }
+    statusFlagCache.set(key, { on, at: Date.now() });
+    if (statusFlagCache.size > 5000) {
+      const oldest = statusFlagCache.keys().next();
+      if (!oldest.done) statusFlagCache.delete(oldest.value);
+    }
+  }
+  if (!on)
+    throw coded.failedPrecondition(
+      "workforce_status_off",
+      "Staff status isn't switched on for this academy",
+    );
+}
+
+/** `workforce.status.view`: who is reachable (the status word only). */
+export function statusViewerCaller(): Caller {
+  const a = tenantCaller();
+  if (!can(a, "workforce.status.view", null)) throw denied("workforce.status.view");
+  return a;
+}
+
+/**
+ * Whether the caller reads staff statuses as staff (every staff member's word: staff, the front
+ * desk, managers) or as a family member (only the coaches of their own children's teams). The
+ * server decides it from the caller's grants, never from the request.
+ */
+export const readsAsStaff = (a: Caller): boolean =>
+  can(a, "workforce.self", null) ||
+  can(a, "workforce.view", null) ||
+  can(a, "workforce.manage", null);
 
 // --- audit + ids --------------------------------------------------------------------------------
 

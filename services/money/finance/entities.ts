@@ -257,10 +257,35 @@ export const StaffAchievementRow = defineEntity({
   },
 });
 
+/**
+ * The journey behind a mileage expense (ACA-1507, flag `finance.mileageClaims`): two named places,
+ * one way in whole metres, there and back or not, and the academy's rate a km when it was claimed.
+ * Never a coordinate or a route. Deleted with its expense.
+ */
+export const ExpenseMileageRow = defineEntity({
+  name: "ExpenseMileageRow",
+  tableName: "expense_mileage",
+  filters: tenantFilters(),
+  properties: {
+    expenseId: publicIdPk("expense").fieldName("expense_id"),
+    ...tenantColumns(),
+    fromLabel: p.text(),
+    toLabel: p.text(),
+    fromVenueId: publicIdRef("resource").nullable(),
+    toVenueId: publicIdRef("resource").nullable(),
+    distanceM: p.integer(),
+    returnTrip: p.boolean(),
+    ratePerKmMinor: p.integer(),
+    amountMinor: minor(),
+    createdAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   CategoryRow,
   VendorRow,
   ExpenseRow,
+  ExpenseMileageRow,
   RecurringRow,
   BudgetRow,
   PayProfileRow,
@@ -274,6 +299,7 @@ export const ENTITIES = [
 export type Category = InferEntity<typeof CategoryRow>;
 export type Vendor = InferEntity<typeof VendorRow>;
 export type Expense = InferEntity<typeof ExpenseRow>;
+export type ExpenseMileage = InferEntity<typeof ExpenseMileageRow>;
 export type Recurring = InferEntity<typeof RecurringRow>;
 export type Budget = InferEntity<typeof BudgetRow>;
 export type PayProfile = InferEntity<typeof PayProfileRow>;

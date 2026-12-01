@@ -41,6 +41,7 @@
   "console.desktop.attention.title": "New in your inbox",
   "console.desktop.attention.body": "{count, plural, one {# unread notification is waiting in Academorix.} other {# unread notifications are waiting in Academorix.}}",
   "console.desktop.welcome.label": "Welcome to the Academorix desktop app",
+  "console.desktop.welcome.announce": "Welcome to Academorix",
   "console.desktop.welcome.introSkip": "Press any key to skip",
   "console.desktop.welcome.progress": "Step {current} of {total}",
   "console.desktop.welcome.skip": "Skip",
@@ -131,5 +132,19 @@
   "console.desktop.signIn.timedOut": "Your browser didn't come back. Try again.",
   "console.desktop.signIn.network": "We can't reach Academorix right now. Check your connection and try again.",
   "console.desktop.security.passkeyInBrowser": "A passkey is made in a web browser. To add one, open the Academorix console in your browser and go to Sign-in & security.",
-  "console.prefs.desktop.sounds": "Play sounds"
+  "console.prefs.desktop.sounds": "Play sounds",
+  "console.desktop.signOut.alreadyEnded": "You're signed out. Your last session on this computer had already ended.",
+  "console.desktop.signOut.expired": "You're signed out. Your last session on this computer had expired.",
+  "console.desktop.signOut.revoked": "You're signed out. Your last session on this computer had been ended from another device or by your academy.",
+  "console.desktop.signOut.forgotOffline": "You're signed out on this computer. Academorix couldn't be reached to end the session there, so it ends on its own when it expires.",
+  "console.desktop.signOut.forgotServer": "You're signed out on this computer. Academorix had a problem ending the session, so it ends on its own when it expires.",
+  "console.desktop.launcher.tooltip": "Academorix launcher",
+  "console.desktop.launcher.open": "Open the launcher",
+  "console.desktop.launcher.show": "Show Academorix",
+  "console.desktop.launcher.sessions": "Today's sessions",
+  "console.desktop.launcher.noSessions": "No sessions today",
+  "console.desktop.launcher.session": "{time} · {team}",
+  "console.desktop.launcher.waiting": "Waiting for you",
+  "console.desktop.launcher.nothingWaiting": "Nothing waits for you",
+  "console.desktop.launcher.waitingCount": "{count, plural, one {# thing waits for you} other {# things wait for you}}"
 }

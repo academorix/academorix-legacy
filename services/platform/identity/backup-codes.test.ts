@@ -1,4 +1,4 @@
-import { createHmac, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 
 import { fromPublicId } from "@academorix/db";
 import { errorCodeOf } from "@academorix/domain";
@@ -17,6 +17,8 @@ import {
 } from "./backup-codes";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
+import { devSentKinds } from "./mailer";
+import { settleFactorOn } from "./operator-recovery-store";
 
 /*
  * ACA-2707: identity's own backup codes (backup-codes.ts, backup-codes-plugin.ts, step-up.ts).
@@ -75,6 +77,15 @@ async function account(label: string, withPassword = false) {
 async function addPasskey(uuid: string) {
   await db.exec`INSERT INTO "passkey" (id, "publicKey", "userId", "credentialID", counter, "deviceType", "backedUp")
     VALUES (${`pk-${uuid}`}, ${"test-public-key"}, ${uuid}, ${`cred-${uuid}`}, 0, 'multiDevice', true)`;
+}
+
+/**
+ * The member confirmed with the code emailed to them a moment ago (what `POST /identity/me/step-up`
+ * stamps): an account's first factor needs it (ACA-2769 D1).
+ */
+async function emailConfirmed(token: string) {
+  await db.exec`UPDATE session SET "secondFactor" = 'email_code', "secondFactorAt" = now()
+    WHERE token = ${token}`;
 }
 
 async function plainSession(uuid: string) {
@@ -172,8 +183,9 @@ describe("step-up with a backup code (POST /identity/me/step-up)", () => {
     const s = await plainSession(who.uuid);
     const a = await resolveAuth({ authorization: `Bearer ${s.token}` });
     expect(a.secondFactor ?? null).toBeNull();
-    await identity.stepUp({ idempotencyKey: idem(), code }, { authData: a });
-    const after = await resolveAuth({ authorization: `Bearer ${s.token}` });
+    const r = await identity.stepUp({ idempotencyKey: idem(), code }, { authData: a });
+    // The step-up replaced the session's token (ACA-2769).
+    const after = await resolveAuth({ authorization: `Bearer ${r.sessionToken ?? s.token}` });
     expect(after.secondFactor).toBe("backup_code");
     const again = await refusal(identity.stepUp({ idempotencyKey: idem(), code }, { authData: a }));
     expect(again).toEqual({ code: "permission_denied", stable: "identity_step_up_bad_code" });
@@ -218,8 +230,16 @@ describe("Better Auth's backup-code routes answer with identity's codes", () => 
     expect(await errorCode(refused)).toBe("SECOND_FACTOR_REQUIRED");
     // Prove a factor on the session (a backup code), then ask again.
     const a = await resolveAuth({ authorization: `Bearer ${s.token}` });
-    await identity.stepUp({ idempotencyKey: idem(), code: old[0] ?? "" }, { authData: a });
-    const made = await call("generateBackupCodes", {}, s.headers);
+    const r = await identity.stepUp(
+      { idempotencyKey: idem(), code: old[0] ?? "" },
+      { authData: a },
+    );
+    // The step-up replaced the session's token (ACA-2769): the old one is no session any more.
+    const made = await call(
+      "generateBackupCodes",
+      {},
+      new Headers({ authorization: `Bearer ${r.sessionToken ?? s.token}` }),
+    );
     expect(made.status).toBe(200);
     const fresh = stringsOf(fieldOf(await made.json(), "backupCodes"));
     expect(fresh).toHaveLength(10);
@@ -249,6 +269,7 @@ describe("Better Auth's backup-code routes answer with identity's codes", () => 
     const who = await account("bcenrol", true);
     const token = (await getAuth().api.signInEmail({ body: { email: who.email, password } })).token;
     const headers = new Headers({ authorization: `Bearer ${token}` });
+    await emailConfirmed(token);
     const r = await call("enableTwoFactor", { password }, headers);
     expect(r.status).toBe(200);
     const body: unknown = await r.json();
@@ -344,6 +365,7 @@ describe("Better Auth's backup-code routes answer with identity's codes", () => 
     const who = await account("bcsignin", true);
     const token = (await getAuth().api.signInEmail({ body: { email: who.email, password } })).token;
     const headers = new Headers({ authorization: `Bearer ${token}` });
+    await emailConfirmed(token);
     const enable = await call("enableTwoFactor", { password }, headers);
     const enabled: unknown = await enable.json();
     const codes = stringsOf(fieldOf(enabled, "backupCodes"));
@@ -387,6 +409,157 @@ describe("the factor list (GET /identity/me/security)", () => {
   });
 });
 
+/* ACA-2764: backup codes for every account with a second step. */
+
+describe("backup codes for every account (ACA-2764)", () => {
+  it("a passkey-only account gets ten codes when its passkey is turned on; mySecurity counts them", async () => {
+    const who = await account("bcpkonly");
+    await addPasskey(who.uuid);
+    // What `/passkey/verify-registration`'s after-hook runs (backup-codes-plugin.ts).
+    const settled = await settleFactorOn(who.uuid, "passkey");
+    expect(settled?.codes).toHaveLength(10);
+    expect(await unusedBackupCodes(who.uuid)).toBe(10);
+    const s = await plainSession(who.uuid);
+    const me = await identity.mySecurity({
+      authData: await resolveAuth({ authorization: `Bearer ${s.token}` }),
+    });
+    expect(me).toMatchObject({
+      passkeys: 1,
+      totp: false,
+      backupCodesRemaining: 10,
+      backupCodesNeeded: false,
+    });
+    // A second passkey keeps the saved codes (it makes none while unused ones are left).
+    await db.exec`INSERT INTO "passkey" (id, "publicKey", "userId", "credentialID", counter, "deviceType", "backedUp")
+      VALUES (${`pk2-${who.uuid}`}, ${"test-public-key"}, ${who.uuid}, ${`cred2-${who.uuid}`}, 0, 'multiDevice', true)`;
+    expect((await settleFactorOn(who.uuid, "passkey"))?.codes ?? null).toBeNull();
+    for (const c of settled?.codes ?? []) expect(await consumeBackupCode(who.uuid, c)).toBe(true);
+  });
+
+  it("an account with a factor and no codes left is told to make new ones", async () => {
+    const who = await account("bcneeded");
+    await addPasskey(who.uuid);
+    const s = await plainSession(who.uuid);
+    const me = await identity.mySecurity({
+      authData: await resolveAuth({ authorization: `Bearer ${s.token}` }),
+    });
+    expect(me).toMatchObject({ backupCodesRemaining: 0, backupCodesNeeded: true });
+  });
+
+  it("a reused code gets the same single refusal as a wrong one (step-up)", async () => {
+    const who = await account("bcreuse");
+    await addPasskey(who.uuid);
+    const [code = ""] = await issueBackupCodes(who.uuid);
+    const s = await plainSession(who.uuid);
+    const a = await resolveAuth({ authorization: `Bearer ${s.token}` });
+    await identity.stepUp({ idempotencyKey: idem(), code }, { authData: a });
+    const reused = await refusal(
+      identity.stepUp({ idempotencyKey: idem(), code }, { authData: a }),
+    );
+    const wrong = await refusal(
+      identity.stepUp({ idempotencyKey: idem(), code: "zzzzz-zzzzz" }, { authData: a }),
+    );
+    expect(reused).toEqual(wrong);
+    expect(reused.code).toBe("permission_denied");
+  });
+
+  it("a reused code gets the same single refusal as a wrong one (sign-in's second step)", async () => {
+    const who = await account("bcreusesignin", true);
+    const token = (await getAuth().api.signInEmail({ body: { email: who.email, password } })).token;
+    const headers = new Headers({ authorization: `Bearer ${token}` });
+    const enabled: unknown = await (await call("enableTwoFactor", { password }, headers)).json();
+    const codes = stringsOf(fieldOf(enabled, "backupCodes"));
+    const secret = new URL(String(fieldOf(enabled, "totpURI"))).searchParams.get("secret") ?? "";
+    expect((await call("verifyTOTP", { code: totpNow(secret) }, headers)).status).toBe(200);
+    const challenge = async () => {
+      const step1 = await call("signInEmail", { email: who.email, password });
+      const cookie = step1.headers
+        .getSetCookie()
+        .map((c) => c.split(";")[0])
+        .join("; ");
+      return new Headers({ cookie });
+    };
+    expect((await call("verifyBackupCode", { code: codes[0] }, await challenge())).status).toBe(
+      200,
+    );
+    const reused = await call("verifyBackupCode", { code: codes[0] }, await challenge());
+    const wrong = await call("verifyBackupCode", { code: "zzzzz-zzzzz" }, await challenge());
+    expect(reused.status).toBe(wrong.status);
+    expect(await reused.json()).toEqual(await wrong.json());
+  });
+
+  it("making new codes without a fresh factor is refused and keeps the old set", async () => {
+    const who = await account("bcregenno");
+    await addPasskey(who.uuid);
+    const old = await issueBackupCodes(who.uuid);
+    const s = await plainSession(who.uuid);
+    const r = await call("generateBackupCodes", {}, s.headers);
+    expect(r.status).toBe(403);
+    expect(await errorCode(r)).toBe("SECOND_FACTOR_REQUIRED");
+    expect(await unusedBackupCodes(who.uuid)).toBe(10);
+    expect(await consumeBackupCode(who.uuid, old[0] ?? "")).toBe(true);
+    expect(devSentKinds(who.email)).not.toContain("backup_codes_regenerated");
+  });
+
+  it("with a fresh factor the old set is void, the person is emailed and it is a security event", async () => {
+    const who = await account("bcregenyes");
+    await addPasskey(who.uuid);
+    const old = await issueBackupCodes(who.uuid);
+    const s = await plainSession(who.uuid);
+    await db.exec`UPDATE session SET "secondFactor" = 'passkey', "secondFactorAt" = now()
+      WHERE token = ${s.token}`;
+    const made = await call("generateBackupCodes", {}, s.headers);
+    expect(made.status).toBe(200);
+    const fresh = stringsOf(fieldOf(await made.json(), "backupCodes"));
+    expect(fresh).toHaveLength(10);
+    for (const c of old) expect(await consumeBackupCode(who.uuid, c)).toBe(false);
+    expect(await unusedBackupCodes(who.uuid)).toBe(10);
+    expect(devSentKinds(who.email)).toContain("backup_codes_regenerated");
+    const events = await db.queryAll<{ details: Record<string, unknown> }>`
+      SELECT details FROM security_events
+      WHERE actor_id = ${who.userId} AND action = 'backup_codes.regenerated'`;
+    expect(events).toHaveLength(1);
+    // Ids and a count only: never a code.
+    const recorded = JSON.stringify(events[0]?.details ?? {});
+    for (const c of fresh) expect(recorded).not.toContain(normalizeBackupCode(c) ?? c);
+  });
+});
+
+describe("no backup code is stored in the clear (schema, ACA-2764)", () => {
+  it("the table has only an id, the account, a keyed hash and bookkeeping columns", async () => {
+    const cols = await db.queryAll<{ column_name: string; data_type: string }>`
+      SELECT column_name, data_type FROM information_schema.columns
+      WHERE table_name = 'backup_codes' ORDER BY column_name`;
+    expect(cols.map((c) => c.column_name).sort()).toEqual(
+      ["batch_id", "code_hash", "created_at", "id", "pending", "used_at", "user_id"].sort(),
+    );
+  });
+
+  it("every stored value is a 64-hex keyed hash: not the code, not an unkeyed hash of it", async () => {
+    const who = await account("bcschema");
+    const codes = await issueBackupCodes(who.uuid);
+    const rows = await db.queryAll<{ code_hash: string; batch_id: string; id: string }>`
+      SELECT code_hash, batch_id::text, id::text FROM backup_codes WHERE user_id = ${who.uuid}`;
+    expect(rows).toHaveLength(10);
+    for (const r of rows) {
+      expect(r.code_hash).toMatch(/^[0-9a-f]{64}$/);
+      for (const c of codes) {
+        const canonical = normalizeBackupCode(c) ?? "";
+        for (const v of [r.code_hash, r.batch_id, r.id]) {
+          expect(v).not.toContain(canonical);
+          expect(v).not.toContain(c);
+        }
+        expect(r.code_hash).not.toBe(createHash("sha256").update(canonical).digest("hex"));
+        expect(r.code_hash).not.toBe(createHash("sha256").update(c).digest("hex"));
+      }
+    }
+    // Better Auth's own (reversible) store keeps none of ours.
+    const ba = await db.queryRow<{ n: number }>`
+      SELECT count(*)::int AS n FROM "twoFactor" WHERE "userId" = ${who.uuid}`;
+    expect(ba?.n ?? 0).toBe(0);
+  });
+});
+
 /** The six-digit code an authenticator shows now for a totpURI's base32 secret (RFC 6238). */
 function totpNow(base32: string, at = Date.now()): string {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -402,11 +575,61 @@ function totpNow(base32: string, at = Date.now()): string {
   return String(value % 1_000_000).padStart(6, "0");
 }
 
+describe("an account's first factor (ACA-2769 D1)", () => {
+  it("a session alone can neither start nor finish it; a fresh emailed code can", async () => {
+    const who = await account("bcfirst", true);
+    const token = (await getAuth().api.signInEmail({ body: { email: who.email, password } })).token;
+    const headers = new Headers({ authorization: `Bearer ${token}` });
+    // A stolen session (a password sign-in, a link, a trusted device) proves nothing now.
+    for (const route of ["enableTwoFactor", "generatePasskeyRegistrationOptions"]) {
+      const r = await call(route, { password }, headers);
+      expect(r.status, route).toBe(403);
+      expect(await errorCode(r), route).toBe("SECOND_FACTOR_REQUIRED");
+    }
+    // An emailed code confirmed past the fresh window does not count either.
+    await db.exec`UPDATE session SET "secondFactor" = 'email_code',
+      "secondFactorAt" = now() - interval '11 minutes' WHERE token = ${token}`;
+    expect((await call("enableTwoFactor", { password }, headers)).status).toBe(403);
+    // Confirmed a moment ago: the set-up starts ...
+    await emailConfirmed(token);
+    const enable = await call("enableTwoFactor", { password }, headers);
+    expect(enable.status).toBe(200);
+    const secret =
+      new URL(String(fieldOf(await enable.json(), "totpURI"))).searchParams.get("secret") ?? "";
+    // ... but a set-up planted that way cannot be finished once the proof is gone.
+    await db.exec`UPDATE session SET "secondFactor" = NULL, "secondFactorAt" = NULL
+      WHERE token = ${token}`;
+    const refused = await call("verifyTOTP", { code: totpNow(secret) }, headers);
+    expect(refused.status).toBe(403);
+    expect(await errorCode(refused)).toBe("SECOND_FACTOR_REQUIRED");
+    const off = await db.queryRow<{ on: boolean | null }>`
+      SELECT "twoFactorEnabled" AS on FROM "user" WHERE id = ${who.uuid}`;
+    expect(off?.on ?? false).toBe(false);
+    // With a fresh emailed code the first code turns it on.
+    await emailConfirmed(token);
+    expect((await call("verifyTOTP", { code: totpNow(secret) }, headers)).status).toBe(200);
+    const on = await db.queryRow<{ on: boolean | null }>`
+      SELECT "twoFactorEnabled" AS on FROM "user" WHERE id = ${who.uuid}`;
+    expect(on?.on).toBe(true);
+  });
+
+  it("an Impersonation Session never adds a first factor, even stamped", async () => {
+    const who = await account("bcfirstims", true);
+    const s = await plainSession(who.uuid);
+    await db.exec`UPDATE session SET "secondFactor" = 'email_code', "secondFactorAt" = now(),
+      "impersonationId" = ${`ims_${who.uuid}`} WHERE token = ${s.token}`;
+    const r = await call("enableTwoFactor", { password }, s.headers);
+    expect(r.status).toBe(403);
+    expect(await errorCode(r)).toBe("SECOND_FACTOR_REQUIRED");
+  });
+});
+
 describe("step-up with each factor", () => {
   it("an authenticator code stamps totp; a wrong one counts on the shared lockout", async () => {
     const who = await account("sutotp", true);
     const token = (await getAuth().api.signInEmail({ body: { email: who.email, password } })).token;
     const headers = new Headers({ authorization: `Bearer ${token}` });
+    await emailConfirmed(token);
     const enable = await call("enableTwoFactor", { password }, headers);
     const uri = String(fieldOf(await enable.json(), "totpURI"));
     const secret = new URL(uri).searchParams.get("secret") ?? "";
@@ -420,15 +643,20 @@ describe("step-up with each factor", () => {
     const counted = await db.queryRow<{ n: number | null }>`
       SELECT "failedVerificationCount" AS n FROM "twoFactor" WHERE "userId" = ${who.uuid}`;
     expect(counted?.n).toBe(1);
-    await identity.stepUp({ idempotencyKey: idem(), code: totpNow(secret) }, { authData: a });
-    expect((await resolveAuth({ authorization: `Bearer ${token}` })).secondFactor).toBe("totp");
+    const r = await identity.stepUp(
+      { idempotencyKey: idem(), code: totpNow(secret) },
+      { authData: a },
+    );
+    expect(
+      (await resolveAuth({ authorization: `Bearer ${r.sessionToken ?? token}` })).secondFactor,
+    ).toBe("totp");
     // A right code clears the count.
     const cleared = await db.queryRow<{ n: number | null }>`
       SELECT "failedVerificationCount" AS n FROM "twoFactor" WHERE "userId" = ${who.uuid}`;
     expect(cleared?.n ?? 0).toBe(0);
   });
 
-  it("a passkey step-up offers this account's passkeys only; an account without one is told to use a code", async () => {
+  it("a passkey step-up offers this account's passkeys only; an account without one is refused with its own code", async () => {
     const who = await account("supasskey");
     await addPasskey(who.uuid);
     const s = await plainSession(who.uuid);
@@ -448,14 +676,21 @@ describe("step-up with each factor", () => {
     await addPasskey(who.uuid);
     const s = await plainSession(who.uuid);
     const a = await resolveAuth({ authorization: `Bearer ${s.token}` });
-    expect(await identity.reportPasskeyFailure({ code: "SecurityError" }, { authData: a })).toEqual(
-      { recorded: true },
+    // ACA-2765: the one value-free client report (`passkey.client_failed`).
+    expect(
+      await identity.reportPasskeyClientFailure(
+        { ceremony: "step_up", name: "SecurityError", app: "ops" },
+        { authData: a },
+      ),
+    ).toEqual({ recorded: true });
+    await identity.reportPasskeyClientFailure(
+      { ceremony: "step_up", name: "a message with a name in it", app: "ops" },
+      { authData: a },
     );
-    await identity.reportPasskeyFailure({ code: "a message with a name in it" }, { authData: a });
     const rows = await db.queryAll<{ details: unknown }>`
       SELECT details FROM security_events
-      WHERE actor_id = ${who.userId} AND action = 'passkey.ceremony_failed' ORDER BY at`;
-    expect(rows.map((r) => fieldOf(r.details, "code"))).toEqual(["SecurityError", "other"]);
+      WHERE actor_id = ${who.userId} AND action = 'passkey.client_failed' ORDER BY at`;
+    expect(rows.map((r) => fieldOf(r.details, "name"))).toEqual(["SecurityError", "UnknownError"]);
     expect(
       (await resolveAuth({ authorization: `Bearer ${s.token}` })).secondFactor ?? null,
     ).toBeNull();

@@ -2,7 +2,7 @@ import { generateKeyPair, SignJWT, exportJWK, createLocalJWKSet } from "jose";
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
-import { toPublicId } from "@academorix/db";
+import { fromPublicId, toPublicId } from "@academorix/db";
 
 import { hostMap } from "../../lib/host-map";
 import { authAs, idem, testSlug } from "../../lib/testing";
@@ -589,6 +589,32 @@ describe("who manages an organization's single sign-on (manage_sso, CTO ruling 2
     expect(
       await identity.organizationScim({ id: C.id, enabled: false }, { authData: wideAdmin.auth }),
     ).toEqual({ enabled: false, token: null });
+  });
+
+  it("refuses an owner the organization's single sign-on rule refuses, under every spelling of its id", async () => {
+    // ACA-2778: tenancy's guard judges the organization the id names, not the id's spelling (acc_
+    // with its body in upper case, or the raw uuid the database also reads).
+    const refused = { authData: { ...C.owner.auth, orgSignInRequired: [C.id] } };
+    const before = await revision();
+    const uuid = fromPublicId("account", C.id);
+    for (const id of [C.id, `acc_${C.id.slice(4).toUpperCase()}`, uuid, uuid.toUpperCase()]) {
+      expect(await code(identity.getOrganizationSso({ id }, refused))).toBe("failed_precondition");
+      expect(
+        await code(
+          identity.saveOrganizationSso(
+            { idempotencyKey: idem(), id, revision: before, ...connection([]) },
+            refused,
+          ),
+        ),
+      ).toBe("failed_precondition");
+      expect(await code(identity.organizationScim({ id, enabled: true }, refused))).toBe(
+        "failed_precondition",
+      );
+      expect(await code(identity.organizationSecurityEvents({ id }, refused))).toBe(
+        "failed_precondition",
+      );
+    }
+    expect(await revision()).toBe(before);
   });
 });
 

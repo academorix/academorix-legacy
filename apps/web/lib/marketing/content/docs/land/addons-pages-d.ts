@@ -456,7 +456,8 @@ function liveStreaming(base: AoHeroWords): Section[] {
  * Meta only (CTO 29 Nov): the page names no other channel (the console's Channels tab lists the
  * ones being built, each backed by its own Linear issue).
  * The add-on is off sale, so the page is Coming (the price book's state wins over every record):
- * the words say how a boost works and carry no price, no amount and nothing to buy.
+ * the words say how a boost will work, in the future tense (ACA-2971), and carry no price, no amount
+ * and nothing to buy.
  */
 function adsConnector(base: AoHeroWords): Section[] {
   return [
@@ -494,13 +495,13 @@ function adsConnector(base: AoHeroWords): Section[] {
       _type: "aoAdsSteps",
       _key: "steps",
       anchor: "how",
-      label: "How a boost works",
+      label: "How a boost will work",
       title: "Four steps, then a second member approves",
       titleMark: "a second member approves",
       steps: [
         {
           title: "Connect your own ad account",
-          text: "You sign in on Meta's own page and choose your academy's Business ad account. Your academy pays Meta directly.",
+          text: "You will sign in on Meta's own page and choose your academy's Business ad account. Your academy will pay Meta directly.",
         },
         {
           title: "Choose what to promote",
@@ -512,7 +513,7 @@ function adsConnector(base: AoHeroWords): Section[] {
         },
         {
           title: "Approve, then see results",
-          text: "A member who did not make the boost approves its spend. Reach, clicks and sign-ups come back as totals.",
+          text: "A member who did not make the boost will approve its spend. Reach, clicks and sign-ups will come back as totals.",
         },
       ],
       connect: {
@@ -552,8 +553,8 @@ function adsConnector(base: AoHeroWords): Section[] {
       titleMark: "Facebook and Instagram",
       meta: {
         name: "Meta",
-        text: "Boosts on Facebook and Instagram, from your own ad account",
-        note: "Works with Meta. Not endorsed by Meta.",
+        text: "Coming: boosts on Facebook and Instagram, from your own ad account",
+        note: "Will work with Meta. Not endorsed by Meta.",
       },
     },
     {
@@ -563,7 +564,7 @@ function adsConnector(base: AoHeroWords): Section[] {
       label: "Your money",
       title: "Your ad account, your spend",
       titleMark: "your spend",
-      body: "We help you promote. Every boost is paid to Meta by your academy, at the budget a second member approves.",
+      body: "Every boost will be paid to Meta by your academy, at the budget a second member approves.",
       academy: { title: "Your academy", text: "Elite Sports Academy" },
       lines: [
         {
@@ -583,7 +584,7 @@ function adsConnector(base: AoHeroWords): Section[] {
       label: "What leaves",
       title: "What leaves, and what never does",
       titleMark: "what never does",
-      body: "When a family books a trial, the booking is reported to your ad account only for an adult who said yes to ads. Results come back as totals, never joined to a person.",
+      body: "When a family books a trial, the booking will be reported to your ad account only for an adult who said yes to ads. Results will come back as totals, never joined to a person.",
       sent: {
         tag: "Leaves",
         title: "What is sent",
@@ -624,8 +625,8 @@ function adsConnector(base: AoHeroWords): Section[] {
         ],
       },
       extra: {
-        title: "Lead forms land in Leads",
-        text: "A lead form you run on Meta becomes a new lead in Academorix, with its questions matched to your lead fields. A child's name on a form is dropped, never taken.",
+        title: "Lead forms will land in Leads",
+        text: "A lead form you run on Meta will become a new lead in Academorix, with its questions matched to your lead fields. A child's name on a form is dropped, never taken.",
       },
       sentAlt: "What leaves: a hashed email, a hashed mobile number and Meta's click id",
       neverAlt: "What never leaves: a name, a child, an address, a plain email or number",

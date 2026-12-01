@@ -31,8 +31,16 @@ describe("a closed passkey sheet (ui.md 5g.8)", () => {
     // A closed social sheet stays quiet; a real passkey failure is not a notice.
     expect(signInNotice(new IdentityError("cancelled"), "social")).toBeNull();
     expect(signInNotice(named("NotSupportedError"), "passkey")).toBeNull();
+    // ACA-2765: the one shared map's line (the phone says "This device"; signing in has other ways).
     expect(authErrorKey(named("NotSupportedError"), "passkey")).toBe(
-      "auth.passkey.error.NotSupportedError",
+      "passkey.failure.notSupportedDeviceOther",
+    );
+    // Adding a passkey offers no other way, and an authenticator that already holds one says so.
+    expect(authErrorKey(named("NotSupportedError"), "passkey", "register")).toBe(
+      "passkey.failure.notSupportedDevice",
+    );
+    expect(authErrorKey(named("InvalidStateError"), "passkey", "register")).toBe(
+      "passkey.failure.alreadyHere",
     );
   });
 

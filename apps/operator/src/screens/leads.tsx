@@ -2,7 +2,7 @@ import type { OperatorLead } from "@academorix/api";
 import { useOperatorLeads } from "@academorix/api/react";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Card } from "@heroui/react";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import { ListScreen } from "@/components/list-screen";
@@ -17,9 +17,52 @@ import {
   pipelineColumns,
   type LeadsView,
 } from "@/lib/pipeline";
+import { LEADS_SECTIONS, parseLeadsSection, type LeadsSection } from "@/lib/sales-leads";
 import { Choice, LoadError, Loading } from "@/ui";
 
+import { SalesLeads } from "./sales-leads";
+
 const VIEW_KEY = "academorix.ops.leads.view";
+const SECTION_KEY = "academorix.ops.leads.section";
+
+/** The viewer's last section (per browser; the sales board when storage is unavailable). */
+function readSection(): LeadsSection {
+  try {
+    return parseLeadsSection(globalThis.localStorage?.getItem(SECTION_KEY));
+  } catch {
+    return "sales";
+  }
+}
+
+function saveSection(section: LeadsSection) {
+  try {
+    globalThis.localStorage?.setItem(SECTION_KEY, section);
+  } catch {
+    /* storage blocked: the choice lasts for this visit only */
+  }
+}
+
+/*
+ * Leads and invitations (`/leads`, boards `OpsLeads` and `OpsPipeline`): two sections. Sales leads
+ * (ACA-2636, `sales-leads.tsx`): schools and clubs before an academy exists, on the five-stage board
+ * with the send-invitation drawer. Trying Academorix: academies that signed up and do not pay yet.
+ */
+export function LeadsScreen() {
+  const { t } = useI18n();
+  const [section, setSection] = useState<LeadsSection>(readSection);
+  const choice = (
+    <Choice<LeadsSection>
+      label={t("ops.leads.section")}
+      options={LEADS_SECTIONS.map((s) => ({ id: s, label: t(`ops.leads.section.${s}`) }))}
+      value={section}
+      onChange={(next) => {
+        setSection(next);
+        saveSection(next);
+      }}
+    />
+  );
+  return section === "sales" ? <SalesLeads section={choice} /> : <TrialLeads section={choice} />;
+}
 
 /** The viewer's last view (a per-browser convenience; the list when storage is unavailable). */
 function readView(): LeadsView {
@@ -81,15 +124,16 @@ function leadColumns({ t, format }: Pick<Format, "t" | "format">): DataGridColum
 }
 
 /*
- * Leads (feedback #62): academies that signed up and are not paying yet, by stage — sign-up not
- * finished, trial without athletes, trial in use, trial ended. Demo requests from the website go
- * to the team inbox (they are not stored here). Counts and academy names only.
+ * Trying Academorix (feedback #62; the Leads page's second section since ACA-2636): academies
+ * that signed up and are not paying yet, by stage — sign-up not finished, trial without athletes,
+ * trial in use, trial ended. Counts and academy names only. A website demo request reaches the
+ * team inbox; an operator adds it on the Sales leads section (source "Website demo request").
  *
  * The pipeline board (R1-32b, `OpsPipeline`) is the same rows as one column per stage, in funnel
  * order, the lead that needs a call first at the top (`lib/pipeline.ts`). The stage is the server's,
  * so cards are not dragged; a card opens the academy.
  */
-export function LeadsScreen() {
+function TrialLeads({ section }: { section: ReactNode }) {
   const { t, format } = useI18n();
   const q = useOperatorLeads();
   const [search, setSearch] = useState("");
@@ -104,15 +148,18 @@ export function LeadsScreen() {
   return (
     <ListScreen
       beforeToolbar={
-        <Choice<LeadsView>
-          label={t("ops.leads.view")}
-          options={LEADS_VIEWS.map((v) => ({ id: v, label: t(`ops.leads.view.${v}`) }))}
-          value={view}
-          onChange={(next) => {
-            setView(next);
-            saveView(next);
-          }}
-        />
+        <div className="flex flex-wrap items-end gap-4">
+          {section}
+          <Choice<LeadsView>
+            label={t("ops.leads.view")}
+            options={LEADS_VIEWS.map((v) => ({ id: v, label: t(`ops.leads.view.${v}`) }))}
+            value={view}
+            onChange={(next) => {
+              setView(next);
+              saveView(next);
+            }}
+          />
+        </div>
       }
       description={t("ops.leads.note")}
       emptyText={t("ops.leads.empty")}
@@ -130,7 +177,7 @@ export function LeadsScreen() {
       }
       query={q}
       search={{ label: t("ops.tenants.search"), value: search, onChange: setSearch }}
-      title={t("ops.leads.title")}
+      title={t("ops.leads.trials.title")}
     >
       {view === "board" ? (
         <PipelineBoard leads={shown} />

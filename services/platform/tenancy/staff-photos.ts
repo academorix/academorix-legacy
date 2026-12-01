@@ -10,7 +10,7 @@ import {
 import { fromPublicId, toPublicId, tryFromPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
-import { error, warn } from "encore.dev/log";
+import { error, info as logInfo, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { getAuthData } from "~encore/auth";
 import { files, iam, identity, settings } from "~encore/clients";
@@ -27,7 +27,7 @@ import { accountErased, type AccountErasedV1 } from "../identity/events";
 import { grantChanged, type GrantChangedV1 } from "../iam/events";
 import { recordChanged } from "../live/events";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { idempotencyStore, staffPhotoLeaverWatermark } from "./cache";
 import {
   ensureOwnStaffRecord,
   loadAcademy,
@@ -41,6 +41,13 @@ import { getOrm } from "./orm";
 import { familyNoticePending, initialsOnlyOwners } from "./staff-photo-notice-gate";
 import { staffPhotoNoticeReaders } from "./staff-photo-notice-readers";
 import { noticePhotoDecided, noticePhotoWaiting } from "./staff-photo-notices";
+import {
+  byStanding,
+  changesByAcademy,
+  leaverCheckLog,
+  leaverWindow,
+  nextWatermark,
+} from "./staff-photo-leaver-window";
 import { gate } from "./gate";
 
 /*
@@ -75,9 +82,11 @@ import { gate } from "./gate";
  * service confirmed the deletion. A failure keeps it there and the purge sweep retries it; only
  * ids captured under the row lock are ever deleted, never "every file of the record".
  *
- * Leaving: when a person holds no staff role in the academy any more (`iam.grant-changed`, and
- * the sweep's reconciliation for grants that expire or start), the photo stops being signed
- * (`left_at`); a staff role again within 30 days restores it with no new approval; 30 days later
+ * Leaving: when a person holds no staff role in the academy any more (`iam.grant-changed`; the
+ * leaver check `tenancy-staff-photo-leaver-check` every 15 minutes for an event that was lost and
+ * for grants that expire or start, ACA-2935; and the purge sweep's full reconciliation every 6
+ * hours), the photo stops being signed (`left_at`), on academy websites too; a staff role again
+ * within 30 days restores it with no new approval; 30 days later
  * `tenancy-staff-photo-purge` claims the row under its lock, deletes the files and then the row.
  * The purge holds no transaction while it calls the files service (SP-3): a short one takes the
  * row's `purge_lease`, a second one deletes the row under that lease (or gives it back); while the
@@ -1388,8 +1397,11 @@ async function applyMembership(
   userIds: readonly string[],
   staff: ReadonlySet<string>,
 ): Promise<{ left: number; back: number }> {
-  const stay = userIds.filter((u) => staff.has(u)).map((u) => fromPublicId("user", u));
-  const gone = userIds.filter((u) => !staff.has(u)).map((u) => fromPublicId("user", u));
+  // Only people iam says hold no staff role here now are taken down (`byStanding`): a current
+  // member, whose leaving date is in the future or who has none, is never in `gone` (ACA-2935 r2).
+  const split = byStanding(userIds, staff);
+  const stay = split.stay.map((u) => fromPublicId("user", u));
+  const gone = split.gone.map((u) => fromPublicId("user", u));
   const out = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const back = stay.length
       ? await em.execute<{ staff_id: string }[]>(
@@ -1422,7 +1434,8 @@ async function applyMembership(
  * whichever runs first: it reads iam's answer now). A grant change that leaves the person with no staff role here (iam's answer: custom
  * roles count, dates apply) stops their photo at once (`left_at`) and plans its deletion; a staff
  * role again clears `left_at` (no new approval). Only people with a photo row here cost an iam
- * call. Grants that expire or start without an event are caught by the sweep's reconciliation.
+ * call. Grants that expire or start without an event, and an event that was lost, are caught by
+ * the leaver check within 15 minutes (`checkStaffPhotoLeavers`, ACA-2935).
  */
 export async function onStaffPhotoGrantChanged(
   msg: GrantChangedV1,
@@ -1453,7 +1466,9 @@ export const _staffPhotoLeavers = new Subscription(grantChanged, "tenancy-staff-
  * a write made after the erasure visited this academy) is marked due now, so this sweep deletes it
  * and any file attached to it; then the rest with iam (grants that expired or started, lost events).
  */
-async function reconcile(tenantId: string): Promise<number> {
+async function reconcile(
+  tenantId: string,
+): Promise<{ erased: number; left: number; back: number }> {
   const { users, erased } = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const marked = await em.execute<{ staff_id: string }[]>(
       `UPDATE staff_official_photos
@@ -1469,11 +1484,195 @@ async function reconcile(tenantId: string): Promise<number> {
     );
     return { users: all, erased: marked.length };
   });
-  if (!users.length) return erased;
   const ids = users.map((u) => toPublicId("user", u.user_id));
-  const r = await applyMembership(tenantId, ids, await staffNow(ids, system(tenantId)));
-  return erased + r.left + r.back;
+  const r = ids.length
+    ? await applyMembership(tenantId, ids, await staffNow(ids, system(tenantId)))
+    : { left: 0, back: 0 };
+  // ACA-2929: a photo still shown for someone who holds no staff role here (an event that never
+  // arrived, a grant that ended) or for an erased account is drift: it is taken down above, and Ops
+  // is told, with counts only (never a person, a staff record or a file).
+  if (r.left > 0 || erased > 0)
+    await recordSystemAudit(tenantId, SYSTEM, staffPhotoLeaverRepairAudit(r.left, erased));
+  return { erased, left: r.left, back: r.back };
 }
+
+/** Every academy's public id (the tenant registry, ids only), to visit each under its RLS. */
+async function allTenantIds(): Promise<string[]> {
+  const rows = await withGlobal(await getOrm(), (em) =>
+    // guard-queries: global the tenant registry (ids only) to visit each academy under its RLS.
+    em.execute<{ id: string }[]>(`SELECT id::text FROM tenants`),
+  );
+  return rows.map((t) => toPublicId("tenant", t.id));
+}
+
+/**
+ * Reconcile these academies in full (`reconcile`), one at a time; a failure in one is counted,
+ * never stops the rest. The leaver check's fallback runs this too, so its log carries no academy
+ * id and no error text (CTO, ACA-2935 r2: counts only); callers report the `failed` count.
+ */
+async function reconcileAcademies(
+  tenantIds: readonly string[],
+): Promise<{ academies: number; erased: number; left: number; back: number; failed: number }> {
+  const out = { academies: 0, erased: 0, left: 0, back: 0, failed: 0 };
+  for (const tenantId of tenantIds) {
+    try {
+      const r = await reconcile(tenantId);
+      out.academies++;
+      out.erased += r.erased;
+      out.left += r.left;
+      out.back += r.back;
+    } catch {
+      out.failed++;
+      error("staff photo reconciliation failed for an academy; counted, retried next run");
+    }
+  }
+  return out;
+}
+
+/**
+ * The Ops alert (`consistency.staff_photo_leavers_repaired` → #acx-alerts-prod) for a
+ * reconciliation that took photos down (pure; exported for tests). Counts only.
+ *
+ * @param left - photos of people who no longer hold a staff role, taken down now.
+ * @param erased - photos of erased accounts marked for deletion now.
+ */
+export function staffPhotoLeaverRepairAudit(left: number, erased: number) {
+  return {
+    action: "consistency.staff_photo_leavers_repaired",
+    scopePath: "",
+    target: { type: "consistency_check", id: "tenancy-staff-photo-leavers", label: null },
+    changes: [
+      { field: "left", after: left, class: "internal" as const },
+      { field: "removed", after: erased, class: "internal" as const },
+    ],
+    reason: "Staff photos were still shown for people who left or whose account was erased",
+  };
+}
+
+// --- the leaver check (ACA-2935) --------------------------------------------------------------------
+
+/** The leaver check's cache key (one watermark for the whole check). */
+const LEAVER_CHECK = "leaver-check";
+
+/** The end of the last good run's window (ISO), or null (never ran, evicted, cache down). */
+async function leaverWatermark(): Promise<string | null> {
+  try {
+    return (await staffPhotoLeaverWatermark.get({ job: LEAVER_CHECK }))?.at ?? null;
+  } catch {
+    // No error text: the run's log is counts only (ACA-2935 r2).
+    warn("staff photo leaver check: watermark unreadable, reading the fallback window");
+    return null;
+  }
+}
+
+/** Keep the watermark; a failed write only makes the next run read a longer window. */
+async function keepLeaverWatermark(at: string): Promise<void> {
+  try {
+    await staffPhotoLeaverWatermark.set({ job: LEAVER_CHECK }, { at });
+  } catch {
+    warn("staff photo leaver check: watermark not kept");
+  }
+}
+
+/**
+ * One academy's part of the leaver check: of these people (public user ids), those with a photo
+ * row here are brought in line with iam's answer now (`applyMembership`: a leaver's photo stops
+ * showing, on the academy website too; someone staff again within 30 days gets it back). A leaver
+ * found still shown raises the Ops alert (`consistency.staff_photo_leavers_repaired`, counts only).
+ * Idempotent: a second run finds nothing to change and raises nothing.
+ */
+async function checkLeaversIn(
+  tenantId: string,
+  userIds: readonly string[],
+): Promise<{ left: number; back: number }> {
+  const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ user_id: string }[]>(
+      `SELECT DISTINCT user_id::text AS user_id FROM staff_official_photos
+        WHERE user_id = ANY(?::uuid[])`,
+      [uuids(userIds.map((u) => tryFromPublicId("user", u)))],
+    ),
+  );
+  if (!rows.length) return { left: 0, back: 0 };
+  const ids = rows.map((r) => toPublicId("user", r.user_id));
+  const r = await applyMembership(tenantId, ids, await staffNow(ids, system(tenantId)));
+  // No log here: the run logs its counts once (`leaverCheckLog`); the alert carries counts only.
+  if (r.left > 0) await recordSystemAudit(tenantId, SYSTEM, staffPhotoLeaverRepairAudit(r.left, 0));
+  return r;
+}
+
+/** What one run of the leaver check did (counts only; the shape of `LeaverCheckCounts`). */
+export interface StaffPhotoLeaverCheckWire {
+  /** Academies checked. */
+  academies: number;
+  /** Photos taken down because the person holds no staff role there now. */
+  left: number;
+  /** Photos shown again because the person is staff there again (within 30 days). */
+  back: number;
+  /** Academies whose check failed (the watermark then stays, and the next run reads again). */
+  failed: number;
+  /** Whether iam had more changes than one answer holds, so every academy was reconciled in full. */
+  full: boolean;
+}
+
+/**
+ * The leaver check (cron `tenancy-staff-photo-leaver-check`, every 15 minutes; ACA-2935). Reads
+ * only the people whose role grants changed since the last good run (`iam.staffStandingChanges`
+ * over `(watermark, now - lag]`, `staff-photo-leaver-window.ts`), and of those only the ones with
+ * a photo row cost an `activeStaff` call. A leaver whose `grant-changed` event was lost, or whose
+ * grant ended by its date, is taken down within one run. When iam has more changes than one answer
+ * holds (a bulk import), every academy is reconciled in full instead. The watermark moves only when
+ * every academy was checked. Each run that reads a window logs one line of counts
+ * (`leaverCheckLog`), never a name or an id. Exported for tests: `since` replaces the watermark (and
+ * none is kept), `tenantIds` narrows the academies.
+ */
+export async function checkStaffPhotoLeavers(
+  now = new Date(),
+  o: { since?: Date; tenantIds?: string[] } = {},
+): Promise<StaffPhotoLeaverCheckWire> {
+  const out: StaffPhotoLeaverCheckWire = { academies: 0, left: 0, back: 0, failed: 0, full: false };
+  const testRun = o.since !== undefined;
+  const w = leaverWindow(now, testRun ? o.since!.toISOString() : await leaverWatermark());
+  if (!w) return out;
+  const { changes, truncated } = await iam.staffStandingChanges({
+    since: w.since.toISOString(),
+    until: w.until.toISOString(),
+  });
+  if (truncated) {
+    out.full = true;
+    const r = await reconcileAcademies(o.tenantIds ?? (await allTenantIds()));
+    Object.assign(out, {
+      academies: r.academies,
+      left: r.left + r.erased,
+      back: r.back,
+      failed: r.failed,
+    });
+  } else {
+    for (const [tenantId, userIds] of changesByAcademy(changes, o.tenantIds)) {
+      try {
+        const r = await checkLeaversIn(tenantId, userIds);
+        out.academies++;
+        out.left += r.left;
+        out.back += r.back;
+      } catch {
+        // Counted, never named: the run's log carries the count (ACA-2935 r2).
+        out.failed++;
+      }
+    }
+  }
+  const next = testRun ? null : nextWatermark(w, out.failed);
+  if (next) await keepLeaverWatermark(next);
+  // One line per run, counts only: never a name or an id (CTO, ACA-2935 r2).
+  const line = "staff photo leaver check ran";
+  if (out.left > 0 || out.failed > 0) warn(line, leaverCheckLog(out));
+  else logInfo(line, leaverCheckLog(out));
+  return out;
+}
+
+/** Internal (cron `tenancy-staff-photo-leaver-check`): the leaver check. */
+export const staffPhotoLeaverCheck = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/staff-photos/leaver-check" },
+  async (): Promise<StaffPhotoLeaverCheckWire> => guard(() => checkStaffPhotoLeavers()),
+);
 
 /**
  * Take the files off rows matching `cond` under their lock: approved and waiting files move to
@@ -1725,24 +1924,8 @@ export async function sweepStaffPhotoPurge(
 ): Promise<{ tenants: number; removed: number; failed: number; reconciled: number }> {
   const orm = await getOrm();
   const out = { tenants: 0, removed: 0, failed: 0, reconciled: 0 };
-  const every =
-    only.tenantIds ??
-    (
-      await withGlobal(orm, (em) =>
-        // guard-queries: global the tenant registry (ids only) to visit each academy under its RLS.
-        em.execute<{ id: string }[]>(`SELECT id::text FROM tenants`),
-      )
-    ).map((t) => toPublicId("tenant", t.id));
-  for (const tenantId of every) {
-    try {
-      out.reconciled += await reconcile(tenantId);
-    } catch (e) {
-      error("staff photo reconciliation failed for a tenant", {
-        tenantId,
-        reason: e instanceof Error ? e.message : String(e),
-      });
-    }
-  }
+  const r = await reconcileAcademies(only.tenantIds ?? (await allTenantIds()));
+  out.reconciled = r.erased + r.left + r.back;
   // Oldest due first: an academy whose deletions keep failing is due again today, behind the rest.
   const due = await withGlobal(orm, (em) =>
     // guard-queries: global staff_photo_purge_schedule holds tenant ids + due dates only.

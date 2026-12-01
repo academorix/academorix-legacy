@@ -17,6 +17,7 @@ import {
   type RegistrationChannel,
   type RegistrationDecision,
   type RegistrationRequestDraft,
+  type GuardianAttestationEvidence,
   type RegistrationStatus,
   type SportKey,
   type WaitlistEntry,
@@ -80,6 +81,12 @@ import {
   sweepOffers,
 } from "./shared";
 import { gate } from "../gate";
+import {
+  attestationAuditChange,
+  attestationOrRefuse,
+  guardianAttestationOn,
+  type GuardianAttestationWire,
+} from "../guardian-attestation";
 import { decisionKitState, stageKitReversal } from "./registration-kit-outbox";
 import {
   cancelsWithKit,
@@ -273,6 +280,13 @@ export interface SubmitRequest {
   referralCode?: string | null;
   /** Row 12.37: answers to the academy's own questions (`form` in the options), when it has some. */
   form?: { key: string; version: number; answers: Record<string, unknown> } | null;
+
+  /**
+   * ACA-2550: the guardian's "I am 18 or older and can act for this child" (`GUARDIAN_ATTESTATION_TEXT`,
+   * both ticked, and the text version shown). Required while `people.guardianAttestation` is on;
+   * stored as evidence whenever valid.
+   */
+  guardianAttestation?: GuardianAttestationWire | null;
 }
 
 /**
@@ -325,6 +339,8 @@ export async function submit(
   scope: ScopeRef,
   /** Answers already checked by forms (`checkedAnswers`); null = none asked. */
   answered: RegistrationAnswersWire | null = null,
+  /** ACA-2550: the guardian's attestation, already checked (`attestationOrRefuse`); null = none. */
+  attestation: GuardianAttestationEvidence | null = null,
 ): Promise<RegistrationEntity> {
   const errors = validateRegistrationRequest(
     req as unknown as RegistrationRequestDraft,
@@ -454,6 +470,7 @@ export async function submit(
     // ACA-1912 (CTO ruling, 30 Nov): the column defaults to NULL ("not decided yet"); a new
     // request has had nothing handed out, so its creator says so explicitly.
     kitState: KIT_STATE_ON_CREATE,
+    guardianAttestation: attestation,
   });
   if (lead) {
     lead.registrationId = r.id as never;
@@ -526,6 +543,8 @@ export const submittedAudit = (r: RegistrationEntity) => ({
     ...(r.formKey
       ? [{ field: "form", after: `${r.formKey} v${r.formVersion}`, class: "public" }]
       : []),
+    // ACA-2550: the attestation text version agreed to (who and when are the audit's own).
+    ...attestationAuditChange(r.guardianAttestation),
   ],
 });
 
@@ -537,6 +556,13 @@ export const submitRegistration = api(
       const a = tenantCaller();
       await gate.requireModule("enrollment", a.tenantID);
       requirePermission(a, "registrations.submit", null);
+      // ACA-2550: refused before anything is written while the flag is on.
+      const attestation = attestationOrRefuse(
+        req.guardianAttestation,
+        await guardianAttestationOn(),
+        a.userID,
+        "family_app",
+      );
       return idempotent(
         idempotencyStore,
         {
@@ -550,7 +576,16 @@ export const submitRegistration = api(
           const answered = await checkedAnswers(a.tenantID, req.form);
           const orm = await getOrm();
           const { r, view } = await withTenant(orm, a, async (em) => {
-            const created = await submit(em, a.tenantID, req, "family_app", a, scope, answered);
+            const created = await submit(
+              em,
+              a.tenantID,
+              req,
+              "family_app",
+              a,
+              scope,
+              answered,
+              attestation,
+            );
             return { r: created, view: (await registrationViews(em, [created], a))[0]! };
           });
           await recordAudit(a, a.tenantID, {
@@ -576,6 +611,13 @@ export const submitPublicRegistration = api(
       await limitPublic(req.tenantId, "submit", { email: req.guardian?.email });
       await gate.requireModuleForAcademy("enrollment", req.tenantId);
       await academyName(req.tenantId);
+      // ACA-2550: refused before anything is written while the flag is on.
+      const attestation = attestationOrRefuse(
+        req.guardianAttestation,
+        await guardianAttestationOn(),
+        null,
+        "public_link",
+      );
       return idempotent(
         idempotencyStore,
         {
@@ -597,6 +639,7 @@ export const submitPublicRegistration = api(
               null,
               scope,
               answered,
+              attestation,
             ),
           );
           await recordSystemAudit(req.tenantId, "Public registration link", {

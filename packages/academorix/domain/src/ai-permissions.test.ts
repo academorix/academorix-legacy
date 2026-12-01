@@ -3,8 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   AI_BLOCK_ACTION_PERMISSION,
   AI_CAPABILITY_PERMISSION,
-  AI_CONNECTOR_SCOPES,
-  AI_CONNECTOR_TOOL_SCOPE,
   AI_NEVER,
   AI_PERMISSION_GROUPS,
   AI_PERMISSION_IDS,
@@ -12,7 +10,6 @@ import {
   AI_TOOL_PERMISSION,
   AI_UI_ACTIONS,
   aiAllows,
-  cleanConnectorClientName,
   DEFAULT_AI_ACADEMY_FEATURES,
   DEFAULT_AI_PERMISSIONS,
   isAiPermissionId,
@@ -22,13 +19,12 @@ import {
   resolveAiPermissions,
   validateAiAcademyFeatures,
   validateAiPermissions,
-  validateConnectorScopes,
 } from "./ai-permissions";
 
 /*
  * AI permissions (plan ai-full-scope §14): every tool, capability, answer action and UI action
  * maps to a permission; the presets resolve; the never-list has no toggle; the three layers only
- * narrow; connector scopes never include paying.
+ * narrow (connector scopes: ai-connector-scopes.test.ts).
  */
 
 describe("the permission catalogue", () => {
@@ -83,6 +79,36 @@ describe("the permission catalogue", () => {
     expect(AI_TOOL_PERMISSION.send_guardian_note).toBe("messages.send");
     expect(AI_TOOL_PERMISSION.send_payment_reminder).toBe("finance.remind");
     expect(AI_TOOL_PERMISSION.goal_checkin).toBe("goals.checkin");
+  });
+
+  it("the role tool set's writes are staff acts that read only removes (ACA-2722)", () => {
+    const leads = AI_PERMISSIONS.find((p) => p.id === "leads.act");
+    expect(leads).toMatchObject({ kind: "act", audiences: ["staff"], group: "schedule" });
+    expect(presetAllows({ preset: "read_only", custom: {} }, "leads.act")).toBe(false);
+    expect(AI_TOOL_PERMISSION.book_trial).toBe("leads.act");
+    expect(AI_TOOL_PERMISSION.register_lead).toBe("leads.act");
+    expect(AI_TOOL_PERMISSION.mark_attendance).toBe("attendance.mark");
+    // Every role tool read maps to a read permission, never to an act.
+    for (const t of [
+      "today_overview",
+      "attendance_report",
+      "trials_pipeline",
+      "athlete_lookup",
+      "credentials_expiring",
+      "help_search",
+      "todays_sessions",
+      "trials_today",
+      "checkin_list",
+      "payment_status",
+      "revenue_summary",
+    ]) {
+      const id = AI_TOOL_PERMISSION[t];
+      expect({ t, kind: AI_PERMISSIONS.find((p) => p.id === id)?.kind }).not.toEqual({
+        t,
+        kind: "act",
+      });
+      expect(isAiPermissionId(id), t).toBe(true);
+    }
   });
 });
 
@@ -176,37 +202,5 @@ describe("the three layers", () => {
     expect(validateAiAcademyFeatures({ chat: "yes" })).toMatch(/true or false/);
     expect(parseAiAcademyFeatures({ webSearch: false })).toEqual({ ...all, webSearch: false });
     expect(parseAiAcademyFeatures(null)).toEqual(all);
-  });
-});
-
-describe("outside assistant scopes", () => {
-  it("paying is never a scope; scopes are known and listed once", () => {
-    expect(AI_CONNECTOR_SCOPES.some((s) => /pay/.test(s))).toBe(false);
-    expect(validateConnectorScopes(["billing.read"])).toBeNull();
-    expect(validateConnectorScopes(["billing.read", "billing.pay"])).toBe(
-      "Paying is never a scope",
-    );
-    expect(validateConnectorScopes(["payments"])).toBe("Paying is never a scope");
-    expect(validateConnectorScopes([])).toMatch(/Choose/);
-    expect(validateConnectorScopes(["billing.read", "billing.read"])).toMatch(/twice/);
-    expect(validateConnectorScopes(["studio.write"])).toBe("Unknown scope");
-  });
-
-  it("every billing MCP tool needs a scope", () => {
-    expect(Object.keys(AI_CONNECTOR_TOOL_SCOPE).sort()).toEqual([
-      "book_session",
-      "booking_quote",
-      "cancel_booking",
-      "child_balances",
-      "explain_charges",
-    ]);
-    for (const s of Object.values(AI_CONNECTOR_TOOL_SCOPE))
-      expect(AI_CONNECTOR_SCOPES).toContain(s);
-  });
-
-  it("client names are one clean line of at most 60 characters", () => {
-    expect(cleanConnectorClientName("  My\n<b>Assistant</b> ", "x")).toBe("My b Assistant /b");
-    expect(cleanConnectorClientName("", "claude")).toBe("claude");
-    expect(cleanConnectorClientName("a".repeat(80), "x")).toHaveLength(60);
   });
 });

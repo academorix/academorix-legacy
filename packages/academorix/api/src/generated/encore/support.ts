@@ -72,6 +72,8 @@ export namespace support {
         memberName: string
     }
 
+    export type AffectedKey = "all" | "signIn" | "console" | "academyWebsites" | "payments" | "notifications" | "app"
+
     export interface AiProviderSwitchWrite {
         /**
          * The `version` the change was made from; a newer stored switch answers `aborted`.
@@ -140,6 +142,13 @@ export namespace support {
         meter: ApiKeyRequestMeterWire
     }
 
+    export interface AppRequestReceipt {
+        /**
+         * "AR-…": what the sender may quote when they write to us.
+         */
+        reference: string
+    }
+
     export interface ApproveWrite {
         /**
          * The draft version the operator was looking at.
@@ -153,6 +162,26 @@ export namespace support {
 
         counselName: string
         counselReference: string
+        idempotencyKey: string
+    }
+
+    export interface AskAccountMergeOpsRequest {
+        /**
+         * A, the account that stays (`usr_…`).
+         */
+        keptUserId: string
+
+        /**
+         * B, the account that is merged into A and closed (`usr_…`).
+         */
+        mergedUserId: string
+
+        /**
+         * Which address stays primary: A's own (`kept`) or B's (`merged`).
+         */
+        keepEmail: "kept" | "merged"
+
+        reason: string
         idempotencyKey: string
     }
 
@@ -427,6 +456,11 @@ export namespace support {
         searchUrl: string
     }
 
+    /**
+     * The status an academy invite reports (tenancy `opsListAcademyInvites`).
+     */
+    export type InviteStatus = "open" | "redeemed" | "revoked" | "expired"
+
     export interface IssueInviteRequest {
         /**
          * Required: the code is bound to this address, and the founder's account is created from it.
@@ -470,6 +504,94 @@ export namespace support {
          * Newest first, 1–200 (default 50).
          */
         limit?: number
+    }
+
+    /**
+     * The decision the Ops Worker writes to the edge's switch.
+     */
+    export interface MaintenanceDecisionWire {
+        on: boolean
+        /**
+         * ISO end time when on; null when off.
+         */
+        until: string | null
+
+        reason: string
+        /**
+         * The operator's name as the trail shows it.
+         */
+        byName: string
+
+        at: string
+    }
+
+    /**
+     * One journal entry as the Ops Worker sends it (apps/operator/worker/maintenance.ts).
+     */
+    export interface MaintenanceJournalEntry {
+        kind: "auto" | "manual" | "expired"
+        on: boolean
+        at: string
+        by?: string
+        reason?: string
+        until?: string
+        streak?: number
+    }
+
+    export interface MemberAppRequestBody {
+        idempotencyKey: string
+        /**
+         * Attach the session's academy (the dialog's academy row); false when the member removed it.
+         */
+        withAcademy: boolean
+
+        tool: string
+        purpose: string
+        email: string
+        /**
+         * "search" (an empty search) or "store" (the header, the footer, the slab).
+         */
+        source: string
+
+        /**
+         * The page's language: "en", "ar" or "ru".
+         */
+        locale: string
+    }
+
+    /**
+     * Spelled out for Encore's parser; identity's AccountMergeStatusWire words.
+     */
+    export type OperatorAccountMergeStatus = "awaiting_proof" | "proved" | "pending_approval" | "waiting" | "done" | "declined" | "cancelled" | "lapsed"
+
+    export interface OperatorAccountMergeView {
+        /**
+         * Presentation only (identity decides again): this operator may approve or decline it now.
+         */
+        canApprove: boolean
+
+        canDecline: boolean
+        /**
+         * Presentation only: this operator may stop it now (until it runs).
+         */
+        canCancel: boolean
+
+        id: string
+        status: OperatorAccountMergeStatus
+        keptUserId: string
+        keptName: string
+        keptEmail: string
+        mergedUserId: string
+        mergedName: string
+        mergedEmail: string
+        keepEmail: "kept" | "merged"
+        requestedById: string
+        reason: string
+        createdAt: string
+        expiresAt: string | null
+        approvedById: string | null
+        dueAt: string | null
+        endedAt: string | null
     }
 
     /**
@@ -620,6 +742,43 @@ export namespace support {
          * Charged, not yet settled.
          */
         pendingMinor: number
+    }
+
+    /**
+     * ACA-2634 (board OpsAcademy Subscription card and Recent payments): the academy's Academorix
+     * subscription as billing answered it. Money in integer minor units; a card is its brand, last four
+     * and expiry only; an invoice is its number, status, amounts, date and Stripe's hosted page.
+     */
+    export interface OperatorBillingCardWire {
+        /**
+         * Whether this environment can take subscription payments.
+         */
+        configured: boolean
+
+        price: {
+            amountMinor: number
+            currency: string
+            interval: "month" | "year"
+            /**
+             * The list price in force when the academy's own price is held below it; null otherwise.
+             */
+            heldListMinor: number | null
+
+            /**
+             * When a held price ends (YYYY-MM-DD); null when not held or no end is set.
+             */
+            heldUntil: string | null
+        } | null
+        card: {
+            brand: string
+            last4: string
+            expMonth: number
+            expYear: number
+        } | null
+        /**
+         * Newest first, drafts left out; null when Stripe could not be read.
+         */
+        invoices: OperatorInvoiceWire[] | null
     }
 
     /**
@@ -807,6 +966,61 @@ export namespace support {
         waiting: string[]
     }
 
+    export interface OperatorFactorResetDecisionResult {
+        status: OperatorFactorResetStatus
+        /**
+         * An approval reopened the target's 7-day set-up window. False for a decline or a withdrawal, and
+         * when the roster write failed after identity cleared the factors (ask again and approve to reopen).
+         */
+        enrolmentReopened: boolean
+
+        /**
+         * What an approval cleared (null for a decline or a withdrawal).
+         */
+        reset: {
+            totpRemoved: boolean
+            passkeysRemoved: number
+            backupCodesRemoved: number
+            sessionsEnded: number
+        } | null
+    }
+
+    /**
+     * Spelled out for Encore's parser; the same words as identity's FactorResetStatus.
+     */
+    export type OperatorFactorResetStatus = "pending" | "approved" | "declined" | "cancelled" | "lapsed"
+
+    export interface OperatorFactorResetView {
+        id: string
+        status: OperatorFactorResetStatus
+        targetId: string
+        targetName: string
+        requestedById: string
+        requestedByName: string
+        /**
+         * The asker's reason.
+         */
+        reason: string
+
+        createdAt: string
+        /**
+         * It can be approved until this time (ISO).
+         */
+        expiresAt: string
+
+        decidedAt: string | null
+        /**
+         * Presentation only (the server decides again): this operator may approve / decline it now.
+         */
+        canApprove: boolean
+
+        canDecline: boolean
+        /**
+         * Presentation only: this operator asked for it and may withdraw it now.
+         */
+        canCancel: boolean
+    }
+
     export interface OperatorFeeTotalWire {
         currency: string
         charges: number
@@ -979,6 +1193,25 @@ export namespace support {
             announced: number
             checkedAt: string | null
         } | null
+    }
+
+    /**
+     * One of the academy's own Academorix subscription invoices.
+     */
+    export interface OperatorInvoiceWire {
+        id: string
+        number: string | null
+        status: string
+        amountDue: {
+            amountMinor: number
+            currency: string
+        }
+        amountPaid: {
+            amountMinor: number
+            currency: string
+        }
+        createdAt: string
+        hostedUrl: string | null
     }
 
     export interface OperatorJobsWire {
@@ -1526,6 +1759,16 @@ export namespace support {
         typeModules: OperatorTypeModulesWire | null
 
         /**
+         * ACA-2634: AI credits and text messages used this month (each null when its service could not say).
+         */
+        usageCounters: OperatorUsageCountersWire
+
+        /**
+         * ACA-2634: the subscription's price, held price and card, and its invoices; null when billing could not say.
+         */
+        billing: OperatorBillingCardWire | null
+
+        /**
          * Stacking governance for this academy (ACA-2492): its add-ons against every higher plan that
          * includes them, and the Ops exception in force. Null when tenancy did not answer.
          */
@@ -1611,6 +1854,35 @@ export namespace support {
          * null when the care service could not say.
          */
         noSafeguardingLead: boolean | null
+
+        /**
+         * ACA-2633 (board OpsAcademies "Monthly"): what the academy pays a month for its plan, integer
+         * minor units (a yearly plan spread over 12, as the MRR tile counts it); `amountMinor` 0 while
+         * it is not billed (trial, cancelled). Null when billing could not be read.
+         */
+        monthly: {
+            amountMinor: number
+            currency: string
+        } | null
+
+        /**
+         * When anyone in the academy was last active (a time only, never who); null when unknown.
+         */
+        lastActiveAt: string | null
+
+        /**
+         * The organization's owner (founding owner first) as a name only, the person an operator
+         * contacts; null when none is recorded or identity could not say.
+         */
+        owner: {
+            userId: string
+            name: string
+        } | null
+
+        /**
+         * The founding offer key the academy holds (L13), or null without one.
+         */
+        foundingOffer: string | null
     }
 
     /**
@@ -1698,6 +1970,34 @@ export namespace support {
             label: string
             added: boolean
         }[]
+    }
+
+    /**
+     * The two usage tiles of the academy page; a tile is null when its source could not be read.
+     */
+    export interface OperatorUsageCountersWire {
+        /**
+         * AI credits this month in the unit that applies; `allowance` null = unlimited.
+         */
+        aiCredits: {
+            tokenPriced: boolean
+            used: number
+            allowance: number | null
+            remaining: number | null
+            resetsAt: string
+        } | null
+
+        /**
+         * Text messages (SMS) sent this month on Academorix's own account that count toward the plan's
+         * allowance (`limit` null = unlimited). `ownAccount`: the academy sends on its own provider
+         * account, its own bill and never limited, so `used` is 0 and `limit` null.
+         */
+        texts: {
+            used: number
+            limit: number | null
+            ownAccount: boolean
+            resetsAt: string
+        } | null
     }
 
     export interface OpsAssistSuggestionWire {
@@ -1909,9 +2209,29 @@ export namespace support {
         fileRefs?: string[] | null
     }
 
+    export interface PublicAppRequestBody {
+        /**
+         * Honeypot: people never fill it. A filled one is accepted and dropped.
+         */
+        website?: string
+
+        tool: string
+        purpose: string
+        email: string
+        /**
+         * "search" (an empty search) or "store" (the header, the footer, the slab).
+         */
+        source: string
+
+        /**
+         * The page's language: "en", "ar" or "ru".
+         */
+        locale: string
+    }
+
     export interface RecoveryRequestView {
         id: string
-        status: "pending" | "approved" | "declined" | "used" | "lapsed"
+        status: "pending" | "approved" | "declined" | "cancelled" | "used" | "lapsed"
         requesterId: string
         requesterName: string
         createdAt: string
@@ -1952,6 +2272,88 @@ export namespace support {
         idempotencyKey: string
     }
 
+    /**
+     * What an operator sends to add or edit a lead (every field optional on an edit).
+     */
+    export interface SalesLeadDraft {
+        academyName?: string
+        contactName?: string | null
+        contactRole?: string | null
+        email?: string | null
+        phone?: string | null
+        /**
+         * ISO 3166-1 alpha-2.
+         */
+        country?: string | null
+
+        athletes?: number | null
+        branches?: number | null
+        source?: string
+        /**
+         * When the demo is booked (ISO time), or null.
+         */
+        demoAt?: string | null
+
+        /**
+         * The plan talked about (`@academorix/domain` plan id), or null.
+         */
+        plan?: string | null
+    }
+
+    /**
+     * A lead's stage, in the board's funnel order.
+     */
+    export type SalesLeadStage = "new" | "contacted" | "demo_booked" | "invited" | "signed_up"
+
+    /**
+     * One lead as the operator sees it.
+     */
+    export interface SalesLeadWire {
+        /**
+         * sld_…
+         */
+        id: string
+
+        academyName: string
+        contactName: string | null
+        contactRole: string | null
+        email: string | null
+        phone: string | null
+        country: string | null
+        athletes: number | null
+        branches: number | null
+        source: string
+        stage: SalesLeadStage
+        demoAt: string | null
+        plan: string | null
+        /**
+         * The academy invite sent from this lead, with its status (null before Send invitation).
+         */
+        invitation: {
+            id: string
+            /**
+             * null when the invite is older than the invite list keeps (the stage still says invited).
+             */
+            status: InviteStatus | null
+
+            sentAt: string | null
+            expiresAt: string | null
+            offer: string | null
+        } | null
+
+        /**
+         * The operator who added it (usr_…).
+         */
+        createdBy: string
+
+        createdAt: string
+        updatedAt: string
+        /**
+         * When the stage last changed (the board's age).
+         */
+        stageAt: string
+    }
+
     export interface SamplePurgeRequest {
         idempotencyKey: string
         /**
@@ -1972,6 +2374,23 @@ export namespace support {
         reason: string
     }
 
+    export interface SendInvitationRequest {
+        /**
+         * Days until the invite expires (default 14, at most 90).
+         */
+        ttlDays?: number
+
+        /**
+         * The language of the founder's email: `en` (default), `ar` or `ru`.
+         */
+        language?: string
+
+        /**
+         * A founding offer key; tenancy checks it and the places left.
+         */
+        offer?: string | null
+    }
+
     export interface StartRequest {
         idempotencyKey: string
         reason: string
@@ -1985,6 +2404,86 @@ export namespace support {
          */
         endedAt?: string | null
     }
+
+    /**
+     * Written out (not `(typeof X)[number]`): the type reaches endpoint signatures, and Encore's parser
+     * cannot read an indexed access on a `const` array. The arrays below are checked against it.
+     */
+    export type StatusNoticeKind = "incident" | "maintenance"
+
+    export interface StatusNoticePreviewWire {
+        subject: {
+            en: string
+            ar: string
+        }
+        text: {
+            en: string
+            ar: string
+        }
+        /**
+         * How many academies the send would reach (owners and admins of each; demo academies never).
+         */
+        academies: number
+
+        /**
+         * True when this text was already sent for this incident or maintenance (a send is refused).
+         */
+        alreadySent: boolean
+
+        previewToken: string
+    }
+
+    export interface StatusNoticeRequest {
+        kind: StatusNoticeKind
+        /**
+         * incident: the Ops platform incident id; maintenance: its reference (3 to 64 of [A-Za-z0-9._:/-]).
+         */
+        ref: string
+
+        text: StatusNoticeText
+        affected: AffectedKey
+        /**
+         * Investigating, Identified, Monitoring: when the next update will be posted (ISO).
+         */
+        nextUpdateAt?: string | null
+
+        /**
+         * Resolved: since when everything has worked normally (ISO).
+         */
+        normalSince?: string | null
+
+        /**
+         * Scheduled maintenance: the window (ISO).
+         */
+        startsAt?: string | null
+
+        endsAt?: string | null
+        /**
+         * Scheduled maintenance: keep "Other parts of Academorix will keep working." (only when true).
+         */
+        othersKeepWorking?: boolean
+
+        /**
+         * Every academy (demo academies never), or only `academies`.
+         */
+        allAcademies: boolean
+
+        /**
+         * The academies named when not all (1 to MAX_ACADEMIES ids).
+         */
+        academies?: string[]
+    }
+
+    export interface StatusNoticeSentWire {
+        academies: number
+        recipients: number
+        sent: number
+        failed: number
+        skipped: number
+        sentAt: string
+    }
+
+    export type StatusNoticeText = "investigating" | "identified" | "monitoring" | "resolved" | "scheduled" | "completed"
 
     export interface SupportActivityEntryWire {
         at: string
@@ -2139,11 +2638,13 @@ export namespace support {
         /**
          * The operator session policy for this session (null when not an operator): `idle` = locked
          * until a second factor is proved again (the Ops app shows its lock screen), `expired` = past
-         * the operator maximum age (it signs out). The server refuses every operator route in both
-         * states; this only tells the app which screen to show and when to lock itself.
+         * the operator maximum age (it signs out), `enrol` = the operator has one second factor or no
+         * unused backup codes (ACA-2764: Ops opens with two factors plus codes; the app asks for what is
+         * missing). The server refuses every operator route in these states; this only tells the app
+         * which screen to show and when to lock itself.
          */
         operatorSession: {
-            state: "active" | "idle" | "expired"
+            state: "active" | "idle" | "expired" | "enrol"
             /**
              * When the session passes the operator maximum age, ISO 8601.
              */
@@ -2301,12 +2802,63 @@ export namespace support {
         aiGenerated: boolean
     }
 
+    export interface TokenRevocationCheckView {
+        flagOn: boolean
+        /**
+         * Whether the authHandler runs the check right now.
+         */
+        enforced: boolean
+
+        pause: {
+            id: string
+            pausedAt: string
+            resumesAt: string
+        } | null
+        /**
+         * The answering instance's stale-while-error reads since it started.
+         */
+        staleReads: {
+            stamps: number
+            session: number
+        }
+    }
+
     /**
      * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
      */
     export type TriageCategory = "billing" | "access" | "bug" | "data" | "how_to" | "feature_request" | "other"
 
     export type TriagePriority = "low" | "normal" | "high" | "urgent"
+
+    export interface UpdateSalesLeadRequest {
+        /**
+         * A manual stage: `new`, `contacted` or `demo_booked`.
+         */
+        stage?: string
+
+        academyName?: string
+        contactName?: string | null
+        contactRole?: string | null
+        email?: string | null
+        phone?: string | null
+        /**
+         * ISO 3166-1 alpha-2.
+         */
+        country?: string | null
+
+        athletes?: number | null
+        branches?: number | null
+        source?: string
+        /**
+         * When the demo is booked (ISO time), or null.
+         */
+        demoAt?: string | null
+
+        /**
+         * The plan talked about (`@academorix/domain` plan id), or null.
+         */
+        plan?: string | null
+    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -2318,15 +2870,20 @@ export namespace support {
             this.applyTenantCoupon = this.applyTenantCoupon.bind(this)
             this.applyTenantCredit = this.applyTenantCredit.bind(this)
             this.approveOperatorStarterVersion = this.approveOperatorStarterVersion.bind(this)
+            this.askOperatorAccountMerge = this.askOperatorAccountMerge.bind(this)
             this.cancelOperatorErasure = this.cancelOperatorErasure.bind(this)
             this.changeTenantPlan = this.changeTenantPlan.bind(this)
             this.clearTestOutbox = this.clearTestOutbox.bind(this)
             this.closeTicket = this.closeTicket.bind(this)
             this.createGrant = this.createGrant.bind(this)
             this.createOperatorProposal = this.createOperatorProposal.bind(this)
+            this.createSalesLead = this.createSalesLead.bind(this)
             this.createTicket = this.createTicket.bind(this)
+            this.decideOperatorAccountMerge = this.decideOperatorAccountMerge.bind(this)
+            this.decideOperatorFactorReset = this.decideOperatorFactorReset.bind(this)
             this.decideOperatorRecovery = this.decideOperatorRecovery.bind(this)
             this.declareOperatorIncident = this.declareOperatorIncident.bind(this)
+            this.deleteSalesLead = this.deleteSalesLead.bind(this)
             this.devAddOperator = this.devAddOperator.bind(this)
             this.discardOperatorNotificationCopyDraft = this.discardOperatorNotificationCopyDraft.bind(this)
             this.discardOperatorStarterDraft = this.discardOperatorStarterDraft.bind(this)
@@ -2340,6 +2897,7 @@ export namespace support {
             this.help = this.help.bind(this)
             this.holdDunning = this.holdDunning.bind(this)
             this.inviteOperator = this.inviteOperator.bind(this)
+            this.inviteSalesLead = this.inviteSalesLead.bind(this)
             this.issueAcademyInvite = this.issueAcademyInvite.bind(this)
             this.listGrants = this.listGrants.bind(this)
             this.listTickets = this.listTickets.bind(this)
@@ -2347,6 +2905,7 @@ export namespace support {
             this.moveOperatorProposal = this.moveOperatorProposal.bind(this)
             this.operatorAcademyAiHealth = this.operatorAcademyAiHealth.bind(this)
             this.operatorAcademyInvites = this.operatorAcademyInvites.bind(this)
+            this.operatorAccountMerges = this.operatorAccountMerges.bind(this)
             this.operatorAiFeedback = this.operatorAiFeedback.bind(this)
             this.operatorAiProviderSwitch = this.operatorAiProviderSwitch.bind(this)
             this.operatorAiSpend = this.operatorAiSpend.bind(this)
@@ -2357,6 +2916,7 @@ export namespace support {
             this.operatorDecideRequirement = this.operatorDecideRequirement.bind(this)
             this.operatorErasure = this.operatorErasure.bind(this)
             this.operatorErasureConfirmation = this.operatorErasureConfirmation.bind(this)
+            this.operatorFactorResets = this.operatorFactorResets.bind(this)
             this.operatorFlags = this.operatorFlags.bind(this)
             this.operatorFoundingPlaces = this.operatorFoundingPlaces.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
@@ -2368,8 +2928,11 @@ export namespace support {
             this.operatorJobs = this.operatorJobs.bind(this)
             this.operatorLeads = this.operatorLeads.bind(this)
             this.operatorLiveReleases = this.operatorLiveReleases.bind(this)
+            this.operatorMaintenanceJournal = this.operatorMaintenanceJournal.bind(this)
+            this.operatorMaintenanceSwitch = this.operatorMaintenanceSwitch.bind(this)
             this.operatorNotificationCopy = this.operatorNotificationCopy.bind(this)
             this.operatorNotificationCopyOne = this.operatorNotificationCopyOne.bind(this)
+            this.operatorPauseTokenRevocationCheck = this.operatorPauseTokenRevocationCheck.bind(this)
             this.operatorPayments = this.operatorPayments.bind(this)
             this.operatorProposal = this.operatorProposal.bind(this)
             this.operatorProposals = this.operatorProposals.bind(this)
@@ -2381,11 +2944,15 @@ export namespace support {
             this.operatorRequirement = this.operatorRequirement.bind(this)
             this.operatorRequirementsQueue = this.operatorRequirementsQueue.bind(this)
             this.operatorResolveTicket = this.operatorResolveTicket.bind(this)
+            this.operatorResumeTokenRevocationCheck = this.operatorResumeTokenRevocationCheck.bind(this)
             this.operatorRetryDeadLetter = this.operatorRetryDeadLetter.bind(this)
             this.operatorRetryKitPutBack = this.operatorRetryKitPutBack.bind(this)
             this.operatorRoster = this.operatorRoster.bind(this)
             this.operatorSafeguardingLeadConfirmations = this.operatorSafeguardingLeadConfirmations.bind(this)
+            this.operatorSalesLeads = this.operatorSalesLeads.bind(this)
             this.operatorStarterPolicies = this.operatorStarterPolicies.bind(this)
+            this.operatorStatusNoticePreview = this.operatorStatusNoticePreview.bind(this)
+            this.operatorStatusNoticeSend = this.operatorStatusNoticeSend.bind(this)
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
             this.operatorTenant = this.operatorTenant.bind(this)
             this.operatorTenantAddOns = this.operatorTenantAddOns.bind(this)
@@ -2395,6 +2962,7 @@ export namespace support {
             this.operatorTicket = this.operatorTicket.bind(this)
             this.operatorTicketAiTriage = this.operatorTicketAiTriage.bind(this)
             this.operatorTickets = this.operatorTickets.bind(this)
+            this.operatorTokenRevocationCheck = this.operatorTokenRevocationCheck.bind(this)
             this.operatorTrail = this.operatorTrail.bind(this)
             this.operatorUserFlags = this.operatorUserFlags.bind(this)
             this.operatorVideoRuns = this.operatorVideoRuns.bind(this)
@@ -2405,6 +2973,8 @@ export namespace support {
             this.reinstateTenant = this.reinstateTenant.bind(this)
             this.releaseFoundingOfferPlace = this.releaseFoundingOfferPlace.bind(this)
             this.removeOperatorRoster = this.removeOperatorRoster.bind(this)
+            this.requestApp = this.requestApp.bind(this)
+            this.requestAppPublic = this.requestAppPublic.bind(this)
             this.requestSupportAccess = this.requestSupportAccess.bind(this)
             this.resendOwnerEmail = this.resendOwnerEmail.bind(this)
             this.resetOperatorFactor = this.resetOperatorFactor.bind(this)
@@ -2430,6 +3000,7 @@ export namespace support {
             this.supportSession = this.supportSession.bind(this)
             this.suspendTenant = this.suspendTenant.bind(this)
             this.testOutbox = this.testOutbox.bind(this)
+            this.updateSalesLead = this.updateSalesLead.bind(this)
             this.withdrawOperatorNotificationCopy = this.withdrawOperatorNotificationCopy.bind(this)
         }
 
@@ -2559,6 +3130,28 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/starter-policies/${encodeURIComponent(kind)}/approve`, JSON.stringify(body), {headers})
             return await resp.json() as OperatorStarterVersionWire
+        }
+
+        /**
+         * `POST /support/operator/account-merges` — ask (see the header).
+         */
+        public async askOperatorAccountMerge(params: AskAccountMergeOpsRequest): Promise<OperatorAccountMergeView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                keepEmail:    params.keepEmail,
+                keptUserId:   params.keptUserId,
+                mergedUserId: params.mergedUserId,
+                reason:       params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/account-merges`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorAccountMergeView
         }
 
         public async cancelOperatorErasure(id: string, params: OperatorErasureCancelRequest): Promise<OperatorErasureCancelWire> {
@@ -2713,6 +3306,16 @@ export namespace support {
             return await resp.json() as OpsProposalWire
         }
 
+        public async createSalesLead(params: SalesLeadDraft): Promise<{
+    lead: SalesLeadWire
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/sales-leads`, JSON.stringify(params))
+            return await resp.json() as {
+    lead: SalesLeadWire
+}
+        }
+
         public async createTicket(params: CreateTicketRequest): Promise<SupportTicketWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -2733,6 +3336,57 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/tickets`, JSON.stringify(body), {headers})
             return await resp.json() as SupportTicketWire
+        }
+
+        /**
+         * `PUT /support/operator/account-merges/:id/decision` — approve, decline or cancel (see the header).
+         */
+        public async decideOperatorAccountMerge(id: string, params: {
+    idempotencyKey: string
+    decision: "approve" | "decline" | "cancel"
+    reason: string
+}): Promise<OperatorAccountMergeView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                decision: params.decision,
+                reason:   params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/account-merges/${encodeURIComponent(id)}/decision`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorAccountMergeView
+        }
+
+        /**
+         * `PUT /support/operator/factor-resets/:id/decision` — approve, decline or withdraw one request,
+         * with a reason. A capability first (`not_found` without `roster` or `platform_config`), then the
+         * fresh second factor (`operator_step_up_required`: Ops asks "Confirm it's you" and sends the same
+         * request again); identity refuses the asker approving (single approver) and the target deciding.
+         */
+        public async decideOperatorFactorReset(id: string, params: {
+    idempotencyKey: string
+    decision: "approve" | "decline" | "cancel"
+    reason: string
+}): Promise<OperatorFactorResetDecisionResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                decision: params.decision,
+                reason:   params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/factor-resets/${encodeURIComponent(id)}/decision`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorFactorResetDecisionResult
         }
 
         /**
@@ -2798,6 +3452,16 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/incidents`, JSON.stringify(body), {headers})
             return await resp.json() as PlatformIncidentWire
+        }
+
+        public async deleteSalesLead(id: string): Promise<{
+    deleted: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/support/operator/sales-leads/${encodeURIComponent(id)}`)
+            return await resp.json() as {
+    deleted: boolean
+}
         }
 
         /**
@@ -3061,6 +3725,22 @@ export namespace support {
 }
         }
 
+        public async inviteSalesLead(id: string, params: SendInvitationRequest): Promise<{
+    lead: SalesLeadWire
+    invite: AcademyInviteWire
+    code: string
+    emailSent: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/sales-leads/${encodeURIComponent(id)}/invitation`, JSON.stringify(params))
+            return await resp.json() as {
+    lead: SalesLeadWire
+    invite: AcademyInviteWire
+    code: string
+    emailSent: boolean
+}
+        }
+
         public async issueAcademyInvite(params: IssueInviteRequest): Promise<{
     invite: AcademyInviteWire
     code: string
@@ -3177,6 +3857,19 @@ export namespace support {
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/academy-invites`)
             return await resp.json() as {
     invites: AcademyInviteWire[]
+}
+        }
+
+        /**
+         * `GET /support/operator/account-merges` — unfinished and recent requests, newest first.
+         */
+        public async operatorAccountMerges(): Promise<{
+    requests: OperatorAccountMergeView[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/account-merges`)
+            return await resp.json() as {
+    requests: OperatorAccountMergeView[]
 }
         }
 
@@ -3336,6 +4029,19 @@ export namespace support {
 }
         }
 
+        /**
+         * `GET /support/operator/factor-resets` — pending and recent reset requests, newest first.
+         */
+        public async operatorFactorResets(): Promise<{
+    requests: OperatorFactorResetView[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/factor-resets`)
+            return await resp.json() as {
+    requests: OperatorFactorResetView[]
+}
+        }
+
         public async operatorFlags(): Promise<{
     flags: OperatorFlagWire[]
     environment: string
@@ -3461,6 +4167,41 @@ export namespace support {
 }
         }
 
+        public async operatorMaintenanceJournal(params: {
+    entries: MaintenanceJournalEntry[]
+}): Promise<{
+    recorded: number
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/maintenance-switch/journal`, JSON.stringify(params))
+            return await resp.json() as {
+    recorded: number
+}
+        }
+
+        public async operatorMaintenanceSwitch(params: {
+    idempotencyKey: string
+    on: boolean
+    until?: string | null
+    reason: string
+}): Promise<MaintenanceDecisionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                on:     params.on,
+                reason: params.reason,
+                until:  params.until,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/maintenance-switch`, JSON.stringify(body), {headers})
+            return await resp.json() as MaintenanceDecisionWire
+        }
+
         public async operatorNotificationCopy(): Promise<OperatorCopyOverviewWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/notification-copy`)
@@ -3471,6 +4212,39 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/notification-copy/${encodeURIComponent(key)}/${encodeURIComponent(locale)}`)
             return await resp.json() as OperatorCopyDetailWire
+        }
+
+        public async operatorPauseTokenRevocationCheck(params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<{
+    pause: {
+        id: string
+        pausedAt: string
+        resumesAt: string
+    }
+    alreadyPaused: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/token-revocation-check/pause`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    pause: {
+        id: string
+        pausedAt: string
+        resumesAt: string
+    }
+    alreadyPaused: boolean
+}
         }
 
         /**
@@ -3652,6 +4426,29 @@ export namespace support {
             return await resp.json() as OperatorTicketWire
         }
 
+        public async operatorResumeTokenRevocationCheck(params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<{
+    resumed: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/token-revocation-check/resume`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    resumed: boolean
+}
+        }
+
         /**
          * Send one dead-lettered delivery again now. Roster `support`, a reason; trail + audit.
          */
@@ -3721,10 +4518,99 @@ export namespace support {
             return await resp.json() as iam.OpsDslConfirmationsWire
         }
 
+        public async operatorSalesLeads(): Promise<{
+    leads: SalesLeadWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/sales-leads`)
+            return await resp.json() as {
+    leads: SalesLeadWire[]
+}
+        }
+
         public async operatorStarterPolicies(): Promise<OperatorStarterPoliciesWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/starter-policies`)
             return await resp.json() as OperatorStarterPoliciesWire
+        }
+
+        public async operatorStatusNoticePreview(params: StatusNoticeRequest): Promise<StatusNoticePreviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/status-notice/preview`, JSON.stringify(params))
+            return await resp.json() as StatusNoticePreviewWire
+        }
+
+        public async operatorStatusNoticeSend(params: {
+    idempotencyKey: string
+    kind: StatusNoticeKind
+    /**
+     * incident: the Ops platform incident id; maintenance: its reference (3 to 64 of [A-Za-z0-9._:/-]).
+     */
+    ref: string
+
+    text: StatusNoticeText
+    affected: AffectedKey
+    /**
+     * Investigating, Identified, Monitoring: when the next update will be posted (ISO).
+     */
+    nextUpdateAt?: string | null
+
+    /**
+     * Resolved: since when everything has worked normally (ISO).
+     */
+    normalSince?: string | null
+
+    /**
+     * Scheduled maintenance: the window (ISO).
+     */
+    startsAt?: string | null
+
+    endsAt?: string | null
+    /**
+     * Scheduled maintenance: keep "Other parts of Academorix will keep working." (only when true).
+     */
+    othersKeepWorking?: boolean
+
+    /**
+     * Every academy (demo academies never), or only `academies`.
+     */
+    allAcademies: boolean
+
+    /**
+     * The academies named when not all (1 to MAX_ACADEMIES ids).
+     */
+    academies?: string[]
+
+    previewToken: string
+    reason: string
+    ownerApproval: string
+}): Promise<StatusNoticeSentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                academies:         params.academies,
+                affected:          params.affected,
+                allAcademies:      params.allAcademies,
+                endsAt:            params.endsAt,
+                kind:              params.kind,
+                nextUpdateAt:      params.nextUpdateAt,
+                normalSince:       params.normalSince,
+                othersKeepWorking: params.othersKeepWorking,
+                ownerApproval:     params.ownerApproval,
+                previewToken:      params.previewToken,
+                reason:            params.reason,
+                ref:               params.ref,
+                startsAt:          params.startsAt,
+                text:              params.text,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/status-notice/send`, JSON.stringify(body), {headers})
+            return await resp.json() as StatusNoticeSentWire
         }
 
         /**
@@ -3855,6 +4741,12 @@ export namespace support {
     items: OperatorTicketWire[]
     nextCursor: string | null
 }
+        }
+
+        public async operatorTokenRevocationCheck(): Promise<TokenRevocationCheckView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/token-revocation-check`)
+            return await resp.json() as TokenRevocationCheckView
         }
 
         public async operatorTrail(params: {
@@ -4056,6 +4948,39 @@ export namespace support {
         }
 
         /**
+         * A signed-in member's request: their user and (unless removed) their session's academy.
+         */
+        public async requestApp(params: MemberAppRequestBody): Promise<AppRequestReceipt> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                email:       params.email,
+                locale:      params.locale,
+                purpose:     params.purpose,
+                source:      params.source,
+                tool:        params.tool,
+                withAcademy: params.withAcademy,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/app-requests`, JSON.stringify(body), {headers})
+            return await resp.json() as AppRequestReceipt
+        }
+
+        /**
+         * A signed-out visitor's request: never tied to a session, even when the call carries one.
+         */
+        public async requestAppPublic(params: PublicAppRequestBody): Promise<AppRequestReceipt> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/public/support/app-requests`, JSON.stringify(params))
+            return await resp.json() as AppRequestReceipt
+        }
+
+        /**
          * Request support access (spec 046): the academy's owners get an email and an in-app notice
          * with the reason and a link to grant it. The operator gets nothing until an owner grants.
          */
@@ -4108,21 +5033,20 @@ export namespace support {
         }
 
         /**
-         * Recovery for an operator who lost their second factor (backlog D9). An operator holding `roster`
-         * clears another roster member's two-step and passkeys, with a reason (`ops.reason.*` length). Never
-         * for someone off the roster (`not_found`, so a non-operator's account cannot be probed), never
-         * for oneself (`failed_precondition`: use the account's own security page or ask a colleague).
-         * Identity deletes the factors and ends the target's sessions and tells them by email; the
-         * action is written to the operator trail (target name + reason, never an address or a factor).
+         * "Reset second step" for an operator who lost their second factor (backlog D9; ACA-2707 wave 0):
+         * an operator holding `roster` ASKS, with a reason (`ops.reason.*` length) and a fresh factor of
+         * their own. Nothing is cleared yet: ANOTHER operator holding `roster` or `platform_config` approves
+         * it (operator-factor-reset.ts, `decideOperatorFactorReset`), and only that approval clears the
+         * target's passkeys, authenticator and backup codes, ends their sessions and reopens their
+         * enrolment window. Never for someone off the roster (`not_found`, so a non-operator's account cannot
+         * be probed), never for oneself (`failed_precondition`: ask a colleague). Asking again while one is
+         * pending for that operator returns it. The ask is written to the operator trail (target name +
+         * reason, never an address or a factor) and the possible second operators are emailed.
          */
         public async resetOperatorFactor(userId: string, params: {
     idempotencyKey: string
     reason: string
-}): Promise<{
-    totpRemoved: boolean
-    passkeysRemoved: number
-    sessionsEnded: number
-}> {
+}): Promise<OperatorFactorResetView> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -4135,11 +5059,7 @@ export namespace support {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/roster/${encodeURIComponent(userId)}/reset-factor`, JSON.stringify(body), {headers})
-            return await resp.json() as {
-    totpRemoved: boolean
-    passkeysRemoved: number
-    sessionsEnded: number
-}
+            return await resp.json() as OperatorFactorResetView
         }
 
         public async resolveCountryReview(id: string, params: BillingReviewRequest): Promise<{
@@ -4607,6 +5527,16 @@ export namespace support {
             const resp = await this.baseClient.callTypedAPI("GET", `/ops/test/outbox`, undefined, {query})
             return await resp.json() as {
     messages: TestOutboxMessageWire[]
+}
+        }
+
+        public async updateSalesLead(id: string, params: UpdateSalesLeadRequest): Promise<{
+    lead: SalesLeadWire
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/support/operator/sales-leads/${encodeURIComponent(id)}`, JSON.stringify(params))
+            return await resp.json() as {
+    lead: SalesLeadWire
 }
         }
 

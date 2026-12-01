@@ -27,6 +27,7 @@ import { IdleLock } from "./components/idle-lock";
 import { RouteError } from "./components/route-error";
 import { StepUpDialog } from "./components/step-up-dialog";
 import { accessOf, sessionEnd, type SessionEnd } from "./lib/access";
+import { useEnrolHold } from "./lib/enrol-hold";
 import { api, identity, sessionLock } from "./lib/backend";
 import { OpsI18n, useI18n } from "./lib/i18n";
 import { NAV_ITEMS } from "./lib/nav";
@@ -35,10 +36,13 @@ import { endSession, SESSION_KEY } from "./lib/session";
 import { onOperatorSessionRefused } from "./lib/step-up";
 import { AccessScreen } from "./screens/access";
 import { OpsLockScreen } from "./screens/lock";
+import { AiClientsScreen } from "./screens/ai-clients";
 import { AiFeedbackScreen } from "./screens/ai-feedback";
 import { AiSpendScreen } from "./screens/ai-spend";
 import { VideoRunsScreen } from "./screens/video-runs";
 import { AnnouncementsScreen } from "./screens/announcements";
+import { MaintenanceScreen } from "./screens/maintenance";
+import { StatusNoticeScreen } from "./screens/status-notice";
 import { AssistantScreen } from "./screens/assistant";
 import { CalculatorScreen } from "./screens/calculator";
 import { DashboardScreen } from "./screens/dashboard";
@@ -112,6 +116,8 @@ const SCREENS: Record<string, ReactNode> = {
   tours: <ToursScreen />,
   health: <HealthScreen />,
   incidents: <IncidentsScreen />,
+  maintenance: <MaintenanceScreen />,
+  statusEmail: <StatusNoticeScreen />,
   jobs: <JobsScreen />,
   tickets: <TicketsScreen />,
   support: <SupportScreen />,
@@ -125,6 +131,7 @@ const SCREENS: Record<string, ReactNode> = {
   aiAssistant: <AssistantScreen />,
   aiSpend: <AiSpendScreen />,
   aiFeedback: <AiFeedbackScreen />,
+  aiClients: <AiClientsScreen />,
   videoRuns: <VideoRunsScreen />,
 };
 
@@ -372,6 +379,8 @@ function OperatorGate({
   }, [lockOnServer]);
 
   const access = support.data ? accessOf(support.data) : null;
+  // ACA-2764: the operator-floor set-up holds the gate until its codes are saved (enrol-hold.ts).
+  const enrolHold = useEnrolHold();
   // Past the operator maximum age the server refuses every operator route: end the session here
   // too, once, so the sign-in screen says why.
   const expired = access === "expired";
@@ -413,11 +422,16 @@ function OperatorGate({
   // gate does the same the moment this tab or another one locks, before the server is re-read).
   if (access === "locked") return <OpsLockScreen onSignOut={onSignOut} />;
   if (access !== "ready") return <AccessScreen access={access} onSignOut={onSignOut} />;
+  if (enrolHold) return <AccessScreen access="enrol_more" onSignOut={onSignOut} />;
   const policy = support.data.operatorSession ?? null;
   return (
     <LockGate lockScreen={<OpsLockScreen onSignOut={onSignOut} />} store={sessionLock}>
       <ReasonRuleProvider>
-        <AppShell caps={support.data.capabilities} onSignOut={onSignOut}>
+        <AppShell
+          caps={support.data.capabilities}
+          operatorName={support.data.self?.name ?? null}
+          onSignOut={onSignOut}
+        >
           {policy ? (
             <IdleLock
               expiresAt={policy.expiresAt}

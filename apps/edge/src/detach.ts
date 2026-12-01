@@ -22,5 +22,7 @@ export const DETACH_PENDING: Readonly<Record<EdgeEnv, readonly string[]>> = {
     "staging.help.academorix.com",
     "staging.ops.academorix.com",
   ],
-  production: [],
+  // ACA-2928, the maintenance move (owned.ts): the 24-hour watch. The detach (runbook "Production:
+  // the cut-over plan", Change B) takes each host off again with its app's `custom_domain` entry.
+  production: ["console.academorix.com", "ops.academorix.com"],
 };

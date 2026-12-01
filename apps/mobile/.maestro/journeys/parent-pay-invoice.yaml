@@ -6,9 +6,11 @@
 # `stripe listen --forward-to localhost:4000/webhooks/stripe` so the signed webhook settles the
 # invoice. Face ID must be "not enrolled" in the simulator (the payment gate is then skipped).
 # Only Stripe's published test card values are typed here: 4242 4242 4242 4242, any future expiry, any CVC.
+# `dev-only` (ACA-74): it needs the local backend, `stripe listen` and the dev account list, so the
+# staging runs (EAS e2e.yml, mobile-e2e.yml) leave it out with `--exclude-tags dev-only`.
 appId: app.academorix.mobile
 name: parent — pay an invoice with a Stripe test card
-tags: [journey, family, payments]
+tags: [journey, family, payments, dev-only]
 ---
 - runFlow:
     file: ../subflows/sign-in-live.yaml

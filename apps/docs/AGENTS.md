@@ -11,14 +11,22 @@ The root `AGENTS.md` rules apply here; for the look, `docs/standards/ui.md`.
 - These articles feed the assistant's help corpus: after a change, regenerate it
   (`pnpm --filter @academorix/backend help-corpus:gen`) and commit it. `assistant: false` keeps a mostly
   special-category article out of the corpus.
-- The corpus has a size limit: a new article needs its place in `HELP_ARTICLE_PRIORITY`
-  (`services/insights/assistant/help-corpus-build.ts`), and when the articles left out to fit change,
-  `HELP_CORPUS_LEFT_OUT` there is updated on purpose (the generator says so).
+- A new article needs its place in `HELP_ARTICLE_PRIORITY`
+  (`services/insights/assistant/help-corpus-build.ts`; the backend test says so). The corpus has no
+  size cut: every article goes in whole, and the assistant sends a question only the sections relevant
+  to it (`help-retrieval.ts`, ACA-2879). A clear title and plain words in the first lines are what make
+  an article found.
 - The Worker entry drops the visitor's Cookie and Authorization and every Set-Cookie
   (`custom-worker.mjs`, `lib/edge.mjs`); keep it that way.
+- The Help Centre Assistant (ACA-2732, `docs/standards/ui.md` "Help Centre Assistant") lives in the search dialog and
+  shows only while the backend has `ai.publicHelp` and `ai.publicHelp.docs` on. The browser asks this site's
+  `/api/assistant` (`app/api/assistant/route.ts`), which asks the backend at the Worker's `ACADEMORIX_API_URL` var
+  with the question and language only. It answers from the same articles as the corpus above
+  (`generated/docs-help-corpus.ts`, written by the same `help-corpus:gen`); `assistant: false` keeps an article out.
 
 ## PII
 
 | Data | Where | Notes |
 | --- | --- | --- |
 | None: this unit stores and sends no personal data | static pages and a static search index searched in the browser | no analytics, no cookies (the console's session cookie is dropped at the edge, `lib/edge.mjs`); theme and language choices stay in the browser; `figentra.yaml` declares `pii: none` |
+| A visitor's question to the Help Centre Assistant (ACA-2732), only while it is on | the open search dialog (memory) → `/api/assistant` → the backend (`services/insights/assistant/docs-help.ts`) | nothing kept here or in the browser; the route forwards the question and language, and the visitor's address only with our Workers' edge proof (`EDGE_WORKER_SHARED_SECRET`, set by a human) for the backend's per-visitor limit; the dialog asks people not to type a child's name, contact details or health details, and the backend refuses a question with an email address or a phone number |

@@ -17,7 +17,14 @@
 import {
   isDeniedAssistantKind,
   type AiAcademyFeatures,
+  type AiApprovalMode,
+  type AiConnectHiddenReason,
+  type AiConnectHostOption,
+  type AiConnectorAreaScope,
+  type AiConnectorCatalogue,
   type AiConnectorScope,
+  type AiConnectorSide,
+  type AiGeneratedToolKind,
   type AiHintKind,
   type AiHintState,
   type AiNeverAction,
@@ -25,6 +32,12 @@ import {
   type AiPermissionId,
   type AiPermissionKind,
   type AiPermissionPreset,
+  type AiPolicy,
+  type AiPolicyCeiling,
+  type AiPolicyChannel,
+  type AiPolicyRole,
+  type AssistantQualityMode,
+  type AssistantQualityModesView,
   type GuidePlan,
   type Id,
   type Iso,
@@ -299,6 +312,16 @@ export interface AiProviderHealth {
   providers: readonly AiProviderHealthLine[];
 }
 
+/**
+ * `PUT /ai/quality-modes` (ACA-1515, owners / admins): the academy's default Assistant mode and /
+ * or its lock. Omit a field to keep what is stored; at least one is needed.
+ */
+export interface UpdateAiQualityModesInput {
+  idempotencyKey: string;
+  academyDefault?: AssistantQualityMode;
+  locked?: boolean;
+}
+
 export interface UpdateAiSettingsInput {
   idempotencyKey: string;
   enabled: boolean;
@@ -482,6 +505,12 @@ export interface AssistantFeatures {
    * every file again on every question.
    */
   attachments: boolean;
+  /**
+   * Assistant quality as named modes (ACA-1515): show the composer's Fast / Balanced / Smart
+   * picker (read the academy's default and lock with `aiQualityModes`). The server decides the
+   * mode of every question again and refuses one the academy locked out.
+   */
+  qualityModes: boolean;
 }
 
 export interface AssistantApi extends AiCreditsApi {
@@ -493,6 +522,17 @@ export interface AssistantApi extends AiCreditsApi {
   aiSettings(): Promise<AiSettings>;
   /** Turn AI on / off, pick the provider, set the monthly cap (owner / admin). */
   updateAiSettings(input: UpdateAiSettingsInput): Promise<AiSettings>;
+  /**
+   * `GET /ai/quality-modes` (ACA-1515): the Assistant's named modes, the academy's default, its
+   * lock, and whether the caller may pick (`canChoose`) or change them (`canManage`). Mode words
+   * only, never a model. `failed_precondition` (`ai_quality_modes_off`) while modes are off.
+   */
+  aiQualityModes(): Promise<AssistantQualityModesView>;
+  /**
+   * `PUT /ai/quality-modes` (ACA-1515): owners / admins (`settings.tenant.edit`) set the default
+   * mode and / or lock it for every member. Audited as mode words; refused while modes are off.
+   */
+  updateAiQualityModes(input: UpdateAiQualityModesInput): Promise<AssistantQualityModesView>;
   /**
    * Owners / admins: check the academy's provider in effect now (one call with a fixed word, no
    * academy data, no credit). Refused while the platform switch is off; once a minute per academy.
@@ -586,14 +626,130 @@ export interface AssistantApi extends AiCreditsApi {
   academyAiFeatures(): Promise<{ features: AiAcademyFeatures }>;
   /** Switch areas of Academorix AI on or off for the whole academy (owners / admins; audited). */
   setAcademyAiFeatures(input: SetAcademyAiFeaturesInput): Promise<{ features: AiAcademyFeatures }>;
-  /** Outside assistant consent screen (`ai.connectors.consent`; not_found while off). */
-  connectorConsent(input: { client: string; name?: string }): Promise<ConnectorConsent>;
-  /** Allow: a scoped grant for 90 days; the connector token is returned once. */
+  /**
+   * Outside assistant consent screen (`ai.connectors.consent`; the area catalogue also through
+   * `ai.connectors.staff`; not_found while off): what the server offers this person in the session
+   * academy now (the four layers of ACA-2716), never a list the client builds.
+   */
+  connectorConsent(input: {
+    client: string;
+    name?: string;
+    catalogue?: AiConnectorCatalogue;
+  }): Promise<ConnectorConsent>;
+  /** Allow: a scoped grant for 90 days in the session academy; the connector token is returned once. */
   createConnectorGrant(input: CreateConnectorGrantInput): Promise<ConnectorGrantCreated>;
-  /** Connected apps: the caller's live grants. */
+  /** Connected apps: the caller's live grants in this academy, each with what is in force now. */
   connectorGrants(): Promise<{ grants: readonly ConnectorGrant[] }>;
   /** Revoke one of the caller's grants (another's is not_found). */
   revokeConnectorGrant(input: { id: string }): Promise<{ grant: ConnectorGrant }>;
+  /**
+   * Where this academy's AI data goes (ACA-2747, `ai.policies`; not_found while off): storage, the
+   * approved AI providers and Regions, each chat channel's provider and the children rule. Owners /
+   * admins (settings.tenant.view or .edit; permission_denied otherwise). All from the server.
+   */
+  aiDataFlow(): Promise<AiDataFlow>;
+  /** Record the provider a chat channel passes through (settings.tenant.edit; audited). */
+  recordAiChannelProvider(input: RecordAiChannelProviderInput): Promise<AiDataFlow>;
+  /** Remove a channel's provider record: the channel stops carrying AI messages. */
+  removeAiChannelProvider(input: { channel: AiAssistantChannel }): Promise<AiDataFlow>;
+  /**
+   * The academy's AI policy (ACA-2744, `ai.policies`; `available` is false while it is off): the
+   * academy's choice, the policy in effect inside its organization's ceiling, what the ceiling
+   * locks, and the generated tools that can be switched on by role. Owners / admins
+   * (settings.tenant.edit; permission_denied otherwise). The server reads the policy on every call;
+   * a client only shows it and never decides from it.
+   */
+  aiPolicy(): Promise<AiPolicyView>;
+  /**
+   * Change parts of it: a fresh second factor (`step_up_required` otherwise), the version the page
+   * loaded (`aborted` = someone saved since: reload); a choice above the ceiling is refused. Audited.
+   */
+  setAiPolicy(input: SetAiPolicyInput): Promise<AiPolicyView>;
+  /**
+   * The connect buttons for outside assistants (ACA-2748): Claude, ChatGPT, Cursor and Codex, each
+   * opening its own setup or copying the MCP address (OAuth, never a key), or none and why. The
+   * server decides for the caller in the session academy (the academy's flags, its AI policy, the
+   * person's own scopes); a client draws exactly what it answers.
+   */
+  aiConnectOptions(): Promise<AiConnectOptions>;
+  /** An organization's AI ceiling over its academies (its members; not_found otherwise). */
+  aiPolicyCeiling(input: { accountId: string }): Promise<AiPolicyCeilingView>;
+  /**
+   * Set an organization's ceiling (owners, and admins reaching every academy; a fresh second
+   * factor and the version loaded). Applies to every academy at once; audited in each.
+   */
+  setAiPolicyCeiling(input: SetAiPolicyCeilingInput): Promise<AiPolicyCeilingView>;
+  /**
+   * The caller's own Assistant switches in this academy (ACA-2755): WhatsApp, Telegram, email,
+   * Apple and the morning brief, each with whether the academy allows it now (its AI switch and the
+   * channel's ceiling, `ai.channels.*` / `ai.morningBrief`, off in production), the current answer,
+   * when and how it was recorded, and for a chat channel whether a link is live. All from the
+   * server; never recompute `available` client-side.
+   */
+  aiChannelConsents(): Promise<AiChannelConsents>;
+  /**
+   * Switch one on (failed_precondition while the academy doesn't allow it, or AI isn't for this
+   * member) or off (never refused). Each change is a consent record (who, when, how).
+   */
+  setAiChannelConsent(input: SetAiChannelConsentInput): Promise<AiChannelConsents>;
+  /** Unlink a chat channel: its live links are revoked and its consent withdrawn (never refused). */
+  unlinkAiChannel(input: { channel: AiAssistantChannel }): Promise<AiChannelConsents>;
+  /**
+   * The academy's switch for staff outside assistants (`ai.connectors.staff`, ACA-2716): owners and
+   * admins read it; not_found while the flag is off. `canChange` is the server's answer.
+   */
+  connectorStaffSwitch(): Promise<ConnectorStaffSwitch>;
+  /** Turn staff outside assistants on or off for the academy: its owner only; audited. */
+  setConnectorStaffSwitch(input: SetConnectorStaffSwitchInput): Promise<ConnectorStaffSwitch>;
+  /**
+   * Writes an outside assistant asked for and the person still has to approve (ACA-2723,
+   * `ai.approvals.outside`; not_found while off): the caller's own, still waiting, newest first.
+   * Read only from the person's own first-party session (permission_denied otherwise).
+   */
+  outsideApprovals(): Promise<{ approvals: readonly OutsideApproval[] }>;
+  /** One of the caller's own approvals in any state (opened from the push); not_found otherwise. */
+  outsideApproval(input: { id: string }): Promise<{ approval: OutsideApproval }>;
+  /**
+   * Approve exactly the card the person saw (`previewHash` of the read). Never from the session
+   * that asked. Every refusal answers the same fixed words (failed_precondition); where the
+   * academy's sign-in policy marks writes it may answer `step_up_required` (confirm it's you, then
+   * press again). No idempotency key on purpose: a second press answers the fixed words.
+   */
+  approveOutsideApproval(input: OutsideApprovalPressInput): Promise<{ approval: OutsideApproval }>;
+  /** Decline: the assistant's confirmation is dropped, so nothing it holds can run. */
+  declineOutsideApproval(
+    input: OutsideApprovalDeclineInput,
+  ): Promise<{ approval: OutsideApproval }>;
+  /**
+   * Linking a chat (ACA-2718), the page `/link/chat#r=<token>` on the sign-in host: what the
+   * sign-in link would link (the chat's channel and hint), the academy it lands in (the session's;
+   * switch it with `useSwitchTenant`), whether it may be linked there now, and the phone check.
+   * The token is the URL fragment's; not_found when it is unknown, used or expired.
+   */
+  channelLinkRequest(input: { token: string }): Promise<ChannelLinkRequestView>;
+  /** Confirm: the 6-digit code to type back in the chat (shown once; never stored). */
+  confirmChannelLinkRequest(input: { token: string }): Promise<ChannelLinkCode>;
+  /** Connected apps: the caller's live chat links in the session's academy. */
+  channelLinks(): Promise<ChannelLinks>;
+  /** Revoke one of the caller's chat links (as unlinking its channel); anyone else's: not_found. */
+  revokeChannelLink(input: { id: string }): Promise<ChannelLinks>;
+  /** Move the caller's link for a channel from another of their academies to the session's one. */
+  moveChannelLink(input: { channel: AiAssistantChannel }): Promise<ChannelLinks>;
+  /**
+   * ACA-2748, a WhatsApp or Telegram connect button pressed: the deeplink that opens the
+   * assistant's chat with a start code in it, for the session's academy (open it once; never cache
+   * it). WhatsApp needs the member's verified phone. Refused when the academy's AI, the channel's
+   * flag, the person or the academy's AI policy says no (the server decides; rule 5).
+   */
+  startChannelLink(input: { channel: AiChatStartChannel; locale?: string }): Promise<ChatStartLink>;
+  /** Where the caller's start stands: waiting for the chat, or claimed by a chat (its •••hint). */
+  channelLinkStart(input: { channel: AiChatStartChannel }): Promise<ChatStartStatus>;
+  /** Confirm the chat that claimed the start: it is linked (once); not_found when gone or expired. */
+  confirmChannelLinkStart(input: { channel: AiChatStartChannel }): Promise<ChannelLinks>;
+  /** The page `/link/chat#s=<token>`: what a step-up link is for (the caller's own, else not_found). */
+  channelStepUp(input: { token: string }): Promise<ChannelStepUpView>;
+  /** Step up a link (a fresh second factor on this session; step_up_required otherwise). */
+  confirmChannelStepUp(input: { token: string }): Promise<ChannelStepUpDone>;
   /**
    * The academy's saved AI guides for one app (`ai.guides`; not_found while off), each narrowed to
    * the caller by the server (steps they may not take are dropped; `stale` = anchors gone).
@@ -619,6 +775,37 @@ export interface AssistantApi extends AiCreditsApi {
     idempotencyKey: string;
     reason: string;
   }): Promise<{ added: number; total: number }>;
+  /**
+   * Ops > AI > Assistant apps (ACA-2746, kill switch level 5): the outside assistant apps an
+   * operator blocked in every academy (operators; `canEdit` = `platform_config`).
+   */
+  operatorAiClientBlocks(): Promise<{ blocks: readonly AiClientBlock[]; canEdit: boolean }>;
+  /**
+   * Ops: block one app by its client id (`platform_config`, a fresh second factor, a reason of
+   * 10–500 characters). The app's next request in any academy answers the fixed words; blocking a
+   * blocked app keeps the first block.
+   */
+  blockAiClient(input: AiClientBlockInput): Promise<{ block: AiClientBlock }>;
+  /** Ops: take a block off (same rules); not_found when the app is not blocked. */
+  unblockAiClient(input: AiClientBlockInput): Promise<{ clientId: string }>;
+}
+
+/** An outside assistant app an operator blocked (ACA-2746). */
+export interface AiClientBlock {
+  /** The app's client id as blocked (trimmed, lower case): a connector id or an OAuth client id. */
+  clientId: string;
+  /** The operator's reason. */
+  reason: string;
+  /** usr_… the operator who blocked it. */
+  blockedBy: string;
+  /** ISO time of the block. */
+  blockedAt: string;
+}
+
+export interface AiClientBlockInput {
+  idempotencyKey: string;
+  clientId: string;
+  reason: string;
 }
 
 export interface SavePlatformGuideInput {
@@ -697,20 +884,375 @@ export interface SetAcademyAiFeaturesInput {
 export interface ConnectorConsent {
   clientId: string;
   clientName: string;
+  /** Which catalogue the scopes come from: legacy (a guardian's billing scopes) or area. */
+  catalogue: AiConnectorCatalogue;
+  /** What the server offers now (empty = nothing to offer this person here). */
   scopes: readonly AiConnectorScope[];
+  /** The academy the grant would be for: always the session's (switch academy to choose another). */
+  academy: { id: string; name: string };
   expiresInDays: number;
-  /** A live grant for this app exists (Allow replaces it). */
+  /** A live grant for this app exists in this academy (Allow replaces it). */
   connected: boolean;
+  /**
+   * The academy connects outside assistants with OAuth (ACA-2726): no pasted token is minted any
+   * more; the person adds Academorix in the assistant and approves it in the app's consent sheet.
+   */
+  pastedTokenRetired: boolean;
 }
 
 export interface ConnectorGrant {
   id: string;
   clientId: string;
   clientName: string;
+  /** What the person allowed (an earlier guardian grant keeps its billing scopes). */
   scopes: readonly AiConnectorScope[];
+  /** family (`ai.connectors.consent`) or staff (`ai.connectors.staff`). */
+  kind: AiConnectorSide;
+  /** What is in force now: the server's overlap of the four layers, never recomputed here. */
+  scopesInEffect: readonly AiConnectorAreaScope[];
   createdAt: Iso;
   expiresAt: Iso;
   lastUsedAt: Iso | null;
+}
+
+/** An assistant chat channel (ACA-2717). */
+export type AiAssistantChannel = "whatsapp" | "telegram" | "email" | "apple";
+
+/** Why AI data may not go somewhere (services/insights/assistant/residency.ts, in rule order). */
+export type AiResidencyRefusal =
+  | "region_unknown"
+  | "region_not_open"
+  | "storage_elsewhere"
+  | "legal_version_unknown"
+  | "no_approved_provider"
+  | "provider_not_approved"
+  | "channel_provider_not_in_register"
+  | "channel_location_unconfirmed"
+  | "channel_provider_not_recorded"
+  | "channel_provider_changed"
+  | "children_switch_off"
+  | "children_consent_missing";
+
+/** A name in every catalogue locale, from the server's registry. */
+export interface AiLocalisedName {
+  en: string;
+  ar: string;
+  ru: string;
+}
+
+/** One place our own model may process for the academy (an approved provider ∩ the region). */
+export interface AiDataFlowRoute {
+  provider: "anthropic" | "bedrock";
+  /** Amazon Bedrock: the AWS Region. The Claude API: its inference location. */
+  location: string;
+  /** Where the legal text says it processes, in its own words. */
+  place: string;
+}
+
+/** One chat channel and the provider its messages pass through. */
+export interface AiDataFlowChannel {
+  channel: AiAssistantChannel;
+  provider: string;
+  processorKey: string;
+  /** The provider is on the processor register. */
+  inRegister: boolean;
+  /** Where it processes as the register says (`unconfirmed` until confirmed); null = not listed. */
+  where: string | null;
+  location: string | null;
+  recordedAt: Iso | null;
+  /** The channel may carry AI messages for this academy now (as far as residency goes). */
+  allowed: boolean;
+  refusal: AiResidencyRefusal | null;
+  /** What has to happen before its place is known (an owner step, a provider read). */
+  pending: string;
+}
+
+/** Where an academy's AI data goes (`aiDataFlow`). */
+export interface AiDataFlow {
+  region: {
+    id: string;
+    known: boolean;
+    open: boolean;
+    servedHere: boolean;
+    name: AiLocalisedName | null;
+  };
+  /** Where everything the AI surface keeps is stored; null = nowhere (unknown or closed region). */
+  storage: { country: string; name: AiLocalisedName } | null;
+  legalVersion: string | null;
+  inference: readonly AiDataFlowRoute[];
+  channels: readonly AiDataFlowChannel[];
+  children: { academySwitchOn: boolean; guardianConsentRequired: boolean };
+  /** The residency answer for the in-app chat right now. */
+  chat: { allowed: boolean; refusal: AiResidencyRefusal | null };
+  /** The caller may record channel providers (settings.tenant.edit). */
+  canEdit: boolean;
+}
+
+export interface RecordAiChannelProviderInput {
+  idempotencyKey: string;
+  channel: AiAssistantChannel;
+}
+
+/** A generated tool an admin can switch on by role in the AI policy (ACA-2721's table). */
+export interface AiPolicyTool {
+  name: string;
+  /** The catalogue's service (`attendance`). */
+  service: string;
+  kind: AiGeneratedToolKind;
+}
+
+/** The academy's AI policy page (`aiPolicy`, ACA-2744). */
+export interface AiPolicyView {
+  /** `ai.policies` is on for this academy (nothing can be changed otherwise). */
+  available: boolean;
+  /** 0 = never saved (the default policy). Send it back with a change. */
+  version: number;
+  updatedAt: Iso | null;
+  /** What the academy chose. */
+  policy: AiPolicy;
+  /** What applies now: the choice inside the organization's ceiling. */
+  effective: AiPolicy;
+  /** The organization's ceiling, or null when the academy has none. */
+  ceiling: AiPolicyCeiling | null;
+  /** The parts of the choice the ceiling does not allow (`channels.whatsapp`, `approvalMode` …). */
+  locks: readonly string[];
+  tools: readonly AiPolicyTool[];
+  transcriptDaysMin: number;
+  transcriptDaysMax: number;
+}
+
+/** Only the parts to change. */
+export interface AiPolicyPatchInput {
+  channels?: Partial<Record<AiPolicyChannel, boolean>>;
+  connectRoles?: AiPolicyRole[];
+  tools?: { role: AiPolicyRole; tools: string[] }[];
+  approvalMode?: AiApprovalMode;
+  brief?: { enabled?: boolean; roles?: AiPolicyRole[] };
+  transcriptDays?: number;
+}
+
+export interface SetAiPolicyInput {
+  idempotencyKey: string;
+  /** The version the page loaded (0 when never saved). */
+  version: number;
+  policy: AiPolicyPatchInput;
+}
+
+/** The connect buttons for outside assistants (`aiConnectOptions`, ACA-2748). */
+export interface AiConnectOptions {
+  /** Whether any button shows. */
+  available: boolean;
+  /** Why none shows (null when they do); say only that it is not switched on here. */
+  hiddenReason: AiConnectHiddenReason | null;
+  /** The address the buttons point at (null when none shows). */
+  mcpUrl: string | null;
+  /** Claude, ChatGPT, Cursor and Codex, in that order; each host's main button first. */
+  hosts: readonly AiConnectHostOption[];
+  /**
+   * ACA-2748: the WhatsApp and Telegram buttons the person may use here, in that order, whatever
+   * the MCP hosts' answer (`available` and `hiddenReason` are theirs only). Draw exactly these.
+   */
+  chats: readonly AiChatStartOption[];
+}
+
+/** A chat with an app-started link (ACA-2748): the other chats link from the chat only. */
+export type AiChatStartChannel = "whatsapp" | "telegram";
+
+/** A WhatsApp or Telegram connect button (`aiConnectOptions.chats`). */
+export interface AiChatStartOption {
+  channel: AiChatStartChannel;
+  /** `verify_phone`: WhatsApp waits on the member's verified phone (link to the profile). */
+  state: "ready" | "verify_phone";
+  /** The person already has a live link for this channel here (a new one replaces it). */
+  linked: boolean;
+}
+
+/** The deeplink a WhatsApp or Telegram connect button opens (`startChannelLink`). */
+export interface ChatStartLink {
+  channel: AiChatStartChannel;
+  /** `https://t.me/…?start=lk_…` or `https://wa.me/…?text=…`: open it once, never store it. */
+  url: string;
+  /** Send it in the chat and confirm here before this. */
+  expiresAt: Iso;
+  /** The academy the link will be made in: the session's. */
+  academyId: string;
+}
+
+/** Where the caller's start stands (`channelLinkStart`). */
+export interface ChatStartStatus {
+  channel: AiChatStartChannel;
+  /** `none`: no live start; `waiting`: send it in the chat; `claimed`: confirm the chat below. */
+  state: "none" | "waiting" | "claimed";
+  /** The claiming chat's last four characters (•••4567), once claimed; never more. */
+  chatHint: string | null;
+  /** The caller's live link for this channel here (another chat) would be replaced. */
+  replaces: boolean;
+  expiresAt: Iso | null;
+}
+
+/** An organization's AI ceiling page (`aiPolicyCeiling`, ACA-2744). */
+export interface AiPolicyCeilingView {
+  /** `ai.policies` is on in at least one academy of the organization the caller reaches. */
+  available: boolean;
+  /** 0 = never saved (no ceiling). */
+  version: number;
+  updatedAt: Iso | null;
+  ceiling: AiPolicyCeiling;
+  /** The academies of the organization the caller reaches (ids). */
+  academies: readonly string[];
+  transcriptDaysMin: number;
+  transcriptDaysMax: number;
+}
+
+export interface SetAiPolicyCeilingInput {
+  idempotencyKey: string;
+  accountId: string;
+  /** The version the page loaded (0 when never saved). */
+  version: number;
+  /** The whole ceiling (every part). */
+  ceiling: AiPolicyCeiling;
+}
+
+/** A member's Assistant switch (ACA-2755): a chat channel or the morning brief. */
+export type AiConsentChannel = AiAssistantChannel | "morning_brief";
+
+/** How a switch's current answer came about: the app's switch, STOP typed in the chat, unlink. */
+export type AiChannelConsentSource = "settings" | "stop_reply" | "unlink";
+
+/** One of the caller's Assistant switches (`aiChannelConsents`). */
+export interface AiChannelConsent {
+  channel: AiConsentChannel;
+  /** The academy allows it now (its AI switch and the channel's ceiling) for this member. */
+  available: boolean;
+  /** The member's current answer (never answered = off). */
+  on: boolean;
+  recordedAt: Iso | null;
+  source: AiChannelConsentSource | null;
+  /** A chat channel: a live, verified link exists. Null for the morning brief. */
+  linked: boolean | null;
+  /** The linked sender's last four characters (•••4567), for the member to recognise it. */
+  linkHint: string | null;
+}
+
+/** Why a chat can't be linked in the session's academy now (the server's answer). */
+export type ChannelLinkClosedReason = "academy_ai_off" | "channel_off" | "person_ai_off";
+
+/** Phone channels: whether the chat's number is the member's verified phone (never the number). */
+export type ChannelLinkPhoneCheck = "not_needed" | "match" | "mismatch" | "unverified";
+
+/** What a sign-in link would link (`channelLinkRequest`). */
+export interface ChannelLinkRequestView {
+  channel: AiAssistantChannel;
+  /** The chat's last four characters (•••4567), for the person to recognise it. */
+  senderHint: string;
+  /** The academy the link would be made in: the session's. */
+  academyId: string;
+  /** This member may link this channel in this academy now. */
+  available: boolean;
+  closedReason: ChannelLinkClosedReason | null;
+  phone: ChannelLinkPhoneCheck;
+  /** The member's live link for this channel here (another chat) would be replaced. */
+  replaces: boolean;
+  /** When the sign-in link stops working. */
+  expiresAt: Iso;
+}
+
+/** The code to type back in the chat (shown once). */
+export interface ChannelLinkCode {
+  code: string;
+  expiresAt: Iso;
+  academyId: string;
+}
+
+/** One of the caller's live chat links (Connected apps). */
+export interface ChannelLink {
+  id: string;
+  channel: AiAssistantChannel;
+  /** •••4567: never the full number or address. */
+  hint: string;
+  linkedAt: Iso;
+  expiresAt: Iso;
+  lastUsedAt: Iso | null;
+  steppedUpAt: Iso | null;
+}
+
+export interface ChannelLinks {
+  links: readonly ChannelLink[];
+}
+
+/** What a step-up link is for (`channelStepUp`). */
+export interface ChannelStepUpView {
+  channel: AiAssistantChannel;
+  /** The academy the link is in (the caller's own). */
+  academyId: string;
+  /** The session is in that academy (otherwise switch to it first). */
+  sameAcademy: boolean;
+  /** The session proved a second factor in the last few minutes (otherwise confirm it first). */
+  fresh: boolean;
+  expiresAt: Iso;
+}
+
+export interface ChannelStepUpDone {
+  steppedUpAt: Iso;
+}
+
+/** The caller's Assistant switches in this academy. */
+export interface AiChannelConsents {
+  channels: readonly AiChannelConsent[];
+  /** The academy's AI switch. */
+  academyAiOn: boolean;
+  /** Academorix AI is for this member at all (not an athlete under 18, not a role without AI). */
+  eligible: boolean;
+}
+
+export interface SetAiChannelConsentInput {
+  idempotencyKey: string;
+  channel: AiConsentChannel;
+  on: boolean;
+}
+
+/** Where an approval press came from: the list or page (card) or the "waiting" push (push). */
+export type OutsideApprovalVia = "card" | "push";
+
+/** The server-built card of a write an outside assistant asked for (never written by the model). */
+export interface OutsideApprovalPreview {
+  title: string;
+  lines: readonly string[];
+  /** What the write charges, in integer minor units (show it with `formatMoney`); null = nothing. */
+  amount: Money | null;
+}
+
+/** A write an outside assistant asked for, waiting on (or decided by) the person (ACA-2723). */
+export interface OutsideApproval {
+  id: string;
+  /** The write the assistant asked for (book_session, cancel_booking, …). */
+  tool: string;
+  /** Where it was asked: mcp (an outside assistant). */
+  channel: string;
+  /** The outside app's name, as the person connected it. */
+  clientName: string | null;
+  /** The card; null once decided or expired. */
+  preview: OutsideApprovalPreview | null;
+  /** What the press sends back; null once decided or expired. */
+  previewHash: string | null;
+  state: "pending" | "approved" | "declined" | "expired";
+  /** The academy's sign-in policy may ask the person to confirm it's them at the press (a hint). */
+  needsStepUp: boolean;
+  createdAt: Iso;
+  expiresAt: Iso;
+  decidedAt: Iso | null;
+}
+
+export interface OutsideApprovalPressInput {
+  id: string;
+  /** The hash of the card the person saw (`previewHash` of the read). */
+  previewHash: string;
+  via?: OutsideApprovalVia;
+}
+
+export interface OutsideApprovalDeclineInput {
+  id: string;
+  via?: OutsideApprovalVia;
 }
 
 export interface CreateConnectorGrantInput {
@@ -718,6 +1260,21 @@ export interface CreateConnectorGrantInput {
   clientId: string;
   clientName?: string;
   scopes: readonly AiConnectorScope[];
+  /** legacy (default) or area. */
+  catalogue?: AiConnectorCatalogue;
+}
+
+export interface ConnectorStaffSwitch {
+  on: boolean;
+  /** When it last changed; null = never set (off). */
+  changedAt: Iso | null;
+  /** The caller is the academy's owner, who alone may change it (the server's answer). */
+  canChange: boolean;
+}
+
+export interface SetConnectorStaffSwitchInput {
+  idempotencyKey: string;
+  on: boolean;
 }
 
 export interface ConnectorGrantCreated {
@@ -1134,6 +1691,12 @@ export type AssistantChatRequest =
        * question; a `regenerate` re-sends the stored question's own ids on the server.
        */
       attachments?: readonly string[];
+      /**
+       * `features.qualityModes` true (ACA-1515): the person's mode for this question, a mode word
+       * (never a model). Absent = the academy's default; a mode the academy locked out is refused
+       * (`failed_precondition`) before the question runs.
+       */
+      qualityMode?: AssistantQualityMode;
     }
   | {
       t: "answer";

@@ -93,6 +93,8 @@ function riskTable(root) {
  * permission it hoists into `permission`, so the two can differ (a second check in the body, a key the
  * table lacks). A declared `meta.risk` overrides the table and the V2 gate lets a conversion only FILL an
  * empty risk, so the declaration has to carry the hand row's risk, not the table's level for one key.
+ * A row whose risk is unknown (`riskSource: "unknown"`, the L4 the catalogue gives for want of a level,
+ * ACA-2720) carries nothing: copying that L4 would state a level nobody read.
  */
 function catalogueRisks(root, serviceDir) {
   const p = join(root, CATALOGUE_FILE);
@@ -109,6 +111,7 @@ function catalogueRisks(root, serviceDir) {
     if (
       typeof r?.source === "string" &&
       r.source.startsWith(prefix) &&
+      r.riskSource !== "unknown" &&
       ["L0", "L1", "L2", "L3", "L4"].includes(r.risk)
     )
       out[r.name] = r.risk;

@@ -27,7 +27,9 @@ The site's own words (`lib/copy.ts`: `COPY` and `UI_TRANSLATIONS`) and the secti
 Page not found, Contact support, Light / Dark …) their wording is reused; the rest was written for this site and
 **needs a native review** before launch. The theme switch's words (Appearance, Light, Dark, System) are the app's
 Appearance settings (`mobile.settings.appearance.*`), except Russian System: «Системная» (the Fumadocs wording already
-here) replaces «Как в системе» so three choices fit the sidebar; native review owed.
+here) replaces «Как в системе» so three choices fit the sidebar; native review owed. The Help Centre Assistant's words
+(`COPY.*.assistant`, ACA-2732) were written for this site in Arabic and Russian and need the same native review; its
+declined lines come from the backend (`services/insights/assistant/docs-help-rule.ts`, marked "DRAFT for native read").
 
 ## Articles
 
@@ -61,7 +63,7 @@ here) replaces «Как в системе» so three choices fit the sidebar; na
 | Schedule and attendance: Scheduling sessions | `schedule-and-attendance/sessions.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Schedule and attendance: Taking attendance | `schedule-and-attendance/registers.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Schedule and attendance: Check-in, pickup and ratios | `schedule-and-attendance/check-in-and-pickup.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
-| Schedule and attendance: Bookings and session credits | `schedule-and-attendance/bookings-and-credits.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Schedule and attendance: Bookings and sessions | `schedule-and-attendance/bookings-and-credits.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
 | Schedule and attendance: Competitions and matches | `schedule-and-attendance/competitions-and-matches.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | Schedule and attendance: Reports and exports | `schedule-and-attendance/reports-and-exports.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
 | Schedule and attendance: Boards, drills and curricula | `schedule-and-attendance/boards-drills-and-curricula.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |

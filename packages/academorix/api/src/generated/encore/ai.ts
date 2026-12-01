@@ -17,6 +17,18 @@ import type { src } from "./src";
  * `ai.stream` through `~encore/clients`; this service never calls them back.
  */
 export namespace ai {
+    export interface AcademyAiChannelUsageWire {
+        tokenPriced: boolean
+        month: string
+        resetsAt: string
+        byChannel: AiChannelUsageLineWire[]
+        outside: AiOutsideCallsWire
+        /**
+         * What sending on chat apps and email cost this month, per channel and kind.
+         */
+        messageCosts: AiChannelCostsWire
+    }
+
     export interface AcademyAiCreditsWire {
         tokenPriced: boolean
         month: string
@@ -128,6 +140,70 @@ export namespace ai {
         video: VideoMeterWire | null
     }
 
+    export interface AiChannelCostLineWire {
+        channel: string
+        kind: string
+        messages: number
+        /**
+         * Integer minor units of `currency` (US cents).
+         */
+        amountMinor: number
+    }
+
+    export interface AiChannelCostsWire {
+        /**
+         * "USD": the providers bill the platform in US dollars.
+         */
+        currency: string
+
+        totalMinor: number
+        /**
+         * The price table sends are recorded with now.
+         */
+        priceVersion: string
+
+        lines: AiChannelCostLineWire[]
+    }
+
+    export interface AiChannelUsageLineWire {
+        /**
+         * in_app | whatsapp | telegram | email | apple | brief
+         */
+        channel: string
+
+        questions: number
+        credits: number
+        /**
+         * Distinct members (academy view; 0 in the person's own).
+         */
+        members: number
+    }
+
+    export interface AiOutsideCallLineWire {
+        clientId: string
+        /**
+         * The app's public name, else null (the id, or "personal_token" for a pasted token).
+         */
+        clientName: string | null
+
+        calls: number
+        refused: number
+        /**
+         * Distinct members (academy view; 0 in the person's own).
+         */
+        members: number
+    }
+
+    export interface AiOutsideCallsWire {
+        /**
+         * Calls that ran, every app together: counted, never charged.
+         */
+        calls: number
+
+        refused: number
+        byClient: AiOutsideCallLineWire[]
+    }
+
     /**
      * The platform's own spend limits as they stand now (ACA-1400, AI-D15): the owner's monthly cap
      * reading that Slack, the log line and the API already carry, for the Ops AI spend screen. Money
@@ -192,6 +268,36 @@ export namespace ai {
     }
 
     export type AiProviderId = "bedrock" | "anthropic"
+
+    /**
+     * `GET /ai/quality-modes` (explicit unions: the Encore parser reads wire types).
+     */
+    export interface AiQualityModesWire {
+        /**
+         * Every mode, quickest first.
+         */
+        modes: ("fast" | "balanced" | "smart")[]
+
+        /**
+         * The academy's default mode.
+         */
+        academyDefault: "fast" | "balanced" | "smart"
+
+        /**
+         * The academy locked its default for every member.
+         */
+        locked: boolean
+
+        /**
+         * The caller may pick a mode for their questions (false while locked).
+         */
+        canChoose: boolean
+
+        /**
+         * The caller may change the default and the lock (`settings.tenant.edit`).
+         */
+        canManage: boolean
+    }
 
     export interface AiSettingsWire {
         enabled: boolean
@@ -453,6 +559,26 @@ export namespace ai {
      * What Settings → AI shows for a provider whose secret is set.
      */
     export type ModelStatus = "callable" | "not_callable" | "key_rejected" | "no_credit" | "unknown"
+
+    export interface MyAiChannelUsageWire {
+        /**
+         * Credits are priced from tokens (ADR 0038); false = one credit per question (legacy).
+         */
+        tokenPriced: boolean
+
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        resetsAt: string
+        /**
+         * Channels with any use this month, in a fixed order.
+         */
+        byChannel: AiChannelUsageLineWire[]
+
+        outside: AiOutsideCallsWire
+    }
 
     export interface MyAiCreditsWire {
         /**
@@ -771,6 +897,19 @@ export namespace ai {
         pass: boolean
     }
 
+    export interface UpdateAiQualityModesRequest {
+        idempotencyKey: string
+        /**
+         * The academy's default mode; absent or null keeps what is stored.
+         */
+        academyDefault?: string | null
+
+        /**
+         * Lock the default for every member; absent or null keeps what is stored.
+         */
+        locked?: boolean | null
+    }
+
     export interface UpdateAiSettingsRequest {
         idempotencyKey: string
         enabled: boolean
@@ -927,12 +1066,15 @@ export namespace ai {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.academyAiChannelUsage = this.academyAiChannelUsage.bind(this)
             this.academyAiCredits = this.academyAiCredits.bind(this)
             this.academyKey = this.academyKey.bind(this)
             this.aiAllowances = this.aiAllowances.bind(this)
+            this.aiQualityModes = this.aiQualityModes.bind(this)
             this.aiSettings = this.aiSettings.bind(this)
             this.checkAiProvider = this.checkAiProvider.bind(this)
             this.checkModels = this.checkModels.bind(this)
+            this.myAiChannelUsage = this.myAiChannelUsage.bind(this)
             this.myAiCredits = this.myAiCredits.bind(this)
             this.providerHealthLines = this.providerHealthLines.bind(this)
             this.removeAcademyKey = this.removeAcademyKey.bind(this)
@@ -940,7 +1082,14 @@ export namespace ai {
             this.setMemberAiCap = this.setMemberAiCap.bind(this)
             this.testAcademyKey = this.testAcademyKey.bind(this)
             this.tierSmoke = this.tierSmoke.bind(this)
+            this.updateAiQualityModes = this.updateAiQualityModes.bind(this)
             this.updateAiSettings = this.updateAiSettings.bind(this)
+        }
+
+        public async academyAiChannelUsage(): Promise<AcademyAiChannelUsageWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/usage/channels/academy`)
+            return await resp.json() as AcademyAiChannelUsageWire
         }
 
         public async academyAiCredits(): Promise<AcademyAiCreditsWire> {
@@ -962,6 +1111,12 @@ export namespace ai {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/ai/allowances`)
             return await resp.json() as AiAllowancesWire
+        }
+
+        public async aiQualityModes(): Promise<AiQualityModesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/quality-modes`)
+            return await resp.json() as AiQualityModesWire
         }
 
         public async aiSettings(): Promise<AiSettingsWire> {
@@ -1002,6 +1157,12 @@ export namespace ai {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/ai/operator/check-models`)
             return await resp.json() as ModelCheckWire
+        }
+
+        public async myAiChannelUsage(): Promise<MyAiChannelUsageWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/usage/channels/me`)
+            return await resp.json() as MyAiChannelUsageWire
         }
 
         public async myAiCredits(): Promise<MyAiCreditsWire> {
@@ -1099,6 +1260,23 @@ export namespace ai {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/ai/operator/tier-smoke`)
             return await resp.json() as TierSmokeWire
+        }
+
+        public async updateAiQualityModes(params: UpdateAiQualityModesRequest): Promise<AiQualityModesWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                academyDefault: params.academyDefault,
+                locked:         params.locked,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/ai/quality-modes`, JSON.stringify(body), {headers})
+            return await resp.json() as AiQualityModesWire
         }
 
         public async updateAiSettings(params: UpdateAiSettingsRequest): Promise<AiSettingsWire> {

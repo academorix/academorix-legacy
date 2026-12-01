@@ -25,6 +25,18 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/ai",
   },
   {
+    name: "assistant-approval-set-sweep",
+    title: "Clear expired AI approval previews and purge approval sets 30 days after expiry",
+    schedule: "every 1h",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-brief-run-retention",
+    title: "Purge morning brief run records older than 90 days",
+    schedule: "56 3 * * *",
+    service: "insights/assistant",
+  },
+  {
     name: "assistant-coach-brief",
     title: "Academorix AI: coach morning brief (opted-in coaches, flag off by default)",
     schedule: "0 4 * * *",
@@ -53,6 +65,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title:
       "Purge match report drafts after 90 days and approved reports after 7 years (2 if no child) from approval",
     schedule: "57 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-morning-brief",
+    title:
+      "Academorix AI: morning brief at each member's chosen time (opt-in, flag off by default)",
+    schedule: "every 15m",
     service: "insights/assistant",
   },
   {
@@ -204,6 +223,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/config",
   },
   {
+    name: "config-pubsub-canary",
+    title: "Pub/Sub canary: publish one test event (a time only) for the delivery health check",
+    schedule: "every 5m",
+    service: "platform/config",
+  },
+  {
     name: "development-goals-daily",
     title: "Goals: auto-achieve, mark missed, due-soon notices",
     schedule: "30 3 * * *",
@@ -296,6 +321,19 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/front-desk",
   },
   {
+    name: "iam-dsl-nomination-expiry-sweep",
+    title:
+      "Close safeguarding lead requests that ran out after 7 days and tell the person who asked",
+    schedule: "every 1h",
+    service: "platform/iam",
+  },
+  {
+    name: "iam-grant-outbox-relay",
+    title: "Relay iam's grant-changed events left in the outbox",
+    schedule: "every 1m",
+    service: "platform/iam",
+  },
+  {
     name: "iam-invite-reminder-sweep",
     title: "Remind inviters and invitees once before a staff invite expires",
     schedule: "every 1h",
@@ -306,6 +344,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title: "Delete queued-job input (may hold personal data) a day after its last use",
     schedule: "every 1h",
     service: "platform/iam",
+  },
+  {
+    name: "identity-account-merge-sweep",
+    title: "Run approved account merges after their 72 hours, lapse old requests, drop old aliases",
+    schedule: "every 15m",
+    service: "platform/identity",
   },
   {
     name: "identity-breach-recheck",
@@ -603,6 +647,20 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "care/safety",
   },
   {
+    name: "safety-dsl-rota-check",
+    title:
+      "Safeguarding lead rota: repair it from iam's dsl grants and alert Ops on any drift (counts only)",
+    schedule: "every 15m",
+    service: "care/safety",
+  },
+  {
+    name: "safety-dsl-rota-delivery-check",
+    title:
+      "DSL rota delivery: log when grant changes wait over 10 min or dead-letter (counts only)",
+    schedule: "every 1m",
+    service: "care/safety",
+  },
+  {
     name: "safety-emergency-betterstack-heartbeat",
     title:
       "Better Stack heartbeat: ping when emergency alerts can fan out (nothing stuck over 2 minutes)",
@@ -654,6 +712,30 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/scheduling",
   },
   {
+    name: "showcase-handoffs",
+    title: "Showcase: take-down hand-offs",
+    schedule: "every 15m",
+    service: "comms/showcase",
+  },
+  {
+    name: "showcase-retention",
+    title: "Showcase: retention",
+    schedule: "40 3 * * *",
+    service: "comms/showcase",
+  },
+  {
+    name: "showcase-run-jobs",
+    title: "Showcase: render queued jobs",
+    schedule: "every 1m",
+    service: "comms/showcase",
+  },
+  {
+    name: "showcase-takedown",
+    title: "Showcase: take-down sweep",
+    schedule: "every 5m",
+    service: "comms/showcase",
+  },
+  {
     name: "skills-clip-retention",
     title: "Skills challenges: purge raw clips after the academy's retention (30 days at most)",
     schedule: "25 3 * * *",
@@ -669,6 +751,18 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "support-api-request-log-retention",
     title: "Drop API key request log rows older than 90 days",
     schedule: "35 3 * * *",
+    service: "platform/support",
+  },
+  {
+    name: "support-app-request-mail",
+    title: "Mail app requests from the Apps store that the support mailbox does not have yet",
+    schedule: "every 15m",
+    service: "platform/support",
+  },
+  {
+    name: "support-app-request-retention",
+    title: "Delete app requests older than 90 days",
+    schedule: "40 3 * * *",
     service: "platform/support",
   },
   {
@@ -756,6 +850,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/tenancy",
   },
   {
+    name: "tenancy-staff-photo-leaver-check",
+    title: "Take down leavers' staff photos a lost event missed; alert Ops (counts only)",
+    schedule: "every 15m",
+    service: "platform/tenancy",
+  },
+  {
     name: "tenancy-staff-photo-purge",
     title: "Delete official photos of people who left 30 days ago",
     schedule: "every 6h",
@@ -838,5 +938,11 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title: "Publish the website pages that were scheduled",
     schedule: "every 1m",
     service: "platform/website",
+  },
+  {
+    name: "workforce-status-sweep",
+    title: "Workforce: clear staff status words past their end",
+    schedule: "every 10m",
+    service: "academy/workforce",
   },
 ];

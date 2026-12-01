@@ -330,6 +330,7 @@ Each member's `lint` or `build` calls the ones it needs, so the gates above run 
 | `check-migration-safety.mjs` (`pnpm repo:migration-safety [--base <ref>]`) | advisory: one line per risky statement (drop, rename, type change, NOT NULL without default, UPDATE / DELETE, constraint or plain index on an existing table) in the migrations added or changed since the base; exit 1 only for an un-allowed DROP or RENAME (`-- migration-safety: allow <reason>` on the line above); not in CI yet. |
 | `changed-files.mjs`, `encore-affected.mjs` | what a pull request changed and which tests and workspaces it reaches: sections 2 and 3. |
 | `production-approval.mjs` | the logic of the production gate: "Production approval" below. |
+| `dependency-scan.mjs` (`pnpm deps:scan`) | OSV-Scanner over every tracked lockfile, after checking `osv-scanner.toml` (one advisory per ignore, a reason, an expiry at most 90 days ahead); fails on any finding or scanner error. Runs in `security-scans.yml` (with actionlint, and zizmor report-only) on lockfile and `.github/` pull requests, merges to main / development and nightly; never part of verify. `docs/security/t15-controls.md` section 7. |
 
 **Where each check's config lives.** A file a tool also reads outside CI stays in the app: `wrangler.jsonc`,
 `open-next.config.ts` (the web apps) and `tests/e2e/playwright.config.ts`. The platform's `wrangler-config` check (listed under `checks.standard` in the console and web manifests) validates the wrangler file against the member's manifest; like the other manifest checks it runs only through `pnpm ci:gate`. There is no `lighthouserc.json` any more. What only CI reads lives in the member's
@@ -664,6 +665,71 @@ guard can read anything and before the flip:
 
 Until the flip to blocking, Lukas keeps the land order by hand (ACA-736's safety 19 lands after 22c's 15/16 and paper-consent's 17/18
 have deployed; the safety-15 branches renumber before boarding).
+
+## 8b. The Pub/Sub subscriber guard in Encore tests (ACA-2934, CTO r2 30 Nov)
+
+`encore test` registers a subscription only when the test process imports the module that declares it, so a suite
+could publish into another service and have nothing delivered (ACA-2929). Every backend test file loads
+`services/scripts/test-subscriptions.setup.ts`. Before a topic's first publish in a test process, the setup file imports
+the topic's subscriber modules and checks that they registered. The topic map is read from the source by
+`scripts/test-subscriptions.ts`. A module that fails to import, or registers nothing, is an **offender**.
+
+| Mode | When | What happens to an offender |
+|---|---|---|
+| **report** (default) | the fast gate, trains, every `backend.yml` run, a local `encore test` | It is printed as a warning (`ACA-2934 subscriber guard (report mode, not failing)`). The publish goes on as before, and no test fails. |
+| **fail** | `ACA_2934_SUBSCRIBER_GUARD=fail`, set by the nightly full suite only | The publish throws, and the test that published fails in `afterEach`, even when the caller swallowed the error. |
+
+Both modes write the run's list to `services/.test-subscriptions-report.json` (git-ignored) at the end of the run.
+`scripts/test-subscriptions.global.ts` writes it, and the run also prints a one-line summary. The list has one row per
+offender: `topic`, `module`, `problem` (`import-failed` or `not-registered`) and every `testFiles` entry that hit it.
+The file is written even when it is empty, so `"offenders": []` is the evidence for the flip below. A sharded run
+writes one list per shard checkout. Read them together.
+
+**Where fail mode is set.** The nightly full suite runs on the build box, outside this repository. No GitHub workflow
+sets fail mode: `backend.yml` has no nightly schedule, and its full runs (pull requests into main, pushes to main and
+integrate) are merge and deploy gates, so they stay in report mode. The repository side of the nightly is
+`tools/box/nightly-encore-shard.sh` (ACA-2934 r3). It runs one shard:
+
+```bash
+tools/box/nightly-encore-shard.sh [--dry-run] [--worktree DIR] <i/n> <OUT> [-- <prefix…>]
+```
+
+It runs `ACA_2934_SUBSCRIBER_GUARD=fail VITEST_SHARD="<i/n>" <prefix…> encore test` in the checkout's `services`
+folder. The prefix is optional and comes from the caller: on box 1 it is `/usr/local/bin/box-heavy -- mise exec --`.
+It then copies that shard's `services/.test-subscriptions-report.json` to `<OUT>/subscriber-guard-<i>.json` and
+exits with `encore test`'s exit code. A list older than the run is stale and is not copied. A missing list is a
+warning, not a new failure. OUT must be an absolute path other than `/`, with no `.` or `..` parts. The script never
+deletes anything. `--dry-run` prints the command and the copy and runs neither.
+`tools/box/nightly-encore-shard.test.mjs` tests it with a fake `encore` (it runs in `secrets-doctor.yml` with the
+other `tools/box` tests).
+
+**The owner's one-time change on box 1.** `/usr/local/bin/box-nightly-suite` is root-owned, so the owner makes this
+change once. In `run_shard`, the shard's `encore test` line becomes a call to the script in that shard's own checkout.
+`$wt`, `$i` and `$OUT` are the runner's own variables, and the runner has already done `mkdir -p "$OUT"` and
+`cd "$wt/services"`:
+
+```diff
+-    VITEST_SHARD="$i/4" /usr/local/bin/box-heavy -- mise exec -- encore test
++    "$wt/tools/box/nightly-encore-shard.sh" "$i/4" "$OUT" -- /usr/local/bin/box-heavy -- mise exec --
+```
+
+The next line, `rc=$?`, still reads the shard's exit code, because the script exits with `encore test`'s code. The four
+lists then sit next to the shard logs in `/work/state/baseline/<sha>/subscriber-guard-{1..4}.json`, after each shard
+worktree is removed. A checkout from before this change has no script, so the change goes in only once the script
+has landed on the base the nightly runs. The stack-top nightly (`encore-only.sh`) calls the same script per shard
+when it is recreated.
+
+**Flipping the default to fail.** The CTO's plan is to fix the offenders first, then flip:
+
+1. Fix each offender in the nightly's list. Usually the module imports something that is not ready yet in that test
+   process (a circular import), or it declares its `Subscription` behind a condition. Never loosen a test to get rid
+   of a row.
+2. Wait for one nightly full suite (every shard) whose report has `"offenders": []`. Check the latest report-mode
+   CI runs too.
+3. In `services/scripts/test-subscriptions.ts`, change `guardMode()` so that an unset variable means `fail`. Keep
+   `ACA_2934_SUBSCRIBER_GUARD=report` as the way back for one run. Update the `guardMode` tests in
+   `scripts/test-subscriptions.test.ts`, this section and the file header. Commit with `Refs: ACA-2934`.
+4. The nightly's `ACA_2934_SUBSCRIBER_GUARD=fail` then does nothing, and can stay or go.
 
 ## 9. Landing a branch: `pnpm regen:landing`
 

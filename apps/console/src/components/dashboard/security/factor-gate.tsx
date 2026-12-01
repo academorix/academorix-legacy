@@ -4,6 +4,7 @@ import { Button } from "@heroui/react";
 import type { ReactNode } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 
+import { formatDate } from "@/components/dashboard/format";
 import { Notice } from "@/components/platform/notice";
 import type { StripRead } from "@/components/platform/shell/strip-model";
 import {
@@ -20,18 +21,24 @@ import { useI18n } from "@/lib/i18n";
  *   - required, not enrolled, inside the grace period → a banner with "Set up now";
  *   - required, not enrolled, grace over (`enrolmentDue`) → every page sends the person to
  *     Sign-in & security (/me/security, spec 044's enrolment flows) until they enrol. The
- *     server has already removed their academy access (identity/factor-enforcement.ts).
+ *     server has already removed their academy access (identity/factor-enforcement.ts);
+ *   - an owner or admin reset their second step (`resetSetupUntil`, ACA-2767) → the same: the
+ *     server answers `enrolmentDue` while the reset's 7-day window is open (and removes academy
+ *     access), so their next sign-in goes to set-up first in every app.
+ * ACA-2764: "enrolled" means a passkey or an app AND unused backup codes (`backupCodesNeeded`
+ * from the server); a factor with no codes left is sent to the page's backup-codes card.
  */
 
 export const SECURITY_PATH = "/me/security";
 
-const enrolled = (s: { passkeys: number; totp: boolean }) => s.passkeys > 0 || s.totp;
+const enrolled = (s: { passkeys: number; totp: boolean; backupCodesNeeded?: boolean }) =>
+  (s.passkeys > 0 || s.totp) && s.backupCodesNeeded !== true;
 
 /** Redirects to /me/security while enrolment is due; renders `children` otherwise. */
 export function FactorGate({ children }: { children: ReactNode }) {
   const s = useMySecurity().data;
   const { pathname } = useLocation();
-  if (s?.enrolmentDue && !enrolled(s) && pathname !== SECURITY_PATH)
+  if (s && (s.enrolmentDue || s.resetSetupUntil) && !enrolled(s) && pathname !== SECURITY_PATH)
     return <Navigate replace to={SECURITY_PATH} />;
   return children;
 }
@@ -55,14 +62,14 @@ export function useFactorStripRead(): StripRead {
 }
 
 /** A date of a usual length: it sizes the pending banner's line, never shown. */
-const SIZER_DATE = new Date(Date.UTC(2026, 8, 28));
+const SIZER_DATE = "2026-09-28T12:00:00.000Z";
 
 /**
  * The grace-period nudge in the app strip. In the slot (`slotted`) it keeps its box from the first
  * paint (`strip-pending.tsx`).
  */
 export function FactorBanner({ slotted = false }: { slotted?: boolean }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const q = useMySecurity();
@@ -71,7 +78,6 @@ export function FactorBanner({ slotted = false }: { slotted?: boolean }) {
     q.status === "pending" ? "pending" : s && factorBannerDue(s, pathname) ? "show" : "hide";
   const shape = useStripShape(slotted, read);
   if (shape === "none") return null;
-  const date = (iso: Date) => new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(iso);
   if (shape === "show" && s?.graceEndsAt)
     return (
       <Notice
@@ -85,7 +91,7 @@ export function FactorBanner({ slotted = false }: { slotted?: boolean }) {
         kind="warning"
         layout="banner"
       >
-        {t("auth.security.requiredBy", { date: date(new Date(s.graceEndsAt)) })}
+        {t("auth.security.requiredBy", { date: formatDate(s.graceEndsAt) })}
       </Notice>
     );
   return (
@@ -100,7 +106,7 @@ export function FactorBanner({ slotted = false }: { slotted?: boolean }) {
         kind="warning"
         layout="banner"
       >
-        <StripWords>{t("auth.security.requiredBy", { date: date(SIZER_DATE) })}</StripWords>
+        <StripWords>{t("auth.security.requiredBy", { date: formatDate(SIZER_DATE) })}</StripWords>
       </Notice>
     </StripHold>
   );

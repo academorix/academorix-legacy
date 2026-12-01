@@ -34,8 +34,10 @@ const count = (re, dir = src) =>
 const RAW_TEXT_SIZES = 0;
 // Corner classes (docs/plans/radius-and-field-unification.md, section 5). A screen writes only
 // `rounded-control`, `rounded-surface`, `rounded-full`, their side forms, `rounded-none` and
-// `rounded-inherit`. Every other corner class in `.ts` / `.tsx` under `src` (tests and comments left
-// out, the files of ALLOW_LIST in radius-codemod.mjs skipped) is counted. Measured with
+// `rounded-inherit`; the app tile component alone also writes the bare `rounded-app-tile`, kept
+// uncounted and held to that file by app-tile-corner.test.mjs. Every other corner class in `.ts` /
+// `.tsx` under `src` (tests and comments left out, the files of ALLOW_LIST in radius-codemod.mjs
+// skipped) is counted. Measured with
 // `node scripts/radius-codemod.mjs --summary` on 2026-11-16 (R1-02): 475 other classes, 101
 // `rounded-full`. After the sweep (R1-03, 2026-11-17): 1 other class (the kept `rounded-b-[inherit]`),
 // 54 `rounded-full` (pills, counts, avatars kept by the pill review). A PR that removes classes lowers
@@ -171,4 +173,124 @@ test("Ops uses the corner roles, and its raw text sizes don't grow", () => {
     n <= OPS_RAW_TEXT_CEILING,
     `${n} raw text sizes in apps/operator (ceiling ${OPS_RAW_TEXT_CEILING})`,
   );
+});
+
+/*
+ * ACA-2646 (ui.md 5g.1): the condensed italic heading face (`type-title`, `type-display`,
+ * `type-display-xl`, `font-display`) names a place: the page title, a dialog title, a stage heading,
+ * and the big figure (`Figure`). Never a chip, a tile's words, a card's line or a KPI label. In JSX it
+ * may sit only on a heading element (`h1` to `h4`, a `*.Heading` part) or on `Figure`; an arbitrary
+ * variant aimed at a heading (`[&_h2]:type-title`, rich text) counts as one. The files below are
+ * artwork or another branch's; the list only shrinks.
+ */
+const HEADING_FACE =
+  /(?<![\w-])(?:type-(?:title|display|display-xl)|font-display|font-heading|font-\[family-name:var\(--font-display\)\])(?![\w-])/;
+const AIMED_AT_HEADING =
+  /\[&_h[1-4]\]:(?:type-(?:title|display|display-xl)|font-display|font-heading)(?![\w-])/g;
+const FACE_CARRIER = /^(?:h[1-4]|[A-Z]\w*\.Heading|Figure)$/;
+const JSX_TAG =
+  /<([A-Za-z][\w.]*)(?=[\s/>])((?:[^>"'{}]|"[^"]*"|'[^']*'|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})*?)\/?>/g;
+export const FACE_ALLOWED = [
+  {
+    path: "components/platform/figure.tsx",
+    reason: "Figure itself: the big-figure role (ui.md Numbers)",
+  },
+  {
+    path: "components/dashboard/player-card/*",
+    reason: "the player card is artwork with its own type",
+  },
+  { path: "components/dashboard/role-avatar.tsx", reason: "a drawn avatar's initials (artwork)" },
+  {
+    path: "components/dashboard/workspace/workspace-picker.tsx",
+    reason: "the academy mark drawn from its initials when it has no logo",
+  },
+  {
+    path: "components/dashboard/settings/branding-editor/*",
+    reason: "previews of the academy's own look; Settings files belong to their branch",
+  },
+  {
+    path: "components/website/samples.tsx",
+    reason: "a sample drawn in the academy site's own look",
+  },
+  {
+    path: "components/website/editor-extras-invoice.tsx",
+    reason: "an invoice sample drawn in the academy site's own look",
+  },
+  {
+    path: "components/platform/logo-handover.tsx",
+    reason: "the academy's name is the stage heading of the logo handover",
+  },
+  {
+    path: "components/onboarding/finish-extras.tsx",
+    reason: "the academy's name is the stage heading of the journey's finish",
+  },
+  {
+    path: "components/onboarding/personal-journey.tsx",
+    reason: "the personal journey belongs to its own branch (ACA-2627)",
+  },
+];
+const FACE_ALLOWED_CEILING = 10;
+
+/** `{ line, tag }` for each JSX element that sets the heading face but is not a title role. */
+export function headingFaceProblems(source) {
+  const out = [];
+  for (const m of source.matchAll(JSX_TAG)) {
+    const attrs = m[2].replace(AIMED_AT_HEADING, "");
+    if (HEADING_FACE.test(attrs) && !FACE_CARRIER.test(m[1]))
+      out.push({ line: source.slice(0, m.index).split("\n").length, tag: m[1] });
+  }
+  return out;
+}
+
+test("the heading face is found on anything but a title role", () => {
+  assert.deepEqual(headingFaceProblems(`<h1 className="type-title">Athletes</h1>`), []);
+  assert.deepEqual(
+    headingFaceProblems(`<Modal.Heading className="type-title">Pay</Modal.Heading>`),
+    [],
+  );
+  assert.deepEqual(headingFaceProblems(`<Figure className="type-display">412</Figure>`), []);
+  assert.deepEqual(
+    headingFaceProblems(`<div className="[&_h2]:type-title [&_h3]:font-semibold" />`),
+    [],
+  );
+  assert.deepEqual(
+    headingFaceProblems(`<Chip className="type-title">Partly eligible</Chip>`).map((p) => p.tag),
+    ["Chip"],
+  );
+  assert.deepEqual(
+    headingFaceProblems(`<span className="kpi__title type-display">Billed</span>`).map(
+      (p) => p.tag,
+    ),
+    ["span"],
+  );
+});
+
+test("the condensed italic face only names a place (page and dialog titles, stage headings, big figures)", () => {
+  const allowed = (rel) =>
+    FACE_ALLOWED.some((a) =>
+      a.path.endsWith("/*") ? rel.startsWith(a.path.slice(0, -1)) : rel === a.path,
+    );
+  const problems = files(src)
+    .map((f) => [f.slice(src.length + 1).replaceAll("\\", "/"), f])
+    .filter(([rel]) => !allowed(rel))
+    .flatMap(([rel, f]) =>
+      headingFaceProblems(readFileSync(f, "utf8")).map((p) => `${rel}:${p.line} <${p.tag}>`),
+    );
+  assert.deepEqual(
+    problems,
+    [],
+    "use h1-h4, a *.Heading part or Figure; words and chips take the body face",
+  );
+});
+
+test("the heading-face allow-list only shrinks, and each entry says why", () => {
+  assert.ok(FACE_ALLOWED.length <= FACE_ALLOWED_CEILING, `${FACE_ALLOWED.length} entries`);
+  for (const a of FACE_ALLOWED) assert.ok(a.reason.length > 15, `${a.path} has no reason`);
+});
+
+test("a KPI tile sets only a figure in the display face; words and chips keep the body face", () => {
+  const kpi = readFileSync(join(src, "components/platform/kpi.tsx"), "utf8");
+  assert.match(kpi, /valueKind === "figure" \? \(\s*<Figure/);
+  assert.match(kpi, /valueKind === "words" \? \(\s*<span className=\{clsx\(wordsSize/);
+  assert.doesNotMatch(kpi, /kpi__title[^"]*type-(?:title|display)/);
 });

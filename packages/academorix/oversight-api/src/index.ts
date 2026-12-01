@@ -66,3 +66,16 @@ export {
   type UploadProgress,
 } from "./core/transfer";
 export { composeOversightApi, readOversightSwitches, type OversightSwitches } from "./core/compose";
+// ACA-2765: the one shared map of passkey failures (lives in @academorix/domain), for Oversight's
+// device proof and passkey step-up, so a failure reads and reports as in every other app.
+export {
+  isPasskeyCancel,
+  passkeyBreadcrumb,
+  passkeyErrorName,
+  passkeyFailure,
+  passkeyFailureReport,
+  type PasskeyErrorName,
+  type PasskeyFailure,
+  type PasskeyFailureCopyKey,
+  type PasskeyFailureReport,
+} from "@academorix/domain";

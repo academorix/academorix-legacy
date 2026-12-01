@@ -83,6 +83,8 @@ describe("tenancy migrations", () => {
     // administers, or is the presentation-safe sign-in context (realms.test.ts).
     // starter_policy_versions: Academorix's own starter policy wording, drafts and approved versions
     // (move 6; starter-policies.ts only, behind the Support Service's operator gate): no tenant.
+    // organization_ownership_transfers: an organization's ownership offers (ACA-2774, migration 76),
+    // global like account_members; every read filters on an organization the caller belongs to.
     expect(global).toEqual(
       [
         "academy_invites",
@@ -94,6 +96,7 @@ describe("tenancy migrations", () => {
         "custom_domain_index",
         "demo_seed_runs",
         "founding_offer_grants",
+        "organization_ownership_transfers",
         "staff_photo_erased_users",
         "staff_photo_purge_schedule",
         "staff_transfer_schedule",

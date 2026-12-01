@@ -41,6 +41,7 @@
   "console.desktop.attention.title": "جديد في صندوق الوارد",
   "console.desktop.attention.body": "{count, plural, one {إشعار واحد غير مقروء بانتظارك في Academorix.} two {إشعاران غير مقروءين بانتظارك في Academorix.} few {# إشعارات غير مقروءة بانتظارك في Academorix.} many {# إشعارًا غير مقروء بانتظارك في Academorix.} other {# إشعار غير مقروء بانتظارك في Academorix.}}",
   "console.desktop.welcome.label": "مرحبًا بك في تطبيق Academorix لسطح المكتب",
+  "console.desktop.welcome.announce": "مرحبًا بك في Academorix",
   "console.desktop.welcome.introSkip": "اضغط أي مفتاح للتخطي",
   "console.desktop.welcome.progress": "الخطوة {current} من {total}",
   "console.desktop.welcome.skip": "تخطٍّ",
@@ -131,5 +132,19 @@
   "console.desktop.signIn.timedOut": "لم يعد المتصفح. حاول مرة أخرى.",
   "console.desktop.signIn.network": "يتعذّر الوصول إلى Academorix الآن. تحقق من اتصالك وحاول مرة أخرى.",
   "console.desktop.security.passkeyInBrowser": "يُنشأ مفتاح المرور في متصفح الويب. لإضافة مفتاح، افتح لوحة Academorix في متصفحك وانتقل إلى «تسجيل الدخول والأمان».",
-  "console.prefs.desktop.sounds": "تشغيل الأصوات"
+  "console.prefs.desktop.sounds": "تشغيل الأصوات",
+  "console.desktop.signOut.alreadyEnded": "تم تسجيل خروجك. كانت جلستك الأخيرة على هذا الكمبيوتر قد انتهت بالفعل.",
+  "console.desktop.signOut.expired": "تم تسجيل خروجك. كانت صلاحية جلستك الأخيرة على هذا الكمبيوتر قد انتهت.",
+  "console.desktop.signOut.revoked": "تم تسجيل خروجك. كانت جلستك الأخيرة على هذا الكمبيوتر قد أُنهيت من جهاز آخر أو من أكاديميتك.",
+  "console.desktop.signOut.forgotOffline": "تم تسجيل خروجك على هذا الكمبيوتر. تعذّر الوصول إلى Academorix لإنهاء الجلسة هناك، لذا ستنتهي من تلقاء نفسها عند انتهاء صلاحيتها.",
+  "console.desktop.signOut.forgotServer": "تم تسجيل خروجك على هذا الكمبيوتر. واجه Academorix مشكلة في إنهاء الجلسة، لذا ستنتهي من تلقاء نفسها عند انتهاء صلاحيتها.",
+  "console.desktop.launcher.tooltip": "مشغّل Academorix",
+  "console.desktop.launcher.open": "فتح المشغّل",
+  "console.desktop.launcher.show": "إظهار Academorix",
+  "console.desktop.launcher.sessions": "حصص اليوم",
+  "console.desktop.launcher.noSessions": "لا حصص اليوم",
+  "console.desktop.launcher.session": "{time} · {team}",
+  "console.desktop.launcher.waiting": "بانتظارك",
+  "console.desktop.launcher.nothingWaiting": "لا شيء بانتظارك",
+  "console.desktop.launcher.waitingCount": "{count, plural, one {أمر واحد بانتظارك} two {أمران بانتظارك} few {# أمور بانتظارك} many {# أمرًا بانتظارك} other {# أمر بانتظارك}}"
 }

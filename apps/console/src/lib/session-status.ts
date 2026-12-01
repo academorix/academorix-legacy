@@ -1,6 +1,19 @@
 /** Pages that run with a session that has no console role yet: sign-up, invite, onboarding. */
 export const roleless = (path: string) =>
-  path === "/sign-up" || path === "/invite/accept" || path.startsWith("/onboarding/");
+  path === "/sign-up" ||
+  path === "/invite/accept" ||
+  path.startsWith("/onboarding/") ||
+  // The OAuth consent screen (ACA-2714): a family member connects their own assistant with no
+  // console role; the server decides what they may allow.
+  path === "/oauth/authorize" ||
+  // An email approval link (ACA-2724): a family member approves a change the assistant proposed
+  // to them with no console role; the server decides whose link it is.
+  path === "/ai/approve" ||
+  // A morning brief's opt-out link (ACA-2736): a family member stops their own brief with no
+  // console role; the server decides whose brief it is.
+  path === "/ai/brief/stop" ||
+  // Linking a chat to the Assistant (ACA-2718): a family member links their own chat the same way.
+  path === "/link/chat";
 
 /** The gate's view of the session. A signed-in person is never "signed_out" because of a missing role. */
 export function sessionStatus(i: {
@@ -16,6 +29,34 @@ export function sessionStatus(i: {
   // Mid-onboarding the academy (and so the role) may not exist yet: the journey runs on `me`.
   if (i.hasRole || (i.hasMe && roleless(i.path))) return "ready";
   return i.meFailed ? "ready" : "loading";
+}
+
+/** Codes of a real answer from the server (a 4xx): the session read was answered, not lost. */
+const ANSWER_CODES: ReadonlySet<string> = new Set([
+  "invalid_argument",
+  "failed_precondition",
+  "permission_denied",
+  "unauthenticated",
+  "not_found",
+  "already_exists",
+  "aborted",
+  "out_of_range",
+]);
+
+/**
+ * ACA-2928: the session read (`me`) failed for want of an answer — no connection, a timeout, a 5xx
+ * (the API is down or in maintenance) — so no role is known. The route gate then shows the
+ * can't-reach state, never "Your role can't see …": only a real answer (a 4xx, such as
+ * permission_denied) is a statement about the role. Fail closed either way: no page content shows.
+ */
+export function sessionUnreachable(i: { hasMe: boolean; meError: unknown }): boolean {
+  if (i.hasMe || i.meError === null || i.meError === undefined) return false;
+  if (typeof i.meError !== "object") return true;
+  const e = i.meError as { code?: unknown; status?: unknown; statusCode?: unknown };
+  const status =
+    typeof e.statusCode === "number" ? e.statusCode : typeof e.status === "number" ? e.status : 0;
+  if (status >= 400 && status < 500) return false;
+  return !(typeof e.code === "string" && ANSWER_CODES.has(e.code));
 }
 
 /**

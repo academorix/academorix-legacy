@@ -18,6 +18,10 @@
   .radio:has(input:checked) .radio__indicator:empty::before {
     scale: 0.4375;
   }
+  /* The switch (ACA-2627, Brand System "Switch"): off is a 1.5 px field-border edge round the track
+     and a plain white knob; on is the accent fill with a dark keyline. The knob draws no ring of its
+     own (a second ring beside the track's edge read as one edge 2.5 times too thick) and no drop
+     shadow; the focus ring is the only ring outside the track. */
   .switch__control {
     --tw-shadow: inset 0 0 0 1.5px var(--field-border);
   }
@@ -28,12 +32,14 @@
   .switch:is([aria-checked="true"], [data-selected="true"]) .switch__thumb {
     background-color: var(--knob);
     color: var(--foreground);
+    box-shadow: none;
   }
-  .switch__thumb {
-    box-shadow: inset 0 0 0 1.5px var(--field-border);
-  }
-  .switch:is([aria-checked="true"], [data-selected="true"]) .switch__thumb {
-    box-shadow: inset 0 0 0 1.5px var(--key-edge);
+
+  /* Required fields carry no mark (ui.md 5g.6): `isRequired` stays for assistive technology, the
+     library's red asterisk goes. An optional field says "(optional)" after its label instead. */
+  .label--required::after,
+  [data-required="true"] > .label::after {
+    content: none;
   }
 
   /* C2. ListBox, Menu, Dropdown rows: chosen is lit with the check at the end; pointing gives a faint glow. */

@@ -127,13 +127,13 @@ const PENDING_FOUNDING_DATE = "2027-09-30T12:00:00.000Z";
 
 /** The banner's frame, action and lines while the plan is out, in the look it will show. */
 function PlanBannerPending({ variant }: { variant: PlanVariant }) {
-  const { t, locale } = useI18n();
+  const { t, formatLocale } = useI18n();
   const words =
     variant === "trial"
       ? t("console.plan.trial.banner", { days: t("console.plan.days", { count: 14 }) })
       : variant === "founding"
         ? t("console.plan.founding.banner", {
-            date: longDate(PENDING_FOUNDING_DATE, locale) ?? "",
+            date: longDate(PENDING_FOUNDING_DATE, formatLocale) ?? "",
           })
         : planLockText(variant, t);
   return <PlanNotice message={<StripWords>{words}</StripWords>} variant={variant} />;
@@ -212,14 +212,14 @@ function PlanNotice({
 }
 
 export function PlanBannerView({ view, manager }: { view: AcademyPlanView; manager: boolean }) {
-  const { t, locale } = useI18n();
+  const { t, formatLocale } = useI18n();
   const navigate = useNavigate();
   const variant = planStripVariant(view, manager);
   if (variant === null) return null;
   const lock = stripVariantOf("billing", variant);
   const message = lock
     ? planLockText(lock, t)
-    : (trialBannerText(view, (k, v) => t.dynamic(k, k, v), locale) ?? "");
+    : (trialBannerText(view, (k, v) => t.dynamic(k, k, v), formatLocale) ?? "");
   return (
     <PlanNotice
       live

@@ -35,6 +35,7 @@ import {
   useConfigGate,
 } from "@/components/config-gate";
 import { SupportFrame } from "@/components/impersonation-banner";
+import { StatusFileBanner, useStatusFile } from "@/components/status-file-banner";
 import { FactorGraceBanner } from "@/components/security/factor-grace-banner";
 import { SandboxBanner } from "@/components/settings/sandbox-banner";
 import { PasskeyNudge } from "@/components/auth/passkey-nudge";
@@ -139,6 +140,9 @@ function RootStack() {
   // from the Member Config re-renders this stack (and its coming-soon redirect) without a reload.
   useLiveModulesVersion();
   const gate = useConfigGate();
+  // System status (ACA-2938): the edge's status file, foreground only, at most once a minute.
+  // Unreadable is nothing: the app behaves as it did before.
+  const systemStatus = useStatusFile();
   useSettlePendingLink(status === "signedIn");
 
   useEffect(() => {
@@ -175,6 +179,9 @@ function RootStack() {
   // A build below the force-update version renders no signed-in screen (Requirement 1.4).
   if (gate.decision === "force") return <UpdateScreen url={gate.updateUrl} />;
   if (gate.maintenance) return <MaintenanceScreen {...gate.maintenance} />;
+  // Maintenance under way on the status page: the same screen, with the window's end.
+  if (systemStatus.view.kind === "maintenance")
+    return <MaintenanceScreen message={null} until={systemStatus.view.until} />;
 
   const signedIn = status === "signedIn";
   const has = (p: Persona) => signedIn && !!me?.personas.includes(p);
@@ -192,6 +199,7 @@ function RootStack() {
       {signedIn ? <FeedbackSettingsBridge /> : null}
       {signedIn ? <PasskeyNudge /> : null}
       {gate.limited ? <LimitedModeNotice /> : null}
+      <StatusFileBanner view={systemStatus.view} onDismiss={systemStatus.dismiss} />
       {signedIn ? <FactorGraceBanner /> : null}
       {signedIn ? <SandboxBanner /> : null}
       <Stack
@@ -467,6 +475,10 @@ function RootStack() {
           />
           <Stack.Screen name="security/passkeys" options={{ title: t("auth.security.passkeys") }} />
           <Stack.Screen
+            name="security/backup-codes"
+            options={{ title: t("auth.security.backupCodes") }}
+          />
+          <Stack.Screen
             name="security/identity-checks"
             options={{ title: t("console.verification.mine.title") }}
           />
@@ -621,6 +633,25 @@ function RootStack() {
             name="match/highlights-queue"
             options={{ title: t("mobile.video.highlights.queueTitle"), headerLargeTitle: true }}
           />
+          {/* The season in review reel (L-C1, behind `video.seasonReel`): the family's own child. */}
+          <Stack.Screen
+            name="season-reel/[athleteId]/index"
+            options={{ title: t("mobile.seasonReel.title") }}
+          />
+          <Stack.Screen
+            name="season-reel/[athleteId]/consent"
+            options={{
+              title: t("mobile.seasonReel.consent.sheetTitle"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.9],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="season-reel/[athleteId]/watch"
+            options={{ title: t("mobile.seasonReel.title") }}
+          />
           {/* Guardian safety & compliance (family + coach). */}
           <Stack.Screen
             name="safety/index"
@@ -684,6 +715,8 @@ function RootStack() {
             ["ai/permissions", "mobile.ai.permissions.title", [0.9, 1]],
             ["ai/connect", "mobile.ai.connectors.title", [0.9, 1]],
             ["ai/connected-apps", "mobile.ai.connectors.appsTitle", [0.75, 1]],
+            // Approving a change an outside assistant asked for (ACA-2723); the push opens it.
+            ["ai/approvals", "assistant.outsideApprovals.title", [0.9, 1]],
           ])}
           {/* Native consent sheet for analytics (PostHog) — nothing leaves the phone before a choice. */}
           {sheetScreens(t, [["consent", "mobile.header.privacyChoices", [0.75, 1]]])}

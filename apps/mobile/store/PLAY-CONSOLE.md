@@ -1,13 +1,21 @@
 # Play Console answers (Academorix, `app.academorix.mobile`)
 
 Play Console → Academorix → **Monitor and improve → Policy and programs → App content**. These are
-the answers for v1.0, taken from the code on `main` and the modules on in production (same source
+the answers for version **1.1.0**, taken from the code and the modules on in production (same source
 as `APP-PRIVACY.md`, which is the App Store version — keep the two consistent). Revisit with the
 "When to revisit" table in `APP-PRIVACY.md` when a module turns on.
 
-Target audience: recorded owner decision (2026-10-04) is **include under-13**, so the Google Play
-**Families policy** applies (§5). Row 19.12 recommends **13 and over** instead unless children under 13
-sign in themselves; the owner confirms which before submitting (§5).
+Target audience: **13 and over** (owner and CTO, 25 Nov 2026, `.claude/launch-store` 1.1.0 decisions;
+replaces the 2026-10-04 "include under-13" record). The build keeps it true: own logins start at 13
+(`minor.ownLogin.minAge` minimum 13) and new profiles for children under 13 are refused in production
+while the Legal v2.2 L03 gate is closed (`legal.gates.under13Accounts`, `docs/runbooks/legal-gates.md`).
+The owner confirms the pick in Play Console once counsel's L03 determination (ACA-2566) is in; under-13
+groups come back only with that gate opened and the Families policy (§5, §5a) met.
+
+Updated 2026-11-30 (ACA-2563, Legal v2.2 T17): `marketing` is on in production (owner "all on",
+28 Nov), so §6 adds the marketing purpose to the contact rows; Academorix AI is on, so §6 declares AI
+questions and names where they are processed (§6a). `pnpm store:disclosures` fails when these answers
+stop matching the build (facts table in `APP-PRIVACY.md`).
 
 Updated 2026-10-18 (row 19.12): `messages` and `medicalRecords` are on (owner decision
 054 OD-3), so §4 interaction is **Yes** and §6 declares messages and health data. Footbar wearables
@@ -53,14 +61,13 @@ permissions.
 
 ## 5. Target audience and content
 
-- Age groups — **owner picks one** (Play: Policy and programs → App content → Target audience):
-  - **Recommended (row 19.12): 13–15, 16–17, 18 and over.** A child gets their own login from 13;
-    guardians manage younger children from their own account. The Families policy does not apply.
-  - **Recorded decision (2026-10-04): 6–8, 9–12, 13–15, 16–17, 18 and over** (not "5 and under").
-    Pick this only if children under 13 sign in themselves. Then the Families policy applies and the
-    obligations below (and §5a, row 15.3) must hold.
-- Store listing unintentionally appeals to children: n/a (children are a target).
-- Families policy obligations (only with under-13 age groups):
+- Age groups (Play: Policy and programs → App content → Target audience):
+  **13–15, 16–17, 18 and over.** A child gets their own login from 13; guardians manage younger
+  children from their own account. The Families policy does not apply. Owner step: confirm after
+  counsel's L03 determination (ACA-2566), see the top of this file.
+- Store listing unintentionally appeals to children: **No**.
+- Under-13 age groups are not offered while the L03 gate is closed. If they ever are, the Families
+  policy applies and these obligations must hold (they hold in the build today):
   - No ads SDK (none) and no AAID / Android ID collection from children. PostHog generates its own
     random id and is opted out until consent; Sentry is in the Android build (`@sentry/react-native`,
     ADR 0008, `lib/error-reporting.ts`): no user, no IP, no screenshots, no view hierarchy, tracing off,
@@ -104,8 +111,12 @@ in the form.
    npx expo prebuild --platform android
    cd android
    ./gradlew :app:processReleaseManifest
-   # Then inspect app/build/intermediates/merged_manifests/release/AndroidManifest.xml
+   # Then compare it with app.json and section 12 (from the repository root):
+   node tools/scripts/store-disclosures.mjs \
+     --manifest apps/mobile/android/app/build/intermediates/merged_manifests/release/AndroidManifest.xml
    ```
+   It fails when the release manifest asks for a permission `app.json` blocks, or a sensitive one
+   (location, contacts, SMS, storage, media, sensors and the like) that `app.json` does not declare.
 3. Fill in the Play target-audience form (section 5) with these verdicts.
 
 ## 6. Data safety
@@ -116,14 +127,15 @@ in the form.
 - Delete account: **Yes** — in-app (Me → Settings → Delete account) and web URL
   `https://academorix.com/legal/delete-account` (**page must exist before submitting**).
 - Analytics (PostHog) is **optional** and starts only after the in-app consent.
-- Data is **not shared** with third parties (processors such as hosting, Stripe, PostHog act on our
-  behalf and are not "sharing" under Google's definition).
+- Data is **not shared** with third parties (processors such as hosting, Stripe, PostHog, Amazon
+  Bedrock and Anthropic act on our behalf and are not "sharing" under Google's definition; counsel
+  question S1 in `docs/reviews/ai-privacy-notice-2026-11-26/store-privacy-labels-ai.md`).
 
 | Google data type | Collected | Optional? | Purposes |
 | --- | --- | --- | --- |
-| Personal info → Name | Yes | Required | App functionality, Account management |
-| Personal info → Email address | Yes | Required | App functionality, Account management |
-| Personal info → Phone number | Yes | Optional | App functionality |
+| Personal info → Name | Yes | Required | App functionality, Account management, Advertising or marketing |
+| Personal info → Email address | Yes | Required | App functionality, Account management, Advertising or marketing |
+| Personal info → Phone number | Yes | Optional | App functionality, Advertising or marketing |
 | Personal info → User IDs | Yes | Required | App functionality, Account management |
 | Personal info → Other info (child DOB, gender in "Request a place") | Yes | Optional | App functionality |
 | Health and fitness → Health info (medical card, medical profile, incident reports, clearances) | Yes | Optional | App functionality |
@@ -134,7 +146,7 @@ in the form.
 | Files and docs (uploaded documents, signatures) | Yes | Optional | App functionality |
 | Financial info → Purchase history (invoices, payments; card data goes to Stripe, never to us) | Yes | Required | App functionality |
 | App activity → App interactions (PostHog, after consent) | Yes | Optional | Analytics |
-| App activity → Other user-generated content (support requests, incident text, consents) | Yes | Optional | App functionality |
+| App activity → Other user-generated content (support requests, incident text, consents, Academorix AI questions and saved conversations) | Yes | Optional | App functionality |
 | Device or other IDs (FCM push token) | Yes | Optional | App functionality |
 | App info and performance → Crash logs | Yes | Required | App functionality / Analytics |
 | App info and performance → Diagnostics (Expo Insights launch count: app version, platform, OS version, random install id) | Yes | Required | Analytics |
@@ -142,6 +154,24 @@ in the form.
 
 **Note (device or other IDs):** Expo Insights and Sentry each use a random installation id, never a hardware id. Sentry uses a random installation id (`Sentry.wrap`), not linked to a user
 and not a hardware id (section 5a: OK once IP storage is off in the Sentry project).
+
+**Note (marketing):** an academy's promotional email, SMS or push goes only to a guardian or adult
+athlete who opted in (consent ledger and notifications layer), never to a minor (`marketing` on).
+
+## 6a. Academorix AI (Data safety notes and the AI-generated content policy)
+
+- What goes to a model: the typed question and the records the answer needs, from our server.
+  Medical, safeguarding, injury and incident records never do; athletes under 18 get no AI; a child's
+  records need the guardian's family consent. Dictation stays on the phone (no voice data).
+- Where: Amazon Bedrock in `eu-north-1`, Sweden (the platform default), or, where an academy chooses
+  it, Anthropic's Claude API in the United States. Both are service providers: "shared" stays **No**.
+  Video AI is off in production (no footage leaves for Google Cloud in the Netherlands).
+- Retention: saved conversations 90 days after the last message, deleted with the account.
+- AI-generated content policy: answers carry a thumbs down and a "wrong" note (`ai_feedback`), and the
+  support form is in the app. Whether that is the "report or flag" Google asks for is counsel
+  question S4; a separate report action would be a UI build item.
+- Legal v2.2 names Ireland for Amazon Bedrock; the build runs Sweden. See `APP-PRIVACY.md`, "Academorix
+  AI", open item 2.
 
 ## 7. Government apps
 

@@ -344,6 +344,9 @@ export * from "./wallet-passes";
 export * from "./workforce-board";
 export * from "./workforce";
 export * from "./inspection-handshake";
+export * from "./workforce-handover";
+export * from "./staff-claims";
+export * from "./staff-status";
 export * from "./webhooks";
 export * from "./forms";
 
@@ -365,6 +368,10 @@ export * from "./support";
 // --- the session lock (console and Ops, CTO 27 Nov 2026) ----------------------------------
 export * from "./session-lock";
 export * from "./operator-recovery";
+export * from "./oauth";
+export * from "./assistant-approvals";
+export * from "./assistant-brief";
+export * from "./member-recovery";
 export * from "./ops-console";
 export * from "./website-control";
 export * from "./website-content-hooks";
@@ -442,6 +449,7 @@ export * from "./ops-website";
 export * from "./site-offers";
 export * from "./site-teams";
 export * from "./website-asks";
+export * from "./app-install";
 export * from "./website-words";
 export * from "./security";
 export * from "./policies";

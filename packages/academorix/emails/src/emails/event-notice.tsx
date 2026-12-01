@@ -26,6 +26,10 @@ export const EVENT_NOTICE_KINDS = [
   "role_granted",
   "role_changed",
   "role_revoked",
+  // ACA-2774: an ownership offer to the person offered it, and its answer to the owner
+  "ownership_offered",
+  "ownership_declined",
+  "ownership_cancelled",
   "invite_expiring",
   "dispute_opened",
   "invoice_voided",
@@ -165,6 +169,23 @@ const en: Table = {
     eyebrow: "Access",
     body: "A role you held was taken away. If you think this is a mistake, ask the academy's owner.",
     detailLabel: "Role",
+  },
+  ownership_offered: {
+    subject: "You were offered ownership",
+    eyebrow: "Ownership",
+    body: "An owner offered to hand ownership to you. Open the console to accept or decline: you'll confirm it's you. The offer lapses after 7 days, and nothing changes until you accept.",
+    cta: "Open the console",
+  },
+  ownership_declined: {
+    subject: "Your ownership offer was declined",
+    eyebrow: "Ownership",
+    body: "The person you offered ownership to declined it. Nothing changed: you are still the owner.",
+    cta: "Open the console",
+  },
+  ownership_cancelled: {
+    subject: "An ownership offer to you was withdrawn",
+    eyebrow: "Ownership",
+    body: "The owner withdrew the offer to hand ownership to you. Nothing changed.",
   },
   invite_expiring: {
     subject: "Your invitation expires soon",
@@ -341,6 +362,23 @@ const ar: Table = {
     body: "سُحب منك دور كنت تشغله. إن ظننت أن ذلك خطأ، اسأل مالك الأكاديمية.",
     detailLabel: "الدور",
   },
+  ownership_offered: {
+    subject: "عُرضت عليك الملكية",
+    eyebrow: "الملكية",
+    body: "عرض عليك أحد المالكين أن يسلّمك الملكية. افتح لوحة التحكم لتقبل أو ترفض، وستؤكد أنك أنت. ينتهي العرض بعد 7 أيام، ولا يتغيّر شيء حتى تقبل.",
+    cta: "فتح لوحة التحكم",
+  },
+  ownership_declined: {
+    subject: "رُفض عرض الملكية الذي قدّمته",
+    eyebrow: "الملكية",
+    body: "رفض الشخص الذي عرضت عليه الملكية العرض. لم يتغيّر شيء: ما زلت المالك.",
+    cta: "فتح لوحة التحكم",
+  },
+  ownership_cancelled: {
+    subject: "سُحب عرض الملكية المقدَّم إليك",
+    eyebrow: "الملكية",
+    body: "سحب المالك عرض تسليمك الملكية. لم يتغيّر شيء.",
+  },
   invite_expiring: {
     subject: "دعوتك على وشك الانتهاء",
     eyebrow: "الدعوة",
@@ -515,6 +553,23 @@ const ru: Table = {
     eyebrow: "Доступ",
     body: "Роль, которая у вас была, отозвана. Если это ошибка, обратитесь к владельцу академии.",
     detailLabel: "Роль",
+  },
+  ownership_offered: {
+    subject: "Вам предложили стать владельцем",
+    eyebrow: "Владение",
+    body: "Владелец предложил передать вам права владения. Откройте консоль, чтобы принять или отклонить предложение: потребуется подтвердить, что это вы. Предложение действует 7 дней, и до вашего согласия ничего не меняется.",
+    cta: "Открыть консоль",
+  },
+  ownership_declined: {
+    subject: "Ваше предложение о передаче владения отклонено",
+    eyebrow: "Владение",
+    body: "Человек, которому вы предложили права владения, отказался. Ничего не изменилось: вы по-прежнему владелец.",
+    cta: "Открыть консоль",
+  },
+  ownership_cancelled: {
+    subject: "Предложение о передаче вам владения отозвано",
+    eyebrow: "Владение",
+    body: "Владелец отозвал предложение передать вам права владения. Ничего не изменилось.",
   },
   invite_expiring: {
     subject: "Срок вашего приглашения скоро истекает",
@@ -691,6 +746,23 @@ const hi: Table = {
     body: "आपकी एक भूमिका हटा दी गई है। अगर आपको लगता है कि यह गलती है, तो अकादमी के मालिक से पूछें।",
     detailLabel: "भूमिका",
   },
+  ownership_offered: {
+    subject: "आपको स्वामित्व की पेशकश की गई",
+    eyebrow: "स्वामित्व",
+    body: "एक स्वामी ने आपको स्वामित्व सौंपने की पेशकश की है। स्वीकार या अस्वीकार करने के लिए कंसोल खोलें: आपको पुष्टि करनी होगी कि यह आप ही हैं। पेशकश 7 दिनों बाद समाप्त हो जाती है, और आपके स्वीकार करने तक कुछ नहीं बदलता।",
+    cta: "कंसोल खोलें",
+  },
+  ownership_declined: {
+    subject: "आपकी स्वामित्व पेशकश अस्वीकार कर दी गई",
+    eyebrow: "स्वामित्व",
+    body: "जिस व्यक्ति को आपने स्वामित्व की पेशकश की थी, उसने उसे अस्वीकार कर दिया। कुछ नहीं बदला: आप अब भी स्वामी हैं।",
+    cta: "कंसोल खोलें",
+  },
+  ownership_cancelled: {
+    subject: "आपको दी गई स्वामित्व पेशकश वापस ले ली गई",
+    eyebrow: "स्वामित्व",
+    body: "स्वामी ने आपको स्वामित्व सौंपने की पेशकश वापस ले ली। कुछ नहीं बदला।",
+  },
   invite_expiring: {
     subject: "आपका निमंत्रण जल्द समाप्त हो रहा है",
     eyebrow: "निमंत्रण",
@@ -865,6 +937,23 @@ const ur: Table = {
     eyebrow: "رسائی",
     body: "آپ کا ایک کردار واپس لے لیا گیا ہے۔ اگر آپ کے خیال میں یہ غلطی ہے تو اکیڈمی کے مالک سے پوچھیں۔",
     detailLabel: "کردار",
+  },
+  ownership_offered: {
+    subject: "آپ کو ملکیت کی پیشکش کی گئی",
+    eyebrow: "ملکیت",
+    body: "ایک مالک نے آپ کو ملکیت سونپنے کی پیشکش کی ہے۔ قبول یا مسترد کرنے کے لیے کنسول کھولیں: آپ کو تصدیق کرنی ہوگی کہ یہ آپ ہی ہیں۔ پیشکش 7 دن بعد ختم ہو جاتی ہے، اور آپ کے قبول کرنے تک کچھ نہیں بدلتا۔",
+    cta: "کنسول کھولیں",
+  },
+  ownership_declined: {
+    subject: "آپ کی ملکیت کی پیشکش مسترد کر دی گئی",
+    eyebrow: "ملکیت",
+    body: "جس شخص کو آپ نے ملکیت کی پیشکش کی تھی اس نے اسے مسترد کر دیا۔ کچھ نہیں بدلا: آپ اب بھی مالک ہیں۔",
+    cta: "کنسول کھولیں",
+  },
+  ownership_cancelled: {
+    subject: "آپ کو دی گئی ملکیت کی پیشکش واپس لے لی گئی",
+    eyebrow: "ملکیت",
+    body: "مالک نے آپ کو ملکیت سونپنے کی پیشکش واپس لے لی۔ کچھ نہیں بدلا۔",
   },
   invite_expiring: {
     subject: "آپ کا دعوت نامہ جلد ختم ہو رہا ہے",
@@ -1041,6 +1130,23 @@ const bn: Table = {
     body: "আপনার একটি ভূমিকা সরিয়ে নেওয়া হয়েছে। এটি ভুল মনে হলে একাডেমির মালিককে জিজ্ঞেস করুন।",
     detailLabel: "ভূমিকা",
   },
+  ownership_offered: {
+    subject: "আপনাকে মালিকানার প্রস্তাব দেওয়া হয়েছে",
+    eyebrow: "মালিকানা",
+    body: "একজন মালিক আপনাকে মালিকানা হস্তান্তরের প্রস্তাব দিয়েছেন। গ্রহণ বা প্রত্যাখ্যান করতে কনসোল খুলুন: আপনাকে নিশ্চিত করতে হবে যে এটি আপনিই। প্রস্তাবটি 7 দিন পরে শেষ হয়ে যায়, আর আপনি গ্রহণ না করা পর্যন্ত কিছুই বদলায় না।",
+    cta: "কনসোল খুলুন",
+  },
+  ownership_declined: {
+    subject: "আপনার মালিকানার প্রস্তাব প্রত্যাখ্যাত হয়েছে",
+    eyebrow: "মালিকানা",
+    body: "যাঁকে আপনি মালিকানার প্রস্তাব দিয়েছিলেন, তিনি তা প্রত্যাখ্যান করেছেন। কিছুই বদলায়নি: আপনি এখনও মালিক।",
+    cta: "কনসোল খুলুন",
+  },
+  ownership_cancelled: {
+    subject: "আপনাকে দেওয়া মালিকানার প্রস্তাব প্রত্যাহার করা হয়েছে",
+    eyebrow: "মালিকানা",
+    body: "মালিক আপনাকে মালিকানা হস্তান্তরের প্রস্তাব প্রত্যাহার করেছেন। কিছুই বদলায়নি।",
+  },
   invite_expiring: {
     subject: "আপনার আমন্ত্রণের মেয়াদ শিগগির শেষ হবে",
     eyebrow: "আমন্ত্রণ",
@@ -1215,6 +1321,23 @@ const ml: Table = {
     eyebrow: "ആക്‌സസ്",
     body: "നിങ്ങൾക്കുണ്ടായിരുന്ന ഒരു റോൾ നീക്കം ചെയ്തു. ഇത് തെറ്റാണെന്ന് തോന്നുന്നുവെങ്കിൽ അക്കാദമിയുടെ ഉടമയോട് ചോദിക്കുക.",
     detailLabel: "റോൾ",
+  },
+  ownership_offered: {
+    subject: "നിങ്ങൾക്ക് ഉടമസ്ഥാവകാശം വാഗ്ദാനം ചെയ്തു",
+    eyebrow: "ഉടമസ്ഥാവകാശം",
+    body: "ഒരു ഉടമ നിങ്ങൾക്ക് ഉടമസ്ഥാവകാശം കൈമാറാൻ വാഗ്ദാനം ചെയ്തു. സ്വീകരിക്കാനോ നിരസിക്കാനോ കൺസോൾ തുറക്കുക: ഇത് നിങ്ങളാണെന്ന് സ്ഥിരീകരിക്കേണ്ടിവരും. വാഗ്ദാനം 7 ദിവസത്തിനുശേഷം അവസാനിക്കും, നിങ്ങൾ സ്വീകരിക്കുന്നതുവരെ ഒന്നും മാറില്ല.",
+    cta: "കൺസോൾ തുറക്കുക",
+  },
+  ownership_declined: {
+    subject: "നിങ്ങളുടെ ഉടമസ്ഥാവകാശ വാഗ്ദാനം നിരസിച്ചു",
+    eyebrow: "ഉടമസ്ഥാവകാശം",
+    body: "നിങ്ങൾ ഉടമസ്ഥാവകാശം വാഗ്ദാനം ചെയ്ത വ്യക്തി അത് നിരസിച്ചു. ഒന്നും മാറിയില്ല: നിങ്ങൾ ഇപ്പോഴും ഉടമയാണ്.",
+    cta: "കൺസോൾ തുറക്കുക",
+  },
+  ownership_cancelled: {
+    subject: "നിങ്ങൾക്കുള്ള ഉടമസ്ഥാവകാശ വാഗ്ദാനം പിൻവലിച്ചു",
+    eyebrow: "ഉടമസ്ഥാവകാശം",
+    body: "നിങ്ങൾക്ക് ഉടമസ്ഥാവകാശം കൈമാറാനുള്ള വാഗ്ദാനം ഉടമ പിൻവലിച്ചു. ഒന്നും മാറിയില്ല.",
   },
   invite_expiring: {
     subject: "നിങ്ങളുടെ ക്ഷണം ഉടൻ കാലഹരണപ്പെടും",
@@ -1391,6 +1514,23 @@ const fil: Table = {
     body: "Inalis ang isang role na hawak mo. Kung sa tingin mo ay pagkakamali ito, tanungin ang may-ari ng akademya.",
     detailLabel: "Role",
   },
+  ownership_offered: {
+    subject: "Inalok ka ng pagmamay-ari",
+    eyebrow: "Pagmamay-ari",
+    body: "Inalok ka ng isang may-ari na ipasa sa iyo ang pagmamay-ari. Buksan ang console para tanggapin o tanggihan: kukumpirmahin mong ikaw ito. Mawawalan ng bisa ang alok pagkalipas ng 7 araw, at walang magbabago hangga't hindi mo ito tinatanggap.",
+    cta: "Buksan ang console",
+  },
+  ownership_declined: {
+    subject: "Tinanggihan ang iyong alok ng pagmamay-ari",
+    eyebrow: "Pagmamay-ari",
+    body: "Tinanggihan ito ng taong inalok mo ng pagmamay-ari. Walang nagbago: ikaw pa rin ang may-ari.",
+    cta: "Buksan ang console",
+  },
+  ownership_cancelled: {
+    subject: "Binawi ang alok ng pagmamay-ari sa iyo",
+    eyebrow: "Pagmamay-ari",
+    body: "Binawi ng may-ari ang alok na ipasa sa iyo ang pagmamay-ari. Walang nagbago.",
+  },
   invite_expiring: {
     subject: "Malapit nang mag-expire ang iyong imbitasyon",
     eyebrow: "Imbitasyon",
@@ -1565,6 +1705,23 @@ const fa: Table = {
     eyebrow: "دسترسی",
     body: "یکی از نقش‌های شما برداشته شد. اگر فکر می‌کنید اشتباهی رخ داده، از مالک آکادمی بپرسید.",
     detailLabel: "نقش",
+  },
+  ownership_offered: {
+    subject: "مالکیت به شما پیشنهاد شد",
+    eyebrow: "مالکیت",
+    body: "یکی از مالکان پیشنهاد کرده است مالکیت را به شما واگذار کند. برای پذیرفتن یا رد کردن، کنسول را باز کنید: باید تأیید کنید که خودتان هستید. پیشنهاد پس از 7 روز منقضی می‌شود و تا وقتی نپذیرید چیزی تغییر نمی‌کند.",
+    cta: "باز کردن کنسول",
+  },
+  ownership_declined: {
+    subject: "پیشنهاد مالکیت شما رد شد",
+    eyebrow: "مالکیت",
+    body: "کسی که مالکیت را به او پیشنهاد دادید آن را رد کرد. چیزی تغییر نکرد: شما همچنان مالک هستید.",
+    cta: "باز کردن کنسول",
+  },
+  ownership_cancelled: {
+    subject: "پیشنهاد مالکیت به شما پس گرفته شد",
+    eyebrow: "مالکیت",
+    body: "مالک پیشنهاد واگذاری مالکیت به شما را پس گرفت. چیزی تغییر نکرد.",
   },
   invite_expiring: {
     subject: "دعوت‌نامه شما به‌زودی منقضی می‌شود",
@@ -1741,6 +1898,23 @@ const zhHans: Table = {
     body: "你的一个角色已被收回。如果你认为这是误操作，请询问学院的所有者。",
     detailLabel: "角色",
   },
+  ownership_offered: {
+    subject: "有人向你提出转让所有权",
+    eyebrow: "所有权",
+    body: "一位所有者提出将所有权转让给你。打开控制台接受或拒绝：你需要确认是本人操作。该提议 7 天后失效，在你接受之前不会有任何变化。",
+    cta: "打开控制台",
+  },
+  ownership_declined: {
+    subject: "你的所有权转让提议被拒绝",
+    eyebrow: "所有权",
+    body: "你提议转让所有权的对象拒绝了该提议。没有任何变化：你仍是所有者。",
+    cta: "打开控制台",
+  },
+  ownership_cancelled: {
+    subject: "向你提出的所有权转让已撤回",
+    eyebrow: "所有权",
+    body: "所有者撤回了将所有权转让给你的提议。没有任何变化。",
+  },
   invite_expiring: {
     subject: "你的邀请即将过期",
     eyebrow: "邀请",
@@ -1915,6 +2089,23 @@ const fr: Table = {
     eyebrow: "Accès",
     body: "Un de vos rôles vous a été retiré. Si vous pensez qu'il s'agit d'une erreur, adressez-vous au propriétaire de l'académie.",
     detailLabel: "Rôle",
+  },
+  ownership_offered: {
+    subject: "On vous propose la propriété",
+    eyebrow: "Propriété",
+    body: "Un propriétaire propose de vous transférer la propriété. Ouvrez la console pour accepter ou refuser : vous confirmerez votre identité. L'offre expire au bout de 7 jours, et rien ne change tant que vous n'acceptez pas.",
+    cta: "Ouvrir la console",
+  },
+  ownership_declined: {
+    subject: "Votre offre de transfert de propriété a été refusée",
+    eyebrow: "Propriété",
+    body: "La personne à qui vous avez proposé la propriété l'a refusée. Rien n'a changé : vous restez propriétaire.",
+    cta: "Ouvrir la console",
+  },
+  ownership_cancelled: {
+    subject: "Une offre de propriété qui vous était faite a été retirée",
+    eyebrow: "Propriété",
+    body: "Le propriétaire a retiré l'offre de vous transférer la propriété. Rien n'a changé.",
   },
   invite_expiring: {
     subject: "Votre invitation expire bientôt",
@@ -2091,6 +2282,23 @@ const es: Table = {
     body: "Se te retiró un rol que tenías. Si crees que es un error, pregunta al propietario de la academia.",
     detailLabel: "Rol",
   },
+  ownership_offered: {
+    subject: "Te ofrecieron la propiedad",
+    eyebrow: "Propiedad",
+    body: "Un propietario te ofreció transferirte la propiedad. Abre la consola para aceptar o rechazar: confirmarás que eres tú. La oferta caduca a los 7 días y nada cambia hasta que aceptes.",
+    cta: "Abrir la consola",
+  },
+  ownership_declined: {
+    subject: "Rechazaron tu oferta de propiedad",
+    eyebrow: "Propiedad",
+    body: "La persona a la que ofreciste la propiedad la rechazó. Nada cambió: sigues siendo el propietario.",
+    cta: "Abrir la consola",
+  },
+  ownership_cancelled: {
+    subject: "Se retiró una oferta de propiedad para ti",
+    eyebrow: "Propiedad",
+    body: "El propietario retiró la oferta de transferirte la propiedad. Nada cambió.",
+  },
   invite_expiring: {
     subject: "Tu invitación caduca pronto",
     eyebrow: "Invitación",
@@ -2265,6 +2473,23 @@ const ptBR: Table = {
     eyebrow: "Acesso",
     body: "Uma função que você tinha foi removida. Se achar que é um erro, fale com o proprietário da academia.",
     detailLabel: "Função",
+  },
+  ownership_offered: {
+    subject: "Ofereceram a você a propriedade",
+    eyebrow: "Propriedade",
+    body: "Um proprietário ofereceu transferir a propriedade para você. Abra o console para aceitar ou recusar: você vai confirmar que é você. A oferta expira em 7 dias, e nada muda até você aceitar.",
+    cta: "Abrir o console",
+  },
+  ownership_declined: {
+    subject: "Sua oferta de propriedade foi recusada",
+    eyebrow: "Propriedade",
+    body: "A pessoa a quem você ofereceu a propriedade recusou. Nada mudou: você continua sendo o proprietário.",
+    cta: "Abrir o console",
+  },
+  ownership_cancelled: {
+    subject: "Uma oferta de propriedade para você foi retirada",
+    eyebrow: "Propriedade",
+    body: "O proprietário retirou a oferta de transferir a propriedade para você. Nada mudou.",
   },
   invite_expiring: {
     subject: "Seu convite expira em breve",
@@ -2442,6 +2667,23 @@ const de: Table = {
     body: "Eine Ihrer Rollen wurde entzogen. Wenn Sie das für einen Fehler halten, fragen Sie die Inhaberin oder den Inhaber der Akademie.",
     detailLabel: "Rolle",
   },
+  ownership_offered: {
+    subject: "Ihnen wurde die Inhaberschaft angeboten",
+    eyebrow: "Inhaberschaft",
+    body: "Ein Inhaber hat angeboten, Ihnen die Inhaberschaft zu übergeben. Öffnen Sie die Konsole, um anzunehmen oder abzulehnen: Sie bestätigen dabei, dass Sie es sind. Das Angebot verfällt nach 7 Tagen, und bis Sie annehmen, ändert sich nichts.",
+    cta: "Konsole öffnen",
+  },
+  ownership_declined: {
+    subject: "Ihr Angebot zur Übergabe der Inhaberschaft wurde abgelehnt",
+    eyebrow: "Inhaberschaft",
+    body: "Die Person, der Sie die Inhaberschaft angeboten haben, hat abgelehnt. Nichts hat sich geändert: Sie sind weiterhin Inhaber.",
+    cta: "Konsole öffnen",
+  },
+  ownership_cancelled: {
+    subject: "Ein Angebot der Inhaberschaft an Sie wurde zurückgezogen",
+    eyebrow: "Inhaberschaft",
+    body: "Der Inhaber hat das Angebot, Ihnen die Inhaberschaft zu übergeben, zurückgezogen. Nichts hat sich geändert.",
+  },
   invite_expiring: {
     subject: "Ihre Einladung läuft bald ab",
     eyebrow: "Einladung",
@@ -2616,6 +2858,23 @@ const tr: Table = {
     eyebrow: "Erişim",
     body: "Sahip olduğunuz bir rol geri alındı. Bunun bir hata olduğunu düşünüyorsanız akademinin sahibine sorun.",
     detailLabel: "Rol",
+  },
+  ownership_offered: {
+    subject: "Size sahiplik teklif edildi",
+    eyebrow: "Sahiplik",
+    body: "Bir sahip, sahipliği size devretmeyi teklif etti. Kabul etmek veya reddetmek için konsolu açın: siz olduğunuzu onaylayacaksınız. Teklif 7 gün sonra geçersiz olur ve siz kabul edene kadar hiçbir şey değişmez.",
+    cta: "Konsolu açın",
+  },
+  ownership_declined: {
+    subject: "Sahiplik teklifiniz reddedildi",
+    eyebrow: "Sahiplik",
+    body: "Sahiplik teklif ettiğiniz kişi teklifi reddetti. Hiçbir şey değişmedi: sahip hâlâ sizsiniz.",
+    cta: "Konsolu açın",
+  },
+  ownership_cancelled: {
+    subject: "Size yapılan sahiplik teklifi geri çekildi",
+    eyebrow: "Sahiplik",
+    body: "Sahip, sahipliği size devretme teklifini geri çekti. Hiçbir şey değişmedi.",
   },
   invite_expiring: {
     subject: "Davetinizin süresi yakında doluyor",

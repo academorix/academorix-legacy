@@ -7,6 +7,7 @@
  */
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useFlag } from "@academorix/api/react";
+import { appsStoreOpen } from "@academorix/domain";
 import {
   Component,
   isValidElement,
@@ -31,6 +32,7 @@ import {
 import { lastRoute } from "@/components/dashboard/settings/last-route";
 import { SettingsBackdropFrame } from "@/components/platform/settings-window/backdrop";
 import { closeTarget } from "@/components/platform/settings-window/model";
+import { APP_ENV } from "@/lib/config";
 import { canonicalPath, LEGACY_ROUTE_PATHS } from "@/lib/legacy-routes";
 
 import {
@@ -230,10 +232,9 @@ const FinanceReports = named(
 );
 const AttendanceAnalytics = named(attendanceAnalytics, "AttendanceAnalyticsView");
 const AthleteAttendance = named(attendanceAnalytics, "AthleteAttendanceRoute");
-const FinanceOverview = named(
-  () => import("@/components/dashboard/finance-ops/overview-view"),
-  "FinanceOverviewView",
-);
+const financeOverview = () => import("@/components/dashboard/finance-ops/overview-view");
+const FinanceOverview = named(financeOverview, "FinanceOverviewView");
+const FinanceBudget = named(financeOverview, "FinanceBudgetRoute");
 const Announcements = named(
   () => import("@/components/dashboard/announcements-view"),
   "AnnouncementsView",
@@ -365,6 +366,8 @@ const SportsSettings = named(settings, "SportsInSettings");
 const SpecSettings = named(settings, "SpecSettingsPage");
 const FrameworkSettings = named(settings, "FrameworkSettingsPage");
 const MemberDefaults = named(settings, "MemberDefaultsPage");
+const LayoutOverviewSettings = named(settings, "LayoutOverviewPage");
+const LayoutArrange = named(settings, "LayoutArrangeRoute");
 const SalesBilling = named(settings, "SalesBillingPage");
 const PoliciesSettings = named(settings, "PoliciesPage");
 const SpecRow = named(settings, "SpecRowDrawer");
@@ -412,12 +415,24 @@ const AuthReturn = named(authStatus, "AuthReturnPage");
 const SsoComplete = named(() => import("@/routes/sso-complete"), "default");
 const ChooseRealm = named(() => import("@/routes/choose-realm"), "default");
 const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
+const OAuthAuthorize = named(() => import("@/routes/oauth-authorize"), "default");
+const AiApprove = named(() => import("@/routes/ai-approve"), "default");
+const AiBriefStop = named(() => import("@/routes/ai-brief-stop"), "default");
+const LinkChat = named(() => import("@/routes/link-chat"), "default");
 // "This wasn't me" on an email-unlock notice (ACA-2901 f4).
 const WasntMe = named(() => import("@/routes/wasnt-me"), "default");
 const SearchResults = named(() => import("@/routes/search"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // "Get the apps" (X19): a sub-page reached from the account menu and the help panel.
 const AppsPage = named(() => import("@/components/dashboard/apps/apps-page"), "AppsPage");
+// The Apps store's install hand-off (ACA-2606): /apps/<appId> opens the app's install drawer. Not a
+// route in a production build while the store is closed there (the same switch as the store's
+// pages and tenancy's install endpoints, `APPS_STORE_IN_PRODUCTION` in @academorix/domain).
+const APPS_STORE_OPEN = appsStoreOpen(APP_ENV === "production");
+const AppInstallPage = named(
+  () => import("@/components/dashboard/apps/install-drawer"),
+  "AppInstallPage",
+);
 const StreamingAppPage = named(
   () => import("@/components/dashboard/apps/streaming-app-page"),
   "StreamingAppPage",
@@ -556,6 +571,11 @@ const Standings = named(competition, "StandingsView");
 const CompetitionHistory = named(competition, "CompetitionHistoryView");
 const MatchLive = named(competition, "MatchLiveView");
 const MatchReports = named(competition, "MatchReportsView");
+// Approvals for writes an outside assistant asked for (ACA-2723, behind `ai.approvals.outside`).
+const OutsideApprovals = named(
+  () => import("@/components/dashboard/assistant/outside-approvals"),
+  "OutsideApprovalsView",
+);
 // Auto stories (plan ai-full-scope §17): the story draft approval queue.
 const StoryDrafts = named(() => import("@/components/dashboard/community"), "StoryDraftsView");
 // Video analysis (phase 5a, behind `video.analysis`): the coach's match review.
@@ -957,6 +977,24 @@ export const routes: RouteObject[] = [
         path: "desktop/authorize",
         element: fullPage("auth.desktop.docTitle", <DesktopAuthorize />),
       },
+      // An outside assistant asking to connect with OAuth (public; Allow needs the session, ACA-2714).
+      {
+        path: "oauth/authorize",
+        element: fullPage("auth.oauth.docTitle", <OAuthAuthorize />),
+      },
+      // An email approval link: the change the assistant proposed and its one button (ACA-2724).
+      {
+        path: "ai/approve",
+        element: fullPage("auth.aiApprove.docTitle", <AiApprove />),
+      },
+      // A morning brief's opt-out link: what the brief is and its one button (ACA-2736).
+      {
+        path: "ai/brief/stop",
+        element: fullPage("auth.aiBriefStop.docTitle", <AiBriefStop />),
+      },
+      // A chat linking to the Academorix Assistant, or stepping up (public; the token is in the
+      // fragment; confirming needs the session, ACA-2718).
+      { path: "link/chat", element: fullPage("auth.chatLink.docTitle", <LinkChat />) },
       // "This wasn't me" from an email-unlock notice (public like sign-in; ending needs the
       // session and a fresh second factor, ACA-2901 f4). Outside the gate, so its confirmation
       // stays once every session has ended.
@@ -1100,6 +1138,15 @@ export const routes: RouteObject[] = [
               { path: "appearance", element: <FrameworkSettings page="appearance" /> },
               { path: "referrals", element: <FrameworkSettings page="referrals" /> },
               { path: "member-defaults", element: <MemberDefaults /> },
+              // G5 (ACA-1249): the layout overview; Arrange opens as a route drawer over it.
+              {
+                path: "layout",
+                element: <LayoutOverviewSettings />,
+                children: [
+                  { path: "arrange", element: <LayoutArrange /> },
+                  { path: "arrange/:role", element: <LayoutArrange /> },
+                ],
+              },
               {
                 path: ":page",
                 element: (
@@ -1498,6 +1545,7 @@ export const routes: RouteObject[] = [
           {
             path: "finance/overview",
             element: page("console.finance.overview.title", <FinanceOverview />),
+            children: [{ path: "budgets/new", element: <FinanceBudget /> }],
           },
           {
             path: "attendance/analytics",
@@ -1765,7 +1813,13 @@ export const routes: RouteObject[] = [
               { path: ":broadcastId", element: <EmergencyRollCall /> },
             ],
           },
-          // AI has no pages: old links open the assistant panel instead.
+          // The one AI page: approving a change an outside assistant asked for (ACA-2723); the
+          // "waiting for your approval" push opens it with `?id=`.
+          {
+            path: "ai/approvals",
+            element: page("assistant.outsideApprovals.title", <OutsideApprovals />),
+          },
+          // Otherwise AI has no pages: old links open the assistant panel instead.
           { path: "ai/:assistant?", element: <AiRedirect /> },
           // Display ids and QR tokens (spec 056 §16): /r/ATH-000123 → the record.
           { path: "r/:ref", element: page("console.route.openRecord", <RecordRedirect />) },
@@ -1782,6 +1836,15 @@ export const routes: RouteObject[] = [
             path: "apps/streaming",
             element: page("console.apps.streaming.title", <StreamingAppPage />),
           },
+          // The store hands off with the app's id only; the server decides the rest (ACA-2606).
+          ...(APPS_STORE_OPEN
+            ? [
+                {
+                  path: "apps/:appId",
+                  element: page("console.apps.install.pageTitle", <AppInstallPage />),
+                },
+              ]
+            : []),
           { path: "search", element: page("console.search.title", <SearchResults />) },
           {
             path: "me/safeguarding-lead",

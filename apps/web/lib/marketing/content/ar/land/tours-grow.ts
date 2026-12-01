@@ -182,11 +182,15 @@ export const STRINGS: Record<string, string> = {
     "نعرض لك موقعك أنت، مبنياً من أكاديمية تجريبية مُعدّة برياضاتك وفروعك.",
   "The trial needs no card. No VAT on Academorix prices.":
     "التجربة لا تحتاج إلى بطاقة. لا ضريبة قيمة مضافة على أسعار Academorix.",
-  "Campaigns by email, push and text only to guardians and adult athletes who opted in, never to a child, with every yes and no kept on the record and consent checked twice.":
-    "حملات بالبريد والإشعارات والرسائل النصية، تصل فقط إلى أولياء الأمور واللاعبين البالغين الذين وافقوا، ولا تصل أبداً إلى طفل، مع حفظ كل موافقة ورفض في السجل وفحص الموافقة مرتين.",
   "Stop messaging families who never said yes": "توقف عن مراسلة أسر لم توافق",
-  "Academorix sends campaigns by email, push and text only to guardians and adult athletes who opted in, never to a child, and keeps every yes and no on the record. You plan, approve and send; the system checks consent twice.":
-    "ترسل Academorix الحملات بالبريد والإشعارات والرسائل النصية فقط إلى أولياء الأمور واللاعبين البالغين الذين وافقوا، ولا ترسلها أبداً إلى طفل، وتحفظ كل موافقة ورفض في السجل. أنت تخطط وتعتمد وترسل، والنظام يفحص الموافقة مرتين.",
+  "Campaigns by email, push, text and in-app only to guardians and adult athletes who opted in, never to a child, with every yes and no kept on the record and consent checked twice.":
+    "حملات بالبريد والإشعارات والرسائل النصية والرسائل داخل التطبيق، تصل فقط إلى أولياء الأمور واللاعبين البالغين الذين وافقوا، ولا تصل أبداً إلى طفل، مع حفظ كل موافقة ورفض في السجل وفحص الموافقة مرتين.",
+  "Academorix sends campaigns by email, push, text and in-app only to guardians and adult athletes who opted in, never to a child, and keeps every yes and no on the record. You plan, approve and send; the system checks consent twice.":
+    "ترسل Academorix الحملات بالبريد والإشعارات والرسائل النصية والرسائل داخل التطبيق فقط إلى أولياء الأمور واللاعبين البالغين الذين وافقوا، ولا ترسلها أبداً إلى طفل، وتحفظ كل موافقة ورفض في السجل. أنت تخطط وتعتمد وترسل، والنظام يفحص الموافقة مرتين.",
+  "Website and ad numbers, next to your campaigns": "أرقام الموقع والإعلانات، بجانب حملاتك",
+  "Each connection names the provider; you keep your own accounts. Google Analytics and the ad channels are coming. Works with, not endorsed by.":
+    "كل ربط يسمّي المزوّد، وتبقى حساباتك ملكك. Google Analytics وقنوات الإعلان قادمة. يعمل مع هذه الجهات دون أن تزكيه.",
+  "Ads, reviews and search": "الإعلانات والتقييمات والبحث",
   Unifonic: "Unifonic",
   Twilio: "Twilio",
   WhatsApp: "WhatsApp",
@@ -251,16 +255,10 @@ export const STRINGS: Record<string, string> = {
   "Referrals and rewards: families who referred a friend and the rewards given":
     "الإحالات والمكافآت: الأسر التي أحالت صديقاً والمكافآت الممنوحة.",
   "On the way": "في الطريق",
-  "Social, ads and website numbers, next to your campaigns":
-    "أرقام التواصل الاجتماعي والإعلانات والموقع، بجانب حملاتك",
-  "Social, ads and reviews": "التواصل الاجتماعي والإعلانات والتقييمات",
   "Designed and on the way, and not in the product today. Each one is read-only next to your enquiries, so you see what brought a family in.":
     "مصممة وفي الطريق، وليست في المنتج اليوم. كلٌّ منها للقراءة فقط بجانب استفساراتك، فترى ما جلب الأسرة.",
   "Each one is read-only next to your enquiries, so you see what brought a family in.":
     "كلٌّ منها للقراءة فقط بجانب استفساراتك، فترى ما جلب الأسرة.",
-  "Social posting and numbers": "النشر وأرقام التواصل الاجتماعي",
-  "Plan posts and see each channel next to your enquiries.":
-    "خطط للمنشورات وشاهد كل قناة بجانب استفساراتك.",
   "Social: Instagram, Facebook and other channels with followers, reach and engagement for the academy. Coming":
     "التواصل الاجتماعي: Instagram وFacebook وقنوات أخرى بالمتابعين والوصول والتفاعل للأكاديمية. قريباً",
   "Social: Instagram, Facebook and other channels with followers, reach and engagement for the academy":
@@ -279,8 +277,6 @@ export const STRINGS: Record<string, string> = {
     "تطبيق الإعلانات: الإنفاق وحجوزات التجربة والتسجيلات وتكلفة التسجيل لكل منصة إعلانية. قريباً",
   "The Ads app: spend, trial bookings, registrations and cost per registration per ad platform":
     "تطبيق الإعلانات: الإنفاق وحجوزات التجربة والتسجيلات وتكلفة التسجيل لكل منصة إعلانية.",
-  "Ad, social and search channels you already use. Each connection names the provider; you keep your own accounts.":
-    "قنوات الإعلان والتواصل الاجتماعي والبحث التي تستخدمها أصلاً. كل ربط يسمّي المزوّد، وتبقى حساباتك ملكك.",
   Instagram: "Instagram",
   "Google Analytics": "Google Analytics",
   "Ad results beside your own numbers": "نتائج الإعلانات بجانب أرقامك",
@@ -336,7 +332,6 @@ export const STRINGS: Record<string, string> = {
   "Text cost shown in message parts": "تكلفة الرسالة النصية بوحدات الرسالة",
   "In-app messages: inbox card, app banner, website bar":
     "رسائل داخل التطبيق: بطاقة في الوارد ولافتة في التطبيق وشريط على الموقع",
-  "WhatsApp promotions": "عروض WhatsApp",
   "Grow and measure": "نمِّ وقِس",
   "Saved audiences you reuse": "جماهير محفوظة تعيد استخدامها",
   "Automations: trigger, wait, send": "الأتمتة: محفّز وانتظار وإرسال",
@@ -344,7 +339,6 @@ export const STRINGS: Record<string, string> = {
     "نتائج مع التسجيلات والمدفوعات خلال 14 يوماً",
   "Referrals and rewards in the app": "الإحالات والمكافآت في التطبيق",
   "Templates and a second approver above 200 people": "قوالب ومعتمد ثانٍ فوق 200 شخص",
-  "Posting to your social channels from Academorix": "النشر على قنواتك الاجتماعية من Academorix",
   "The Ads app and hashed audiences": "تطبيق الإعلانات وجماهير مشفّرة",
   "Reviews inbox and reply drafts": "صندوق المراجعات ومسودات الردود",
   "Search visibility": "الظهور في نتائج البحث",
@@ -567,8 +561,6 @@ export const STRINGS: Record<string, string> = {
   "Own WhatsApp number": "رقم WhatsApp خاص بك",
   "On Academorix's WhatsApp account": "على حساب WhatsApp الخاص بـ Academorix",
 
-  "Set-up {{price:addon.whatsapp_number.starter.setup}} once. Your own WhatsApp account stays a free connection":
-    "رسوم إعداد {{price:addon.whatsapp_number.starter.setup}} مرة واحدة. ويبقى ربط حساب WhatsApp الخاص بك مجانياً",
   "500 minutes stored, 10,000 delivered": "500 دقيقة مخزنة و10,000 مُسلَّمة",
 
   "1,000 stored, 20,000 delivered": "1,000 مخزنة و20,000 مُسلَّمة",
@@ -615,8 +607,6 @@ export const STRINGS: Record<string, string> = {
   "Price shown at checkout": "السعر يظهر عند الدفع",
   "Room and support": "الغرفة والدعم",
   "Premium support": "دعم متميز",
-  "4 hour response, WhatsApp line, quarterly review":
-    "استجابة خلال 4 ساعات وخط WhatsApp ومراجعة كل ربع سنة",
 
   "Data import and two trainings. Priced once": "استيراد البيانات وتدريبان. يُسعَّر مرة واحدة",
 
@@ -1153,7 +1143,7 @@ export const STRINGS: Record<string, string> = {
   "Wallet credit first, then card": "رصيد المحفظة أولاً، ثم البطاقة",
   "Or added to the family's next invoice": "أو يُضاف إلى فاتورة الأسرة التالية",
   "Family prices with VAT included": "أسعار الأسر شاملة ضريبة القيمة المضافة",
-  "A tax invoice for every order": "فاتورة ضريبية لكل طلب",
+  "An invoice for every order": "فاتورة لكل طلب",
   "Refunds go back the way they paid": "المبالغ المستردة تعود بالطريقة التي دُفعت بها",
   "Guests pay by card and become enquiries": "الضيوف يدفعون بالبطاقة ويصبحون استفسارات",
   "Not in the first version": "ليس في النسخة الأولى",
@@ -1177,6 +1167,36 @@ export const STRINGS: Record<string, string> = {
   "See an order from size to collection": "شاهد طلباً من المقاس إلى الاستلام",
   "We show you the catalogue, an order and a collection on a practice academy set up with your sports and your kit, then answer your questions.":
     "نعرض لك الكتالوج وطلباً واستلاماً على أكاديمية تجريبية مُعدّة برياضاتك وزيّك، ثم نجيب عن أسئلتك.",
+  // ACA-2608: the Apps page as a short overview (board AppsStoreLanding) and the Product menu's store link.
+  "Add what you need, on one bill": "أضف ما تحتاجه، على فاتورة واحدة",
+  "Apps is the store inside your console. Switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, priced once, in {{currency}}.":
+    "Apps هو المتجر داخل لوحة التحكم. فعّل إضافة، واختر الخدمة التي تعمل معها، فتصل إلى فاتورة Academorix التي تتلقاها أصلاً، بسعر واحد بـ {{currency}}.",
+  "Open the Apps store": "افتح متجر التطبيقات",
+  "Priced once, in {{currency}}": "سعر واحد بـ {{currency}}",
+  "Your add-ons, a month on {plan}": "إضافاتك، شهرياً على خطة {plan}",
+  "{count} apps on the shelf. Switched on: {names}, {total} a month on {plan}.":
+    "عدد التطبيقات على الرف: {count}. المفعّلة منها: {names}، بمبلغ {total} شهرياً على خطة {plan}.",
+  "{count} apps on the shelf.": "عدد التطبيقات على الرف: {count}.",
+  "The store is in your console. Every app shows its price and what it reads before anyone adds it.":
+    "المتجر داخل لوحة التحكم. يعرض كل تطبيق سعره وما يقرؤه قبل أن يضيفه أحد.",
+  "Find it by what you need": "اعثر عليه بحسب ما تحتاجه",
+  "Categories, and a search that knows services by name.": "فئات، وبحث يعرف الخدمات بأسمائها.",
+  "Search knows the services inside each app": "البحث يعرف الخدمات داخل كل تطبيق",
+  "A month, in {{currency}}, before you add it, for the plan you are on.":
+    "شهرياً بـ {{currency}}، قبل أن تضيفه، للخطة التي أنت عليها.",
+  "Paid apps wait for an owner. No app reads medical, safeguarding or messages.":
+    "التطبيقات المدفوعة تنتظر قرار المالك. ولا يقرأ أي تطبيق البيانات الطبية أو بيانات الحماية أو الرسائل.",
+  Mariam: "مريم",
+  "{name} asks for {app}": "طلب من {name}: {app}",
+  "Mariam Saleh, admin · today 10:12": "مريم صالح، مسؤولة · اليوم 10:12",
+  "Price on {plan}": "السعر على خطة {plan}",
+  "Review and add": "راجِع وأضِف",
+  Decline: "ارفض",
+  "The Apps store": "متجر التطبيقات",
+  "Every app, with its price and permissions": "كل تطبيق، بسعره وصلاحياته",
+  "Browse the store before you sign in. {apps} apps in {categories} categories, priced in {{currency}}.":
+    "تصفّح المتجر قبل تسجيل الدخول: {apps} تطبيقاً في {categories} فئات، بأسعار بـ {{currency}}.",
+  "Every app with its price": "كل تطبيق بسعره",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
@@ -1195,4 +1215,5 @@ export const MARKS: Record<string, string> = {
   "Leave the spreadsheet. Keep every row.": "واحتفظ بكل صف",
   "Start with the file you already have": "الذي لديك",
   "Kit sorted before the first session": "قبل الجلسة الأولى",
+  "Add what you need, on one bill": "فاتورة واحدة",
 };

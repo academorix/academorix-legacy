@@ -1,3 +1,4 @@
+import { nativePasskeyErrorName } from "@academorix/identity";
 import type { NativePasskeyCeremony } from "@academorix/identity/better-auth";
 import { NativeModules } from "react-native";
 import { Passkey, type PasskeyCreateRequest, type PasskeyGetRequest } from "react-native-passkey";
@@ -6,19 +7,9 @@ import { Passkey, type PasskeyCreateRequest, type PasskeyGetRequest } from "reac
  * The platform passkey ceremony (iOS AuthenticationServices / Android Credential Manager via
  * react-native-passkey, docs/adr/0005). Identity hands the creation options over; the
  * registration response goes back to `/identity/me/passkeys/native/verify`. Native errors are
- * renamed to the WebAuthn DOMException names `passkeyErrorName()` reads, so both apps explain a
- * failure the same way.
+ * renamed to the WebAuthn DOMException names by the ONE shared map (`nativePasskeyErrorName`,
+ * ACA-2765), so the app explains and reports a failure exactly as a browser does.
  */
-
-const WEBAUTHN_NAME: Record<string, string> = {
-  UserCancelled: "NotAllowedError",
-  TimedOut: "NotAllowedError",
-  Interrupted: "AbortError",
-  NotSupported: "NotSupportedError",
-  NoCreateOption: "NotSupportedError",
-  BadConfiguration: "SecurityError",
-  CredentialAlreadyExists: "InvalidStateError",
-};
 
 /**
  * Whether this build and device can create a passkey: the native module is in the binary (a
@@ -32,11 +23,10 @@ export function passkeysSupported(): boolean {
   }
 }
 
-/** react-native-passkey rejects with `{ error: "UserCancelled" … }`; rename it for `passkeyErrorName`. */
+/** react-native-passkey rejects with `{ error: "UserCancelled" … }`: carry only the WebAuthn name. */
 function webauthnError(e: unknown): Error {
-  const code = (e as { error?: unknown } | null)?.error;
-  const err = new Error(typeof code === "string" ? code : "passkey failed");
-  err.name = (typeof code === "string" && WEBAUTHN_NAME[code]) || "UnknownError";
+  const err = new Error("passkey failed");
+  err.name = nativePasskeyErrorName(e);
   return err;
 }
 

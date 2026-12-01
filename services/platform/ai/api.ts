@@ -1,6 +1,10 @@
 import { AI_IMAGE_CONSENT_MESSAGE, type AiNotice } from "@academorix/api";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { AI_NOTICE_VERSION, aiCreditAllowance } from "@academorix/domain";
+import {
+  AI_NOTICE_VERSION,
+  aiCreditAllowance,
+  type AssistantQualityMode,
+} from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
@@ -107,14 +111,17 @@ import { AiSettingsRow, AiUsageRow } from "./entities";
 import { flags, withFlagReads } from "./flag-reads";
 import { getOrm } from "./orm";
 import { redactPii } from "./redact";
+import { academyResidency, assertAcademyResidency } from "./residency-gate";
+import { qualityModeFor } from "./quality-modes";
 import {
-  anthropicTierFor,
+  anthropicCallTier,
   bedrockCallTier,
   pickAnthropicModel,
   tierOf,
   type ModelTier,
 } from "./routing";
 import { CREDIT_ROWS, countsAsCredit } from "./usage-fold";
+import { CHANNEL_INVALID, usageChannelOf } from "./channel-metering-rule";
 import {
   aiConfig,
   aiRuns,
@@ -284,7 +291,9 @@ function tierFlag(tier: ModelTier): Promise<{ value: string }> {
  * while the operator's `ai.routing.smallModel` flag is on; off, every text call runs on main. A
  * Bedrock call that carries an image runs on the vision tier (`ai.model.vision`) whatever its tier
  * and whatever the routing flag: an image never goes to a text-only model (image-input.ts). On the
- * Claude API an image call keeps the product's tier (every Claude model reads images).
+ * Claude API an image call keeps the product's tier (every Claude model reads images). The
+ * Assistant's quality mode (ACA-1515, quality-modes.ts), when one applies, asks for its tier
+ * instead (`QUALITY_MODE_TIER`), under the same routing flag and allow-lists.
  */
 export async function routedModel(
   p: AiProvider,
@@ -292,9 +301,13 @@ export async function routedModel(
   capability: string | null = null,
   /** The call needs vision (it carries an image, or asked for `needs: ["vision"]`). */
   vision = false,
+  /** The question's quality mode (null: none applies). */
+  mode: AssistantQualityMode | null = null,
 ): Promise<{ model: string; tier: ModelTier }> {
   const want: ModelTier =
-    p === "bedrock" ? bedrockCallTier(capability, asked, vision) : anthropicTierFor(asked);
+    p === "bedrock"
+      ? bedrockCallTier(capability, asked, vision, mode)
+      : anthropicCallTier(capability, asked, mode);
   const routingOn =
     want === "vision" ||
     (want !== "main" && (await flags.capabilityFlag({ key: "ai.routing.smallModel" })).on);
@@ -346,6 +359,8 @@ export async function pickProvider(
   own: ReadonlySet<AiProvider> = new Set(),
   /** Whether the call carries athlete data (`dataClassOf`); unknown counts as athlete data. */
   dataClass: AiDataClass | null = null,
+  /** The question's quality mode (ACA-1515); null: none applies. */
+  mode: AssistantQualityMode | null = null,
 ): Promise<ProviderPick> {
   const decision = resolveProvider({
     stored,
@@ -357,7 +372,7 @@ export async function pickProvider(
   // call to Bedrock and Bedrock lacks what it needs (web search): it may not go to the Claude API.
   if (athleteDataRefused(decision, missingFeature("bedrock", needs)) || decision.provider === null)
     throw coded.failedPrecondition(ATHLETE_DATA_REFUSED_CODE, ATHLETE_DATA_REFUSED);
-  return pickFor(decision.provider, tier, needs, own, capability);
+  return pickFor(decision.provider, tier, needs, own, capability, mode);
 }
 
 /**
@@ -384,12 +399,19 @@ async function pickFor(
   needs: readonly RequirableFeature[],
   own: ReadonlySet<AiProvider> = new Set(),
   capability: string | null = null,
+  mode: AssistantQualityMode | null = null,
 ): Promise<ProviderPick> {
   const missing = missingFeature(provider, needs);
   if (missing) throw coded.failedPrecondition("ai_not_with_provider", NOT_WITH_PROVIDER[missing]);
   // A call that needs vision (every call with an image needs it, `prepare`) runs on a model that
   // reads images: on Bedrock the vision tier.
-  const { model, tier } = await routedModel(provider, asked, capability, needs.includes("vision"));
+  const { model, tier } = await routedModel(
+    provider,
+    asked,
+    capability,
+    needs.includes("vision"),
+    mode,
+  );
   const region = provider === "bedrock" ? await bedrockRegion() : null;
   // The model must be offered in that Region (AI-D7): a pair off the allow-list never runs.
   if (region !== null && !bedrockOffered(model, region))
@@ -536,6 +558,13 @@ export interface GenerateRequest {
    */
   tier?: string;
   /**
+   * The Assistant's quality mode for this call (ACA-1515): "fast", "balanced" or "smart", never a
+   * model. Read only for the Assistant's own answers while `ai.assistant.qualityModes` is on;
+   * absent = the academy's default. A mode the academy locked out is refused
+   * (`ai_quality_mode_locked`) before anything is spent.
+   */
+  qualityMode?: string | null;
+  /**
    * Tools the product defines for this call (generate only, not stream). With tools the model
    * must answer with a tool call; nothing here executes it — the product validates the input
    * and shows it as a proposal before anything changes.
@@ -565,6 +594,14 @@ export interface GenerateRequest {
    * runs on the vision tier (`ai.model.vision`); a text-only model is never sent one.
    */
   images?: AiImageInput[];
+  /**
+   * The channel this call serves (ACA-2751): "in_app" (default), "whatsapp", "telegram",
+   * "email", "apple" or "brief". Named by the calling service (these endpoints are internal),
+   * stored on the call's `ai_usage` row and audited; everything else is the in-app call's: the
+   * same switches, credits, caps, limits and platform budget check. Any other word is refused
+   * (`ai_channel_invalid`) before anything is spent.
+   */
+  channel?: string;
 }
 
 export interface AiToolDefinition {
@@ -685,6 +722,8 @@ export interface AdmittedRoute {
    * with no image, takes no fallback (it is never answered without vision).
    */
   images: boolean;
+  /** The question's quality mode (ACA-1515): a fallback keeps it. Null: none applies. */
+  qualityMode: AssistantQualityMode | null;
 }
 
 const routeOf = (
@@ -695,12 +734,14 @@ const routeOf = (
     capability?: string | null;
     images?: boolean;
   },
+  qualityMode: AssistantQualityMode | null,
 ): AdmittedRoute => ({
   stored: stored ?? null,
   tier: opts.tier ?? "main",
   needs: [...(opts.needs ?? [])],
   capability: opts.capability ?? null,
   images: opts.images ?? false,
+  qualityMode,
 });
 
 /** What every model call needs before it may go ahead (generate, stream and each step). */
@@ -713,6 +754,11 @@ export interface Admitted {
   region: string | null;
   /** The model tier the call runs on (routing.ts). Stored on the ai_usage row. */
   tier: ModelTier;
+  /**
+   * The Assistant's quality mode the call runs in (ACA-1515): a mode word, never a model. Stored
+   * on the ai_usage row (`quality_mode`) and in the audit record; null when none applies.
+   */
+  qualityMode?: AssistantQualityMode | null;
   fromTopUp: boolean;
   /**
    * What the provider decision read, so a failed call can take its one fallback (AI-D9) through
@@ -785,6 +831,8 @@ export async function admit(
     needs?: readonly RequirableFeature[];
     /** The call carries an image (no provider fallback; a vision fallback drops it). */
     images?: boolean;
+    /** The quality mode the product asked for (ACA-1515; quality-modes.ts decides). */
+    qualityMode?: unknown;
   } = {
     chargesCredit: true,
     userLimit: true,
@@ -799,6 +847,9 @@ export async function admit(
   const cfg = await aiConfig(a.tenantID, legacy);
   // The switch on and the current notice accepted (a switch saved any other way reads as off).
   if (!aiRuns(cfg)) throw coded.failedPrecondition("ai_off", AI_OFF);
+  // The Assistant's quality mode (ACA-1515): a mode the academy locked out is refused here,
+  // before the provider, the credit and the limits.
+  const mode = await qualityModeFor(opts.capability ?? null, opts.qualityMode, cfg);
   // An academy stored as "bedrock" runs on the Claude API while Bedrock is not allowed, for a
   // call without athlete data only; one with athlete data is refused then (ACA-2892).
   const own = await academyKeysOf();
@@ -809,7 +860,11 @@ export async function admit(
     opts.needs,
     ownSet(own),
     callDataClass(opts),
+    mode,
   );
+  // Data residency (ACA-2747 D3, residency-gate.ts): the academy's region is known, open and
+  // served here, and allows this provider at this place, or nothing is spent or sent.
+  await assertAcademyResidency(a, aiRouteOf(pick.provider, pick.region, pick.inferenceGeo));
   // The academy's own key (AI-D11): billed by its provider, so no credit, cap or allowance.
   const ownKey = onAcademyKey(a, pick.provider, own);
   let fromTopUp = false;
@@ -827,8 +882,9 @@ export async function admit(
   return {
     a,
     ...pick,
+    qualityMode: mode,
     fromTopUp,
-    route: routeOf(cfg.provider, opts),
+    route: routeOf(cfg.provider, opts, mode),
     keySource: ownKey ? "academy" : "platform",
   };
 }
@@ -850,6 +906,7 @@ async function admitPriced(
     capability?: string | null;
     needs?: readonly RequirableFeature[];
     images?: boolean;
+    qualityMode?: unknown;
   },
 ): Promise<Admitted> {
   const legacy = await withTenant(await getOrm(), a, async (em) =>
@@ -858,6 +915,8 @@ async function admitPriced(
   const cfg = await aiConfig(a.tenantID, legacy);
   // The switch on and the current notice accepted (a switch saved any other way reads as off).
   if (!aiRuns(cfg)) throw coded.failedPrecondition("ai_off", AI_OFF);
+  // The Assistant's quality mode (ACA-1515): refused here when locked out, before any hold.
+  const mode = await qualityModeFor(opts.capability ?? null, opts.qualityMode, cfg);
   const own = await academyKeysOf();
   const pick = await pickProvider(
     cfg.provider,
@@ -866,7 +925,10 @@ async function admitPriced(
     opts.needs,
     ownSet(own),
     callDataClass(opts),
+    mode,
   );
+  // Data residency (ACA-2747 D3, residency-gate.ts), before any hold, cap or provider.
+  await assertAcademyResidency(a, aiRouteOf(pick.provider, pick.region, pick.inferenceGeo));
   // The academy's own key (AI-D11): billed by its provider, so no hold, cap or allowance.
   const ownKey = onAcademyKey(a, pick.provider, own);
   const { model, region } = pick;
@@ -906,8 +968,9 @@ async function admitPriced(
   return {
     a,
     ...pick,
+    qualityMode: mode,
     fromTopUp,
-    route: routeOf(cfg.provider, opts),
+    route: routeOf(cfg.provider, opts, mode),
     tokenPriced: true,
     holdId,
     allowance,
@@ -918,6 +981,9 @@ async function admitPriced(
 
 async function prepare(req: GenerateRequest): Promise<Prepared> {
   const a = await gate(req.capability);
+  // ACA-2751: the channel is one of the words or the call is refused, before any credit.
+  if (usageChannelOf(req.channel) === null)
+    throw coded.invalidArgument("ai_channel_invalid", CHANNEL_INVALID);
   const tools = parseTools(req.tools);
   if (typeof req.system !== "string" || req.system.length > MAX_SYSTEM)
     throw coded.invalidArgument(
@@ -962,6 +1028,7 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     capability: req.capability,
     needs,
     images: hasImages,
+    qualityMode: req.qualityMode,
   });
 
   const s = redactPii(req.system);
@@ -1014,7 +1081,7 @@ const TURN_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 /** One ai_usage row + one audit record. Counts only — never the prompt or the output. */
 export async function meter(
   x: Admitted & { redactions: number },
-  req: Pick<GenerateRequest, "capability" | "contextRecords">,
+  req: Pick<GenerateRequest, "capability" | "contextRecords" | "channel">,
   e: { provider: string; model: string },
   usage: EngineUsage,
   outcome: "ok" | "error" | "aborted",
@@ -1053,7 +1120,7 @@ export interface MeteredRow {
  */
 export async function meterRow(
   x: Admitted & { redactions: number },
-  req: Pick<GenerateRequest, "capability" | "contextRecords">,
+  req: Pick<GenerateRequest, "capability" | "contextRecords" | "channel">,
   e: { provider: string; model: string },
   usage: EngineUsage,
   outcome: "ok" | "error" | "aborted",
@@ -1063,6 +1130,8 @@ export async function meterRow(
 ): Promise<MeteredRow> {
   const id = newPublicId("aiCall");
   const contextRecords = Math.max(0, Math.trunc(req.contextRecords ?? 0));
+  // ACA-2751: the channel the call served (checked at admission; never anything but a word).
+  const channel = usageChannelOf(req.channel) ?? "in_app";
   const priced = isPriced(e.model, new Date(), x.region) ? e.model : x.model;
   const cost = costMicros(priced, meteredTokens(usage), {
     provider: x.provider,
@@ -1135,8 +1204,10 @@ export async function meterRow(
       source: ownKey ? ACADEMY_KEY_SOURCE : charged.source,
       region: x.region,
       tier: x.tier,
+      qualityMode: x.qualityMode ?? null,
       fallbackFrom: opts.fallback?.fromModel ?? null,
       fallbackTrigger: opts.fallback?.trigger ?? null,
+      channel,
     });
     await em.flush();
   });
@@ -1167,6 +1238,10 @@ export async function meterRow(
       { field: "capability", after: req.capability, class: "internal" },
       { field: "model", after: e.model, class: "internal" },
       { field: "tier", after: x.tier, class: "internal" },
+      // The Assistant's quality mode (ACA-1515): the mode word only, never a model.
+      ...(x.qualityMode
+        ? [{ field: "qualityMode", after: x.qualityMode, class: "internal" as const }]
+        : []),
       { field: "outcome", after: outcome, class: "internal" },
       { field: "contextRecords", after: contextRecords, class: "internal" },
       { field: "redactions", after: x.redactions, class: "internal" },
@@ -1191,6 +1266,7 @@ export async function meterRow(
         : []),
       { field: "credits", after: charged.credits, class: "internal" },
       { field: "keySource", after: ownKey ? "academy" : "platform", class: "internal" },
+      { field: "channel", after: channel, class: "internal" },
     ],
   });
   return { id, costMicros: paidMicros, credits: charged.credits };
@@ -1284,8 +1360,21 @@ export async function fallbackFor(
       dataClass: callDataClass(x.route),
     });
     if (!target) return null;
-    const pick = await pickFor(target, x.route.tier, x.route.needs, new Set(), x.route.capability);
+    const pick = await pickFor(
+      target,
+      x.route.tier,
+      x.route.needs,
+      new Set(),
+      x.route.capability,
+      x.route.qualityMode,
+    );
     if (x.tokenPriced && !isPriced(pick.model, new Date(), pick.region)) return null;
+    // The academy's region must allow the other provider at its place too (ACA-2747 D3).
+    const residency = await academyResidency(
+      x.a,
+      aiRouteOf(pick.provider, pick.region, pick.inferenceGeo),
+    );
+    if (!residency.allowed) return null;
     const status = await modelStatusOf(pick.provider, pick.model);
     if (status !== "unknown" && status !== "callable") return null;
     warn("ai provider fallback", {

@@ -95,6 +95,36 @@ export function SportTag({ sportKey, className }: { sportKey: SportKey; classNam
   );
 }
 
+/**
+ * A team tag (ListRows): the team's name on its sport's programme colour, the same 4 px tag as
+ * `SportTag`. The name is the cue, never the colour alone; a long name truncates with the full
+ * name in its title.
+ */
+export function TeamTag({
+  name,
+  sportKey,
+  className,
+}: {
+  name: string;
+  sportKey: SportKey;
+  className?: string;
+}) {
+  const p = programmeOf(sportKey);
+  return (
+    <span
+      data-programme-tag={p}
+      className={clsx(
+        "inline-flex h-6 max-w-full min-w-0 items-center rounded-control px-2 type-caption font-semibold",
+        TAG[p],
+        className,
+      )}
+      title={name}
+    >
+      <span className="truncate">{name}</span>
+    </span>
+  );
+}
+
 /** The 4px calendar tab — solid in both themes. Decorative; pair it with text. */
 export function ProgrammeTab({ sportKey, className }: { sportKey: SportKey; className?: string }) {
   return <Mark className={clsx("w-1 shrink-0", TAB[programmeOf(sportKey)], className)} />;

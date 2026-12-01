@@ -22,3 +22,11 @@ export function parseClockValue(value: string | null | undefined): Clock | null 
 export function formatClockValue(clock: Clock): string {
   return `${String(clock.hour).padStart(2, "0")}:${String(clock.minute).padStart(2, "0")}`;
 }
+
+/**
+ * The hour cycle a time field shows (ACA-2627): 12 only when the person chose the 12-hour clock in
+ * Preferences; otherwise 24 ("22:00"), English included, as every time the console displays.
+ */
+export function clockHourCycle(timeFormat: "locale" | "h12" | "h24"): 12 | 24 {
+  return timeFormat === "h12" ? 12 : 24;
+}

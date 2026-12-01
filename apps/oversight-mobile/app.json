@@ -25,6 +25,12 @@
       "expo-font",
       "expo-secure-store",
       [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Oversight asks for Face ID to unlock the app after a short time away. Nothing is shown while it is locked."
+        }
+      ],
+      [
         "expo-sqlite",
         {
           "useSQLCipher": true

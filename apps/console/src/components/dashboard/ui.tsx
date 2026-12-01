@@ -51,10 +51,11 @@ export function PageHeaderHold() {
     >
       <div className="min-w-0">
         <TitleWithHelp>
-          <div className="relative w-56 max-w-full type-title leading-none italic">
+          {/* The title's own element (an h1, as PageHeader's), so the hold has its line box; inert and hidden. */}
+          <h1 aria-hidden className="relative w-56 max-w-full type-title leading-none italic">
             <span className="invisible">{LINE}</span>
             <Skeleton className="absolute inset-0 rounded-control" />
-          </div>
+          </h1>
         </TitleWithHelp>
         <div className="relative mt-2 w-40 max-w-full type-small">
           <span className="invisible">{LINE}</span>

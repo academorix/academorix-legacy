@@ -4,9 +4,11 @@ import {
   ASSISTANT_ATTACHMENT_MESSAGE,
   ASSISTANT_ATTACHMENT_PURPOSE,
   ASSISTANT_ATTACHMENT_TTL_MS,
+  MATCH_NOTE_PURPOSE,
   SITE_IMAGE_MIMES,
   storageRefusalBytes,
   validateFile,
+  VOICE_NOTE_TYPES,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
@@ -196,6 +198,11 @@ const PURPOSES = [
   // parts like a match video and owned by the recording (`vcr_`). Sealed like a match video: never
   // signed by `downloadUrl` or `ownedFileUrl`, its uploader included; purged after 30 days.
   VENUE_RECORDING_PURPOSE,
+  // video-analysis (ACA-1430, flag `video.matchNote`): a coach's spoken note on a match. Audio only
+  // (the voice-note types, 5 MB, 5 minutes). Video-analysis attaches it to the match and is the only
+  // service that signs it (`ownedFileUrl`, after its own coach check); never readable through
+  // `downloadUrl`, its uploader included.
+  MATCH_NOTE_PURPOSE,
 ] as const;
 
 /**
@@ -481,8 +488,12 @@ export const requestUpload = api(
       // A website download is a PDF (canvas EditorEmbedBlocks).
       if (req.purpose === SITE_DOWNLOAD_PURPOSE && req.mime !== SITE_DOWNLOAD_MIME)
         throw coded.invalidArgument("files_invalid_argument", "A website download must be a PDF");
-      // Audio is admitted only as a message's voice note (≤ 5 MB, ≤ 5 minutes); it takes the
-      // same scan queue as every upload and is not attachable or downloadable before a verdict.
+      // A coach's spoken note on a match is a voice recording and nothing else.
+      if (req.purpose === MATCH_NOTE_PURPOSE && !VOICE_NOTE_TYPES[req.mime])
+        throw coded.invalidArgument("files_invalid_argument", "A match note is a voice recording");
+      // Audio is admitted only as a message's voice note or a match's spoken note (≤ 5 MB,
+      // ≤ 5 minutes); it takes the same scan queue as every upload and is not attachable or
+      // downloadable before a verdict.
       // An SVG only as the academy logo, behind the flag (V10); off, it is refused as before.
       const allowSvg =
         req.mime === SVG_MIME &&
@@ -496,7 +507,7 @@ export const requestUpload = api(
           sha256: req.sha256 ?? null,
           durationSeconds: req.durationSeconds ?? null,
         },
-        { voice: req.purpose === "message", allowSvg },
+        { voice: req.purpose === "message" || req.purpose === MATCH_NOTE_PURPOSE, allowSvg },
       );
       if (why) throw coded.invalidArgument("files_invalid_argument", why);
       // An assistant attachment is an image the model reads (no HEIC) or a PDF (ACA-1513).
@@ -816,6 +827,10 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     f.purpose === VIDEO_TRACKING_PURPOSE ||
     // A venue recorder's recording (ACA-2832) answers nobody, like a match's raw video.
     f.purpose === VENUE_RECORDING_PURPOSE ||
+    // A coach's spoken note on a match (ACA-1430) is signed only through video-analysis
+    // (`ownedFileUrl`), after it checked the coach and the match; never by the generic route, not
+    // even for its uploader. A coach may say a child's name in it.
+    f.purpose === MATCH_NOTE_PURPOSE ||
     // A media item taken down (ACA-893: staff with media.manage, or a consent withdrawal) is
     // signed for nobody, its uploader included, from the moment it is hidden.
     f.hiddenAt != null ||
@@ -888,7 +903,12 @@ export const fileStatus = api(
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, { id: fileId as never }),
       );
-      if (!f || !mayRead(a, f)) throw coded.notFound("files_file_not_found", "file not found");
+      // The recorder of a spoken note (ACA-1430) polls the check on their own upload: the status
+      // only, never a link (the generic download stays sealed for a `match_note` file).
+      const ownMatchNote =
+        !!f && f.purpose === MATCH_NOTE_PURPOSE && f.uploadedBy === a.userID && !f.hiddenAt;
+      if (!f || !(mayRead(a, f) || ownMatchNote))
+        throw coded.notFound("files_file_not_found", "file not found");
       // Suspended: the status of a safety record's file only (an upload a safety act needs);
       // anything else answers like every other call of a suspended academy.
       if (a.tenantStatus === "suspended" && !SAFETY_UPLOAD_PURPOSES.has(f.purpose))
@@ -914,6 +934,9 @@ const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
   "portrait_kit",
   // A signed paper consent form belongs to its one paper form record (ACA-2584).
   "consent_paper_form",
+  // A spoken note belongs to the one match it was kept with (ACA-1430): attached to another match
+  // it would stop signing for the first.
+  MATCH_NOTE_PURPOSE,
 ]);
 
 /**

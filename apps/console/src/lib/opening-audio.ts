@@ -20,7 +20,7 @@
  * The timeline itself (the schedule, the frames, the eased state, MARK_S) is shared with the web
  * console's first open and the phone's (ACA-2835): one copy in `@academorix/ui/opening`.
  */
-import type { OpeningSchedule } from "@academorix/ui/opening";
+import type { OpeningPace, OpeningSchedule } from "@academorix/ui/opening";
 
 export {
   MARK_S,
@@ -33,6 +33,21 @@ export {
   type OpeningSchedule,
   type OpeningState,
 } from "@academorix/ui/opening";
+
+/**
+ * The desktop app's own pace (ACA-2835, CTO refinements 29 Nov): ten pictograms take 2.85 s from
+ * the first cut to page one, never more than 3 s, and the recording rings on under page one. The
+ * shared default pace stays the web's and the phone's; the desktop welcome passes this one.
+ */
+export const DESKTOP_OPENING_PACE: OpeningPace = {
+  firstCutMs: 170,
+  lastCutMs: 100,
+  gatherMs: 500,
+  holdMs: 1000,
+};
+
+/** The longest the desktop opening may run (seconds), the test's bound for its real pace. */
+export const OPENING_MAX_S = 3;
 
 // --- starting it: the picture waits for the audio clock ---------------------------------------
 
@@ -115,6 +130,8 @@ export function tickPitch(index: number, count: number): number {
 /** Loudness on a 0–1 scale: the ticks sit clearly under the landing. */
 const TICK_GAIN = 0.11;
 const HIT_GAIN = 0.8;
+/** How long the sound takes to fade once the opening closes (seconds). */
+const CLOSE_FADE_S = 0.6;
 const TICK_S = 0.045;
 /** Where the recording's strong strike begins; the buffer is played from here. */
 export const HIT_OFFSET_S = 0.27;
@@ -255,6 +272,11 @@ export async function startOpening(
   const out = ctx.createGain();
   out.gain.value = 1;
   out.connect(ctx.destination);
+  // Once the picture hands over, the sound fades out instead of stopping dead, then the context closes.
+  const fadeOut = () => {
+    out.gain.setTargetAtTime(0, ctx.currentTime, CLOSE_FADE_S / 4);
+    window.setTimeout(close, CLOSE_FADE_S * 1000);
+  };
   const sounds = openingSounds(schedule);
   for (const tick of sounds.ticks) playTick(ctx, out, t0 + tick.at, tick.pitch);
   const playHit = (buffer: AudioBuffer) => {
@@ -285,6 +307,6 @@ export async function startOpening(
   return {
     elapsed: () => pictureElapsed(ctx.currentTime, t0, delay),
     audible: true,
-    close,
+    close: fadeOut,
   };
 }

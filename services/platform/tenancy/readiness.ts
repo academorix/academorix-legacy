@@ -12,7 +12,7 @@ import { getOrm } from "./orm";
 import { readStoredTheme } from "./theme-store";
 import { planOf } from "./plans";
 import { releaseHeldInvitesOnLive } from "./release-held-invites";
-import { loadRequirementsInput } from "./requirements-store";
+import { loadRequirementsInputAdopted } from "./requirements-adopt";
 import { requirementRowsOf } from "./requirements-view";
 import {
   computeSteps,
@@ -109,7 +109,7 @@ async function gather(a: ReturnType<typeof tenantCaller>): Promise<{
   const e = local.entity;
   // ACA-2165: the requirements gate (the same rows the Requirements page lists). Gathered as the caller;
   // one that cannot be read leaves the three requirement steps blocked, never assumed done.
-  const requirements = await loadRequirementsInput(a, payFacts)
+  const requirements = await loadRequirementsInputAdopted(a, payFacts)
     .then((input) => ({ rows: requirementRowsOf(input) }))
     .catch(() => null);
   return {

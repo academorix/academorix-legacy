@@ -48,6 +48,7 @@ const PUBLIC_GET = {
     "SCIM with the directory's bearer token; GET reads, writes are POST/PUT/PATCH/DELETE",
   ],
   "GET /assistant/public/help/status": ["READ", "help assistant availability"],
+  "GET /assistant/public/docs-help/status": ["READ", "Help Centre Assistant availability"],
   "GET /commerce/connect/oauth-return": ["OAUTH", "Stripe Connect onboarding return"],
   "GET /commerce/pay-links/:token": [
     "READ",
@@ -67,6 +68,8 @@ const PUBLIC_GET = {
   "GET /go/l/:code": ["READ", "marketing short link redirect, counts a scan (multi-use)"],
   "GET /health": ["READ", "health check"],
   "GET /health/deep": ["READ", "health check"],
+  "GET /health/payments-webhook": ["READ", "health check (ACA-2933)"],
+  "GET /health/pubsub": ["READ", "health check (ACA-2933)"],
   "GET /iam/invites/pending": [
     "READ",
     "whether this browser holds an opened staff invite (httpOnly cookie); spends nothing, no session: accept is a signed-in POST",

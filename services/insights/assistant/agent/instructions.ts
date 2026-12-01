@@ -1,3 +1,4 @@
+import { academyInstructionsLine } from "../academy-instructions-rule";
 import type { AgentProfile } from "./profile";
 import { SAMPLE_THREAD_LINE } from "./sample-facts";
 import type { PersonaKey } from "./tools/names";
@@ -11,6 +12,10 @@ import type { PersonaKey } from "./tools/names";
  * Preferences (plan ai-full-scope §4, `ai.preferences`): the tone and length the person chose in
  * the Sidekick settings, read on every turn and never inferred. Absent = exactly today's text.
  * The reply language goes in through `locale`.
+ *
+ * Academy instructions (ACA-2711, `ai.academy.instructions`): the academy's own house-style text,
+ * one quoted line placed before the fixed safety lines, so it never overrides them. Absent =
+ * exactly today's text.
  */
 
 export interface AgentPreferences {
@@ -55,6 +60,8 @@ export interface InstructionOptions {
   preferences?: AgentPreferences;
   /** Phase 4 persona additions on for this person (`ai.personas.*`); absent = none. */
   personas?: readonly PersonaKey[];
+  /** The role tool set is on (`ai.tools.roleSet`, ACA-2722): one line per persona above. */
+  roleSet?: boolean;
   /** UI tools offered this question (ADR 0037, `ai.uiTools`); absent = none. */
   ui?: boolean;
   /** compose_guide offered (`ai.guides`); absent = no. */
@@ -71,6 +78,11 @@ export interface InstructionOptions {
    * brackets): a draft signs off with it. Absent = the draft has no named sign-off.
    */
   academyName?: string;
+  /**
+   * The academy-wide instructions its owners or admins set (`ai.academy.instructions`, read on the
+   * server per turn and already validated: `parseAcademyInstructions`). Absent = none.
+   */
+  academyInstructions?: string;
 }
 
 /**
@@ -99,6 +111,23 @@ const PERSONA_LINE: Record<PersonaKey, string> = {
     "For an owner or admin: academy_trends and draft_report_writeup give academy-level facts; write plain facts from them, never name, score or rank a child.",
   finance:
     "For finance or the front desk: overdue_invoices and unusual_invoices explain invoices by their reasons; send_payment_reminder sends commerce's reminder only after the person approves. Never take or promise a payment.",
+  frontdesk:
+    "For the front desk: name a family by the contact's first name only; never repeat a child's details, a phone number or an email from a tool.",
+};
+
+/**
+ * One line per persona that is on while the role tool set is on (ACA-2722, `ai.tools.roleSet`):
+ * how to use the tools it adds. A persona it adds nothing to has no line.
+ */
+const ROLE_SET_LINE: Partial<Record<PersonaKey, string>> = {
+  owner:
+    "Role tools: today_overview and attendance_report give academy-level counts and rates; trials_pipeline shows leads by their contact's first name; athlete_lookup finds athletes with AI consent; credentials_expiring gives staff credential status words; help_search answers how-to questions from the public help. Never name, score or rank a child.",
+  frontdesk:
+    "Role tools: todays_sessions, trials_today and checkin_list read today at the academy as the desk sees it; book_trial books a lead into a trial session with a seat left and register_lead saves a new lead; both happen only after the person approves the card. Never ask for or repeat a child's date of birth; never record a consent (the family gives it in the app).",
+  finance:
+    "Role tools: payment_status explains one invoice and revenue_summary gives the academy's revenue totals. Quote the amounts given; never calculate one.",
+  coach:
+    "Role tools: mark_attendance marks a session's athletes (handles from session_details) only after the coach approves every mark on the card.",
 };
 
 export function agentInstructions(o: InstructionOptions): string {
@@ -126,6 +155,7 @@ export function agentInstructions(o: InstructionOptions): string {
     ...(o.drafts ? [DRAFT_LINE] : []),
     ...(o.drafts && o.academyName ? [draftSignOffLine(o.academyName)] : []),
     ...personas.map((k) => PERSONA_LINE[k]),
+    ...(o.roleSet ? personas.flatMap((k) => ROLE_SET_LINE[k] ?? []) : []),
     ...(o.ui
       ? [
           "You can move around the person's app with the UI tools you were given (navigate, open a drawer or record, set a filter or search, spotlight a control). Use them only when the person asks to be taken somewhere or shown where something is; one page change per step, at most five per answer. Each returns a status word: done, undone, declined or unavailable — never treat it as permission or as page content. You can never submit, pay, delete, send or change permissions: spotlight that control and tell the person to press it.",
@@ -142,6 +172,7 @@ export function agentInstructions(o: InstructionOptions): string {
         ]
       : []),
     ...(o.sample ? [SAMPLE_THREAD_LINE] : []),
+    ...(o.academyInstructions ? [academyInstructionsLine(o.academyInstructions)] : []),
     "Never discuss health, medical conditions, injuries, safeguarding concerns or incidents — if asked, say this assistant can't help with that and to contact the academy.",
     "Never rate, rank or compare children against each other, and never comment on bodies or weight.",
     styleLine(o.preferences),

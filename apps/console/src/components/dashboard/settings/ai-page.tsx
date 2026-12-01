@@ -1,5 +1,10 @@
 import type { AiSettings } from "@academorix/api";
-import { useAiSettings, useCheckAiProvider, useUpdateAiSettings } from "@academorix/api/react";
+import {
+  useAiSettings,
+  useAssistantAvailability,
+  useCheckAiProvider,
+  useUpdateAiSettings,
+} from "@academorix/api/react";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
 import {
   AI_NOTICE_VERSION,
@@ -27,7 +32,9 @@ import { useI18n, useT } from "@/lib/i18n";
 
 import { ErrorNote, FormSkeleton } from "../ui";
 import { AiAllowancesCard } from "./ai-allowances-card";
+import { AiChannelPreviewCard } from "./ai/channel-preview";
 import { AiCreditsCards } from "./ai-credits-card";
+import { AiQualityModesCard } from "./ai-quality-modes-card";
 import { readAiSettings } from "./ai-settings-model";
 import { AiVideoOutsideUsCard } from "./ai-video-outside-us-card";
 import { AiSkewGuard, AiSkewNote } from "./ai-skew-note";
@@ -58,6 +65,9 @@ export function AiSettingsPage() {
   // out, and the page shows a "reload" note for an answer it can't read instead of crashing (ACA-2087).
   const read = q.data ? readAiSettings(q.data) : null;
   const settings = read?.kind === "ok" ? read.settings : null;
+  // Assistant modes (ACA-1515): only while the server says they are on for this academy.
+  const availability = useAssistantAvailability(!!settings?.enabled);
+  const modesOn = availability.data?.features?.qualityModes === true;
   return (
     <SettingsPage title={t("settings.item.ai")} description={t("settings.item.ai.description")}>
       {q.isPending ? (
@@ -86,6 +96,11 @@ export function AiSettingsPage() {
       {settings ? <AiRetentionNote /> : null}
       {/* The cards below read their own queries; a card that meets an answer it can't read shows the
           same note instead of taking the page down. */}
+      {settings?.enabled && modesOn ? (
+        <AiSkewGuard>
+          <AiQualityModesCard />
+        </AiSkewGuard>
+      ) : null}
       {settings?.enabled ? (
         <AiSkewGuard>
           <AiCreditsCards canManage={settings.canManage} />
@@ -98,6 +113,9 @@ export function AiSettingsPage() {
           <AiAllowancesCard />
         </AiSkewGuard>
       ) : null}
+      {/* How an answer reads in each chat app that is switched on (ACA-2731, `ai.channels.*`):
+          owners / admins; nothing shows while every channel flag is off. */}
+      {settings?.canManage ? <AiChannelPreviewCard /> : null}
     </SettingsPage>
   );
 }

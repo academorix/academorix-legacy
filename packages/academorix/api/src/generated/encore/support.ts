@@ -299,10 +299,9 @@ export namespace support {
     }
 
     export interface DraftWrite {
-        subject?: string | null
         body: string
         /**
-         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -310,9 +309,10 @@ export namespace support {
     }
 
     export interface DraftWrite {
+        subject?: string | null
         body: string
         /**
-         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -506,27 +506,6 @@ export namespace support {
         limit?: number
     }
 
-    export interface MemberAppRequestBody {
-        idempotencyKey: string
-        /**
-         * Attach the session's academy (the dialog's academy row); false when the member removed it.
-         */
-        withAcademy: boolean
-
-        tool: string
-        purpose: string
-        email: string
-        /**
-         * "search" (an empty search) or "store" (the header, the footer, the slab).
-         */
-        source: string
-
-        /**
-         * The page's language: "en", "ar" or "ru".
-         */
-        locale: string
-    }
-
     /**
      * The decision the Ops Worker writes to the edge's switch.
      */
@@ -557,6 +536,27 @@ export namespace support {
         reason?: string
         until?: string
         streak?: number
+    }
+
+    export interface MemberAppRequestBody {
+        idempotencyKey: string
+        /**
+         * Attach the session's academy (the dialog's academy row); false when the member removed it.
+         */
+        withAcademy: boolean
+
+        tool: string
+        purpose: string
+        email: string
+        /**
+         * "search" (an empty search) or "store" (the header, the footer, the slab).
+         */
+        source: string
+
+        /**
+         * The page's language: "en", "ar" or "ru".
+         */
+        locale: string
     }
 
     /**

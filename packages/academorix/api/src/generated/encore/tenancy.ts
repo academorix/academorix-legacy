@@ -396,6 +396,33 @@ export namespace tenancy {
         allowed: boolean
     }
 
+    export interface AddOnRequestWire {
+        id: string
+        addOn: src.AddOnId
+        appId: string
+        /**
+         * usr_… of the staff member who asked.
+         */
+        requestedBy: string
+
+        /**
+         * Their name now (identity); null when it can't be read.
+         */
+        requestedByName: string | null
+
+        plan: src.AcademyPlanId
+        currency: "AED"
+        /**
+         * The price quoted when they asked, integer minor units.
+         */
+        priceMinor: number
+
+        unitMinor: number | null
+        state: "pending" | "approved" | "declined"
+        createdAt: string
+        decidedAt: string | null
+    }
+
     export type AddOnSource = "purchase" | "operator" | "contract" | "trial"
 
     export interface AddOnStackingWire {
@@ -1201,6 +1228,10 @@ export namespace tenancy {
 
     export type Decision = "approve" | "reject" | "cancel"
 
+    export interface DeclineAddOnRequestRequest {
+        idempotencyKey: string
+    }
+
     export interface DemoCoverageSummary {
         /**
          * Tenant-owned tables across every service.
@@ -1585,6 +1616,125 @@ export namespace tenancy {
         idempotencyKey: string
         csv: string
         dryRun: boolean
+    }
+
+    export interface InstallAccessWire {
+        reads: src.StoreDataKind[]
+        changes: src.StoreDataKind[]
+        never: src.StoreDataKind[]
+    }
+
+    export interface InstallAddOnRequest {
+        idempotencyKey: string
+    }
+
+    export interface InstallAddOnResponse {
+        addOn: AcademyAddOnWire
+        quote: InstallQuoteWire
+    }
+
+    export interface InstallOfferWire {
+        kind: "price" | "included" | "unpriced" | "not_sold"
+        /**
+         * "AED" for a price; null otherwise.
+         */
+        currency: "AED" | null
+
+        /**
+         * The flat price in integer minor units (0 for an add-on billed only by use); null if no price.
+         */
+        amountMinor: number | null
+
+        /**
+         * The price of each unit past the included ones, in integer minor units.
+         */
+        perUnitMinor: number | null
+
+        includedUnits: number | null
+        /**
+         * How the flat price is billed: with the plan (`plan_interval`), `year`, `one_off`, …
+         */
+        billing: string | null
+
+        setupMinor: number | null
+        /**
+         * For `not_sold`: the first plan that sells it.
+         */
+        minimumPlan: src.AcademyPlanId | null
+    }
+
+    export interface InstallQuoteWire {
+        /**
+         * The price book's id (`own_domain`).
+         */
+        addOn: src.AddOnId
+
+        /**
+         * The store's address of the app (`own-domain`).
+         */
+        appId: string
+
+        /**
+         * Live, beta or coming; null when it is never shown.
+         */
+        status: src.AddOnStoreStatus | null
+
+        /**
+         * The academy the session is in, never one the client named.
+         */
+        academy: {
+            id: string
+            name: string
+            plan: src.AcademyPlanId | null
+            planStatus: src.AcademyPlanStatus | null
+        }
+
+        /**
+         * The caller's role names in this academy, for the "You are an owner" line only.
+         */
+        roles: string[]
+
+        offer: InstallOfferWire
+        /**
+         * The first partial month in integer minor units, when the price is monthly and flat.
+         */
+        firstPartialMinor: number | null
+
+        /**
+         * The invoice that carries it (`YYYY-MM-DD`, the 1st of next month).
+         */
+        firstInvoiceOn: string | null
+
+        /**
+         * The plans that include it ("Business and Enterprise include it").
+         */
+        includedOn: src.AcademyPlanId[]
+
+        running: boolean
+        /**
+         * Whether the caller may add it (`settings.billing.manage`): the server's answer.
+         */
+        canManage: boolean
+
+        decision: "install" | "request" | "refused"
+        refusal: src.InstallRefusal | null
+        /**
+         * What it reads, changes and never touches; null for an app the store does not list.
+         */
+        access: InstallAccessWire | null
+
+        /**
+         * The next step after it is on is asking families for consent.
+         */
+        asksFamilyConsent: boolean
+
+        /**
+         * The caller's own pending request for it, if any.
+         */
+        pendingRequest: {
+            id: string
+            createdAt: string
+        } | null
     }
 
     export interface InvoiceLineWire {
@@ -2179,6 +2329,10 @@ export namespace tenancy {
         codeTtlMinutes: number
 
         canManage: boolean
+    }
+
+    export interface RequestAddOnRequest {
+        idempotencyKey: string
     }
 
     export type RequirementDetailWire = {
@@ -3344,6 +3498,8 @@ export namespace tenancy {
             this.account = this.account.bind(this)
             this.accountAcademies = this.accountAcademies.bind(this)
             this.addCustomDomain = this.addCustomDomain.bind(this)
+            this.addOnInstallQuote = this.addOnInstallQuote.bind(this)
+            this.addOnRequests = this.addOnRequests.bind(this)
             this.addOrgHubDomain = this.addOrgHubDomain.bind(this)
             this.addOrganizationHost = this.addOrganizationHost.bind(this)
             this.addOrganizationMember = this.addOrganizationMember.bind(this)
@@ -3392,6 +3548,7 @@ export namespace tenancy {
             this.createStandaloneAcademy = this.createStandaloneAcademy.bind(this)
             this.customDomains = this.customDomains.bind(this)
             this.decideStaffTransfer = this.decideStaffTransfer.bind(this)
+            this.declineAddOnRequest = this.declineAddOnRequest.bind(this)
             this.declineOrganizationOwnership = this.declineOrganizationOwnership.bind(this)
             this.devExpireTrial = this.devExpireTrial.bind(this)
             this.devFoundingChoice = this.devFoundingChoice.bind(this)
@@ -3409,6 +3566,7 @@ export namespace tenancy {
             this.getRequirements = this.getRequirements.bind(this)
             this.goLive = this.goLive.bind(this)
             this.importTeams = this.importTeams.bind(this)
+            this.installAddOn = this.installAddOn.bind(this)
             this.moveAcademyToOrganization = this.moveAcademyToOrganization.bind(this)
             this.moveBranchToRegion = this.moveBranchToRegion.bind(this)
             this.myOrganizations = this.myOrganizations.bind(this)
@@ -3437,6 +3595,7 @@ export namespace tenancy {
             this.renameAccount = this.renameAccount.bind(this)
             this.renameOrganization = this.renameOrganization.bind(this)
             this.replyToVerification = this.replyToVerification.bind(this)
+            this.requestAddOn = this.requestAddOn.bind(this)
             this.requestEntityVerification = this.requestEntityVerification.bind(this)
             this.requestStaffTransfer = this.requestStaffTransfer.bind(this)
             this.requirementDocumentUrl = this.requirementDocumentUrl.bind(this)
@@ -3660,6 +3819,28 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/domains`, JSON.stringify(body), {headers})
             return await resp.json() as CustomDomainView
+        }
+
+        /**
+         * `GET /tenancy/add-ons/:addOn/install` — the drawer's quote for the caller's academy.
+         */
+        public async addOnInstallQuote(addOn: string): Promise<InstallQuoteWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/add-ons/${encodeURIComponent(addOn)}/install`)
+            return await resp.json() as InstallQuoteWire
+        }
+
+        /**
+         * `GET /tenancy/add-on-requests` — the academy's pending requests, newest first (owners).
+         */
+        public async addOnRequests(): Promise<{
+    requests: AddOnRequestWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/add-on-requests`)
+            return await resp.json() as {
+    requests: AddOnRequestWire[]
+}
         }
 
         /**
@@ -4834,6 +5015,20 @@ export namespace tenancy {
         }
 
         /**
+         * `POST /tenancy/add-on-requests/:id/decline` — decline a pending request (owners).
+         */
+        public async declineAddOnRequest(id: string, params: DeclineAddOnRequestRequest): Promise<AddOnRequestWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/add-on-requests/${encodeURIComponent(id)}/decline`, undefined, {headers})
+            return await resp.json() as AddOnRequestWire
+        }
+
+        /**
          * `POST /organizations/:id/ownership/transfers/:transferId/decline` — the admin says no.
          */
         public async declineOrganizationOwnership(id: string, transferId: string, params: DecideRequest): Promise<contracts.OwnershipTransferWire> {
@@ -5101,6 +5296,20 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/teams/import`, JSON.stringify(body), {headers})
             return await resp.json() as TeamImportResultWire
+        }
+
+        /**
+         * `POST /tenancy/add-ons/:addOn/install` — add it, re-checking everything on the server.
+         */
+        public async installAddOn(addOn: string, params: InstallAddOnRequest): Promise<InstallAddOnResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/add-ons/${encodeURIComponent(addOn)}/install`, undefined, {headers})
+            return await resp.json() as InstallAddOnResponse
         }
 
         /**
@@ -5521,6 +5730,21 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/branding/reply-to`)
             return await resp.json() as ReplyToVerificationView
+        }
+
+        /**
+         * `POST /tenancy/add-ons/:addOn/requests` — staff who may not manage billing ask the owners to add
+         * it, with the price the server quotes now. Asking again while a request waits returns that one.
+         */
+        public async requestAddOn(addOn: string, params: RequestAddOnRequest): Promise<AddOnRequestWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/add-ons/${encodeURIComponent(addOn)}/requests`, undefined, {headers})
+            return await resp.json() as AddOnRequestWire
         }
 
         /**

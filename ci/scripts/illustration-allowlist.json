@@ -58,6 +58,7 @@
   "apps/operator/src/components/two-step-setup.tsx": "two-step sign-in QR code",
   "apps/web/components/land/sections/company/press-brand.tsx": "the brand slash, the wordmark's own polygon shown in the press kit's brand guide (a logo part)",
   "apps/web/components/land/sections/coach-studio/layers-art.tsx": "Coach Studio layer stack: a diagram of the mechanism (the board built from its seven real layers, each plane's drawing and the leader lines naming them)",
+  "apps/web/components/land/sections/company/flight-client.tsx": "the contact page's night-flight map: a diagram of the route from the visitor's time zone to our office in Dubai on the Trust map's dotted land (marks, route and plane; every place and instrument is also in words, ACA-2941)",
   "apps/web/components/land/sections/company/place-plate.tsx": "the contact page's place plate: a diagram of the coast at Ras Al Khaimah (no tiles, no streets; the caption and the facts beside it name the place in words, ACA-2339)",
   "apps/web/components/land/sections/trust/map-drawing.tsx": "the residency map: a diagram of where academy data is stored and processed (dotted land, arcs from data), allowed by the standard",
   "apps/web/components/land/sections/verification/mark.tsx": "the verification mark: the product's shield badge (board VerifiedMarks, ui.md Verification marks), a mark like a logo, and its empty outline",

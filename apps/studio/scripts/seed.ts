@@ -538,6 +538,14 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // change-2026-12-01-whatsapp-ads.ndjson and change-2026-12-01-landing-truth-lt5.ndjson; diff the
   // live page-product-marketing first: `--replace` discards Studio edits made since the last import.
   "change-2026-12-01-marketing-hero.ndjson": ["page-product-marketing"],
+  // ACA-2941 (board ContactMap B "Night flight", owner approved 1 Dec 2026; CTO go, risk normal):
+  // the Contact page's "Where we are" becomes the night-flight map (companyFacts layout `flight`
+  // and its words), the title and "Where we work" take the worldwide line, and the local-options
+  // sentence sits under "Where we work". Deploy the Studio schema first (layout `flight`, the
+  // `flight` object, an item's `note`). English, Arabic and Russian are written; the twelve
+  // languages carry the translation delta. Import after change-2026-12-01-landing-truth-lt5.ndjson;
+  // diff the live page-contact first: `--replace` discards Studio edits made since the last import.
+  "change-2026-12-01-contact-map.ndjson": ["page-contact"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

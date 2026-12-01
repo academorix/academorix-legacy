@@ -2217,6 +2217,36 @@ export type Kit = {
   }>;
 };
 
+export type Flight = {
+  screenLabel: string;
+  mapHome: string;
+  mapRoute: string;
+  dubai: string;
+  office: string;
+  doha: string;
+  stored: string;
+  yourZone: string;
+  gulfTime: string;
+  working: string;
+  weekend: string;
+  destination: string;
+  destinationValue: string;
+  timeIn: string;
+  zone: string;
+  yourTime: string;
+  ahead: string;
+  behind: string;
+  same: string;
+  hours: string;
+  distance: string;
+  km: string;
+  reply: string;
+  replyValue: string;
+  week: Week;
+  privacy: string;
+  write: LinkRef;
+};
+
 export type Place = {
   title: string;
   body?: string;
@@ -7069,6 +7099,16 @@ export type Week = {
   days?: Array<{
     name: string;
     on?: boolean;
+    _type: "companyFlightWeekDay";
+    _key: string;
+  }>;
+};
+
+export type CompanyFactWeek = {
+  label: string;
+  days?: Array<{
+    name: string;
+    on?: boolean;
     _type: "companyWeekDay";
     _key: string;
   }>;
@@ -11872,7 +11912,8 @@ export type CompanyFacts = {
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
-  layout?: "strip" | "columns" | "grid" | "place";
+  layout?: "strip" | "columns" | "grid" | "place" | "flight";
+  flight?: Flight;
   place?: Place;
   items: Array<{
     title: string;
@@ -11944,7 +11985,8 @@ export type CompanyFacts = {
       | "accessible"
       | "download";
     link?: LinkRef;
-    week?: Week;
+    week?: CompanyFactWeek;
+    note?: string;
     _type: "companyFact";
     _key: string;
   }>;
@@ -26431,6 +26473,7 @@ export type AllSanitySchemaTypes =
   | Mission
   | Values
   | Kit
+  | Flight
   | Place
   | Notice
   | ContactHeroPicker
@@ -26839,6 +26882,7 @@ export type AllSanitySchemaTypes =
   | CardBack
   | ProofCardLabels
   | Week
+  | CompanyFactWeek
   | FormErrors
   | FormStates
   | Salary

@@ -497,6 +497,36 @@ export const STRINGS: Record<string, string> = {
   "Within one working day. Our working week is Monday to Friday.":
     "В течение одного рабочего дня. Наша рабочая неделя — с понедельника по пятницу.",
   "Working days: Monday to Friday": "Рабочие дни: с понедельника по пятницу",
+  // ACA-2941: the night-flight map on the Contact page (board ContactMap B).
+  "From the Emirates to academies everywhere": "Из Эмиратов к академиям по всему миру",
+  "Academies anywhere in the world, with the apps and this site in 15 languages.":
+    "Академии в любой точке мира, а приложения и этот сайт — на 15 языках.",
+  "Where we are: a flight map to our office in Dubai":
+    "Где мы: карта полёта до нашего офиса в Дубае",
+  "Map of the Gulf: our office in Dubai and academy data stored in Doha, Qatar.":
+    "Карта Залива: наш офис в Дубае и данные академий, которые хранятся в Дохе, Катар.",
+  "Flight map from {origin}, your time zone, to our office in Dubai, {distance} km away.":
+    "Карта полёта от вашего часового пояса ({origin}) до нашего офиса в Дубае, {distance} км.",
+  "Our office": "Наш офис",
+  Doha: "Доха",
+  "Academy data stored": "Здесь хранятся данные академий",
+  "Your time zone": "Ваш часовой пояс",
+  "Gulf time, GMT+4": "Время Залива, GMT+4",
+  "Working day in Dubai": "Рабочий день в Дубае",
+  "Weekend in Dubai: we reply on Monday": "Выходные в Дубае: ответим в понедельник",
+  Destination: "Пункт назначения",
+  "Dubai, United Arab Emirates": "Дубай, Объединённые Арабские Эмираты",
+  "Time in Dubai": "Время в Дубае",
+  "Your time": "Ваше время",
+  "Ahead of you": "Опережает вас на",
+  "Behind you": "Отстаёт от вас на",
+  "Same time as you": "Как у вас",
+  "{n} h": "{n} ч",
+  "{n} km": "{n} км",
+  "Our reply": "Наш ответ",
+  "Within one working day": "В течение одного рабочего дня",
+  "The route starts from your device's time zone. It stays on your device.":
+    "Маршрут начинается с часового пояса вашего устройства и не покидает его.",
   "The Academorix wordmark on paper and on night, the two grounds the brand allows":
     "Словесный знак Academorix на фоне «бумага» и на фоне «ночь», двух фонах, которые допускает бренд",
   Night: "Ночь",
@@ -607,6 +637,7 @@ export const STRINGS: Record<string, string> = {
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
 export const MARKS: Record<string, string> = {
+  "From the Emirates to academies everywhere": "Эмиратов",
   "Safety and privacy, whatever you asked": "о чём бы",
   "From the Emirates to the Gulf's academies": "Эмиратов",
   "Building with our first academies in the Gulf": "Заливе",

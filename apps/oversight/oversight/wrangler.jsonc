@@ -46,6 +46,12 @@
     "API_ORIGIN": "http://localhost:4170",
     "AUTH_ORIGIN": "http://localhost:3000",
   },
+  // ACA-2998 F30 (ACA-2952 R2, CTO 1 Dec): Workers Logs keep this Worker's own log lines, but no
+  // invocation log: that per-request record holds the full request URL, and this Worker serves the
+  // legacy credential paths (/invitation/<token>, /public/authority/invitations/<token>). Wrangler does not inherit `observability`
+  // into an env, so every env block below pins it too. packages/academorix/cli/__tests__/ci/workers-invocation-logs.test.mjs
+  // pins every block. Old records age out; nothing is deleted.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
   // `routes` is inherited by every env: each block names its own.
   "routes": [],
   "env": {
@@ -57,6 +63,7 @@
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
       "workers_dev": false,
       "vars": { "ENVIRONMENT": "demo" },
+      "observability": { "enabled": true, "logs": { "invocation_logs": false } },
       "routes": [{ "pattern": "oversight-demo.academorix.com", "custom_domain": true }],
     },
     // Dev: https://academorix-oversight-dev.academorix.workers.dev only; a production-mode build against staging.
@@ -69,6 +76,7 @@
         "API_ORIGIN": "https://staging.api.academorix.com",
         "AUTH_ORIGIN": "https://auth.academorix.com",
       },
+      "observability": { "enabled": true, "logs": { "invocation_logs": false } },
       "routes": [],
     },
     // Staging: today's staging (the `staging` environment of packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh: the API is
@@ -86,6 +94,7 @@
         "API_ORIGIN": "https://staging.api.academorix.com",
         "AUTH_ORIGIN": "https://staging.console.academorix.com",
       },
+      "observability": { "enabled": true, "logs": { "invocation_logs": false } },
       "routes": [],
     },
     // Production: the same, on academorix.com. PLACEHOLDERS until the pilot's first authority.
@@ -98,6 +107,7 @@
         "API_ORIGIN": "https://api.academorix.com",
         "AUTH_ORIGIN": "https://auth.academorix.com",
       },
+      "observability": { "enabled": true, "logs": { "invocation_logs": false } },
       "routes": [],
     },
   },

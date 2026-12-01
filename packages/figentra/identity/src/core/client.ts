@@ -2,6 +2,8 @@ import type { PasskeyFailureReport } from "./passkey-errors";
 import type { PasswordPolicy } from "./password-policy";
 import type { PhoneChallenge } from "./phone-code";
 import type {
+  AuthorityInvitationAccepted,
+  AuthorityInvitationLookup,
   IdentitySession,
   LinkedAccount,
   LookupResult,
@@ -141,6 +143,20 @@ export interface IdentityClient {
     host: string;
     codeChallenge: string;
   }): Promise<{ code: string; expiresAt: string }>;
+  /**
+   * What an Oversight invitation is for (ACA-2998 F22): the authority, the role and the domain of the
+   * invited address, or the state `expired`, `used` or `unknown`. Public (no session), and the token
+   * travels in the request body, never a URL (`POST /public/authority/invitations/lookup`).
+   */
+  authorityInvitation(token: string): Promise<AuthorityInvitationLookup>;
+  /**
+   * Join the authority with the signed-in account (`POST /authority/invitations/accept`, the token in
+   * the body): the account's verified email must be the invited one and the invitation works once.
+   * Rejects with `unauthenticated` without a session, `rate_limited` when asked too often, and
+   * `method_unavailable` for an invitation that can't be used (wrong account, expired, used or
+   * unknown: the server's one answer, nothing disclosed).
+   */
+  acceptAuthorityInvitation(token: string): Promise<AuthorityInvitationAccepted>;
   /**
    * Single sign-on, first hop (sign-in by realm, step d): the address that sends the browser to
    * the realm's own identity provider for `connection` (a public `sso_…` id from the sign-in

@@ -10,6 +10,7 @@ import {
   LEGAL_KEY_PATTERN,
   LEGAL_WORDING_PATTERN,
   legalCandidates,
+  legalFallbackKeys,
   looksLegal,
   parseLegalReview,
   unclearedLegalTranslations,
@@ -51,6 +52,21 @@ const missedMessage = (code: string, missed: readonly string[]) =>
     "or clear it in legal-detector.json (allow, with the reason it is not legal text).",
   ].join("\n");
 const en = catalog("locales/en.json");
+
+/**
+ * The four consent refusal messages main hotfix #4 (hotfix/adult-consent-guardian-2026-12-01) adds
+ * to en.json, with that hotfix's English. The detector flags them by name (`_consent`), but each
+ * refuses a request; nothing is agreed to. legal-detector.json allows them ahead of hotfix #4, so
+ * the two hotfixes land in either order: an allowed key en.json lacks clears nothing and changes no
+ * output (the detector and the generator only look at keys en.json has).
+ */
+const REFUSALS_FROM_HOTFIX_4: Readonly<Record<string, string>> = {
+  "error.code.people_adult_decides_consent": "This is now the athlete's own decision.",
+  "error.code.safety_adult_decides_consent": "This is now the athlete's own decision.",
+  "error.code.wearables_adult_decides_consent": "This is now the athlete's own decision.",
+  "error.code.wearables_consent_age_unreadable":
+    "We couldn't check who decides this consent just now. Try again in a moment.",
+};
 const approved: readonly string[] = APPROVED_LEGAL_LOCALES;
 const machine = ACADEMORIX_LOCALES.list()
   .filter((l) => !l.qa && !approved.includes(l.code))
@@ -78,12 +94,39 @@ describe("the legal-text detector finds legal and consent text on its own", () =
       for (const key of group.keys) {
         expect(seen.has(key), `${key} is allowed twice`).toBe(false);
         seen.add(key);
-        expect(key in en, `${key} is not in en.json`).toBe(true);
-        expect(looksLegal(key, en[key] ?? ""), `${key} no longer looks legal`).toBe(true);
+        // A refusal hotfix #4 brings may be allowed before en.json has it; any other key must exist.
+        const english = en[key] ?? REFUSALS_FROM_HOTFIX_4[key];
+        expect(english, `${key} is not in en.json`).toBeDefined();
+        expect(looksLegal(key, english ?? ""), `${key} no longer looks legal`).toBe(true);
         expect(Object.hasOwn(review.except, key), `${key} is also an exception`).toBe(false);
       }
     }
     expect(seen.size).toBeGreaterThan(100);
+  });
+
+  it("an allow-listed refusal key is not flagged, before or after hotfix #4 adds it", () => {
+    const keys = Object.keys(REFUSALS_FROM_HOTFIX_4);
+    // Allowed, in one group whose reason says it is a refusal and nothing is agreed to.
+    const group = review.allow.find((g) => keys.every((k) => g.keys.includes(k)));
+    expect(group?.why).toContain("error/refusal message, nothing is agreed to");
+    // With hotfix #4's English in the source, the detector still looks at them (they look legal)...
+    const withRefusals = { ...en, ...REFUSALS_FROM_HOTFIX_4 };
+    for (const key of keys) expect(legalCandidates(withRefusals), key).toContain(key);
+    // ...but the allow list clears them: never on legal-fallback.keys, never a missed translation.
+    const listed = legalFallbackKeys(withRefusals, review);
+    for (const key of keys) expect(listed, key).not.toContain(key);
+    const ru = {
+      "error.code.safety_adult_decides_consent": "Теперь это решение принимает сам спортсмен.",
+    };
+    expect(unclearedLegalTranslations(withRefusals, ru, "ru", review)).toEqual([]);
+    // Without the allow list the same Russian text would be reported.
+    const unallowed: LegalReview = { ...review, allow: review.allow.filter((g) => g !== group) };
+    expect(unclearedLegalTranslations(withRefusals, ru, "ru", unallowed)).toEqual([
+      "error.code.safety_adult_decides_consent",
+    ]);
+    // Allowed ahead of hotfix #4, a key en.json lacks changes nothing: the list is the same.
+    const enBefore = Object.fromEntries(Object.entries(en).filter(([k]) => !keys.includes(k)));
+    expect(legalFallbackKeys(enBefore, review)).toEqual(legalFallbackKeys(enBefore, unallowed));
   });
 
   it("no exceptions and no per-language sign-offs on main: only English and Arabic are approved", () => {

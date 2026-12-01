@@ -1,5 +1,5 @@
 {
-  "$comment": "The legal-text detector's review file (src/check/legal-detector.ts, backported to main from development by ACA-2987). The detector flags every key whose name or English wording looks like legal or consent text; scripts/legal-fallback-keys.mjs writes those keys to legal-fallback.keys, and no catalogue but the approved ones (en, ar) may carry them, so the reader sees the approved English. A flagged key stays in the machine catalogues only when it is listed here as allow (a false positive: not legal or consent text, with the reason). The allow groups are development's, kept to the keys main's en.json has. reviewed and except stay empty on main: no language has a native sign-off recorded and no ruling holds a key.",
+  "$comment": "The legal-text detector's review file (src/check/legal-detector.ts, backported to main from development by ACA-2987). The detector flags every key whose name or English wording looks like legal or consent text; scripts/legal-fallback-keys.mjs writes those keys to legal-fallback.keys, and no catalogue but the approved ones (en, ar) may carry them, so the reader sees the approved English. A flagged key stays in the machine catalogues only when it is listed here as allow (a false positive: not legal or consent text, with the reason). The allow groups are development's, kept to the keys main's en.json has, plus the four refusal messages main hotfix #4 (hotfix/adult-consent-guardian-2026-12-01) adds to en.json: they are allowed ahead of it, so the two hotfixes can land in either order (an allowed key that en.json lacks clears nothing and changes no output). reviewed and except stay empty on main: no language has a native sign-off recorded and no ruling holds a key.",
   "reviewed": {},
   "allow": [
     {
@@ -126,6 +126,15 @@
         "mobile.validation.formAccept",
         "mobile.validation.regTerms",
         "mobile.validation.sigAgree"
+      ]
+    },
+    {
+      "why": "error/refusal message, nothing is agreed to: the request is refused because from 18 the athlete decides the consent, or because their age could not be checked just now (try again in a moment); the consent wording itself is a legal text",
+      "keys": [
+        "error.code.people_adult_decides_consent",
+        "error.code.safety_adult_decides_consent",
+        "error.code.wearables_adult_decides_consent",
+        "error.code.wearables_consent_age_unreadable"
       ]
     },
     {

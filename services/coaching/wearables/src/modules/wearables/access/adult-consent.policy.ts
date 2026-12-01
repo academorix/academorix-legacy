@@ -42,14 +42,30 @@ import {
  *
  * Who the caller is comes from people's `relationships` feed (only to tell the athlete themself
  * apart; read strictly, so people not answering refuses instead of reading the athlete as staff),
- * the age from `consentDecider`; neither is ever taken from the request.
+ * the age from `consentDecider`; neither is ever taken from the request. Hotfix #6: `consentDecider`
+ * also says whether the caller is the athlete's own login from the stored login itself (an archived
+ * athlete's, or one under 13, that `relationships` no longer shows): such a login holding
+ * `own-children` or a staff grant is still the athlete, so it records the consent only as the
+ * athlete, from 18 (under 18 `wearables_missing_permission`, no readable birth date
+ * `wearables_consent_age_unreadable`).
  */
 
 /** Words for a refusal because people did not answer (a transient failure, not a decision). */
 const AGE_UNREADABLE =
   "We couldn't check who decides this consent just now. Try again in a moment.";
 
-type Decider = (athleteId: string) => Promise<{ guardianDecides: boolean; selfDecides: boolean }>;
+/** People's answer for one athlete and the caller (`consentDecider`). */
+interface DeciderAnswer {
+  guardianDecides: boolean;
+  selfDecides: boolean;
+  /**
+   * Hotfix #6: the caller is the athlete's own login, read by people from the stored login (any
+   * status, any age). Always sent by people; a test answer that leaves it out means "no".
+   */
+  ownLogin?: boolean;
+}
+
+type Decider = (athleteId: string, a: AuthData) => Promise<DeciderAnswer>;
 
 const fromPeople: Decider = (athleteId) => people.consentDecider({ athleteId });
 let deciderOverride: Decider | null = null;
@@ -61,9 +77,9 @@ export function setConsentDeciderForTests(f: Decider | null) {
 }
 
 /** Who decides for this athlete today, or a refusal when people can't say (fails closed). */
-async function decider(athleteId: string) {
+async function decider(athleteId: string, a: AuthData): Promise<DeciderAnswer> {
   try {
-    return await (deciderOverride ?? fromPeople)(athleteId);
+    return await (deciderOverride ?? fromPeople)(athleteId, a);
   } catch (e) {
     warn("footbar consent from 18: age unreadable; the consent is refused", {
       error: e instanceof Error ? e.name : "error",
@@ -108,19 +124,28 @@ export async function requireFootbarConsentDecider(
   if (rel.athleteId && rel.athleteId === access.athleteId) {
     if (!(await allowedForAthlete(a, "wearables.view", access)))
       throw coded.notFound("wearables_athlete_not_found", "athlete not found");
-    const own = await decider(access.athleteId);
-    if (own.selfDecides) return;
-    if (own.guardianDecides)
-      throw coded.permissionDenied(
-        "wearables_missing_permission",
-        "only a guardian records this consent for an athlete under 18",
-      );
-    // No readable birth date: nobody's decision is taken (fails closed).
-    throw coded.failedPrecondition("wearables_consent_age_unreadable", AGE_UNREADABLE);
+    return requireOwnDecision(await decider(access.athleteId, a));
   }
   await requireForAthlete(a, "wearables.connect", access);
+  const who = await decider(access.athleteId, a);
+  // Hotfix #6: the athlete's own login that `relationships` no longer reads as the athlete (an
+  // archived athlete, or one under 13) is still theirs, as people says from the stored login. It
+  // never records the consent as a guardian or as staff: only as the athlete, from 18.
+  if (who.ownLogin === true) return requireOwnDecision(who);
   // Anyone else recording it (a guardian through `own-children`, or staff holding the permission
   // unconditionally) does so only for a child by a readable birth date (h4: staff folded in).
-  if (!(await decider(access.athleteId)).guardianDecides)
+  if (!who.guardianDecides)
     throw coded.permissionDenied("wearables_adult_decides_consent", ADULT_DECIDES_CONSENT);
+}
+
+/** The athlete's own decision: taken from 18 by a readable birth date, and only then (h5). */
+function requireOwnDecision(own: DeciderAnswer): void {
+  if (own.selfDecides) return;
+  if (own.guardianDecides)
+    throw coded.permissionDenied(
+      "wearables_missing_permission",
+      "only a guardian records this consent for an athlete under 18",
+    );
+  // No readable birth date: nobody's decision is taken (fails closed).
+  throw coded.failedPrecondition("wearables_consent_age_unreadable", AGE_UNREADABLE);
 }

@@ -55,9 +55,38 @@ export const useInviteOperator = () =>
     api.inviteOperator(i),
   );
 
+/*
+ * "Reset second step" (ACA-2707 wave 0) takes two operators: `useResetOperatorFactor` ASKS (roster);
+ * `useOperatorFactorResets` lists the requests and `useDecideOperatorFactorReset` approves or
+ * declines one (another operator holding `roster` or `platform_config`) or withdraws it (the asker).
+ * The server decides who may; `canApprove` / `canCancel` in the list are presentation only.
+ */
+const opsFactorResets: EndpointSpec = { resource: "opsFactorResets", op: "list", method: "GET" };
+const opsFactorResetWrite: EndpointSpec = {
+  resource: "opsFactorResets",
+  op: "action",
+  method: "PUT",
+  invalidates: ["opsFactorResets", "opsRoster", "opsTrail"],
+};
+
 export const useResetOperatorFactor = () =>
-  useEndpointMutation(opsRosterWrite, (api, i: Parameters<typeof api.resetOperatorFactor>[0]) =>
-    api.resetOperatorFactor(i),
+  useEndpointMutation(
+    opsFactorResetWrite,
+    (api, i: Parameters<typeof api.resetOperatorFactor>[0]) => api.resetOperatorFactor(i),
+  );
+
+/** Pending and recent reset requests; never stale (another operator may decide at any time). */
+export const useOperatorFactorResets = (enabled = true) =>
+  useEndpointQuery(opsFactorResets, {}, (api) => api.operatorFactorResets(), {
+    enabled,
+    staleTime: 0,
+  });
+
+export const useDecideOperatorFactorReset = () =>
+  useEndpointMutation(
+    opsFactorResetWrite,
+    (api, i: Parameters<typeof api.decideOperatorFactorReset>[0]) =>
+      api.decideOperatorFactorReset(i),
   );
 
 /*

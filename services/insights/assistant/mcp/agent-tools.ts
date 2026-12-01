@@ -18,6 +18,7 @@ import {
   mcpApproval,
   NO_CALL_CONTEXT,
   outsidePolicy,
+  toolErrorOf,
   waitingResult,
   type CallContext,
 } from "./billing-tools";
@@ -115,8 +116,6 @@ export async function agentToolsFor(a: Caller): Promise<AgentMcpTool[]> {
   return out;
 }
 
-const messageOf = (e: unknown): string => (e instanceof Error ? e.message : "The request failed");
-
 /** A preview as text: the server's title, lines and amount (never the model's words). */
 function previewText(p: ApprovalPreview): string {
   const amount = p.amount ? [formatMoney(p.amount)] : [];
@@ -193,6 +192,7 @@ export async function callAgentTool(
       );
     return run(yes);
   } catch (e) {
-    return toolError(messageOf(e));
+    // ACA-2893: the confirmation store's refusal answers retryable, never "not confirmed".
+    return toolErrorOf(e);
   }
 }

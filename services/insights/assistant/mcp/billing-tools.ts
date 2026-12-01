@@ -35,8 +35,10 @@ import {
 } from "../approvals/outside-store";
 import { canonicalArgs, type ConfirmBinding } from "../confirm-rule";
 import {
+  CONFIRM_UNAVAILABLE,
   confirmationState,
   consumeConfirmation,
+  isConfirmationUnavailable,
   issueConfirmation,
   type ConfirmedWrite,
 } from "../confirmations";
@@ -237,14 +239,50 @@ const arg = (args: Record<string, unknown>, k: string): string | undefined => {
   return typeof v === "string" && v.trim() ? v.trim() : undefined;
 };
 
-/** A pending write as the outside assistant sees it: the preview and the id it waits under. */
-export const waitingResult = (token: string, message: string, structured: unknown): ToolResult =>
-  toolText(`${message} confirmationToken "${token}" works once, for 15 minutes.`, {
-    preview: guarded(structured),
-    confirmationToken: token,
-    needsConfirmation: true,
-    approveIn: "academorix",
-  });
+/** The preview's first line when the client sent a token that did not confirm (ACA-2893). */
+export const TOKEN_NOT_ACCEPTED =
+  "That confirmationToken was not accepted: it expired, was already used, or was for other details. Nothing has changed.";
+
+/**
+ * ACA-2893: the confirmation store could not hold or check the token (the strict cache is full,
+ * or a read failed). A tool error the client can retry; never a preview, never a write.
+ */
+export const confirmUnavailableResult = (): ToolResult => ({
+  content: [{ type: "text", text: CONFIRM_UNAVAILABLE }],
+  isError: true,
+  structuredContent: { code: "assistant_confirmation_unavailable", retryable: true },
+});
+
+/**
+ * A tool call's thrown product error as the tool's answer. The confirmation store's refusal
+ * (ACA-2893) stays retryable and is never caught into "not confirmed" or a fresh preview.
+ */
+export const toolErrorOf = (e: unknown): ToolResult =>
+  isConfirmationUnavailable(e)
+    ? confirmUnavailableResult()
+    : toolError(e instanceof Error ? e.message : "The request failed");
+
+/**
+ * A pending write as the outside assistant sees it: the preview and the id it waits under. With
+ * `notAccepted` (ACA-2893), the token the client sent did not confirm (expired, used, other
+ * details): said first, never silently replaced by the fresh preview.
+ */
+export const waitingResult = (
+  token: string,
+  message: string,
+  structured: unknown,
+  notAccepted = false,
+): ToolResult =>
+  toolText(
+    `${notAccepted ? `${TOKEN_NOT_ACCEPTED}\n\n` : ""}${message} confirmationToken "${token}" works once, for 15 minutes.`,
+    {
+      preview: guarded(structured),
+      confirmationToken: token,
+      needsConfirmation: true,
+      approveIn: "academorix",
+      ...(notAccepted ? { tokenNotAccepted: true } : {}),
+    },
+  );
 
 /** The binding of an MCP write: the channel, the tool, its exact arguments and the resolved write. */
 export const mcpBinding = (
@@ -330,8 +368,13 @@ export async function askToConfirm(
   // The academy turned outside writes off: no token, nothing to approve.
   if (mode === "off") return toolError(OUTSIDE_WRITES_OFF);
   const binding = mcpBinding(tool, args, subject);
+  // ACA-2893: a store that refuses the token throws here, before any preview is shown (a preview
+  // whose token was never stored could not be confirmed).
   const { token, expiresAt } = await issueConfirmation(a, binding);
-  const waiting = waitingResult(token, `${preview}\n\n${APPROVE_IN_ACADEMORIX}`, structured);
+  // A token the client sent that did not confirm (expired, used, other details) is said, never
+  // silently replaced by a fresh preview.
+  const sent = arg(args, "confirmationToken") !== undefined;
+  const waiting = waitingResult(token, `${preview}\n\n${APPROVE_IN_ACADEMORIX}`, structured, sent);
   const standing = ctx.standing;
   if (!mode || !standing) return waiting;
   const opened = await openOutsideApproval(a, {

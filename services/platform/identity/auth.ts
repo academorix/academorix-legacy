@@ -1,4 +1,5 @@
 import { isWithin } from "@academorix/domain";
+import { effectiveSessionMaxAgeHours } from "@academorix/identity";
 import { resolvePermissions } from "@academorix/iam";
 import { isLtreePath, toPublicId, tryFromPublicId } from "@academorix/db";
 import { Gateway, type Header } from "encore.dev/api";
@@ -6,7 +7,13 @@ import { authHandler } from "encore.dev/auth";
 import { warn } from "encore.dev/log";
 import { iam, tenancy } from "~encore/clients";
 
-import type { ActingFor, AuthData, AuthMethod, SecondFactor } from "../../lib/auth-data";
+import type {
+  ActingFor,
+  AuthData,
+  AuthMethod,
+  SecondFactor,
+  SessionRealm,
+} from "../../lib/auth-data";
 import { toIamGrants } from "../../lib/grants";
 import { holdsStaffRole } from "../../lib/staff-role";
 import { SESSION_ENDED } from "../../lib/support-access";
@@ -23,7 +30,7 @@ import { consoleRoleOf } from "./console-role";
 import { impersonationContextCached, isOperatorCached } from "./impersonation";
 import { verifyAccessJwt } from "./jwks";
 import { membershipOf } from "./membership-store";
-import { operatorFactorEnrolled, operatorSessionInfo } from "./operator-session";
+import { operatorEnrolmentOf, operatorSessionInfo } from "./operator-session";
 import { memberSessionLocked } from "./session-lock";
 import { opsAccessGranted } from "./ops-claim";
 import { authorityPrincipalOf } from "./authority-principal-store";
@@ -33,22 +40,41 @@ import {
   realmPolicyOf,
   touchRealmSession,
 } from "./realm-policy";
+import { familyLiveForSession } from "./refresh-token-store";
 import { recordSecurityEvent } from "./security-events-store";
+import { judgeSessionIdle } from "./session-idle";
 import { db } from "./db";
+import {
+  academyEntryFor,
+  academyOrganizationOf,
+  noteRealmSignInRequired,
+  orgEntriesFor,
+  recordBreakGlassEntry,
+  sessionFactsOf,
+  UNKNOWN_SESSION,
+} from "./realm-entry";
+import { shorterStepUp, type EntryRefusal } from "./realm-entry-rule";
+import type { RealmSessionFacts } from "./realm-session-rule";
 import { asSecondFactor } from "./second-factor";
 import { apiOriginRule, SITE_ORIGIN_REFUSAL } from "./site-origin-guard";
-import { sessionMaxAgeHoursFor } from "./security-settings";
+import { assertLiveInAcademy, checkCredentialLive } from "./token-revocation";
+import { issuedAtOf } from "./token-revocation-rule";
 import { coded } from "../../lib/errors";
 
 /*
  * The one authHandler. A session cookie, a bearer session token, a JWKS-verified JWT or an
- * academy API key (`Bearer amx_…`, identity/api-keys.ts) becomes AuthData. The tenant is the session's `activeTenantId` (or the JWT's claim) and is
+ * academy API key (`Bearer amx_…`, identity/api-keys.ts) becomes AuthData. ACA-2783: a session whose
+ * token was traded for a refresh family (refresh-tokens.ts) answers only to its access JWT, whose
+ * family must still be live; a member's own session ends when idle (session-idle.ts). The tenant is the session's `activeTenantId` (or the JWT's claim) and is
  * re-checked against an active membership; grants come from iam (cached per user × tenant),
  * and whether the academy is read-only (trial ended, no plan) from tenancy.
  * The only client headers read besides credentials are X-Scope-Path, kept only inside a grant,
  * and X-Tenant-Hint (ADR 0014 §5: the console tab's academy, from its host), used only when the
  * caller holds an active membership there — otherwise the session default applies, so a foreign
  * tenant's rows answer not_found exactly as they would without the header.
+ * Every credential is also checked against the member's revoked-before stamps and, for a JWT,
+ * its session (token-revocation.ts, ACA-2919): an ended session is dead within 5 s, and the
+ * check fails closed.
  */
 
 export interface AuthParams {
@@ -76,7 +102,7 @@ interface Identified {
   impersonationId?: string | null;
   /** The second factor the session's sign-in completed (identity/second-factor.ts). */
   secondFactor?: SecondFactor | null;
-  /** When the session last proved a second factor (lib/step-up.ts); session credentials only. */
+  /** When the session last proved a second factor (lib/step-up.ts): the session row, or the JWT's claim. */
   secondFactorAt?: string | null;
   /** When the session last confirmed through its realm's single sign-on (sso-step-up.ts). */
   ssoStepUpAt?: string | null;
@@ -96,6 +122,13 @@ interface Identified {
   providerMfa?: boolean;
   /** The session user's email (the Ops claim must name this person); session credentials only. */
   email?: string | null;
+  /** ACA-2769: a role changed since the session's token was issued (session-rotation.ts). */
+  rotationDue?: boolean;
+  /**
+   * When the credential was issued, epoch ms (a JWT's `iat`, the session row's or the API key's
+   * creation): compared with the revoked-before stamps (token-revocation.ts). Null = unknown.
+   */
+  issuedAt?: number | null;
 }
 
 const JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -116,6 +149,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
       apiKeyAccess: k.access,
       apiKeyId: toPublicId("apiKey", k.keyUuid),
       apiKeyScope: { scopePath: k.scopePath, permissions: k.permissions },
+      issuedAt: issuedAtOf({ createdAt: k.createdAt }),
     };
   }
   if (bearer && JWT.test(bearer)) {
@@ -124,6 +158,12 @@ async function identify(p: AuthParams): Promise<Identified | null> {
     // Sign-in by realm: a session bound to a realm's host is never carried by a JWT (it would
     // drop the realm and its policy). One minted from such a session is refused.
     if (typeof claims.sid === "string" && (await isRealmSession(claims.sid))) return null;
+    // ACA-2783: a rotated JWT dies with its family (a reuse, sign out, idle), within 30 seconds.
+    if (
+      claims.rot === true &&
+      !(typeof claims.sid === "string" && (await familyLiveForSession(claims.sid)))
+    )
+      return null;
     return {
       method: "jwt",
       userUuid: claims.sub,
@@ -135,6 +175,11 @@ async function identify(p: AuthParams): Promise<Identified | null> {
       activeTenantId: claims.activeTenantId ?? null,
       impersonationId: claims.impersonationId ?? null,
       secondFactor: asSecondFactor(claims.secondFactor),
+      // ACA-2769: the proof's time travels in the JWT minted from the session row, so the phone
+      // app's requests are judged by lib/step-up.ts like a cookie's (it mints a new JWT after a
+      // step-up). Only with its label: a time without a known factor proves nothing.
+      secondFactorAt: asSecondFactor(claims.secondFactor) ? isoClaim(claims.secondFactorAt) : null,
+      issuedAt: issuedAtOf({ iatSeconds: claims.iat }),
     };
   }
   const headers = new Headers();
@@ -155,10 +200,27 @@ async function identify(p: AuthParams): Promise<Identified | null> {
     lastActiveAt?: Date | string | null;
     signInMethod?: string | null;
     providerMfa?: boolean | null;
+    client?: string | null;
+    refreshBound?: boolean | null;
+    rotateDue?: boolean | null;
   };
-  // An academy may shorten the session lifetime (spec 044, 5.8): the member's strictest
-  // `security.session.maxAgeHours` decides, counted from the session's creation.
-  if (await sessionTooOld(user.id, session.createdAt)) return null;
+  // The platform's session lifetime ends every session. An academy's shorter one (spec 044, 5.8)
+  // applies only while that academy is the one in use (realm-entry-rule.ts, ACA-2778): it no longer
+  // ends the session in the person's other academies.
+  if (sessionTooOld(session.createdAt)) return null;
+  // ACA-2783: the token of a refresh-bound session was traded for a family; only the family's
+  // access JWT works now (as a bearer or as a cookie, the token itself is refused).
+  if (session.refreshBound === true) return null;
+  // ACA-2783: a member's own session ends after its idle window (session-idle.ts).
+  const idle = await judgeSessionIdle({
+    id: session.id,
+    userId: user.id,
+    client: session.client ?? null,
+    lastActiveAt: session.lastActiveAt ?? null,
+    realmKind: session.realmKind ?? null,
+    impersonationId: session.impersonationId ?? null,
+  });
+  if (idle === "ended") return null;
   return {
     method: bearer ? "bearer" : "session_cookie",
     userUuid: user.id,
@@ -172,12 +234,21 @@ async function identify(p: AuthParams): Promise<Identified | null> {
     secondFactorAt: session.secondFactorAt ? new Date(session.secondFactorAt).toISOString() : null,
     ssoStepUpAt: session.ssoStepUpAt ? new Date(session.ssoStepUpAt).toISOString() : null,
     sessionCreatedAt: session.createdAt ? new Date(session.createdAt).toISOString() : null,
+    issuedAt: issuedAtOf({ createdAt: session.createdAt ?? null }),
     realmKind: session.realmKind ?? null,
     realmId: session.realmId ?? null,
     lastActiveAt: session.lastActiveAt ? new Date(session.lastActiveAt).toISOString() : null,
     signInMethod: session.signInMethod ?? null,
     providerMfa: session.providerMfa === true,
+    ...(session.rotateDue === true ? { rotationDue: true } : {}),
   };
+}
+
+/** A JWT's `secondFactorAt` claim as an ISO time, or null when absent or not a time. */
+export function isoClaim(v: unknown): string | null {
+  if (typeof v !== "string" || v.length > 40) return null;
+  const at = Date.parse(v);
+  return Number.isFinite(at) ? new Date(at).toISOString() : null;
 }
 
 /** Whether a session is bound to a realm's host (custom-host-sign-in.ts). */
@@ -226,12 +297,32 @@ async function realmVerdictOf(id: Identified) {
 const realmExtras = (v: Awaited<ReturnType<typeof realmVerdictOf>>) =>
   v ? { stepUpMinutes: v.stepUpMinutes, ...(v.factorDue ? { realmFactorDue: true } : {}) } : {};
 
-/** Whether a session created at `createdAt` outlived the member's strictest lifetime. */
-export async function sessionTooOld(userUuid: string, createdAt: Date | string, now = Date.now()) {
+/**
+ * Whether a session created at `createdAt` outlived the platform's session lifetime. An academy's
+ * own shorter lifetime is judged while it is the academy in use (realm-entry-rule.ts, ACA-2778).
+ */
+export function sessionTooOld(createdAt: Date | string, now = Date.now()): boolean {
   const created = new Date(createdAt).getTime();
   if (Number.isNaN(created)) return false;
-  const hours = await sessionMaxAgeHoursFor(userUuid);
-  return now - created > hours * 3_600_000;
+  return now - created > effectiveSessionMaxAgeHours() * 3_600_000;
+}
+
+/**
+ * The facts the realm entry rule judges a session by: identify()'s, or the session row's when the
+ * caller didn't read them (a JWT's `sid`, switchTenant, the desktop exchange). An ended session, or
+ * a JWT with no `sid`, has none: a realm that judges the way in sends it to sign in again.
+ */
+async function entryFactsOf(id: Identified): Promise<RealmSessionFacts> {
+  if (id.signInMethod !== undefined)
+    return {
+      createdAt: id.sessionCreatedAt ?? null,
+      lastActiveAt: id.lastActiveAt ?? null,
+      signInMethod: id.signInMethod,
+      secondFactor: id.secondFactor ?? null,
+      secondFactorAt: id.secondFactorAt ?? null,
+      providerMfa: id.providerMfa === true,
+    };
+  return (id.sessionID ? await sessionFactsOf(id.sessionID) : null) ?? UNKNOWN_SESSION;
 }
 
 /** Build AuthData for a known user (also used by switch-tenant and the dev seed). */
@@ -307,6 +398,10 @@ export async function authDataFor(
   // operator authority only inside the operator maximum age and idle timeout, and only while
   // the account still has a second factor. Never computed for an API key or an Impersonation
   // Session (neither carries operator authority).
+  // ACA-2764: and only once enrolment is complete (two factors plus unused backup codes). An
+  // operator with one factor keeps the factor stamp (so this session can add the second one) but
+  // the state reads `enrol`, which lib/support-access.ts refuses for every operator surface. An
+  // idle or expired session says so first: unlock or sign in, then finish enrolment.
   const operatorPolicy =
     operator && !actingFor
       ? await Promise.all([
@@ -315,7 +410,7 @@ export async function authDataFor(
             createdAt: id.sessionCreatedAt,
             secondFactorAt: id.secondFactorAt,
           }),
-          operatorFactorEnrolled(id.userUuid),
+          operatorEnrolmentOf(id.userUuid),
         ])
       : null;
   // A per-tab hint never moves an API key or a support session off its pinned academy.
@@ -338,6 +433,35 @@ export async function authDataFor(
       "identity_invalid_or_missing_credentials",
       "invalid or missing credentials",
     );
+  // ACA-2778: the realm in use judges the session whatever host it came from (realm-entry-rule.ts):
+  // the organization's "single sign-on only" (r5) here, the active academy's own policy below.
+  // Never an API key (the academy's own credential) or an Impersonation Session (the operator's
+  // sign-in is not the member's; support access has its own grant).
+  const facts = !apiKey && !actingFor ? await entryFactsOf(id) : null;
+  const orgs = facts ? await orgEntriesFor(id.userUuid, facts.signInMethod) : null;
+  let refused: { realm: SessionRealm; reason: EntryRefusal | "organization_sso_required" } | null =
+    null;
+  if (orgs?.refused.length) {
+    const bound =
+      id.realmKind === "organization" && id.realmId && orgs.refused.includes(id.realmId)
+        ? id.realmId
+        : null;
+    const owning = !bound && tenantID ? await academyOrganizationOf(tenantID) : null;
+    const accountId = bound ?? (owning && orgs.refused.includes(owning) ? owning : null);
+    if (accountId)
+      refused = {
+        realm: { kind: "organization", id: accountId },
+        reason: "organization_sso_required",
+      };
+  }
+  // An organization owner's passkey kept in by break-glass: recorded once per session (or refused).
+  for (const accountId of orgs?.breakGlass ?? [])
+    await recordBreakGlassEntry(
+      { kind: "organization", id: accountId },
+      userID,
+      id.sessionID,
+      null,
+    );
   const base = {
     userID,
     principal: "member" as const,
@@ -352,29 +476,51 @@ export async function authDataFor(
     // Never inside an Impersonation Session: the operator's own sign-in is not the member's.
     // An operator whose account no longer has a factor loses the stamp (≤ 60 s, see above).
     secondFactor:
-      actingFor || (operatorPolicy && !operatorPolicy[1]) ? null : (id.secondFactor ?? null),
+      actingFor || (operatorPolicy && !operatorPolicy[1].factor) ? null : (id.secondFactor ?? null),
     secondFactorAt:
-      actingFor || (operatorPolicy && !operatorPolicy[1]) ? null : (id.secondFactorAt ?? null),
+      actingFor || (operatorPolicy && !operatorPolicy[1].factor)
+        ? null
+        : (id.secondFactorAt ?? null),
     // An organization realm's single sign-on step-up; never inside an Impersonation Session.
     ssoStepUpAt: actingFor ? null : (id.ssoStepUpAt ?? null),
-    ...(operatorPolicy ? { operatorSession: operatorPolicy[0] } : {}),
+    ...(operatorPolicy
+      ? {
+          operatorSession:
+            operatorPolicy[0].state === "active" &&
+            operatorPolicy[1].factor &&
+            !operatorPolicy[1].complete
+              ? { ...operatorPolicy[0], state: "enrol" }
+              : operatorPolicy[0],
+        }
+      : {}),
     ...(sessionLocked ? { sessionLocked: true } : {}),
+    // ACA-2769: a role changed since this token was issued; only the rotation answers it
+    // (lib/principal-guard.ts). A person's own cookie or bearer session only.
+    ...(id.rotationDue && !apiKey && !actingFor ? { sessionRotationDue: true } : {}),
     actingFor,
     ...(id.apiKeyAccess ? { apiKeyAccess: id.apiKeyAccess } : {}),
     ...(id.apiKeyId ? { apiKeyId: id.apiKeyId } : {}),
+    ...(orgs?.refused.length ? { orgSignInRequired: orgs.refused } : {}),
   };
-  if (!tenantID)
-    return {
-      ...base,
-      activeScopePath: null,
-      grants: [],
-      grantedPaths: [],
-      permissions: [],
-      grantsVersion: 0,
-    };
+  /** No academy access: no tenant, grants or scope (personal endpoints still answer). */
+  const withoutAcademy = (grantsVersion: number) => ({
+    ...base,
+    tenantID: null,
+    activeScopePath: null,
+    grants: [],
+    grantedPaths: [],
+    permissions: [],
+    grantsVersion,
+  });
+  if (refused) {
+    await noteRealmSignInRequired(refused.realm, userID, id.sessionID, refused.reason);
+    return { ...withoutAcademy(0), realmSignInRequired: refused.realm };
+  }
+  if (!tenantID) return withoutAcademy(0);
+  const activeTenant = tenantID;
   const [resolved, plan] = await Promise.all([
-    iam.resolve({ userID, tenantID }),
-    tenancy.planState({ tenantId: tenantID }),
+    iam.resolve({ userID, tenantID: activeTenant }),
+    tenancy.planState({ tenantId: activeTenant }),
   ]);
   const suspended = plan.suspended ? { tenantStatus: "suspended" as const } : {};
   // Row 2.71: an unpaid academy past the read-only threshold is read-only for staff only.
@@ -387,6 +533,46 @@ export async function authDataFor(
         ...grantsForKey(userID, resolved.grants, resolved.grantedPaths, id.apiKeyScope),
       }
     : resolved;
+  // ACA-2778: the active academy's own sign-in policy, on every host. A session bound to this
+  // academy's own host skips it only when realmVerdictOf judged it (the academy opted in to its
+  // policy); before opting in, realmVerdictOf judges nothing there and the academy's older
+  // lifetime (security.session.maxAgeHours) still applies here. Refused: no academy access, and
+  // the person is sent to the academy's sign-in, never moved in silently.
+  const ownerGrant = r.grants.find((g) => g.role === "owner") ?? null;
+  const judgedOnItsHost =
+    realmVerdict !== null && id.realmKind === "academy" && id.realmId === activeTenant;
+  const judged =
+    facts && !judgedOnItsHost
+      ? await academyEntryFor(activeTenant, facts, ownerGrant !== null)
+      : null;
+  if (judged && !judged.verdict.ok) {
+    const academy = { kind: "academy", id: activeTenant };
+    await noteRealmSignInRequired(academy, userID, id.sessionID, judged.verdict.reason);
+    return { ...withoutAcademy(r.version), realmSignInRequired: academy };
+  }
+  const admitted = judged?.verdict.ok ? judged.verdict : null;
+  if (judged?.idleJudged && id.sessionID && facts)
+    void touchRealmSession(id.sessionID, facts.lastActiveAt);
+  const stepUp = shorterStepUp(
+    realmVerdict ? realmVerdict.stepUpMinutes : null,
+    admitted ? admitted.stepUpMinutes : null,
+  );
+  const entryExtras = {
+    ...(stepUp !== null ? { stepUpMinutes: stepUp } : {}),
+    ...(realmVerdict?.factorDue === true || admitted?.factorDue === true
+      ? { realmFactorDue: true }
+      : {}),
+  };
+  /** An owner's break-glass entry is recorded before the request goes on (refused if it can't be). */
+  const entered = async (out: AuthData): Promise<AuthData> => {
+    if (admitted?.breakGlass && ownerGrant)
+      await recordBreakGlassEntry({ kind: "academy", id: activeTenant }, userID, id.sessionID, {
+        a: out,
+        tenantId: activeTenant,
+        scopePath: ownerGrant.scopePath,
+      });
+    return out;
+  };
   // BL 3.1: past the academy's grace period without a second factor, the member keeps the
   // session but no academy access until they enrol (factor-enforcement.ts).
   if (
@@ -394,12 +580,13 @@ export async function authDataFor(
     !actingFor &&
     (await factorEnrolmentDue(
       userID,
-      tenantID,
+      activeTenant,
       r.grants.flatMap((g) => (g.role ? [g.role] : [])),
     ))
   )
-    return {
+    return entered({
       ...base,
+      ...entryExtras,
       activeScopePath: null,
       grants: [],
       grantedPaths: [],
@@ -410,7 +597,7 @@ export async function authDataFor(
       factorEnrolmentDue: true,
       // The role name only: `me` keeps answering "this is console staff" while they enrol.
       factorEnrolmentConsoleRole: consoleRoleOf(r.grants.map((g) => g.role)),
-    };
+    });
   const activeScopePath =
     scopeHeader && isLtreePath(scopeHeader) && r.grantedPaths.some((g) => isWithin(scopeHeader, g))
       ? scopeHeader
@@ -421,8 +608,9 @@ export async function authDataFor(
     toIamGrants({ userID, grants: r.grants, actingFor }),
     activeScopePath,
   ).list();
-  return {
+  return entered({
     ...base,
+    ...entryExtras,
     activeScopePath,
     grants: r.grants,
     grantedPaths: r.grantedPaths,
@@ -432,7 +620,7 @@ export async function authDataFor(
     tenantReadOnly: readOnly,
     // An operator-suspended academy: every call is refused centrally (lib/read-only.ts).
     ...suspended,
-  };
+  });
 }
 
 /**
@@ -481,12 +669,20 @@ export async function resolveAuth(p: AuthParams): Promise<AuthData> {
       "identity_invalid_or_missing_credentials",
       "invalid or missing credentials",
     );
-  return authDataFor(
+  // ACA-2919: a credential issued before the member's every-academy stamp, or a JWT whose session
+  // ended, is refused here, within 5 s of the end and closed when it can't be read. An
+  // Impersonation Session follows support access's own rule (supportAccessOf).
+  const stamps = await checkCredentialLive(id);
+  const a = await authDataFor(
     id,
     p.scopePath?.trim() || null,
     p.tenantHint?.trim() || null,
     p.opsClaim?.trim() || null,
   );
+  // An academy's stamp (removal, leaving, deprovisioning): the academy the credential names and
+  // the one the request resolved to. The member's other academies are never touched.
+  assertLiveInAcademy(stamps, id.issuedAt, [id.activeTenantId, a.tenantID]);
+  return a;
 }
 
 export const auth = authHandler<AuthParams, AuthData>(resolveAuth);

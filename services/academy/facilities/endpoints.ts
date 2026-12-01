@@ -55,6 +55,7 @@ import { idempotencyStore } from "./cache";
 import {
   BlockRow,
   BookingRow,
+  HirePackageSaleRow,
   ProfileRow,
   type Block,
   type Booking,
@@ -504,11 +505,16 @@ export async function publishOccupancy(
   a: AuthData & { tenantID: string },
   rows: (Booking | Block)[],
 ) {
+  await publishOccupancyFor(a.tenantID, rows);
+}
+
+/** `publishOccupancy` for a change no member made (a provider's signed payment path): the academy's id alone. */
+export async function publishOccupancyFor(tenantId: string, rows: (Booking | Block)[]) {
   for (const row of rows) {
     const isBooking = "headcount" in row;
     await facilityOccupancyChanged.publish({
       version: 1,
-      tenantId: a.tenantID,
+      tenantId,
       id: row.id,
       kind: isBooking ? "booking" : "block",
       resourceId: row.resourceId,
@@ -868,6 +874,19 @@ export const addFacilityBlock = api(
             throw coded.failedPrecondition(
               "facilities_booking_clash_cancel_them",
               `${clashing.length} booking${clashing.length === 1 ? "" : "s"} clash — cancel them with the block, or pick other times`,
+            );
+          // A space held for a package quote's pay link (ACA-1498) goes only when the link is withdrawn: a block that
+          // cancelled it would leave the hirer a live link for a space that is no longer held.
+          const held = clashing.length
+            ? await em.count(HirePackageSaleRow, {
+                bookingId: { $in: clashing.map((b) => b.id) },
+                state: { $in: ["quoted", "awaiting_payment"] },
+              })
+            : 0;
+          if (held)
+            throw coded.failedPrecondition(
+              "facilities_booking_held_by_pay_link",
+              "a clashing space is held for a quote's pay link: withdraw the pay link from the quote first, or pick other times",
             );
           const reason = `${req.kind === "maintenance" ? "Maintenance" : "Blackout"}: ${req.reason.trim()}`;
           for (const b of clashing) cancelRow(b, reason);
@@ -1419,6 +1438,18 @@ async function cancelBooking(
     if (!booking) throw coded.notFound("facilities_booking_not_found", "booking not found");
     const c = await loadCtx(em, a, booking.startsAt, booking.endsAt);
     mayCancel(booking, c);
+    // A space held for a package quote's pay link (ACA-1498) goes when the link is withdrawn, never by hand: a hand
+    // cancel would leave the hirer a live link for a space that is no longer held.
+    const sale = await em.findOne(HirePackageSaleRow, { bookingId });
+    if (
+      sale &&
+      booking.status !== "cancelled" &&
+      (sale.state === "awaiting_payment" || sale.state === "quoted")
+    )
+      throw coded.failedPrecondition(
+        "facilities_booking_held_by_pay_link",
+        "this space is held for a quote's pay link: withdraw the pay link from the quote instead",
+      );
     const cancelled = cancelRow(booking, reason);
     await em.flush();
     return { b: booking, changed: cancelled, view: bookingView(c, booking, a) };

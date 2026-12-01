@@ -257,7 +257,7 @@ export interface OrgSsoCall {
  * strict organization's verified domains read now, or null when none of them requires single
  * sign-on.
  */
-async function strictRolesOf(
+export async function strictRolesOf(
   userUuid: string,
   d: OrgSsoDeps,
 ): Promise<{ memberships: OrgSsoMembership[]; academyRoles: OrgSsoAcademyRole[] } | null> {

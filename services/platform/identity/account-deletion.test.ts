@@ -5,8 +5,9 @@ import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { OWNER_DELETION_REFUSED } from "./account-deletion";
 
 /*
- * Spec 054 B9: an academy owner can't delete their account (the academy would be left without
- * an owner); everyone else can.
+ * Spec 054 B9, ACA-2774: the SOLE owner of an academy can't delete their account (the academy would
+ * be left without an owner); a co-owner, and everyone else, can. Handing ownership over and then
+ * deleting is in iam ownership-transfer.test.ts (it needs both services' transfers).
  */
 
 async function academyWith(role: string) {
@@ -35,19 +36,42 @@ async function academyWith(role: string) {
     { idempotencyKey: idem(), subjectUserId: u.userId, role, scopeId: t.rootScopeId },
     { authData: owner },
   );
-  return authAs({ tenantID: t.tenantId, userID: u.userId, grants: [grant(role, t.rootPath)] });
+  return {
+    ...t,
+    owner,
+    me: authAs({ tenantID: t.tenantId, userID: u.userId, grants: [grant(role, t.rootPath)] }),
+  };
 }
 
 describe("POST /identity/me/deletion", () => {
-  it("refuses an academy owner with the transfer-ownership message", async () => {
-    const me = await academyWith("owner");
+  it("refuses an academy's sole owner with the transfer-ownership message", async () => {
+    const { me } = await academyWith("owner");
     await expect(
       identity.requestDeletion({ idempotencyKey: idem() }, { authData: me }),
     ).rejects.toMatchObject({ code: "failed_precondition", message: OWNER_DELETION_REFUSED });
   });
 
+  it("accepts an owner with a co-owner: the academy keeps an owner", async () => {
+    const t = await academyWith("owner");
+    const co = await identity.createUser({
+      email: `${testSlug("del-co")}@example.test`,
+      name: "Co Owner",
+      password: null,
+      givenName: "Co",
+      familyName: "Owner",
+    });
+    await identity.addMembership({ userId: co.userId, tenantId: t.tenantId, personas: [] });
+    await iam.createGrant(
+      { idempotencyKey: idem(), subjectUserId: co.userId, role: "owner", scopeId: t.rootScopeId },
+      { authData: t.owner },
+    );
+    await expect(
+      identity.requestDeletion({ idempotencyKey: idem() }, { authData: t.me }),
+    ).resolves.toBeFalsy();
+  });
+
   it("accepts a member who is not an owner", async () => {
-    const me = await academyWith("front_desk");
+    const { me } = await academyWith("front_desk");
     await expect(
       identity.requestDeletion({ idempotencyKey: idem() }, { authData: me }),
     ).resolves.toBeFalsy(); // a void endpoint answers null in-process

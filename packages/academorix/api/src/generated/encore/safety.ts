@@ -349,6 +349,19 @@ export namespace safety {
         teams: string[]
     }
 
+    export type CredentialStatus = "valid" | "expiring" | "expired" | "missing" | "unverified"
+
+    export interface CredentialTrainingWire {
+        credential: TrainingCredentialWire
+        entries: TrainingEntryWire[]
+        /**
+         * The caller may log hours against it (its holder, or safety.manage) and it is current.
+         */
+        canLog: boolean
+
+        canSetTarget: boolean
+    }
+
     export interface EmergencyAlertWire {
         id: string
         kind: string
@@ -609,6 +622,29 @@ export namespace safety {
         attachmentFileIds: string[]
     }
 
+    export interface LogTrainingRequest {
+        idempotencyKey: string
+        /**
+         * Whole minutes, 1 to 6,000.
+         */
+        minutes: number
+
+        /**
+         * The course, at most 120 characters.
+         */
+        title: string
+
+        /**
+         * The day of the training (YYYY-MM-DD), from the credential's issue date to today.
+         */
+        doneOn: string
+
+        /**
+         * A certificate photo or PDF the caller uploaded as `staff_credential`.
+         */
+        certificateFileId?: string | null
+    }
+
     export interface MedicalAccessWire {
         allowed: boolean
         basis: string
@@ -618,6 +654,10 @@ export namespace safety {
             opensAt: string
             closesAt: string
         } | null
+    }
+
+    export interface MyTrainingWire {
+        credentials: TrainingCredentialWire[]
     }
 
     /**
@@ -1037,6 +1077,14 @@ export namespace safety {
         pickedUpBy: string | null
     }
 
+    export interface SetTrainingTargetRequest {
+        idempotencyKey: string
+        /**
+         * Whole minutes, 0 to 60,000; null for no target.
+         */
+        minutesRequired: number | null
+    }
+
     export interface TimelineStepWire {
         stage: string
         label: string
@@ -1044,6 +1092,62 @@ export namespace safety {
         at: string | null
         note: string | null
     }
+
+    export interface TrainingBoardWire {
+        rows: TrainingCredentialWire[]
+        counts: {
+            done: number
+            toGo: number
+            noTarget: number
+        }
+    }
+
+    export interface TrainingCredentialWire {
+        credentialId: string
+        staffId: string
+        staffName: string
+        kind: string
+        label: string
+        issuer: string
+        /**
+         * The last 4 of the reference only.
+         */
+        referenceLast4: string | null
+
+        issuedOn: string
+        expiresOn: string
+        status: CredentialStatus
+        /**
+         * The newest credential of its kind for the person: hours count only toward this one.
+         */
+        current: boolean
+
+        progress: TrainingProgress
+    }
+
+    export interface TrainingEntryWire {
+        id: string
+        credentialId: string
+        minutes: number
+        title: string
+        doneOn: string
+        certificateFileId: string | null
+        loggedBy: string | null
+        createdAt: string
+    }
+
+    export interface TrainingProgress {
+        minutesLogged: number
+        minutesRequired: number | null
+        /**
+         * 0 when done or with no target.
+         */
+        minutesToGo: number
+
+        state: TrainingProgressState
+    }
+
+    export type TrainingProgressState = "no_target" | "to_go" | "done"
 
     export interface VerifyPickupRequest {
         idempotencyKey: string
@@ -1098,6 +1202,7 @@ export namespace safety {
             this.consentCenter = this.consentCenter.bind(this)
             this.consentReport = this.consentReport.bind(this)
             this.credentialBoard = this.credentialBoard.bind(this)
+            this.credentialTraining = this.credentialTraining.bind(this)
             this.discardEmergencyBroadcast = this.discardEmergencyBroadcast.bind(this)
             this.emergencyBroadcast = this.emergencyBroadcast.bind(this)
             this.emergencyBroadcasts = this.emergencyBroadcasts.bind(this)
@@ -1110,7 +1215,9 @@ export namespace safety {
             this.incidentAttachmentUrl = this.incidentAttachmentUrl.bind(this)
             this.incidents = this.incidents.bind(this)
             this.issuePickupCode = this.issuePickupCode.bind(this)
+            this.logTraining = this.logTraining.bind(this)
             this.myEmergencyAlerts = this.myEmergencyAlerts.bind(this)
+            this.myTraining = this.myTraining.bind(this)
             this.paperFormFileUrl = this.paperFormFileUrl.bind(this)
             this.pickupOverview = this.pickupOverview.bind(this)
             this.pickupPersonPhoto = this.pickupPersonPhoto.bind(this)
@@ -1133,7 +1240,9 @@ export namespace safety {
             this.sessionSafety = this.sessionSafety.bind(this)
             this.sessionTracker = this.sessionTracker.bind(this)
             this.setConsent = this.setConsent.bind(this)
+            this.setTrainingTarget = this.setTrainingTarget.bind(this)
             this.signOffIncident = this.signOffIncident.bind(this)
+            this.trainingHoursBoard = this.trainingHoursBoard.bind(this)
             this.updateSafeguardingCase = this.updateSafeguardingCase.bind(this)
             this.verifyPickup = this.verifyPickup.bind(this)
             this.withdrawFamilyConsent = this.withdrawFamilyConsent.bind(this)
@@ -1406,6 +1515,12 @@ export namespace safety {
             return await resp.json() as CredentialBoardWire
         }
 
+        public async credentialTraining(credentialId: string): Promise<CredentialTrainingWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/credentials/${encodeURIComponent(credentialId)}/training`)
+            return await resp.json() as CredentialTrainingWire
+        }
+
         /**
          * "Discard" an alert nobody was told about: it is closed and kept for the record
          * (`emergency.discarded`) and never handed off. Refused once anyone was told (`notified_at`) and
@@ -1583,6 +1698,25 @@ export namespace safety {
             return await resp.json() as PickupCodeWire
         }
 
+        public async logTraining(credentialId: string, params: LogTrainingRequest): Promise<CredentialTrainingWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                certificateFileId: params.certificateFileId,
+                doneOn:            params.doneOn,
+                minutes:           params.minutes,
+                title:             params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/safety/credentials/${encodeURIComponent(credentialId)}/training`, JSON.stringify(body), {headers})
+            return await resp.json() as CredentialTrainingWire
+        }
+
         public async myEmergencyAlerts(): Promise<{
     alerts: EmergencyAlertWire[]
 }> {
@@ -1591,6 +1725,12 @@ export namespace safety {
             return await resp.json() as {
     alerts: EmergencyAlertWire[]
 }
+        }
+
+        public async myTraining(): Promise<MyTrainingWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/my-training`)
+            return await resp.json() as MyTrainingWire
         }
 
         /**
@@ -1992,6 +2132,22 @@ export namespace safety {
             return await resp.json() as ConsentCenterWire
         }
 
+        public async setTrainingTarget(credentialId: string, params: SetTrainingTargetRequest): Promise<CredentialTrainingWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                minutesRequired: params.minutesRequired,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/credentials/${encodeURIComponent(credentialId)}/training-target`, JSON.stringify(body), {headers})
+            return await resp.json() as CredentialTrainingWire
+        }
+
         public async signOffIncident(incidentId: string, params: {
     idempotencyKey: string
     agreed: boolean
@@ -2011,6 +2167,12 @@ export namespace safety {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/safety/incidents/${encodeURIComponent(incidentId)}/sign-off`, JSON.stringify(body), {headers})
             return await resp.json() as IncidentWire
+        }
+
+        public async trainingHoursBoard(): Promise<TrainingBoardWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/training-hours`)
+            return await resp.json() as TrainingBoardWire
         }
 
         public async updateSafeguardingCase(caseId: string, params: {

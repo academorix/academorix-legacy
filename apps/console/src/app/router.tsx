@@ -365,6 +365,8 @@ const SportsSettings = named(settings, "SportsInSettings");
 const SpecSettings = named(settings, "SpecSettingsPage");
 const FrameworkSettings = named(settings, "FrameworkSettingsPage");
 const MemberDefaults = named(settings, "MemberDefaultsPage");
+const LayoutOverviewSettings = named(settings, "LayoutOverviewPage");
+const LayoutArrange = named(settings, "LayoutArrangeRoute");
 const SalesBilling = named(settings, "SalesBillingPage");
 const PoliciesSettings = named(settings, "PoliciesPage");
 const SpecRow = named(settings, "SpecRowDrawer");
@@ -1127,6 +1129,15 @@ export const routes: RouteObject[] = [
               { path: "appearance", element: <FrameworkSettings page="appearance" /> },
               { path: "referrals", element: <FrameworkSettings page="referrals" /> },
               { path: "member-defaults", element: <MemberDefaults /> },
+              // G5 (ACA-1249): the layout overview; Arrange opens as a route drawer over it.
+              {
+                path: "layout",
+                element: <LayoutOverviewSettings />,
+                children: [
+                  { path: "arrange", element: <LayoutArrange /> },
+                  { path: "arrange/:role", element: <LayoutArrange /> },
+                ],
+              },
               {
                 path: ":page",
                 element: (

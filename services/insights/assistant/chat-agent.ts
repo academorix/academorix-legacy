@@ -5,7 +5,7 @@ import { ASSISTANT_MAX_PROMPT, isId } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { info as logInfo, warn as logWarn } from "encore.dev/log";
-import { ai, config, tenancy } from "~encore/clients";
+import { ai, config, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
@@ -71,6 +71,7 @@ import {
 } from "./chat-dispatch";
 import { checkDraft, specialTerms } from "./checks";
 import { consumeConfirmation, dropConfirmation, issueConfirmation } from "./confirmations";
+import { parseAcademyInstructions } from "./academy-instructions-rule";
 import { draftAcademyName } from "./draft-placeholders";
 import { saveDraft } from "./drafts";
 import { assertNotMinorAthlete } from "./minors";
@@ -78,6 +79,7 @@ import { assertAiResidency, residencyRefusal } from "./policy/residency-api";
 import { AttachmentRefusedError, checkAttachments, frameAttachments } from "./attachments";
 import { aiPermissionsFor, aiPermits, assertCapabilityPermitted } from "./permissions";
 import { instructionPreferences, readPreferences, replyLocale } from "./preferences";
+import { ACADEMY_INSTRUCTIONS_KEY } from "./settings";
 import {
   answerMessage,
   answerToAsk,
@@ -89,7 +91,7 @@ import {
   type NewThreadMessage,
   type ThreadStore,
 } from "./thread-turns";
-import { HELP_FLAG, helpCorpus, wantsHelp } from "./help";
+import { HELP_FLAG, helpContext, wantsHelp } from "./help";
 import { threadsFlag, threadStore } from "./threads";
 import { modelTitle, TITLE_CAPABILITY, titleRequest, wantsModelTitle } from "./title";
 import {
@@ -149,8 +151,16 @@ interface TurnMeta {
   newThreadQuestion?: string | null;
   /** The stored question's message id: the turn's messages are tagged with its athletes (C9). */
   questionId?: string | null;
-  /** The public help corpus goes with every step of this question (item 7, `ai.helpDocs`). */
+  /**
+   * The public help goes with every step of this question (item 7, `ai.helpDocs`): the sections
+   * relevant to `helpQuery` (ACA-2879, help-retrieval.ts), never the whole corpus.
+   */
   help?: boolean;
+  /**
+   * The question the help is retrieved for (as the person typed it, already in the messages of
+   * this turn). A turn saved before ACA-2879 has none and gets the head of the help instead.
+   */
+  helpQuery?: string;
   /** The page the question was asked on (a route path), only to choose its tools (ACA-2131). */
   route?: string | null;
   /**
@@ -164,6 +174,11 @@ interface TurnMeta {
   channel?: TurnChannel;
   /** Content someone else wrote that a channel adapter marked (threat PI: no write tools). */
   untrusted?: TurnSource[];
+  /**
+   * The question's quality mode (ACA-1515), decided by the engine when the question started:
+   * every step (a resumed one too) names it, and the engine checks the academy's lock again.
+   */
+  qualityMode?: string;
 }
 
 interface Saved {
@@ -367,6 +382,27 @@ export async function draftAcademyNameFor(a: Caller): Promise<string | null> {
  */
 export const roleSetOn = (a: Caller): Promise<boolean> =>
   flagOn(a, ROLE_SET_FLAG).catch(() => false);
+
+/**
+ * The academy-wide assistant instructions (ACA-2711, `ai.academy.instructions`), read per turn as
+ * the academy (the tenant is the caller's session tenant, never the request) so an admin's change
+ * applies at once. Null when none are set, the stored value fails the validator (fail closed) or
+ * the settings service can't be read: the system text is then exactly as before.
+ */
+export async function academyInstructionsFor(a: Caller): Promise<string | null> {
+  try {
+    const { entries } = await settings.tenantValuesInternal({
+      tenantId: a.tenantID,
+      prefix: "ai.",
+    });
+    return parseAcademyInstructions(entries.find((e) => e.key === ACADEMY_INSTRUCTIONS_KEY)?.value);
+  } catch (e) {
+    logWarn("assistant: academy instructions unavailable", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
+    return null;
+  }
+}
 
 /**
  * Writes on the person's behalf (book / cancel behind the approval card): a family member,
@@ -674,6 +710,8 @@ export function agentSession(
     const videoAsk = await videoAskOn(a);
     const roleSet = await roleSetOn(a);
     let last = { id: "", model: "" };
+    // ACA-2879: only the help relevant to the question, the same text on every step of it.
+    const helpText = meta.help ? helpContext(s.locale, meta.helpQuery ?? "") : null;
     const model = remoteModel({
       open: () => openStep(a),
       capability: CAPABILITY,
@@ -683,8 +721,9 @@ export function agentSession(
       channel,
       contextRecords: () => s.records,
       conversationId: conversationOf(meta.threadId),
-      ...(meta.help ? { cachedContext: helpCorpus(s.locale) } : {}),
+      ...(helpText ? { cachedContext: helpText } : {}),
       ...(meta.attachments?.length ? { attachments: meta.attachments } : {}),
+      ...(meta.qualityMode ? { qualityMode: meta.qualityMode } : {}),
       onStepDone: (d) => {
         last = { id: d.id, model: d.model };
       },
@@ -1007,6 +1046,13 @@ export function agentSession(
           await webTurn(f, locale, signal);
           return;
         }
+        // ACA-1515: the question's quality mode, decided by the engine as the caller before
+        // anything is stored: a mode the academy locked out is refused here (the engine checks
+        // every step again); null while modes are off, so the question runs as before.
+        const quality = await ai.resolveQualityMode(
+          { capability: CAPABILITY, requested: f.qualityMode ?? null },
+          { authData: a },
+        );
         const kind = f.context?.kind?.trim() || null;
         const recordId = f.context?.recordId?.trim() || null;
         const attachmentRule = (ids: readonly string[]) =>
@@ -1101,6 +1147,7 @@ export function agentSession(
         const guides = await guidesOn(a);
         const drafts = await draftsOn(a, app);
         const academyName = drafts ? await draftAcademyNameFor(a) : null;
+        const academyInstructions = await academyInstructionsFor(a);
         const s = newTurn({
           turnId,
           locale,
@@ -1117,6 +1164,7 @@ export function agentSession(
             studio: await studioOn(a),
             drafts,
             ...(academyName ? { academyName } : {}),
+            ...(academyInstructions ? { academyInstructions } : {}),
             ...(prefs ? { preferences: instructionPreferences(prefs) } : {}),
             ...(uiOn && screen.length ? { ui: true } : {}),
             ...(guides ? { guides: true } : {}),
@@ -1137,12 +1185,13 @@ export function agentSession(
           threadId: open?.threadId ?? null,
           newThreadQuestion: open && created ? question : null,
           questionId: open ? questionId : null,
-          ...(help ? { help: true } : {}),
+          ...(help ? { help: true, helpQuery: question } : {}),
           route: f.context?.route?.trim() || null,
           ...(threadSample ? { threadSample: true } : {}),
           ...(attachments.length ? { attachments } : {}),
           ...(chatChannel ? { channel: chatChannel } : {}),
           ...(extras.untrusted?.length ? { untrusted: [...extras.untrusted] } : {}),
+          ...(quality.mode ? { qualityMode: quality.mode } : {}),
         };
         const x = await deps(s, meta, signal);
         const o = await advance(x.d, s);

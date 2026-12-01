@@ -64,11 +64,24 @@ export interface ScrubbableBreadcrumb {
   data?: Record<string, unknown>;
 }
 
+/** A passkey breadcrumb's facts: a ceremony, a WebAuthn error name, an app (words, nothing else). */
+const PASSKEY_FACT = /^[A-Za-z_]{1,32}$/;
+
 /**
- * Keep a navigation breadcrumb with its routes normalised (`/players/ath_1?x=1` → `/players/:id`);
- * drop every other breadcrumb (console and network breadcrumbs carry messages and URLs).
+ * Keep a navigation breadcrumb with its routes normalised (`/players/ath_1?x=1` → `/players/:id`)
+ * and the value-free passkey failure (ACA-2765: `passkey.client_failed` with the ceremony, the
+ * error name and the app, each a plain word); drop every other breadcrumb (console and network
+ * breadcrumbs carry messages and URLs).
  */
 export function scrubBreadcrumb<T extends ScrubbableBreadcrumb>(crumb: T): T | null {
+  if (crumb.category === "passkey") {
+    const facts: Record<string, unknown> = {};
+    for (const k of ["ceremony", "name", "app"]) {
+      const v = crumb.data?.[k];
+      if (typeof v === "string" && PASSKEY_FACT.test(v)) facts[k] = v;
+    }
+    return { ...crumb, message: "passkey.client_failed", data: facts };
+  }
   if (crumb.category !== "navigation") return null;
   const data: Record<string, unknown> = {};
   for (const k of ["from", "to", "url"]) {

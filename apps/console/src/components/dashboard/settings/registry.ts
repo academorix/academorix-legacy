@@ -16,6 +16,7 @@ import {
   Globe,
   Hierarchy,
   House,
+  LayoutCellsLarge,
   LayoutHeaderCells,
   ListUl,
   Lock,
@@ -64,7 +65,7 @@ export interface SettingsItem {
   description: string;
   keywords?: readonly string[];
   /** Hidden while this capability (spec 042 plan capability, or a feature switch) is off. */
-  flag?: "academyBranding" | "moneyFolded" | "sites.widgets";
+  flag?: "academyBranding" | "moneyFolded" | "sites.widgets" | "console.layoutOverview";
   /** Where the section lives when it moved to its domain (spec 051 D1); default `/settings/<id>`. */
   href?: string;
 }
@@ -237,6 +238,18 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     icon: Lock,
     description: "Retention, exports and the consents policy.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["gdpr", "pdpl", "retention", "export", "erasure"],
+  },
+  {
+    // G5 (ACA-1249): what the academy changed from the standard console, with where to customise
+    // each. Behind `console.layoutOverview` (off); the server checks the flag and settings.tenant.edit.
+    id: "layout",
+    group: "academy",
+    flag: "console.layoutOverview",
+    label: "Layout", // i18n-ignore: English fallback, catalog key by id
+    level: "tenant",
+    icon: LayoutCellsLarge,
+    description: "What the academy changed from the standard console.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["layout", "rail", "dashboards", "views", "widgets", "customise", "roles"],
   },
   {
     // Spec 057 V.29: the academy's default + lock for each member key.
@@ -488,8 +501,15 @@ export function useSettingsFlags(): (item: SettingsItem) => boolean {
   // R1-19: under the new shell Sales & invoicing is the Invoicing tab of Money, not its own item.
   const moneyFolded = !useFlag("console.shell.v2");
   const siteWidgets = useFlag("sites.widgets");
+  const layoutOverview = useFlag("console.layoutOverview");
   return (item) =>
-    !item.flag || { academyBranding, moneyFolded, "sites.widgets": siteWidgets }[item.flag];
+    !item.flag ||
+    {
+      academyBranding,
+      moneyFolded,
+      "sites.widgets": siteWidgets,
+      "console.layoutOverview": layoutOverview,
+    }[item.flag];
 }
 
 export const settingsItem = (id: string | undefined) => SETTINGS_ITEMS.find((i) => i.id === id);

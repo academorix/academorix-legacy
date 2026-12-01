@@ -728,6 +728,16 @@ export namespace src {
         canEdit: boolean
     }
 
+    /**
+     * The app that saw the failure (value-free: one of ours, never a host the page chose).
+     */
+    export type PasskeyApp = "console" | "ops" | "realm" | "oversight" | "mobile" | "desktop"
+
+    /**
+     * Which ceremony failed: a sign-in, a step-up on the session (lock, "Confirm it's you"), adding one.
+     */
+    export type PasskeyCeremony = "sign_in" | "step_up" | "register"
+
     export interface PeerWire {
         /**
          * One per connection (a Coach with two tabs is two peers).
@@ -4603,6 +4613,13 @@ export namespace src {
     export type StaffPhotoMode = "warn" | "block"
 
     export type StaffPhotoStatus = "missing" | "pending" | "approved" | "rejected"
+
+    /**
+     * Where a shown status came from. Only "manual" is stored as a person's choice; the rest are worked out.
+     */
+    export type StaffStatusSource = "manual" | "schedule" | "clock"
+
+    export type StaffStatusWord = "on_the_pitch" | "in_a_session" | "off_today" | "at_a_tournament"
 
     export interface StarterInput {
         defaultLocale: SiteLocale

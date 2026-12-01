@@ -1,14 +1,27 @@
 import {
+  isApiError,
+  stableErrorCode,
+  type MySignInEvent,
+  type TrustedDevice,
+} from "@academorix/api";
+import {
+  useChangeMyPassword,
+  useFlag,
+  useForgetMyTrustedDevice,
+  useForgetMyTrustedDevices,
   useMySecurity,
+  useMySignInHistory,
+  useMyTrustedDevices,
   useRefreshMySecurity,
   useRequestAccountDeletion,
 } from "@academorix/api/react";
 import { RETENTION_WINDOWS } from "@academorix/domain";
 import {
+  BACKUP_CODE_COUNT,
+  backupCodesView,
   isIdentityError,
-  isPasskeyCancel,
   isUaePassSop1Error,
-  passkeyErrorName,
+  passkeyFailure,
   twoFactorEnrolStart,
   UAE_PASS,
   uaePassAuthorizationParams,
@@ -18,9 +31,12 @@ import {
 import {
   CircleCheck,
   CircleInfo,
+  ClockArrowRotateLeft,
   Display,
+  FileText,
   Fingerprint,
   Globe,
+  Key,
   ShieldCheck,
   ShieldExclamation,
   Smartphone,
@@ -30,6 +46,7 @@ import {
 import {
   Button,
   Card,
+  Checkbox,
   Chip,
   Link as HeroLink,
   Input,
@@ -62,12 +79,28 @@ import {
 import { DrawerFacts, OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { PageShell } from "@/components/dashboard/layout";
 import { MyVerificationChecks } from "@/components/dashboard/people/verification-checks";
+import {
+  historyMethodKey,
+  historyOutcome,
+  historyPlace,
+  passwordErrorField,
+  type PasswordFormField,
+} from "@/components/dashboard/security/account-changes-model";
 import { useConfirmThenRetry } from "@/components/dashboard/security/confirm-then-retry";
+import {
+  trustedDeviceKind,
+  trustedDevicesEmptyKey,
+  trustedDevicesInOrder,
+  trustedDeviceWords,
+} from "@/components/dashboard/security/trusted-devices-model";
+import { usePasswordPolicy } from "@/components/auth/policy-checklist";
+import { CountryFlag } from "@/components/platform/country-flag";
 import { PasswordField } from "@/components/password-field";
 import { useConsoleSession, useOptionalConsoleSession } from "@/lib/console-session";
 import { isDesktop } from "@/lib/desktop-env";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
+import { reportPasskeyFailure } from "@/lib/passkey-failure";
 import { Notice } from "@/components/platform";
 import { StatusChip } from "@/components/platform/status";
 import { currentFirst } from "@/components/dashboard/settings-r178/model";
@@ -79,9 +112,20 @@ import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
  *   Passkeys           list (name, date), add (the WebAuthn registration ceremony), remove (6.1)
  *   Two-step           turn on: password (only for an account that has one: identity allows a
  *                      passwordless enrolment, ACA-2432) → QR code + setup key → first code →
- *                      backup codes shown once behind "I saved these codes" (6.2, 6.3); turn
- *                      off; new backup codes
+ *                      backup codes shown once behind "I saved these codes" (6.2, 6.3); turn off
+ *   Backup codes       ACA-2764 (board Account): every account with a passkey or an app has
+ *                      ten; "N of 10 left", a nudge at 2 or fewer, "Make new codes" (a fresh
+ *                      second step, then the new set shown once; the old set stops working). A
+ *                      passkey added here hands back the codes issued with it, shown once.
+ *   Password           change it (the current one), or set a first one (a fresh "Confirm it's
+ *                      you"); "Sign out other devices" on by default (ACA-2771, behind
+ *                      identity.accountChanges)
  *   Signed-in devices  every session, sign one out, or every other one (6.8)
+ *   Trusted devices    where the sign-in's second step is skipped (ACA-2770, board Account, the
+ *                      session rows' language): label, kind, added, last used, until; "Forget" one
+ *                      or all. Shown while identity.trustedDevices is on or a device is listed
+ *   Recent sign-ins    the last 90 days: device, way in, country, and the refused password tries
+ *                      (ACA-2771)
  *   UAE PASS           link / unlink the national digital identity (backlog 16.4, ADR 0011 §5)
  *   Delete account     the account in every academy (ACA-2557, Legal v2.2 T10), the same request as
  *                      the app's: type DELETE, every session ends, the data is erased within 30 days
@@ -107,9 +151,13 @@ export function MySecurityPanel() {
       <RequirementBanner />
       <PasskeysCard />
       <TwoFactorCard />
+      <BackupCodesCard />
+      <PasswordCard />
       <UaePassCard />
       <MyVerificationChecks />
       <SessionsCard />
+      <TrustedDevicesCard />
+      <SignInHistoryCard />
       <DeleteAccountCard />
     </div>
   );
@@ -147,13 +195,17 @@ function RequirementBanner() {
   const s = useMySecurity().data;
   if (!s || s.requirement !== "required") return null;
   const enrolled = s.passkeys > 0 || s.totp;
-  const text = enrolled
+  // ACA-2764: backup codes are part of the requirement; with a factor but none left, say so.
+  const met = enrolled && !s.backupCodesNeeded;
+  const text = met
     ? t(s.passkeys > 0 ? "auth.security.requiredMetPasskey" : "auth.security.requiredMet")
-    : s.enrolmentDue
-      ? t("auth.security.requiredNow")
-      : t("auth.security.requiredBy", { date: fmtDate(s.graceEndsAt, locale) });
+    : enrolled
+      ? t("auth.security.requiredCodes")
+      : s.enrolmentDue
+        ? t("auth.security.requiredNow")
+        : t("auth.security.requiredBy", { date: fmtDate(s.graceEndsAt, locale) });
   return (
-    <Notice icon={ShieldCheck} kind={enrolled ? "success" : "warning"}>
+    <Notice icon={ShieldCheck} kind={met ? "success" : "warning"}>
       {text}
     </Notice>
   );
@@ -224,25 +276,32 @@ export const usePasskeyList = () =>
 
 /**
  * Add a passkey: the WebAuthn ceremony, "Confirm it's you" when identity asks for it (ACA-2432,
- * with signing in again as the way out, ACA-2437), the toast, and the refreshed list and status.
- * `register` answers whether one was added. `available` is false in the desktop app, whose window
- * can't make a passkey (the prompt fails with NotAllowedError), so the action is not offered there.
- * Render `dialog` once wherever the hook is used.
+ * ACA-2769), the toast, and the refreshed list and status. `register` answers whether one was
+ * added. `available` is false in the desktop app, whose window can't make a passkey (the prompt
+ * fails with NotAllowedError), so the action is not offered there. `codes` is the one-time view of
+ * the backup codes issued with the new passkey (ACA-2764), null when none were. Render `dialog` and
+ * `codes` once wherever the hook is used.
  */
 export function useAddPasskey() {
   const { t } = useI18n();
   const qc = useQueryClient();
   const refreshStatus = useRefreshMySecurity();
   const [busy, setBusy] = useState(false);
-  const signInAgain = useSignInAgain();
-  const retry = useConfirmThenRetry({ onSignInAgain: signInAgain });
+  // ACA-2764: the backup codes issued with a new passkey (an account that had none left), shown
+  // once here; never stored anywhere else.
+  const [issued, setIssued] = useState<readonly string[]>([]);
+  // Once the account has a factor, a change needs a fresh "Confirm it's you" (ACA-2432, ACA-2769):
+  // a passkey on this session, a code, or a backup code, then the change runs once more. Setting up
+  // the first factor needs one too: the code emailed to the member's own address (ACA-2769 D1).
+  const retry = useConfirmThenRetry();
 
   async function register(passkeyName: string): Promise<boolean> {
     setBusy(true);
     try {
-      await retry.run(t("auth.security.addPasskey"), () =>
+      const added = await retry.run(t("auth.security.addPasskey"), () =>
         identity.registerPasskey(passkeyName ? { name: passkeyName } : undefined),
       );
+      setIssued(added.backupCodes);
       notify.success(t("auth.security.passkeyAdded"));
       await Promise.all([qc.invalidateQueries({ queryKey: KEYS.passkeys }), refreshStatus()]);
       return true;
@@ -250,17 +309,19 @@ export function useAddPasskey() {
       // Say why: a refusal of the change itself, else the passkey's reason in plain words (a wrong
       // RP id is a SecurityError). A closed prompt says nothing (ui.md 5g.8).
       const line = refusalLine(err, retry, t);
-      const why = passkeyErrorName(err);
+      reportPasskeyFailure(err, "register");
+      const failure = passkeyFailure(err, { ceremony: "register", otherWay: false });
       if (line) notify.danger(line);
-      else if (line === null && !isPasskeyCancel(why))
-        notify.danger(t(`auth.passkey.error.${why}`));
+      else if (line === null && !failure.cancelled) notify.danger(t(failure.copyKey));
       return false;
     } finally {
       setBusy(false);
     }
   }
 
-  return { register, busy, dialog: retry.dialog, available: !isDesktop() };
+  const codes =
+    issued.length > 0 ? <BackupCodes codes={issued} onDone={() => setIssued([])} /> : null;
+  return { register, busy, dialog: retry.dialog, codes, available: !isDesktop() };
 }
 
 /** Exported for onboarding's inline security step (row 20.24). */
@@ -280,10 +341,8 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
   const [name, setName] = useState("");
   const addPasskey = useAddPasskey();
   const busy = addPasskey.busy;
-  // An account with no password (or an operator) may need to confirm it's you first (ACA-2432);
-  // the dialog also offers signing in again with a factor, then coming back (ACA-2437).
-  const signInAgain = useSignInAgain();
-  const retry = useConfirmThenRetry({ onSignInAgain: signInAgain });
+  // Once the account has a factor, a change needs a fresh "Confirm it's you" (ACA-2432, ACA-2769).
+  const retry = useConfirmThenRetry();
   const inApp = !addPasskey.available;
 
   async function add(e: FormEvent) {
@@ -350,6 +409,7 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
           </Button>
         </form>
       ) : null}
+      {addPasskey.codes}
       {list.isPending ? (
         <RowsSkeleton label={t("auth.security.passkeys")} rows={2} />
       ) : !list.data?.length ? (
@@ -420,7 +480,7 @@ function refusalLine(
 
 type TwoFactorFlow =
   | { kind: "idle" }
-  | { kind: "password"; action: "enable" | "disable" | "regenerate" }
+  | { kind: "password"; action: "enable" | "disable" }
   | { kind: "scan"; uri: string; secret: string; qr: string | null; codes: readonly string[] }
   | { kind: "codes"; codes: readonly string[] };
 
@@ -430,7 +490,6 @@ export function TwoFactorCard() {
   const session = useQuery({ queryKey: KEYS.session, queryFn: () => identity.session() });
   const on = session.data?.twoFactorEnabled === true;
   const mine = useMySecurity().data;
-  const left = mine?.backupCodesRemaining;
   // A passkey already is a second factor (something you have + your fingerprint, face or PIN).
   const hasPasskey = (mine?.passkeys ?? 0) > 0;
   const refreshStatus = useRefreshMySecurity();
@@ -441,42 +500,33 @@ export function TwoFactorCard() {
   const [busy, setBusy] = useState(false);
   // "Turn on" for an account with no password: it starts at once, its own wait on its own button.
   const [starting, setStarting] = useState(false);
-  // Turn off / new codes for an account with no password: no password step, the wait on its button.
-  const [direct, setDirect] = useState<"disable" | "regenerate" | null>(null);
-  // An account with no password (or an operator) may need to confirm it's you first (ACA-2432);
-  // the dialog also offers signing in again with a factor, then coming back (ACA-2437).
-  const signInAgain = useSignInAgain();
-  const retry = useConfirmThenRetry({ onSignInAgain: signInAgain });
+  // Turn off for an account with no password: no password step, the wait on its button.
+  const [direct, setDirect] = useState<"disable" | null>(null);
+  // Once the account has a factor, a change needs a fresh "Confirm it's you" (ACA-2432, ACA-2769):
+  // a passkey on this session, a code, or a backup code, then the change runs once more. Setting up
+  // the first factor needs one too: the code emailed to the member's own address (ACA-2769 D1).
+  const retry = useConfirmThenRetry();
   const noPassword = mine?.hasPassword === false;
 
   const turnOff = (pw?: string) =>
     retry.run(t("auth.security.turnOff"), () =>
       identity.disableTwoFactor(pw ? { password: pw } : {}),
     );
-  const newCodes = (pw?: string) =>
-    retry.run(t("auth.security.regenerate"), () =>
-      identity.regenerateBackupCodes(pw ? { password: pw } : {}),
-    );
-
   /**
-   * Turn off / new backup codes for an account with no password: nothing to re-type, so they run
-   * at once (identity's own guard asks this session to have proved a factor; "Confirm it's you"
-   * answers that). An account with a password goes through the password step below.
+   * Turn off for an account with no password: nothing to re-type, so it runs at once (identity's
+   * own guard asks this session to have proved a factor; "Confirm it's you" answers that). An
+   * account with a password goes through the password step below. New backup codes live on their
+   * own card (`BackupCodesCard`, ACA-2764).
    */
-  async function withoutPassword(action: "disable" | "regenerate") {
+  async function withoutPassword() {
     if (direct) return;
-    setDirect(action);
+    setDirect("disable");
     setError(null);
     try {
-      if (action === "disable") {
-        await turnOff();
-        notify.success(t("auth.security.twoFactorOff"));
-        reset();
-        await Promise.all([qc.invalidateQueries({ queryKey: KEYS.session }), refreshStatus()]);
-      } else {
-        setFlow({ kind: "codes", codes: await newCodes() });
-        void refreshStatus();
-      }
+      await turnOff();
+      notify.success(t("auth.security.twoFactorOff"));
+      reset();
+      await Promise.all([qc.invalidateQueries({ queryKey: KEYS.session }), refreshStatus()]);
     } catch (err) {
       const line = refusalLine(err, retry, t);
       if (line !== "") notify.danger(line ?? t("auth.security.error"));
@@ -510,23 +560,24 @@ export function TwoFactorCard() {
   }
 
   // oxlint-disable-next-line no-shadow -- the password passed in is the one being confirmed; the field state is left as it is (2FA: logic left as it is)
-  async function run(action: "enable" | "disable" | "regenerate", password: string): Promise<void> {
+  async function run(action: "enable" | "disable", password: string): Promise<void> {
     setBusy(true);
     setError(null);
     try {
       if (action === "enable") {
-        const r = await identity.enrollTwoFactor({ password });
+        // A first factor needs a fresh "Confirm it's you" too (ACA-2769 D1: for an account with no
+        // factor, the emailed code); the refusal comes before the password is read, so the same
+        // password goes again once confirmed.
+        const r = await retry.run(t("auth.security.activate"), () =>
+          identity.enrollTwoFactor({ password }),
+        );
         const secret = new URL(r.totpURI).searchParams.get("secret") ?? "";
         setFlow({ kind: "scan", uri: r.totpURI, secret, qr: null, codes: r.backupCodes });
-      } else if (action === "disable") {
+      } else {
         await turnOff(password);
         notify.success(t("auth.security.twoFactorOff"));
         reset();
         await Promise.all([qc.invalidateQueries({ queryKey: KEYS.session }), refreshStatus()]);
-      } else {
-        const codes = await newCodes(password);
-        setFlow({ kind: "codes", codes });
-        void refreshStatus();
       }
       setPassword("");
     } catch (err) {
@@ -576,13 +627,17 @@ export function TwoFactorCard() {
     setBusy(true);
     setError(null);
     try {
-      await identity.confirmTwoFactor({ code });
+      // Finishing it needs the same fresh confirm (ACA-2769 D1); past its few minutes identity
+      // refuses, "Confirm it's you" opens, and the code goes once more.
+      await retry.run(t("auth.security.activate"), () => identity.confirmTwoFactor({ code }));
       notify.success(t("auth.security.twoFactorOn"));
       setFlow({ kind: "codes", codes: flow.codes });
       setCode("");
       await Promise.all([qc.invalidateQueries({ queryKey: KEYS.session }), refreshStatus()]);
-    } catch {
-      setError(t("auth.twoFactor.invalid"));
+    } catch (err) {
+      // A refusal is not a wrong code: say what it is; a closed dialog says nothing.
+      const line = refusalLine(err, retry, t);
+      if (line !== "") setError(line ?? t("auth.twoFactor.invalid"));
     } finally {
       setBusy(false);
     }
@@ -610,40 +665,19 @@ export function TwoFactorCard() {
                 tone="warning"
               />
             )}
-            {on && left != null ? (
-              <span className="type-small text-muted">
-                {t("auth.security.backupLeft", { count: left })}
-              </span>
-            ) : null}
             {on ? (
-              <>
-                <Button
-                  isDisabled={direct === "disable"}
-                  isPending={direct === "regenerate"}
-                  size="sm"
-                  variant="secondary"
-                  onPress={() =>
-                    noPassword
-                      ? void withoutPassword("regenerate")
-                      : setFlow({ kind: "password", action: "regenerate" })
-                  }
-                >
-                  {t("auth.security.regenerate")}
-                </Button>
-                <Button
-                  isDisabled={direct === "regenerate"}
-                  isPending={direct === "disable"}
-                  size="sm"
-                  variant="ghost"
-                  onPress={() =>
-                    noPassword
-                      ? void withoutPassword("disable")
-                      : setFlow({ kind: "password", action: "disable" })
-                  }
-                >
-                  {t("auth.security.turnOff")}
-                </Button>
-              </>
+              <Button
+                isPending={direct === "disable"}
+                size="sm"
+                variant="ghost"
+                onPress={() =>
+                  noPassword
+                    ? void withoutPassword()
+                    : setFlow({ kind: "password", action: "disable" })
+                }
+              >
+                {t("auth.security.turnOff")}
+              </Button>
             ) : (
               <Button
                 isPending={starting}
@@ -728,6 +762,103 @@ export function TwoFactorCard() {
       ) : flow.kind === "codes" ? (
         <BackupCodes codes={flow.codes} onDone={reset} />
       ) : null}
+      {retry.dialog}
+    </Section>
+  );
+}
+
+/**
+ * Backup codes (ACA-2764; board Account, "Backup codes" row): every account with a passkey or an
+ * authenticator app has ten single-use codes. The count is the server's (`GET /identity/me/security`);
+ * "Make new codes" asks for a fresh second step when the session has none ("Confirm it's you"),
+ * then shows the new set once. The old set stops working the moment the new one is made, so a
+ * dialog asks first. Nothing here stores a code.
+ */
+export function BackupCodesCard() {
+  const { t } = useI18n();
+  const mine = useMySecurity().data;
+  const refreshStatus = useRefreshMySecurity();
+  // Once the account has a factor, a change needs a fresh "Confirm it's you" (ACA-2769).
+  const retry = useConfirmThenRetry();
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [codes, setCodes] = useState<readonly string[]>([]);
+  const { hasFactor, left, low } = backupCodesView({
+    passkeys: mine?.passkeys ?? 0,
+    totp: mine?.totp === true,
+    backupCodesRemaining: mine?.backupCodesRemaining,
+  });
+
+  async function makeNew(): Promise<void> {
+    setBusy(true);
+    try {
+      const made = await retry.run(t("auth.security.makeNewCodes"), () =>
+        identity.regenerateBackupCodes({}),
+      );
+      setCodes(made);
+      notify.success(t("auth.security.newCodesMade"));
+      void refreshStatus();
+    } catch (err) {
+      const line = refusalLine(err, retry, t);
+      if (line !== "") notify.danger(line ?? t("auth.security.error"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const body = !hasFactor
+    ? t("auth.security.backupNoFactor")
+    : left === null
+      ? t("auth.security.backupCodesBody")
+      : t("auth.security.backupOfLeft", { left, total: BACKUP_CODE_COUNT });
+
+  return (
+    <Section
+      action={
+        hasFactor && codes.length === 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {low ? (
+              <StatusChip
+                icon={TriangleExclamation}
+                label={t("auth.security.backupLowChip", { count: left ?? 0 })}
+                tone="warning"
+              />
+            ) : null}
+            <Button
+              isPending={busy}
+              size="sm"
+              variant={low ? "primary" : "secondary"}
+              onPress={() => setAsking(true)}
+            >
+              {t("auth.security.makeNewCodes")}
+            </Button>
+          </div>
+        ) : null
+      }
+      body={body}
+      icon={<FileText aria-hidden className="size-5" />}
+      id="security-backup-codes"
+      title={t("auth.security.backupCodes")}
+    >
+      {low && codes.length === 0 ? (
+        <Notice icon={TriangleExclamation} kind="warning">
+          {t("auth.security.backupLowNudge", { count: left ?? 0 })}
+        </Notice>
+      ) : null}
+      {codes.length > 0 ? <BackupCodes codes={codes} onDone={() => setCodes([])} /> : null}
+      <ConfirmDialog
+        isOpen={asking}
+        spec={{
+          title: t("auth.security.makeNewCodesTitle"),
+          body: t("auth.security.makeNewCodesBody"),
+          confirmLabel: t("auth.security.makeNewCodes"),
+        }}
+        onConfirm={async () => {
+          setAsking(false);
+          await makeNew();
+        }}
+        onOpenChange={setAsking}
+      />
       {retry.dialog}
     </Section>
   );
@@ -917,6 +1048,135 @@ function SessionsCard() {
           </ResourceDrawer>
         </OverlaySheet>
       ) : null}
+    </Section>
+  );
+}
+
+/** "Chrome on macOS", "Academorix app on iOS", or the browser alone when the system is unknown. */
+function trustedDeviceName(d: TrustedDevice, t: ReturnType<typeof useI18n>["t"]): string {
+  const w = trustedDeviceWords(d);
+  return "key" in w ? t(w.key, { browser: w.browser, os: w.os }) : w.browser;
+}
+
+/**
+ * Trusted devices (ACA-2770; board Account, the "Where you're signed in" rows): the devices that
+ * skip the sign-in's second step until their date. Nothing here can sign anyone in: the list holds
+ * coarse labels and dates only. Forgetting needs no step-up (it only takes trust away); every
+ * device is also forgotten by a password change, an email change, a factor reset or a recovery.
+ */
+function TrustedDevicesCard() {
+  const { t, locale } = useI18n();
+  const on = useFlag("identity.trustedDevices");
+  const list = useMyTrustedDevices();
+  const forgetOne = useForgetMyTrustedDevice();
+  const forgetAll = useForgetMyTrustedDevices();
+  const [pending, setPending] = useState<string | null>(null);
+  const devices = list.data?.devices ?? [];
+  // Off and nothing listed: the card has nothing to say. A listed device stays forgettable. In a
+  // support session the list is the member's own and is refused: the card is not shown.
+  if (isApiError(list.error, "permission_denied")) return null;
+  if (!on && devices.length === 0 && !list.isPending) return null;
+
+  async function forget(d: TrustedDevice) {
+    setPending(d.id);
+    try {
+      await forgetOne.mutateAsync({ id: d.id });
+      notify.success(t("auth.security.trusted.forgotten"));
+    } catch {
+      notify.danger(t("auth.security.error"));
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function forgetEvery() {
+    setPending("all");
+    try {
+      await forgetAll.mutateAsync({});
+      notify.success(t("auth.security.trusted.allForgotten"));
+    } catch {
+      notify.danger(t("auth.security.error"));
+    } finally {
+      setPending(null);
+    }
+  }
+
+  return (
+    <Section
+      action={
+        devices.length > 0 ? (
+          <Button
+            isPending={pending === "all"}
+            size="sm"
+            variant="secondary"
+            onPress={() => void forgetEvery()}
+          >
+            {t("auth.security.trusted.forgetAll")}
+          </Button>
+        ) : null
+      }
+      body={t("auth.security.trusted.body")}
+      icon={<ShieldCheck aria-hidden className="size-5" />}
+      title={t("auth.security.trusted.title")}
+    >
+      {list.isPending ? (
+        <RowsSkeleton label={t("auth.security.trusted.title")} rows={2} />
+      ) : list.isError ? (
+        <ErrorNote error={list.error} onRetry={() => void list.refetch()} />
+      ) : devices.length === 0 ? (
+        <p className="type-small text-muted">
+          {t(trustedDevicesEmptyKey(list.data?.offerDays ?? 0))}
+        </p>
+      ) : (
+        <ul className="divide-y divide-separator">
+          {trustedDevicesInOrder(devices).map((d) => {
+            const name = trustedDeviceName(d, t);
+            return (
+              <li key={d.id} className="flex min-h-14 items-center gap-3 py-2">
+                <span className="grid size-10 shrink-0 place-items-center rounded-surface bg-surface-secondary text-muted">
+                  <DeviceIcon kind={trustedDeviceKind(d)} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2">
+                    <span className="truncate font-medium">{name}</span>
+                    {d.current ? (
+                      <Chip color="accent" size="sm" variant="soft">
+                        <Chip.Label>{t("auth.security.thisDevice")}</Chip.Label>
+                      </Chip>
+                    ) : null}
+                  </span>
+                  <span className="type-small flex flex-wrap items-center gap-x-1.5 text-muted">
+                    <span>
+                      {t("auth.security.trusted.added", { date: fmtDate(d.createdAt, locale) })}
+                    </span>
+                    <span aria-hidden>·</span>
+                    <span>
+                      {d.lastUsedAt
+                        ? t("auth.security.trusted.lastUsed", {
+                            date: relativeTime(d.lastUsedAt, locale),
+                          })
+                        : t("auth.security.trusted.notUsed")}
+                    </span>
+                    <span aria-hidden>·</span>
+                    <time dateTime={d.expiresAt}>
+                      {t("auth.security.trusted.until", { date: fmtDate(d.expiresAt, locale) })}
+                    </time>
+                  </span>
+                </span>
+                <Button
+                  aria-label={`${t("auth.security.trusted.forget")}: ${name}`}
+                  isPending={pending === d.id}
+                  size="sm"
+                  variant="danger-soft"
+                  onPress={() => void forget(d)}
+                >
+                  {t("auth.security.trusted.forget")}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </Section>
   );
 }
@@ -1160,6 +1420,263 @@ function DeleteAccountCard() {
         onConfirm={confirm}
         onOpenChange={setOpen}
       />
+    </Section>
+  );
+}
+
+/**
+ * Password (ACA-2771): change it with the current one, or, for an account that signs in without one
+ * (a passkey, a link or a code), set a first one after a fresh "Confirm it's you". The one password
+ * rule is the server's (length, the common list, the breach check, the academy's minimum); the length
+ * is checked here first. "Sign out other devices" is on by default. Behind identity.accountChanges.
+ */
+function PasswordCard() {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const on = useFlag("identity.accountChanges") === true;
+  const mine = useMySecurity().data;
+  const refreshStatus = useRefreshMySecurity();
+  const change = useChangeMyPassword();
+  const policy = usePasswordPolicy();
+  // An account without a password confirms it's them with a factor (or the emailed code) instead.
+  const retry = useConfirmThenRetry();
+  const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [signOutOthers, setSignOutOthers] = useState(true);
+  const [errors, setErrors] = useState<Partial<Record<PasswordFormField, string>>>({});
+  const [busy, setBusy] = useState(false);
+  if (!on || !mine) return null;
+  const has = mine.hasPassword;
+
+  const close = () => {
+    setOpen(false);
+    setCurrent("");
+    setNext("");
+    setSignOutOthers(true);
+    setErrors({});
+  };
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    const local: Partial<Record<PasswordFormField, string>> = {};
+    if (has && !current) local.current = t("error.code.identity_current_password_required");
+    if (next.length < policy.minLength || next.length > policy.maxLength)
+      local.new = t("auth.security.password.rule", {
+        min: policy.minLength,
+        max: policy.maxLength,
+      });
+    setErrors(local);
+    if (local.current || local.new) return;
+    setBusy(true);
+    try {
+      const r = await retry.run(
+        t(has ? "auth.security.password.change" : "auth.security.password.set"),
+        () =>
+          change.mutateAsync({
+            ...(has ? { currentPassword: current } : {}),
+            newPassword: next,
+            signOutOtherDevices: signOutOthers,
+          }),
+      );
+      notify.success(
+        r.signedOutOthers > 0
+          ? t("auth.security.password.doneSignedOut", { count: r.signedOutOthers })
+          : t(
+              r.firstPassword ? "auth.security.password.setDone" : "auth.security.password.changed",
+            ),
+      );
+      close();
+      await Promise.all([qc.invalidateQueries({ queryKey: KEYS.sessions }), refreshStatus()]);
+    } catch (err) {
+      const line = refusalLine(err, retry, t);
+      if (line === "") return;
+      const field = passwordErrorField(stableErrorCode(err) ?? null);
+      if (field) setErrors({ [field.field]: t.dynamic(field.key, t("auth.security.error")) });
+      else notify.danger(line ?? t("auth.security.error"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Section
+      action={
+        open ? null : (
+          <Button size="sm" variant="secondary" onPress={() => setOpen(true)}>
+            {t(has ? "auth.security.password.change" : "auth.security.password.set")}
+          </Button>
+        )
+      }
+      body={t(has ? "auth.security.password.body" : "auth.security.password.bodyNone")}
+      icon={<Key aria-hidden className="size-5" />}
+      title={t("auth.security.password.title")}
+    >
+      {open ? (
+        <form className="max-w-[560px] space-y-3" onSubmit={(e) => void save(e)}>
+          {has ? (
+            <PasswordField
+              autoFocus
+              autoComplete="current-password"
+              errorMessage={errors.current ?? null}
+              isInvalid={Boolean(errors.current)}
+              isRequired
+              label={t("auth.security.password.current")}
+              name="current-password"
+              value={current}
+              onChange={(v) => {
+                setCurrent(v);
+                setErrors((x) => ({ ...x, current: undefined }));
+              }}
+            />
+          ) : null}
+          <PasswordField
+            autoFocus={!has}
+            autoComplete="new-password"
+            description={t("auth.security.password.rule", {
+              min: policy.minLength,
+              max: policy.maxLength,
+            })}
+            errorMessage={errors.new ?? null}
+            isInvalid={Boolean(errors.new)}
+            isRequired
+            label={t("auth.security.password.new")}
+            maxLength={policy.maxLength}
+            name="new-password"
+            value={next}
+            onChange={(v) => {
+              setNext(v);
+              setErrors((x) => ({ ...x, new: undefined }));
+            }}
+          />
+          <div className="space-y-1">
+            <Checkbox isSelected={signOutOthers} onChange={setSignOutOthers}>
+              <Checkbox.Content className="min-h-11 sm:min-h-8">
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <Label>{t("auth.security.password.signOutOthers")}</Label>
+              </Checkbox.Content>
+            </Checkbox>
+            <p className="type-small text-muted">{t("auth.security.password.signOutOthersHint")}</p>
+          </div>
+          <div className="flex gap-2">
+            <Button isPending={busy} type="submit">
+              {t("auth.security.password.save")}
+            </Button>
+            <Button variant="ghost" onPress={close}>
+              {t("auth.security.cancel")}
+            </Button>
+          </div>
+        </form>
+      ) : null}
+      {retry.dialog}
+    </Section>
+  );
+}
+
+/** Rows the history shows before "Show more" pulls the next page. */
+const HISTORY_ROWS = 10;
+
+/** "Chrome on macOS", or whichever part is known, or "Unknown device". */
+function historyDevice(e: MySignInEvent, t: ReturnType<typeof useI18n>["t"]): string {
+  if (e.browser && e.os) return t("auth.security.deviceName", { browser: e.browser, os: e.os });
+  return e.browser ?? e.os ?? t("auth.security.unknownDevice");
+}
+
+/** The row's device icon: a phone for iOS and Android, else a computer. */
+function historyDeviceKind(e: MySignInEvent): DeviceKind {
+  return e.os === "iOS" || e.os === "Android" ? "mobile" : "desktop";
+}
+
+/**
+ * Recent sign-ins (ACA-2771; board Account, the session rows' language): the last 90 days of the
+ * person's own sign-ins and refused password tries, newest first: the device, the way in, the country
+ * (its flag and name) and when, with a chip for a wrong password, a pause or a new device. Only the
+ * person sees it; the server keeps the coarse labels only (never a user agent or an address).
+ */
+function SignInHistoryCard() {
+  const { t, locale } = useI18n();
+  const q = useMySignInHistory();
+  const [shown, setShown] = useState(HISTORY_ROWS);
+  const events = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const more = events.length > shown || q.hasNextPage;
+
+  async function showMore() {
+    if (events.length <= shown && q.hasNextPage) await q.fetchNextPage();
+    setShown((n) => n + HISTORY_ROWS);
+  }
+
+  return (
+    <Section
+      body={t("auth.security.history.body")}
+      icon={<ClockArrowRotateLeft aria-hidden className="size-5" />}
+      title={t("auth.security.history.title")}
+    >
+      {q.isPending ? (
+        <RowsSkeleton label={t("auth.security.history.title")} rows={3} />
+      ) : q.isError ? (
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      ) : events.length === 0 ? (
+        <p className="type-small text-muted">{t("auth.security.history.empty")}</p>
+      ) : (
+        <ul className="divide-y divide-separator">
+          {events.slice(0, shown).map((e, i) => {
+            const outcome = historyOutcome(e.outcome);
+            const place =
+              historyPlace(e.country, locale) ?? t("auth.security.history.unknownPlace");
+            return (
+              <li key={`${e.at}-${i}`} className="flex min-h-14 items-center gap-3 py-2">
+                <span className="grid size-10 shrink-0 place-items-center rounded-surface bg-surface-secondary text-muted">
+                  <DeviceIcon kind={historyDeviceKind(e)} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{historyDevice(e, t)}</span>
+                  <span className="type-small flex flex-wrap items-center gap-x-1.5 text-muted">
+                    <CountryFlag code={e.country} />
+                    <span>{place}</span>
+                    <span aria-hidden>·</span>
+                    <span>
+                      {t.dynamic(
+                        historyMethodKey(e.method),
+                        t("auth.security.history.method.other"),
+                      )}
+                    </span>
+                    <span aria-hidden>·</span>
+                    <time dateTime={e.at}>{fmtDateTime(e.at, locale)}</time>
+                  </span>
+                </span>
+                <span className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                  {outcome ? (
+                    <StatusChip
+                      icon={outcome.tone === "danger" ? ShieldExclamation : TriangleExclamation}
+                      label={t.dynamic(outcome.key, outcome.key)}
+                      tone={outcome.tone}
+                    />
+                  ) : null}
+                  {e.newDevice && e.outcome === "succeeded" ? (
+                    <StatusChip
+                      icon={CircleInfo}
+                      label={t("auth.security.history.newDevice")}
+                      tone="default"
+                    />
+                  ) : null}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {more && !q.isPending && !q.isError ? (
+        <Button
+          isPending={q.isFetchingNextPage}
+          size="sm"
+          variant="secondary"
+          onPress={() => void showMore()}
+        >
+          {t("auth.security.history.more")}
+        </Button>
+      ) : null}
     </Section>
   );
 }

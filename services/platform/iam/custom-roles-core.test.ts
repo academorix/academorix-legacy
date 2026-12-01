@@ -1,7 +1,7 @@
 import { ACADEMORIX_PERMISSIONS } from "@academorix/iam";
 import { describe, expect, it } from "vitest";
 
-import { authorityOnlyIn, expandCustom } from "./grants";
+import { authorityOnlyIn, expandCustom, validateGrant } from "./grants";
 import {
   allowedInCustomRole,
   customRoleKey,
@@ -37,6 +37,44 @@ describe("custom roles: expansion", () => {
     // Oversight's keys are an authority's, never an academy's (ACA-878).
     expect(allowedInCustomRole("oversight.answers.permit")).toBe(false);
     expect(allowedInCustomRole("oversight.answers.settings")).toBe(false);
+  });
+
+  it("never contains staff.security.reset, which only owners and admins hold (ACA-2767)", () => {
+    expect(expandGroups(everyGroup)).not.toContain("staff.security.reset");
+    expect(expandGroups({ staff: "full" })).not.toContain("staff.security.reset");
+    expect(allowedInCustomRole("staff.security.reset")).toBe(false);
+  });
+
+  it("never contains staff.email.propose, which only owners and admins hold (ACA-2771)", () => {
+    expect(expandGroups(everyGroup)).not.toContain("staff.email.propose");
+    expect(expandGroups({ staff: "full" })).not.toContain("staff.email.propose");
+    expect(allowedInCustomRole("staff.email.propose")).toBe(false);
+  });
+
+  it("refuses staff.security.reset as a grant of its own (ACA-2767)", () => {
+    const direct = {
+      id: "grt_direct",
+      subjectUserId: "usr_x",
+      role: null,
+      permission: "staff.security.reset",
+      scopeId: "sco_root",
+      scopePath: "root",
+      conditions: [],
+      startsAt: null,
+      expiresAt: null,
+      note: null,
+      status: "active",
+      createdAt: "2026-11-29T00:00:00.000Z",
+      revokedAt: null,
+    };
+    expect(validateGrant(direct)).toEqual([
+      "This permission comes only with the owner or admin role",
+    ]);
+    expect(validateGrant({ ...direct, permission: "staff.photos.review" })).toEqual([]);
+    // ACA-2771: the address proposal is role-only too.
+    expect(validateGrant({ ...direct, permission: "staff.email.propose" })).toEqual([
+      "This permission comes only with the owner or admin role",
+    ]);
   });
 
   it("Read keeps only view / read permissions", () => {

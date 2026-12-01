@@ -22,7 +22,11 @@ export type EnrolStep =
   | "codes"
   | "confirm"
   | "passkeyCodes"
-  | "passkey";
+  | "passkey"
+  /** ACA-2764: the floor's new set of backup codes (both factors exist, none left). */
+  | "moreCodes"
+  /** ACA-2764: the proof is too old for an enrolment; confirm it's you, then carry on. */
+  | "reconfirm";
 
 /** After a passkey is registered: the backup codes first when the server issued any. */
 export function afterPasskeyRegistered(codes: readonly string[]): EnrolStep {

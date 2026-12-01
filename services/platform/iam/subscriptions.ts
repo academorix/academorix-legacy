@@ -10,7 +10,7 @@ import { staffTransferCompleted, teamChanged } from "../tenancy/events";
 import { authAs } from "../../lib/synthetic-auth";
 import { systemAuditMessage } from "../../lib/system-audit";
 import { GrantRow } from "./entities";
-import { publishGrant } from "./events";
+import { publishGrantChangesSoon, stageGrantChange } from "./grant-outbox";
 import { bumpVersion } from "./grants";
 import { getOrm } from "./orm";
 import { onStaffTransferCompleted } from "./staff-transfer-grants";
@@ -78,9 +78,11 @@ export async function onGuardianLinked(msg: GuardianLinkedV1): Promise<void> {
       });
       await em.flush();
       await bumpVersion(em, tenantUuid, userUuid);
+      // ACA-2929: the event commits with the grant (iam's outbox), published just below.
+      await stageGrantChange(em, msg.tenantId, "given", row);
       return row;
     });
-    if (created) await publishGrant(msg.tenantId, "given", created);
+    if (created) await publishGrantChangesSoon(msg.tenantId);
     if (created)
       await auditRecorded.publish(
         systemAuditMessage(msg.tenantId, SYSTEM, {
@@ -114,9 +116,11 @@ export async function onGuardianLinked(msg: GuardianLinkedV1): Promise<void> {
     }
     await em.flush();
     await bumpVersion(em, tenantUuid, userUuid);
+    // ACA-2929: the events commit with the revocations (iam's outbox), published just below.
+    for (const g of due) await stageGrantChange(em, msg.tenantId, "revoked", g);
     return due;
   });
-  for (const g of revoked) await publishGrant(msg.tenantId, "revoked", g);
+  if (revoked.length) await publishGrantChangesSoon(msg.tenantId);
   for (const g of revoked)
     await auditRecorded.publish(
       systemAuditMessage(msg.tenantId, SYSTEM, {

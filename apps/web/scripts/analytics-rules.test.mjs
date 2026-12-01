@@ -285,6 +285,8 @@ describe("analytics only after consent", () => {
     assert.equal(maskPrivatePath("/ar/join/abc123"), "/ar/join/:token");
     assert.equal(maskPrivatePath("/documents/sign/doc_123"), "/documents/sign/:id");
     assert.equal(maskPrivatePath("/s/abc123"), "/s/:token");
+    assert.equal(maskPrivatePath("/live/abc123"), "/live/:token");
+    assert.equal(maskPrivatePath("/ar/live/abc123?x=1"), "/ar/live/:token");
   });
 
   it("the click event masks the href it sends, through the same rule", () => {
@@ -857,6 +859,7 @@ describe("every private route is noindex, nofollow", () => {
     "join/[token]/page.tsx",
     "documents/sign/[id]/page.tsx",
     "s/[token]/page.tsx",
+    "live/[token]/page.tsx",
     "c/[token]/page.tsx",
     "check/[number]/page.tsx",
     "auth/magic/page.tsx",

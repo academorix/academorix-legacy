@@ -11,17 +11,28 @@ import { idempotencyStore } from "./cache";
 import { db } from "./db";
 import {
   RECOVERY_USABLE_MS,
-  RECOVERY_WAIT_MS,
+  RECOVERY_WAIT_HOURS_MAX,
+  RECOVERY_WAIT_HOURS_MIN,
+  RECOVERY_WAIT_SETTING,
+  recoveryCancellable,
   recoveryDecisionVerdict,
   recoveryLetsSessionEnrol,
   recoveryStatusNow,
   recoveryStatusOf,
+  recoveryWaitHours,
   type RecoveryRefusal,
   type RecoveryStatus,
 } from "./operator-recovery-rule";
+import {
+  resetOperatorFactorIn,
+  tellFactorsRemoved,
+  type OperatorFactorResetResult,
+} from "./operator-factor-reset";
+import { platformInteger } from "./platform-settings";
+import { recordAccountChange } from "./account-change";
 import { notifyRequester } from "./recovery-notice";
 import { asSecondFactor } from "./second-factor";
-import { recordSecurityEvent } from "./security-events-store";
+import { recordSecurityEvent, recordSecurityEventIn } from "./security-events-store";
 
 /*
  * Operator recovery (ACA-2707; rules in operator-recovery-rule.ts, migration 38):
@@ -30,13 +41,18 @@ import { recordSecurityEvent } from "./security-events-store";
  *                                             THIS session may enrol a new factor with it
  *   POST /identity/me/operator-recovery      ask for recovery ("Can't use any of these?" after the
  *                                             Ops email link); asking again returns the open one
+ *   POST /identity/me/operator-recovery/cancel   withdraw one's own pending request (ACA-2707 w0)
  *   internal list / decide                   for the Support Service's Ops endpoints
  *                                             (support/operator-recovery.ts), which check the
  *                                             roster capability `platform_config` and a fresh
  *                                             second factor first; decide checks both again here
  *
  * Asking restores nothing and grants nothing. Only an operator on the roster may ask (anyone else
- * gets not_found, as for every operator surface). The requester and every operator holding
+ * gets not_found, as for every operator surface). The wait is the platform setting
+ * `identity.operatorRecovery.waitHours` (24 hours by default, never fewer). An approval clears the
+ * requester's factors in the same transaction (operator-factor-reset.ts) and the Support Service
+ * reopens their enrolment window, so the next sign-in can enrol even on an account that had a
+ * factor it never proved (the wave 0 deadlock). The requester and every operator holding
  * `platform_config` (except the requester) are emailed, without any secret. Every step, refusals
  * included, is a security event in the Ops realm.
  */
@@ -75,6 +91,16 @@ interface Row {
 const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
 
 const OPS_REALM = { kind: "ops", id: null } as const;
+
+/** The wait before an approval, in hours (the platform setting, bounded to 24..168; unreadable: 24). */
+export async function recoveryWaitHoursNow(): Promise<number> {
+  return recoveryWaitHours(
+    await platformInteger(RECOVERY_WAIT_SETTING, RECOVERY_WAIT_HOURS_MIN, {
+      min: RECOVERY_WAIT_HOURS_MIN,
+      max: RECOVERY_WAIT_HOURS_MAX,
+    }),
+  );
+}
 
 /** The stored row as it reads now; an unused approval past its window is recorded as lapsed. */
 async function settle(row: Row, now = Date.now()): Promise<Row> {
@@ -170,7 +196,7 @@ export const myOperatorRecovery = api(
       return {
         request: row ? wireOf(row) : null,
         canEnrolNow,
-        waitHours: RECOVERY_WAIT_MS / 3_600_000,
+        waitHours: await recoveryWaitHoursNow(),
       };
     }),
 );
@@ -205,9 +231,10 @@ export const requestOperatorRecovery = api(
           if (open && (open.status === "pending" || open.status === "approved"))
             return wireOf(open);
           const id = uuidv7();
+          const waitSeconds = (await recoveryWaitHoursNow()) * 3_600;
           const created = await db.queryRow<Row>`
             INSERT INTO operator_recovery_requests (id, user_id, status, wait_until)
-            VALUES (${id}, ${uid}, 'pending', now() + make_interval(secs => ${RECOVERY_WAIT_MS / 1000}))
+            VALUES (${id}, ${uid}, 'pending', now() + make_interval(secs => ${waitSeconds}))
             ON CONFLICT DO NOTHING
             RETURNING id, user_id, status, created_at, wait_until, decided_by, decided_at, usable_until`;
           // Another request of the same account won the race: answer with that one.
@@ -220,7 +247,16 @@ export const requestOperatorRecovery = api(
               realm: OPS_REALM,
               details: { request: row.id },
             });
-            await notifyRequester(uid, row.id, "requested", new Date(row.wait_until));
+            // ACA-2772: the request is an account change (`recovery.started` in the account-event
+            // table): the security email in the account's language (the change, time, device, place
+            // and "This wasn't me", which leads to Ops, where a pending request is withdrawn), the
+            // push, the audit lines and the operator trail. The event above is the caller's.
+            await recordAccountChange({
+              event: "recovery.started",
+              userUuid: uid,
+              dedupe: row.id,
+              details: { request: row.id },
+            });
             await support
               .notifyRecoveryApprovers({ requestId: row.id, requesterId: a.userID })
               .catch((e: unknown) =>
@@ -230,6 +266,55 @@ export const requestOperatorRecovery = api(
               );
           }
           return wireOf(row);
+        },
+      );
+    }),
+);
+
+/**
+ * `POST /identity/me/operator-recovery/cancel` — withdraw one's own request while it is pending
+ * (found the device again, or asked by mistake). Recorded (`operator_recovery.cancelled`); the
+ * requester may ask again later. A request that was already decided can't be withdrawn.
+ */
+export const cancelMyOperatorRecovery = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/identity/me/operator-recovery/cancel",
+    tags: ["personal"],
+  },
+  async (req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<OperatorRecoveryWire> =>
+    guard(async () => {
+      const a = ownCaller();
+      if (!(await onRosterNow(a.userID)).operator) throw notAvailable();
+      const uid = fromPublicId("user", a.userID);
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `cancelOperatorRecovery:${a.userID}`,
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const open = await latestOf(uid);
+          if (!open || !recoveryCancellable(recoveryStatusOf(open.status)))
+            throw REFUSALS.not_pending();
+          const cancelled = await db.queryRow<Row>`
+            UPDATE operator_recovery_requests SET status = 'cancelled', decided_by = ${a.userID},
+                   decided_at = now()
+            WHERE id = ${open.id} AND user_id = ${uid} AND status = 'pending'
+            RETURNING id, user_id, status, created_at, wait_until, decided_by, decided_at, usable_until`;
+          // An approver decided it a moment earlier.
+          if (!cancelled) throw REFUSALS.not_pending();
+          await recordSecurityEvent({
+            action: "operator_recovery.cancelled",
+            actorId: a.userID,
+            realm: OPS_REALM,
+            details: { request: cancelled.id },
+          });
+          return wireOf(cancelled);
         },
       );
     }),
@@ -290,11 +375,18 @@ const REFUSALS: Record<RecoveryRefusal, () => Error> = {
     ),
 };
 
+export interface OperatorRecoveryDecisionResult extends OperatorRecoveryWire {
+  requesterId: string;
+  /** What an approval cleared (null for a decline). */
+  reset: OperatorFactorResetResult | null;
+}
+
 /**
  * Internal: approve or decline one request. The Support Service passes the deciding operator's
  * own facts from their AuthData (who, and their session's second factor); identity re-reads the
  * roster for `platform_config` and re-checks freshness, self-approval, the state and the waiting
- * period. A refusal is recorded too.
+ * period. A refusal is recorded too. An approval clears the requester's factors in the same
+ * transaction; the Support Service then reopens their enrolment window until `usableUntil`.
  */
 export const decideOperatorRecovery = api(
   { expose: false, method: "POST", path: "/internal/identity/operator-recovery/decide" },
@@ -305,7 +397,7 @@ export const decideOperatorRecovery = api(
     approverSecondFactor: string | null;
     approverSecondFactorAt: string | null;
     approverActingFor: boolean;
-  }): Promise<OperatorRecoveryWire> =>
+  }): Promise<OperatorRecoveryDecisionResult> =>
     guard(async () => {
       if (!tryFromPublicId("user", req.approverId))
         throw coded.invalidArgument("identity_operator_recovery_not_available", "bad approver");
@@ -343,34 +435,63 @@ export const decideOperatorRecovery = api(
         });
         throw REFUSALS[verdict.refusal]();
       }
-      const decided =
-        req.decision === "approve"
-          ? await db.queryRow<Row>`
-              UPDATE operator_recovery_requests
-              SET status = 'approved', decided_by = ${req.approverId}, decided_at = now(),
-                  usable_until = now() + make_interval(secs => ${RECOVERY_USABLE_MS / 1000})
-              WHERE id = ${current.id} AND status = 'pending' AND wait_until <= now()
-              RETURNING id, user_id, status, created_at, wait_until, decided_by, decided_at, usable_until`
-          : await db.queryRow<Row>`
-              UPDATE operator_recovery_requests
-              SET status = 'declined', decided_by = ${req.approverId}, decided_at = now()
-              WHERE id = ${current.id} AND status = 'pending'
-              RETURNING id, user_id, status, created_at, wait_until, decided_by, decided_at, usable_until`;
-      if (!decided) throw REFUSALS.not_pending();
-      await recordSecurityEvent({
-        action:
-          req.decision === "approve" ? "operator_recovery.approved" : "operator_recovery.declined",
-        actorId: req.approverId,
-        subjectId: toPublicId("user", decided.user_id),
-        realm: OPS_REALM,
-        details: { request: decided.id },
-      });
+      // One transaction: the decision, (for an approval) clearing the requester's factors, and the
+      // record. An approval that could not clear them is not recorded as given, and the other way round.
+      const tx = await db.begin();
+      let decided: Row | null = null;
+      let reset: OperatorFactorResetResult | null = null;
+      try {
+        decided =
+          req.decision === "approve"
+            ? await tx.queryRow<Row>`
+                UPDATE operator_recovery_requests
+                SET status = 'approved', decided_by = ${req.approverId}, decided_at = now(),
+                    usable_until = now() + make_interval(secs => ${RECOVERY_USABLE_MS / 1000})
+                WHERE id = ${current.id} AND status = 'pending' AND wait_until <= now()
+                RETURNING id, user_id, status, created_at, wait_until, decided_by, decided_at, usable_until`
+            : await tx.queryRow<Row>`
+                UPDATE operator_recovery_requests
+                SET status = 'declined', decided_by = ${req.approverId}, decided_at = now()
+                WHERE id = ${current.id} AND status = 'pending'
+                RETURNING id, user_id, status, created_at, wait_until, decided_by, decided_at, usable_until`;
+        if (!decided) throw REFUSALS.not_pending();
+        if (req.decision === "approve") reset = await resetOperatorFactorIn(tx, decided.user_id);
+        await recordSecurityEventIn(tx, {
+          action:
+            req.decision === "approve"
+              ? "operator_recovery.approved"
+              : "operator_recovery.declined",
+          actorId: req.approverId,
+          subjectId: toPublicId("user", decided.user_id),
+          realm: OPS_REALM,
+          details: {
+            request: decided.id,
+            ...(reset
+              ? {
+                  totp: reset.totpRemoved,
+                  passkeys: reset.passkeysRemoved,
+                  backupCodes: reset.backupCodesRemoved,
+                  sessions: reset.sessionsEnded,
+                }
+              : {}),
+          },
+        });
+        await tx.commit();
+      } catch (e) {
+        await tx.rollback();
+        throw e;
+      }
+      if (reset) await tellFactorsRemoved(decided.user_id, reset, `recovery:${decided.id}`);
       await notifyRequester(
         decided.user_id,
         decided.id,
         req.decision === "approve" ? "approved" : "declined",
         decided.usable_until ? new Date(decided.usable_until) : null,
       );
-      return wireOf(decided);
+      return {
+        ...wireOf(decided),
+        requesterId: toPublicId("user", decided.user_id),
+        reset,
+      };
     }),
 );

@@ -562,7 +562,7 @@
       }
     },
     "hire": {
-      "resources": ["hireTerms", "hireExtras", "hireQuotes"],
+      "resources": ["hireTerms", "hireExtras", "hireQuotes", "hirePackages"],
       "legacyInvalidates": ["facilities", "audit"],
       "endpoints": {
         "facilities.hireTerms": {
@@ -664,6 +664,29 @@
               "name": "useReplaceHireQuoteMutation",
               "call": "replaceHireQuote"
             }
+          ]
+        },
+        "facilities.hirePackages": {
+          "hooks": [{ "name": "useHirePackages", "call": "hirePackages", "gate": true }]
+        },
+        "facilities.createHirePackage": {
+          "hooks": [{ "name": "useCreateHirePackageMutation", "call": "createHirePackage" }]
+        },
+        "facilities.updateHirePackage": {
+          "hooks": [{ "name": "useUpdateHirePackageMutation", "call": "updateHirePackage" }]
+        },
+        "facilities.setHirePackageActive": {
+          "hooks": [{ "name": "useSetHirePackageActiveMutation", "call": "setHirePackageActive" }]
+        },
+        "facilities.approvePackageQuote": {
+          "hooks": [{ "name": "useApprovePackageQuoteMutation", "call": "approvePackageQuote" }]
+        },
+        "facilities.sendPackagePayLink": {
+          "hooks": [{ "name": "useSendPackagePayLinkMutation", "call": "sendPackagePayLink" }]
+        },
+        "facilities.withdrawPackagePayLink": {
+          "hooks": [
+            { "name": "useWithdrawPackagePayLinkMutation", "call": "withdrawPackagePayLink" }
           ]
         }
       }
@@ -1069,6 +1092,115 @@
               "name": "useMySignInHistoryPage",
               "call": "mySignInHistory",
               "key": ["security", "history"]
+            }
+          ]
+        },
+        "identity.resetStaffSecondStep": {
+          "hooks": [
+            {
+              "name": "useResetStaffSecondStepMutation",
+              "call": "resetStaffSecondStep"
+            }
+          ]
+        },
+        "identity.changeMyPassword": {
+          "hooks": [
+            {
+              "name": "useChangeMyPasswordMutation",
+              "call": "changeMyPassword"
+            }
+          ]
+        },
+        "identity.myEmailChange": {
+          "hooks": [
+            {
+              "name": "useMyEmailChange",
+              "call": "myEmailChange",
+              "key": ["security", "emailChange"],
+              "gate": true
+            }
+          ]
+        },
+        "identity.changeMyEmail": {
+          "hooks": [
+            {
+              "name": "useChangeMyEmailMutation",
+              "call": "changeMyEmail"
+            }
+          ]
+        },
+        "identity.confirmMyEmail": {
+          "hooks": [
+            {
+              "name": "useConfirmMyEmailMutation",
+              "call": "confirmMyEmail"
+            }
+          ]
+        },
+        "identity.cancelMyEmailChange": {
+          "hooks": [
+            {
+              "name": "useCancelMyEmailChangeMutation",
+              "call": "cancelMyEmailChange"
+            }
+          ]
+        },
+        "identity.undoEmailChange": {
+          "hooks": [
+            {
+              "name": "useUndoEmailChangeMutation",
+              "call": "undoEmailChange"
+            }
+          ]
+        },
+        "identity.proposeStaffEmail": {
+          "hooks": [
+            {
+              "name": "useProposeStaffEmailMutation",
+              "call": "proposeStaffEmail"
+            }
+          ]
+        },
+        "identity.staffEmailProposal": {
+          "hooks": [
+            {
+              "name": "useStaffEmailProposal",
+              "call": "staffEmailProposal",
+              "key": ["security", "staffEmailProposal"],
+              "nullable": true
+            }
+          ]
+        },
+        "identity.withdrawStaffEmailProposal": {
+          "hooks": [
+            {
+              "name": "useWithdrawStaffEmailProposalMutation",
+              "call": "withdrawStaffEmailProposal"
+            }
+          ]
+        },
+        "identity.myTrustedDevices": {
+          "hooks": [
+            {
+              "name": "useMyTrustedDevices",
+              "call": "myTrustedDevices",
+              "key": ["security", "trustedDevices"]
+            }
+          ]
+        },
+        "identity.forgetMyTrustedDevice": {
+          "hooks": [
+            {
+              "name": "useForgetMyTrustedDeviceMutation",
+              "call": "forgetMyTrustedDevice"
+            }
+          ]
+        },
+        "identity.forgetMyTrustedDevices": {
+          "hooks": [
+            {
+              "name": "useForgetMyTrustedDevicesMutation",
+              "call": "forgetMyTrustedDevices"
             }
           ]
         },
@@ -9673,6 +9805,45 @@
         },
         "workforce.clock": {
           "hooks": [{ "name": "useClockWorkforceMutation", "call": "clockWorkforce" }]
+        }
+      }
+    },
+    "staff-status": {
+      "resources": ["staffStatus"],
+      "endpoints": {
+        "workforce.myStatus": {
+          "hooks": [
+            {
+              "name": "useMyStaffStatus",
+              "call": "myStaffStatus",
+              "refetchInterval": 60000,
+              "key": ["staffStatus", "mine"]
+            }
+          ]
+        },
+        "workforce.setMyStatus": {
+          "hooks": [{ "name": "useSetMyStaffStatusMutation", "call": "setMyStaffStatus" }]
+        },
+        "workforce.clearMyStatus": {
+          "hooks": [{ "name": "useClearMyStaffStatusMutation", "call": "clearMyStaffStatus" }]
+        },
+        "workforce.setMyAutoStatus": {
+          "hooks": [{ "name": "useSetMyAutoStaffStatusMutation", "call": "setMyAutoStaffStatus" }]
+        },
+        "workforce.listStatus": {
+          "hooks": [
+            { "name": "useStaffStatusList", "call": "staffStatusList", "refetchInterval": 60000 }
+          ]
+        },
+        "workforce.reachable": {
+          "hooks": [
+            {
+              "name": "useReachableStaff",
+              "call": "reachableStaff",
+              "refetchInterval": 60000,
+              "key": ["staffStatus", "reachable"]
+            }
+          ]
         }
       }
     }

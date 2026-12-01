@@ -256,6 +256,94 @@ describe("workforce migrations", () => {
       );
     });
 
+    it("a handover: one per shift and person, a short note, not to its author, read with a time, to the next shift only with nobody named", async () => {
+      const hand = (
+        from: string,
+        to: string | null,
+        note: string | null,
+        readBy: string | null = null,
+        readAt = "NULL",
+      ) =>
+        inA(
+          `INSERT INTO workforce_handovers (id, tenant_id, shift_id, from_staff_id, to_staff_id, keys_returned, pickups_done, issue_reported, equipment_back, note, created_at, expires_at, read_at, read_by)
+           VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?::uuid, true, true, false, true, ?, now(), now() + interval '90 days', ${readAt}, ?::uuid)`,
+          [randomUUID(), t, shiftId, from, to, note, readBy],
+        );
+      const author = userUuid();
+      expect(await refusal(hand(author, null, "Keys with the desk"))).toBe("ok");
+      expect(await refusal(hand(author, null, "Again"))).toMatch(
+        /workforce_handovers_one_per_shift_uq/,
+      );
+      expect(await refusal(hand(userUuid(), null, "x".repeat(1001)))).toMatch(
+        /workforce_handover_note_chk/,
+      );
+      expect(await refusal(hand(userUuid(), null, ""))).toMatch(/workforce_handover_note_chk/);
+      const self = userUuid();
+      expect(await refusal(hand(self, self, null))).toMatch(/workforce_handover_self_chk/);
+      expect(await refusal(hand(userUuid(), null, null, userUuid()))).toMatch(
+        /workforce_handover_read_chk/,
+      );
+      expect(await refusal(hand(userUuid(), null, null, userUuid(), "now()"))).toBe("ok");
+      // To the next shift only with no recipient; a row written without it is not (fail closed).
+      const toNext = (to: string | null) =>
+        inA(
+          `INSERT INTO workforce_handovers (id, tenant_id, from_staff_id, to_staff_id, to_next_shift, keys_returned, pickups_done, issue_reported, equipment_back, created_at, expires_at)
+           VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, true, true, true, true, true, now(), now() + interval '90 days')`,
+          [randomUUID(), t, userUuid(), to],
+        );
+      expect(await refusal(toNext(userUuid()))).toMatch(/workforce_handover_next_shift_chk/);
+      expect(await refusal(toNext(null))).toBe("ok");
+      const plain = randomUUID();
+      await inA(
+        `INSERT INTO workforce_handovers (id, tenant_id, from_staff_id, keys_returned, pickups_done, issue_reported, equipment_back, created_at, expires_at)
+         VALUES (?::uuid, ?::uuid, ?::uuid, true, true, true, true, now(), now() + interval '90 days')`,
+        [plain, t, userUuid()],
+      );
+      const [row] = await withTenant(orm, { tenantID: tenantId }, (em) =>
+        em.execute<{ to_next_shift: boolean }[]>(
+          `SELECT to_next_shift FROM workforce_handovers WHERE id = ?::uuid`,
+          [plain],
+        ),
+      );
+      expect(row).toEqual({ to_next_shift: false });
+    });
+
+    it("a staff status is one of four words, set with both its instants and clearing after it was set", async () => {
+      const status = (word: string | null, setAt: string | null, clearsAt: string | null) =>
+        inA(
+          `INSERT INTO workforce_staff_status (id, tenant_id, staff_id, word, set_at, clears_at, created_at, updated_at)
+           VALUES (?::uuid, ?::uuid, ?::uuid, ?, ?::timestamptz, ?::timestamptz, now(), now())`,
+          [randomUUID(), t, userUuid(), word, setAt, clearsAt],
+        );
+      expect(
+        await refusal(status("on_the_venue", "2026-12-01T10:00Z", "2026-12-01T11:00Z")),
+      ).toMatch(/workforce_staff_status_word_chk/);
+      expect(await refusal(status("in_a_session", "2026-12-01T10:00Z", null))).toMatch(
+        /workforce_staff_status_shape_chk/,
+      );
+      expect(await refusal(status(null, "2026-12-01T10:00Z", "2026-12-01T11:00Z"))).toMatch(
+        /workforce_staff_status_shape_chk/,
+      );
+      expect(
+        await refusal(status("in_a_session", "2026-12-01T11:00Z", "2026-12-01T11:00Z")),
+      ).toMatch(/workforce_staff_status_shape_chk/);
+      expect(await refusal(status("in_a_session", "2026-12-01T10:00Z", "2026-12-01T11:00Z"))).toBe(
+        "ok",
+      );
+      // No word is allowed (a row that only holds the automatic choice).
+      expect(await refusal(status(null, null, null))).toBe("ok");
+    });
+
+    it("one status row per staff member and academy", async () => {
+      const again = () =>
+        inA(
+          `INSERT INTO workforce_staff_status (id, tenant_id, staff_id, created_at, updated_at)
+           VALUES (?::uuid, ?::uuid, ?::uuid, now(), now())`,
+          [randomUUID(), t, staff],
+        );
+      expect(await refusal(again())).toMatch(/workforce_staff_status_uq/);
+    });
+
     it("deleting a shift takes its assignments and swaps and keeps its clock events unlinked", async () => {
       // A staff member of its own: the beforeAll above already seeded staff, and the second seed
       // would repeat the 2026 annual balance (workforce_leave_balances_uq).
@@ -284,6 +372,67 @@ describe("workforce migrations", () => {
     });
   });
 
+  describe("workforce_handover_tenants_due (the 90-day purge lookup)", () => {
+    it("names only academies with a handover past its date, tenant ids only, and turns the bypass off", async () => {
+      const due = await seedAcademy(orm, {
+        staff: userUuid(),
+        manager: userUuid(),
+        colleague: userUuid(),
+      });
+      await seedAcademy(orm, { staff: userUuid(), manager: userUuid(), colleague: userUuid() });
+      await withTenant(orm, { tenantID: due.tenantId }, (em) =>
+        em.execute(
+          `UPDATE workforce_handovers SET created_at = now() - interval '91 days', expires_at = now() - interval '1 day' WHERE id = ?::uuid`,
+          [due.handoverId],
+        ),
+      );
+      const r = await withGlobal(orm, async (em) => {
+        const rows = await em.execute<Record<string, string>[]>(
+          `SELECT workforce_handover_tenants_due(now())`,
+        );
+        const [after] = await em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM workforce_handovers`,
+        );
+        return { rows, after };
+      });
+      expect(r.rows.every((x) => Object.keys(x).length === 1)).toBe(true);
+      expect(r.rows.map((x) => x.workforce_handover_tenants_due)).toContain(
+        fromPublicId("tenant", due.tenantId),
+      );
+      expect(r.after).toEqual({ n: 0 });
+    });
+  });
+
+  describe("workforce_status_expired_tenants (the status sweep lookup)", () => {
+    it("names the academies that hold a word past its end or an empty row, tenant ids only", async () => {
+      const a = newPublicId("tenant");
+      const b = newPublicId("tenant");
+      const c = newPublicId("tenant");
+      // `clears` is a SQL expression of this test's own (never input): null = a row with no word.
+      const put = (tenantId: string, word: string | null, clears: string | null, auto: boolean) =>
+        withTenant(orm, { tenantID: tenantId }, (em) =>
+          em.execute(
+            `INSERT INTO workforce_staff_status (id, tenant_id, staff_id, word, set_at, clears_at, auto_from_schedule, created_at, updated_at)
+             VALUES (?::uuid, ?::uuid, ?::uuid, ?, ${clears ? "now() - interval '3 hours'" : "NULL"}, ${clears ?? "NULL"}, ?, now(), now())`,
+            [randomUUID(), fromPublicId("tenant", tenantId), userUuid(), word, auto],
+          ),
+        );
+      await put(a, "in_a_session", "now() - interval '1 hour'", false);
+      await put(b, "in_a_session", "now() + interval '1 hour'", true);
+      await put(c, null, null, false);
+      const rows = await withGlobal(orm, (em) =>
+        em.execute<Record<string, string>[]>(
+          `SELECT workforce_status_expired_tenants(now() + interval '1 second')`,
+        ),
+      );
+      const names = rows.map((r) => r.workforce_status_expired_tenants);
+      expect(rows.every((r) => Object.keys(r).length === 1)).toBe(true);
+      expect(names).toContain(fromPublicId("tenant", a));
+      expect(names).toContain(fromPublicId("tenant", c));
+      expect(names).not.toContain(fromPublicId("tenant", b));
+    });
+  });
+
   describe("workforce_tenants_of_user (member erasure lookup)", () => {
     it("names every academy that holds a row about the person, tenant ids only", async () => {
       const staff = userUuid();
@@ -305,6 +454,96 @@ describe("workforce migrations", () => {
         fromPublicId("tenant", a.tenantId),
       ]);
       expect(await lookup(userUuid())).toEqual([]);
+    });
+
+    /*
+     * Migrations 7 and 9 redefine the function: the latest must keep every union of migrations 2,
+     * 4, 6 and 7, or a member whose only rows in an academy are a duty task, a bound phone, a
+     * presence record or a handover is never erased there. No seedAcademy here: it writes assignments, which would hide a dropped
+     * union.
+     */
+    const lookupOf = (u: string) =>
+      withGlobal(orm, (em) =>
+        em.execute<Record<string, string>[]>(`SELECT workforce_tenants_of_user(?::uuid)`, [u]),
+      ).then((rows) => rows.map((r) => r.workforce_tenants_of_user).sort());
+    /** A fresh academy holding only the row `sql` writes (its first two params: id, tenant). */
+    const academyWith = async (sql: string, params: unknown[]): Promise<string> => {
+      const tenantId = newPublicId("tenant");
+      const t = fromPublicId("tenant", tenantId);
+      await withTenant(orm, { tenantID: tenantId }, (em) =>
+        em.execute(sql, [randomUUID(), t, ...params]),
+      );
+      return t;
+    };
+
+    it("names an academy where the person has only a duty task, a phone, a presence challenge or a proof", async () => {
+      const person = userUuid();
+      const manager = userUuid();
+      const task = await academyWith(
+        `INSERT INTO workforce_tasks (id, tenant_id, shift_id, staff_id, title, due_on, state, done_by, done_at, created_by, created_at, updated_at)
+         VALUES (?::uuid, ?::uuid, NULL, ?::uuid, 'Renew first aid', current_date, 'done', ?::uuid, now(), ?::uuid, now(), now())`,
+        [person, manager, userUuid()],
+      );
+      const device = await academyWith(
+        `INSERT INTO workforce_devices (id, tenant_id, staff_id, label, platform, public_key, fingerprint, status, requested_at, decided_by, decided_at, created_at, updated_at)
+         VALUES (?::uuid, ?::uuid, ?::uuid, 'Work phone', 'ios', 'cHVibGljLWtleQ', '0123456789abcdef', 'active', now(), ?::uuid, now(), now(), now())`,
+        [person, manager],
+      );
+      const challenge = await academyWith(
+        `INSERT INTO workforce_presence_challenges (id, tenant_id, staff_id, device_id, purpose, nonce, expires_at, created_at)
+         VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, 'clock_in', 'bm9uY2U', now() + interval '60 seconds', now())`,
+        [person, randomUUID()],
+      );
+      const proof = await academyWith(
+        `INSERT INTO workforce_presence_proofs (id, tenant_id, staff_id, method, verified, purpose, at, recorded_by, reason, created_at)
+         VALUES (?::uuid, ?::uuid, ?::uuid, 'manual', false, 'clock_in', now(), ?::uuid, 'Phone left at home today', now())`,
+        [person, manager],
+      );
+
+      expect(await lookupOf(person)).toEqual([task, device, challenge, proof].sort());
+      // The manager's links count too: the tick on the task, the phone decision, the manual entry.
+      expect(await lookupOf(manager)).toEqual([task, device, proof].sort());
+    });
+
+    it("names an academy where the person has only a handover: written, received or read", async () => {
+      const author = userUuid();
+      const recipient = userUuid();
+      const handover = await academyWith(
+        `INSERT INTO workforce_handovers (id, tenant_id, from_staff_id, to_staff_id, keys_returned, pickups_done, issue_reported, equipment_back, created_at, expires_at, read_at, read_by)
+         VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, true, true, false, true, now(), now() + interval '90 days', now(), ?::uuid)`,
+        [author, recipient, recipient],
+      );
+      const reader = userUuid();
+      const readOnly = await academyWith(
+        `INSERT INTO workforce_handovers (id, tenant_id, from_staff_id, to_next_shift, keys_returned, pickups_done, issue_reported, equipment_back, created_at, expires_at, read_at, read_by)
+         VALUES (?::uuid, ?::uuid, ?::uuid, true, true, true, false, true, now(), now() + interval '90 days', now(), ?::uuid)`,
+        [author, reader],
+      );
+
+      expect(await lookupOf(author)).toEqual([handover, readOnly].sort());
+      expect(await lookupOf(recipient)).toEqual([handover]);
+      expect(await lookupOf(reader)).toEqual([readOnly]);
+    });
+
+    it("names an academy where the person has only a staff status row (migration 9), keeping every earlier union", async () => {
+      const person = userUuid();
+      const status = await academyWith(
+        `INSERT INTO workforce_staff_status (id, tenant_id, staff_id, auto_from_schedule, created_at, updated_at)
+         VALUES (?::uuid, ?::uuid, ?::uuid, true, now(), now())`,
+        [person],
+      );
+      const task = await academyWith(
+        `INSERT INTO workforce_tasks (id, tenant_id, shift_id, staff_id, title, due_on, state, created_by, created_at, updated_at)
+         VALUES (?::uuid, ?::uuid, NULL, ?::uuid, 'Renew first aid', current_date, 'open', ?::uuid, now(), now())`,
+        [person, userUuid()],
+      );
+      const handover = await academyWith(
+        `INSERT INTO workforce_handovers (id, tenant_id, from_staff_id, to_next_shift, keys_returned, pickups_done, issue_reported, equipment_back, created_at, expires_at)
+         VALUES (?::uuid, ?::uuid, ?::uuid, true, true, true, false, true, now(), now() + interval '90 days')`,
+        [person],
+      );
+
+      expect(await lookupOf(person)).toEqual([status, task, handover].sort());
     });
 
     it("turns the bypass off before it returns: the next statement sees no rows", async () => {

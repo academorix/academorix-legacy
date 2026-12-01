@@ -16,6 +16,8 @@ export const WORKFORCE_TABLES = [
   "workforce_devices",
   "workforce_tasks",
   "workforce_task_templates",
+  "workforce_handovers",
+  "workforce_staff_status",
   "workforce_clock_events",
   "workforce_swaps",
   "workforce_assignments",
@@ -55,16 +57,23 @@ export interface SeededAcademy {
   taskTemplateId: string;
   /** Its first line, applied to the future shift for whoever is on it (open). */
   checklistTaskId: string;
+  /** The staff member's handover of the past shift to the colleague (read by them). */
+  handoverId: string;
+  /** The colleague's handover to the staff member (no shift, read by the staff member). */
+  receivedHandoverId: string;
+  statusId: string;
 }
 
 /**
  * One academy's rows about `staff` (a user uuid), managed by `manager` (a user uuid), with
  * `colleague` (a user uuid) named in the swap: a future assigned shift, a past one, a live swap,
  * a weekly availability window, a waiting and an approved leave request, a balance, an own-phone
- * clock-in with a place result, a manager-entered clock-out with a reason, and three duty tasks (one
+ * clock-in with a place result, a manager-entered clock-out with a reason, three duty tasks (one
  * given to the person, one on the future shift naming them, one on the past shift they ticked),
- * a shift template with one slot for the venue, and an opening checklist template with its first line
- * applied to the future shift.
+ * a shift template with one slot for the venue, an opening checklist template with its first line
+ * applied to the future shift, two handovers (the staff member's of the past shift to the
+ * colleague, and the colleague's to the staff member) and a live staff status (a session word that
+ * clears in an hour, with the automatic choice on).
  */
 export async function seedAcademy(
   orm: MikroORM,
@@ -91,6 +100,9 @@ export async function seedAcademy(
     templateSlotId: randomUUID(),
     taskTemplateId: randomUUID(),
     checklistTaskId: randomUUID(),
+    handoverId: randomUUID(),
+    receivedHandoverId: randomUUID(),
+    statusId: randomUUID(),
   };
   const venue = randomUUID();
   await withTenant(orm, { tenantID: tenantId }, async (em) => {
@@ -183,6 +195,38 @@ export async function seedAcademy(
       `INSERT INTO workforce_tasks (id, tenant_id, shift_id, staff_id, title, due_on, state, template_id, checklist, position, created_by, created_at, updated_at)
        VALUES (?::uuid, ?::uuid, ?::uuid, NULL, 'Unlock the gate', current_date + 1, 'open', ?::uuid, 'opening', 0, ?::uuid, now(), now())`,
       [ids.checklistTaskId, t, ids.shiftId, ids.taskTemplateId, manager],
+    );
+    await em.execute(
+      `INSERT INTO workforce_handovers (id, tenant_id, shift_id, venue_id, from_staff_id, to_staff_id, clock_event_id,
+                                        keys_returned, pickups_done, issue_reported, equipment_back, note,
+                                        created_at, expires_at, read_at, read_by)
+       VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?::uuid, ?::uuid, ?::uuid, true, true, false, true,
+               'Keys with the front desk', now() - interval '2 days', now() + interval '88 days',
+               now() - interval '2 days', ?::uuid),
+              (?::uuid, ?::uuid, NULL, ?::uuid, ?::uuid, ?::uuid, NULL, true, false, true, true,
+               'Net torn on the east side', now() - interval '1 day', now() + interval '89 days',
+               now() - interval '1 day', ?::uuid)`,
+      [
+        ids.handoverId,
+        t,
+        ids.pastShiftId,
+        venue,
+        staff,
+        colleague,
+        ids.manualClockId,
+        colleague,
+        ids.receivedHandoverId,
+        t,
+        venue,
+        colleague,
+        staff,
+        staff,
+      ],
+    );
+    await em.execute(
+      `INSERT INTO workforce_staff_status (id, tenant_id, staff_id, word, set_at, clears_at, auto_from_schedule, created_at, updated_at)
+       VALUES (?::uuid, ?::uuid, ?::uuid, 'in_a_session', now(), now() + interval '1 hour', true, now(), now())`,
+      [ids.statusId, t, staff],
     );
   });
   return { tenantId, ...ids };

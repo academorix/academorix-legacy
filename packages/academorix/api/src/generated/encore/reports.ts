@@ -648,6 +648,13 @@ export namespace reports {
         active: boolean
     }
 
+    export interface SavedReportSummaryWire {
+        /**
+         * Saved reports shared with every member that the caller may open.
+         */
+        shared: number
+    }
+
     export interface SavedReportViewWire {
         id: string
         name: string
@@ -819,6 +826,7 @@ export namespace reports {
             this.runReport = this.runReport.bind(this)
             this.saveReport = this.saveReport.bind(this)
             this.saveReportSchedule = this.saveReportSchedule.bind(this)
+            this.savedReportSummary = this.savedReportSummary.bind(this)
             this.savedReports = this.savedReports.bind(this)
             this.termReview = this.termReview.bind(this)
             this.termReviewAthletes = this.termReviewAthletes.bind(this)
@@ -1097,6 +1105,15 @@ export namespace reports {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/reports/schedules`, JSON.stringify(body), {headers})
             return await resp.json() as ReportScheduleViewWire
+        }
+
+        /**
+         * `GET /reports/saved/summary`: the count of the academy's shared saved reports.
+         */
+        public async savedReportSummary(): Promise<SavedReportSummaryWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/saved/summary`)
+            return await resp.json() as SavedReportSummaryWire
         }
 
         public async savedReports(): Promise<{

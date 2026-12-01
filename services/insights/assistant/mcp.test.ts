@@ -8,8 +8,17 @@ import { careWorld, giveFamilyConsent } from "../../care/safety/test-world";
 import type { AuthData } from "../../lib/auth-data";
 import { BOOKING_NOT_FOUND, cancelSubject, runCancel } from "./agent/tools/billing";
 import { canonicalArgs } from "./confirm-rule";
-import { consumeConfirmation, issueConfirmation, pressConfirmation } from "./confirmations";
+import { confirmations } from "./cache";
+import {
+  CONFIRM_UNAVAILABLE,
+  confirmationStoreForTest,
+  consumeConfirmation,
+  issueConfirmation,
+  pressConfirmation,
+} from "./confirmations";
+import type { ConfirmStore } from "./confirm-store";
 import { AI_CONSENT_MISSING } from "./ai-consent";
+import { TOKEN_NOT_ACCEPTED } from "./mcp/billing-tools";
 import { handleMcp, MCP_AI_OFF, MCP_PROTOCOL_VERSION } from "./mcp/legacy";
 import { ARGUMENT_REFUSED } from "./security/deputy-rules";
 import { flagStoreUnreachableForTest } from "../../platform/config/store";
@@ -196,6 +205,68 @@ describe("billing MCP server", () => {
     expect(JSON.stringify(cancel)).not.toContain("Adam");
   });
 
+  it("ACA-2893: a full confirmation store answers a retryable error, never a preview or a write", async () => {
+    const later = await oneOff(w, 4, "18:00");
+    await scheduling.setSessionBooking(
+      { idempotencyKey: idem(), id: later, bookable: true, capacity: 4 },
+      { authData: w.owner },
+    );
+    const args = { sessionId: later, athleteId: w.u10.athletes[0] };
+    const real: ConfirmStore = {
+      set: (k, v) => confirmations.set(k, v),
+      get: (k) => confirmations.get(k),
+      getAndDelete: (k) => confirmations.getAndDelete(k),
+      delete: (k) => confirmations.delete(k),
+    };
+    const bookings = async () =>
+      (await scheduling.sessionBookings({ id: later }, { authData: w.guardian })).bookings;
+    const unavailable = {
+      isError: true,
+      content: [{ text: CONFIRM_UNAVAILABLE }],
+      structuredContent: { code: "assistant_confirmation_unavailable", retryable: true },
+    };
+    try {
+      // The strict cluster is full: Redis refuses the new token (OOM under noeviction).
+      confirmationStoreForTest({
+        ...real,
+        set: () => Promise.reject(new Error("OOM command not allowed")),
+      });
+      const full = await call(w.guardian, "book_session", args);
+      expect(full).toMatchObject(unavailable);
+      expect(full.structuredContent?.confirmationToken).toBeUndefined();
+      expect(full.structuredContent?.needsConfirmation).toBeUndefined();
+      confirmationStoreForTest(null);
+
+      // A real token, then a failed read on the confirming call: no fresh preview, nothing booked.
+      const preview = await call(w.guardian, "book_session", args);
+      const token = preview.structuredContent!.confirmationToken!;
+      confirmationStoreForTest({ ...real, get: () => Promise.reject(new Error("read failed")) });
+      const failed = await call(w.guardian, "book_session", { ...args, confirmationToken: token });
+      expect(failed).toMatchObject(unavailable);
+      expect(failed.structuredContent?.confirmationToken).toBeUndefined();
+      expect(await bookings()).toHaveLength(0);
+      confirmationStoreForTest(null);
+
+      // An unknown token is said, not silently replaced by a new preview.
+      const unknown = await call(w.guardian, "book_session", {
+        ...args,
+        confirmationToken: "not-a-token",
+      });
+      expect(unknown.content[0]!.text.startsWith(TOKEN_NOT_ACCEPTED)).toBe(true);
+      expect(unknown.structuredContent).toMatchObject({
+        needsConfirmation: true,
+        tokenNotAccepted: true,
+      });
+
+      // The person's press survives the failed read: once pressed, the same token books, once.
+      expect(await pressConfirmation(caller(w.guardian), token, "in_app_press")).toBe(true);
+      const done = await call(w.guardian, "book_session", { ...args, confirmationToken: token });
+      expect(done.content[0]!.text).toMatch(/^Booked/);
+      expect(await bookings()).toHaveLength(1);
+    } finally {
+      confirmationStoreForTest(null);
+    }
+  });
   it("another person can't use someone's token", async () => {
     const args = { sessionId: session, athleteId: w.u10.athletes[0] };
     const preview = await call(w.guardian, "book_session", args);

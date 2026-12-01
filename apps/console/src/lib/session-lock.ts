@@ -1,5 +1,7 @@
 import { createSessionLock, openLockChannel } from "@academorix/web-ui/lock";
 
+import { stepUpPrompt } from "./step-up-prompt";
+
 /*
  * The console's session lock (ui.md "Lock screen (console and Ops)", CTO 27 Nov 2026): one store
  * for every console tab of this browser on this host (the channel is per origin, so two academy
@@ -25,4 +27,13 @@ export function holdUntilUnlocked(reason: "step_up" | "locked"): Promise<boolean
   if (reason !== "locked") return Promise.resolve(false);
   sessionLock.markLocked();
   return sessionLock.waitForUnlock();
+}
+
+/**
+ * The API client's `stepUp.confirm` (lib/live.ts): `session_locked` is the lock screen's
+ * (`holdUntilUnlocked`); `step_up_required` opens "Confirm it's you" (ACA-2769,
+ * lib/step-up-prompt.ts) and the request is sent again once a factor was proved.
+ */
+export function confirmForApi(reason: "step_up" | "locked"): Promise<boolean> {
+  return reason === "locked" ? holdUntilUnlocked(reason) : stepUpPrompt.ask();
 }

@@ -49,7 +49,13 @@ import {
 } from "./endpoints";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { BookingRow, HireSeriesRow, type Booking, type HireSeries } from "./entities";
+import {
+  BookingRow,
+  HirePackageSaleRow,
+  HireSeriesRow,
+  type Booking,
+  type HireSeries,
+} from "./entities";
 import { getOrm } from "./orm";
 import { noteHirerTenant } from "./hire-contact-retention";
 import { isClearedHirer } from "./hire-contact-retention-rule";
@@ -729,6 +735,13 @@ async function setDeposit(
   });
 }
 
+/** The guest invoice a booking was paid on through a package quote's pay link (`hire-quote:<quoteId>`), or null. */
+async function packageInvoiceRef(a: Caller, bookingId: string): Promise<string | null> {
+  const orm = await getOrm();
+  const sale = await withTenant(orm, a, (em) => em.findOne(HirePackageSaleRow, { bookingId }));
+  return sale?.state === "paid" ? `hire-quote:${sale.quoteId}` : null;
+}
+
 /**
  * Settle a hire's refundable deposit after the hire ended (for a recurring hire: after its last
  * live occurrence): `release` gives it back — a wallet refund of the deposit line when it was
@@ -798,10 +811,14 @@ export const settleFacilityDeposit = api(
           //    booking). If that fails the deposit is held again, so it can be retried.
           let refundedMinor = 0;
           if (decision === "release" && b.orderId && b.orderPaid) {
+            // A hire sold through a package quote's pay link (ACA-1498) was paid on the quote's guest invoice: its
+            // deposit line is refunded from that invoice, the way it was paid (never to a wallet).
+            const paidRef = await packageInvoiceRef(a, b.id);
             try {
               const out = await commerce.releaseBookingDeposit({
                 bookingId: b.id,
                 note: reason || `Deposit released · ${b.title}`,
+                ...(paidRef ? { externalRef: paidRef } : {}),
               });
               refundedMinor = out.amountMinor;
             } catch (err) {

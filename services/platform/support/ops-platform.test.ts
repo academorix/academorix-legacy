@@ -4,7 +4,7 @@ import { identity, support } from "~encore/clients";
 import { authAs, idem, testSlug } from "../../lib/testing";
 import { versionBelow } from "./ops-platform";
 import { selfLockout } from "./policy";
-import { supportWorld, type SupportWorld } from "./test-world";
+import { operatorWithCapabilities, supportWorld, type SupportWorld } from "./test-world";
 
 describe("pure rules (ACA-505)", () => {
   it("versionBelow compares dotted numbers, not strings", () => {
@@ -125,7 +125,7 @@ describe("ops console platform modules (ops-platform.ts)", () => {
     ).rejects.toMatchObject({ code: "invalid_argument" });
   });
 
-  it("resetting another operator's second factor: roster only, never self or a non-operator", async () => {
+  it("resetting another operator's second factor: roster asks, never self or a non-operator; a second operator approves", async () => {
     const as = { authData: W.operator };
     const colleague = await identity.createUser({
       email: `${testSlug("op2")}@example.test`,
@@ -180,13 +180,30 @@ describe("ops console platform modules (ops-platform.ts)", () => {
       ),
     ).rejects.toMatchObject({ code: "not_found" });
 
-    expect(await reset(colleague.userId)).toMatchObject({ totpRemoved: false, passkeysRemoved: 0 });
+    // Only an ask: a second operator with roster or platform_config approves it.
+    const asked = await reset(colleague.userId);
+    expect(asked).toMatchObject({ status: "pending", targetName: "Lina Lost" });
+    const second = await operatorWithCapabilities(["roster"], { name: "Ravi Roster" });
+    expect(
+      await support.decideOperatorFactorReset(
+        {
+          id: asked.id,
+          decision: "approve",
+          idempotencyKey: idem(),
+          reason: "Checked with Lina by video call",
+        },
+        { authData: second },
+      ),
+    ).toMatchObject({ status: "approved", reset: { totpRemoved: false, passkeysRemoved: 0 } });
     const { entries } = await support.operatorTrail({}, as);
-    const row = entries.find((e) => e.action === "operator.factor_reset")!;
-    expect(row).toMatchObject({ tenantId: null, source: "action", operatorName: "Sam Support" });
-    expect(row.body).toContain("Lina Lost");
-    expect(row.body).toContain("Lost phone, verified by video call");
-    expect(row.body).not.toContain("@");
+    const row = entries.find((e) => e.action === "operator.factor_reset");
+    expect(row).toMatchObject({ tenantId: null, source: "action", operatorName: "Ravi Roster" });
+    expect(row?.body).toContain("Lina Lost");
+    expect(row?.body).toContain("Checked with Lina by video call");
+    expect(row?.body).not.toContain("@");
+    const askRow = entries.find((e) => e.action === "operator.factor_reset_requested");
+    expect(askRow).toMatchObject({ operatorName: "Sam Support" });
+    expect(askRow?.body).toContain("Lost phone, verified by video call");
   });
 
   it("a global flag change lands in the trail as a platform-wide action", async () => {

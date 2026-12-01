@@ -9,6 +9,7 @@ import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-c
 import { ConnectionRow, ConsentRow } from "../../entities";
 import { getOrm } from "../../orm";
 import { importSession } from "../../sessions";
+import { consentGiverFixture } from "../contracts/testing/test-fixtures";
 import {
   SESSION_DETAIL,
   fakeFootbar,
@@ -38,12 +39,22 @@ const facts = (who = w.coach) =>
   wearables.wearableAssistantFacts({ athleteId: w.athleteId }, { authData: who });
 const allOn = { moduleOn: async () => true, aiConsent: async () => true };
 
+/*
+ * The athlete is a child: under the from-18 rule (ACA-2674, pinned on for this file) their guardian
+ * records the Footbar consent; the academy's staff never do.
+ */
+const consentGiver = consentGiverFixture();
+
 beforeAll(async () => {
+  consentGiver.pin();
   w = await wearablesWorld("waf");
   setFootbarFetchForTests(fakeFootbar().fetch);
 });
 afterEach(() => setAssistantFactsGatesForTests(null));
-afterAll(() => setFootbarFetchForTests(null));
+afterAll(() => {
+  setFootbarFetchForTests(null);
+  consentGiver.restore();
+});
 
 describe("wearables assistant facts (ACA-1514)", () => {
   it("is absent while the wearables module is off (nothing else is checked first)", async () => {
@@ -74,11 +85,20 @@ describe("wearables assistant facts (ACA-1514)", () => {
   });
 
   it("refuses without the athlete's AI consent, even with the Footbar consent", async () => {
-    // The guardian side records the Footbar consent (owner may connect).
+    // The guardian records the Footbar consent; it stands before the AI consent is looked at.
+    const guardian = consentGiver.guardianOf(w);
     await wearables.connectFootbar(
       { idempotencyKey: idem(), athleteId: w.athleteId, consent: true },
-      { authData: w.owner },
+      { authData: guardian },
     );
+    const live = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.find(ConsentRow, {
+        athleteId: w.athleteId as never,
+        provider: "footbar",
+        revokedAt: null,
+      }),
+    );
+    expect(live.map((c) => c.grantedBy)).toEqual([guardian.userID]);
     setAssistantFactsGatesForTests({ ...allOn, aiConsent: async () => false });
     await expect(facts()).rejects.toMatchObject({
       code: "failed_precondition",
@@ -134,7 +154,7 @@ describe("wearables assistant facts (ACA-1514)", () => {
       /epts/i,
       /athleteName|firstName|lastName/,
       /token|externalUserId/i,
-      /Olivia|Carl/,
+      /Olivia|Carl|Gina/,
     ])
       expect(text, String(banned)).not.toMatch(banned);
   });

@@ -539,7 +539,7 @@ export const revokeStaffInvite = api(
  * can't put its branding on sign-in mail for someone it never invited.
  */
 export const inviteAcademy = api(
-  { expose: false, method: "POST", path: "/internal/iam/invites/academy" },
+  { expose: false, method: "POST", path: "/internal/iam/invites/academy", sensitive: true },
   async (req: { token: string; email?: string }): Promise<{ tenantId: string | null }> =>
     guard(async () => {
       const [tenantPart, secret] = req.token.split(".");

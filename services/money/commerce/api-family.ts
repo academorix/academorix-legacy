@@ -502,6 +502,7 @@ export const payWithSplit = api(
     method: "POST",
     path: "/commerce/pay",
     tags: ["financial", "read-only-exempt"],
+    sensitive: true,
   },
   async (req: PayRequest): Promise<PaymentResultWire & { order: OrderRowOutWire | null }> =>
     guard(async () => {

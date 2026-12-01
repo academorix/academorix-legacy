@@ -681,6 +681,7 @@ export const registerPushDevice = api(
     method: "POST",
     path: "/notifications/push-devices",
     tags: ["safety-always"],
+    sensitive: true,
   },
   async (
     req: Idem & { platform: "ios" | "android" | "web"; token: string },

@@ -414,7 +414,7 @@ export const oauthJwks = api.raw(
 );
 
 export const oauthRegister = api.raw(
-  { expose: true, auth: false, method: "POST", path: "/oauth/register" },
+  { expose: true, auth: false, method: "POST", path: "/oauth/register", sensitive: true },
   handler(async (req) => {
     await hitIp(signupAttempts, OAUTH_REGISTER_LIMIT);
     if (!/^application\/json\b/i.test(header(req, "content-type") ?? ""))

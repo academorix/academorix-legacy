@@ -740,7 +740,14 @@ export const saveAutonomyPolicy = api(
 // --- boards -------------------------------------------------------------------------------------
 
 export const adminPickupEvents = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/admin/pickups" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/admin/pickups",
+    sensitive: true,
+  },
   async (req: {
     cursor?: Query<string>;
     limit?: Query<number>;

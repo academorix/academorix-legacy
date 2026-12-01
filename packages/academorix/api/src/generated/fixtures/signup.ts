@@ -207,6 +207,8 @@ export const choosePlanFixture: Res<tenancy.ServiceClient, "choosePlan"> = {
 
 /** `POST /signup/academy` (tenancy.createAcademy) */
 export const createAcademyFixture: Res<tenancy.ServiceClient, "createAcademy"> = {
+  setCookie: "setCookie",
+  sessionToken: "sessionToken",
   tenantId: "tenantId",
   slug: "slug",
   name: "name",

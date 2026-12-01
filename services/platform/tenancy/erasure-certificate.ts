@@ -203,7 +203,12 @@ export const erasureConfirmationLink = api(
  * at closing (`ownerUserId` must match), else not found.
  */
 export const certificateLinkForOwner = api(
-  { expose: false, method: "POST", path: "/internal/tenancy/erasure/certificate-link" },
+  {
+    expose: false,
+    method: "POST",
+    path: "/internal/tenancy/erasure/certificate-link",
+    sensitive: true,
+  },
   async (req: {
     tenantId: string;
     ownerUserId: string;

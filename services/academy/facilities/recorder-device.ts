@@ -236,7 +236,13 @@ export interface RecorderReportRequest {
  * are no windows at all (`switchedOn: false`): nothing new is recorded.
  */
 export const recorderReport = api(
-  { expose: true, auth: false, method: "POST", path: "/facilities/recorder/report" },
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/facilities/recorder/report",
+    sensitive: true,
+  },
   async (req: RecorderReportRequest): Promise<RecorderReportWire> =>
     guard(async () => {
       const { tenantId, rec, auth } = await recorderOf(req.credential);
@@ -676,6 +682,7 @@ export const recordingUploaded = api(
     auth: false,
     method: "POST",
     path: "/facilities/recorder/recordings/:recordingId/done",
+    sensitive: true,
   },
   async (req: {
     credential?: Header<"X-Recorder-Credential">;

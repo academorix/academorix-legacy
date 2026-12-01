@@ -30,10 +30,22 @@ export function isStepUpUrl(url: string): boolean {
   return /\/identity\/me\/step-up(\/passkey\/verify)?$/.test(pathOf(url) ?? "");
 }
 
+/**
+ * Whether a request URL is one of the academy-founding endpoints (`POST /signup/academy`,
+ * `POST /academies`, `POST /organizations/:id/academies`): the founder's session enters the new
+ * academy, which replaces its token like a switch does (ACA-2769).
+ */
+export function isFoundingUrl(url: string): boolean {
+  // Not anchored at the start: an API base URL may carry a path prefix (`/api`).
+  return /\/(signup\/academy|academies|organizations\/[^/]+\/academies)$/.test(pathOf(url) ?? "");
+}
+
 /** Whether a request URL is one whose answer may carry the session's new token (ACA-2769). */
 export function isRotatingUrl(url: string): boolean {
   return (
-    isStepUpUrl(url) || /\/identity\/(switch-tenant|me\/session\/rotate)$/.test(pathOf(url) ?? "")
+    isStepUpUrl(url) ||
+    isFoundingUrl(url) ||
+    /\/identity\/(switch-tenant|me\/session\/rotate)$/.test(pathOf(url) ?? "")
   );
 }
 

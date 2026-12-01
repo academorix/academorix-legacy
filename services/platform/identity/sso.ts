@@ -886,7 +886,7 @@ export const getOrganizationSso = api(
 );
 
 export const saveOrganizationSso = api(
-  { expose: true, auth: true, method: "PUT", path: "/organizations/:id/sso" },
+  { expose: true, auth: true, method: "PUT", path: "/organizations/:id/sso", sensitive: true },
   async (req: SaveConnectionInput & Idem & { id: string }): Promise<SsoConnectionWire> =>
     guard(async () => {
       const org = await requireOrgPermission(req.id, "manage_sso");
@@ -929,7 +929,14 @@ export const getAuthoritySso = api(
 );
 
 export const saveAuthoritySso = api(
-  { expose: true, auth: true, method: "PUT", path: "/authority/sso", tags: ["authority"] },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/authority/sso",
+    tags: ["authority"],
+    sensitive: true,
+  },
   async (req: SaveConnectionInput & Idem): Promise<SsoConnectionWire> =>
     guard(() =>
       manage(authorityAdmin, "saveSso", req.idempotencyKey, (realm, a) =>
@@ -987,7 +994,7 @@ export const getAcademySso = api(
 );
 
 export const saveAcademySso = api(
-  { expose: true, auth: true, method: "PUT", path: "/identity/academy/sso" },
+  { expose: true, auth: true, method: "PUT", path: "/identity/academy/sso", sensitive: true },
   async (req: SaveConnectionInput & Idem): Promise<SsoConnectionWire> =>
     guard(() =>
       manage(

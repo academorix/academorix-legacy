@@ -1,8 +1,9 @@
 // Stackra file contract:
 // Purpose: shared workspace settings: oxfmt formats and oxlint lints through the Oxc extension,
-//          TypeScript 7 runs through its native extension, config files get their schemas, and the
-//          editor applies the .editorconfig rules. Personal preferences (theme, font, keybindings)
-//          belong in user settings.
+//          TypeScript 7 runs through its native extension, config files get their schemas, the
+//          editor applies the .editorconfig rules, and the explorer folds companion files and
+//          hides tool output. Personal preferences (theme, font, keybindings) belong in user
+//          settings.
 // Boundary: editor behaviour only. The formatter and linter configs are .oxfmtrc.jsonc and
 //           .oxlintrc.jsonc; the editor, lefthook and CI read the same files, so a file saved here
 //           passes `pnpm format:check` (CONTRIBUTING.md, "Formatting and spelling").
@@ -136,44 +137,105 @@
   // ── Tests ───────────────────────────────────────────────────────────────────────────────────────
   "playwright.reuseBrowser": true,
 
-  // ── Explorer: nest companion files under the file they belong to ────────────────────────────────
+  // ── Explorer: fold companion files under the file they belong to ────────────────────────────────
   "explorer.fileNesting.enabled": true,
   "explorer.fileNesting.expand": false,
   // Stackra core's five root groups: the root shows the folders plus package.json, .oxlintrc.jsonc,
-  // lefthook.yml, AGENTS.md and README.md. Academorix adds its own root files to those groups.
+  // lefthook.yml, AGENTS.md and README.md. The same groups fold every package, so a package shows
+  // its folders plus AGENTS.md, package.json and README.md (pyproject.toml in the Python worker,
+  // Cargo.toml in the desktop shell). A child pattern takes at most one `*`, and a file belongs to
+  // one group only: .gitignore sits with package.json because every package has both.
   "explorer.fileNesting.patterns": {
-    // Workspace, package manager, toolchain, dependency updates (renovate) and the base build config.
-    "package.json": "pnpm-workspace.yaml, pnpm-lock.yaml, .pnpmfile.mjs, turbo.jsonc, knip.jsonc, .npmrc, mise.toml, .node-version, runway.yaml, renovate.json5, tsconfig.base.json",
-    // Lint, format, editor, git and scanner rules.
-    ".oxlintrc.jsonc": ".oxfmtrc.jsonc, .editorconfig, .markdownlint.yaml, .gitattributes, .gitignore, .gitmodules, .gitleaks.toml, .gitleaksignore, osv-scanner.toml, .easignore",
-    // Git hooks with the commit, spelling and merge rules around them.
+    // Workspace, package manager, toolchain, build and runtime config (root and every package).
+    "package.json": "pnpm-workspace.yaml, pnpm-lock.yaml, package-lock.json, .pnpmfile.mjs, turbo.jsonc, knip.jsonc, .npmrc, mise.toml, .node-version, runway.yaml, renovate.json5, .gitignore, tsconfig*.json, *.config.ts, *.config.mts, *.config.js, *.config.mjs, *.config.cjs, *.config.json, sanity.cli.ts, wdio.conf.mjs, wrangler.jsonc, wrangler.json, wrangler.toml, worker-configuration.d.ts, *-env.d.ts, uniwind-types.d.ts, index.html, app.json, eas.json, cdk.json, cspell.json, encore.app, endpoints.json, shopify.app.toml, Dockerfile*, .dockerignore, .env.example",
+    // Lint, format, editor, git and scanner rules (root).
+    ".oxlintrc.jsonc": ".oxfmtrc.jsonc, .editorconfig, .markdownlint.yaml, .gitattributes, .gitmodules, .gitleaks.toml, .gitleaksignore, osv-scanner.toml, .easignore",
+    // Git hooks with the commit, spelling and merge rules around them (root).
     "lefthook.yml": ".commitlintrc.yaml, cspell.config.yaml, .actrc, .mergify.yml",
     // Agent guides and their MCP configs.
     "AGENTS.md": "CLAUDE.md, .mcp.yaml, .mcp.json, opencode.jsonc, llms.txt",
-    // The policies a reader opens from the README.
-    "README.md": "CONTRIBUTING.md, SECURITY.md, LICENSE, NOTICE, TRADEMARKS.md"
+    // The history and policies a reader opens from the README.
+    "README.md": "CHANGELOG.md, CONTRIBUTING.md, SECURITY.md, LICENSE, NOTICE, TRADEMARKS.md, translations.md",
+    // The Python worker (workers/vision/video-analysis has no package.json).
+    "pyproject.toml": "uv.lock, requirements*.txt, .python-version, runway.yaml, .gitignore, Dockerfile*, .dockerignore",
+    // The desktop shell's Rust crate (apps/academorix/console/src-tauri).
+    "Cargo.toml": "Cargo.lock, build.rs, tauri.conf.json, tauri.*.conf.json, entitlements.plist, shortcuts.json"
   },
 
-  // ── Search and watching: skip generated output, build output and caches ─────────────────────────
-  // `.stackra/` is gen output: excluded from search only. It stays watched, so the TypeScript server
-  // sees each gen rewrite without a window reload, and it has no `files.exclude` entry, so it stays
-  // visible in the explorer for reading what gen wrote.
+  // ── Explorer, search and watching: tool output stays out of sight ───────────────────────────────
+  // The explorer shows what people write. Dependencies, gen output, build output and caches are
+  // hidden, and search inherits the list (its "Use Exclude Settings and Ignore Files" toggle shows
+  // them again). `build/` and `gen/` are never hidden by name: src/build and the gen CLI's gen/
+  // folders are source.
+  "files.exclude": {
+    // Dependencies.
+    "**/node_modules": true,
+    "**/.venv": true,
+    "**/ios/Pods": true,
+    // Gen output: Stackra gen, codegen under src, Encore.
+    "**/.generated": true,
+    "**/.stackra": true,
+    "**/generated": true,
+    "**/encore.gen": true,
+    "**/.encore": true,
+    // Build output.
+    "**/dist": true,
+    "**/.next": true,
+    "**/.open-next": true,
+    "**/.wrangler": true,
+    "**/.expo": true,
+    "**/*.tsbuildinfo": true,
+    "**/storybook-static": true,
+    "**/src-tauri/target": true,
+    "**/src-tauri/gen": true,
+    "**/ios/build": true,
+    "**/android/build": true,
+    "**/android/app/build": true,
+    "**/android/.gradle": true,
+    // Caches and reports.
+    "**/.turbo": true,
+    "**/.cache": true,
+    "**/coverage": true,
+    "**/playwright-report": true,
+    "**/test-results": true,
+    "**/blob-report": true,
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "**/.ruff_cache": true,
+    "**/.mypy_cache": true,
+    "**/.eslintcache": true,
+    // Agent worktrees nested inside a checkout.
+    "**/.claude/worktrees": true
+  },
+  // Generated code under src stays searchable; the lockfile does not.
+  "search.exclude": {
+    "**/generated": false,
+    "pnpm-lock.yaml": true
+  },
+  // Gen output opens read-only: change the generator, then run gen.
+  "files.readonlyInclude": {
+    "**/.generated/**": true,
+    "**/.stackra/**": true,
+    "**/generated/**": true,
+    "**/encore.gen/**": true
+  },
+  // The watcher skips heavy output. Gen output (.generated, .stackra, encore.gen) stays watched, so
+  // the TypeScript server sees each gen rewrite without a window reload.
   "files.watcherExclude": {
     "**/node_modules/**": true,
+    "**/.venv/**": true,
+    "**/ios/Pods/**": true,
     "**/dist/**": true,
+    "**/.next/**": true,
+    "**/.open-next/**": true,
+    "**/.wrangler/**": true,
+    "**/.expo/**": true,
+    "**/src-tauri/target/**": true,
+    "**/android/.gradle/**": true,
     "**/.turbo/**": true,
     "**/coverage/**": true,
     "**/.cache/**": true,
-    "**/.expo/**": true
-  },
-  "search.exclude": {
-    "**/.stackra": true,
-    "**/node_modules": true,
-    "**/dist": true,
-    "**/.turbo": true,
-    "**/coverage": true,
-    "**/.cache": true,
-    "pnpm-lock.yaml": true
+    "**/.claude/worktrees/**": true
   },
 
   // ── Git: the repo's own hooks run through lefthook ──────────────────────────────────────────────

@@ -11,7 +11,7 @@
    "services": [
     {
      "name": "community",
-     "dir": "services/comms/community",
+     "dir": "services/community/community",
      "sharedService": true,
      "actions": 52,
      "permissions": [
@@ -110,7 +110,7 @@
    "services": [
     {
      "name": "finance",
-     "dir": "services/money/finance",
+     "dir": "services/pay/finance",
      "sharedService": true,
      "actions": 48,
      "permissions": [

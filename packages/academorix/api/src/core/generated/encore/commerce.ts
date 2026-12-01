@@ -7,9 +7,6 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient, type CallParameters } from "./base";
-import type { entitlements } from "./entitlements";
-import type { pricing } from "./pricing";
-import type { shop } from "./shop";
 
 /**
  * commerce — the one double-entry ledger (balances derived, never stored), invoices with VAT by
@@ -18,179 +15,6 @@ import type { shop } from "./shop";
  * payments, ZATCA invoice data, Stripe PaymentIntents + the signed webhook.
  */
 export namespace commerce {
-    export interface AddMethodRequest {
-        idempotencyKey: string
-        provider: "stripe"
-        /**
-         * Stripe PaymentMethod id from the device's SetupIntent sheet (`pm_…`).
-         */
-        providerRef: string
-
-        brand: string
-        last4: string | null
-        expMonth: number | null
-        expYear: number | null
-        makeDefault?: boolean
-    }
-
-    export interface AdjustWalletRequest {
-        payerUserId: string
-        amountMinor: number
-        currency?: string
-        source: "make_up" | "promo" | "manual_adjustment"
-        reason: string
-        expiresOn?: string | null
-        idempotencyKey: string
-    }
-
-    export interface AdminInvoiceRowWire {
-        athleteName: string
-        payerName: string
-        teamName: string | null
-        notes: string | null
-        voidReason: string | null
-        remindedAt: string | null
-        /**
-         * The invoice is the academy's walk-in payer's (front-desk sales settled at the desk): the
-         * console shows it as a walk-in sale, never as a customer's invoice (backlog CN-21a).
-         */
-        walkIn: boolean
-
-        /**
-         * The caller may decide on this invoice: void it, credit its balance or remind its payer
-         * (`finance.manage` at the invoice's scope, and billing not paused). The desk records payments
-         * but never decides. Each action keeps its own status rule (CN-21, ACA-673).
-         */
-        canDecide: boolean
-
-        /**
-         * New billing is paused at this academy now (read-only or suspended): no reminder, void or
-         * credit goes out, and a one-off invoice only under `commerce.invoices.raiseWhilePaused`.
-         * Payments are still taken (CN-21, ACA-673).
-         */
-        billingPaused: boolean
-
-        id: string
-        number: string
-        membershipId: string | null
-        athleteId: string | null
-        payerUserId: string
-        status: string
-        issuedOn: string
-        dueOn: string
-        lines: InvoiceLineWire[]
-        subtotal: Money
-        discount: Money
-        tax: Money
-        total: Money
-        /**
-         * Derived: total − payments posted to the ledger for this invoice.
-         */
-        amountDue: Money
-
-        paidOn: string | null
-        scopeId: string
-        orderId: string | null
-        issuerEntityId: string | null
-        rateBps: number
-        /**
-         * Item 9: this invoice's entity shows family prices with VAT included (`commerce.prices
-         * .vatIncluded`): show each line's total with "incl. VAT" and its `tax`; else net plus VAT.
-         */
-        pricesVatIncluded: boolean
-    }
-
-    export interface AdminOrderRowOutWire {
-        scopeName: string
-        paidFromWallet: Money
-        paidByCard: Money
-        invoiceNumber: string | null
-        openReturns: number
-        pendingRefunds: number
-        id: string
-        number: string
-        status: string
-        kinds: string[]
-        summary: string
-        total: Money
-        refunded: Money
-        createdAt: string
-        payer: PayerRefWire
-        athleteNames: string[]
-    }
-
-    export interface AdminOrdersRequest {
-        status?: string
-        kind?: string
-        payerUserId?: string
-        cursor?: string
-        limit?: number
-    }
-
-    export interface AssigneeWire {
-        userId: string
-        name: string
-        role: string
-    }
-
-    export interface AttachAthleteRequest {
-        athleteId: string
-        /**
-         * `percent`: a whole percent 1 to 100; `fixed_minor`: an integer in minor units.
-         */
-        splitKind: "percent" | "fixed_minor"
-
-        splitValue: number
-        /**
-         * First day the share applies, `YYYY-MM-DD`.
-         */
-        validFrom: string
-
-        /**
-         * Last day (inclusive); absent or null: open ended.
-         */
-        validTo?: string | null
-
-        idempotencyKey: string
-    }
-
-    /**
-     * An athlete on a school billing account with the school's share (ACA-783).
-     */
-    export interface BillingAccountAthleteWire {
-        athleteId: string
-        /**
-         * `percent` (a whole percent, 1 to 100) or `fixed_minor` (an integer in minor units).
-         */
-        splitKind: "percent" | "fixed_minor"
-
-        splitValue: number
-        validFrom: string
-        validTo: string | null
-    }
-
-    /**
-     * A school billing account as finance staff see it (ACA-783). The contact is a person at the
-     * school, not a user: personal data, shown to `finance.manage` staff only.
-     */
-    export interface BillingAccountWire {
-        id: string
-        kind: "school"
-        legalName: string
-        taxNumber: string | null
-        contactName: string | null
-        contactEmail: string | null
-        termsDays: number
-        currency: string
-        status: "active" | "archived"
-        address: SchoolAddressWire | null
-        version: number
-        athleteCount: number
-        purchaseOrderCount: number
-        createdAt: string
-        updatedAt: string
-    }
-
     export interface BookingPolicy {
         /**
          * `booking.cancelWindowHours`: cancel at least this long before the start to get units back.
@@ -243,538 +67,7 @@ export namespace commerce {
         paygMode: PaygMode
     }
 
-    export interface BulkResultWire {
-        ok: string[]
-        failed: {
-            id: string
-            message: string
-        }[]
-    }
-
-    /**
-     * A SetupIntent for the device's card sheet, on the academy's connected account once it is active.
-     */
-    export interface CardSetupWire {
-        provider: "stripe" | "fake"
-        setupIntentRef: string
-        clientSecret: string
-        customerRef: string
-        /**
-         * The Stripe account the SetupIntent (and the saved card) lives ON; null: the platform.
-         */
-        stripeAccountId: string | null
-    }
-
-    export interface CaseOutWire {
-        payer: PayerRefWire
-        athleteName: string | null
-        orderNumber: string | null
-        assigneeName: string | null
-        notes: {
-            at: string
-            byUserId: string
-            body: string
-            internal: boolean
-            /**
-             * Files on the note; open each through `GET /files/:fileId/download`.
-             */
-            fileIds: string[]
-
-            byName: string
-        }[]
-        sla: {
-            dueAt: string
-            hoursLeft: number
-            breached: boolean
-            state: string
-        }
-        nextStatuses: string[]
-        id: string
-        number: string
-        payerUserId: string
-        athleteId: string | null
-        orderId: string | null
-        category: string
-        priority: string
-        subject: string
-        description: string
-        status: string
-        openedAt: string
-        slaDueAt: string
-        assigneeUserId: string | null
-        outcome: CaseOutcomeWire | null
-        resolvedAt: string | null
-    }
-
-    export interface CaseOutcomeWire {
-        kind: string
-        amount: Money | null
-        summary: string
-    }
-
-    /**
-     * The search contract's hit (`SearchHitBase` in @academorix/domain), spelled out for Encore.
-     */
-    export interface CommerceSearchHitWire {
-        kind: "invoice" | "order"
-        id: string
-        /**
-         * The invoice / order number.
-         */
-        title: string
-
-        subtitle: string | null
-    }
-
-    /**
-     * `PATCH /commerce/admin/settings` (review M4): every field but `can`; the dunning policy without
-     * `suspendAfterDays` — the suspension day is `graceDays`.
-     */
-    export interface CommerceSettingsPatch {
-        currency?: string
-        refundApprovalThreshold?: Money
-        sibling?: {
-            secondChildBps: number
-            thirdPlusBps: number
-        }
-        freeze?: {
-            minDays: number
-            maxDays: number
-            maxDaysPerYear: number
-            noticeDays: number
-        }
-        graceDays?: number
-        prorateFirstPeriod?: boolean
-        maxInstalments?: number
-        makeUpCreditExpiryDays?: number | null
-        invoiceDueDays?: number
-        numbering?: {
-            invoicePrefix: string
-            creditNotePrefix: string
-            orderPrefix: string
-        }
-        planRecommendations?: boolean
-        reportingCurrency?: string | null
-        dunning?: {
-            reminderDays: number[]
-            retryDays: number[]
-            autopayNoticeDays?: number
-        }
-    }
-
-    export interface CommerceSettingsWire {
-        currency: string
-        refundApprovalThreshold: Money
-        sibling: {
-            secondChildBps: number
-            thirdPlusBps: number
-        }
-        freeze: {
-            minDays: number
-            maxDays: number
-            maxDaysPerYear: number
-            noticeDays: number
-        }
-        dunning: {
-            reminderDays: number[]
-            retryDays: number[]
-            /**
-             * Read-only (review M4): the suspension day is `graceDays`, the one renewal grace setting.
-             * Shown here for the dunning schedule; a patch never writes it.
-             */
-            suspendAfterDays: number
-
-            /**
-             * Spec 057 V.25: autopay heads-up this many days before the first card charge (1–14).
-             */
-            autopayNoticeDays?: number
-        }
-        /**
-         * Billing day 1 (item 10, review M4): `commerce.dunning.graceDays` — days after the due date
-         * that reminders give as "Pay by" and on which an unpaid membership is suspended (0–60).
-         */
-        graceDays: number
-
-        prorateFirstPeriod: boolean
-        maxInstalments: number
-        makeUpCreditExpiryDays: number | null
-        /**
-         * Days an issued invoice is due after issue.
-         */
-        invoiceDueDays: number
-
-        numbering: {
-            invoicePrefix: string
-            creditNotePrefix: string
-            orderPrefix: string
-        }
-        /**
-         * Spec 058 E.44: suggest a cheaper plan or pack from attendance. Off by default.
-         */
-        planRecommendations: boolean
-
-        /**
-         * FX decision D-2: the currency reports convert into (ISO 4217); null = `currency`. Each
-         * invoice / payment freezes its rate at transaction time, so a change applies from then on.
-         */
-        reportingCurrency: string | null
-
-        /**
-         * `instalments: false` — instalment plans are not available yet: hide the option (money audit J-L4).
-         */
-        can: {
-            edit: boolean
-            instalments?: boolean
-        }
-    }
-
-    export interface ConnectPayoutWire {
-        id: string
-        amount: {
-            amountMinor: number
-            currency: string
-        }
-        status: string
-        arrivalDate: string
-        createdAt: string
-        /**
-         * Why a failed payout failed: Stripe's code as a fixed union; null when it did not fail.
-         */
-        failureCode: PayoutFailureCode | null
-
-        /**
-         * The payout bank for this payout's own currency (last 4, bank name; CN-17), read with the
-         * list for this response only. Null when Stripe holds no bank in that currency or the bank
-         * read failed (`status.payoutRead` tells which).
-         */
-        bank: {
-            last4: string
-            bankName: string | null
-        } | null
-
-        /**
-         * The bank's own reference for this payout (Stripe's trace id; M5, R1-35), only where the bank
-         * returned one; null while it is pending or where the bank gives none.
-         */
-        bankReference: string | null
-    }
-
-    export interface ConnectPayoutsCsvWire {
-        filename: string
-        csv: string
-        /**
-         * Data rows, header excluded.
-         */
-        rows: number
-    }
-
-    export interface ConnectStatusWire {
-        connected: boolean
-        /**
-         * `acct_…` masked to its last 4.
-         */
-        accountRef: string | null
-
-        country: string | null
-        chargesEnabled: boolean
-        payoutsEnabled: boolean
-        detailsSubmitted: boolean
-        /**
-         * Stripe requirement keys still due (e.g. `external_account`); empty once onboarded.
-         */
-        currentlyDue: string[]
-
-        /**
-         * not_started → onboarding → restricted (submitted, not yet enabled) → active.
-         */
-        state: "not_started" | "onboarding" | "restricted" | "active"
-
-        /**
-         * Capabilities paused or at risk: submitted but not enabled, or enabled with details due again.
-         */
-        paused: boolean
-
-        updatedAt: string | null
-        /**
-         * Can this academy take card payments at all? False when its country is not one where Stripe
-         * Connect is available yet (`CONNECT_COUNTRIES`): the console hides "Connect Stripe" and says cash /
-         * bank transfer recording still works. Only `connectStatus` computes it for the caller's academy.
-         */
-        cardsAvailable: boolean
-
-        /**
-         * The countries where Connect is offered (ISO alpha-2).
-         */
-        connectCountries: string[]
-
-        /**
-         * The payout bank account: last 4 and bank name, read from Stripe for this response only. Null
-         * when not connected, no bank is attached yet, or Stripe was not read (`GET …/connect` and
-         * `GET …/connect/payouts` read it; other responses carry null).
-         */
-        payoutBank: {
-            last4: string
-            bankName: string | null
-        } | null
-
-        /**
-         * The payout schedule (read only; changed on Stripe); null as for `payoutBank`.
-         */
-        payoutSchedule: PayoutSchedule | null
-
-        /**
-         * One payout bank per currency (last 4 and bank name), read as `payoutBank`; empty otherwise.
-         */
-        payoutBanks: PayoutBank[]
-
-        /**
-         * Why `payoutBank` is what it is (CN-17), so a failed read never reads as "no bank":
-         * `read` Stripe answered (a null bank then really means none is attached), `failed` Stripe
-         * could not be read, `withheld` the caller may not see it (no second factor, or a support
-         * session), `not_read` this response does not read it (or the academy is not connected).
-         */
-        payoutRead: PayoutRead
-    }
-
-    export interface CreateCaseRequest {
-        payerUserId: string
-        category: string
-        priority?: string
-        subject: string
-        description: string
-        orderId?: string | null
-        athleteId?: string | null
-        assigneeUserId?: string | null
-        idempotencyKey: string
-    }
-
-    export interface CreditNoteWire {
-        id: string
-        number: string
-        invoiceId: string
-        invoiceNumber: string
-        refundId: string
-        issuedOn: string
-        reason: string
-        net: Money
-        tax: Money
-        total: Money
-        issuerEntityId: string | null
-    }
-
     export type CycleAnchor = "calendar_month" | "subscription_start"
-
-    export interface DebitNoteWire {
-        id: string
-        number: string
-        creditNoteId: string
-        issuedOn: string
-        reason: string
-        net: Money
-        tax: Money
-        total: Money
-        /**
-         * ZATCA Phase 1 QR (base64 TLV) for a KSA issuer; null elsewhere.
-         */
-        qr: string | null
-    }
-
-    /**
-     * A card-on-file charge started at the desk: the invoice settles when the provider confirms.
-     */
-    export interface DeskCardChargeWire {
-        amount: Money
-        /**
-         * The provider's answer: `succeeded` or `processing` (settles on the webhook).
-         */
-        status: string
-
-        brand: string
-        last4: string | null
-    }
-
-    /**
-     * The order after a card-on-file charge, and the charge itself.
-     */
-    export interface DeskCardOnFileResultWire {
-        order: OrderViewOutWire
-        cardCharge: DeskCardChargeWire
-    }
-
-    export interface DeskCardRequest {
-        paymentMethodId: string
-        /**
-         * Staff confirm the payer agreed, at the desk, to this card being charged this amount.
-         */
-        payerConsented: boolean
-
-        idempotencyKey: string
-    }
-
-    export interface DeskChangeRequest {
-        kind: "pause" | "resume" | "cancel" | "change_plan"
-        reason?: string | null
-        atPeriodEnd?: boolean | null
-        planId?: string | null
-        idempotencyKey: string
-    }
-
-    /**
-     * One of the payer's saved cards as the desk sees it (ACA-2442): brand, last 4 and expiry only,
-     * never the provider ref. `blocked` says why it can't be charged now (null: it can).
-     */
-    export interface DeskSavedCardWire {
-        id: string
-        brand: string
-        last4: string | null
-        expMonth: number | null
-        expYear: number | null
-        isDefault: boolean
-        blocked: "expired" | "saved_elsewhere" | "card_payments_off" | null
-    }
-
-    /**
-     * The saved cards of an order's payer and what a card-on-file charge would take.
-     */
-    export interface DeskSavedCardsWire {
-        orderId: string
-        amountDue: Money
-        cards: DeskSavedCardWire[]
-        /**
-         * Why no card can be charged for this order at all (card payments off, amount refused); null: fine.
-         */
-        blocker: string | null
-    }
-
-    export interface DetachAthleteRequest {
-        /**
-         * Only the share that starts on this day; absent: every share of the athlete on the account.
-         */
-        validFrom?: string | null
-
-        idempotencyKey: string
-    }
-
-    /**
-     * A promotion's session scope: lists empty / ages null = any session.
-     */
-    export interface DiscountEligibilityWire {
-        kinds: string[]
-        scopePaths: string[]
-        minAge: number | null
-        maxAge: number | null
-        resourceIds: string[]
-        coachIds: string[]
-        weekdays: number[]
-    }
-
-    export interface DiscountWire {
-        id: string
-        name: string
-        code: string | null
-        kind: string
-        value: number
-        currency: string | null
-        appliesTo: string[]
-        validFrom: string | null
-        validUntil: string | null
-        maxRedemptions: number | null
-        redemptions: number
-        perPayerLimit: number | null
-        minSubtotalMinor: number
-        active: boolean
-        createdAt: string
-        /**
-         * Spec 058 E.35: stacks on the sibling discount, else the larger one applies.
-         */
-        stacksWithSibling?: boolean
-
-        /**
-         * Spec 058 E.35: the PAYG sessions it funds (empty lists / nulls = any).
-         */
-        sessionEligibility?: DiscountEligibilityWire
-    }
-
-    export interface DisputeOutWire {
-        orderNumber: string | null
-        invoiceNumber: string | null
-        payer: PayerRefWire
-        deadline: {
-            hoursLeft: number
-            overdue: boolean
-            urgency: string
-        }
-        recommendedEvidence: string[]
-        submitBlocker: string | null
-        id: string
-        providerRef: string
-        orderId: string | null
-        invoiceId: string | null
-        payerUserId: string
-        amount: Money
-        reason: string
-        status: string
-        openedAt: string
-        evidenceDueBy: string
-        evidence: {
-            kind: string
-            name: string
-            addedAt: string
-            addedByUserId: string
-            fileId: string | null
-        }[]
-        submittedAt: string | null
-        closedAt: string | null
-    }
-
-    export interface DraftLine {
-        productId?: string | null
-        kind?: string
-        description?: string
-        unitMinor?: number
-        variant?: string | null
-        athleteId?: string | null
-        quantity: number
-        prorateFrom?: string | null
-    }
-
-    export interface DraftRequest {
-        payerUserId: string
-        /**
-         * Default: where the payer's membership (else latest invoice) bills; else the academy root.
-         */
-        scopeId?: string | null
-
-        lines: DraftLine[]
-        promoCode?: string | null
-        applySiblingDiscount?: boolean
-        note?: string | null
-    }
-
-    export interface DunningRowWire {
-        invoiceId: string
-        invoiceNumber: string
-        payer: PayerRefWire
-        athleteName: string
-        amountDue: {
-            amountMinor: number
-            currency: string
-        }
-        dueOn: string
-        autopay: boolean
-        state: {
-            daysOverdue: number
-            last: DunningStepWire | null
-            next: DunningStepWire | null
-            stage: "current" | "reminding" | "retrying" | "final_notice" | "suspended"
-        }
-    }
-
-    export interface DunningStepWire {
-        dayOffset: number
-        action: "reminder" | "retry" | "final_notice" | "suspend"
-        on: string
-    }
 
     export type EntitlementExceptionKind = "attendance_conflict" | "unresolved_reservation" | "payg_held" | "pack_reversed" | "payment_pending"
 
@@ -799,366 +92,7 @@ export namespace commerce {
 
     export type ExtrasMode = "preauthorized" | "review" | "strict"
 
-    /**
-     * The commerce half of the family home (`GET /family` = people's half + this).
-     */
-    export interface FamilyBillingWire {
-        /**
-         * `youPay`: the caller is this membership's payer (else billing is read-only for them).
-         */
-        memberships: {
-            planId: string
-            cancelAtPeriodEnd: boolean
-            pausedAt: string | null
-            id: string
-            athleteId: string
-            payerUserId: string
-            planName: string
-            price: Money
-            cadence: string
-            status: string
-            currentPeriodStart: string
-            currentPeriodEnd: string
-            nextBillOn: string | null
-            siblingDiscountBps: number
-            /**
-             * Billing day 1 (D1): on the answer that starts a membership, how its first cycle was worked out
-             * (calendar-month plans starting after the 1st pay the rest of the month). Absent elsewhere.
-             */
-            firstCycle?: FirstCycleWire
-
-            plan: MembershipPlanWire
-            youPay: boolean
-        }[]
-
-        openInvoices: InvoiceWire[]
-        paymentMethods: SavedPaymentMethodWire[]
-    }
-
-    /**
-     * Billing day 1 (item 9): a price as the family sees it — VAT included or not, and the VAT part.
-     */
-    export interface FamilyPriceWire {
-        vatIncluded: boolean
-        rateBps: number
-        /**
-         * The headline: VAT included when `vatIncluded`, else before VAT.
-         */
-        amountMinor: number
-
-        netMinor: number
-        vatMinor: number
-        /**
-         * What the family pays.
-         */
-        totalMinor: number
-
-        currency: string
-    }
-
-    export type FinanceAlertKind = "unmatched_payment" | "overpayment_credited" | "reconciliation_drift" | "dispute_funds" | "refund_payout_due" | "issuing_blocked" | "payg_balance_open" | "walk_in_refund_due" | "currency_mismatch"
-
-    export interface FinanceAlertWire {
-        id: string
-        kind: FinanceAlertKind
-        providerRef: string | null
-        invoiceId: string | null
-        payerUserId: string | null
-        amountMinor: number | null
-        currency: string | null
-        detail: string
-        createdAt: string
-        resolvedAt: string | null
-        resolution: string | null
-    }
-
-    /**
-     * D1: a first, partial cycle — days paid of the cycle, price and sessions, and the working.
-     */
-    export interface FirstCycleWire {
-        periodStart: string
-        periodEnd: string
-        nextBillOn: string
-        days: number
-        ofDays: number
-        prorated: boolean
-        /**
-         * The plan's price for the period (before discounts), and the full cycle's.
-         */
-        priceMinor: number
-
-        ofPriceMinor: number
-        /**
-         * Fixed-cycle or weekly-frequency sessions granted for the period, and a full cycle's (null = none).
-         */
-        sessions: number | null
-
-        ofSessions: number | null
-        /**
-         * "18 of 30 days: 5 of 8 sessions".
-         */
-        working: string
-    }
-
-    export interface FreezeRequest {
-        idempotencyKey: string
-        from: string
-        until: string
-        reason: string
-    }
-
-    export interface FxManualRateWire {
-        from: string
-        to: string
-        /**
-         * Units of `to` per 1 unit of `from` (major units).
-         */
-        rate: number
-
-        rateDate: string
-        setAt: string
-    }
-
-    export interface FxRatesWire {
-        reportingCurrency: string
-        rates: FxManualRateWire[]
-        /**
-         * Movements still not converted into the reporting currency, per original currency.
-         */
-        unconverted: {
-            currency: string
-            count: number
-        }[]
-    }
-
     export type GrantSource = "allowance" | "pack" | "make_up" | "carryover" | "trial" | "adjustment" | "exception"
-
-    export interface Idem {
-        idempotencyKey: string
-    }
-
-    export interface Idem {
-        idempotencyKey: string
-    }
-
-    export interface ImportOpeningBalancesRequest {
-        idempotencyKey: string
-        csv: string
-        dryRun: boolean
-    }
-
-    export interface InstalmentWire {
-        n: number
-        dueOn: string
-        amount: Money
-        status: string
-        paidOn: string | null
-    }
-
-    /**
-     * An invoice as a file: `content` is the base64 of the PDF (the console saves it, the app shares it).
-     */
-    export interface InvoiceFileWire {
-        filename: string
-        contentType: "application/pdf"
-        content: string
-    }
-
-    export interface InvoiceLineWire {
-        description: string
-        quantity: number
-        unit: Money
-        total: Money
-        /**
-         * Item 9: the VAT part of the line's total.
-         */
-        tax: Money
-    }
-
-    export interface InvoicePaymentWire {
-        /**
-         * ltx_… — the payment's ledger transaction.
-         */
-        id: string
-
-        at: string
-        method: "cash" | "bank_transfer" | "card_terminal" | "other"
-        amount: Money
-        /**
-         * The memo posted with it (method, invoice number, the reference staff typed).
-         */
-        memo: string
-
-        recordedBy: string | null
-        reversed: boolean
-    }
-
-    export interface InvoiceWire {
-        id: string
-        number: string
-        membershipId: string | null
-        athleteId: string | null
-        payerUserId: string
-        status: string
-        issuedOn: string
-        dueOn: string
-        lines: InvoiceLineWire[]
-        subtotal: Money
-        discount: Money
-        tax: Money
-        total: Money
-        /**
-         * Derived: total − payments posted to the ledger for this invoice.
-         */
-        amountDue: Money
-
-        paidOn: string | null
-        scopeId: string
-        orderId: string | null
-        issuerEntityId: string | null
-        rateBps: number
-        /**
-         * Item 9: this invoice's entity shows family prices with VAT included (`commerce.prices
-         * .vatIncluded`): show each line's total with "incl. VAT" and its `tax`; else net plus VAT.
-         */
-        pricesVatIncluded: boolean
-    }
-
-    export interface InvoicingEntityViewWire {
-        entity: {
-            id: string
-            legalName: string
-            country: string
-            type: string
-            status: string
-            assignedScopeIds: string[]
-        }
-        vatNumberMasked: string
-        crNumberMasked: string
-        regime: TaxRegime
-        missing: string[]
-        zatca: ZatcaProfileViewWire | null
-        zatcaMissing: string[]
-        /**
-         * Phase 2 CSID for this deployment's Fatoora environment (stage facts only, no secrets).
-         */
-        zatcaCsid: ZatcaCsidViewWire | null
-    }
-
-    export interface InvoicingSettingsViewWire {
-        entities: InvoicingEntityViewWire[]
-        scopes: {
-            scopeId: string
-            name: string
-            kind: string
-            depth: number
-            entityId: string | null
-            inheritedFrom: string | null
-            regime: TaxRegime | null
-        }[]
-        numbering: {
-            invoicePrefix: string
-            creditNotePrefix: string
-            orderPrefix: string
-        }
-        /**
-         * The Fatoora environment onboarding talks to here.
-         */
-        zatcaEnvironment: string
-
-        /**
-         * Clearance / reporting queue counts by status.
-         */
-        zatcaSubmissions: { [key: string]: number }
-
-        can: {
-            edit: boolean
-        }
-    }
-
-    export interface IssueInvoiceRequest {
-        athleteId: string
-        /**
-         * Who pays; default: the athlete's membership payer, else the payer named at registration.
-         */
-        payerUserId?: string | null
-
-        description: string
-        /**
-         * Before VAT (the branch's regime adds it), minor units.
-         */
-        amountMinor: number
-
-        dueOn: string
-        notes?: string | null
-        idempotencyKey: string
-    }
-
-    export interface IssueRefundRequest {
-        orderId?: string | null
-        invoiceId?: string | null
-        amountMinor: number
-        /**
-         * `card` only up to what was captured by card on the invoice; `wallet`; `cash`, `bank_transfer`,
-         * `card_terminal` are paid out by the academy by hand (recorded until staff mark them paid);
-         * `original` = the way the invoice was paid when that can cover it, else wallet credit.
-         */
-        destination: RefundDestinationRequest
-
-        reason: string
-        note: string
-        idempotencyKey: string
-    }
-
-    export interface IssueSchoolInvoiceRequest {
-        /**
-         * The branch that issues it (its invoicing entity, VAT and numbering).
-         */
-        scopeId: string
-
-        lines: SchoolInvoiceLineInput[]
-        /**
-         * One of the account's open purchase orders to draw down; absent: none.
-         */
-        purchaseOrderId?: string | null
-
-        /**
-         * A note printed on the invoice, at most 1000 characters.
-         */
-        notes?: string | null
-
-        idempotencyKey: string
-    }
-
-    export interface IssuerViewWire {
-        entityId: string
-        legalName: string
-        country: string
-        regime: {
-            country: string
-            name: string
-            rateBps: number
-            taxNumberLabel: string
-            eInvoicing: string | null
-        }
-        vatNumberMasked: string
-        inheritedFrom: string | null
-        missing: string[]
-    }
-
-    export interface LedgerSummaryWire {
-        currency: string
-        accounts: {
-            account: string
-            balance: Money
-        }[]
-        /**
-         * Sum of every account — always 0 (checked by the database at commit).
-         */
-        net: Money
-
-        transactions: number
-    }
 
     /**
      * How staff record an invoice paid outside the card rail — the pilot's pay-by-transfer / cash
@@ -1166,684 +100,15 @@ export namespace commerce {
      */
     export type ManualPaymentMethod = "transfer" | "cash"
 
-    export interface MembershipBoardRowWire {
-        membership: MembershipContractWire
-        plan: {
-            id: string
-            name: string
-            cadence: string
-            price: Money
-            teamId: string | null
-        }
-        athlete: {
-            id: string
-            name: string
-        }
-        teamName: string | null
-        branchName: string | null
-        payer: PayerRefWire
-        renewalOn: string | null
-        balance: Money | null
-        pendingPlan: {
-            id: string
-            name: string
-        } | null
-        can: {
-            pause: boolean
-            resume: boolean
-            cancel: boolean
-            changePlan: boolean
-            /**
-             * Spec 058 E.37: freeze dates or pause for an injury (the desk).
-             */
-            freeze: boolean
-        }
-    }
-
-    /**
-     * A membership, field-for-field with the contract's `Membership` (plus the price it bills).
-     */
-    export interface MembershipContractWire {
-        planId: string
-        cancelAtPeriodEnd: boolean
-        pausedAt: string | null
-        id: string
-        athleteId: string
-        payerUserId: string
-        planName: string
-        price: Money
-        cadence: string
-        status: string
-        currentPeriodStart: string
-        currentPeriodEnd: string
-        nextBillOn: string | null
-        siblingDiscountBps: number
-        /**
-         * Billing day 1 (D1): on the answer that starts a membership, how its first cycle was worked out
-         * (calendar-month plans starting after the 1st pay the rest of the month). Absent elsewhere.
-         */
-        firstCycle?: FirstCycleWire
-    }
-
-    export interface MembershipPlanWire {
-        id: string
-        name: string
-        cadence: string
-        price: Money
-        teamId: string | null
-        description: string
-    }
-
-    export interface MembershipRecommendationWire {
-        membershipId: string
-        /**
-         * False while the academy has recommendations off; the client shows nothing.
-         */
-        enabled: boolean
-
-        recommendation: PlanRecommendationWire | null
-    }
-
-    export interface MembershipWire {
-        id: string
-        athleteId: string
-        payerUserId: string
-        planName: string
-        price: Money
-        cadence: string
-        status: string
-        currentPeriodStart: string
-        currentPeriodEnd: string
-        nextBillOn: string | null
-        siblingDiscountBps: number
-        /**
-         * Billing day 1 (D1): on the answer that starts a membership, how its first cycle was worked out
-         * (calendar-month plans starting after the 1st pay the rest of the month). Absent elsewhere.
-         */
-        firstCycle?: FirstCycleWire
-    }
-
-    export interface MembershipsBoardWire {
-        rows: MembershipBoardRowWire[]
-        plans: {
-            id: string
-            name: string
-            cadence: string
-            price: Money
-            teamId: string | null
-        }[]
-        can: {
-            manage: boolean
-        }
-    }
-
-    export interface MerchantBalanceWire {
-        currency: string
-        /**
-         * The academy's Stripe balance as the ledger knows it (`cash`, net): collected − Academorix's
-         * fee − Stripe's fee − refunds − payouts.
-         */
-        balanceMinor: number
-
-        /**
-         * Card payments collected (gross).
-         */
-        collectedMinor: number
-
-        /**
-         * Academorix Pay application fees (net of fees refunded with card refunds).
-         */
-        feesMinor: number
-
-        /**
-         * Stripe's processing fees, from each charge's balance transaction (the academy pays them).
-         */
-        stripeFeesMinor: number
-
-        /**
-         * Refunded to cards.
-         */
-        refundedMinor: number
-
-        /**
-         * Paid out to the academy's bank (net of failed payouts).
-         */
-        paidOutMinor: number
-
-        /**
-         * When the daily Stripe ↔ ledger reconciliation last ran for this currency (null: never).
-         */
-        lastReconciledAt: string | null
-
-        /**
-         * Stripe's balance minus the ledger's at that run (0 = reconciled; null: never ran).
-         */
-        driftMinor: number | null
-
-        /**
-         * The connected account's Stripe balance that can be paid out now (null: Stripe not read).
-         */
-        availableMinor: number | null
-
-        /**
-         * Stripe's pending balance: card money not yet available to pay out. Money in a payout already in transit is in neither figure (null: Stripe not read).
-         */
-        onTheWayMinor: number | null
-
-        /**
-         * Open card disputes (needs response or under review), summed; from our own records.
-         */
-        heldMinor: number
-
-        /**
-         * The earliest payout not yet paid (pending or in transit); null: none, or Stripe not read.
-         */
-        nextPayout: {
-            amountMinor: number
-            arrivalDate: string
-            status: string
-        } | null
-
-        /**
-         * The current month (UTC) from the ledger.
-         */
-        statement: PeriodStatement
-    }
-
-    export interface MethodChange {
-        idempotencyKey: string
-    }
-
-    export interface MethodChange {
-        idempotencyKey: string
-    }
-
-    export interface Money {
-        amountMinor: number
-        currency: string
-    }
-
     export type OfferKind = "plan" | "pack" | "payg"
 
-    export interface OnboardZatcaRequest {
-        idempotencyKey: string
-        /**
-         * The 6-digit OTP from the Fatoora portal (single use, short-lived). Never stored or logged.
-         */
-        otp: string
-    }
-
-    export interface OnboardingRequest {
-        /**
-         * Where Stripe sends the owner back after onboarding (our console).
-         */
-        returnUrl: string
-
-        /**
-         * Where Stripe sends them when the link expired (the console asks for a fresh one).
-         */
-        refreshUrl: string
-
-        /**
-         * ISO country of the academy's business; default: its invoicing entity's country, else AE.
-         */
-        country?: string | null
-
-        idempotencyKey: string
-    }
-
-    export interface OpenCaseRequest {
-        idempotencyKey: string
-        category: string
-        subject: string
-        description: string
-        orderId?: string | null
-        athleteId?: string | null
-    }
-
-    export interface OpeningBalanceRowWire {
-        line: number
-        raw: { [key: string]: string }
-        athleteId: string | null
-        athleteName: string | null
-        /**
-         * Who the balance is charged to or credited to (name only), so finance reads it before posting; null with no payer.
-         */
-        payerName: string | null
-
-        /**
-         * Positive = owed to the academy (invoice); negative = owed to the family (wallet credit).
-         */
-        amount: Money | null
-
-        kind: "invoice" | "credit" | null
-        dueOn: string | null
-        errors: {
-            code: string
-            message: string
-        }[]
-    }
-
-    export interface OpeningBalancesResultWire {
-        dryRun: boolean
-        total: number
-        valid: number
-        invalid: number
-        fileErrors: string[]
-        ignoredColumns: string[]
-        rows: OpeningBalanceRowWire[]
-        /**
-         * Posted by a commit inside the request (0 on a dry run or when queued).
-         */
-        invoices: number
-
-        credits: number
-        /**
-         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
-         */
-        jobId: string | null
-
-        /**
-         * True when the commit runs in the background: the counts are 0 and the job reports the rest.
-         */
-        queued: boolean
-    }
-
-    export interface OrderLineOutWire {
-        athleteName: string | null
-        total: Money
-        returnWindowEndsOn: string | null
-        returnBlocker: string | null
-        id: string
-        productId: string | null
-        kind: string
-        description: string
-        variant: string | null
-        athleteId: string | null
-        quantity: number
-        unit: Money
-        discount: Money
-        net: Money
-        tax: Money
-        returnWindowDays: number | null
-    }
-
-    export interface OrderRowOutWire {
-        id: string
-        number: string
-        status: string
-        kinds: string[]
-        summary: string
-        total: Money
-        refunded: Money
-        createdAt: string
-        payer: PayerRefWire
-        athleteNames: string[]
-    }
-
-    export interface OrderStatusChangeWire {
-        status: string
-        at: string
-        byUserId: string | null
-        note: string | null
-    }
-
-    export interface OrderViewOutWire {
-        lines: OrderLineOutWire[]
-        payer: PayerRefWire
-        refunds: RefundOutWire[]
-        returns: ReturnOutWire[]
-        cases: {
-            id: string
-            number: string
-            status: string
-            subject: string
-        }[]
-        issuer: IssuerViewWire | null
-        can: {
-            pay: boolean
-            requestRefund: boolean
-            requestReturn: boolean
-            transitions: string[]
-            issueRefund: boolean
-            takePayment: boolean
-            openCase: boolean
-        }
-        /**
-         * Cash to collect at the desk: the amount due rounded to the branch's cash step. Only when the viewer can take payment.
-         */
-        cashDue?: Money
-
-        refundable: Money
-        timeline: {
-            status: string
-            state: string
-            at: string | null
-        }[]
-        invoice: InvoiceWire | null
-        id: string
-        number: string
-        payerUserId: string
-        scopeId: string
-        status: string
-        currency: string
-        subtotal: Money
-        discount: Money
-        tax: Money
-        total: Money
-        paidFromWallet: Money
-        paidByCard: Money
-        paidAtDesk?: Money
-        refunded: Money
-        discountIds: string[]
-        promoCode: string | null
-        invoiceId: string | null
-        createdAt: string
-        createdByUserId: string
-        paidOn: string | null
-        fulfilledOn: string | null
-        history: OrderStatusChangeWire[]
-    }
-
-    export interface PayLinkIntentWire {
-        clientSecret: string | null
-        /**
-         * The academy's connected account (`acct_…`) the Payment Element must use; null = platform.
-         */
-        stripeAccountId: string | null
-
-        amount: Money
-    }
-
-    export interface PayLinkViewWire {
-        invoiceNumber: string
-        amountDue: Money
-        dueOn: string
-        academy: {
-            name: string | null
-            logoUrl: string | null
-            defaultLocale: string | null
-        }
-    }
-
-    export interface PayRequest {
-        idempotencyKey: string
-        invoiceId?: string
-        orderId?: string
-        /**
-         * Wallet credit to use first (≤ usable credit and ≤ the amount due).
-         */
-        walletMinor: number
-
-        /**
-         * Saved card for the rest; null → a PaymentIntent the device completes with its card sheet.
-         */
-        paymentMethodId: string | null
-    }
-
-    export interface PayerActionRequest {
-        action: PayerMembershipAction
-        idempotencyKey: string
-    }
-
     export type PayerMembershipAction = "pause" | "resume" | "cancel_at_period_end" | "reactivate"
-
-    export interface PayerOptionWire {
-        userId: string
-        name: string
-        email: string
-        children: {
-            id: string
-            name: string
-        }[]
-        walletBalance: Money
-    }
-
-    export interface PayerRefWire {
-        userId: string
-        name: string
-        email: string
-    }
 
     /**
      * When a pay-as-you-go session is paid (spec 058 E.22): `online` at booking, `on_arrival` at the
      * desk when the athlete turns up, `invoice_after` on an invoice raised after attendance.
      */
     export type PaygMode = "online" | "on_arrival" | "invoice_after"
-
-    export interface PaymentLinkWire {
-        url: string
-        expiresAt: string
-        tokenHint: string
-    }
-
-    /**
-     * A payout bank for one currency: last 4 and bank name only.
-     */
-    export interface PayoutBank {
-        /**
-         * ISO 4217, lower case as Stripe sends it.
-         */
-        currency: string
-
-        last4: string
-        bankName: string | null
-    }
-
-    /**
-     * Stripe's payout `failure_code` as a fixed set the console words; anything new is `other`.
-     */
-    export type PayoutFailureCode = "account_closed" | "account_frozen" | "bank_account_restricted" | "bank_ownership_changed" | "could_not_process" | "debit_not_authorized" | "declined" | "incorrect_account_holder_address" | "incorrect_account_holder_name" | "incorrect_account_holder_tax_id" | "insufficient_funds" | "invalid_account_number" | "invalid_currency" | "no_account" | "unsupported_card" | "other"
-
-    /**
-     * One money movement inside a payout (M4, R1-35), matched to its invoice where we hold one.
-     */
-    export interface PayoutPaymentWire {
-        /**
-         * Stripe's balance transaction id.
-         */
-        id: string
-
-        kind: PayoutTransactionKind
-        /**
-         * Signed, minor units: a payment positive, a refund or dispute negative.
-         */
-        gross: {
-            amountMinor: number
-            currency: string
-        }
-
-        /**
-         * Stripe's fees on it, minor units (positive: taken from the academy).
-         */
-        fee: {
-            amountMinor: number
-            currency: string
-        }
-
-        /**
-         * What the payout carried for it: gross − fee.
-         */
-        net: {
-            amountMinor: number
-            currency: string
-        }
-
-        createdAt: string
-        /**
-         * The invoice this payment or refund was for, when it was paid in Academorix and the caller's
-         * grants reach it; null otherwise (a payment taken in the Stripe Dashboard, a fee line).
-         */
-        invoice: {
-            id: string
-            number: string
-        } | null
-    }
-
-    export type PayoutRead = "read" | "failed" | "withheld" | "not_read"
-
-    export interface PayoutSchedule {
-        interval: "manual" | "daily" | "weekly" | "monthly"
-        /**
-         * Working days between a payment and its payout (`delay_days`); null when manual.
-         */
-        delayDays: number | null
-
-        /**
-         * `monday` … `friday`, for a weekly schedule.
-         */
-        weeklyAnchor: string | null
-
-        /**
-         * 1 to 31, for a monthly schedule.
-         */
-        monthlyAnchor: number | null
-    }
-
-    /**
-     * What one balance transaction inside a payout was, as a fixed set the console words.
-     */
-    export type PayoutTransactionKind = "payment" | "refund" | "dispute" | "fee" | "other"
-
-    export interface PeriodStatement {
-        /**
-         * First day of the month (UTC), `YYYY-MM-DD`.
-         */
-        periodStart: string
-
-        /**
-         * First day of the next month (UTC), `YYYY-MM-DD`; the period is `[start, end)`.
-         */
-        periodEnd: string
-
-        /**
-         * The ledger balance carried over from before the month.
-         */
-        openingMinor: number
-
-        collectedMinor: number
-        /**
-         * Academorix Pay fees.
-         */
-        feesMinor: number
-
-        /**
-         * Stripe's processing fees.
-         */
-        stripeFeesMinor: number
-
-        refundedMinor: number
-        /**
-         * Disputes open now (as `heldMinor`).
-         */
-        heldMinor: number
-
-        paidOutMinor: number
-        /**
-         * Everything else that moved the balance (dispute funds, reversals, adjustments).
-         */
-        otherMinor: number
-
-        /**
-         * The ledger balance at the end of the period so far: opening + collected − fees − … + other.
-         */
-        closingMinor: number
-    }
-
-    export interface PlanOutWire {
-        payer: PayerRefWire
-        invoiceNumber: string | null
-        paidMinor: number
-        nextDue: {
-            dueOn: string
-            amount: Money
-        } | null
-        id: string
-        payerUserId: string
-        invoiceId: string | null
-        orderId: string | null
-        description: string
-        total: Money
-        instalments: InstalmentWire[]
-        autopay: boolean
-        paymentMethodId: string | null
-        status: string
-        createdAt: string
-    }
-
-    export interface PlanRecommendationWire {
-        /**
-         * The plan or pack name, as the academy wrote it.
-         */
-        offerName: string
-
-        currency: string
-        offerId: string
-        kind: "plan" | "pack"
-        monthlyMinor: number
-        savingMinor: number
-        reasons: RecommendationReason[]
-    }
-
-    export interface PlanWire {
-        id: string
-        name: string
-        cadence: string
-        price: {
-            amountMinor: number
-            currency: string
-        }
-        /**
-         * The price per commercial region (row 20.18); a region not listed pays `price`.
-         */
-        regionPrices: {
-            regionId: string
-            price: {
-                amountMinor: number
-                currency: string
-            }
-        }[]
-
-        teamId: string | null
-        description: string
-        active: boolean
-    }
-
-    export interface ProductWire {
-        id: string
-        kind: string
-        name: string
-        description: string
-        price: Money
-        returnWindowDays: number | null
-        variants: string[]
-        sessions: number | null
-        active: boolean
-    }
-
-    /**
-     * A purchase order under an account. `capMinor` (VAT included) is a hard cap; `drawnMinor` is the
-     * total of its invoices that are not void, `remainingMinor` what is left (null: no limit).
-     */
-    export interface PurchaseOrderWire {
-        id: string
-        accountId: string
-        number: string
-        capMinor: number | null
-        drawnMinor: number
-        remainingMinor: number | null
-        validFrom: string
-        validTo: string | null
-        status: "open" | "closed"
-        version: number
-        createdAt: string
-        updatedAt: string
-    }
-
-    export interface QuoteRequest {
-        invoiceId?: string
-        orderId?: string
-    }
 
     export type RecommendationReason = {
         code: "typical_attendance"
@@ -1861,34 +126,6 @@ export namespace commerce {
         currency: string
     }
 
-    export interface RecordPaymentRequest {
-        method: ManualPaymentMethod
-        /**
-         * Minor units; at most the amount due (a part payment leaves it partially paid).
-         */
-        amountMinor: number
-
-        /**
-         * Bank reference / receipt number — kept on the ledger memo and the audit trail.
-         */
-        reference: string
-
-        idempotencyKey: string
-    }
-
-    export interface RefundAsPaidRequest {
-        orderId?: string | null
-        invoiceId?: string | null
-        /**
-         * Integer minor units; omitted = everything still refundable (a full refund).
-         */
-        amountMinor?: number | null
-
-        reason: string
-        note: string
-        idempotencyKey: string
-    }
-
     /**
      * Where a refund goes. `card` returns money to the card (only up to what was captured by card on the
      * invoice); `wallet` is credit; `cash`, `bank_transfer` and `card_terminal` are paid out BY THE
@@ -1900,701 +137,6 @@ export namespace commerce {
      * What the caller may ask for: `original` = the way the invoice was paid, else wallet credit.
      */
     export type RefundDestinationRequest = RefundDestination | "original"
-
-    export interface RefundOutWire {
-        orderNumber: string | null
-        invoiceNumber: string | null
-        payer: PayerRefWire
-        requestedByName: string
-        decidedByName: string | null
-        creditNote: CreditNoteWire | null
-        debitNote: DebitNoteWire | null
-        overThreshold: boolean
-        can: {
-            decide: boolean
-            blocker: string | null
-        }
-        id: string
-        orderId: string | null
-        invoiceId: string | null
-        returnId: string | null
-        payerUserId: string
-        amount: Money
-        destination: string
-        reason: string
-        note: string
-        status: string
-        /**
-         * Null when `requestedBy` is `provider` (refunded in Stripe directly).
-         */
-        requestedByUserId: string | null
-
-        requestedBy: string
-        requestedAt: string
-        decidedByUserId: string | null
-        decidedAt: string | null
-        decisionNote: string | null
-        processedAt: string | null
-        creditNoteId: string | null
-        /**
-         * A failed card refund's debit note (reverses its credit note).
-         */
-        debitNoteId: string | null
-
-        /**
-         * How staff settled a failed card refund; null while it waits (or for any other refund).
-         */
-        resolution: "reissued_to_wallet" | "closed" | null
-
-        /**
-         * `reissued_to_wallet`: the wallet refund made instead.
-         */
-        reissuedRefundId: string | null
-
-        /**
-         * Cash / bank transfer / card terminal refunds are paid out by the academy by hand: `pending`
-         * means NO money has moved yet (do not tell the family it is refunded); `paid` records who and when.
-         */
-        payout: {
-            status: "pending" | "paid"
-            paidOutBy: string | null
-            paidOutAt: string | null
-            reference: string | null
-        } | null
-    }
-
-    /**
-     * N6-7: what can go back the way it was paid (`GET /commerce/admin/refunds/as-paid`).
-     */
-    export interface RefundRouteWire {
-        /**
-         * Paid on the invoice, less what a card dispute took back.
-         */
-        paid: Money
-
-        /**
-         * Paid less every refund that is not rejected or failed.
-         */
-        refundable: Money
-
-        ways: RefundWayWire[]
-        /**
-         * Where a full refund the way it was paid goes, or why it can't and what is allowed instead.
-         */
-        fullRefund: {
-            destination: "card" | "wallet" | "cash" | "bank_transfer" | "card_terminal" | null
-            problem: string | null
-            alternatives: RefundWayWire[]
-        }
-    }
-
-    /**
-     * N6-7: one way an invoice was paid and what it can still give back.
-     */
-    export interface RefundWayWire {
-        destination: "card" | "wallet" | "cash" | "bank_transfer" | "card_terminal"
-        left: Money
-    }
-
-    export interface RegionPriceJson {
-        regionId: string
-        priceMinor: number
-        currency: string
-    }
-
-    export interface RequestRefundRequest {
-        idempotencyKey: string
-        orderId: string
-        amountMinor: number
-        destination: "card" | "wallet" | "original"
-        reason: string
-        note: string
-    }
-
-    export interface RequestReturnRequest {
-        idempotencyKey: string
-        orderId: string
-        lineId: string
-        quantity: number
-        reason: string
-        resolution: "refund" | "exchange"
-        exchangeVariant?: string | null
-        note: string
-    }
-
-    export interface ReturnOutWire {
-        orderNumber: string
-        payer: PayerRefWire
-        nextStatuses: string[]
-        id: string
-        orderId: string
-        lineId: string
-        payerUserId: string
-        itemName: string
-        quantity: number
-        reason: string
-        resolution: string
-        exchangeVariant: string | null
-        note: string
-        status: string
-        requestedAt: string
-        windowEndsOn: string
-        history: {
-            status: string
-            at: string
-            byUserId: string | null
-            note: string | null
-        }[]
-        refundId: string | null
-    }
-
-    export interface ReversePaymentRequest {
-        idempotencyKey: string
-        reason: string
-    }
-
-    export interface SaveBillingAccountRequest {
-        /**
-         * Absent: create.
-         */
-        id?: string
-
-        /**
-         * Only `school` for now; a company or sponsor is a later migration.
-         */
-        kind?: "school"
-
-        legalName: string
-        taxNumber?: string | null
-        /**
-         * A person at the school, not a user: personal data.
-         */
-        contactName?: string | null
-
-        contactEmail?: string | null
-        /**
-         * Payment terms in days, 0 to 120; absent: 30 on create, unchanged on update.
-         */
-        termsDays?: number
-
-        /**
-         * Three capital letters; fixed once a fixed share or a capped purchase order exists.
-         */
-        currency: string
-
-        /**
-         * Absent: active on create, unchanged on update. `archived` stops new athletes and orders.
-         */
-        status?: "active" | "archived"
-
-        /**
-         * The school's postal address for its invoices (a ZATCA standard invoice needs it): every part,
-         * or null to clear. Absent: none on create, unchanged on update.
-         */
-        address?: SchoolAddress | null
-
-        /**
-         * An update's expected version (a stale screen answers `aborted`).
-         */
-        version?: number
-
-        idempotencyKey: string
-    }
-
-    export interface SavePurchaseOrderRequest {
-        /**
-         * Absent: create.
-         */
-        purchaseOrderId?: string
-
-        /**
-         * The school's own number; unique on the account.
-         */
-        number: string
-
-        /**
-         * The limit in minor units (an integer, 0 or more, VAT included), or null for none. A hard cap:
-         * a school invoice that would draw past it is refused, and it cannot fall below what is drawn.
-         */
-        capMinor?: number | null
-
-        validFrom: string
-        validTo?: string | null
-        /**
-         * Absent: open on create, unchanged on update.
-         */
-        status?: "open" | "closed"
-
-        /**
-         * An update's expected version (a stale screen answers `aborted`).
-         */
-        version?: number
-
-        idempotencyKey: string
-    }
-
-    export interface SavedPaymentMethodWire {
-        id: string
-        brand: string
-        last4: string | null
-        expMonth: number | null
-        expYear: number | null
-        isDefault: boolean
-        provider: string
-        providerRef: string
-        autopay: boolean
-        addedAt: string
-    }
-
-    /**
-     * A school's postal address on its invoices (all parts, or no address at all).
-     */
-    export interface SchoolAddress {
-        street: string
-        buildingNumber: string
-        district: string
-        city: string
-        postalCode: string
-        /**
-         * ISO 3166-1 alpha-2, capitals.
-         */
-        country: string
-
-        additionalNumber?: string
-    }
-
-    /**
-     * A school's postal address on its invoices (every part present).
-     */
-    export interface SchoolAddressWire {
-        street: string
-        buildingNumber: string
-        district: string
-        city: string
-        postalCode: string
-        /**
-         * ISO 3166-1 alpha-2.
-         */
-        country: string
-
-        additionalNumber?: string
-    }
-
-    export interface SchoolInvoiceLineInput {
-        /**
-         * What is charged, at most 200 characters.
-         */
-        description: string
-
-        /**
-         * A whole number from 1 to 1000.
-         */
-        quantity: number
-
-        /**
-         * The unit price BEFORE VAT, integer minor units above zero.
-         */
-        unitMinor: number
-    }
-
-    /**
-     * One school invoice on an account's record (ACA-783): an ordinary invoice billed to the school.
-     */
-    export interface SchoolInvoiceWire {
-        invoiceId: string
-        number: string
-        /**
-         * `direct`: lines typed for the school; `split`: the school's shares of a split charge.
-         */
-        kind: "direct" | "split"
-
-        status: string
-        issuedOn: string
-        dueOn: string
-        total: Money
-        amountDue: Money
-        purchaseOrderId: string | null
-        purchaseOrderNumber: string | null
-        /**
-         * Athletes covered by a split invoice (0 for a direct one).
-         */
-        athleteCount: number
-    }
-
-    /**
-     * One athlete's part of a split charge, as quoted or issued (integer minor units, before VAT).
-     */
-    export interface SchoolSplitAthleteWire {
-        athleteId: string
-        athleteName: string
-        charge: Money
-        shares: {
-            accountId: string
-            accountName: string
-            splitKind: "percent" | "fixed_minor"
-            splitValue: number
-            share: Money
-        }[]
-        family: Money
-        /**
-         * Whether a payer is known for the family's part (none needed when it is zero).
-         */
-        payerKnown: boolean
-    }
-
-    /**
-     * `quoteSchoolSplit`: how a charge divides, per athlete and per account (before VAT).
-     */
-    export interface SchoolSplitQuoteWire {
-        athletes: SchoolSplitAthleteWire[]
-        accounts: {
-            accountId: string
-            accountName: string
-            athleteCount: number
-            total: Money
-        }[]
-        family: Money
-    }
-
-    /**
-     * `issueSchoolSplitCharge`: the invoices it issued.
-     */
-    export interface SchoolSplitResultWire {
-        schoolInvoices: {
-            accountId: string
-            invoiceId: string
-            number: string
-            total: Money
-        }[]
-        familyInvoices: {
-            athleteId: string
-            invoiceId: string
-            number: string
-            total: Money
-        }[]
-    }
-
-    export interface SeedCommerceResult {
-        tenants: number
-        skipped: number
-        errors: string[]
-    }
-
-    /**
-     * One product in the family's Shop: no stock, cost or internal flag.
-     */
-    export interface ShopCatalogueProductWire {
-        id: string
-        kind: string
-        name: string
-        description: string | null
-        /**
-         * The catalogue price as entered.
-         */
-        price: Money
-
-        /**
-         * The same price as the family sees it (VAT included or not), from the offers' pricer.
-         */
-        familyPrice: FamilyPriceWire
-
-        variants: string[]
-    }
-
-    /**
-     * `GET /commerce/shop/catalogue`: published collections with their active products, in order.
-     */
-    export interface ShopCatalogueWire {
-        collections: {
-            id: string
-            name: string
-            slug: string
-            description: string | null
-            products: ShopCatalogueProductWire[]
-        }[]
-    }
-
-    /**
-     * A Shop collection as staff see it (ACA-774): its products by id, in the order they show.
-     */
-    export interface ShopCollectionWire {
-        id: string
-        name: string
-        slug: string
-        description: string | null
-        sortOrder: number
-        published: boolean
-        version: number
-        productIds: string[]
-        createdAt: string
-        updatedAt: string
-    }
-
-    /**
-     * One product (and size) at one node: how many are on the shelf (staff only).
-     */
-    export interface ShopStockLevelWire {
-        productId: string
-        productName: string
-        /**
-         * The size; null for a product without sizes.
-         */
-        variant: string | null
-
-        scopeId: string
-        scopeName: string | null
-        onHand: number
-        /**
-         * "Running low" at or below this many; null when not set.
-         */
-        lowAt: number | null
-
-        low: boolean
-        version: number
-        updatedAt: string
-    }
-
-    /**
-     * One movement in the stock history (append-only).
-     */
-    export interface ShopStockMovementWire {
-        id: string
-        productId: string
-        variant: string | null
-        scopeId: string
-        reason: ShopStockReason
-        /**
-         * Signed: what the movement added (positive) or took (negative).
-         */
-        delta: number
-
-        onHandAfter: number
-        /**
-         * Both halves of a transfer carry the same id.
-         */
-        transferId: string | null
-
-        orderId: string | null
-        /**
-         * The stocktake a `counted` movement was posted from (ACA-776); null otherwise.
-         */
-        stocktakeId: string | null
-
-        /**
-         * The registration kit was handed out for (`issued` / `issue_reversed`, ACA-1912); null otherwise.
-         */
-        registrationId: string | null
-
-        /**
-         * The member the kit was handed to, when the registration named one; null otherwise.
-         */
-        athleteId: string | null
-
-        /**
-         * The `issued` movement an `issue_reversed` movement compensates; null otherwise.
-         */
-        reversesId: string | null
-
-        note: string | null
-        /**
-         * The staff member who recorded it; null for a system job.
-         */
-        byUserId: string | null
-
-        createdAt: string
-    }
-
-    /**
-     * Why a Shop stock level changed (ACA-774). `sold` / `returned` come from orders; `issued` is kit
-     * handed out at registration and `issue_reversed` its compensating movement when the registration
-     * is declined or withdrawn (ACA-1912).
-     */
-    export type ShopStockReason = "received" | "adjusted" | "counted" | "transfer_in" | "transfer_out" | "sold" | "returned" | "issued" | "issue_reversed"
-
-    /**
-     * A stocktake with its sheet.
-     */
-    export interface ShopStocktakeDetailWire {
-        stocktake: ShopStocktakeWire
-        lines: ShopStocktakeLineWire[]
-    }
-
-    /**
-     * One product (and size) on a stocktake sheet.
-     */
-    export interface ShopStocktakeLineWire {
-        productId: string
-        productName: string
-        /**
-         * The size; null for a product without sizes.
-         */
-        variant: string | null
-
-        /**
-         * The shelf when the stocktake was opened.
-         */
-        expected: number
-
-        /**
-         * What was counted; null until counted.
-         */
-        counted: number | null
-
-        /**
-         * counted − expected; null until counted.
-         */
-        variance: number | null
-
-        /**
-         * The change posting made to the shelf; null until posted (or when not counted).
-         */
-        postedDelta: number | null
-
-        countedAt: string | null
-    }
-
-    /**
-     * Where a Shop stocktake is (ACA-776): counting, posted to the shelf, or cancelled.
-     */
-    export type ShopStocktakeStatus = "open" | "posted" | "cancelled"
-
-    /**
-     * A whole-branch count of kit stock (staff only).
-     */
-    export interface ShopStocktakeWire {
-        id: string
-        scopeId: string
-        scopeName: string | null
-        status: ShopStocktakeStatus
-        note: string | null
-        /**
-         * Products (and sizes) on the sheet.
-         */
-        lineCount: number
-
-        /**
-         * Lines with a count recorded.
-         */
-        countedCount: number
-
-        /**
-         * Items the counted lines differ from the shelf they were opened against, summed unsigned.
-         */
-        varianceUnits: number
-
-        openedByUserId: string | null
-        openedAt: string
-        /**
-         * Who posted or cancelled it, and when; null while open.
-         */
-        closedByUserId: string | null
-
-        closedAt: string | null
-        version: number
-    }
-
-    export interface SplitAthleteInput {
-        athleteId: string
-        /**
-         * Who pays the family's part; absent: the athlete's membership payer, else the registered one.
-         */
-        payerUserId?: string | null
-    }
-
-    export interface SplitChargeInput {
-        /**
-         * What is charged (a term fee, a camp), at most 200 characters; on every invoice it makes.
-         */
-        description: string
-
-        /**
-         * The charge per athlete BEFORE VAT, integer minor units above zero.
-         */
-        amountMinor: number
-
-        /**
-         * The currency of the charge; every account and issuing branch must use it.
-         */
-        currency: string
-
-        athletes: SplitAthleteInput[]
-        /**
-         * The day whose shares apply, `YYYY-MM-DD`; absent: today.
-         */
-        onDay?: string | null
-    }
-
-    export interface SplitChargeRequest {
-        /**
-         * The branch that issues the SCHOOL invoices; each family invoice is issued at its athlete's.
-         */
-        scopeId: string
-
-        /**
-         * When the families' invoices fall due, `YYYY-MM-DD` (today or later); absent: the branch default.
-         */
-        familyDueOn?: string | null
-
-        /**
-         * A purchase order to draw down per account (`accountId`, `purchaseOrderId`); absent: none.
-         */
-        purchaseOrders?: {
-            accountId: string
-            purchaseOrderId: string
-        }[]
-
-        idempotencyKey: string
-        /**
-         * What is charged (a term fee, a camp), at most 200 characters; on every invoice it makes.
-         */
-        description: string
-
-        /**
-         * The charge per athlete BEFORE VAT, integer minor units above zero.
-         */
-        amountMinor: number
-
-        /**
-         * The currency of the charge; every account and issuing branch must use it.
-         */
-        currency: string
-
-        athletes: SplitAthleteInput[]
-        /**
-         * The day whose shares apply, `YYYY-MM-DD`; absent: today.
-         */
-        onDay?: string | null
-    }
-
-    export interface StartAthleteMembershipRequest {
-        idempotencyKey: string
-        athleteId: string
-        planId: string
-        /**
-         * The date the membership runs from (YYYY-MM-DD); may be in the past.
-         */
-        startsOn: string
-
-        /**
-         * The paying guardian (`usr_…`); defaults to the athlete's payer.
-         */
-        payerUserId?: string
-
-        /**
-         * Start without the first invoice.
-         */
-        skipFirstInvoice?: boolean
-
-        /**
-         * Why (audit trail), up to 200 characters.
-         */
-        note?: string
-    }
-
-    /**
-     * `ok`; `unavailable` when a Stripe read failed (Stripe figures null); `not_connected`.
-     */
-    export type StripeReadState = "ok" | "unavailable" | "not_connected"
 
     export interface TaxRegime {
         country: string
@@ -2615,304 +157,7 @@ export namespace commerce {
         eInvoicing: "zatca" | "uae_einvoicing" | null
     }
 
-    /**
-     * Why the desk cannot take a card-present payment now (Stripe Terminal, ACA-2792 wave h5), the first that applies:
-     * the academy's Ops switch is off; it has no Stripe account; Stripe does not offer Terminal in that account's
-     * country (today the UAE and Qatar); the account does not take card payments yet; no reader location is set on it.
-     */
-    export type TerminalBlockerWire = "switch_off" | "no_account" | "not_offered" | "account_inactive" | "no_location"
-
-    /**
-     * A connection token for the staff app's Stripe Terminal SDK, minted on the academy's own account and limited to its
-     * reader location. Handed to the SDK once; never stored, logged or audited.
-     */
-    export interface TerminalConnectionTokenWire {
-        secret: string
-        locationId: string
-    }
-
-    export interface TerminalLocationRequest {
-        displayName: string
-        address: {
-            line1: string
-            line2?: string | null
-            city: string
-            state?: string | null
-            postalCode?: string | null
-            country: string
-        }
-        idempotencyKey: string
-    }
-
-    /**
-     * The card terminal's Stripe location on the academy's account: ids and the desk's name, never a person.
-     */
-    export interface TerminalLocationWire {
-        /**
-         * Stripe's location id (`tml_…`), which the staff app's SDK connects a reader at.
-         */
-        id: string
-
-        displayName: string
-        /**
-         * ISO 3166 alpha-2.
-         */
-        country: string
-    }
-
-    export interface TerminalPaymentRequest {
-        idempotencyKey: string
-    }
-
-    /**
-     * A card-present payment started at the desk: the staff app's Stripe Terminal SDK retrieves it with `clientSecret`,
-     * collects the card on the reader (or Tap to Pay) and confirms it. The card never reaches us; the invoice settles when
-     * the provider's signed webhook confirms.
-     */
-    export interface TerminalPaymentWire {
-        /**
-         * Our payment intent id (`pi_…` public id).
-         */
-        intentId: string
-
-        clientSecret: string
-        amount: Money
-        /**
-         * The provider's answer, normally `requires_payment_method`.
-         */
-        status: string
-    }
-
-    /**
-     * The academy's card terminal (Stripe Terminal) as the desk and the payment settings see it.
-     */
-    export interface TerminalStatusWire {
-        /**
-         * True only when `blocker` is null: the desk may take a card-present payment.
-         */
-        ready: boolean
-
-        blocker: TerminalBlockerWire | null
-        /**
-         * The academy's Ops switch `peripherals.cardTerminal` (off everywhere until an operator turns it on).
-         */
-        academySwitch: boolean
-
-        /**
-         * Stripe offers Terminal in the academy's Stripe account country.
-         */
-        offered: boolean
-
-        /**
-         * When the list of countries was checked against Stripe's documents (ISO date).
-         */
-        offeredCheckedOn: string
-
-        /**
-         * The country of the academy's Stripe account (ISO alpha-2), or null without one.
-         */
-        accountCountry: string | null
-
-        /**
-         * The academy's Stripe account takes card payments.
-         */
-        accountActive: boolean
-
-        /**
-         * The reader location on the current account, or null when none is set there.
-         */
-        location: TerminalLocationWire | null
-    }
-
     export type UnitOutcome = "release" | "forfeit"
-
-    export interface UpdateCaseRequest {
-        status?: string
-        priority?: string
-        assigneeUserId?: string | null
-        /**
-         * `fileIds`: the caller's `commerce_attachment` uploads (up to 5).
-         */
-        note?: {
-            body: string
-            internal: boolean
-            fileIds?: string[]
-        }
-
-        /**
-         * Required to resolve; a credit outcome posts wallet credit, a refund outcome queues a refund.
-         */
-        outcome?: CaseOutcomeWire
-
-        idempotencyKey: string
-    }
-
-    export interface UpsertDiscountRequest {
-        id?: string
-        name: string
-        code: string | null
-        kind: "percent" | "fixed"
-        value: number
-        currency: string | null
-        appliesTo: string[]
-        validFrom: string | null
-        validUntil: string | null
-        maxRedemptions: number | null
-        perPayerLimit: number | null
-        minSubtotalMinor: number
-        active: boolean
-        /**
-         * Spec 058 E.35: the sessions a PAYG promotion funds (omitted = any session).
-         */
-        sessionEligibility?: {
-            kinds?: string[]
-            scopePaths?: string[]
-            minAge?: number | null
-            maxAge?: number | null
-            resourceIds?: string[]
-            coachIds?: string[]
-            weekdays?: number[]
-        }
-
-        /**
-         * Spec 058 E.35: stacks on the sibling discount (default), else the larger one applies.
-         */
-        stacksWithSibling?: boolean
-
-        idempotencyKey: string
-    }
-
-    export interface UpsertPlanRequest {
-        id?: string
-        name: string
-        cadence: "monthly" | "termly" | "annual"
-        priceMinor: number
-        currency: string
-        /**
-         * Price per commercial region (reg_…), in that region's currency; omitted = keep as is.
-         */
-        regionPrices?: RegionPriceJson[]
-
-        teamId?: string | null
-        description: string
-        active: boolean
-        idempotencyKey: string
-    }
-
-    export interface UpsertProductRequest {
-        id?: string
-        kind: string
-        name: string
-        description: string
-        priceMinor: number
-        currency: string
-        returnWindowDays: number | null
-        variants: string[]
-        sessions: number | null
-        active: boolean
-        idempotencyKey: string
-    }
-
-    export interface VatStatusWire {
-        entityId: string | null
-        vatStatus: "unconfirmed" | "not_registered" | "registered"
-        /**
-         * `registered`: VAT applies to invoices issued on or after this day; null = always.
-         */
-        vatEffectiveFrom: string | null
-
-        /**
-         * True while the entity's answer is `unconfirmed`: show the "Confirm your VAT status" banner.
-         */
-        vatStatusNeedsConfirming: boolean
-
-        /**
-         * True when not registered and the trailing 12 months of invoices reach 80% of the threshold.
-         */
-        vatThresholdNear: boolean
-
-        /**
-         * The reminder's threshold (integer minor units) and what was invoiced; null where none is set.
-         */
-        threshold: {
-            amountMinor: number
-            currency: string
-        } | null
-
-        invoicedLast12Months: {
-            amountMinor: number
-            currency: string
-        } | null
-        /**
-         * The newest invoice issued through the entity (YYYY-MM-DD). Registering from an earlier day does
-         * not change issued invoices; the console shows a clear warning before a date before this one.
-         */
-        lastInvoiceIssuedOn: string | null
-    }
-
-    export interface VoidRequest {
-        invoiceIds: string[]
-        reason: string
-        idempotencyKey: string
-    }
-
-    export interface WalletActivityRowWire {
-        id: string
-        at: string
-        payer: PayerRefWire
-        kind: string
-        source: string | null
-        /**
-         * Signed: + into the wallet, − out of it.
-         */
-        amount: Money
-
-        reason: string
-        expiresOn: string | null
-        actorName: string | null
-    }
-
-    export interface WalletGrantWire {
-        remainingMinor: number
-        expired: boolean
-        expiringSoon: boolean
-        id: string
-        payerUserId: string
-        source: string
-        amountMinor: number
-        currency: string
-        grantedAt: string
-        expiresOn: string | null
-        reason: string
-        grantedBy: string | null
-    }
-
-    export interface WalletHistoryRowWire {
-        id: string
-        at: string
-        kind: string
-        description: string
-        amount: Money
-        balanceAfter: Money
-        source: string | null
-        expiresOn: string | null
-    }
-
-    export interface WalletRowWire {
-        payer: PayerRefWire
-        balance: Money
-        usable: Money
-        expiringSoon: Money
-        grants: number
-        lastActivityAt: string | null
-    }
-
-    export interface WalletViewWire {
-        balance: Money
-        usable: Money
-        grants: WalletGrantWire[]
-        history: WalletHistoryRowWire[]
-    }
 
     export interface ZatcaAddress {
         street: string
@@ -2926,118 +171,6 @@ export namespace commerce {
         country: string
 
         additionalNumber?: string
-    }
-
-    export interface ZatcaCsidViewWire {
-        /**
-         * fake (local / test) · sandbox (non-prod) · production.
-         */
-        environment: string
-
-        issuedAt: string
-        expiresAt: string
-        checks: {
-            document: string
-            status: string
-        }[]
-    }
-
-    export interface ZatcaDataWire {
-        uuid: string
-        number: string
-        kind: string
-        typeCode: number
-        transactionCode: string
-        issueDate: string
-        issueTime: string
-        icv: number
-        previousInvoiceHash: string
-        currency: string
-        seller: ZatcaPartyWire
-        buyer: ZatcaPartyWire | null
-        billingReference: {
-            invoiceNumber: string
-            reason: string
-        } | null
-        lines: {
-            id: number
-            name: string
-            quantity: number
-            unitPrice: string
-            netAmount: string
-            vatRate: string
-            vatAmount: string
-            vatCategory: string
-        }[]
-        totals: {
-            net: string
-            vat: string
-            total: string
-        }
-        qr: string
-    }
-
-    export interface ZatcaPartyWire {
-        name: string
-        vatNumber: string | null
-        crNumber: string | null
-        address: {
-            street: string
-            buildingNumber: string
-            district: string
-            city: string
-            postalCode: string
-            country: string
-            additionalNumber?: string
-        } | null
-    }
-
-    export interface ZatcaPreviewWire {
-        ready: boolean
-        missing: string[]
-        /**
-         * ZatcaInvoiceData (UBL fields + QR TLV); null when the issuer isn't a KSA entity.
-         */
-        data: ZatcaDataWire | null
-    }
-
-    export interface ZatcaProfileJson {
-        enabled: boolean
-        defaultKind: "simplified" | "standard"
-        address: ZatcaAddress
-        invoicePrefix: string
-        onboarding: "not_started" | "compliance_csid" | "production_csid"
-    }
-
-    export interface ZatcaProfileRequest {
-        idempotencyKey: string
-        enabled: boolean
-        defaultKind: "simplified" | "standard"
-        address: ZatcaAddress
-        invoicePrefix: string
-        onboarding: "not_started" | "compliance_csid" | "production_csid"
-    }
-
-    export interface ZatcaProfileViewWire {
-        entityId: string
-        enabled: boolean
-        defaultKind: "simplified" | "standard"
-        address: ZatcaAddress
-        invoicePrefix: string
-        nextIcv: number
-        onboarding: "not_started" | "compliance_csid" | "production_csid"
-    }
-
-    export interface ZatcaSubmissionWire {
-        documentId: string
-        documentKind: string
-        number: string
-        mode: string
-        status: string
-        attempts: number
-        nextAttemptAt: string
-        messages: string[]
-        updatedAt: string
     }
 
     export class ServiceClient {
@@ -3308,7 +441,7 @@ export namespace commerce {
         /**
          * `POST /commerce/admin/entitlements/adjust` — entitlements.adjust.
          */
-        public async adjustEntitlement(params: entitlements.AdjustEntitlementRequest): Promise<entitlements.EntitlementChangeWire> {
+        public async adjustEntitlement(params: AdjustEntitlementRequest): Promise<EntitlementChangeWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -3324,7 +457,7 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/entitlements/adjust`, JSON.stringify(body), {headers})
-            return await resp.json() as entitlements.EntitlementChangeWire
+            return await resp.json() as EntitlementChangeWire
         }
 
         /**
@@ -3553,7 +686,7 @@ export namespace commerce {
          * lots, and bookings inside the window are released and cancelled. Staff decide, so the family's
          * freeze policy (notice, yearly cap) doesn't apply; a reason is required and audited.
          */
-        public async adminPauseMembership(id: string, params: entitlements.AdminPauseRequest): Promise<entitlements.AdminPauseResult> {
+        public async adminPauseMembership(id: string, params: AdminPauseRequest): Promise<AdminPauseResult> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -3569,7 +702,7 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/admin/memberships/${encodeURIComponent(id)}/pause`, JSON.stringify(body), {headers})
-            return await resp.json() as entitlements.AdminPauseResult
+            return await resp.json() as AdminPauseResult
         }
 
         /**
@@ -3697,7 +830,7 @@ export namespace commerce {
         /**
          * `GET /commerce/admin/shop/stock`: stock levels per product, size and node the caller manages.
          */
-        public async adminShopStock(params: shop.AdminShopStockRequest): Promise<{
+        public async adminShopStock(params: AdminShopStockRequest): Promise<{
     levels: ShopStockLevelWire[]
 }> {
             // Convert our params into the objects we need for the request
@@ -3716,7 +849,7 @@ export namespace commerce {
         /**
          * `GET /commerce/admin/shop/stock/movements`: the stock history, newest first, paged.
          */
-        public async adminShopStockMovements(params: shop.AdminShopStockMovementsRequest): Promise<{
+        public async adminShopStockMovements(params: AdminShopStockMovementsRequest): Promise<{
     movements: ShopStockMovementWire[]
     nextCursor: string | null
 }> {
@@ -3748,7 +881,7 @@ export namespace commerce {
         /**
          * `GET /commerce/admin/shop/stocktakes`: stocktakes at the nodes the caller manages, newest first.
          */
-        public async adminShopStocktakes(params: shop.AdminShopStocktakesRequest): Promise<{
+        public async adminShopStocktakes(params: AdminShopStocktakesRequest): Promise<{
     stocktakes: ShopStocktakeWire[]
     nextCursor: string | null
 }> {
@@ -3884,7 +1017,7 @@ export namespace commerce {
         /**
          * `PUT /commerce/admin/pricing/credit-rules/:id/archive` — archive every live version of a rule.
          */
-        public async archiveCreditRule(id: string, params: pricing.ArchiveRequest): Promise<{
+        public async archiveCreditRule(id: string, params: ArchiveRequest): Promise<{
     archived: number
 }> {
             // Convert our params into the objects we need for the request
@@ -3902,7 +1035,7 @@ export namespace commerce {
         /**
          * `PUT /commerce/admin/pricing/rates/:id/archive` — stop new sales at this rate (no-op when archived).
          */
-        public async archivePaygRate(id: string, params: pricing.ArchiveRequest): Promise<pricing.PaygRateWire> {
+        public async archivePaygRate(id: string, params: ArchiveRequest): Promise<PaygRateWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -3910,13 +1043,13 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/admin/pricing/rates/${encodeURIComponent(id)}/archive`, undefined, {headers})
-            return await resp.json() as pricing.PaygRateWire
+            return await resp.json() as PaygRateWire
         }
 
         /**
          * `PUT /commerce/admin/pricing/policies/:id/archive` — stop a version applying to new bookings (no-op when archived).
          */
-        public async archivePolicyVersion(id: string, params: pricing.ArchivePolicyRequest): Promise<pricing.PolicyVersionWire> {
+        public async archivePolicyVersion(id: string, params: ArchivePolicyRequest): Promise<PolicyVersionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -3924,13 +1057,13 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/admin/pricing/policies/${encodeURIComponent(id)}/archive`, undefined, {headers})
-            return await resp.json() as pricing.PolicyVersionWire
+            return await resp.json() as PolicyVersionWire
         }
 
         /**
          * `PUT /commerce/admin/pricing/versions/:id/archive` — stop a version applying (no-op when archived).
          */
-        public async archivePriceVersion(id: string, params: pricing.ArchiveRequest): Promise<pricing.PriceVersionWire> {
+        public async archivePriceVersion(id: string, params: ArchiveRequest): Promise<PriceVersionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -3938,7 +1071,7 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/admin/pricing/versions/${encodeURIComponent(id)}/archive`, undefined, {headers})
-            return await resp.json() as pricing.PriceVersionWire
+            return await resp.json() as PriceVersionWire
         }
 
         /**
@@ -4010,7 +1143,7 @@ export namespace commerce {
          * submitted at once (its invoice is what the family pays); the credits arrive when it is paid.
          * Idempotent on the key: a retried tap returns the same order.
          */
-        public async buyPack(id: string, params: entitlements.BuyPackRequest): Promise<entitlements.BuyPackResult> {
+        public async buyPack(id: string, params: BuyPackRequest): Promise<BuyPackResult> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -4024,7 +1157,7 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/packs/${encodeURIComponent(id)}/buy`, JSON.stringify(body), {headers})
-            return await resp.json() as entitlements.BuyPackResult
+            return await resp.json() as BuyPackResult
         }
 
         /**
@@ -4052,7 +1185,7 @@ export namespace commerce {
         /**
          * `POST /commerce/admin/shop/stocktakes/:id/cancel`: close an open stocktake without moving stock.
          */
-        public async cancelShopStocktake(id: string, params: shop.CloseShopStocktakeRequest): Promise<ShopStocktakeDetailWire> {
+        public async cancelShopStocktake(id: string, params: CloseShopStocktakeRequest): Promise<ShopStocktakeDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -4093,7 +1226,7 @@ export namespace commerce {
 
         public async childOffers(params: {
     athleteId: string
-}): Promise<entitlements.ChildOffersWire> {
+}): Promise<ChildOffersWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 athleteId: params.athleteId,
@@ -4101,7 +1234,7 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/offers`, undefined, {query})
-            return await resp.json() as entitlements.ChildOffersWire
+            return await resp.json() as ChildOffersWire
         }
 
         /**
@@ -4361,7 +1494,7 @@ export namespace commerce {
         /**
          * `POST /commerce/admin/pricing/rates` — a PAYG rate head; price it with a version.
          */
-        public async createPaygRate(params: pricing.CreateRateRequest): Promise<pricing.PaygRateWire> {
+        public async createPaygRate(params: CreateRateRequest): Promise<PaygRateWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -4375,7 +1508,7 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/pricing/rates`, JSON.stringify(body), {headers})
-            return await resp.json() as pricing.PaygRateWire
+            return await resp.json() as PaygRateWire
         }
 
         /**
@@ -4418,10 +1551,10 @@ export namespace commerce {
         /**
          * `GET /commerce/admin/credit-forecast` — entitlements.view.
          */
-        public async creditForecast(): Promise<entitlements.CreditForecastWire> {
+        public async creditForecast(): Promise<CreditForecastWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/credit-forecast`)
-            return await resp.json() as entitlements.CreditForecastWire
+            return await resp.json() as CreditForecastWire
         }
 
         /**
@@ -4477,7 +1610,7 @@ export namespace commerce {
         /**
          * `POST /commerce/admin/extras/:id/decide` — extras.decide.
          */
-        public async decideExtraSession(id: string, params: entitlements.DecideExtraRequest): Promise<{
+        public async decideExtraSession(id: string, params: DecideExtraRequest): Promise<{
     id: string
     status: ExtraStatus
 }> {
@@ -4504,7 +1637,7 @@ export namespace commerce {
         /**
          * `POST /commerce/admin/extras/decide` — extras.decide; up to 50 rows, all or none.
          */
-        public async decideExtraSessions(params: entitlements.DecideExtrasRequest): Promise<{
+        public async decideExtraSessions(params: DecideExtrasRequest): Promise<{
     results: {
         id: string
         status: ExtraStatus
@@ -4734,7 +1867,7 @@ export namespace commerce {
          * an extra (`extraId`) is accepted only before its session starts (D7): after it the answer is
          * refused (`failed_precondition`) and the extra goes to staff review.
          */
-        public async giveExtraAuthorization(params: entitlements.GiveAuthorizationRequest): Promise<entitlements.ExtraAuthorizationWire> {
+        public async giveExtraAuthorization(params: GiveAuthorizationRequest): Promise<ExtraAuthorizationWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -4754,13 +1887,13 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/extras/authorizations`, JSON.stringify(body), {headers})
-            return await resp.json() as entitlements.ExtraAuthorizationWire
+            return await resp.json() as ExtraAuthorizationWire
         }
 
         /**
          * `POST /commerce/admin/entitlements/exception` — entitlements.exception (owner / admin).
          */
-        public async grantException(params: entitlements.GrantExceptionRequest): Promise<entitlements.EntitlementChangeWire> {
+        public async grantException(params: GrantExceptionRequest): Promise<EntitlementChangeWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -4778,10 +1911,10 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/entitlements/exception`, JSON.stringify(body), {headers})
-            return await resp.json() as entitlements.EntitlementChangeWire
+            return await resp.json() as EntitlementChangeWire
         }
 
-        public async grantTrial(params: entitlements.GrantTrialRequest): Promise<entitlements.TrialGrantWire> {
+        public async grantTrial(params: GrantTrialRequest): Promise<TrialGrantWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -4796,7 +1929,7 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/entitlements/trial`, JSON.stringify(body), {headers})
-            return await resp.json() as entitlements.TrialGrantWire
+            return await resp.json() as TrialGrantWire
         }
 
         /**
@@ -4808,7 +1941,7 @@ export namespace commerce {
 
         /**
          * `POST /commerce/admin/opening-balances/import` — dry run = report only (finance.manage). A
-         * commit is a background job (row 20.14; `lib/queued-jobs.ts`): a small file posts inside the
+         * commit is a background job (row 20.14; `platform/service-kit/queued-jobs.ts`): a small file posts inside the
          * request; a larger one is queued, runs on the worker below as the same member and reports in
          * the notification centre (`queued: true`, counts 0 — the finished job links to the invoices).
          * V2 / V3: the posting is one transaction behind its idempotency key, so a resumed job either
@@ -4990,20 +2123,20 @@ export namespace commerce {
          * `GET /commerce/admin/pricing/credit-rules` — every rule version, newest first.
          */
         public async listCreditRules(): Promise<{
-    rules: pricing.CreditRuleVersionWire[]
+    rules: CreditRuleVersionWire[]
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/pricing/credit-rules`)
             return await resp.json() as {
-    rules: pricing.CreditRuleVersionWire[]
+    rules: CreditRuleVersionWire[]
 }
         }
 
         /**
          * `GET /commerce/admin/exceptions` — entitlements.view; open first, 200 at most.
          */
-        public async listEntitlementExceptions(params: entitlements.ListExceptionsRequest): Promise<{
-    exceptions: entitlements.EntitlementExceptionWire[]
+        public async listEntitlementExceptions(params: ListExceptionsRequest): Promise<{
+    exceptions: EntitlementExceptionWire[]
     open: number
     canResolve: boolean
 }> {
@@ -5017,7 +2150,7 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/exceptions`, undefined, {query})
             return await resp.json() as {
-    exceptions: entitlements.EntitlementExceptionWire[]
+    exceptions: EntitlementExceptionWire[]
     open: number
     canResolve: boolean
 }
@@ -5026,8 +2159,8 @@ export namespace commerce {
         /**
          * `GET /commerce/admin/entitlements/players` — every athlete with units, latest activity first.
          */
-        public async listEntitlementPlayers(params: entitlements.ListPlayersRequest): Promise<{
-    players: entitlements.EntitlementPlayerRowWire[]
+        public async listEntitlementPlayers(params: ListPlayersRequest): Promise<{
+    players: EntitlementPlayerRowWire[]
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
@@ -5037,7 +2170,7 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/entitlements/players`, undefined, {query})
             return await resp.json() as {
-    players: entitlements.EntitlementPlayerRowWire[]
+    players: EntitlementPlayerRowWire[]
 }
         }
 
@@ -5045,8 +2178,8 @@ export namespace commerce {
          * `GET /commerce/extras/authorizations?athleteId=` — a guardian of the athlete sees their own
          * agreements; staff with `entitlements.view` see every payer's. Anything else is `not_found`.
          */
-        public async listExtraAuthorizations(params: entitlements.ListAuthorizationsRequest): Promise<{
-    authorizations: entitlements.ExtraAuthorizationWire[]
+        public async listExtraAuthorizations(params: ListAuthorizationsRequest): Promise<{
+    authorizations: ExtraAuthorizationWire[]
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
@@ -5056,15 +2189,15 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/extras/authorizations`, undefined, {query})
             return await resp.json() as {
-    authorizations: entitlements.ExtraAuthorizationWire[]
+    authorizations: ExtraAuthorizationWire[]
 }
         }
 
         /**
          * `GET /commerce/admin/extras?status=&athleteId=` — entitlements.view; newest first, 200 at most.
          */
-        public async listExtras(params: entitlements.ListExtrasRequest): Promise<{
-    extras: entitlements.ExtraWire[]
+        public async listExtras(params: ListExtrasRequest): Promise<{
+    extras: ExtraWire[]
     open: number
     canDecide: boolean
 }> {
@@ -5078,7 +2211,7 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/extras`, undefined, {query})
             return await resp.json() as {
-    extras: entitlements.ExtraWire[]
+    extras: ExtraWire[]
     open: number
     canDecide: boolean
 }
@@ -5088,13 +2221,13 @@ export namespace commerce {
          * `GET /commerce/admin/pricing/policies` — the versions the caller may manage, newest first, and today's settings.
          */
         public async listPolicyVersions(): Promise<{
-    versions: pricing.PolicyVersionWire[]
+    versions: PolicyVersionWire[]
     settings: BookingPolicy
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/pricing/policies`)
             return await resp.json() as {
-    versions: pricing.PolicyVersionWire[]
+    versions: PolicyVersionWire[]
     settings: BookingPolicy
 }
         }
@@ -5102,8 +2235,8 @@ export namespace commerce {
         /**
          * `GET /commerce/admin/pricing/versions?offerId=` — every version of one offer, newest first.
          */
-        public async listPriceVersions(params: pricing.ListVersionsRequest): Promise<{
-    versions: pricing.PriceVersionWire[]
+        public async listPriceVersions(params: ListVersionsRequest): Promise<{
+    versions: PriceVersionWire[]
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
@@ -5113,7 +2246,7 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/pricing/versions`, undefined, {query})
             return await resp.json() as {
-    versions: pricing.PriceVersionWire[]
+    versions: PriceVersionWire[]
 }
         }
 
@@ -5121,12 +2254,12 @@ export namespace commerce {
          * `GET /commerce/admin/pricing/offers` — plans, packs and PAYG rates with today's price.
          */
         public async listPricingOffers(): Promise<{
-    offers: pricing.OfferWire[]
+    offers: OfferWire[]
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/pricing/offers`)
             return await resp.json() as {
-    offers: pricing.OfferWire[]
+    offers: OfferWire[]
 }
         }
 
@@ -5161,10 +2294,10 @@ export namespace commerce {
          * used this year, so the review can say what is left of the yearly allowance (ACA-671). The desk
          * decides.
          */
-        public async membershipPauseSuggestion(id: string): Promise<entitlements.PauseSuggestion> {
+        public async membershipPauseSuggestion(id: string): Promise<PauseSuggestion> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/memberships/${encodeURIComponent(id)}/pause-suggestion`)
-            return await resp.json() as entitlements.PauseSuggestion
+            return await resp.json() as PauseSuggestion
         }
 
         /**
@@ -5194,7 +2327,7 @@ export namespace commerce {
         /**
          * `POST /commerce/admin/shop/stock/movements`: receive, adjust or count stock at one node.
          */
-        public async moveShopStock(params: shop.MoveShopStockRequest): Promise<{
+        public async moveShopStock(params: MoveShopStockRequest): Promise<{
     level: ShopStockLevelWire
     movement: ShopStockMovementWire
 }> {
@@ -5239,12 +2372,12 @@ export namespace commerce {
          * `GET /commerce/entitlements` — the caller's children's session units (spec 058 E.23).
          */
         public async myEntitlements(): Promise<{
-    children: entitlements.ChildEntitlementsWire[]
+    children: ChildEntitlementsWire[]
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/entitlements`)
             return await resp.json() as {
-    children: entitlements.ChildEntitlementsWire[]
+    children: ChildEntitlementsWire[]
 }
         }
 
@@ -5253,12 +2386,12 @@ export namespace commerce {
          * last 90 days. The staff reason and flags stay with staff.
          */
         public async myExtras(): Promise<{
-    extras: entitlements.FamilyExtraWire[]
+    extras: FamilyExtraWire[]
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/extras/mine`)
             return await resp.json() as {
-    extras: entitlements.FamilyExtraWire[]
+    extras: FamilyExtraWire[]
 }
         }
 
@@ -5357,7 +2490,7 @@ export namespace commerce {
          * `POST /commerce/admin/shop/stocktakes`: open a stocktake at one node, a sheet of every kit
          * product (and size) with the level the shelf holds now. Refused while one is already open there.
          */
-        public async openShopStocktake(params: shop.OpenShopStocktakeRequest): Promise<ShopStocktakeDetailWire> {
+        public async openShopStocktake(params: OpenShopStocktakeRequest): Promise<ShopStocktakeDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -5386,10 +2519,10 @@ export namespace commerce {
         /**
          * `GET /commerce/packs` — every session pack on sale today, priced from the price book.
          */
-        public async packCatalogue(): Promise<entitlements.PackCatalogueWire> {
+        public async packCatalogue(): Promise<PackCatalogueWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/packs`)
-            return await resp.json() as entitlements.PackCatalogueWire
+            return await resp.json() as PackCatalogueWire
         }
 
         /**
@@ -5554,10 +2687,10 @@ export namespace commerce {
         /**
          * `GET /commerce/admin/entitlements/players/:athleteId` — one player's units, every payer's lots.
          */
-        public async playerEntitlements(athleteId: string): Promise<entitlements.PlayerEntitlementsWire> {
+        public async playerEntitlements(athleteId: string): Promise<PlayerEntitlementsWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/entitlements/players/${encodeURIComponent(athleteId)}`)
-            return await resp.json() as entitlements.PlayerEntitlementsWire
+            return await resp.json() as PlayerEntitlementsWire
         }
 
         /**
@@ -5565,7 +2698,7 @@ export namespace commerce {
          * `counted` movement each (delta 0 when the shelf already matched), all in this transaction and
          * carrying the stocktake id. Uncounted lines are left alone; at least one line must be counted.
          */
-        public async postShopStocktake(id: string, params: shop.CloseShopStocktakeRequest): Promise<ShopStocktakeDetailWire> {
+        public async postShopStocktake(id: string, params: CloseShopStocktakeRequest): Promise<ShopStocktakeDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -5584,7 +2717,7 @@ export namespace commerce {
         /**
          * `POST /commerce/admin/pricing/credit-rules` — publish a credit-rule version.
          */
-        public async publishCreditRule(params: pricing.PublishRuleRequest): Promise<pricing.CreditRuleVersionWire> {
+        public async publishCreditRule(params: PublishRuleRequest): Promise<CreditRuleVersionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -5601,13 +2734,13 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/pricing/credit-rules`, JSON.stringify(body), {headers})
-            return await resp.json() as pricing.CreditRuleVersionWire
+            return await resp.json() as CreditRuleVersionWire
         }
 
         /**
          * `POST /commerce/admin/pricing/policies` — publish (or schedule) an academy-wide or programme version.
          */
-        public async publishPolicyVersion(params: pricing.PublishPolicyRequest): Promise<pricing.PolicyVersionWire> {
+        public async publishPolicyVersion(params: PublishPolicyRequest): Promise<PolicyVersionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -5622,13 +2755,13 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/pricing/policies`, JSON.stringify(body), {headers})
-            return await resp.json() as pricing.PolicyVersionWire
+            return await resp.json() as PolicyVersionWire
         }
 
         /**
          * `POST /commerce/admin/pricing/versions` — publish (or schedule) a new price version.
          */
-        public async publishPriceVersion(params: pricing.PublishPriceRequest): Promise<pricing.PriceVersionWire> {
+        public async publishPriceVersion(params: PublishPriceRequest): Promise<PriceVersionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -5647,13 +2780,13 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/pricing/versions`, JSON.stringify(body), {headers})
-            return await resp.json() as pricing.PriceVersionWire
+            return await resp.json() as PriceVersionWire
         }
 
         /**
          * `POST /commerce/admin/shop/collections/:id/publish` — publish or unpublish (idempotent).
          */
-        public async publishShopCollection(id: string, params: shop.PublishShopCollectionRequest): Promise<ShopCollectionWire> {
+        public async publishShopCollection(id: string, params: PublishShopCollectionRequest): Promise<ShopCollectionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -5815,7 +2948,7 @@ export namespace commerce {
          * `POST /commerce/admin/shop/stocktakes/:id/counts`: record what was counted for some lines of
          * an open stocktake. Moves no stock: the shelf changes only when the stocktake is posted.
          */
-        public async recordShopStocktakeCounts(id: string, params: shop.RecordShopStocktakeCountsRequest): Promise<ShopStocktakeDetailWire> {
+        public async recordShopStocktakeCounts(id: string, params: RecordShopStocktakeCountsRequest): Promise<ShopStocktakeDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -6005,7 +3138,7 @@ export namespace commerce {
         /**
          * `POST /commerce/admin/exceptions/:id/resolve` — entitlements.adjust.
          */
-        public async resolveEntitlementException(id: string, params: entitlements.ResolveExceptionRequest): Promise<{
+        public async resolveEntitlementException(id: string, params: ResolveExceptionRequest): Promise<{
     id: string
     resolution: EntitlementExceptionResolution
 }> {
@@ -6031,7 +3164,7 @@ export namespace commerce {
         /**
          * `POST /commerce/admin/exceptions/resolve` — entitlements.adjust; up to 50, all or none.
          */
-        public async resolveEntitlementExceptions(params: entitlements.ResolveExceptionsRequest): Promise<{
+        public async resolveEntitlementExceptions(params: ResolveExceptionsRequest): Promise<{
     results: {
         id: string
         resolution: EntitlementExceptionResolution
@@ -6115,7 +3248,7 @@ export namespace commerce {
          * `PUT /commerce/extras/authorizations/:id/revoke` — the payer withdraws (or staff with
          * `extras.decide` do for them). Extras already charged under it stay authorized.
          */
-        public async revokeExtraAuthorization(id: string, params: entitlements.RevokeAuthorizationRequest): Promise<entitlements.ExtraAuthorizationWire> {
+        public async revokeExtraAuthorization(id: string, params: RevokeAuthorizationRequest): Promise<ExtraAuthorizationWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -6123,7 +3256,7 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/extras/authorizations/${encodeURIComponent(id)}/revoke`, undefined, {headers})
-            return await resp.json() as entitlements.ExtraAuthorizationWire
+            return await resp.json() as ExtraAuthorizationWire
         }
 
         /**
@@ -6183,7 +3316,7 @@ export namespace commerce {
         /**
          * `POST /commerce/admin/shop/collections` — create or update one collection with its products.
          */
-        public async saveShopCollection(params: shop.SaveShopCollectionRequest): Promise<ShopCollectionWire> {
+        public async saveShopCollection(params: SaveShopCollectionRequest): Promise<ShopCollectionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -6270,7 +3403,7 @@ export namespace commerce {
         /**
          * `GET /commerce/admin/reports/sessions?from=&to=&by=` — entitlements.view.
          */
-        public async sessionReport(params: entitlements.ReportRequest): Promise<entitlements.SessionReportWire> {
+        public async sessionReport(params: ReportRequest): Promise<SessionReportWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 by:   params.by,
@@ -6280,7 +3413,7 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/reports/sessions`, undefined, {query})
-            return await resp.json() as entitlements.SessionReportWire
+            return await resp.json() as SessionReportWire
         }
 
         /**
@@ -6288,7 +3421,7 @@ export namespace commerce {
          * E.41). `entitlements.view` to read it and `reports.export` to take it away, audited as `report.exported`
          * with the part and the row count only (never a row). `truncated` says the sessions part was cut at 5,000.
          */
-        public async sessionReportCsvExport(params: entitlements.ReportCsvRequest): Promise<entitlements.SessionReportCsvWire> {
+        public async sessionReportCsvExport(params: ReportCsvRequest): Promise<SessionReportCsvWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 by:   params.by,
@@ -6299,7 +3432,7 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/reports/sessions/csv`, undefined, {query})
-            return await resp.json() as entitlements.SessionReportCsvWire
+            return await resp.json() as SessionReportCsvWire
         }
 
         /**
@@ -6424,7 +3557,7 @@ export namespace commerce {
         /**
          * `POST /commerce/admin/shop/stock/low-at`: set or clear the "running low" threshold.
          */
-        public async setShopStockLowAt(params: shop.SetShopStockLowAtRequest): Promise<ShopStockLevelWire> {
+        public async setShopStockLowAt(params: SetShopStockLowAtRequest): Promise<ShopStockLevelWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -6632,7 +3765,7 @@ export namespace commerce {
          * `POST /commerce/admin/shop/stock/transfers`: move items from one node to another, as one
          * `transfer_out` and one `transfer_in` movement sharing a transfer id, in one transaction.
          */
-        public async transferShopStock(params: shop.TransferShopStockRequest): Promise<{
+        public async transferShopStock(params: TransferShopStockRequest): Promise<{
     from: ShopStockLevelWire
     to: ShopStockLevelWire
     transferId: string
@@ -6957,4 +4090,4023 @@ export namespace commerce {
 }
         }
     }
+
+    export interface AddMethodRequest {
+        idempotencyKey: string
+        provider: "stripe"
+        /**
+         * Stripe PaymentMethod id from the device's SetupIntent sheet (`pm_…`).
+         */
+        providerRef: string
+
+        brand: string
+        last4: string | null
+        expMonth: number | null
+        expYear: number | null
+        makeDefault?: boolean
+    }
+
+    export interface AdjustEntitlementRequest {
+        athleteId: string
+        /**
+         * > 0 adds a lot, < 0 removes available units.
+         */
+        units: number
+
+        reason: string
+        /**
+         * For an added lot: days it stays valid (default: the academy's credit expiry).
+         */
+        validDays?: number
+
+        idempotencyKey: string
+    }
+
+    export interface AdjustWalletRequest {
+        payerUserId: string
+        amountMinor: number
+        currency?: string
+        source: "make_up" | "promo" | "manual_adjustment"
+        reason: string
+        expiresOn?: string | null
+        idempotencyKey: string
+    }
+
+    export interface AdminOrdersRequest {
+        status?: string
+        kind?: string
+        payerUserId?: string
+        cursor?: string
+        limit?: number
+    }
+
+    export interface AdminPauseRequest {
+        idempotencyKey: string
+        from: string
+        until: string
+        /**
+         * `injury` when staff pause for an injury (a code only: never a diagnosis).
+         */
+        kind: "freeze" | "injury"
+
+        reason: string
+    }
+
+    export interface AdminPauseResult {
+        membershipId: string
+        currentPeriodEnd: string
+        nextBillOn: string | null
+        days: number
+        lotsExtended: number
+        bookingsReleased: number
+    }
+
+    export interface AdminShopStockMovementsRequest {
+        productId?: string
+        scopeId?: string
+        limit?: number
+        cursor?: string
+    }
+
+    export interface AdminShopStockRequest {
+        /**
+         * One node only; absent: every node inside the caller's grants.
+         */
+        scopeId?: string
+
+        productId?: string
+    }
+
+    export interface AdminShopStocktakesRequest {
+        scopeId?: string
+        status?: ShopStocktakeStatus
+        limit?: number
+        cursor?: string
+    }
+
+    export interface ArchivePolicyRequest {
+        idempotencyKey: string
+    }
+
+    export interface ArchiveRequest {
+        idempotencyKey: string
+    }
+
+    export interface ArchiveRequest {
+        idempotencyKey: string
+    }
+
+    export interface ArchiveRequest {
+        idempotencyKey: string
+    }
+
+    export interface AssigneeWire {
+        userId: string
+        name: string
+        role: string
+    }
+
+    export interface AttachAthleteRequest {
+        athleteId: string
+        /**
+         * `percent`: a whole percent 1 to 100; `fixed_minor`: an integer in minor units.
+         */
+        splitKind: "percent" | "fixed_minor"
+
+        splitValue: number
+        /**
+         * First day the share applies, `YYYY-MM-DD`.
+         */
+        validFrom: string
+
+        /**
+         * Last day (inclusive); absent or null: open ended.
+         */
+        validTo?: string | null
+
+        idempotencyKey: string
+    }
+
+    export interface BuyPackRequest {
+        /**
+         * The child the credits are for (ath_…).
+         */
+        athleteId: string
+
+        /**
+         * A promotion code (spec 058 E.35): applied when it targets session packs, else the purchase is
+         * refused with the reason (unknown, expired, used up, other items). Redeemed once, on the order.
+         */
+        promoCode?: string | null
+
+        idempotencyKey: string
+    }
+
+    export interface BuyPackResult {
+        orderId: string
+        invoiceId: string | null
+        amountMinor: number
+        currency: string
+        /**
+         * What the promotion code took off (0 when none was given).
+         */
+        promotionMinor: number
+    }
+
+    export interface ChildEntitlementsWire {
+        athleteId: string
+        athleteName: string
+        /**
+         * Sum over this cycle's allowance lots; null when the child has no allowance today.
+         */
+        thisCycle: {
+            included: number
+            used: number
+            reserved: number
+            available: number
+            cycleEnd: string | null
+        } | null
+
+        /**
+         * Usable now across every live lot (allowance + packs + make-ups …).
+         */
+        available: number
+
+        reserved: number
+        lots: EntitlementLotWire[]
+        reservations: EntitlementReservationWire[]
+        history: EntitlementHistoryWire[]
+    }
+
+    export interface ChildOffersWire {
+        athleteId: string
+        plans: PlanOfferWire[]
+        packs: PackOfferForChildWire[]
+        policy: {
+            cancelWindowHours: number
+            lateCancel: "release" | "forfeit"
+            noShow: "release" | "forfeit"
+        }
+    }
+
+    export interface CloseShopStocktakeRequest {
+        /**
+         * The stocktake's version the screen showed; absent: no check.
+         */
+        version?: number
+
+        idempotencyKey: string
+    }
+
+    export interface CloseShopStocktakeRequest {
+        /**
+         * The stocktake's version the screen showed; absent: no check.
+         */
+        version?: number
+
+        idempotencyKey: string
+    }
+
+    /**
+     * The search contract's hit (`SearchHitBase` in @academorix/domain), spelled out for Encore.
+     */
+    export interface CommerceSearchHitWire {
+        kind: "invoice" | "order"
+        id: string
+        /**
+         * The invoice / order number.
+         */
+        title: string
+
+        subtitle: string | null
+    }
+
+    export interface ConnectPayoutWire {
+        id: string
+        amount: {
+            amountMinor: number
+            currency: string
+        }
+        status: string
+        arrivalDate: string
+        createdAt: string
+        /**
+         * Why a failed payout failed: Stripe's code as a fixed union; null when it did not fail.
+         */
+        failureCode: PayoutFailureCode | null
+
+        /**
+         * The payout bank for this payout's own currency (last 4, bank name; CN-17), read with the
+         * list for this response only. Null when Stripe holds no bank in that currency or the bank
+         * read failed (`status.payoutRead` tells which).
+         */
+        bank: {
+            last4: string
+            bankName: string | null
+        } | null
+
+        /**
+         * The bank's own reference for this payout (Stripe's trace id; M5, R1-35), only where the bank
+         * returned one; null while it is pending or where the bank gives none.
+         */
+        bankReference: string | null
+    }
+
+    export interface ConnectPayoutsCsvWire {
+        filename: string
+        csv: string
+        /**
+         * Data rows, header excluded.
+         */
+        rows: number
+    }
+
+    export interface ConnectStatusWire {
+        connected: boolean
+        /**
+         * `acct_…` masked to its last 4.
+         */
+        accountRef: string | null
+
+        country: string | null
+        chargesEnabled: boolean
+        payoutsEnabled: boolean
+        detailsSubmitted: boolean
+        /**
+         * Stripe requirement keys still due (e.g. `external_account`); empty once onboarded.
+         */
+        currentlyDue: string[]
+
+        /**
+         * not_started → onboarding → restricted (submitted, not yet enabled) → active.
+         */
+        state: "not_started" | "onboarding" | "restricted" | "active"
+
+        /**
+         * Capabilities paused or at risk: submitted but not enabled, or enabled with details due again.
+         */
+        paused: boolean
+
+        updatedAt: string | null
+        /**
+         * Can this academy take card payments at all? False when its country is not one where Stripe
+         * Connect is available yet (`CONNECT_COUNTRIES`): the console hides "Connect Stripe" and says cash /
+         * bank transfer recording still works. Only `connectStatus` computes it for the caller's academy.
+         */
+        cardsAvailable: boolean
+
+        /**
+         * The countries where Connect is offered (ISO alpha-2).
+         */
+        connectCountries: string[]
+
+        /**
+         * The payout bank account: last 4 and bank name, read from Stripe for this response only. Null
+         * when not connected, no bank is attached yet, or Stripe was not read (`GET …/connect` and
+         * `GET …/connect/payouts` read it; other responses carry null).
+         */
+        payoutBank: {
+            last4: string
+            bankName: string | null
+        } | null
+
+        /**
+         * The payout schedule (read only; changed on Stripe); null as for `payoutBank`.
+         */
+        payoutSchedule: PayoutSchedule | null
+
+        /**
+         * One payout bank per currency (last 4 and bank name), read as `payoutBank`; empty otherwise.
+         */
+        payoutBanks: PayoutBank[]
+
+        /**
+         * Why `payoutBank` is what it is (CN-17), so a failed read never reads as "no bank":
+         * `read` Stripe answered (a null bank then really means none is attached), `failed` Stripe
+         * could not be read, `withheld` the caller may not see it (no second factor, or a support
+         * session), `not_read` this response does not read it (or the academy is not connected).
+         */
+        payoutRead: PayoutRead
+    }
+
+    export interface CreateCaseRequest {
+        payerUserId: string
+        category: string
+        priority?: string
+        subject: string
+        description: string
+        orderId?: string | null
+        athleteId?: string | null
+        assigneeUserId?: string | null
+        idempotencyKey: string
+    }
+
+    export interface CreateRateRequest {
+        idempotencyKey: string
+        name: string
+        /**
+         * Omitted fields match any session; the most specific rate wins (coach > venue > programme > kind).
+         */
+        selector?: {
+            kind?: string | null
+            scopePath?: string | null
+            resourceId?: string | null
+            coachId?: string | null
+        }
+    }
+
+    export interface CreditForecastWire {
+        /**
+         * Credit units available now.
+         */
+        available: number
+
+        /**
+         * Expected units consumed next week.
+         */
+        weeklyBurn: number
+
+        /**
+         * Weeks until the available units run out at that pace; null when nothing is being used.
+         */
+        weeksOfCover: number | null
+
+        /**
+         * Units expected to expire unused (earliest-expiring lots are used first).
+         */
+        expectedExpiredUnits: number
+
+        /**
+         * Weeks of history the forecast stands on.
+         */
+        basedOn: number
+
+        /**
+         * Net units consumed per week, oldest first (each a rolling 7 days; the last is the 7 days to now).
+         */
+        weeklyConsumed: number[]
+    }
+
+    export interface CreditRuleVersionWire {
+        ruleId: string
+        version: number
+        effectiveFrom: string
+        effectiveUntil: string | null
+        selector: SelectorWire
+        units: number
+        createdAt: string
+        archivedAt: string | null
+    }
+
+    export interface DecideExtraRequest {
+        decision: commerce.ExtraDecision
+        /**
+         * Mandatory for waive and void (at least 5 characters): it goes to the audit log.
+         */
+        reason?: string
+
+        /**
+         * Approve only: the price when the extra has none (before VAT, minor units).
+         */
+        amountMinor?: number
+
+        idempotencyKey: string
+    }
+
+    export interface DecideExtrasRequest {
+        ids: string[]
+        decision: commerce.ExtraDecision
+        reason?: string
+        idempotencyKey: string
+    }
+
+    /**
+     * The order after a card-on-file charge, and the charge itself.
+     */
+    export interface DeskCardOnFileResultWire {
+        order: OrderViewOutWire
+        cardCharge: DeskCardChargeWire
+    }
+
+    export interface DeskCardRequest {
+        paymentMethodId: string
+        /**
+         * Staff confirm the payer agreed, at the desk, to this card being charged this amount.
+         */
+        payerConsented: boolean
+
+        idempotencyKey: string
+    }
+
+    export interface DeskChangeRequest {
+        kind: "pause" | "resume" | "cancel" | "change_plan"
+        reason?: string | null
+        atPeriodEnd?: boolean | null
+        planId?: string | null
+        idempotencyKey: string
+    }
+
+    export interface DetachAthleteRequest {
+        /**
+         * Only the share that starts on this day; absent: every share of the athlete on the account.
+         */
+        validFrom?: string | null
+
+        idempotencyKey: string
+    }
+
+    export interface DraftRequest {
+        payerUserId: string
+        /**
+         * Default: where the payer's membership (else latest invoice) bills; else the academy root.
+         */
+        scopeId?: string | null
+
+        lines: DraftLine[]
+        promoCode?: string | null
+        applySiblingDiscount?: boolean
+        note?: string | null
+    }
+
+    export interface DunningRowWire {
+        invoiceId: string
+        invoiceNumber: string
+        payer: PayerRefWire
+        athleteName: string
+        amountDue: {
+            amountMinor: number
+            currency: string
+        }
+        dueOn: string
+        autopay: boolean
+        state: {
+            daysOverdue: number
+            last: DunningStepWire | null
+            next: DunningStepWire | null
+            stage: "current" | "reminding" | "retrying" | "final_notice" | "suspended"
+        }
+    }
+
+    export interface DunningStepWire {
+        dayOffset: number
+        action: "reminder" | "retry" | "final_notice" | "suspend"
+        on: string
+    }
+
+    /**
+     * `Eligibility` on the wire (missing / empty = any).
+     */
+    export interface EligibilityWire {
+        kinds: string[]
+        scopePaths: string[]
+        minAge: number | null
+        maxAge: number | null
+        resourceIds: string[]
+        coachIds: string[]
+        weekdays: number[]
+    }
+
+    export interface EntitlementChangeWire {
+        athleteId: string
+        kind: "adjust" | "exception"
+        units: number
+        /**
+         * The lot created (positive adjust, exception); null when units were removed.
+         */
+        grantId: string | null
+
+        /**
+         * Units still available to the athlete after the change.
+         */
+        availableAfter: number
+
+        /**
+         * Wallet credit posted for a waiver, minor units; 0 when none.
+         */
+        creditedMinor: number
+    }
+
+    export interface EntitlementExceptionWire {
+        id: string
+        kind: commerce.EntitlementExceptionKind
+        athleteId: string
+        athleteName: string
+        /**
+         * null for `pack_reversed` (it is about a lot, not a session).
+         */
+        sessionId: string | null
+
+        bookingId: string | null
+        /**
+         * pack_reversed: the lot (egr_…) and the pack's invoice (inv_…).
+         */
+        grantId: string | null
+
+        invoiceId: string | null
+        /**
+         * pack_reversed: credits that could not be taken back; payg_held: 1.
+         */
+        units: number | null
+
+        /**
+         * payg_held: the session's locked price (before VAT).
+         */
+        amount: {
+            amountMinor: number
+            currency: string
+        } | null
+
+        /**
+         * payg_held: the same price with the VAT the invoice will add (the invoicing entity's rate for the session's branch, worked out here
+         * at read time and never stored); null when it cannot be worked out (no branch known or no entity). Equals `amount` when no VAT applies.
+         */
+        amountWithVat: {
+            amountMinor: number
+            currency: string
+        } | null
+
+        keptStatus: Mark | null
+        incomingStatus: Mark | null
+        occurrences: number
+        status: "open" | "resolved"
+        resolution: commerce.EntitlementExceptionResolution | null
+        resolvedAt: string | null
+        resolutionReason: string | null
+        firstSeenAt: string
+        lastSeenAt: string
+    }
+
+    export interface EntitlementHistoryWire {
+        id: string
+        kind: commerce.EntitlementTxnKind
+        at: string
+        /**
+         * Units moved by the txn (always ≥ 0; the kind says which way).
+         */
+        units: number
+
+        /**
+         * Signed change to the available balance (+ back to the family, − out of it).
+         */
+        availableChange: number
+
+        bookingId: string | null
+        sessionId: string | null
+    }
+
+    export interface EntitlementLotWire {
+        id: string
+        source: commerce.GrantSource
+        /**
+         * Units issued on the lot.
+         */
+        units: number
+
+        available: number
+        /**
+         * What can be spent today: `available` while the lot is in date (it has started and has not run out), else 0 (the server's answer; sum these for the child's total).
+         */
+        spendable: number
+
+        reserved: number
+        consumed: number
+        forfeited: number
+        expired: number
+        validFrom: string
+        /**
+         * Last usable day (inclusive); null = never expires.
+         */
+        expiresOn: string | null
+
+        cycleStart: string | null
+        cycleEnd: string | null
+        /**
+         * Past its expiry date, or expired by the sweeper.
+         */
+        isExpired: boolean
+
+        expiringSoon: boolean
+    }
+
+    export interface EntitlementPlayerRowWire {
+        athleteId: string
+        athleteName: string
+        /**
+         * Usable now across live lots.
+         */
+        available: number
+
+        reserved: number
+        /**
+         * This cycle's allowance (null = no allowance today).
+         */
+        cycleIncluded: number | null
+
+        cycleUsed: number | null
+        /**
+         * Units on lots expiring within 7 days.
+         */
+        expiringSoon: number
+
+        openExtras: number
+        openExceptions: number
+        lastActivityAt: string | null
+    }
+
+    export interface EntitlementReservationWire {
+        bookingId: string
+        sessionId: string
+        status: "held" | "reserved"
+        source: commerce.GrantSource | "payg"
+        units: number
+        /**
+         * PAYG only.
+         */
+        amount: Money | null
+
+        /**
+         * Cancel before this to get the units back; after it the late-cancel rule applies.
+         */
+        cancelDeadline: string
+
+        /**
+         * Spec 058 E.24: what a cancel after the deadline does under the policy locked on this booking —
+         * `forfeit` (the units are used, PAYG money kept) or `release` (they still come back).
+         */
+        lateCancel: "release" | "forfeit"
+    }
+
+    export interface ExtraAuthorizationWire {
+        id: string
+        athleteId: string
+        payerUserId: string
+        scope: "session" | "standing"
+        eventId: string | null
+        maxPerMonth: number | null
+        capMinor: number | null
+        consentVersion: string
+        channel: "app" | "desk" | "web"
+        authorizedAt: string
+        revokedAt: string | null
+    }
+
+    export interface ExtraWire {
+        id: string
+        athleteId: string
+        athleteName: string
+        sessionId: string
+        attendedOn: string
+        payerUserId: string | null
+        payerName: string | null
+        status: commerce.ExtraStatus
+        flag: commerce.ExtraFlag | null
+        mode: commerce.ExtrasMode
+        authorizationId: string | null
+        amount: {
+            amountMinor: number
+            currency: string
+        } | null
+        invoiceId: string | null
+        decidedAt: string | null
+        decisionReason: string | null
+        createdAt: string
+    }
+
+    export interface FamilyExtraWire {
+        id: string
+        athleteId: string
+        athleteName: string
+        sessionId: string
+        attendedOn: string
+        status: commerce.ExtraStatus
+        /**
+         * The academy's pay-as-you-go price for the session (before VAT); null = staff will price it.
+         */
+        amount: {
+            amountMinor: number
+            currency: string
+        } | null
+
+        invoiceId: string | null
+        /**
+         * Waiting for this family's answer (pending_authorization).
+         */
+        needsAuthorization: boolean
+
+        createdAt: string
+    }
+
+    export type FinanceAlertKind = "unmatched_payment" | "overpayment_credited" | "reconciliation_drift" | "dispute_funds" | "refund_payout_due" | "issuing_blocked" | "payg_balance_open" | "walk_in_refund_due" | "currency_mismatch"
+
+    export interface FinanceAlertWire {
+        id: string
+        kind: FinanceAlertKind
+        providerRef: string | null
+        invoiceId: string | null
+        payerUserId: string | null
+        amountMinor: number | null
+        currency: string | null
+        detail: string
+        createdAt: string
+        resolvedAt: string | null
+        resolution: string | null
+    }
+
+    export interface FreezeRequest {
+        idempotencyKey: string
+        from: string
+        until: string
+        reason: string
+    }
+
+    export interface FxManualRateWire {
+        from: string
+        to: string
+        /**
+         * Units of `to` per 1 unit of `from` (major units).
+         */
+        rate: number
+
+        rateDate: string
+        setAt: string
+    }
+
+    export interface FxRatesWire {
+        reportingCurrency: string
+        rates: FxManualRateWire[]
+        /**
+         * Movements still not converted into the reporting currency, per original currency.
+         */
+        unconverted: {
+            currency: string
+            count: number
+        }[]
+    }
+
+    export interface GiveAuthorizationRequest {
+        athleteId: string
+        scope: "session" | "standing"
+        /**
+         * evt_… of the session, for `scope: session`.
+         */
+        eventId?: string | null
+
+        maxPerMonth?: number | null
+        capMinor?: number | null
+        /**
+         * The consent text version the payer accepted (recorded as given).
+         */
+        consentVersion: string
+
+        /**
+         * Staff recording an agreement at the desk name the payer (usr_…); a guardian never does.
+         */
+        payerUserId?: string | null
+
+        /**
+         * Spec 058 E.25: the extra (exs_…) this answers — the parent agreeing from the approval
+         * notice. The new authorization must cover it; the extra is then invoiced in the same write.
+         */
+        extraId?: string | null
+
+        idempotencyKey: string
+    }
+
+    export interface GrantExceptionRequest {
+        athleteId: string
+        units: number
+        reason: string
+        validDays?: number
+        /**
+         * A waiver that gives money back on an invoice (wallet credit); both fields or neither.
+         */
+        creditInvoiceId?: string | null
+
+        creditMinor?: number | null
+        idempotencyKey: string
+    }
+
+    export interface GrantTrialRequest {
+        /**
+         * ath_…
+         */
+        athleteId: string
+
+        /**
+         * The programme (the team's scope path) the trial is for.
+         */
+        programmePath: string
+
+        /**
+         * The paying guardian (usr_…) the lot belongs to; defaults to the athlete's known payer.
+         */
+        payerUserId?: string | null
+
+        idempotencyKey: string
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface ImportOpeningBalancesRequest {
+        idempotencyKey: string
+        csv: string
+        dryRun: boolean
+    }
+
+    export interface InvoicePaymentWire {
+        /**
+         * ltx_… — the payment's ledger transaction.
+         */
+        id: string
+
+        at: string
+        method: "cash" | "bank_transfer" | "card_terminal" | "other"
+        amount: Money
+        /**
+         * The memo posted with it (method, invoice number, the reference staff typed).
+         */
+        memo: string
+
+        recordedBy: string | null
+        reversed: boolean
+    }
+
+    export interface InvoicingEntityViewWire {
+        entity: {
+            id: string
+            legalName: string
+            country: string
+            type: string
+            status: string
+            assignedScopeIds: string[]
+        }
+        vatNumberMasked: string
+        crNumberMasked: string
+        regime: commerce.TaxRegime
+        missing: string[]
+        zatca: ZatcaProfileViewWire | null
+        zatcaMissing: string[]
+        /**
+         * Phase 2 CSID for this deployment's Fatoora environment (stage facts only, no secrets).
+         */
+        zatcaCsid: ZatcaCsidViewWire | null
+    }
+
+    export interface InvoicingSettingsViewWire {
+        entities: InvoicingEntityViewWire[]
+        scopes: {
+            scopeId: string
+            name: string
+            kind: string
+            depth: number
+            entityId: string | null
+            inheritedFrom: string | null
+            regime: commerce.TaxRegime | null
+        }[]
+        numbering: {
+            invoicePrefix: string
+            creditNotePrefix: string
+            orderPrefix: string
+        }
+        /**
+         * The Fatoora environment onboarding talks to here.
+         */
+        zatcaEnvironment: string
+
+        /**
+         * Clearance / reporting queue counts by status.
+         */
+        zatcaSubmissions: { [key: string]: number }
+
+        can: {
+            edit: boolean
+        }
+    }
+
+    export interface IssueInvoiceRequest {
+        athleteId: string
+        /**
+         * Who pays; default: the athlete's membership payer, else the payer named at registration.
+         */
+        payerUserId?: string | null
+
+        description: string
+        /**
+         * Before VAT (the branch's regime adds it), minor units.
+         */
+        amountMinor: number
+
+        dueOn: string
+        notes?: string | null
+        idempotencyKey: string
+    }
+
+    export interface IssueRefundRequest {
+        orderId?: string | null
+        invoiceId?: string | null
+        amountMinor: number
+        /**
+         * `card` only up to what was captured by card on the invoice; `wallet`; `cash`, `bank_transfer`,
+         * `card_terminal` are paid out by the academy by hand (recorded until staff mark them paid);
+         * `original` = the way the invoice was paid when that can cover it, else wallet credit.
+         */
+        destination: commerce.RefundDestinationRequest
+
+        reason: string
+        note: string
+        idempotencyKey: string
+    }
+
+    export interface IssueSchoolInvoiceRequest {
+        /**
+         * The branch that issues it (its invoicing entity, VAT and numbering).
+         */
+        scopeId: string
+
+        lines: SchoolInvoiceLineInput[]
+        /**
+         * One of the account's open purchase orders to draw down; absent: none.
+         */
+        purchaseOrderId?: string | null
+
+        /**
+         * A note printed on the invoice, at most 1000 characters.
+         */
+        notes?: string | null
+
+        idempotencyKey: string
+    }
+
+    export interface ListAuthorizationsRequest {
+        athleteId: string
+    }
+
+    export interface ListExceptionsRequest {
+        /**
+         * open (default) | resolved | all
+         */
+        status?: string
+
+        kind?: string
+        athleteId?: string
+    }
+
+    export interface ListExtrasRequest {
+        status?: string
+        athleteId?: string
+        limit?: number
+    }
+
+    export interface ListPlayersRequest {
+        athleteId?: string
+    }
+
+    export interface ListVersionsRequest {
+        offerId: string
+    }
+
+    /**
+     * What staff record by hand: `received` adds, `adjusted` adds or takes, `counted` sets the shelf.
+     */
+    export type ManualStockReason = "received" | "adjusted" | "counted"
+
+    export type Mark = "present" | "late" | "absent" | "excused"
+
+    export interface MembershipRecommendationWire {
+        membershipId: string
+        /**
+         * False while the academy has recommendations off; the client shows nothing.
+         */
+        enabled: boolean
+
+        recommendation: PlanRecommendationWire | null
+    }
+
+    export interface MerchantBalanceWire {
+        currency: string
+        /**
+         * The academy's Stripe balance as the ledger knows it (`cash`, net): collected − Academorix's
+         * fee − Stripe's fee − refunds − payouts.
+         */
+        balanceMinor: number
+
+        /**
+         * Card payments collected (gross).
+         */
+        collectedMinor: number
+
+        /**
+         * Academorix Pay application fees (net of fees refunded with card refunds).
+         */
+        feesMinor: number
+
+        /**
+         * Stripe's processing fees, from each charge's balance transaction (the academy pays them).
+         */
+        stripeFeesMinor: number
+
+        /**
+         * Refunded to cards.
+         */
+        refundedMinor: number
+
+        /**
+         * Paid out to the academy's bank (net of failed payouts).
+         */
+        paidOutMinor: number
+
+        /**
+         * When the daily Stripe ↔ ledger reconciliation last ran for this currency (null: never).
+         */
+        lastReconciledAt: string | null
+
+        /**
+         * Stripe's balance minus the ledger's at that run (0 = reconciled; null: never ran).
+         */
+        driftMinor: number | null
+
+        /**
+         * The connected account's Stripe balance that can be paid out now (null: Stripe not read).
+         */
+        availableMinor: number | null
+
+        /**
+         * Stripe's pending balance: card money not yet available to pay out. Money in a payout already in transit is in neither figure (null: Stripe not read).
+         */
+        onTheWayMinor: number | null
+
+        /**
+         * Open card disputes (needs response or under review), summed; from our own records.
+         */
+        heldMinor: number
+
+        /**
+         * The earliest payout not yet paid (pending or in transit); null: none, or Stripe not read.
+         */
+        nextPayout: {
+            amountMinor: number
+            arrivalDate: string
+            status: string
+        } | null
+
+        /**
+         * The current month (UTC) from the ledger.
+         */
+        statement: PeriodStatement
+    }
+
+    export interface MethodChange {
+        idempotencyKey: string
+    }
+
+    export interface MethodChange {
+        idempotencyKey: string
+    }
+
+    export interface MoveShopStockRequest {
+        productId: string
+        /**
+         * The size; absent or empty for a product without sizes.
+         */
+        variant?: string | null
+
+        scopeId: string
+        /**
+         * `received` adds, `adjusted` adds (positive) or takes (negative), `counted` sets the shelf.
+         */
+        reason: ManualStockReason
+
+        quantity: number
+        /**
+         * Why (for example "Two shirts damaged in the wash"); kept on the movement, never in the audit.
+         */
+        note?: string | null
+
+        /**
+         * The level's version the screen showed; absent: no check.
+         */
+        version?: number
+
+        idempotencyKey: string
+    }
+
+    export interface OfferWire {
+        kind: commerce.OfferKind
+        id: string
+        name: string
+        active: boolean
+        /**
+         * PAYG rates only.
+         */
+        selector: SelectorWire | null
+
+        /**
+         * The version in effect today, if any.
+         */
+        current: PriceVersionWire | null
+
+        /**
+         * Published versions starting after today (scheduled), earliest first.
+         */
+        scheduled: PriceVersionWire[]
+    }
+
+    export interface OnboardZatcaRequest {
+        idempotencyKey: string
+        /**
+         * The 6-digit OTP from the Fatoora portal (single use, short-lived). Never stored or logged.
+         */
+        otp: string
+    }
+
+    export interface OnboardingRequest {
+        /**
+         * Where Stripe sends the owner back after onboarding (our console).
+         */
+        returnUrl: string
+
+        /**
+         * Where Stripe sends them when the link expired (the console asks for a fresh one).
+         */
+        refreshUrl: string
+
+        /**
+         * ISO country of the academy's business; default: its invoicing entity's country, else AE.
+         */
+        country?: string | null
+
+        idempotencyKey: string
+    }
+
+    export interface OpenCaseRequest {
+        idempotencyKey: string
+        category: string
+        subject: string
+        description: string
+        orderId?: string | null
+        athleteId?: string | null
+    }
+
+    export interface OpenShopStocktakeRequest {
+        scopeId: string
+        /**
+         * Why or what (for example "End of term count"); kept on the stocktake, never in the audit.
+         */
+        note?: string | null
+
+        idempotencyKey: string
+    }
+
+    export interface OpeningBalanceRowWire {
+        line: number
+        raw: { [key: string]: string }
+        athleteId: string | null
+        athleteName: string | null
+        /**
+         * Who the balance is charged to or credited to (name only), so finance reads it before posting; null with no payer.
+         */
+        payerName: string | null
+
+        /**
+         * Positive = owed to the academy (invoice); negative = owed to the family (wallet credit).
+         */
+        amount: Money | null
+
+        kind: "invoice" | "credit" | null
+        dueOn: string | null
+        errors: {
+            code: string
+            message: string
+        }[]
+    }
+
+    export interface OpeningBalancesResultWire {
+        dryRun: boolean
+        total: number
+        valid: number
+        invalid: number
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: OpeningBalanceRowWire[]
+        /**
+         * Posted by a commit inside the request (0 on a dry run or when queued).
+         */
+        invoices: number
+
+        credits: number
+        /**
+         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
+         */
+        jobId: string | null
+
+        /**
+         * True when the commit runs in the background: the counts are 0 and the job reports the rest.
+         */
+        queued: boolean
+    }
+
+    export interface PackCatalogueWire {
+        packs: PackOfferWire[]
+        /**
+         * The rules a booking paid from a pack follows (the policy in effect today).
+         */
+        policy: {
+            cancelWindowHours: number
+            lateCancel: "release" | "forfeit"
+            noShow: "release" | "forfeit"
+        }
+    }
+
+    export interface PackEligibilityWire {
+        kinds: string[]
+        scopePaths: string[]
+        minAge: number | null
+        maxAge: number | null
+        weekdays: number[]
+        /**
+         * Venue / coach limits exist (named on the session itself).
+         */
+        limitedVenues: boolean
+
+        limitedCoaches: boolean
+    }
+
+    export interface PackOfferForChildWire {
+        /**
+         * prd_…
+         */
+        id: string
+
+        name: string
+        description: string
+        price: FamilyPriceWire
+        credits: number
+        validityDays: number
+    }
+
+    export interface PackOfferWire {
+        /**
+         * prd_…
+         */
+        id: string
+
+        name: string
+        description: string
+        priceMinor: number
+        currency: string
+        credits: number
+        /**
+         * Days the credits stay valid from the purchase day.
+         */
+        validityDays: number
+
+        eligibility: PackEligibilityWire
+        /**
+         * The price version it sells at (null = the product's own price).
+         */
+        priceVersionId: string | null
+    }
+
+    export interface PauseSuggestion {
+        /**
+         * Suggest an injury pause (from the medical status word only).
+         */
+        suggestInjuryPause: boolean
+
+        /**
+         * The calendar year `daysUsedThisYear` counts (today's).
+         */
+        year: number
+
+        /**
+         * Freeze days this membership already used in `year`; injury pauses not counted (ACA-671).
+         */
+        daysUsedThisYear: number
+    }
+
+    export interface PayLinkIntentWire {
+        clientSecret: string | null
+        /**
+         * The academy's connected account (`acct_…`) the Payment Element must use; null = platform.
+         */
+        stripeAccountId: string | null
+
+        amount: Money
+    }
+
+    export interface PayLinkViewWire {
+        invoiceNumber: string
+        amountDue: Money
+        dueOn: string
+        academy: {
+            name: string | null
+            logoUrl: string | null
+            defaultLocale: string | null
+        }
+    }
+
+    export interface PayRequest {
+        idempotencyKey: string
+        invoiceId?: string
+        orderId?: string
+        /**
+         * Wallet credit to use first (≤ usable credit and ≤ the amount due).
+         */
+        walletMinor: number
+
+        /**
+         * Saved card for the rest; null → a PaymentIntent the device completes with its card sheet.
+         */
+        paymentMethodId: string | null
+    }
+
+    export interface PayerActionRequest {
+        action: commerce.PayerMembershipAction
+        idempotencyKey: string
+    }
+
+    export interface PayerOptionWire {
+        userId: string
+        name: string
+        email: string
+        children: {
+            id: string
+            name: string
+        }[]
+        walletBalance: Money
+    }
+
+    export interface PaygRateWire {
+        id: string
+        name: string
+        selector: SelectorWire
+        active: boolean
+        createdAt: string
+    }
+
+    export interface PaymentLinkWire {
+        url: string
+        expiresAt: string
+        tokenHint: string
+    }
+
+    /**
+     * One money movement inside a payout (M4, R1-35), matched to its invoice where we hold one.
+     */
+    export interface PayoutPaymentWire {
+        /**
+         * Stripe's balance transaction id.
+         */
+        id: string
+
+        kind: PayoutTransactionKind
+        /**
+         * Signed, minor units: a payment positive, a refund or dispute negative.
+         */
+        gross: {
+            amountMinor: number
+            currency: string
+        }
+
+        /**
+         * Stripe's fees on it, minor units (positive: taken from the academy).
+         */
+        fee: {
+            amountMinor: number
+            currency: string
+        }
+
+        /**
+         * What the payout carried for it: gross − fee.
+         */
+        net: {
+            amountMinor: number
+            currency: string
+        }
+
+        createdAt: string
+        /**
+         * The invoice this payment or refund was for, when it was paid in Academorix and the caller's
+         * grants reach it; null otherwise (a payment taken in the Stripe Dashboard, a fee line).
+         */
+        invoice: {
+            id: string
+            number: string
+        } | null
+    }
+
+    export type PayoutRead = "read" | "failed" | "withheld" | "not_read"
+
+    export interface PeriodStatement {
+        /**
+         * First day of the month (UTC), `YYYY-MM-DD`.
+         */
+        periodStart: string
+
+        /**
+         * First day of the next month (UTC), `YYYY-MM-DD`; the period is `[start, end)`.
+         */
+        periodEnd: string
+
+        /**
+         * The ledger balance carried over from before the month.
+         */
+        openingMinor: number
+
+        collectedMinor: number
+        /**
+         * Academorix Pay fees.
+         */
+        feesMinor: number
+
+        /**
+         * Stripe's processing fees.
+         */
+        stripeFeesMinor: number
+
+        refundedMinor: number
+        /**
+         * Disputes open now (as `heldMinor`).
+         */
+        heldMinor: number
+
+        paidOutMinor: number
+        /**
+         * Everything else that moved the balance (dispute funds, reversals, adjustments).
+         */
+        otherMinor: number
+
+        /**
+         * The ledger balance at the end of the period so far: opening + collected − fees − … + other.
+         */
+        closingMinor: number
+    }
+
+    export interface PlanOfferWire {
+        /**
+         * pln_…
+         */
+        id: string
+
+        name: string
+        description: string
+        cadence: string
+        price: FamilyPriceWire
+        allowanceMode: "fixed_cycle" | "weekly_frequency" | null
+        sessionsPerCycle: number | null
+        sessionsPerWeek: number | null
+        cycleAnchor: commerce.CycleAnchor
+        /**
+         * Joining today: the first cycle's price and sessions, and how they were worked out (D1).
+         */
+        joiningToday: {
+            periodStart: string
+            periodEnd: string
+            nextBillOn: string
+            days: number
+            ofDays: number
+            prorated: boolean
+            /**
+             * The plan's price for the period (before discounts), and the full cycle's.
+             */
+            priceMinor: number
+
+            ofPriceMinor: number
+            /**
+             * Fixed-cycle or weekly-frequency sessions granted for the period, and a full cycle's (null = none).
+             */
+            sessions: number | null
+
+            ofSessions: number | null
+            /**
+             * "18 of 30 days: 5 of 8 sessions".
+             */
+            working: string
+
+            familyPrice: FamilyPriceWire
+        }
+    }
+
+    export interface PlanRecommendationWire {
+        /**
+         * The plan or pack name, as the academy wrote it.
+         */
+        offerName: string
+
+        currency: string
+        offerId: string
+        kind: "plan" | "pack"
+        monthlyMinor: number
+        savingMinor: number
+        reasons: commerce.RecommendationReason[]
+    }
+
+    export interface PlanWire {
+        id: string
+        name: string
+        cadence: string
+        price: {
+            amountMinor: number
+            currency: string
+        }
+        /**
+         * The price per commercial region (row 20.18); a region not listed pays `price`.
+         */
+        regionPrices: {
+            regionId: string
+            price: {
+                amountMinor: number
+                currency: string
+            }
+        }[]
+
+        teamId: string | null
+        description: string
+        active: boolean
+    }
+
+    export interface PlayerEntitlementsWire {
+        child: ChildEntitlementsWire
+        openExtras: number
+        openExceptions: number
+        /**
+         * Extra sessions attended this cycle (any status but voided).
+         */
+        extrasThisMonth: number
+    }
+
+    export interface PolicyTermsInput {
+        cancelWindowHours?: number
+        lateCancel?: commerce.UnitOutcome
+        noShow?: commerce.UnitOutcome
+        excused?: commerce.UnitOutcome
+        excusedMakeUp?: boolean
+        academyCancel?: "release" | "make_up"
+        holdMinutes?: number
+        creditExpiryDays?: number
+        parentOverride?: boolean
+        extrasMode?: commerce.ExtrasMode
+        paygUnpaid?: "block" | "permit"
+        paygMode?: commerce.PaygMode
+    }
+
+    export interface PolicyVersionWire {
+        id: string
+        /**
+         * The tenant root (academy-wide) or a programme scope path.
+         */
+        scopePath: string
+
+        /**
+         * True for the academy-wide version line (the tenant root path).
+         */
+        academyWide: boolean
+
+        version: number
+        effectiveFrom: string
+        effectiveUntil: string | null
+        terms: commerce.BookingPolicy
+        createdAt: string
+        archivedAt: string | null
+    }
+
+    export interface PriceVersionWire {
+        id: string
+        offerKind: commerce.OfferKind
+        offerId: string
+        version: number
+        effectiveFrom: string
+        effectiveUntil: string | null
+        priceMinor: number
+        currency: string
+        terms: TermsWire
+        eligibility: EligibilityWire
+        createdAt: string
+        archivedAt: string | null
+    }
+
+    export interface PublishPolicyRequest {
+        idempotencyKey: string
+        /**
+         * First day the version applies (YYYY-MM-DD, today or later).
+         */
+        effectiveFrom: string
+
+        /**
+         * Overrides on top of the academy's settings; omitted fields take the settings value.
+         */
+        terms?: PolicyTermsInput
+
+        /**
+         * A programme scope path (inside your grant) for a programme version; omitted = academy-wide.
+         */
+        scopePath?: string
+    }
+
+    export interface PublishPriceRequest {
+        idempotencyKey: string
+        /**
+         * `pln_…`, `prd_…` (a session pack) or `prt_…`.
+         */
+        offerId: string
+
+        /**
+         * First day it applies (YYYY-MM-DD; today, or later to schedule).
+         */
+        effectiveFrom: string
+
+        /**
+         * Exclusive end; omitted = open-ended.
+         */
+        effectiveUntil?: string | null
+
+        priceMinor: number
+        currency: string
+        /**
+         * Plan: allowance terms; pack: credits + validityDays (see `offerTerms`).
+         */
+        terms?: TermsWire
+
+        eligibility?: {
+            kinds?: string[]
+            scopePaths?: string[]
+            minAge?: number | null
+            maxAge?: number | null
+            resourceIds?: string[]
+            coachIds?: string[]
+            weekdays?: number[]
+        }
+    }
+
+    export interface PublishRuleRequest {
+        idempotencyKey: string
+        /**
+         * An existing rule (`crr_…`) to version; omitted = a new rule.
+         */
+        ruleId?: string | null
+
+        selector?: {
+            kind?: string | null
+            scopePath?: string | null
+            resourceId?: string | null
+            coachId?: string | null
+        }
+        /**
+         * Units a matching session costs from a credit lot (≥ 1; no rule = 1).
+         */
+        units: number
+
+        effectiveFrom: string
+        effectiveUntil?: string | null
+    }
+
+    export interface PublishShopCollectionRequest {
+        /**
+         * `true` shows the collection to families, `false` hides it again.
+         */
+        published: boolean
+
+        idempotencyKey: string
+    }
+
+    export interface QuoteRequest {
+        invoiceId?: string
+        orderId?: string
+    }
+
+    export interface RecordPaymentRequest {
+        method: commerce.ManualPaymentMethod
+        /**
+         * Minor units; at most the amount due (a part payment leaves it partially paid).
+         */
+        amountMinor: number
+
+        /**
+         * Bank reference / receipt number — kept on the ledger memo and the audit trail.
+         */
+        reference: string
+
+        idempotencyKey: string
+    }
+
+    export interface RecordShopStocktakeCountsRequest {
+        counts: ShopStocktakeCount[]
+        /**
+         * The stocktake's version the screen showed; absent: no check.
+         */
+        version?: number
+
+        idempotencyKey: string
+    }
+
+    export interface RefundAsPaidRequest {
+        orderId?: string | null
+        invoiceId?: string | null
+        /**
+         * Integer minor units; omitted = everything still refundable (a full refund).
+         */
+        amountMinor?: number | null
+
+        reason: string
+        note: string
+        idempotencyKey: string
+    }
+
+    export interface ReportCsvRequest {
+        /**
+         * utilisation | rollforward | sessions (default utilisation).
+         */
+        part?: string
+
+        from: string
+        to: string
+        by?: string
+    }
+
+    export interface ReportRequest {
+        from: string
+        to: string
+        by?: string
+    }
+
+    export interface RequestRefundRequest {
+        idempotencyKey: string
+        orderId: string
+        amountMinor: number
+        destination: "card" | "wallet" | "original"
+        reason: string
+        note: string
+    }
+
+    export interface RequestReturnRequest {
+        idempotencyKey: string
+        orderId: string
+        lineId: string
+        quantity: number
+        reason: string
+        resolution: "refund" | "exchange"
+        exchangeVariant?: string | null
+        note: string
+    }
+
+    export interface ResolveExceptionRequest {
+        /**
+         * attendance_conflict: keep | corrected; unresolved_reservation: release | forfeit;
+         * payg_held: invoice | waive (invoice only while billing is not paused); pack_reversed: keep.
+         */
+        resolution: string
+
+        /**
+         * At least 5 characters; it goes to the audit log.
+         */
+        reason: string
+
+        idempotencyKey: string
+    }
+
+    export interface ResolveExceptionsRequest {
+        ids: string[]
+        resolution: string
+        reason: string
+        idempotencyKey: string
+    }
+
+    export interface ReversePaymentRequest {
+        idempotencyKey: string
+        reason: string
+    }
+
+    export interface RevokeAuthorizationRequest {
+        idempotencyKey: string
+    }
+
+    export interface SaveBillingAccountRequest {
+        /**
+         * Absent: create.
+         */
+        id?: string
+
+        /**
+         * Only `school` for now; a company or sponsor is a later migration.
+         */
+        kind?: "school"
+
+        legalName: string
+        taxNumber?: string | null
+        /**
+         * A person at the school, not a user: personal data.
+         */
+        contactName?: string | null
+
+        contactEmail?: string | null
+        /**
+         * Payment terms in days, 0 to 120; absent: 30 on create, unchanged on update.
+         */
+        termsDays?: number
+
+        /**
+         * Three capital letters; fixed once a fixed share or a capped purchase order exists.
+         */
+        currency: string
+
+        /**
+         * Absent: active on create, unchanged on update. `archived` stops new athletes and orders.
+         */
+        status?: "active" | "archived"
+
+        /**
+         * The school's postal address for its invoices (a ZATCA standard invoice needs it): every part,
+         * or null to clear. Absent: none on create, unchanged on update.
+         */
+        address?: SchoolAddress | null
+
+        /**
+         * An update's expected version (a stale screen answers `aborted`).
+         */
+        version?: number
+
+        idempotencyKey: string
+    }
+
+    export interface SavePurchaseOrderRequest {
+        /**
+         * Absent: create.
+         */
+        purchaseOrderId?: string
+
+        /**
+         * The school's own number; unique on the account.
+         */
+        number: string
+
+        /**
+         * The limit in minor units (an integer, 0 or more, VAT included), or null for none. A hard cap:
+         * a school invoice that would draw past it is refused, and it cannot fall below what is drawn.
+         */
+        capMinor?: number | null
+
+        validFrom: string
+        validTo?: string | null
+        /**
+         * Absent: open on create, unchanged on update.
+         */
+        status?: "open" | "closed"
+
+        /**
+         * An update's expected version (a stale screen answers `aborted`).
+         */
+        version?: number
+
+        idempotencyKey: string
+    }
+
+    export interface SaveShopCollectionRequest {
+        /**
+         * Absent: create.
+         */
+        id?: string
+
+        name: string
+        /**
+         * Lower-case words and hyphens, unique in the academy; absent: made from the name.
+         */
+        slug?: string | null
+
+        description?: string | null
+        /**
+         * Absent: a new collection goes last, an existing one keeps its place.
+         */
+        sortOrder?: number
+
+        /**
+         * The products in the order they show; an unknown or archived product is refused.
+         */
+        productIds: string[]
+
+        /**
+         * An update's expected version (a stale screen answers `commerce_shop_collection_version_conflict`).
+         */
+        version?: number
+
+        idempotencyKey: string
+    }
+
+    /**
+     * A school's postal address on its invoices (all parts, or no address at all).
+     */
+    export interface SchoolAddress {
+        street: string
+        buildingNumber: string
+        district: string
+        city: string
+        postalCode: string
+        /**
+         * ISO 3166-1 alpha-2, capitals.
+         */
+        country: string
+
+        additionalNumber?: string
+    }
+
+    export interface SchoolInvoiceLineInput {
+        /**
+         * What is charged, at most 200 characters.
+         */
+        description: string
+
+        /**
+         * A whole number from 1 to 1000.
+         */
+        quantity: number
+
+        /**
+         * The unit price BEFORE VAT, integer minor units above zero.
+         */
+        unitMinor: number
+    }
+
+    export interface SelectorWire {
+        /**
+         * Session kind; null = any.
+         */
+        kind: string | null
+
+        /**
+         * Programme / team scope path (subtree); null = any.
+         */
+        scopePath: string | null
+
+        /**
+         * Venue resource id (`res_…`); null = any.
+         */
+        resourceId: string | null
+
+        /**
+         * Coach staff id (`stf_…`); null = any.
+         */
+        coachId: string | null
+    }
+
+    export interface SessionFundingRowWire {
+        bookingId: string
+        sessionId: string
+        startsAt: string | null
+        programme: string
+        kind: string
+        source: string
+        status: string
+        units: number
+        amountMinor: number | null
+        currency: string | null
+        listMinor: number | null
+        siblingMinor: number
+        promotionMinor: number
+    }
+
+    export interface SessionMoneyWire {
+        currency: string
+        amountMinor: number
+    }
+
+    export interface SessionReportCsvWire {
+        filename: string
+        csv: string
+        rows: number
+        truncated: boolean
+    }
+
+    export type SessionReportGroup = "programme" | "coach" | "venue" | "kind"
+
+    export interface SessionReportWire {
+        from: string
+        to: string
+        by: SessionReportGroup
+        rows: SessionUtilisationRowWire[]
+        rollForward: UnitRollForwardWire[]
+        sessions: SessionFundingRowWire[]
+        /**
+         * More sessions than the export carries: narrow the window.
+         */
+        truncated: boolean
+    }
+
+    export interface SessionUtilisationRowWire {
+        /**
+         * Scope path, stf_…, res_… or the session kind; "" when not recorded.
+         */
+        key: string
+
+        label: string
+        bookings: number
+        attended: number
+        forfeited: number
+        released: number
+        open: number
+        unitsUsed: number
+        earned: SessionMoneyWire[]
+    }
+
+    export interface SetShopStockLowAtRequest {
+        productId: string
+        variant?: string | null
+        scopeId: string
+        /**
+         * Flag the level as running low at or below this many; `null` clears it.
+         */
+        lowAt: number | null
+
+        idempotencyKey: string
+    }
+
+    export interface ShopStocktakeCount {
+        productId: string
+        /**
+         * The size; absent or empty for a product without sizes.
+         */
+        variant?: string | null
+
+        /**
+         * What is on the shelf; null clears an earlier count.
+         */
+        counted: number | null
+    }
+
+    export interface SplitAthleteInput {
+        athleteId: string
+        /**
+         * Who pays the family's part; absent: the athlete's membership payer, else the registered one.
+         */
+        payerUserId?: string | null
+    }
+
+    export interface SplitChargeInput {
+        /**
+         * What is charged (a term fee, a camp), at most 200 characters; on every invoice it makes.
+         */
+        description: string
+
+        /**
+         * The charge per athlete BEFORE VAT, integer minor units above zero.
+         */
+        amountMinor: number
+
+        /**
+         * The currency of the charge; every account and issuing branch must use it.
+         */
+        currency: string
+
+        athletes: SplitAthleteInput[]
+        /**
+         * The day whose shares apply, `YYYY-MM-DD`; absent: today.
+         */
+        onDay?: string | null
+    }
+
+    export interface SplitChargeRequest {
+        /**
+         * The branch that issues the SCHOOL invoices; each family invoice is issued at its athlete's.
+         */
+        scopeId: string
+
+        /**
+         * When the families' invoices fall due, `YYYY-MM-DD` (today or later); absent: the branch default.
+         */
+        familyDueOn?: string | null
+
+        /**
+         * A purchase order to draw down per account (`accountId`, `purchaseOrderId`); absent: none.
+         */
+        purchaseOrders?: {
+            accountId: string
+            purchaseOrderId: string
+        }[]
+
+        idempotencyKey: string
+        /**
+         * What is charged (a term fee, a camp), at most 200 characters; on every invoice it makes.
+         */
+        description: string
+
+        /**
+         * The charge per athlete BEFORE VAT, integer minor units above zero.
+         */
+        amountMinor: number
+
+        /**
+         * The currency of the charge; every account and issuing branch must use it.
+         */
+        currency: string
+
+        athletes: SplitAthleteInput[]
+        /**
+         * The day whose shares apply, `YYYY-MM-DD`; absent: today.
+         */
+        onDay?: string | null
+    }
+
+    export interface StartAthleteMembershipRequest {
+        idempotencyKey: string
+        athleteId: string
+        planId: string
+        /**
+         * The date the membership runs from (YYYY-MM-DD); may be in the past.
+         */
+        startsOn: string
+
+        /**
+         * The paying guardian (`usr_…`); defaults to the athlete's payer.
+         */
+        payerUserId?: string
+
+        /**
+         * Start without the first invoice.
+         */
+        skipFirstInvoice?: boolean
+
+        /**
+         * Why (audit trail), up to 200 characters.
+         */
+        note?: string
+    }
+
+    /**
+     * `ok`; `unavailable` when a Stripe read failed (Stripe figures null); `not_connected`.
+     */
+    export type StripeReadState = "ok" | "unavailable" | "not_connected"
+
+    export interface TerminalLocationRequest {
+        displayName: string
+        address: {
+            line1: string
+            line2?: string | null
+            city: string
+            state?: string | null
+            postalCode?: string | null
+            country: string
+        }
+        idempotencyKey: string
+    }
+
+    export interface TerminalPaymentRequest {
+        idempotencyKey: string
+    }
+
+    /**
+     * A version's terms on the wire: plan fields, pack fields, or none (PAYG); see `offerTerms`.
+     */
+    export interface TermsWire {
+        allowanceMode?: "fixed_cycle" | "weekly_frequency"
+        sessionsPerCycle?: number | null
+        sessionsPerWeek?: number | null
+        allowedDays?: number[]
+        cycleAnchor?: "calendar_month" | "subscription_start"
+        graceDays?: number
+        reserveOnBooking?: boolean
+        carryoverMax?: number
+        credits?: number
+        validityDays?: number
+    }
+
+    export interface TransferShopStockRequest {
+        productId: string
+        variant?: string | null
+        fromScopeId: string
+        toScopeId: string
+        quantity: number
+        note?: string | null
+        idempotencyKey: string
+    }
+
+    export interface TrialGrantWire {
+        grantId: string
+        athleteId: string
+        units: number
+        programmePath: string
+        expiresOn: string
+    }
+
+    export interface UnitRollForwardWire {
+        /**
+         * null: lots with no price (make-up, trial, staff adjustments).
+         */
+        currency: string | null
+
+        openingUnits: number
+        grantedUnits: number
+        usedUnits: number
+        forfeitedUnits: number
+        expiredUnits: number
+        otherUnits: number
+        closingUnits: number
+        openingMinor: number
+        grantedMinor: number
+        usedMinor: number
+        forfeitedMinor: number
+        expiredMinor: number
+        otherMinor: number
+        closingMinor: number
+    }
+
+    export interface UpdateCaseRequest {
+        status?: string
+        priority?: string
+        assigneeUserId?: string | null
+        /**
+         * `fileIds`: the caller's `commerce_attachment` uploads (up to 5).
+         */
+        note?: {
+            body: string
+            internal: boolean
+            fileIds?: string[]
+        }
+
+        /**
+         * Required to resolve; a credit outcome posts wallet credit, a refund outcome queues a refund.
+         */
+        outcome?: CaseOutcomeWire
+
+        idempotencyKey: string
+    }
+
+    export interface UpsertDiscountRequest {
+        id?: string
+        name: string
+        code: string | null
+        kind: "percent" | "fixed"
+        value: number
+        currency: string | null
+        appliesTo: string[]
+        validFrom: string | null
+        validUntil: string | null
+        maxRedemptions: number | null
+        perPayerLimit: number | null
+        minSubtotalMinor: number
+        active: boolean
+        /**
+         * Spec 058 E.35: the sessions a PAYG promotion funds (omitted = any session).
+         */
+        sessionEligibility?: {
+            kinds?: string[]
+            scopePaths?: string[]
+            minAge?: number | null
+            maxAge?: number | null
+            resourceIds?: string[]
+            coachIds?: string[]
+            weekdays?: number[]
+        }
+
+        /**
+         * Spec 058 E.35: stacks on the sibling discount (default), else the larger one applies.
+         */
+        stacksWithSibling?: boolean
+
+        idempotencyKey: string
+    }
+
+    export interface UpsertPlanRequest {
+        id?: string
+        name: string
+        cadence: "monthly" | "termly" | "annual"
+        priceMinor: number
+        currency: string
+        /**
+         * Price per commercial region (reg_…), in that region's currency; omitted = keep as is.
+         */
+        regionPrices?: RegionPriceJson[]
+
+        teamId?: string | null
+        description: string
+        active: boolean
+        idempotencyKey: string
+    }
+
+    export interface UpsertProductRequest {
+        id?: string
+        kind: string
+        name: string
+        description: string
+        priceMinor: number
+        currency: string
+        returnWindowDays: number | null
+        variants: string[]
+        sessions: number | null
+        active: boolean
+        idempotencyKey: string
+    }
+
+    export interface VatStatusWire {
+        entityId: string | null
+        vatStatus: "unconfirmed" | "not_registered" | "registered"
+        /**
+         * `registered`: VAT applies to invoices issued on or after this day; null = always.
+         */
+        vatEffectiveFrom: string | null
+
+        /**
+         * True while the entity's answer is `unconfirmed`: show the "Confirm your VAT status" banner.
+         */
+        vatStatusNeedsConfirming: boolean
+
+        /**
+         * True when not registered and the trailing 12 months of invoices reach 80% of the threshold.
+         */
+        vatThresholdNear: boolean
+
+        /**
+         * The reminder's threshold (integer minor units) and what was invoiced; null where none is set.
+         */
+        threshold: {
+            amountMinor: number
+            currency: string
+        } | null
+
+        invoicedLast12Months: {
+            amountMinor: number
+            currency: string
+        } | null
+        /**
+         * The newest invoice issued through the entity (YYYY-MM-DD). Registering from an earlier day does
+         * not change issued invoices; the console shows a clear warning before a date before this one.
+         */
+        lastInvoiceIssuedOn: string | null
+    }
+
+    export interface VoidRequest {
+        invoiceIds: string[]
+        reason: string
+        idempotencyKey: string
+    }
+
+    export interface WalletActivityRowWire {
+        id: string
+        at: string
+        payer: PayerRefWire
+        kind: string
+        source: string | null
+        /**
+         * Signed: + into the wallet, − out of it.
+         */
+        amount: Money
+
+        reason: string
+        expiresOn: string | null
+        actorName: string | null
+    }
+
+    export interface WalletRowWire {
+        payer: PayerRefWire
+        balance: Money
+        usable: Money
+        expiringSoon: Money
+        grants: number
+        lastActivityAt: string | null
+    }
+
+    export interface ZatcaCsidViewWire {
+        /**
+         * fake (local / test) · sandbox (non-prod) · production.
+         */
+        environment: string
+
+        issuedAt: string
+        expiresAt: string
+        checks: {
+            document: string
+            status: string
+        }[]
+    }
+
+    export interface ZatcaProfileRequest {
+        idempotencyKey: string
+        enabled: boolean
+        defaultKind: "simplified" | "standard"
+        address: commerce.ZatcaAddress
+        invoicePrefix: string
+        onboarding: "not_started" | "compliance_csid" | "production_csid"
+    }
+
+    export interface ZatcaProfileViewWire {
+        entityId: string
+        enabled: boolean
+        defaultKind: "simplified" | "standard"
+        address: commerce.ZatcaAddress
+        invoicePrefix: string
+        nextIcv: number
+        onboarding: "not_started" | "compliance_csid" | "production_csid"
+    }
+
+    export interface ZatcaSubmissionWire {
+        documentId: string
+        documentKind: string
+        number: string
+        mode: string
+        status: string
+        attempts: number
+        nextAttemptAt: string
+        messages: string[]
+        updatedAt: string
+    }
+
+    export interface AdminInvoiceRowWire {
+        athleteName: string
+        payerName: string
+        teamName: string | null
+        notes: string | null
+        voidReason: string | null
+        remindedAt: string | null
+        /**
+         * The invoice is the academy's walk-in payer's (front-desk sales settled at the desk): the
+         * console shows it as a walk-in sale, never as a customer's invoice (backlog CN-21a).
+         */
+        walkIn: boolean
+
+        /**
+         * The caller may decide on this invoice: void it, credit its balance or remind its payer
+         * (`finance.manage` at the invoice's scope, and billing not paused). The desk records payments
+         * but never decides. Each action keeps its own status rule (CN-21, ACA-673).
+         */
+        canDecide: boolean
+
+        /**
+         * New billing is paused at this academy now (read-only or suspended): no reminder, void or
+         * credit goes out, and a one-off invoice only under `commerce.invoices.raiseWhilePaused`.
+         * Payments are still taken (CN-21, ACA-673).
+         */
+        billingPaused: boolean
+
+        id: string
+        number: string
+        membershipId: string | null
+        athleteId: string | null
+        payerUserId: string
+        status: string
+        issuedOn: string
+        dueOn: string
+        lines: InvoiceLineWire[]
+        subtotal: Money
+        discount: Money
+        tax: Money
+        total: Money
+        /**
+         * Derived: total − payments posted to the ledger for this invoice.
+         */
+        amountDue: Money
+
+        paidOn: string | null
+        scopeId: string
+        orderId: string | null
+        issuerEntityId: string | null
+        rateBps: number
+        /**
+         * Item 9: this invoice's entity shows family prices with VAT included (`commerce.prices
+         * .vatIncluded`): show each line's total with "incl. VAT" and its `tax`; else net plus VAT.
+         */
+        pricesVatIncluded: boolean
+    }
+
+    export interface AdminOrderRowOutWire {
+        scopeName: string
+        paidFromWallet: Money
+        paidByCard: Money
+        invoiceNumber: string | null
+        openReturns: number
+        pendingRefunds: number
+        id: string
+        number: string
+        status: string
+        kinds: string[]
+        summary: string
+        total: Money
+        refunded: Money
+        createdAt: string
+        payer: PayerRefWire
+        athleteNames: string[]
+    }
+
+    /**
+     * An athlete on a school billing account with the school's share (ACA-783).
+     */
+    export interface BillingAccountAthleteWire {
+        athleteId: string
+        /**
+         * `percent` (a whole percent, 1 to 100) or `fixed_minor` (an integer in minor units).
+         */
+        splitKind: "percent" | "fixed_minor"
+
+        splitValue: number
+        validFrom: string
+        validTo: string | null
+    }
+
+    /**
+     * A school billing account as finance staff see it (ACA-783). The contact is a person at the
+     * school, not a user: personal data, shown to `finance.manage` staff only.
+     */
+    export interface BillingAccountWire {
+        id: string
+        kind: "school"
+        legalName: string
+        taxNumber: string | null
+        contactName: string | null
+        contactEmail: string | null
+        termsDays: number
+        currency: string
+        status: "active" | "archived"
+        address: SchoolAddressWire | null
+        version: number
+        athleteCount: number
+        purchaseOrderCount: number
+        createdAt: string
+        updatedAt: string
+    }
+
+    export interface BulkResultWire {
+        ok: string[]
+        failed: {
+            id: string
+            message: string
+        }[]
+    }
+
+    /**
+     * A SetupIntent for the device's card sheet, on the academy's connected account once it is active.
+     */
+    export interface CardSetupWire {
+        provider: "stripe" | "fake"
+        setupIntentRef: string
+        clientSecret: string
+        customerRef: string
+        /**
+         * The Stripe account the SetupIntent (and the saved card) lives ON; null: the platform.
+         */
+        stripeAccountId: string | null
+    }
+
+    export interface CaseOutWire {
+        payer: PayerRefWire
+        athleteName: string | null
+        orderNumber: string | null
+        assigneeName: string | null
+        notes: {
+            at: string
+            byUserId: string
+            body: string
+            internal: boolean
+            /**
+             * Files on the note; open each through `GET /files/:fileId/download`.
+             */
+            fileIds: string[]
+
+            byName: string
+        }[]
+        sla: {
+            dueAt: string
+            hoursLeft: number
+            breached: boolean
+            state: string
+        }
+        nextStatuses: string[]
+        id: string
+        number: string
+        payerUserId: string
+        athleteId: string | null
+        orderId: string | null
+        category: string
+        priority: string
+        subject: string
+        description: string
+        status: string
+        openedAt: string
+        slaDueAt: string
+        assigneeUserId: string | null
+        outcome: CaseOutcomeWire | null
+        resolvedAt: string | null
+    }
+
+    export interface CaseOutcomeWire {
+        kind: string
+        amount: Money | null
+        summary: string
+    }
+
+    /**
+     * `PATCH /commerce/admin/settings` (review M4): every field but `can`; the dunning policy without
+     * `suspendAfterDays` — the suspension day is `graceDays`.
+     */
+    export interface CommerceSettingsPatch {
+        currency?: string
+        refundApprovalThreshold?: Money
+        sibling?: {
+            secondChildBps: number
+            thirdPlusBps: number
+        }
+        freeze?: {
+            minDays: number
+            maxDays: number
+            maxDaysPerYear: number
+            noticeDays: number
+        }
+        graceDays?: number
+        prorateFirstPeriod?: boolean
+        maxInstalments?: number
+        makeUpCreditExpiryDays?: number | null
+        invoiceDueDays?: number
+        numbering?: {
+            invoicePrefix: string
+            creditNotePrefix: string
+            orderPrefix: string
+        }
+        planRecommendations?: boolean
+        reportingCurrency?: string | null
+        dunning?: {
+            reminderDays: number[]
+            retryDays: number[]
+            autopayNoticeDays?: number
+        }
+    }
+
+    export interface CommerceSettingsWire {
+        currency: string
+        refundApprovalThreshold: Money
+        sibling: {
+            secondChildBps: number
+            thirdPlusBps: number
+        }
+        freeze: {
+            minDays: number
+            maxDays: number
+            maxDaysPerYear: number
+            noticeDays: number
+        }
+        dunning: {
+            reminderDays: number[]
+            retryDays: number[]
+            /**
+             * Read-only (review M4): the suspension day is `graceDays`, the one renewal grace setting.
+             * Shown here for the dunning schedule; a patch never writes it.
+             */
+            suspendAfterDays: number
+
+            /**
+             * Spec 057 V.25: autopay heads-up this many days before the first card charge (1–14).
+             */
+            autopayNoticeDays?: number
+        }
+        /**
+         * Billing day 1 (item 10, review M4): `commerce.dunning.graceDays` — days after the due date
+         * that reminders give as "Pay by" and on which an unpaid membership is suspended (0–60).
+         */
+        graceDays: number
+
+        prorateFirstPeriod: boolean
+        maxInstalments: number
+        makeUpCreditExpiryDays: number | null
+        /**
+         * Days an issued invoice is due after issue.
+         */
+        invoiceDueDays: number
+
+        numbering: {
+            invoicePrefix: string
+            creditNotePrefix: string
+            orderPrefix: string
+        }
+        /**
+         * Spec 058 E.44: suggest a cheaper plan or pack from attendance. Off by default.
+         */
+        planRecommendations: boolean
+
+        /**
+         * FX decision D-2: the currency reports convert into (ISO 4217); null = `currency`. Each
+         * invoice / payment freezes its rate at transaction time, so a change applies from then on.
+         */
+        reportingCurrency: string | null
+
+        /**
+         * `instalments: false` — instalment plans are not available yet: hide the option (money audit J-L4).
+         */
+        can: {
+            edit: boolean
+            instalments?: boolean
+        }
+    }
+
+    export interface CreditNoteWire {
+        id: string
+        number: string
+        invoiceId: string
+        invoiceNumber: string
+        refundId: string
+        issuedOn: string
+        reason: string
+        net: Money
+        tax: Money
+        total: Money
+        issuerEntityId: string | null
+    }
+
+    export interface DebitNoteWire {
+        id: string
+        number: string
+        creditNoteId: string
+        issuedOn: string
+        reason: string
+        net: Money
+        tax: Money
+        total: Money
+        /**
+         * ZATCA Phase 1 QR (base64 TLV) for a KSA issuer; null elsewhere.
+         */
+        qr: string | null
+    }
+
+    /**
+     * A card-on-file charge started at the desk: the invoice settles when the provider confirms.
+     */
+    export interface DeskCardChargeWire {
+        amount: Money
+        /**
+         * The provider's answer: `succeeded` or `processing` (settles on the webhook).
+         */
+        status: string
+
+        brand: string
+        last4: string | null
+    }
+
+    /**
+     * One of the payer's saved cards as the desk sees it (ACA-2442): brand, last 4 and expiry only,
+     * never the provider ref. `blocked` says why it can't be charged now (null: it can).
+     */
+    export interface DeskSavedCardWire {
+        id: string
+        brand: string
+        last4: string | null
+        expMonth: number | null
+        expYear: number | null
+        isDefault: boolean
+        blocked: "expired" | "saved_elsewhere" | "card_payments_off" | null
+    }
+
+    /**
+     * The saved cards of an order's payer and what a card-on-file charge would take.
+     */
+    export interface DeskSavedCardsWire {
+        orderId: string
+        amountDue: Money
+        cards: DeskSavedCardWire[]
+        /**
+         * Why no card can be charged for this order at all (card payments off, amount refused); null: fine.
+         */
+        blocker: string | null
+    }
+
+    /**
+     * A promotion's session scope: lists empty / ages null = any session.
+     */
+    export interface DiscountEligibilityWire {
+        kinds: string[]
+        scopePaths: string[]
+        minAge: number | null
+        maxAge: number | null
+        resourceIds: string[]
+        coachIds: string[]
+        weekdays: number[]
+    }
+
+    export interface DiscountWire {
+        id: string
+        name: string
+        code: string | null
+        kind: string
+        value: number
+        currency: string | null
+        appliesTo: string[]
+        validFrom: string | null
+        validUntil: string | null
+        maxRedemptions: number | null
+        redemptions: number
+        perPayerLimit: number | null
+        minSubtotalMinor: number
+        active: boolean
+        createdAt: string
+        /**
+         * Spec 058 E.35: stacks on the sibling discount, else the larger one applies.
+         */
+        stacksWithSibling?: boolean
+
+        /**
+         * Spec 058 E.35: the PAYG sessions it funds (empty lists / nulls = any).
+         */
+        sessionEligibility?: DiscountEligibilityWire
+    }
+
+    export interface DisputeOutWire {
+        orderNumber: string | null
+        invoiceNumber: string | null
+        payer: PayerRefWire
+        deadline: {
+            hoursLeft: number
+            overdue: boolean
+            urgency: string
+        }
+        recommendedEvidence: string[]
+        submitBlocker: string | null
+        id: string
+        providerRef: string
+        orderId: string | null
+        invoiceId: string | null
+        payerUserId: string
+        amount: Money
+        reason: string
+        status: string
+        openedAt: string
+        evidenceDueBy: string
+        evidence: {
+            kind: string
+            name: string
+            addedAt: string
+            addedByUserId: string
+            fileId: string | null
+        }[]
+        submittedAt: string | null
+        closedAt: string | null
+    }
+
+    export interface DraftLine {
+        productId?: string | null
+        kind?: string
+        description?: string
+        unitMinor?: number
+        variant?: string | null
+        athleteId?: string | null
+        quantity: number
+        prorateFrom?: string | null
+    }
+
+    /**
+     * The commerce half of the family home (`GET /family` = people's half + this).
+     */
+    export interface FamilyBillingWire {
+        /**
+         * `youPay`: the caller is this membership's payer (else billing is read-only for them).
+         */
+        memberships: {
+            planId: string
+            cancelAtPeriodEnd: boolean
+            pausedAt: string | null
+            id: string
+            athleteId: string
+            payerUserId: string
+            planName: string
+            price: Money
+            cadence: string
+            status: string
+            currentPeriodStart: string
+            currentPeriodEnd: string
+            nextBillOn: string | null
+            siblingDiscountBps: number
+            /**
+             * Billing day 1 (D1): on the answer that starts a membership, how its first cycle was worked out
+             * (calendar-month plans starting after the 1st pay the rest of the month). Absent elsewhere.
+             */
+            firstCycle?: FirstCycleWire
+
+            plan: MembershipPlanWire
+            youPay: boolean
+        }[]
+
+        openInvoices: InvoiceWire[]
+        paymentMethods: SavedPaymentMethodWire[]
+    }
+
+    /**
+     * Billing day 1 (item 9): a price as the family sees it — VAT included or not, and the VAT part.
+     */
+    export interface FamilyPriceWire {
+        vatIncluded: boolean
+        rateBps: number
+        /**
+         * The headline: VAT included when `vatIncluded`, else before VAT.
+         */
+        amountMinor: number
+
+        netMinor: number
+        vatMinor: number
+        /**
+         * What the family pays.
+         */
+        totalMinor: number
+
+        currency: string
+    }
+
+    /**
+     * D1: a first, partial cycle — days paid of the cycle, price and sessions, and the working.
+     */
+    export interface FirstCycleWire {
+        periodStart: string
+        periodEnd: string
+        nextBillOn: string
+        days: number
+        ofDays: number
+        prorated: boolean
+        /**
+         * The plan's price for the period (before discounts), and the full cycle's.
+         */
+        priceMinor: number
+
+        ofPriceMinor: number
+        /**
+         * Fixed-cycle or weekly-frequency sessions granted for the period, and a full cycle's (null = none).
+         */
+        sessions: number | null
+
+        ofSessions: number | null
+        /**
+         * "18 of 30 days: 5 of 8 sessions".
+         */
+        working: string
+    }
+
+    export interface InstalmentWire {
+        n: number
+        dueOn: string
+        amount: Money
+        status: string
+        paidOn: string | null
+    }
+
+    /**
+     * An invoice as a file: `content` is the base64 of the PDF (the console saves it, the app shares it).
+     */
+    export interface InvoiceFileWire {
+        filename: string
+        contentType: "application/pdf"
+        content: string
+    }
+
+    export interface InvoiceLineWire {
+        description: string
+        quantity: number
+        unit: Money
+        total: Money
+        /**
+         * Item 9: the VAT part of the line's total.
+         */
+        tax: Money
+    }
+
+    export interface InvoiceWire {
+        id: string
+        number: string
+        membershipId: string | null
+        athleteId: string | null
+        payerUserId: string
+        status: string
+        issuedOn: string
+        dueOn: string
+        lines: InvoiceLineWire[]
+        subtotal: Money
+        discount: Money
+        tax: Money
+        total: Money
+        /**
+         * Derived: total − payments posted to the ledger for this invoice.
+         */
+        amountDue: Money
+
+        paidOn: string | null
+        scopeId: string
+        orderId: string | null
+        issuerEntityId: string | null
+        rateBps: number
+        /**
+         * Item 9: this invoice's entity shows family prices with VAT included (`commerce.prices
+         * .vatIncluded`): show each line's total with "incl. VAT" and its `tax`; else net plus VAT.
+         */
+        pricesVatIncluded: boolean
+    }
+
+    export interface LedgerSummaryWire {
+        currency: string
+        accounts: {
+            account: string
+            balance: Money
+        }[]
+        /**
+         * Sum of every account — always 0 (checked by the database at commit).
+         */
+        net: Money
+
+        transactions: number
+    }
+
+    export interface MembershipBoardRowWire {
+        membership: MembershipContractWire
+        plan: {
+            id: string
+            name: string
+            cadence: string
+            price: Money
+            teamId: string | null
+        }
+        athlete: {
+            id: string
+            name: string
+        }
+        teamName: string | null
+        branchName: string | null
+        payer: PayerRefWire
+        renewalOn: string | null
+        balance: Money | null
+        pendingPlan: {
+            id: string
+            name: string
+        } | null
+        can: {
+            pause: boolean
+            resume: boolean
+            cancel: boolean
+            changePlan: boolean
+            /**
+             * Spec 058 E.37: freeze dates or pause for an injury (the desk).
+             */
+            freeze: boolean
+        }
+    }
+
+    /**
+     * A membership, field-for-field with the contract's `Membership` (plus the price it bills).
+     */
+    export interface MembershipContractWire {
+        planId: string
+        cancelAtPeriodEnd: boolean
+        pausedAt: string | null
+        id: string
+        athleteId: string
+        payerUserId: string
+        planName: string
+        price: Money
+        cadence: string
+        status: string
+        currentPeriodStart: string
+        currentPeriodEnd: string
+        nextBillOn: string | null
+        siblingDiscountBps: number
+        /**
+         * Billing day 1 (D1): on the answer that starts a membership, how its first cycle was worked out
+         * (calendar-month plans starting after the 1st pay the rest of the month). Absent elsewhere.
+         */
+        firstCycle?: FirstCycleWire
+    }
+
+    export interface MembershipPlanWire {
+        id: string
+        name: string
+        cadence: string
+        price: Money
+        teamId: string | null
+        description: string
+    }
+
+    export interface MembershipWire {
+        id: string
+        athleteId: string
+        payerUserId: string
+        planName: string
+        price: Money
+        cadence: string
+        status: string
+        currentPeriodStart: string
+        currentPeriodEnd: string
+        nextBillOn: string | null
+        siblingDiscountBps: number
+        /**
+         * Billing day 1 (D1): on the answer that starts a membership, how its first cycle was worked out
+         * (calendar-month plans starting after the 1st pay the rest of the month). Absent elsewhere.
+         */
+        firstCycle?: FirstCycleWire
+    }
+
+    export interface MembershipsBoardWire {
+        rows: MembershipBoardRowWire[]
+        plans: {
+            id: string
+            name: string
+            cadence: string
+            price: Money
+            teamId: string | null
+        }[]
+        can: {
+            manage: boolean
+        }
+    }
+
+    export interface Money {
+        amountMinor: number
+        currency: string
+    }
+
+    export interface OrderLineOutWire {
+        athleteName: string | null
+        total: Money
+        returnWindowEndsOn: string | null
+        returnBlocker: string | null
+        id: string
+        productId: string | null
+        kind: string
+        description: string
+        variant: string | null
+        athleteId: string | null
+        quantity: number
+        unit: Money
+        discount: Money
+        net: Money
+        tax: Money
+        returnWindowDays: number | null
+    }
+
+    export interface OrderRowOutWire {
+        id: string
+        number: string
+        status: string
+        kinds: string[]
+        summary: string
+        total: Money
+        refunded: Money
+        createdAt: string
+        payer: PayerRefWire
+        athleteNames: string[]
+    }
+
+    export interface OrderStatusChangeWire {
+        status: string
+        at: string
+        byUserId: string | null
+        note: string | null
+    }
+
+    export interface OrderViewOutWire {
+        lines: OrderLineOutWire[]
+        payer: PayerRefWire
+        refunds: RefundOutWire[]
+        returns: ReturnOutWire[]
+        cases: {
+            id: string
+            number: string
+            status: string
+            subject: string
+        }[]
+        issuer: IssuerViewWire | null
+        can: {
+            pay: boolean
+            requestRefund: boolean
+            requestReturn: boolean
+            transitions: string[]
+            issueRefund: boolean
+            takePayment: boolean
+            openCase: boolean
+        }
+        /**
+         * Cash to collect at the desk: the amount due rounded to the branch's cash step. Only when the viewer can take payment.
+         */
+        cashDue?: Money
+
+        refundable: Money
+        timeline: {
+            status: string
+            state: string
+            at: string | null
+        }[]
+        invoice: InvoiceWire | null
+        id: string
+        number: string
+        payerUserId: string
+        scopeId: string
+        status: string
+        currency: string
+        subtotal: Money
+        discount: Money
+        tax: Money
+        total: Money
+        paidFromWallet: Money
+        paidByCard: Money
+        paidAtDesk?: Money
+        refunded: Money
+        discountIds: string[]
+        promoCode: string | null
+        invoiceId: string | null
+        createdAt: string
+        createdByUserId: string
+        paidOn: string | null
+        fulfilledOn: string | null
+        history: OrderStatusChangeWire[]
+    }
+
+    export interface PayerRefWire {
+        userId: string
+        name: string
+        email: string
+    }
+
+    export interface PlanOutWire {
+        payer: PayerRefWire
+        invoiceNumber: string | null
+        paidMinor: number
+        nextDue: {
+            dueOn: string
+            amount: Money
+        } | null
+        id: string
+        payerUserId: string
+        invoiceId: string | null
+        orderId: string | null
+        description: string
+        total: Money
+        instalments: InstalmentWire[]
+        autopay: boolean
+        paymentMethodId: string | null
+        status: string
+        createdAt: string
+    }
+
+    export interface ProductWire {
+        id: string
+        kind: string
+        name: string
+        description: string
+        price: Money
+        returnWindowDays: number | null
+        variants: string[]
+        sessions: number | null
+        active: boolean
+    }
+
+    /**
+     * A purchase order under an account. `capMinor` (VAT included) is a hard cap; `drawnMinor` is the
+     * total of its invoices that are not void, `remainingMinor` what is left (null: no limit).
+     */
+    export interface PurchaseOrderWire {
+        id: string
+        accountId: string
+        number: string
+        capMinor: number | null
+        drawnMinor: number
+        remainingMinor: number | null
+        validFrom: string
+        validTo: string | null
+        status: "open" | "closed"
+        version: number
+        createdAt: string
+        updatedAt: string
+    }
+
+    export interface RefundOutWire {
+        orderNumber: string | null
+        invoiceNumber: string | null
+        payer: PayerRefWire
+        requestedByName: string
+        decidedByName: string | null
+        creditNote: CreditNoteWire | null
+        debitNote: DebitNoteWire | null
+        overThreshold: boolean
+        can: {
+            decide: boolean
+            blocker: string | null
+        }
+        id: string
+        orderId: string | null
+        invoiceId: string | null
+        returnId: string | null
+        payerUserId: string
+        amount: Money
+        destination: string
+        reason: string
+        note: string
+        status: string
+        /**
+         * Null when `requestedBy` is `provider` (refunded in Stripe directly).
+         */
+        requestedByUserId: string | null
+
+        requestedBy: string
+        requestedAt: string
+        decidedByUserId: string | null
+        decidedAt: string | null
+        decisionNote: string | null
+        processedAt: string | null
+        creditNoteId: string | null
+        /**
+         * A failed card refund's debit note (reverses its credit note).
+         */
+        debitNoteId: string | null
+
+        /**
+         * How staff settled a failed card refund; null while it waits (or for any other refund).
+         */
+        resolution: "reissued_to_wallet" | "closed" | null
+
+        /**
+         * `reissued_to_wallet`: the wallet refund made instead.
+         */
+        reissuedRefundId: string | null
+
+        /**
+         * Cash / bank transfer / card terminal refunds are paid out by the academy by hand: `pending`
+         * means NO money has moved yet (do not tell the family it is refunded); `paid` records who and when.
+         */
+        payout: {
+            status: "pending" | "paid"
+            paidOutBy: string | null
+            paidOutAt: string | null
+            reference: string | null
+        } | null
+    }
+
+    /**
+     * N6-7: what can go back the way it was paid (`GET /commerce/admin/refunds/as-paid`).
+     */
+    export interface RefundRouteWire {
+        /**
+         * Paid on the invoice, less what a card dispute took back.
+         */
+        paid: Money
+
+        /**
+         * Paid less every refund that is not rejected or failed.
+         */
+        refundable: Money
+
+        ways: RefundWayWire[]
+        /**
+         * Where a full refund the way it was paid goes, or why it can't and what is allowed instead.
+         */
+        fullRefund: {
+            destination: "card" | "wallet" | "cash" | "bank_transfer" | "card_terminal" | null
+            problem: string | null
+            alternatives: RefundWayWire[]
+        }
+    }
+
+    /**
+     * N6-7: one way an invoice was paid and what it can still give back.
+     */
+    export interface RefundWayWire {
+        destination: "card" | "wallet" | "cash" | "bank_transfer" | "card_terminal"
+        left: Money
+    }
+
+    export interface RegionPriceJson {
+        regionId: string
+        priceMinor: number
+        currency: string
+    }
+
+    export interface ReturnOutWire {
+        orderNumber: string
+        payer: PayerRefWire
+        nextStatuses: string[]
+        id: string
+        orderId: string
+        lineId: string
+        payerUserId: string
+        itemName: string
+        quantity: number
+        reason: string
+        resolution: string
+        exchangeVariant: string | null
+        note: string
+        status: string
+        requestedAt: string
+        windowEndsOn: string
+        history: {
+            status: string
+            at: string
+            byUserId: string | null
+            note: string | null
+        }[]
+        refundId: string | null
+    }
+
+    export interface SavedPaymentMethodWire {
+        id: string
+        brand: string
+        last4: string | null
+        expMonth: number | null
+        expYear: number | null
+        isDefault: boolean
+        provider: string
+        providerRef: string
+        autopay: boolean
+        addedAt: string
+    }
+
+    /**
+     * A school's postal address on its invoices (every part present).
+     */
+    export interface SchoolAddressWire {
+        street: string
+        buildingNumber: string
+        district: string
+        city: string
+        postalCode: string
+        /**
+         * ISO 3166-1 alpha-2.
+         */
+        country: string
+
+        additionalNumber?: string
+    }
+
+    /**
+     * One school invoice on an account's record (ACA-783): an ordinary invoice billed to the school.
+     */
+    export interface SchoolInvoiceWire {
+        invoiceId: string
+        number: string
+        /**
+         * `direct`: lines typed for the school; `split`: the school's shares of a split charge.
+         */
+        kind: "direct" | "split"
+
+        status: string
+        issuedOn: string
+        dueOn: string
+        total: Money
+        amountDue: Money
+        purchaseOrderId: string | null
+        purchaseOrderNumber: string | null
+        /**
+         * Athletes covered by a split invoice (0 for a direct one).
+         */
+        athleteCount: number
+    }
+
+    /**
+     * One athlete's part of a split charge, as quoted or issued (integer minor units, before VAT).
+     */
+    export interface SchoolSplitAthleteWire {
+        athleteId: string
+        athleteName: string
+        charge: Money
+        shares: {
+            accountId: string
+            accountName: string
+            splitKind: "percent" | "fixed_minor"
+            splitValue: number
+            share: Money
+        }[]
+        family: Money
+        /**
+         * Whether a payer is known for the family's part (none needed when it is zero).
+         */
+        payerKnown: boolean
+    }
+
+    /**
+     * `quoteSchoolSplit`: how a charge divides, per athlete and per account (before VAT).
+     */
+    export interface SchoolSplitQuoteWire {
+        athletes: SchoolSplitAthleteWire[]
+        accounts: {
+            accountId: string
+            accountName: string
+            athleteCount: number
+            total: Money
+        }[]
+        family: Money
+    }
+
+    /**
+     * `issueSchoolSplitCharge`: the invoices it issued.
+     */
+    export interface SchoolSplitResultWire {
+        schoolInvoices: {
+            accountId: string
+            invoiceId: string
+            number: string
+            total: Money
+        }[]
+        familyInvoices: {
+            athleteId: string
+            invoiceId: string
+            number: string
+            total: Money
+        }[]
+    }
+
+    /**
+     * One product in the family's Shop: no stock, cost or internal flag.
+     */
+    export interface ShopCatalogueProductWire {
+        id: string
+        kind: string
+        name: string
+        description: string | null
+        /**
+         * The catalogue price as entered.
+         */
+        price: Money
+
+        /**
+         * The same price as the family sees it (VAT included or not), from the offers' pricer.
+         */
+        familyPrice: FamilyPriceWire
+
+        variants: string[]
+    }
+
+    /**
+     * `GET /commerce/shop/catalogue`: published collections with their active products, in order.
+     */
+    export interface ShopCatalogueWire {
+        collections: {
+            id: string
+            name: string
+            slug: string
+            description: string | null
+            products: ShopCatalogueProductWire[]
+        }[]
+    }
+
+    /**
+     * A Shop collection as staff see it (ACA-774): its products by id, in the order they show.
+     */
+    export interface ShopCollectionWire {
+        id: string
+        name: string
+        slug: string
+        description: string | null
+        sortOrder: number
+        published: boolean
+        version: number
+        productIds: string[]
+        createdAt: string
+        updatedAt: string
+    }
+
+    /**
+     * One product (and size) at one node: how many are on the shelf (staff only).
+     */
+    export interface ShopStockLevelWire {
+        productId: string
+        productName: string
+        /**
+         * The size; null for a product without sizes.
+         */
+        variant: string | null
+
+        scopeId: string
+        scopeName: string | null
+        onHand: number
+        /**
+         * "Running low" at or below this many; null when not set.
+         */
+        lowAt: number | null
+
+        low: boolean
+        version: number
+        updatedAt: string
+    }
+
+    /**
+     * One movement in the stock history (append-only).
+     */
+    export interface ShopStockMovementWire {
+        id: string
+        productId: string
+        variant: string | null
+        scopeId: string
+        reason: ShopStockReason
+        /**
+         * Signed: what the movement added (positive) or took (negative).
+         */
+        delta: number
+
+        onHandAfter: number
+        /**
+         * Both halves of a transfer carry the same id.
+         */
+        transferId: string | null
+
+        orderId: string | null
+        /**
+         * The stocktake a `counted` movement was posted from (ACA-776); null otherwise.
+         */
+        stocktakeId: string | null
+
+        /**
+         * The registration kit was handed out for (`issued` / `issue_reversed`, ACA-1912); null otherwise.
+         */
+        registrationId: string | null
+
+        /**
+         * The member the kit was handed to, when the registration named one; null otherwise.
+         */
+        athleteId: string | null
+
+        /**
+         * The `issued` movement an `issue_reversed` movement compensates; null otherwise.
+         */
+        reversesId: string | null
+
+        note: string | null
+        /**
+         * The staff member who recorded it; null for a system job.
+         */
+        byUserId: string | null
+
+        createdAt: string
+    }
+
+    /**
+     * Why a Shop stock level changed (ACA-774). `sold` / `returned` come from orders; `issued` is kit
+     * handed out at registration and `issue_reversed` its compensating movement when the registration
+     * is declined or withdrawn (ACA-1912).
+     */
+    export type ShopStockReason = "received" | "adjusted" | "counted" | "transfer_in" | "transfer_out" | "sold" | "returned" | "issued" | "issue_reversed"
+
+    /**
+     * A stocktake with its sheet.
+     */
+    export interface ShopStocktakeDetailWire {
+        stocktake: ShopStocktakeWire
+        lines: ShopStocktakeLineWire[]
+    }
+
+    /**
+     * One product (and size) on a stocktake sheet.
+     */
+    export interface ShopStocktakeLineWire {
+        productId: string
+        productName: string
+        /**
+         * The size; null for a product without sizes.
+         */
+        variant: string | null
+
+        /**
+         * The shelf when the stocktake was opened.
+         */
+        expected: number
+
+        /**
+         * What was counted; null until counted.
+         */
+        counted: number | null
+
+        /**
+         * counted − expected; null until counted.
+         */
+        variance: number | null
+
+        /**
+         * The change posting made to the shelf; null until posted (or when not counted).
+         */
+        postedDelta: number | null
+
+        countedAt: string | null
+    }
+
+    /**
+     * Where a Shop stocktake is (ACA-776): counting, posted to the shelf, or cancelled.
+     */
+    export type ShopStocktakeStatus = "open" | "posted" | "cancelled"
+
+    /**
+     * A whole-branch count of kit stock (staff only).
+     */
+    export interface ShopStocktakeWire {
+        id: string
+        scopeId: string
+        scopeName: string | null
+        status: ShopStocktakeStatus
+        note: string | null
+        /**
+         * Products (and sizes) on the sheet.
+         */
+        lineCount: number
+
+        /**
+         * Lines with a count recorded.
+         */
+        countedCount: number
+
+        /**
+         * Items the counted lines differ from the shelf they were opened against, summed unsigned.
+         */
+        varianceUnits: number
+
+        openedByUserId: string | null
+        openedAt: string
+        /**
+         * Who posted or cancelled it, and when; null while open.
+         */
+        closedByUserId: string | null
+
+        closedAt: string | null
+        version: number
+    }
+
+    /**
+     * Why the desk cannot take a card-present payment now (Stripe Terminal, ACA-2792 wave h5), the first that applies:
+     * the academy's Ops switch is off; it has no Stripe account; Stripe does not offer Terminal in that account's
+     * country (today the UAE and Qatar); the account does not take card payments yet; no reader location is set on it.
+     */
+    export type TerminalBlockerWire = "switch_off" | "no_account" | "not_offered" | "account_inactive" | "no_location"
+
+    /**
+     * A connection token for the staff app's Stripe Terminal SDK, minted on the academy's own account and limited to its
+     * reader location. Handed to the SDK once; never stored, logged or audited.
+     */
+    export interface TerminalConnectionTokenWire {
+        secret: string
+        locationId: string
+    }
+
+    /**
+     * The card terminal's Stripe location on the academy's account: ids and the desk's name, never a person.
+     */
+    export interface TerminalLocationWire {
+        /**
+         * Stripe's location id (`tml_…`), which the staff app's SDK connects a reader at.
+         */
+        id: string
+
+        displayName: string
+        /**
+         * ISO 3166 alpha-2.
+         */
+        country: string
+    }
+
+    /**
+     * A card-present payment started at the desk: the staff app's Stripe Terminal SDK retrieves it with `clientSecret`,
+     * collects the card on the reader (or Tap to Pay) and confirms it. The card never reaches us; the invoice settles when
+     * the provider's signed webhook confirms.
+     */
+    export interface TerminalPaymentWire {
+        /**
+         * Our payment intent id (`pi_…` public id).
+         */
+        intentId: string
+
+        clientSecret: string
+        amount: Money
+        /**
+         * The provider's answer, normally `requires_payment_method`.
+         */
+        status: string
+    }
+
+    /**
+     * The academy's card terminal (Stripe Terminal) as the desk and the payment settings see it.
+     */
+    export interface TerminalStatusWire {
+        /**
+         * True only when `blocker` is null: the desk may take a card-present payment.
+         */
+        ready: boolean
+
+        blocker: TerminalBlockerWire | null
+        /**
+         * The academy's Ops switch `peripherals.cardTerminal` (off everywhere until an operator turns it on).
+         */
+        academySwitch: boolean
+
+        /**
+         * Stripe offers Terminal in the academy's Stripe account country.
+         */
+        offered: boolean
+
+        /**
+         * When the list of countries was checked against Stripe's documents (ISO date).
+         */
+        offeredCheckedOn: string
+
+        /**
+         * The country of the academy's Stripe account (ISO alpha-2), or null without one.
+         */
+        accountCountry: string | null
+
+        /**
+         * The academy's Stripe account takes card payments.
+         */
+        accountActive: boolean
+
+        /**
+         * The reader location on the current account, or null when none is set there.
+         */
+        location: TerminalLocationWire | null
+    }
+
+    export interface WalletGrantWire {
+        remainingMinor: number
+        expired: boolean
+        expiringSoon: boolean
+        id: string
+        payerUserId: string
+        source: string
+        amountMinor: number
+        currency: string
+        grantedAt: string
+        expiresOn: string | null
+        reason: string
+        grantedBy: string | null
+    }
+
+    export interface WalletHistoryRowWire {
+        id: string
+        at: string
+        kind: string
+        description: string
+        amount: Money
+        balanceAfter: Money
+        source: string | null
+        expiresOn: string | null
+    }
+
+    export interface WalletViewWire {
+        balance: Money
+        usable: Money
+        grants: WalletGrantWire[]
+        history: WalletHistoryRowWire[]
+    }
+
+    export interface ZatcaDataWire {
+        uuid: string
+        number: string
+        kind: string
+        typeCode: number
+        transactionCode: string
+        issueDate: string
+        issueTime: string
+        icv: number
+        previousInvoiceHash: string
+        currency: string
+        seller: ZatcaPartyWire
+        buyer: ZatcaPartyWire | null
+        billingReference: {
+            invoiceNumber: string
+            reason: string
+        } | null
+        lines: {
+            id: number
+            name: string
+            quantity: number
+            unitPrice: string
+            netAmount: string
+            vatRate: string
+            vatAmount: string
+            vatCategory: string
+        }[]
+        totals: {
+            net: string
+            vat: string
+            total: string
+        }
+        qr: string
+    }
+
+    export interface ZatcaPartyWire {
+        name: string
+        vatNumber: string | null
+        crNumber: string | null
+        address: {
+            street: string
+            buildingNumber: string
+            district: string
+            city: string
+            postalCode: string
+            country: string
+            additionalNumber?: string
+        } | null
+    }
+
+    export interface ZatcaPreviewWire {
+        ready: boolean
+        missing: string[]
+        /**
+         * ZatcaInvoiceData (UBL fields + QR TLV); null when the issuer isn't a KSA entity.
+         */
+        data: ZatcaDataWire | null
+    }
+
+    export interface ZatcaProfileJson {
+        enabled: boolean
+        defaultKind: "simplified" | "standard"
+        address: commerce.ZatcaAddress
+        invoicePrefix: string
+        onboarding: "not_started" | "compliance_csid" | "production_csid"
+    }
+
+    export interface SeedCommerceResult {
+        tenants: number
+        skipped: number
+        errors: string[]
+    }
+
+    export interface IssuerViewWire {
+        entityId: string
+        legalName: string
+        country: string
+        regime: {
+            country: string
+            name: string
+            rateBps: number
+            taxNumberLabel: string
+            eInvoicing: string | null
+        }
+        vatNumberMasked: string
+        inheritedFrom: string | null
+        missing: string[]
+    }
+
+    /**
+     * A payout bank for one currency: last 4 and bank name only.
+     */
+    export interface PayoutBank {
+        /**
+         * ISO 4217, lower case as Stripe sends it.
+         */
+        currency: string
+
+        last4: string
+        bankName: string | null
+    }
+
+    /**
+     * Stripe's payout `failure_code` as a fixed set the console words; anything new is `other`.
+     */
+    export type PayoutFailureCode = "account_closed" | "account_frozen" | "bank_account_restricted" | "bank_ownership_changed" | "could_not_process" | "debit_not_authorized" | "declined" | "incorrect_account_holder_address" | "incorrect_account_holder_name" | "incorrect_account_holder_tax_id" | "insufficient_funds" | "invalid_account_number" | "invalid_currency" | "no_account" | "unsupported_card" | "other"
+
+    export interface PayoutSchedule {
+        interval: "manual" | "daily" | "weekly" | "monthly"
+        /**
+         * Working days between a payment and its payout (`delay_days`); null when manual.
+         */
+        delayDays: number | null
+
+        /**
+         * `monday` … `friday`, for a weekly schedule.
+         */
+        weeklyAnchor: string | null
+
+        /**
+         * 1 to 31, for a monthly schedule.
+         */
+        monthlyAnchor: number | null
+    }
+
+    /**
+     * What one balance transaction inside a payout was, as a fixed set the console words.
+     */
+    export type PayoutTransactionKind = "payment" | "refund" | "dispute" | "fee" | "other"
 }

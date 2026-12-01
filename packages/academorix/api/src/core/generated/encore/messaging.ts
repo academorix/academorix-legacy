@@ -22,31 +22,6 @@ export namespace messaging {
     export type DeliveryState = "sent" | "delivered" | "read"
 
     /**
-     * The notice as the client gets it (ids are public ids, times ISO).
-     */
-    export interface HeldRepliesNoticeWire {
-        /**
-         * How many replies arrived while messaging was off (replayed in the last 7 days, own threads).
-         */
-        count: number
-
-        /**
-         * The conversations they went into, newest replay first (at most 20).
-         */
-        threads: {
-            threadId: string
-            subject: string
-            count: number
-            replayedAt: string
-        }[]
-
-        /**
-         * The newest replay: the notice's identity (a dismissal holds until the next one).
-         */
-        replayedAt: string | null
-    }
-
-    /**
      * What a message shows under a link. `imageFileId` is a file in the academy's private bucket.
      */
     export interface LinkPreview {
@@ -69,14 +44,6 @@ export namespace messaging {
         messageId: string
         senderName: string
         preview: string
-    }
-
-    export interface UpdateMessagingQuickReactionsRequest {
-        idempotencyKey: string
-        /**
-         * Exactly three different reactions from `choices`, in the order they show.
-         */
-        reactions: string[]
     }
 
     export class ServiceClient {
@@ -256,16 +223,16 @@ export namespace messaging {
             return await resp.json() as ThreadDetailWire
         }
 
-        public async messagingCrestReaction(): Promise<lib.CrestReactionWire> {
+        public async messagingCrestReaction(): Promise<service_kit.CrestReactionWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/messages/crest-reaction`)
-            return await resp.json() as lib.CrestReactionWire
+            return await resp.json() as service_kit.CrestReactionWire
         }
 
-        public async messagingQuickReactions(): Promise<lib.QuickReactionsWire> {
+        public async messagingQuickReactions(): Promise<service_kit.QuickReactionsWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/messages/quick-reactions`)
-            return await resp.json() as lib.QuickReactionsWire
+            return await resp.json() as service_kit.QuickReactionsWire
         }
 
         /**
@@ -619,7 +586,7 @@ export namespace messaging {
             return await this.baseClient.createStreamIn(`/messaging/stream`)
         }
 
-        public async updateMessagingQuickReactions(params: UpdateMessagingQuickReactionsRequest): Promise<lib.QuickReactionsWire> {
+        public async updateMessagingQuickReactions(params: UpdateMessagingQuickReactionsRequest): Promise<service_kit.QuickReactionsWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -632,7 +599,7 @@ export namespace messaging {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/messages/quick-reactions`, JSON.stringify(body), {headers})
-            return await resp.json() as lib.QuickReactionsWire
+            return await resp.json() as service_kit.QuickReactionsWire
         }
     }
 
@@ -854,6 +821,31 @@ export namespace messaging {
         durationSeconds?: number | null
     }
 
+    /**
+     * The notice as the client gets it (ids are public ids, times ISO).
+     */
+    export interface HeldRepliesNoticeWire {
+        /**
+         * How many replies arrived while messaging was off (replayed in the last 7 days, own threads).
+         */
+        count: number
+
+        /**
+         * The conversations they went into, newest replay first (at most 20).
+         */
+        threads: {
+            threadId: string
+            subject: string
+            count: number
+            replayedAt: string
+        }[]
+
+        /**
+         * The newest replay: the notice's identity (a dismissal holds until the next one).
+         */
+        replayedAt: string | null
+    }
+
     export interface MessagingFrame {
         /**
          * `hello` on connect, `message` / `read` / `update` / `delivered` per thread event, `ping` as
@@ -864,5 +856,13 @@ export namespace messaging {
         threadId?: string
         messageId?: string
         at?: string
+    }
+
+    export interface UpdateMessagingQuickReactionsRequest {
+        idempotencyKey: string
+        /**
+         * Exactly three different reactions from `choices`, in the order they show.
+         */
+        reactions: string[]
     }
 }

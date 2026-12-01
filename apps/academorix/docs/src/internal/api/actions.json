@@ -23,8 +23,8 @@
   "withRiskRead": 1238,
   "withRiskUnknown": 1831,
   "riskBySource": {
-   "permission": 1141,
-   "declared": 97,
+   "permission": 1143,
+   "declared": 95,
    "unknown": 1831
   },
   "riskByLevel": {
@@ -30484,7 +30484,7 @@
     "type": null,
     "hash": "1e223a4fdad8"
    },
-   "source": "services/platform/config/scheduler-heartbeat.ts"
+   "source": "services/platform/config/src/modules/bootstrap/actions/scheduler-heartbeat.action.ts"
   },
   {
    "key": "config.setFlagOverride",
@@ -51504,12 +51504,12 @@
    "permission": [
     "iam.grants.view"
    ],
-   "permissionSource": "declared",
+   "permissionSource": "literal",
    "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L1",
-   "riskSource": "declared",
+   "riskSource": "permission",
    "idempotency": "none",
    "audit": [],
    "resource": "access",
@@ -52673,14 +52673,14 @@
    "permission": [
     "iam.grants.view"
    ],
-   "permissionSource": "declared",
+   "permissionSource": "literal",
    "permissionChecks": [
     "iam.grants.manage"
    ],
    "guards": [],
    "roleGates": [],
    "risk": "L1",
-   "riskSource": "declared",
+   "riskSource": "permission",
    "idempotency": "none",
    "audit": [],
    "resource": "staffAdmin",
@@ -141977,7 +141977,7 @@
     "type": "DeviceWire",
     "hash": "30e98e36525b"
    },
-   "source": "services/workforce/workforce/src/modules/workforce/functions/api-devices.ts"
+   "source": "services/workforce/workforce/src/modules/workforce/actions/api-devices.action.ts"
   },
   {
    "key": "workforce.approveLeave",
@@ -142249,7 +142249,7 @@
     "type": "DeviceWire",
     "hash": "30e98e36525b"
    },
-   "source": "services/workforce/workforce/src/modules/workforce/functions/api-devices.ts"
+   "source": "services/workforce/workforce/src/modules/workforce/actions/api-devices.action.ts"
   },
   {
    "key": "workforce.askSwap",
@@ -143594,7 +143594,7 @@
     "type": null,
     "hash": "6d28e049e19e"
    },
-   "source": "services/workforce/workforce/src/modules/workforce/functions/api-devices.ts"
+   "source": "services/workforce/workforce/src/modules/workforce/actions/api-devices.action.ts"
   },
   {
    "key": "workforce.listHandovers",
@@ -144641,7 +144641,7 @@
     "type": "DeviceWire",
     "hash": "30e98e36525b"
    },
-   "source": "services/workforce/workforce/src/modules/workforce/functions/api-devices.ts"
+   "source": "services/workforce/workforce/src/modules/workforce/actions/api-devices.action.ts"
   },
   {
    "key": "workforce.rejectSwap",
@@ -144903,7 +144903,7 @@
     "type": "DeviceWire",
     "hash": "30e98e36525b"
    },
-   "source": "services/workforce/workforce/src/modules/workforce/functions/api-devices.ts"
+   "source": "services/workforce/workforce/src/modules/workforce/actions/api-devices.action.ts"
   },
   {
    "key": "workforce.saveAvailability",

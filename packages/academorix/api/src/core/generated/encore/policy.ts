@@ -6,7 +6,7 @@
 /* jshint ignore:start */
 /*jslint-disable*/
 
-import type { src } from "./site";
+import type { site } from "./site";
 
 export namespace policy {
     export interface AiClientBlockRequest {
@@ -45,7 +45,7 @@ export namespace policy {
 
     export interface AiPolicyBriefWire {
         enabled: boolean
-        roles: src.AiPolicyRole[]
+        roles: site.AiPolicyRole[]
     }
 
     /**
@@ -92,12 +92,12 @@ export namespace policy {
 
     export interface AiPolicyCeilingWire {
         channels: AiPolicyChannelsWire
-        connectRoles: src.AiPolicyRole[]
-        generatedTools: src.AiGeneratedToolsCeiling
+        connectRoles: site.AiPolicyRole[]
+        generatedTools: site.AiGeneratedToolsCeiling
         /**
          * The most open mode an academy may choose.
          */
-        approvalMode: src.AiApprovalMode
+        approvalMode: site.AiApprovalMode
 
         brief: boolean
         transcriptDaysMax: number
@@ -150,7 +150,7 @@ export namespace policy {
     }
 
     export interface AiPolicyRoleToolsWire {
-        role: src.AiPolicyRole
+        role: site.AiPolicyRole
         /**
          * Generated tool names.
          */
@@ -200,12 +200,12 @@ export namespace policy {
 
     export interface AiPolicyWire {
         channels: AiPolicyChannelsWire
-        connectRoles: src.AiPolicyRole[]
+        connectRoles: site.AiPolicyRole[]
         tools: AiPolicyRoleToolsWire[]
         /**
          * ACA-2723's words: elicitation_or_app | app_only | off
          */
-        approvalMode: src.AiApprovalMode
+        approvalMode: site.AiApprovalMode
 
         brief: AiPolicyBriefWire
         transcriptDays: number
@@ -218,7 +218,7 @@ export namespace policy {
          */
         service: string
 
-        kind: src.AiGeneratedToolKind
+        kind: site.AiGeneratedToolKind
     }
 
     export interface SetAiPolicyCeilingRequest {

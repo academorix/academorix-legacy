@@ -9,7 +9,7 @@
 import { makeRecord, BaseClient } from "./base";
 import type { safety } from "./safety";
 import type { contracts } from "./contracts";
-import type { src } from "./site";
+import type { site } from "./site";
 
 /**
  * workforce — the duty rota (shifts and who is on them), shift swaps and cover offers, staff
@@ -18,1946 +18,6 @@ import type { src } from "./site";
  * for now, behind the `workforce` module flag.
  */
 export namespace workforce {
-    export interface ApplyItemWire {
-        templateSlotId: string
-        seat: number
-        startsAt: string
-        endsAt: string
-        role: string
-        /**
-         * new: made (or would be) · exists: that slot seat already has a shift that day · past: already over
-         */
-        state: "new" | "exists" | "past"
-
-        /**
-         * The shift made or already there; null for a dry run's new shift and for a past one.
-         */
-        shiftId: string | null
-    }
-
-    export interface ApplyTaskTemplateRequest {
-        idempotencyKey: string
-        /**
-         * The shift the lines go on (`wsh_…`): live, not ended, at the template's venue when it has one.
-         */
-        shiftId: string
-    }
-
-    export interface ApplyTaskTemplateResponse {
-        templateId: string
-        shiftId: string
-        /**
-         * The tasks written, in template order.
-         */
-        tasks: contracts.WorkforceTaskWire[]
-    }
-
-    export interface ApplyTemplateRequest {
-        idempotencyKey: string
-        /**
-         * First academy-local date (YYYY-MM-DD).
-         */
-        fromDate: string
-
-        /**
-         * Last academy-local date, included.
-         */
-        toDate: string
-
-        /**
-         * True: work out the shifts and change nothing.
-         */
-        dryRun: boolean
-    }
-
-    export interface ApplyTemplateWire {
-        dryRun: boolean
-        created: number
-        skippedExisting: number
-        skippedPast: number
-        items: ApplyItemWire[]
-    }
-
-    export interface AskRequest {
-        idempotencyKey: string
-        /**
-         * What the person calls the phone ("Lina's iPhone"), 1 to 60 characters.
-         */
-        label: string
-
-        platform: DevicePlatform
-        /**
-         * The PUBLIC half of the key the phone made in its secure chip: base64url, no padding. P-256 as SPKI DER or the raw
-         * uncompressed point (the iOS export), or RSA of at least 2048 bits as SPKI DER.
-         */
-        publicKey: string
-    }
-
-    export interface AskSwapRequest {
-        idempotencyKey: string
-        /**
-         * The shift (`wsh_…`) the caller holds and wants to give away.
-         */
-        shiftId: string
-
-        /**
-         * swap | cover
-         */
-        kind: string
-
-        /**
-         * The staff member (`usr_…`) asked. A swap needs one; a cover offer without one is open to anyone.
-         */
-        toStaffId?: string | null
-
-        /**
-         * A swap only: a shift the taker holds that the caller takes in exchange.
-         */
-        offeredShiftId?: string | null
-
-        /**
-         * The caller's own words (not audited).
-         */
-        reason?: string | null
-    }
-
-    export interface AssignShiftRequest {
-        idempotencyKey: string
-        /**
-         * The staff member (`usr_…`) who takes the shift.
-         */
-        staffId: string
-    }
-
-    export type AssignmentStatus = "assigned" | "confirmed" | "released"
-
-    export interface AssignmentWire {
-        id: string
-        shiftId: string
-        /**
-         * Null once the person's account was erased.
-         */
-        staffId: string | null
-
-        status: AssignmentStatus
-        assignedBy: string | null
-        createdAt: string
-    }
-
-    export interface AutoStatusRequest {
-        idempotencyKey: string
-        /**
-         * Work a status out from the schedule and the clock-in (default off).
-         */
-        autoFromSchedule: boolean
-    }
-
-    export type AvailabilityKind = "weekly" | "date"
-
-    export interface AvailabilityList {
-        items: AvailabilityWire[]
-    }
-
-    export interface AvailabilityWindowInput {
-        kind: AvailabilityKind
-        /**
-         * 0 (Sunday) to 6; only for a weekly window.
-         */
-        weekday?: number | null
-
-        /**
-         * YYYY-MM-DD; only for a date window.
-         */
-        onDate?: string | null
-
-        /**
-         * Minutes of the academy's day, 0..1440.
-         */
-        fromMinute: number
-
-        toMinute: number
-        available: boolean
-        note?: string | null
-    }
-
-    export interface AvailabilityWire {
-        id: string
-        staffId: string | null
-        kind: AvailabilityKind
-        /**
-         * 0 (Sunday) to 6; only for a weekly window.
-         */
-        weekday: number | null
-
-        /**
-         * YYYY-MM-DD; only for a date window.
-         */
-        onDate: string | null
-
-        fromMinute: number
-        toMinute: number
-        available: boolean
-        note: string | null
-        updatedAt: string
-    }
-
-    export interface CancelShiftRequest {
-        idempotencyKey: string
-        reason?: string | null
-    }
-
-    export interface ChallengeRequest {
-        idempotencyKey: string
-        /**
-         * clock_in | clock_out | inspection_visit
-         */
-        purpose: PresencePurpose
-
-        /**
-         * What it will prove: the inspection handshake id for a visit; none for the clock.
-         */
-        subject?: string
-    }
-
-    export type ChecklistKind = "opening" | "closing"
-
-    /**
-     * One opening or closing checklist: a template's lines on one shift, with their progress.
-     */
-    export interface ChecklistWire {
-        shiftId: string
-        venueId: string
-        /**
-         * The shift's role (the academy's word).
-         */
-        role: string
-
-        startsAt: string
-        endsAt: string
-        templateId: string
-        /**
-         * The template's name; null when it can't be read.
-         */
-        templateName: string | null
-
-        checklist: ChecklistKind
-        /**
-         * Live lines.
-         */
-        total: number
-
-        done: number
-        /**
-         * Every live line is done.
-         */
-        complete: boolean
-
-        /**
-         * The live lines, in template order.
-         */
-        tasks: contracts.WorkforceTaskWire[]
-    }
-
-    export interface ClearStatusRequest {
-        idempotencyKey: string
-    }
-
-    /**
-     * A clock event's presence proof: the bound phone's signed yes, its device id and when the server recorded it.
-     */
-    export interface ClockEventProofWire {
-        proofId: string
-        deviceId: string | null
-        verified: boolean
-        at: string
-    }
-
-    export interface ClockEventWire {
-        id: string
-        staffId: string | null
-        shiftId: string | null
-        kind: ClockKind
-        method: ClockMethod
-        at: string
-        phoneSeenAt: string | null
-        recordedOffline: boolean
-        /**
-         * Whether the phone was at the venue; null when no check was possible. Never a coordinate.
-         */
-        atVenue: boolean | null
-
-        distanceM: number | null
-        /**
-         * The closed words of `CLOCK_WORDS`: the stored flags plus duplicate_in, no_open_in, weak_location.
-         */
-        flags: ClockWord[]
-
-        reason: string | null
-        enteredBy: string | null
-        /**
-         * The presence proof that backed a phone event (ACA-1975); null without one. Never a signature or anything biometric.
-         */
-        proof: ClockEventProofWire | null
-
-        createdAt: string
-    }
-
-    /**
-     * The words a clock event's `flags` may hold.
-     */
-    export type ClockFlag = "off_site" | "remote" | "offline" | "late" | "early" | "no_shift" | "no_venue_pin" | "manual"
-
-    export type ClockKind = "in" | "out"
-
-    export type ClockMethod = "own_phone" | "manager"
-
-    export interface ClockRequest {
-        idempotencyKey: string
-        /**
-         * in | out
-         */
-        kind: string
-
-        /**
-         * The shift (`wsh_…`) being clocked; default: the caller's one live shift around now.
-         */
-        shiftId?: string
-
-        /**
-         * The phone's reading at the moment. Reduced to at venue yes / no + a distance; never kept.
-         */
-        lat?: number
-
-        lng?: number
-        /**
-         * The reading's accuracy radius in metres; wider than the place radius counts as unknown.
-         */
-        accuracyM?: number
-
-        /**
-         * When the phone saw the moment (ISO): older than two minutes marks the event offline.
-         */
-        phoneSeenAt?: string
-
-        /**
-         * The caller's presence proof (`wpp_…`, from POST /workforce/presence/proof) for this kind; spent by this event.
-         */
-        proofId?: string
-    }
-
-    export type ClockWord = ClockFlag | "duplicate_in" | "no_open_in" | "weak_location"
-
-    export type CoverGap = "first_aider" | "safeguarding_lead"
-
-    export interface CreateShiftRequest {
-        idempotencyKey: string
-        /**
-         * The facilities venue (`res_…`).
-         */
-        venueId: string
-
-        role: string
-        startsAt: string
-        endsAt: string
-        /**
-         * Worked away from the venue: a phone clock-in is not place-checked against the pin.
-         */
-        offSite?: boolean
-
-        /**
-         * May be worked from anywhere (a phone clock-in is not refused away from the venue).
-         */
-        remoteAllowed?: boolean
-
-        note?: string | null
-    }
-
-    export interface CreateTaskRequest {
-        idempotencyKey: string
-        /**
-         * The shift it belongs to (`wsh_…`); omit for a task given to a person directly.
-         */
-        shiftId?: string | null
-
-        /**
-         * Who it is for (`usr_…`); omit on a shift task for whoever is on the shift.
-         */
-        staffId?: string | null
-
-        /**
-         * The academy's own words, 1 to 120 characters on one line. Never a child's name.
-         */
-        title: string
-
-        /**
-         * The local date it is due (YYYY-MM-DD): required with no shift; on a shift it is the shift's start date.
-         */
-        dueOn?: string | null
-    }
-
-    export interface CreateTaskTemplateRequest {
-        idempotencyKey: string
-        /**
-         * The academy's own name for it, 1 to 80 characters ("Saturday opening").
-         */
-        name: string
-
-        /**
-         * tasks | opening | closing
-         */
-        kind: TaskTemplateKind
-
-        /**
-         * The venue (`res_…`): required for an opening or closing checklist, optional otherwise.
-         */
-        venueId?: string | null
-
-        /**
-         * 1 to 30 lines, each a task title of 1 to 120 characters, in order. Never a child's name.
-         */
-        items: string[]
-    }
-
-    export interface CreateTemplateRequest {
-        idempotencyKey: string
-        /**
-         * The facilities venue (`res_…`).
-         */
-        venueId: string
-
-        name: string
-        note?: string | null
-        slots: SlotInput[]
-    }
-
-    export interface DecideLeaveRequest {
-        idempotencyKey: string
-        /**
-         * Shown to the person who asked (up to 500 characters). Never in the audit.
-         */
-        note?: string | null
-    }
-
-    export interface DecideLeaveRequest {
-        idempotencyKey: string
-        /**
-         * Shown to the person who asked (up to 500 characters). Never in the audit.
-         */
-        note?: string | null
-    }
-
-    export interface DecideRequest {
-        idempotencyKey: string
-        /**
-         * Shown to the person who asked (up to 500 characters). Never in the audit.
-         */
-        note?: string | null
-    }
-
-    export interface DecideRequest {
-        idempotencyKey: string
-        /**
-         * The state the caller last saw; a different stored state answers `aborted`.
-         */
-        expectedState?: string | null
-    }
-
-    export interface DecideRequest {
-        idempotencyKey: string
-        /**
-         * Shown to the person who asked (up to 500 characters). Never in the audit.
-         */
-        note?: string | null
-    }
-
-    export interface DecideRequest {
-        idempotencyKey: string
-        /**
-         * The state the caller last saw; a different stored state answers `aborted`.
-         */
-        expectedState?: string | null
-    }
-
-    export interface DecideRequest {
-        idempotencyKey: string
-        /**
-         * The state the caller last saw; a different stored state answers `aborted`.
-         */
-        expectedState?: string | null
-    }
-
-    export interface DecideRequest {
-        idempotencyKey: string
-        /**
-         * Shown to the person who asked (up to 500 characters). Never in the audit.
-         */
-        note?: string | null
-    }
-
-    export interface DecisionRequest {
-        /**
-         * A manager's words on the decision (not audited).
-         */
-        decisionNote?: string | null
-
-        idempotencyKey: string
-        /**
-         * The state the caller last saw; a different stored state answers `aborted`.
-         */
-        expectedState?: string | null
-    }
-
-    export interface DecisionRequest {
-        /**
-         * A manager's words on the decision (not audited).
-         */
-        decisionNote?: string | null
-
-        idempotencyKey: string
-        /**
-         * The state the caller last saw; a different stored state answers `aborted`.
-         */
-        expectedState?: string | null
-    }
-
-    export type DevicePlatform = "ios" | "android"
-
-    export type DeviceStatus = "requested" | "active" | "rejected" | "revoked" | "replaced"
-
-    export interface DeviceWire {
-        id: string
-        staffId: string
-        label: string
-        platform: DevicePlatform
-        /**
-         * The first 16 hex characters of the key's SHA-256: enough for a manager to tell two phones apart.
-         */
-        fingerprint: string
-
-        status: DeviceStatus
-        requestedAt: string
-        decidedBy: string | null
-        decidedAt: string | null
-        /**
-         * The manager's words to the person (a rejection or revoke reason).
-         */
-        decisionNote: string | null
-
-        /**
-         * Server answers: whether THIS caller may decide (approve / reject) or end it now.
-         */
-        canDecide: boolean
-
-        canRevoke: boolean
-    }
-
-    export interface DraftRequest {
-        /**
-         * A shift (`wsh_…`) of the caller's to hand over; default: the one open now.
-         */
-        shiftId?: string
-    }
-
-    export interface GetAvailabilityRequest {
-        /**
-         * Another person's windows (`usr_…`): only with `workforce.view` / `workforce.manage`.
-         */
-        staffId?: string
-    }
-
-    export interface HandoverChecksWire {
-        keysReturned: boolean
-        pickupsDone: boolean
-        issueReported: boolean
-        equipmentBack: boolean
-    }
-
-    /**
-     * The shift a staff member can hand over now, and who comes next at its venue.
-     */
-    export interface HandoverDraftWire {
-        shift: {
-            id: string
-            venueId: string
-            venueName: string | null
-            role: string
-            startsAt: string
-            endsAt: string
-        } | null
-        /**
-         * The people on the venue's next shifts, earliest first (the first is the suggestion).
-         */
-        nextPeople: {
-            staffId: string
-            name: string | null
-            shiftStartsAt: string
-        }[]
-
-        suggestedToStaffId: string | null
-        /**
-         * The longest note the server takes, in characters.
-         */
-        noteMax: number
-    }
-
-    /**
-     * A shift handover as its author, its recipient (for one to the next shift: the people who take
-     * over at its venue) and `workforce.view` holders read it. Names come
-     * from the academy's own member list at read time (null when not found); the venue's name from
-     * the schedule. The note is the author's words (never a child's health).
-     */
-    export interface HandoverWire {
-        id: string
-        shiftId: string | null
-        venueId: string | null
-        venueName: string | null
-        /**
-         * The handed-over shift's end (ISO), null once the shift is gone.
-         */
-        shiftEndsAt: string | null
-
-        fromStaffId: string | null
-        fromName: string | null
-        /**
-         * null: for whoever runs the venue's next shift, that is everyone with a live shift at the venue
-         * starting from an hour before the handed-over shift ends until 12 hours after. Also null once a
-         * named recipient's account is erased; that handover never goes to the next shift (it stays with
-         * its author and `workforce.view` holders).
-         */
-        toStaffId: string | null
-
-        toName: string | null
-        checks: HandoverChecksWire
-        note: string | null
-        createdAt: string
-        expiresAt: string
-        readAt: string | null
-        readBy: string | null
-        /**
-         * Nobody has read it yet and the caller is its recipient, or (for one to the next shift) takes
-         * over at its venue; the first of them to read it marks it read.
-         */
-        canMarkRead: boolean
-    }
-
-    export interface HoursLine {
-        staffId: string
-        /**
-         * Paired minutes in the range.
-         */
-        workedMinutes: number
-
-        /**
-         * The planned length of the distinct shifts worked or assigned.
-         */
-        scheduledMinutes: number
-
-        /**
-         * Minutes worked past each shift's length (entries on a shift only).
-         */
-        overtimeMinutes: number
-
-        /**
-         * Minutes worked outside any shift.
-         */
-        outsideShiftMinutes: number
-
-        /**
-         * Local dates with any worked minutes.
-         */
-        daysWorked: number
-
-        /**
-         * Entries still missing a side or in progress.
-         */
-        openEntries: number
-
-        /**
-         * Entries a person should look at (the timesheet's own count).
-         */
-        exceptions: number
-
-        /**
-         * No open entry: the hours can go to payroll as they stand.
-         */
-        ready: boolean
-    }
-
-    export interface HoursToPayResponse {
-        from: string
-        to: string
-        /**
-         * The academy's IANA time zone the dates are in.
-         */
-        timeZone: string
-
-        /**
-         * One line per person with an entry in the range, the most worked first. Minutes only.
-         */
-        people: HoursLine[]
-
-        totals: HoursTotals
-    }
-
-    export interface HoursTotals {
-        people: number
-        workedMinutes: number
-        scheduledMinutes: number
-        overtimeMinutes: number
-        outsideShiftMinutes: number
-        openEntries: number
-        exceptions: number
-        /**
-         * People whose hours are ready.
-         */
-        ready: number
-    }
-
-    export interface InsightPeriodWire {
-        from: string
-        to: string
-        timeZone: string
-        coverChecked: boolean
-        /**
-         * True when the period held more shifts or events than the read cap, so the figures are partial.
-         */
-        truncated: boolean
-
-        board: PeriodBoard
-    }
-
-    export interface InsightResponse {
-        from: string
-        to: string
-        /**
-         * The academy's IANA time zone the dates are in.
-         */
-        timeZone: string
-
-        shifts: {
-            total: number
-            /**
-             * Not cancelled, nobody on it.
-             */
-            open: number
-
-            assigned: number
-            cancelled: number
-            /**
-             * Planned minutes of the shifts that are not cancelled.
-             */
-            plannedMinutes: number
-
-            /**
-             * Assigned share of the live shifts, 0..100 (whole percent); null with none.
-             */
-            filledPercent: number | null
-        }
-        tasks: {
-            total: number
-            open: number
-            done: number
-            cancelled: number
-            /**
-             * Open and due before today.
-             */
-            overdue: number
-
-            /**
-             * Done share of the live tasks, 0..100; null with none.
-             */
-            donePercent: number | null
-        }
-        checklists: {
-            total: number
-            complete: number
-        }
-        hours: {
-            workedMinutes: number
-            overtimeMinutes: number
-            openEntries: number
-            exceptions: number
-            /**
-             * Entries flagged late.
-             */
-            late: number
-
-            /**
-             * Assigned shifts that ended with no clock at all.
-             */
-            noClock: number
-        }
-        requests: {
-            pendingLeave: number
-            pendingSwaps: number
-        }
-    }
-
-    export interface InsightTodayWire {
-        /**
-         * The academy-local date the board is for.
-         */
-        date: string
-
-        timeZone: string
-        /**
-         * The instant the board was worked out at.
-         */
-        asOf: string
-
-        /**
-         * False when safety did not answer: the cover answers are null.
-         */
-        coverChecked: boolean
-
-        /**
-         * True when the day held more shifts or events than the read cap, so the figures are partial.
-         */
-        truncated: boolean
-
-        board: TodayBoard
-    }
-
-    export type LapsingStatus = "expiring" | "expired"
-
-    /**
-     * An entitlement with the days used (approved requests of that year and kind) and what is left.
-     */
-    export interface LeaveBalanceWire {
-        staffId: string
-        year: number
-        kind: LeaveKind
-        entitledDays: number
-        usedDays: number
-        remainingDays: number
-        setBy: string | null
-        updatedAt: string | null
-    }
-
-    export type LeaveKind = "annual" | "sick" | "unpaid" | "other"
-
-    export interface LeaveRequestedWire {
-        /**
-         * True when annual leave was checked against an entitlement; false = none set (or not annual).
-         */
-        balanceKnown: boolean
-
-        /**
-         * Annual days left before this request, in the tightest year touched; null when unknown.
-         */
-        remainingDays: number | null
-
-        id: string
-        staffId: string | null
-        kind: LeaveKind
-        fromDate: string
-        toDate: string
-        days: number
-        note: string | null
-        state: LeaveState
-        decidedBy: string | null
-        decidedAt: string | null
-        decisionNote: string | null
-        createdAt: string
-        updatedAt: string
-    }
-
-    export type LeaveState = "requested" | "approved" | "declined" | "cancelled"
-
-    export interface LeaveWire {
-        id: string
-        staffId: string | null
-        kind: LeaveKind
-        fromDate: string
-        toDate: string
-        days: number
-        note: string | null
-        state: LeaveState
-        decidedBy: string | null
-        decidedAt: string | null
-        decisionNote: string | null
-        createdAt: string
-        updatedAt: string
-    }
-
-    export interface ListBalancesRequest {
-        /**
-         * Another person's balances (`usr_…`): only with `workforce.view` / `workforce.manage`.
-         */
-        staffId?: string
-
-        year?: number
-        /**
-         * annual | sick | unpaid | other
-         */
-        kind?: string
-
-        cursor?: string
-        limit?: number
-    }
-
-    export interface ListChecklistsRequest {
-        /**
-         * The local date (YYYY-MM-DD) in the academy's zone; default today.
-         */
-        on?: string
-
-        /**
-         * One venue (`res_…`).
-         */
-        venueId?: string
-
-        /**
-         * opening | closing
-         */
-        kind?: string
-    }
-
-    export interface ListChecklistsResponse {
-        /**
-         * The local date read.
-         */
-        on: string
-
-        /**
-         * The academy's IANA time zone.
-         */
-        timeZone: string
-
-        items: ChecklistWire[]
-    }
-
-    export interface ListClockRequest {
-        /**
-         * One staff member (`usr_…`); only for `workforce.view` holders.
-         */
-        staffId?: string
-
-        /**
-         * Events at or after this instant (ISO).
-         */
-        from?: string
-
-        /**
-         * Events before this instant (ISO).
-         */
-        to?: string
-
-        /**
-         * true: only events that carry flags.
-         */
-        exceptions?: boolean
-
-        cursor?: string
-        limit?: number
-    }
-
-    export interface ListHandoversRequest {
-        /**
-         * inbox (to me, default) | sent (by me) | all (workforce.view / .manage)
-         */
-        box?: string
-
-        /**
-         * Handovers written at or after this instant (ISO).
-         */
-        from?: string
-
-        /**
-         * Handovers written before this instant (ISO).
-         */
-        to?: string
-
-        cursor?: string
-        limit?: number
-    }
-
-    export interface ListLeaveRequest {
-        /**
-         * Another person's requests (`usr_…`): only with `workforce.view` / `workforce.manage`.
-         */
-        staffId?: string
-
-        /**
-         * requested | approved | declined | cancelled
-         */
-        state?: string
-
-        /**
-         * annual | sick | unpaid | other
-         */
-        kind?: string
-
-        /**
-         * Requests that end on or after this date (YYYY-MM-DD).
-         */
-        from?: string
-
-        /**
-         * Requests that start on or before this date (YYYY-MM-DD).
-         */
-        to?: string
-
-        cursor?: string
-        limit?: number
-    }
-
-    export interface ListRequest {
-        status?: DeviceStatus
-        /**
-         * One staff member (`usr_…`); only for `workforce.view` holders.
-         */
-        staffId?: string
-    }
-
-    export interface ListShiftsRequest {
-        /**
-         * Shifts that end after this instant (ISO).
-         */
-        from?: string
-
-        /**
-         * Shifts that start before this instant (ISO).
-         */
-        to?: string
-
-        venueId?: string
-        /**
-         * open | assigned | cancelled
-         */
-        status?: string
-
-        cursor?: string
-        limit?: number
-    }
-
-    export interface ListSwapsRequest {
-        /**
-         * asked | accepted | approved | declined | cancelled | rejected | expired, as the request
-         * reads now (a live request on a shift that has started is `expired`).
-         */
-        state?: string
-
-        shiftId?: string
-        /**
-         * Requests on shifts that end after this instant (ISO).
-         */
-        from?: string
-
-        /**
-         * Requests on shifts that start before this instant (ISO).
-         */
-        to?: string
-
-        cursor?: string
-        limit?: number
-    }
-
-    export interface ListTaskTemplatesRequest {
-        /**
-         * tasks | opening | closing
-         */
-        kind?: string
-
-        /**
-         * Templates of one venue (`res_…`); those with no venue are left out.
-         */
-        venueId?: string
-
-        /**
-         * Include archived templates (default false).
-         */
-        archived?: boolean
-
-        cursor?: string
-        limit?: number
-    }
-
-    export interface ListTasksRequest {
-        /**
-         * Only the caller's own tasks (named for them, or on a shift they are on with nobody named). Always
-         * so for a caller with `workforce.self` alone.
-         */
-        mine?: boolean
-
-        /**
-         * Tasks of one shift (`wsh_…`).
-         */
-        shiftId?: string
-
-        /**
-         * Tasks named for one person (`usr_…`); view / manage only, not with `mine`.
-         */
-        staffId?: string
-
-        /**
-         * Due on or after this local date (YYYY-MM-DD).
-         */
-        from?: string
-
-        /**
-         * Due on or before this local date (YYYY-MM-DD).
-         */
-        to?: string
-
-        /**
-         * open | done | cancelled
-         */
-        state?: string
-
-        cursor?: string
-        limit?: number
-    }
-
-    export interface ListTemplatesRequest {
-        venueId?: string
-        /**
-         * Also the archived ones (default: no).
-         */
-        includeArchived?: boolean
-    }
-
-    export interface ManualClockRequest {
-        idempotencyKey: string
-        /**
-         * The staff member (`usr_…`) the event is for.
-         */
-        staffId: string
-
-        /**
-         * in | out
-         */
-        kind: string
-
-        /**
-         * When it happened (ISO): not in the future, not older than 31 days.
-         */
-        at: string
-
-        shiftId?: string
-        /**
-         * Why (10 to 500 characters); kept with the event and in the audit.
-         */
-        reason: string
-    }
-
-    export interface ManualRequest {
-        idempotencyKey: string
-        /**
-         * The staff member (`usr_…`) whose presence the manager records. Never the manager themself.
-         */
-        staffId: string
-
-        /**
-         * Only inspection_visit: a clock event without a phone is `POST /workforce/clock/manual`.
-         */
-        purpose: PresencePurpose
-
-        /**
-         * The inspection handshake id, when known.
-         */
-        subject?: string
-
-        /**
-         * Why the phone could not answer (10 to 500 characters); kept with the entry and in the audit.
-         */
-        reason: string
-    }
-
-    export interface MyShiftWire {
-        assignmentId: string
-        assignmentStatus: AssignmentStatus
-        id: string
-        venueId: string
-        role: string
-        startsAt: string
-        endsAt: string
-        status: ShiftStatus
-        offSite: boolean
-        remoteAllowed: boolean
-        note: string | null
-        createdBy: string
-        createdAt: string
-        updatedAt: string
-        version: number
-        /**
-         * When the rota was published to the people on it; null while a draft.
-         */
-        publishedAt: string | null
-
-        publishedBy: string | null
-        /**
-         * The template slot this shift was generated from, and which seat of it; else null.
-         */
-        templateSlotId: string | null
-
-        templateSeat: number | null
-    }
-
-    export interface MyShiftsRequest {
-        from?: string
-        to?: string
-        cursor?: string
-        limit?: number
-    }
-
-    /**
-     * The staff member's own view: what they set, their automatic choice and what is shown for them.
-     */
-    export interface MyStatusWire {
-        /**
-         * The word they set, while it is live; null when none was set or it cleared itself.
-         */
-        manual: {
-            word: src.StaffStatusWord
-            setAt: string
-            clearsAt: string
-        } | null
-
-        /**
-         * They chose to have a status worked out from the schedule and the clock-in.
-         */
-        autoFromSchedule: boolean
-
-        shown: ShownStatusWire | null
-    }
-
-    export interface OpenShiftsRequest {
-        from: string
-        to: string
-        venueId?: string
-    }
-
-    export interface PeriodBoard {
-        plannedMinutes: number
-        workedMinutes: number
-        /**
-         * Worked against planned, whole per-mille (null when nothing was planned).
-         */
-        workedShare: number | null
-
-        byVenue: PeriodVenue[]
-        arrivals: number
-        lateArrivals: number
-        earlyArrivals: number
-        /**
-         * Arrivals that were not late, whole per-mille (null with no arrivals).
-         */
-        onTimeShare: number | null
-
-        flaggedEvents: number
-        manualEvents: number
-        openIns: number
-        strayOuts: number
-        emptyShifts: number
-        swapsAsked: number
-        swapsFilled: number
-        /**
-         * Cover and swaps asked that were approved, whole per-mille.
-         */
-        filledShare: number | null
-
-        lapsing: PeriodLapsing[]
-    }
-
-    export interface PeriodLapsing {
-        staffId: string
-        kind: string
-        status: LapsingStatus
-        expiresOn: string
-    }
-
-    export interface PeriodVenue {
-        /**
-         * null: hours clocked with no shift attached.
-         */
-        venueId: string | null
-
-        plannedMinutes: number
-        workedMinutes: number
-    }
-
-    export interface PlanCheckRequest {
-        /**
-         * First academy-local date (YYYY-MM-DD).
-         */
-        from: string
-
-        /**
-         * Last academy-local date, included.
-         */
-        to: string
-
-        venueId?: string
-    }
-
-    export interface PlanCheckWire {
-        from: string
-        to: string
-        findings: PlanFindingWire[]
-        blocks: number
-        warnings: number
-        /**
-         * False when safety could not be asked: the credential findings are missing, the rest are there.
-         */
-        credentialsChecked: boolean
-
-        minRestHours: number
-        maxWeeklyHours: number
-        /**
-         * Which ruled rule blocks and which warns, as the academy's settings say.
-         */
-        rules: PlanRuleModes
-
-        /**
-         * ready: publish at once; needs_override: a manager's reason; blocked: change the plan first.
-         */
-        publish: PublishReadiness
-
-        /**
-         * The warning kinds a manager's reason would override (closed words, sorted).
-         */
-        overridable: string[]
-    }
-
-    export type PlanFindingKind = "rest_too_short" | "overlap" | "weekly_hours_exceeded" | "credential_missing" | "credential_expired" | "leave_clash" | "unavailable" | "no_first_aider" | "no_safeguarding_lead"
-
-    /**
-     * One thing the plan check found: ids, closed words and numbers only (never a name or free text).
-     */
-    export interface PlanFindingWire {
-        kind: PlanFindingKind
-        severity: PlanSeverity
-        staffId: string | null
-        shiftId: string | null
-        value: number | null
-        limit: number | null
-    }
-
-    /**
-     * The severity of each rule the CTO ruling names, as the academy's settings set them.
-     */
-    export interface PlanRuleModes {
-        /**
-         * A person on a shift whose credential safety won't clear (`workforce.rota.credentialRule`).
-         */
-        credential: RuleMode
-
-        /**
-         * A venue-day with nobody as safeguarding lead (`workforce.rota.safeguardingLeadRule`).
-         */
-        safeguardingLead: RuleMode
-
-        /**
-         * A venue-day with nobody as first aider (`workforce.rota.firstAiderRule`).
-         */
-        firstAider: RuleMode
-
-        /**
-         * Less rest between two shifts than `minRestHours` (`workforce.rota.restRule`).
-         */
-        rest: RuleMode
-    }
-
-    export type PlanSeverity = "block" | "warn"
-
-    export interface PresenceChallengeWire {
-        id: string
-        /**
-         * The bound phone (`wdv_…`) that must answer.
-         */
-        deviceId: string
-
-        purpose: PresencePurpose
-        subject: string | null
-        expiresAt: string
-        /**
-         * The exact UTF-8 text the phone signs with its bound key (ECDSA P-256 SHA-256, or RSA PKCS#1 v1.5 SHA-256).
-         */
-        text: string
-    }
-
-    export type PresenceMethod = "device" | "manual"
-
-    export interface PresenceProofWire {
-        id: string
-        staffId: string | null
-        method: PresenceMethod
-        /**
-         * The yes / no: true only for a device proof whose signature verified. A manual entry is never a yes.
-         */
-        verified: boolean
-
-        deviceId: string | null
-        purpose: PresencePurpose
-        subject: string | null
-        /**
-         * The server's time.
-         */
-        at: string
-
-        /**
-         * Whether it was already spent by the thing it proves.
-         */
-        spent: boolean
-    }
-
-    export type PresencePurpose = "clock_in" | "clock_out" | "inspection_visit"
-
-    export interface ProofRequest {
-        idempotencyKey: string
-        /**
-         * The challenge (`wpc_…`) being answered.
-         */
-        challengeId: string
-
-        /**
-         * The bound key's signature over the challenge's `text`, base64url. Checked and dropped, never stored.
-         */
-        signature: string
-    }
-
-    /**
-     * Whether a period can be published:
-     * - `blocked`: a BLOCK finding is there, or safety could not be asked while the credential rule
-     * blocks (an unchecked credential is never published past a block); no reason overrides it;
-     * - `needs_override`: only warnings (or an unchecked credential under a warning rule); a manager
-     * publishes with a reason and the override is audited;
-     * - `ready`: nothing found.
-     * `overridable` lists the distinct warning kinds a reason would override (closed words, sorted),
-     * with `credential_unchecked` when that is one of them.
-     */
-    export type PublishReadiness = "ready" | "needs_override" | "blocked"
-
-    export interface PublishRequest {
-        idempotencyKey: string
-        fromDate: string
-        toDate: string
-        venueId?: string
-        /**
-         * The manager's override: publish over the WARN findings of the period (needs `reason`). A BLOCK finding is never overridden.
-         */
-        force?: boolean
-
-        /**
-         * Why, 10 to 500 characters; audited with the kinds it overrode.
-         */
-        reason?: string | null
-    }
-
-    export interface PublishWire {
-        /**
-         * Draft shifts newly published.
-         */
-        published: number
-
-        /**
-         * People told: those holding the newly published shifts.
-         */
-        notifiedStaff: number
-
-        /**
-         * True when the manager's override was used (warnings were in the period).
-         */
-        forced: boolean
-
-        /**
-         * The warning kinds the override covered (closed words, sorted); empty without an override.
-         */
-        overridden: string[]
-
-        blocks: number
-        warnings: number
-        credentialsChecked: boolean
-    }
-
-    export interface RangeRequest {
-        /**
-         * First local date (YYYY-MM-DD), inclusive.
-         */
-        from: string
-
-        /**
-         * Last local date (YYYY-MM-DD), inclusive; at most 62 days after `from`.
-         */
-        to: string
-    }
-
-    export interface RangeRequest {
-        /**
-         * First local date (YYYY-MM-DD), inclusive.
-         */
-        from: string
-
-        /**
-         * Last local date (YYYY-MM-DD), inclusive; at most 62 days after `from`.
-         */
-        to: string
-    }
-
-    /**
-     * All a family, the front desk or another staff member sees: who, and the word.
-     */
-    export interface ReachableStaffWire {
-        staffId: string
-        word: src.StaffStatusWord
-    }
-
-    export interface ReachableWire {
-        staff: ReachableStaffWire[]
-        asOf: string
-        truncated: boolean
-    }
-
-    export interface ReadHandoverRequest {
-        idempotencyKey: string
-    }
-
-    export interface ReadTimesheetRequest {
-        /**
-         * First local date (YYYY-MM-DD), inclusive.
-         */
-        from: string
-
-        /**
-         * Last local date (YYYY-MM-DD), inclusive; at most 62 days after `from`.
-         */
-        to: string
-
-        /**
-         * One staff member (`usr_…`); only for `workforce.view` / `workforce.manage` holders.
-         */
-        staffId?: string
-    }
-
-    export interface ReadTimesheetResponse {
-        /**
-         * The academy's IANA time zone the dates are in.
-         */
-        timeZone: string
-
-        sheets: contracts.WorkforceTimesheetWire[]
-    }
-
-    export interface RequestLeaveRequest {
-        idempotencyKey: string
-        /**
-         * annual | sick | unpaid | other
-         */
-        kind: LeaveKind
-
-        /**
-         * YYYY-MM-DD, the first day away.
-         */
-        fromDate: string
-
-        /**
-         * YYYY-MM-DD, the last day away (not before fromDate).
-         */
-        toDate: string
-
-        /**
-         * The whole working days away: 1 up to the calendar days from fromDate to toDate.
-         */
-        days: number
-
-        note?: string | null
-    }
-
-    /**
-     * What a ruled rule does at publish: refuse outright, or ask for a manager's audited override.
-     */
-    export type RuleMode = PlanSeverity
-
-    export interface SaveAvailabilityRequest {
-        idempotencyKey: string
-        /**
-         * The whole set: it replaces what the caller had (an empty list clears it). At most 40.
-         */
-        windows: AvailabilityWindowInput[]
-    }
-
-    export interface SendHandoverRequest {
-        idempotencyKey: string
-        /**
-         * The caller's shift (`wsh_…`) being handed over.
-         */
-        shiftId: string
-
-        /**
-         * The next person (`usr_…`); omit or null for whoever runs the venue's next shift.
-         */
-        toStaffId?: string | null
-
-        checks: {
-            keysReturned: boolean
-            pickupsDone: boolean
-            issueReported: boolean
-            equipmentBack: boolean
-        }
-        /**
-         * At most 1,000 characters; never a child's health (an incident report is for that).
-         */
-        note?: string | null
-    }
-
-    export interface SetBalanceRequest {
-        idempotencyKey: string
-        year: number
-        /**
-         * annual | sick | unpaid | other
-         */
-        kind: LeaveKind
-
-        entitledDays: number
-    }
-
-    export interface SetStatusRequest {
-        idempotencyKey: string
-        /**
-         * on_the_pitch | in_a_session | off_today | at_a_tournament
-         */
-        word: string
-
-        /**
-         * When it ends (ISO). A session word follows the session running now (or starting within the hour)
-         * when this is left out; a tournament ends with the day; "off today" takes none.
-         */
-        until?: string
-    }
-
-    export type ShiftStatus = "open" | "assigned" | "cancelled"
-
-    export interface ShiftWire {
-        id: string
-        venueId: string
-        role: string
-        startsAt: string
-        endsAt: string
-        status: ShiftStatus
-        offSite: boolean
-        remoteAllowed: boolean
-        note: string | null
-        createdBy: string
-        createdAt: string
-        updatedAt: string
-        version: number
-        /**
-         * When the rota was published to the people on it; null while a draft.
-         */
-        publishedAt: string | null
-
-        publishedBy: string | null
-        /**
-         * The template slot this shift was generated from, and which seat of it; else null.
-         */
-        templateSlotId: string | null
-
-        templateSeat: number | null
-    }
-
-    /**
-     * A shift with who is on it (live assignments only).
-     */
-    export interface ShiftWithAssignmentsWire {
-        assignments: AssignmentWire[]
-        id: string
-        venueId: string
-        role: string
-        startsAt: string
-        endsAt: string
-        status: ShiftStatus
-        offSite: boolean
-        remoteAllowed: boolean
-        note: string | null
-        createdBy: string
-        createdAt: string
-        updatedAt: string
-        version: number
-        /**
-         * When the rota was published to the people on it; null while a draft.
-         */
-        publishedAt: string | null
-
-        publishedBy: string | null
-        /**
-         * The template slot this shift was generated from, and which seat of it; else null.
-         */
-        templateSlotId: string | null
-
-        templateSeat: number | null
-    }
-
-    /**
-     * What is shown for one staff member now: their live word, else the one worked out for them.
-     */
-    export interface ShownStatusWire {
-        word: src.StaffStatusWord
-        source: src.StaffStatusSource
-        /**
-         * When it clears itself (ISO).
-         */
-        clearsAt: string
-    }
-
-    export interface SlotInput {
-        weekday: number
-        startMinute: number
-        endMinute: number
-        role: string
-        requiredStaff?: number | null
-        requiredCredential?: string | null
-        offSite?: boolean | null
-        remoteAllowed?: boolean | null
-    }
-
-    /**
-     * A manager's row: one staff member (`usr_…`) with the status shown for them.
-     */
-    export interface StaffStatusWire {
-        staffId: string
-        word: src.StaffStatusWord
-        source: src.StaffStatusSource
-        /**
-         * When it clears itself (ISO).
-         */
-        clearsAt: string
-    }
-
-    export interface StatusListWire {
-        staff: StaffStatusWire[]
-        /**
-         * The instant it was worked out at (ISO).
-         */
-        asOf: string
-
-        /**
-         * True when more people held a status than one read returns.
-         */
-        truncated: boolean
-    }
-
-    export type SwapKind = "swap" | "cover"
-
-    export type SwapState = "asked" | "accepted" | "approved" | "declined" | "cancelled" | "rejected" | "expired"
-
-    export interface SwapWire {
-        id: string
-        shiftId: string
-        fromStaffId: string | null
-        /**
-         * The named taker; null = an open cover offer.
-         */
-        toStaffId: string | null
-
-        kind: SwapKind
-        offeredShiftId: string | null
-        state: SwapState
-        reason: string | null
-        respondedBy: string | null
-        respondedAt: string | null
-        decidedBy: string | null
-        decidedAt: string | null
-        decisionNote: string | null
-        createdAt: string
-        updatedAt: string
-    }
-
-    export interface TaskActionRequest {
-        idempotencyKey: string
-    }
-
-    export interface TaskActionRequest {
-        idempotencyKey: string
-    }
-
-    export interface TaskActionRequest {
-        idempotencyKey: string
-    }
-
-    export interface TaskTemplateActionRequest {
-        idempotencyKey: string
-    }
-
-    export type TaskTemplateKind = "tasks" | "opening" | "closing"
-
-    /**
-     * A task template (ACA-937): the academy's own name and lines; never a person or a child.
-     */
-    export interface TaskTemplateWire {
-        id: string
-        name: string
-        kind: TaskTemplateKind
-        /**
-         * The venue (`res_…`); always set on an opening or closing checklist.
-         */
-        venueId: string | null
-
-        /**
-         * The task lines, in order (1 to 30).
-         */
-        items: string[]
-
-        archivedAt: string | null
-        createdBy: string
-        createdAt: string
-        updatedAt: string
-        version: number
-    }
-
-    export type TemplateCredential = safety.CredentialKind
-
-    export interface TemplateSlotWire {
-        id: string
-        templateId: string
-        /**
-         * 0 (Sunday) to 6, in the academy's zone.
-         */
-        weekday: number
-
-        /**
-         * Local minute of the day the slot starts (0..1439) and ends (1..1440).
-         */
-        startMinute: number
-
-        endMinute: number
-        role: string
-        requiredStaff: number
-        requiredCredential: TemplateCredential | null
-        offSite: boolean
-        remoteAllowed: boolean
-    }
-
-    export interface TemplateWire {
-        id: string
-        name: string
-        venueId: string
-        note: string | null
-        archivedAt: string | null
-        createdBy: string
-        createdAt: string
-        updatedAt: string
-        version: number
-        slots: TemplateSlotWire[]
-    }
-
-    export interface TodayBoard {
-        venues: TodayVenue[]
-        totals: {
-            expected: number
-            inCount: number
-            lateCount: number
-            emptyShifts: number
-            liveShifts: number
-            plannedMinutes: number
-            workedMinutes: number
-            /**
-             * Worked so far against the day's plan, whole per-mille (null when nothing is planned).
-             */
-            workedShare: number | null
-
-            /**
-             * Venues with a live shift and a cover gap, by gap (null when safety was not asked).
-             */
-            venuesWithoutFirstAider: number | null
-
-            venuesWithoutSafeguardingLead: number | null
-        }
-    }
-
-    export interface TodayVenue {
-        venueId: string
-        /**
-         * People on a live or coming shift today.
-         */
-        expected: number
-
-        /**
-         * People whose last clock event today is an `in`, at this venue.
-         */
-        inCount: number
-
-        inStaffIds: string[]
-        /**
-         * People on a live shift with no clock event after the grace.
-         */
-        lateCount: number
-
-        lateStaffIds: string[]
-        /**
-         * People who clocked in with the `late` flag today.
-         */
-        arrivedLate: number
-
-        liveShifts: number
-        /**
-         * Shifts not cancelled, not over, that nobody holds.
-         */
-        emptyShiftIds: string[]
-
-        /**
-         * null = not asked (safety did not answer); else whether anyone in here has it.
-         */
-        firstAiderOnSite: boolean | null
-
-        /**
-         * The people in here who hold a valid first-aid credential (ids only; empty when not asked).
-         */
-        firstAiderStaffIds: string[]
-
-        safeguardingLeadOnSite: boolean | null
-        /**
-         * Closed words: a live shift here with nobody in who holds the cover.
-         */
-        coverGaps: CoverGap[]
-
-        /**
-         * The day's held shift minutes here (each person on a shift counts its length).
-         */
-        plannedMinutes: number
-
-        /**
-         * Minutes clocked here so far today: closed pairs, plus an open `in` up to now.
-         */
-        workedMinutes: number
-    }
-
-    export interface UpdateTaskRequest {
-        idempotencyKey: string
-        /**
-         * A new title (1 to 120 characters on one line).
-         */
-        title?: string
-
-        /**
-         * A new person (`usr_…`); null on a shift task = whoever is on the shift. Omit to keep.
-         */
-        staffId?: string | null
-    }
-
-    export interface UpdateTaskTemplateRequest {
-        idempotencyKey: string
-        name?: string
-        /**
-         * A new venue (`res_…`); null clears it on a plain task set. Omit to keep.
-         */
-        venueId?: string | null
-
-        /**
-         * The new lines, in order (replaces them all). Tasks already applied keep their words.
-         */
-        items?: string[]
-    }
-
-    export interface UpdateTemplateRequest {
-        idempotencyKey: string
-        name?: string
-        note?: string | null
-        /**
-         * When present, REPLACES every slot of the template.
-         */
-        slots?: SlotInput[]
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -3143,5 +1203,1946 @@ export namespace workforce {
             const resp = await this.baseClient.callTypedAPI("GET", `/workforce/insight`, undefined, {query})
             return await resp.json() as InsightResponse
         }
+    }
+
+    export interface AskRequest {
+        idempotencyKey: string
+        /**
+         * What the person calls the phone ("Lina's iPhone"), 1 to 60 characters.
+         */
+        label: string
+
+        platform: DevicePlatform
+        /**
+         * The PUBLIC half of the key the phone made in its secure chip: base64url, no padding. P-256 as SPKI DER or the raw
+         * uncompressed point (the iOS export), or RSA of at least 2048 bits as SPKI DER.
+         */
+        publicKey: string
+    }
+
+    export interface AskSwapRequest {
+        idempotencyKey: string
+        /**
+         * The shift (`wsh_…`) the caller holds and wants to give away.
+         */
+        shiftId: string
+
+        /**
+         * swap | cover
+         */
+        kind: string
+
+        /**
+         * The staff member (`usr_…`) asked. A swap needs one; a cover offer without one is open to anyone.
+         */
+        toStaffId?: string | null
+
+        /**
+         * A swap only: a shift the taker holds that the caller takes in exchange.
+         */
+        offeredShiftId?: string | null
+
+        /**
+         * The caller's own words (not audited).
+         */
+        reason?: string | null
+    }
+
+    export interface AssignShiftRequest {
+        idempotencyKey: string
+        /**
+         * The staff member (`usr_…`) who takes the shift.
+         */
+        staffId: string
+    }
+
+    export interface AvailabilityList {
+        items: AvailabilityWire[]
+    }
+
+    export interface AvailabilityWindowInput {
+        kind: AvailabilityKind
+        /**
+         * 0 (Sunday) to 6; only for a weekly window.
+         */
+        weekday?: number | null
+
+        /**
+         * YYYY-MM-DD; only for a date window.
+         */
+        onDate?: string | null
+
+        /**
+         * Minutes of the academy's day, 0..1440.
+         */
+        fromMinute: number
+
+        toMinute: number
+        available: boolean
+        note?: string | null
+    }
+
+    export interface CancelShiftRequest {
+        idempotencyKey: string
+        reason?: string | null
+    }
+
+    export interface ClockRequest {
+        idempotencyKey: string
+        /**
+         * in | out
+         */
+        kind: string
+
+        /**
+         * The shift (`wsh_…`) being clocked; default: the caller's one live shift around now.
+         */
+        shiftId?: string
+
+        /**
+         * The phone's reading at the moment. Reduced to at venue yes / no + a distance; never kept.
+         */
+        lat?: number
+
+        lng?: number
+        /**
+         * The reading's accuracy radius in metres; wider than the place radius counts as unknown.
+         */
+        accuracyM?: number
+
+        /**
+         * When the phone saw the moment (ISO): older than two minutes marks the event offline.
+         */
+        phoneSeenAt?: string
+
+        /**
+         * The caller's presence proof (`wpp_…`, from POST /workforce/presence/proof) for this kind; spent by this event.
+         */
+        proofId?: string
+    }
+
+    export interface CreateShiftRequest {
+        idempotencyKey: string
+        /**
+         * The facilities venue (`res_…`).
+         */
+        venueId: string
+
+        role: string
+        startsAt: string
+        endsAt: string
+        /**
+         * Worked away from the venue: a phone clock-in is not place-checked against the pin.
+         */
+        offSite?: boolean
+
+        /**
+         * May be worked from anywhere (a phone clock-in is not refused away from the venue).
+         */
+        remoteAllowed?: boolean
+
+        note?: string | null
+    }
+
+    export interface DecideLeaveRequest {
+        idempotencyKey: string
+        /**
+         * Shown to the person who asked (up to 500 characters). Never in the audit.
+         */
+        note?: string | null
+    }
+
+    export interface DecideLeaveRequest {
+        idempotencyKey: string
+        /**
+         * Shown to the person who asked (up to 500 characters). Never in the audit.
+         */
+        note?: string | null
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+        /**
+         * Shown to the person who asked (up to 500 characters). Never in the audit.
+         */
+        note?: string | null
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+        /**
+         * Shown to the person who asked (up to 500 characters). Never in the audit.
+         */
+        note?: string | null
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+        /**
+         * The state the caller last saw; a different stored state answers `aborted`.
+         */
+        expectedState?: string | null
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+        /**
+         * The state the caller last saw; a different stored state answers `aborted`.
+         */
+        expectedState?: string | null
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+        /**
+         * The state the caller last saw; a different stored state answers `aborted`.
+         */
+        expectedState?: string | null
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+        /**
+         * Shown to the person who asked (up to 500 characters). Never in the audit.
+         */
+        note?: string | null
+    }
+
+    export interface DecisionRequest {
+        /**
+         * A manager's words on the decision (not audited).
+         */
+        decisionNote?: string | null
+
+        idempotencyKey: string
+        /**
+         * The state the caller last saw; a different stored state answers `aborted`.
+         */
+        expectedState?: string | null
+    }
+
+    export interface DecisionRequest {
+        /**
+         * A manager's words on the decision (not audited).
+         */
+        decisionNote?: string | null
+
+        idempotencyKey: string
+        /**
+         * The state the caller last saw; a different stored state answers `aborted`.
+         */
+        expectedState?: string | null
+    }
+
+    export interface DeviceWire {
+        id: string
+        staffId: string
+        label: string
+        platform: DevicePlatform
+        /**
+         * The first 16 hex characters of the key's SHA-256: enough for a manager to tell two phones apart.
+         */
+        fingerprint: string
+
+        status: DeviceStatus
+        requestedAt: string
+        decidedBy: string | null
+        decidedAt: string | null
+        /**
+         * The manager's words to the person (a rejection or revoke reason).
+         */
+        decisionNote: string | null
+
+        /**
+         * Server answers: whether THIS caller may decide (approve / reject) or end it now.
+         */
+        canDecide: boolean
+
+        canRevoke: boolean
+    }
+
+    export interface GetAvailabilityRequest {
+        /**
+         * Another person's windows (`usr_…`): only with `workforce.view` / `workforce.manage`.
+         */
+        staffId?: string
+    }
+
+    export interface InsightPeriodWire {
+        from: string
+        to: string
+        timeZone: string
+        coverChecked: boolean
+        /**
+         * True when the period held more shifts or events than the read cap, so the figures are partial.
+         */
+        truncated: boolean
+
+        board: PeriodBoard
+    }
+
+    export interface InsightTodayWire {
+        /**
+         * The academy-local date the board is for.
+         */
+        date: string
+
+        timeZone: string
+        /**
+         * The instant the board was worked out at.
+         */
+        asOf: string
+
+        /**
+         * False when safety did not answer: the cover answers are null.
+         */
+        coverChecked: boolean
+
+        /**
+         * True when the day held more shifts or events than the read cap, so the figures are partial.
+         */
+        truncated: boolean
+
+        board: TodayBoard
+    }
+
+    export interface LeaveRequestedWire {
+        /**
+         * True when annual leave was checked against an entitlement; false = none set (or not annual).
+         */
+        balanceKnown: boolean
+
+        /**
+         * Annual days left before this request, in the tightest year touched; null when unknown.
+         */
+        remainingDays: number | null
+
+        id: string
+        staffId: string | null
+        kind: LeaveKind
+        fromDate: string
+        toDate: string
+        days: number
+        note: string | null
+        state: LeaveState
+        decidedBy: string | null
+        decidedAt: string | null
+        decisionNote: string | null
+        createdAt: string
+        updatedAt: string
+    }
+
+    export interface ListBalancesRequest {
+        /**
+         * Another person's balances (`usr_…`): only with `workforce.view` / `workforce.manage`.
+         */
+        staffId?: string
+
+        year?: number
+        /**
+         * annual | sick | unpaid | other
+         */
+        kind?: string
+
+        cursor?: string
+        limit?: number
+    }
+
+    export interface ListClockRequest {
+        /**
+         * One staff member (`usr_…`); only for `workforce.view` holders.
+         */
+        staffId?: string
+
+        /**
+         * Events at or after this instant (ISO).
+         */
+        from?: string
+
+        /**
+         * Events before this instant (ISO).
+         */
+        to?: string
+
+        /**
+         * true: only events that carry flags.
+         */
+        exceptions?: boolean
+
+        cursor?: string
+        limit?: number
+    }
+
+    export interface ListLeaveRequest {
+        /**
+         * Another person's requests (`usr_…`): only with `workforce.view` / `workforce.manage`.
+         */
+        staffId?: string
+
+        /**
+         * requested | approved | declined | cancelled
+         */
+        state?: string
+
+        /**
+         * annual | sick | unpaid | other
+         */
+        kind?: string
+
+        /**
+         * Requests that end on or after this date (YYYY-MM-DD).
+         */
+        from?: string
+
+        /**
+         * Requests that start on or before this date (YYYY-MM-DD).
+         */
+        to?: string
+
+        cursor?: string
+        limit?: number
+    }
+
+    export interface ListRequest {
+        status?: DeviceStatus
+        /**
+         * One staff member (`usr_…`); only for `workforce.view` holders.
+         */
+        staffId?: string
+    }
+
+    export interface ListShiftsRequest {
+        /**
+         * Shifts that end after this instant (ISO).
+         */
+        from?: string
+
+        /**
+         * Shifts that start before this instant (ISO).
+         */
+        to?: string
+
+        venueId?: string
+        /**
+         * open | assigned | cancelled
+         */
+        status?: string
+
+        cursor?: string
+        limit?: number
+    }
+
+    export interface ListSwapsRequest {
+        /**
+         * asked | accepted | approved | declined | cancelled | rejected | expired, as the request
+         * reads now (a live request on a shift that has started is `expired`).
+         */
+        state?: string
+
+        shiftId?: string
+        /**
+         * Requests on shifts that end after this instant (ISO).
+         */
+        from?: string
+
+        /**
+         * Requests on shifts that start before this instant (ISO).
+         */
+        to?: string
+
+        cursor?: string
+        limit?: number
+    }
+
+    export interface ManualClockRequest {
+        idempotencyKey: string
+        /**
+         * The staff member (`usr_…`) the event is for.
+         */
+        staffId: string
+
+        /**
+         * in | out
+         */
+        kind: string
+
+        /**
+         * When it happened (ISO): not in the future, not older than 31 days.
+         */
+        at: string
+
+        shiftId?: string
+        /**
+         * Why (10 to 500 characters); kept with the event and in the audit.
+         */
+        reason: string
+    }
+
+    export interface MyShiftWire {
+        assignmentId: string
+        assignmentStatus: AssignmentStatus
+        id: string
+        venueId: string
+        role: string
+        startsAt: string
+        endsAt: string
+        status: ShiftStatus
+        offSite: boolean
+        remoteAllowed: boolean
+        note: string | null
+        createdBy: string
+        createdAt: string
+        updatedAt: string
+        version: number
+        /**
+         * When the rota was published to the people on it; null while a draft.
+         */
+        publishedAt: string | null
+
+        publishedBy: string | null
+        /**
+         * The template slot this shift was generated from, and which seat of it; else null.
+         */
+        templateSlotId: string | null
+
+        templateSeat: number | null
+    }
+
+    export interface MyShiftsRequest {
+        from?: string
+        to?: string
+        cursor?: string
+        limit?: number
+    }
+
+    export interface RequestLeaveRequest {
+        idempotencyKey: string
+        /**
+         * annual | sick | unpaid | other
+         */
+        kind: LeaveKind
+
+        /**
+         * YYYY-MM-DD, the first day away.
+         */
+        fromDate: string
+
+        /**
+         * YYYY-MM-DD, the last day away (not before fromDate).
+         */
+        toDate: string
+
+        /**
+         * The whole working days away: 1 up to the calendar days from fromDate to toDate.
+         */
+        days: number
+
+        note?: string | null
+    }
+
+    export interface SaveAvailabilityRequest {
+        idempotencyKey: string
+        /**
+         * The whole set: it replaces what the caller had (an empty list clears it). At most 40.
+         */
+        windows: AvailabilityWindowInput[]
+    }
+
+    export interface SetBalanceRequest {
+        idempotencyKey: string
+        year: number
+        /**
+         * annual | sick | unpaid | other
+         */
+        kind: LeaveKind
+
+        entitledDays: number
+    }
+
+    export interface ApplyItemWire {
+        templateSlotId: string
+        seat: number
+        startsAt: string
+        endsAt: string
+        role: string
+        /**
+         * new: made (or would be) · exists: that slot seat already has a shift that day · past: already over
+         */
+        state: "new" | "exists" | "past"
+
+        /**
+         * The shift made or already there; null for a dry run's new shift and for a past one.
+         */
+        shiftId: string | null
+    }
+
+    export interface ApplyTaskTemplateRequest {
+        idempotencyKey: string
+        /**
+         * The shift the lines go on (`wsh_…`): live, not ended, at the template's venue when it has one.
+         */
+        shiftId: string
+    }
+
+    export interface ApplyTaskTemplateResponse {
+        templateId: string
+        shiftId: string
+        /**
+         * The tasks written, in template order.
+         */
+        tasks: contracts.WorkforceTaskWire[]
+    }
+
+    export interface ApplyTemplateRequest {
+        idempotencyKey: string
+        /**
+         * First academy-local date (YYYY-MM-DD).
+         */
+        fromDate: string
+
+        /**
+         * Last academy-local date, included.
+         */
+        toDate: string
+
+        /**
+         * True: work out the shifts and change nothing.
+         */
+        dryRun: boolean
+    }
+
+    export interface ApplyTemplateWire {
+        dryRun: boolean
+        created: number
+        skippedExisting: number
+        skippedPast: number
+        items: ApplyItemWire[]
+    }
+
+    export type AssignmentStatus = "assigned" | "confirmed" | "released"
+
+    export interface AutoStatusRequest {
+        idempotencyKey: string
+        /**
+         * Work a status out from the schedule and the clock-in (default off).
+         */
+        autoFromSchedule: boolean
+    }
+
+    export type AvailabilityKind = "weekly" | "date"
+
+    export interface ChallengeRequest {
+        idempotencyKey: string
+        /**
+         * clock_in | clock_out | inspection_visit
+         */
+        purpose: PresencePurpose
+
+        /**
+         * What it will prove: the inspection handshake id for a visit; none for the clock.
+         */
+        subject?: string
+    }
+
+    export type ChecklistKind = "opening" | "closing"
+
+    export interface ClearStatusRequest {
+        idempotencyKey: string
+    }
+
+    /**
+     * The words a clock event's `flags` may hold.
+     */
+    export type ClockFlag = "off_site" | "remote" | "offline" | "late" | "early" | "no_shift" | "no_venue_pin" | "manual"
+
+    export type ClockKind = "in" | "out"
+
+    export type ClockMethod = "own_phone" | "manager"
+
+    export type ClockWord = ClockFlag | "duplicate_in" | "no_open_in" | "weak_location"
+
+    export type CoverGap = "first_aider" | "safeguarding_lead"
+
+    export interface CreateTaskRequest {
+        idempotencyKey: string
+        /**
+         * The shift it belongs to (`wsh_…`); omit for a task given to a person directly.
+         */
+        shiftId?: string | null
+
+        /**
+         * Who it is for (`usr_…`); omit on a shift task for whoever is on the shift.
+         */
+        staffId?: string | null
+
+        /**
+         * The academy's own words, 1 to 120 characters on one line. Never a child's name.
+         */
+        title: string
+
+        /**
+         * The local date it is due (YYYY-MM-DD): required with no shift; on a shift it is the shift's start date.
+         */
+        dueOn?: string | null
+    }
+
+    export interface CreateTaskTemplateRequest {
+        idempotencyKey: string
+        /**
+         * The academy's own name for it, 1 to 80 characters ("Saturday opening").
+         */
+        name: string
+
+        /**
+         * tasks | opening | closing
+         */
+        kind: TaskTemplateKind
+
+        /**
+         * The venue (`res_…`): required for an opening or closing checklist, optional otherwise.
+         */
+        venueId?: string | null
+
+        /**
+         * 1 to 30 lines, each a task title of 1 to 120 characters, in order. Never a child's name.
+         */
+        items: string[]
+    }
+
+    export interface CreateTemplateRequest {
+        idempotencyKey: string
+        /**
+         * The facilities venue (`res_…`).
+         */
+        venueId: string
+
+        name: string
+        note?: string | null
+        slots: SlotInput[]
+    }
+
+    export type DevicePlatform = "ios" | "android"
+
+    export type DeviceStatus = "requested" | "active" | "rejected" | "revoked" | "replaced"
+
+    export interface DraftRequest {
+        /**
+         * A shift (`wsh_…`) of the caller's to hand over; default: the one open now.
+         */
+        shiftId?: string
+    }
+
+    export interface HoursLine {
+        staffId: string
+        /**
+         * Paired minutes in the range.
+         */
+        workedMinutes: number
+
+        /**
+         * The planned length of the distinct shifts worked or assigned.
+         */
+        scheduledMinutes: number
+
+        /**
+         * Minutes worked past each shift's length (entries on a shift only).
+         */
+        overtimeMinutes: number
+
+        /**
+         * Minutes worked outside any shift.
+         */
+        outsideShiftMinutes: number
+
+        /**
+         * Local dates with any worked minutes.
+         */
+        daysWorked: number
+
+        /**
+         * Entries still missing a side or in progress.
+         */
+        openEntries: number
+
+        /**
+         * Entries a person should look at (the timesheet's own count).
+         */
+        exceptions: number
+
+        /**
+         * No open entry: the hours can go to payroll as they stand.
+         */
+        ready: boolean
+    }
+
+    export interface HoursToPayResponse {
+        from: string
+        to: string
+        /**
+         * The academy's IANA time zone the dates are in.
+         */
+        timeZone: string
+
+        /**
+         * One line per person with an entry in the range, the most worked first. Minutes only.
+         */
+        people: HoursLine[]
+
+        totals: HoursTotals
+    }
+
+    export interface HoursTotals {
+        people: number
+        workedMinutes: number
+        scheduledMinutes: number
+        overtimeMinutes: number
+        outsideShiftMinutes: number
+        openEntries: number
+        exceptions: number
+        /**
+         * People whose hours are ready.
+         */
+        ready: number
+    }
+
+    export interface InsightResponse {
+        from: string
+        to: string
+        /**
+         * The academy's IANA time zone the dates are in.
+         */
+        timeZone: string
+
+        shifts: {
+            total: number
+            /**
+             * Not cancelled, nobody on it.
+             */
+            open: number
+
+            assigned: number
+            cancelled: number
+            /**
+             * Planned minutes of the shifts that are not cancelled.
+             */
+            plannedMinutes: number
+
+            /**
+             * Assigned share of the live shifts, 0..100 (whole percent); null with none.
+             */
+            filledPercent: number | null
+        }
+        tasks: {
+            total: number
+            open: number
+            done: number
+            cancelled: number
+            /**
+             * Open and due before today.
+             */
+            overdue: number
+
+            /**
+             * Done share of the live tasks, 0..100; null with none.
+             */
+            donePercent: number | null
+        }
+        checklists: {
+            total: number
+            complete: number
+        }
+        hours: {
+            workedMinutes: number
+            overtimeMinutes: number
+            openEntries: number
+            exceptions: number
+            /**
+             * Entries flagged late.
+             */
+            late: number
+
+            /**
+             * Assigned shifts that ended with no clock at all.
+             */
+            noClock: number
+        }
+        requests: {
+            pendingLeave: number
+            pendingSwaps: number
+        }
+    }
+
+    export type LapsingStatus = "expiring" | "expired"
+
+    export type LeaveKind = "annual" | "sick" | "unpaid" | "other"
+
+    export type LeaveState = "requested" | "approved" | "declined" | "cancelled"
+
+    export interface ListChecklistsRequest {
+        /**
+         * The local date (YYYY-MM-DD) in the academy's zone; default today.
+         */
+        on?: string
+
+        /**
+         * One venue (`res_…`).
+         */
+        venueId?: string
+
+        /**
+         * opening | closing
+         */
+        kind?: string
+    }
+
+    export interface ListChecklistsResponse {
+        /**
+         * The local date read.
+         */
+        on: string
+
+        /**
+         * The academy's IANA time zone.
+         */
+        timeZone: string
+
+        items: ChecklistWire[]
+    }
+
+    export interface ListHandoversRequest {
+        /**
+         * inbox (to me, default) | sent (by me) | all (workforce.view / .manage)
+         */
+        box?: string
+
+        /**
+         * Handovers written at or after this instant (ISO).
+         */
+        from?: string
+
+        /**
+         * Handovers written before this instant (ISO).
+         */
+        to?: string
+
+        cursor?: string
+        limit?: number
+    }
+
+    export interface ListTaskTemplatesRequest {
+        /**
+         * tasks | opening | closing
+         */
+        kind?: string
+
+        /**
+         * Templates of one venue (`res_…`); those with no venue are left out.
+         */
+        venueId?: string
+
+        /**
+         * Include archived templates (default false).
+         */
+        archived?: boolean
+
+        cursor?: string
+        limit?: number
+    }
+
+    export interface ListTasksRequest {
+        /**
+         * Only the caller's own tasks (named for them, or on a shift they are on with nobody named). Always
+         * so for a caller with `workforce.self` alone.
+         */
+        mine?: boolean
+
+        /**
+         * Tasks of one shift (`wsh_…`).
+         */
+        shiftId?: string
+
+        /**
+         * Tasks named for one person (`usr_…`); view / manage only, not with `mine`.
+         */
+        staffId?: string
+
+        /**
+         * Due on or after this local date (YYYY-MM-DD).
+         */
+        from?: string
+
+        /**
+         * Due on or before this local date (YYYY-MM-DD).
+         */
+        to?: string
+
+        /**
+         * open | done | cancelled
+         */
+        state?: string
+
+        cursor?: string
+        limit?: number
+    }
+
+    export interface ListTemplatesRequest {
+        venueId?: string
+        /**
+         * Also the archived ones (default: no).
+         */
+        includeArchived?: boolean
+    }
+
+    export interface ManualRequest {
+        idempotencyKey: string
+        /**
+         * The staff member (`usr_…`) whose presence the manager records. Never the manager themself.
+         */
+        staffId: string
+
+        /**
+         * Only inspection_visit: a clock event without a phone is `POST /workforce/clock/manual`.
+         */
+        purpose: PresencePurpose
+
+        /**
+         * The inspection handshake id, when known.
+         */
+        subject?: string
+
+        /**
+         * Why the phone could not answer (10 to 500 characters); kept with the entry and in the audit.
+         */
+        reason: string
+    }
+
+    export interface OpenShiftsRequest {
+        from: string
+        to: string
+        venueId?: string
+    }
+
+    export interface PeriodBoard {
+        plannedMinutes: number
+        workedMinutes: number
+        /**
+         * Worked against planned, whole per-mille (null when nothing was planned).
+         */
+        workedShare: number | null
+
+        byVenue: PeriodVenue[]
+        arrivals: number
+        lateArrivals: number
+        earlyArrivals: number
+        /**
+         * Arrivals that were not late, whole per-mille (null with no arrivals).
+         */
+        onTimeShare: number | null
+
+        flaggedEvents: number
+        manualEvents: number
+        openIns: number
+        strayOuts: number
+        emptyShifts: number
+        swapsAsked: number
+        swapsFilled: number
+        /**
+         * Cover and swaps asked that were approved, whole per-mille.
+         */
+        filledShare: number | null
+
+        lapsing: PeriodLapsing[]
+    }
+
+    export interface PeriodLapsing {
+        staffId: string
+        kind: string
+        status: LapsingStatus
+        expiresOn: string
+    }
+
+    export interface PeriodVenue {
+        /**
+         * null: hours clocked with no shift attached.
+         */
+        venueId: string | null
+
+        plannedMinutes: number
+        workedMinutes: number
+    }
+
+    export interface PlanCheckRequest {
+        /**
+         * First academy-local date (YYYY-MM-DD).
+         */
+        from: string
+
+        /**
+         * Last academy-local date, included.
+         */
+        to: string
+
+        venueId?: string
+    }
+
+    export interface PlanCheckWire {
+        from: string
+        to: string
+        findings: PlanFindingWire[]
+        blocks: number
+        warnings: number
+        /**
+         * False when safety could not be asked: the credential findings are missing, the rest are there.
+         */
+        credentialsChecked: boolean
+
+        minRestHours: number
+        maxWeeklyHours: number
+        /**
+         * Which ruled rule blocks and which warns, as the academy's settings say.
+         */
+        rules: PlanRuleModes
+
+        /**
+         * ready: publish at once; needs_override: a manager's reason; blocked: change the plan first.
+         */
+        publish: PublishReadiness
+
+        /**
+         * The warning kinds a manager's reason would override (closed words, sorted).
+         */
+        overridable: string[]
+    }
+
+    export type PlanFindingKind = "rest_too_short" | "overlap" | "weekly_hours_exceeded" | "credential_missing" | "credential_expired" | "leave_clash" | "unavailable" | "no_first_aider" | "no_safeguarding_lead"
+
+    /**
+     * The severity of each rule the CTO ruling names, as the academy's settings set them.
+     */
+    export interface PlanRuleModes {
+        /**
+         * A person on a shift whose credential safety won't clear (`workforce.rota.credentialRule`).
+         */
+        credential: RuleMode
+
+        /**
+         * A venue-day with nobody as safeguarding lead (`workforce.rota.safeguardingLeadRule`).
+         */
+        safeguardingLead: RuleMode
+
+        /**
+         * A venue-day with nobody as first aider (`workforce.rota.firstAiderRule`).
+         */
+        firstAider: RuleMode
+
+        /**
+         * Less rest between two shifts than `minRestHours` (`workforce.rota.restRule`).
+         */
+        rest: RuleMode
+    }
+
+    export type PlanSeverity = "block" | "warn"
+
+    export interface PresenceChallengeWire {
+        id: string
+        /**
+         * The bound phone (`wdv_…`) that must answer.
+         */
+        deviceId: string
+
+        purpose: PresencePurpose
+        subject: string | null
+        expiresAt: string
+        /**
+         * The exact UTF-8 text the phone signs with its bound key (ECDSA P-256 SHA-256, or RSA PKCS#1 v1.5 SHA-256).
+         */
+        text: string
+    }
+
+    export type PresenceMethod = "device" | "manual"
+
+    export interface PresenceProofWire {
+        id: string
+        staffId: string | null
+        method: PresenceMethod
+        /**
+         * The yes / no: true only for a device proof whose signature verified. A manual entry is never a yes.
+         */
+        verified: boolean
+
+        deviceId: string | null
+        purpose: PresencePurpose
+        subject: string | null
+        /**
+         * The server's time.
+         */
+        at: string
+
+        /**
+         * Whether it was already spent by the thing it proves.
+         */
+        spent: boolean
+    }
+
+    export type PresencePurpose = "clock_in" | "clock_out" | "inspection_visit"
+
+    export interface ProofRequest {
+        idempotencyKey: string
+        /**
+         * The challenge (`wpc_…`) being answered.
+         */
+        challengeId: string
+
+        /**
+         * The bound key's signature over the challenge's `text`, base64url. Checked and dropped, never stored.
+         */
+        signature: string
+    }
+
+    /**
+     * Whether a period can be published:
+     * - `blocked`: a BLOCK finding is there, or safety could not be asked while the credential rule
+     * blocks (an unchecked credential is never published past a block); no reason overrides it;
+     * - `needs_override`: only warnings (or an unchecked credential under a warning rule); a manager
+     * publishes with a reason and the override is audited;
+     * - `ready`: nothing found.
+     * `overridable` lists the distinct warning kinds a reason would override (closed words, sorted),
+     * with `credential_unchecked` when that is one of them.
+     */
+    export type PublishReadiness = "ready" | "needs_override" | "blocked"
+
+    export interface PublishRequest {
+        idempotencyKey: string
+        fromDate: string
+        toDate: string
+        venueId?: string
+        /**
+         * The manager's override: publish over the WARN findings of the period (needs `reason`). A BLOCK finding is never overridden.
+         */
+        force?: boolean
+
+        /**
+         * Why, 10 to 500 characters; audited with the kinds it overrode.
+         */
+        reason?: string | null
+    }
+
+    export interface PublishWire {
+        /**
+         * Draft shifts newly published.
+         */
+        published: number
+
+        /**
+         * People told: those holding the newly published shifts.
+         */
+        notifiedStaff: number
+
+        /**
+         * True when the manager's override was used (warnings were in the period).
+         */
+        forced: boolean
+
+        /**
+         * The warning kinds the override covered (closed words, sorted); empty without an override.
+         */
+        overridden: string[]
+
+        blocks: number
+        warnings: number
+        credentialsChecked: boolean
+    }
+
+    export interface RangeRequest {
+        /**
+         * First local date (YYYY-MM-DD), inclusive.
+         */
+        from: string
+
+        /**
+         * Last local date (YYYY-MM-DD), inclusive; at most 62 days after `from`.
+         */
+        to: string
+    }
+
+    export interface RangeRequest {
+        /**
+         * First local date (YYYY-MM-DD), inclusive.
+         */
+        from: string
+
+        /**
+         * Last local date (YYYY-MM-DD), inclusive; at most 62 days after `from`.
+         */
+        to: string
+    }
+
+    export interface ReadHandoverRequest {
+        idempotencyKey: string
+    }
+
+    export interface ReadTimesheetRequest {
+        /**
+         * First local date (YYYY-MM-DD), inclusive.
+         */
+        from: string
+
+        /**
+         * Last local date (YYYY-MM-DD), inclusive; at most 62 days after `from`.
+         */
+        to: string
+
+        /**
+         * One staff member (`usr_…`); only for `workforce.view` / `workforce.manage` holders.
+         */
+        staffId?: string
+    }
+
+    export interface ReadTimesheetResponse {
+        /**
+         * The academy's IANA time zone the dates are in.
+         */
+        timeZone: string
+
+        sheets: contracts.WorkforceTimesheetWire[]
+    }
+
+    /**
+     * What a ruled rule does at publish: refuse outright, or ask for a manager's audited override.
+     */
+    export type RuleMode = PlanSeverity
+
+    export interface SendHandoverRequest {
+        idempotencyKey: string
+        /**
+         * The caller's shift (`wsh_…`) being handed over.
+         */
+        shiftId: string
+
+        /**
+         * The next person (`usr_…`); omit or null for whoever runs the venue's next shift.
+         */
+        toStaffId?: string | null
+
+        checks: {
+            keysReturned: boolean
+            pickupsDone: boolean
+            issueReported: boolean
+            equipmentBack: boolean
+        }
+        /**
+         * At most 1,000 characters; never a child's health (an incident report is for that).
+         */
+        note?: string | null
+    }
+
+    export interface SetStatusRequest {
+        idempotencyKey: string
+        /**
+         * on_the_pitch | in_a_session | off_today | at_a_tournament
+         */
+        word: string
+
+        /**
+         * When it ends (ISO). A session word follows the session running now (or starting within the hour)
+         * when this is left out; a tournament ends with the day; "off today" takes none.
+         */
+        until?: string
+    }
+
+    export type ShiftStatus = "open" | "assigned" | "cancelled"
+
+    export interface SlotInput {
+        weekday: number
+        startMinute: number
+        endMinute: number
+        role: string
+        requiredStaff?: number | null
+        requiredCredential?: string | null
+        offSite?: boolean | null
+        remoteAllowed?: boolean | null
+    }
+
+    export type SwapKind = "swap" | "cover"
+
+    export type SwapState = "asked" | "accepted" | "approved" | "declined" | "cancelled" | "rejected" | "expired"
+
+    export interface TaskActionRequest {
+        idempotencyKey: string
+    }
+
+    export interface TaskActionRequest {
+        idempotencyKey: string
+    }
+
+    export interface TaskActionRequest {
+        idempotencyKey: string
+    }
+
+    export interface TaskTemplateActionRequest {
+        idempotencyKey: string
+    }
+
+    export type TaskTemplateKind = "tasks" | "opening" | "closing"
+
+    export type TemplateCredential = safety.CredentialKind
+
+    export interface TodayBoard {
+        venues: TodayVenue[]
+        totals: {
+            expected: number
+            inCount: number
+            lateCount: number
+            emptyShifts: number
+            liveShifts: number
+            plannedMinutes: number
+            workedMinutes: number
+            /**
+             * Worked so far against the day's plan, whole per-mille (null when nothing is planned).
+             */
+            workedShare: number | null
+
+            /**
+             * Venues with a live shift and a cover gap, by gap (null when safety was not asked).
+             */
+            venuesWithoutFirstAider: number | null
+
+            venuesWithoutSafeguardingLead: number | null
+        }
+    }
+
+    export interface TodayVenue {
+        venueId: string
+        /**
+         * People on a live or coming shift today.
+         */
+        expected: number
+
+        /**
+         * People whose last clock event today is an `in`, at this venue.
+         */
+        inCount: number
+
+        inStaffIds: string[]
+        /**
+         * People on a live shift with no clock event after the grace.
+         */
+        lateCount: number
+
+        lateStaffIds: string[]
+        /**
+         * People who clocked in with the `late` flag today.
+         */
+        arrivedLate: number
+
+        liveShifts: number
+        /**
+         * Shifts not cancelled, not over, that nobody holds.
+         */
+        emptyShiftIds: string[]
+
+        /**
+         * null = not asked (safety did not answer); else whether anyone in here has it.
+         */
+        firstAiderOnSite: boolean | null
+
+        /**
+         * The people in here who hold a valid first-aid credential (ids only; empty when not asked).
+         */
+        firstAiderStaffIds: string[]
+
+        safeguardingLeadOnSite: boolean | null
+        /**
+         * Closed words: a live shift here with nobody in who holds the cover.
+         */
+        coverGaps: CoverGap[]
+
+        /**
+         * The day's held shift minutes here (each person on a shift counts its length).
+         */
+        plannedMinutes: number
+
+        /**
+         * Minutes clocked here so far today: closed pairs, plus an open `in` up to now.
+         */
+        workedMinutes: number
+    }
+
+    export interface UpdateTaskRequest {
+        idempotencyKey: string
+        /**
+         * A new title (1 to 120 characters on one line).
+         */
+        title?: string
+
+        /**
+         * A new person (`usr_…`); null on a shift task = whoever is on the shift. Omit to keep.
+         */
+        staffId?: string | null
+    }
+
+    export interface UpdateTaskTemplateRequest {
+        idempotencyKey: string
+        name?: string
+        /**
+         * A new venue (`res_…`); null clears it on a plain task set. Omit to keep.
+         */
+        venueId?: string | null
+
+        /**
+         * The new lines, in order (replaces them all). Tasks already applied keep their words.
+         */
+        items?: string[]
+    }
+
+    export interface UpdateTemplateRequest {
+        idempotencyKey: string
+        name?: string
+        note?: string | null
+        /**
+         * When present, REPLACES every slot of the template.
+         */
+        slots?: SlotInput[]
+    }
+
+    export interface AssignmentWire {
+        id: string
+        shiftId: string
+        /**
+         * Null once the person's account was erased.
+         */
+        staffId: string | null
+
+        status: AssignmentStatus
+        assignedBy: string | null
+        createdAt: string
+    }
+
+    export interface AvailabilityWire {
+        id: string
+        staffId: string | null
+        kind: AvailabilityKind
+        /**
+         * 0 (Sunday) to 6; only for a weekly window.
+         */
+        weekday: number | null
+
+        /**
+         * YYYY-MM-DD; only for a date window.
+         */
+        onDate: string | null
+
+        fromMinute: number
+        toMinute: number
+        available: boolean
+        note: string | null
+        updatedAt: string
+    }
+
+    /**
+     * One opening or closing checklist: a template's lines on one shift, with their progress.
+     */
+    export interface ChecklistWire {
+        shiftId: string
+        venueId: string
+        /**
+         * The shift's role (the academy's word).
+         */
+        role: string
+
+        startsAt: string
+        endsAt: string
+        templateId: string
+        /**
+         * The template's name; null when it can't be read.
+         */
+        templateName: string | null
+
+        checklist: ChecklistKind
+        /**
+         * Live lines.
+         */
+        total: number
+
+        done: number
+        /**
+         * Every live line is done.
+         */
+        complete: boolean
+
+        /**
+         * The live lines, in template order.
+         */
+        tasks: contracts.WorkforceTaskWire[]
+    }
+
+    /**
+     * A clock event's presence proof: the bound phone's signed yes, its device id and when the server recorded it.
+     */
+    export interface ClockEventProofWire {
+        proofId: string
+        deviceId: string | null
+        verified: boolean
+        at: string
+    }
+
+    export interface ClockEventWire {
+        id: string
+        staffId: string | null
+        shiftId: string | null
+        kind: ClockKind
+        method: ClockMethod
+        at: string
+        phoneSeenAt: string | null
+        recordedOffline: boolean
+        /**
+         * Whether the phone was at the venue; null when no check was possible. Never a coordinate.
+         */
+        atVenue: boolean | null
+
+        distanceM: number | null
+        /**
+         * The closed words of `CLOCK_WORDS`: the stored flags plus duplicate_in, no_open_in, weak_location.
+         */
+        flags: ClockWord[]
+
+        reason: string | null
+        enteredBy: string | null
+        /**
+         * The presence proof that backed a phone event (ACA-1975); null without one. Never a signature or anything biometric.
+         */
+        proof: ClockEventProofWire | null
+
+        createdAt: string
+    }
+
+    export interface HandoverChecksWire {
+        keysReturned: boolean
+        pickupsDone: boolean
+        issueReported: boolean
+        equipmentBack: boolean
+    }
+
+    /**
+     * The shift a staff member can hand over now, and who comes next at its venue.
+     */
+    export interface HandoverDraftWire {
+        shift: {
+            id: string
+            venueId: string
+            venueName: string | null
+            role: string
+            startsAt: string
+            endsAt: string
+        } | null
+        /**
+         * The people on the venue's next shifts, earliest first (the first is the suggestion).
+         */
+        nextPeople: {
+            staffId: string
+            name: string | null
+            shiftStartsAt: string
+        }[]
+
+        suggestedToStaffId: string | null
+        /**
+         * The longest note the server takes, in characters.
+         */
+        noteMax: number
+    }
+
+    /**
+     * A shift handover as its author, its recipient (for one to the next shift: the people who take
+     * over at its venue) and `workforce.view` holders read it. Names come
+     * from the academy's own member list at read time (null when not found); the venue's name from
+     * the schedule. The note is the author's words (never a child's health).
+     */
+    export interface HandoverWire {
+        id: string
+        shiftId: string | null
+        venueId: string | null
+        venueName: string | null
+        /**
+         * The handed-over shift's end (ISO), null once the shift is gone.
+         */
+        shiftEndsAt: string | null
+
+        fromStaffId: string | null
+        fromName: string | null
+        /**
+         * null: for whoever runs the venue's next shift, that is everyone with a live shift at the venue
+         * starting from an hour before the handed-over shift ends until 12 hours after. Also null once a
+         * named recipient's account is erased; that handover never goes to the next shift (it stays with
+         * its author and `workforce.view` holders).
+         */
+        toStaffId: string | null
+
+        toName: string | null
+        checks: HandoverChecksWire
+        note: string | null
+        createdAt: string
+        expiresAt: string
+        readAt: string | null
+        readBy: string | null
+        /**
+         * Nobody has read it yet and the caller is its recipient, or (for one to the next shift) takes
+         * over at its venue; the first of them to read it marks it read.
+         */
+        canMarkRead: boolean
+    }
+
+    /**
+     * An entitlement with the days used (approved requests of that year and kind) and what is left.
+     */
+    export interface LeaveBalanceWire {
+        staffId: string
+        year: number
+        kind: LeaveKind
+        entitledDays: number
+        usedDays: number
+        remainingDays: number
+        setBy: string | null
+        updatedAt: string | null
+    }
+
+    export interface LeaveWire {
+        id: string
+        staffId: string | null
+        kind: LeaveKind
+        fromDate: string
+        toDate: string
+        days: number
+        note: string | null
+        state: LeaveState
+        decidedBy: string | null
+        decidedAt: string | null
+        decisionNote: string | null
+        createdAt: string
+        updatedAt: string
+    }
+
+    /**
+     * The staff member's own view: what they set, their automatic choice and what is shown for them.
+     */
+    export interface MyStatusWire {
+        /**
+         * The word they set, while it is live; null when none was set or it cleared itself.
+         */
+        manual: {
+            word: site.StaffStatusWord
+            setAt: string
+            clearsAt: string
+        } | null
+
+        /**
+         * They chose to have a status worked out from the schedule and the clock-in.
+         */
+        autoFromSchedule: boolean
+
+        shown: ShownStatusWire | null
+    }
+
+    /**
+     * One thing the plan check found: ids, closed words and numbers only (never a name or free text).
+     */
+    export interface PlanFindingWire {
+        kind: PlanFindingKind
+        severity: PlanSeverity
+        staffId: string | null
+        shiftId: string | null
+        value: number | null
+        limit: number | null
+    }
+
+    /**
+     * All a family, the front desk or another staff member sees: who, and the word.
+     */
+    export interface ReachableStaffWire {
+        staffId: string
+        word: site.StaffStatusWord
+    }
+
+    export interface ReachableWire {
+        staff: ReachableStaffWire[]
+        asOf: string
+        truncated: boolean
+    }
+
+    export interface ShiftWire {
+        id: string
+        venueId: string
+        role: string
+        startsAt: string
+        endsAt: string
+        status: ShiftStatus
+        offSite: boolean
+        remoteAllowed: boolean
+        note: string | null
+        createdBy: string
+        createdAt: string
+        updatedAt: string
+        version: number
+        /**
+         * When the rota was published to the people on it; null while a draft.
+         */
+        publishedAt: string | null
+
+        publishedBy: string | null
+        /**
+         * The template slot this shift was generated from, and which seat of it; else null.
+         */
+        templateSlotId: string | null
+
+        templateSeat: number | null
+    }
+
+    /**
+     * A shift with who is on it (live assignments only).
+     */
+    export interface ShiftWithAssignmentsWire {
+        assignments: AssignmentWire[]
+        id: string
+        venueId: string
+        role: string
+        startsAt: string
+        endsAt: string
+        status: ShiftStatus
+        offSite: boolean
+        remoteAllowed: boolean
+        note: string | null
+        createdBy: string
+        createdAt: string
+        updatedAt: string
+        version: number
+        /**
+         * When the rota was published to the people on it; null while a draft.
+         */
+        publishedAt: string | null
+
+        publishedBy: string | null
+        /**
+         * The template slot this shift was generated from, and which seat of it; else null.
+         */
+        templateSlotId: string | null
+
+        templateSeat: number | null
+    }
+
+    /**
+     * What is shown for one staff member now: their live word, else the one worked out for them.
+     */
+    export interface ShownStatusWire {
+        word: site.StaffStatusWord
+        source: site.StaffStatusSource
+        /**
+         * When it clears itself (ISO).
+         */
+        clearsAt: string
+    }
+
+    /**
+     * A manager's row: one staff member (`usr_…`) with the status shown for them.
+     */
+    export interface StaffStatusWire {
+        staffId: string
+        word: site.StaffStatusWord
+        source: site.StaffStatusSource
+        /**
+         * When it clears itself (ISO).
+         */
+        clearsAt: string
+    }
+
+    export interface StatusListWire {
+        staff: StaffStatusWire[]
+        /**
+         * The instant it was worked out at (ISO).
+         */
+        asOf: string
+
+        /**
+         * True when more people held a status than one read returns.
+         */
+        truncated: boolean
+    }
+
+    export interface SwapWire {
+        id: string
+        shiftId: string
+        fromStaffId: string | null
+        /**
+         * The named taker; null = an open cover offer.
+         */
+        toStaffId: string | null
+
+        kind: SwapKind
+        offeredShiftId: string | null
+        state: SwapState
+        reason: string | null
+        respondedBy: string | null
+        respondedAt: string | null
+        decidedBy: string | null
+        decidedAt: string | null
+        decisionNote: string | null
+        createdAt: string
+        updatedAt: string
+    }
+
+    /**
+     * A task template (ACA-937): the academy's own name and lines; never a person or a child.
+     */
+    export interface TaskTemplateWire {
+        id: string
+        name: string
+        kind: TaskTemplateKind
+        /**
+         * The venue (`res_…`); always set on an opening or closing checklist.
+         */
+        venueId: string | null
+
+        /**
+         * The task lines, in order (1 to 30).
+         */
+        items: string[]
+
+        archivedAt: string | null
+        createdBy: string
+        createdAt: string
+        updatedAt: string
+        version: number
+    }
+
+    export interface TemplateSlotWire {
+        id: string
+        templateId: string
+        /**
+         * 0 (Sunday) to 6, in the academy's zone.
+         */
+        weekday: number
+
+        /**
+         * Local minute of the day the slot starts (0..1439) and ends (1..1440).
+         */
+        startMinute: number
+
+        endMinute: number
+        role: string
+        requiredStaff: number
+        requiredCredential: TemplateCredential | null
+        offSite: boolean
+        remoteAllowed: boolean
+    }
+
+    export interface TemplateWire {
+        id: string
+        name: string
+        venueId: string
+        note: string | null
+        archivedAt: string | null
+        createdBy: string
+        createdAt: string
+        updatedAt: string
+        version: number
+        slots: TemplateSlotWire[]
     }
 }

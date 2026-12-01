@@ -16,266 +16,6 @@ import { makeRecord, mustBeSet, BaseClient } from "./base";
  * holds values, never UI.
  */
 export namespace settings {
-    export interface EffectiveEntryWire {
-        key: string
-        /**
-         * JSON value; null for a secret (see `secret`) or a pii value the caller may not read.
-         */
-        value: any
-
-        /**
-         * platform | plan | tenant | node | user | default
-         */
-        source: string
-
-        /**
-         * scp_… for a node, usr_… for a user, null otherwise.
-         */
-        sourceRef: string | null
-
-        /**
-         * The enforced scope above that locks this key, when there is one.
-         */
-        locked: LockWire | null
-
-        /**
-         * A stricter-only value here was less strict than its parent and the parent's applies.
-         */
-        clamped: boolean
-
-        /**
-         * The academy's plan lacks the key's gate: the default applies and writes are refused.
-         */
-        planBlocked: boolean
-
-        /**
-         * The plan the key needs, when gated.
-         */
-        planGate: string | null
-
-        /**
-         * The caller may write this key at the requested scope.
-         */
-        editable: boolean
-
-        /**
-         * A value is stored at the requested scope (the "Overridden" badge; reset offered).
-         */
-        overridden: boolean
-
-        /**
-         * The stored value at the requested scope is enforced (locks every lower scope).
-         */
-        enforced: boolean
-
-        /**
-         * The Effective Value of the parent chain ("Reset to inherited" shows it).
-         */
-        inherited: any
-
-        /**
-         * Version of the stored row at the requested scope (0 = none) — send as expectedVersion.
-         */
-        rowVersion: number
-
-        secret: SecretStatusWire | null
-        /**
-         * A pii value hidden from this caller.
-         */
-        redacted: boolean
-    }
-
-    export interface EffectiveRequest {
-        scope?: string
-        ifNoneMatch?: string
-    }
-
-    export interface EffectiveResponse {
-        etagHeader: string
-        /**
-         * `no-store`: a browser (or iOS's URL cache) that kept this response would re-validate it on
-         * its own with `If-None-Match`, get the 200 `notModified` answer with no entries and show an
-         * empty settings page after a reload. Only a client that holds the set sends the header.
-         */
-        cacheControl: string
-
-        /**
-         * True when `If-None-Match` matched: `entries` is empty and the cached set still applies.
-         */
-        notModified: boolean
-
-        /**
-         * The requested scope: platform | tenant | node:<scp_…> | user
-         */
-        scope: string
-
-        /**
-         * Max change sequence in the chain — changes iff some layer of the chain changed.
-         */
-        version: number
-
-        etag: string
-        entries: EffectiveEntryWire[]
-    }
-
-    export interface HistoryEntryWire {
-        /**
-         * Masked by sensitivity: a secret reads "set" / "cleared".
-         */
-        before: any
-
-        after: any
-        version: number
-        /**
-         * usr_…
-         */
-        actor: string
-
-        at: string
-        /**
-         * The operator's reason (platform scope only; null on rows older than the rule).
-         */
-        reason?: string | null
-    }
-
-    export interface LayoutOverviewDashboardWire {
-        id: string
-        widgets: number
-    }
-
-    export interface LayoutOverviewListWire {
-        table: string
-        views: number
-        hasDefault: boolean
-    }
-
-    export interface LayoutOverviewRoleWire {
-        role: string
-        hidden: number
-        topbar: number
-        sections: string[]
-        pages: { [key: string]: string[] }
-    }
-
-    export interface LayoutOverviewWire {
-        /**
-         * Every view the academy shares, on every list.
-         */
-        views: number
-
-        /**
-         * Lists with at least one shared view, by list id.
-         */
-        lists: LayoutOverviewListWire[]
-
-        /**
-         * Dashboards with an academy default layout, by dashboard id.
-         */
-        dashboards: LayoutOverviewDashboardWire[]
-
-        /**
-         * Widgets on those dashboards.
-         */
-        widgets: number
-
-        /**
-         * Console roles with a saved starting layout, by role key.
-         */
-        roles: LayoutOverviewRoleWire[]
-    }
-
-    export interface LockWire {
-        scope: string
-        ref: string | null
-    }
-
-    export interface PutValueRequest {
-        idempotencyKey: string
-        /**
-         * platform | tenant | node:<scp_…> | user
-         */
-        scope: string
-
-        key: string
-        /**
-         * JSON value of the key's type; a secret's plaintext (write-only).
-         */
-        value: any
-
-        /**
-         * Lock the value for every lower scope (lockable keys only).
-         */
-        enforced?: boolean
-
-        /**
-         * The `rowVersion` the client last saw; a mismatch answers `aborted`.
-         */
-        expectedVersion?: number
-
-        /**
-         * Why — required (`ops.reason.*` length) for an operator write: the platform scope, or an
-         * operator-only key. Kept with the history and the operator trail; ignored otherwise.
-         */
-        reason?: string
-    }
-
-    export interface ResetValueRequest {
-        idempotencyKey: string
-        scope: string
-        key: string
-        expectedVersion?: number
-    }
-
-    export interface ResetValueWithReasonRequest {
-        idempotencyKey: string
-        scope: string
-        key: string
-        expectedVersion?: number
-        /**
-         * As for PUT: required for an operator write (`ops.reason.*` length), kept in the history.
-         */
-        reason?: string
-    }
-
-    export interface ScopeOptionWire {
-        /**
-         * platform | tenant | node | user
-         */
-        kind: string
-
-        /**
-         * The selector to send (`tenant`, `node:<scp_…>`, `user`, `platform`).
-         */
-        selector: string
-
-        /**
-         * scp_… for a node.
-         */
-        id: string | null
-
-        /**
-         * The node's name; null for academy / me / platform (the client labels those).
-         */
-        name: string | null
-
-        /**
-         * The node's scope-level key (branch, team, …) — labelled by the tenancy level labels.
-         */
-        type: string | null
-
-        path: string | null
-        depth: number
-        /**
-         * The caller holds `settings.tenant.edit` here (or it is their own user scope).
-         */
-        canEdit: boolean
-    }
-
-    export interface SecretStatusWire {
-        set: boolean
-        setAt: string | null
-        setBy: string | null
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -451,5 +191,266 @@ export namespace settings {
     items: ScopeOptionWire[]
 }
         }
+    }
+
+    export interface EffectiveRequest {
+        scope?: string
+        ifNoneMatch?: string
+    }
+
+    export interface EffectiveResponse {
+        etagHeader: string
+        /**
+         * `no-store`: a browser (or iOS's URL cache) that kept this response would re-validate it on
+         * its own with `If-None-Match`, get the 200 `notModified` answer with no entries and show an
+         * empty settings page after a reload. Only a client that holds the set sends the header.
+         */
+        cacheControl: string
+
+        /**
+         * True when `If-None-Match` matched: `entries` is empty and the cached set still applies.
+         */
+        notModified: boolean
+
+        /**
+         * The requested scope: platform | tenant | node:<scp_…> | user
+         */
+        scope: string
+
+        /**
+         * Max change sequence in the chain — changes iff some layer of the chain changed.
+         */
+        version: number
+
+        etag: string
+        entries: EffectiveEntryWire[]
+    }
+
+    export interface HistoryEntryWire {
+        /**
+         * Masked by sensitivity: a secret reads "set" / "cleared".
+         */
+        before: any
+
+        after: any
+        version: number
+        /**
+         * usr_…
+         */
+        actor: string
+
+        at: string
+        /**
+         * The operator's reason (platform scope only; null on rows older than the rule).
+         */
+        reason?: string | null
+    }
+
+    export interface PutValueRequest {
+        idempotencyKey: string
+        /**
+         * platform | tenant | node:<scp_…> | user
+         */
+        scope: string
+
+        key: string
+        /**
+         * JSON value of the key's type; a secret's plaintext (write-only).
+         */
+        value: any
+
+        /**
+         * Lock the value for every lower scope (lockable keys only).
+         */
+        enforced?: boolean
+
+        /**
+         * The `rowVersion` the client last saw; a mismatch answers `aborted`.
+         */
+        expectedVersion?: number
+
+        /**
+         * Why — required (`ops.reason.*` length) for an operator write: the platform scope, or an
+         * operator-only key. Kept with the history and the operator trail; ignored otherwise.
+         */
+        reason?: string
+    }
+
+    export interface ResetValueRequest {
+        idempotencyKey: string
+        scope: string
+        key: string
+        expectedVersion?: number
+    }
+
+    export interface ResetValueWithReasonRequest {
+        idempotencyKey: string
+        scope: string
+        key: string
+        expectedVersion?: number
+        /**
+         * As for PUT: required for an operator write (`ops.reason.*` length), kept in the history.
+         */
+        reason?: string
+    }
+
+    export interface EffectiveEntryWire {
+        key: string
+        /**
+         * JSON value; null for a secret (see `secret`) or a pii value the caller may not read.
+         */
+        value: any
+
+        /**
+         * platform | plan | tenant | node | user | default
+         */
+        source: string
+
+        /**
+         * scp_… for a node, usr_… for a user, null otherwise.
+         */
+        sourceRef: string | null
+
+        /**
+         * The enforced scope above that locks this key, when there is one.
+         */
+        locked: LockWire | null
+
+        /**
+         * A stricter-only value here was less strict than its parent and the parent's applies.
+         */
+        clamped: boolean
+
+        /**
+         * The academy's plan lacks the key's gate: the default applies and writes are refused.
+         */
+        planBlocked: boolean
+
+        /**
+         * The plan the key needs, when gated.
+         */
+        planGate: string | null
+
+        /**
+         * The caller may write this key at the requested scope.
+         */
+        editable: boolean
+
+        /**
+         * A value is stored at the requested scope (the "Overridden" badge; reset offered).
+         */
+        overridden: boolean
+
+        /**
+         * The stored value at the requested scope is enforced (locks every lower scope).
+         */
+        enforced: boolean
+
+        /**
+         * The Effective Value of the parent chain ("Reset to inherited" shows it).
+         */
+        inherited: any
+
+        /**
+         * Version of the stored row at the requested scope (0 = none) — send as expectedVersion.
+         */
+        rowVersion: number
+
+        secret: SecretStatusWire | null
+        /**
+         * A pii value hidden from this caller.
+         */
+        redacted: boolean
+    }
+
+    export interface LockWire {
+        scope: string
+        ref: string | null
+    }
+
+    export interface ScopeOptionWire {
+        /**
+         * platform | tenant | node | user
+         */
+        kind: string
+
+        /**
+         * The selector to send (`tenant`, `node:<scp_…>`, `user`, `platform`).
+         */
+        selector: string
+
+        /**
+         * scp_… for a node.
+         */
+        id: string | null
+
+        /**
+         * The node's name; null for academy / me / platform (the client labels those).
+         */
+        name: string | null
+
+        /**
+         * The node's scope-level key (branch, team, …) — labelled by the tenancy level labels.
+         */
+        type: string | null
+
+        path: string | null
+        depth: number
+        /**
+         * The caller holds `settings.tenant.edit` here (or it is their own user scope).
+         */
+        canEdit: boolean
+    }
+
+    export interface SecretStatusWire {
+        set: boolean
+        setAt: string | null
+        setBy: string | null
+    }
+
+    export interface LayoutOverviewDashboardWire {
+        id: string
+        widgets: number
+    }
+
+    export interface LayoutOverviewListWire {
+        table: string
+        views: number
+        hasDefault: boolean
+    }
+
+    export interface LayoutOverviewRoleWire {
+        role: string
+        hidden: number
+        topbar: number
+        sections: string[]
+        pages: { [key: string]: string[] }
+    }
+
+    export interface LayoutOverviewWire {
+        /**
+         * Every view the academy shares, on every list.
+         */
+        views: number
+
+        /**
+         * Lists with at least one shared view, by list id.
+         */
+        lists: LayoutOverviewListWire[]
+
+        /**
+         * Dashboards with an academy default layout, by dashboard id.
+         */
+        dashboards: LayoutOverviewDashboardWire[]
+
+        /**
+         * Widgets on those dashboards.
+         */
+        widgets: number
+
+        /**
+         * Console roles with a saved starting layout, by role key.
+         */
+        roles: LayoutOverviewRoleWire[]
     }
 }

@@ -376,7 +376,7 @@ export namespace frontdesk {
 
         public async receptionScreen(params: {
     branchScopeId?: string
-}): Promise<front_desk.ReceptionScreenWire> {
+}): Promise<ReceptionScreenWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 branchScopeId: params.branchScopeId,
@@ -384,7 +384,7 @@ export namespace frontdesk {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/reception-screen`, undefined, {query})
-            return await resp.json() as front_desk.ReceptionScreenWire
+            return await resp.json() as ReceptionScreenWire
         }
 
         /**
@@ -902,6 +902,75 @@ export namespace frontdesk {
             approvals: boolean
             takePayment: boolean
         }
+    }
+
+    /**
+     * A pinned announcement to families or members (title and a short body).
+     */
+    export interface ReceptionScreenNoticeWire {
+        id: string
+        title: string
+        body: string
+        translations: { [key: string]: {
+            title: string
+            body: string
+        } }
+        publishedAt: string
+    }
+
+    /**
+     * Today's match on the lobby screen: counts and club names only.
+     */
+    export interface ReceptionScreenScoreWire {
+        fixtureId: string
+        teamName: string
+        opponent: string | null
+        sportKey: string
+        startsAt: string
+        status: string
+        /**
+         * Null for a team under 9, and before a count exists.
+         */
+        ours: number | null
+
+        theirs: number | null
+        scoresHidden: boolean
+    }
+
+    /**
+     * A session on the lobby screen: never its title, notes, roster or a count of children.
+     */
+    export interface ReceptionScreenSessionWire {
+        eventId: string
+        teamName: string
+        /**
+         * training | match | trial
+         */
+        kind: string
+
+        sportKey: string
+        venue: string
+        startsAt: string
+        endsAt: string
+        /**
+         * upcoming | arriving | live | finished
+         */
+        phase: string
+
+        cancelled: boolean
+    }
+
+    export interface ReceptionScreenWire {
+        date: string
+        timeZone: string
+        /**
+         * The branch (scp_…) the screen is narrowed to; null = everything the caller may see.
+         */
+        branchId: string | null
+
+        sessions: ReceptionScreenSessionWire[]
+        scores: ReceptionScreenScoreWire[]
+        notices: ReceptionScreenNoticeWire[]
     }
 
     export interface ReceptionSessionWire {

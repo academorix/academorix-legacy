@@ -7,7 +7,6 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient, type CallParameters } from "./base";
-import type { ai } from "./ai";
 import type { video } from "./video";
 
 /**
@@ -19,2086 +18,6 @@ import type { video } from "./video";
  * athletes to development. Every endpoint is behind `video.analysis` (off everywhere).
  */
 export namespace video_analysis {
-    export interface FixtureHighlightsWire {
-        fixtureId: string
-        reels: HighlightReelWire[]
-    }
-
-    /**
-     * Spelled out (not derived from the list): the shape reaches an API wire Encore parses.
-     */
-    export type FootageCurrency = "AED" | "SAR" | "USD"
-
-    /**
-     * A footage minute's price: ISO currency and integer minor units (fils, halalas, cents).
-     */
-    export interface FootageMinutePrice {
-        currency: FootageCurrency
-        minor: number
-    }
-
-    export interface HighlightClipWire {
-        id: string
-        ord: number
-        /**
-         * goal | save | shot | touch | run
-         */
-        kind: string
-
-        eventTMs: number
-        startMs: number
-        endMs: number
-        /**
-         * People blurred in this clip (tracks the coach didn't confirm to a consented athlete).
-         */
-        blurredTracks: number
-
-        untrackedBlurred: number
-        wholeBlurs: number
-    }
-
-    export interface HighlightCutWire {
-        matchId: string
-        /**
-         * Reels cut now and waiting for the coach.
-         */
-        created: number
-
-        /**
-         * Reels the Doha CPU job is cutting now (they wait for the coach once it finishes).
-         */
-        cutting: number
-
-        /**
-         * Consented, confirmed players without a confident moment of a clip kind.
-         */
-        withoutMoments: number
-
-        /**
-         * Reels the clip step's result was refused for (nothing of them is kept).
-         */
-        failed: number
-
-        /**
-         * The clip step's whole result was refused (nothing of it kept). Absent otherwise.
-         */
-        refused?: boolean
-    }
-
-    export interface HighlightPlayWire {
-        /**
-         * A signed link to the reel in the private bucket, valid for five minutes.
-         */
-        url: string
-
-        expiresAt: string
-    }
-
-    export interface HighlightReelWire {
-        id: string
-        matchId: string
-        fixtureId: string
-        sportKey: string
-        startsAt: string
-        athleteId: string
-        /**
-         * The featured player's first name (the coach's roster, or the family's own child).
-         */
-        firstName: string
-
-        /**
-         * cutting | pending_approval | approved | rejected | withdrawn | failed
-         */
-        status: string
-
-        clipCount: number
-        durationMs: number
-        blurredTracks: number
-        /**
-         * Other consented, confirmed players left visible (a count: never who).
-         */
-        othersVisible: number
-
-        createdAt: string
-        decidedAt: string | null
-        retentionUntil: string | null
-        clips: HighlightClipWire[]
-        /**
-         * Made by the demo engine, not from the video (`sample-result.ts`): the clip runner was the fake
-         * or the match analysis it was cut from was a sample. The apps show "Sample result".
-         */
-        sample: boolean
-
-        /**
-         * Where it was processed (`processing-place.ts`): the succeeded match analysis its moments came
-         * from and the succeeded cut that made its clips, the farthest from Doha of the two; null for the
-         * demo engine or before either succeeded. The apps say "Analysed on secure servers in the EU" (or
-         * "in the US") from it; never worked out by a client.
-         */
-        processedIn: "doha" | "eu" | "us" | null
-    }
-
-    export interface HighlightReviewWire {
-        reel: HighlightReelWire
-        /**
-         * Single use, bound to the coach, the reel and its version; 15 minutes. Null once decided.
-         */
-        approvalToken: string | null
-
-        approvalExpiresAt: string | null
-    }
-
-    export interface SeasonReelAwardWire {
-        awardId: string
-        name: string
-        level: string | null
-        issuedAt: string
-        /**
-         * medal | badge
-         */
-        kind: string
-    }
-
-    export interface SeasonReelContentWire {
-        academyName: string
-        seasonName: string
-        sessions: {
-            attended: number
-            total: number
-            byProgram: SeasonReelProgramWire[]
-        }
-        awards: {
-            medals: number
-            badges: number
-            top: SeasonReelAwardWire[]
-        }
-        moments: SeasonReelMomentWire[]
-        highlights: SeasonReelHighlightWire[]
-        picture: SeasonReelPictureWire
-    }
-
-    export interface SeasonReelHighlightWire {
-        reelId: string
-        fixtureId: string
-        startsAt: string
-        durationMs: number
-        clipCount: number
-    }
-
-    /**
-     * One best moment: goals in a match, a win, or a medal.
-     */
-    export interface SeasonReelMomentWire {
-        /**
-         * goals | win | award
-         */
-        kind: string
-
-        on: string
-        fixtureId?: string
-        goals?: number
-        ours?: number
-        theirs?: number
-        opponent?: string | null
-        awardId?: string
-        name?: string
-        level?: string | null
-    }
-
-    /**
-     * The shared picture: numbers only, never a name, team, opponent or place.
-     */
-    export interface SeasonReelPictureWire {
-        academyName: string
-        seasonName: string
-        sessions: number
-        medals: number
-    }
-
-    export interface SeasonReelProgramWire {
-        label: string
-        count: number
-    }
-
-    export interface SeasonReelStateWire {
-        athleteId: string
-        /**
-         * The child's first name (the family's own child).
-         */
-        firstName: string
-
-        season: {
-            id: string
-            name: string
-            startsOn: string
-            endsOn: string
-        } | null
-        sessions: {
-            attended: number
-            needed: number
-            minimum: number
-        }
-        /**
-         * An active season and enough sessions to make a reel.
-         */
-        eligible: boolean
-
-        consent: {
-            agreed: boolean
-            agreedAt: string | null
-            /**
-             * Who agreed (the child's guardians see it).
-             */
-            agreedByName: string | null
-
-            agreedByYou: boolean
-            /**
-             * The words' version an agreement must name.
-             */
-            textVersion: string
-
-            /**
-             * Agreed to older words: ask again before a reel is shown.
-             */
-            askAgain: boolean
-        }
-        /**
-         * A guardian, or the adult athlete: may agree, withdraw and make again.
-         */
-        canDecide: boolean
-
-        /**
-         * May share the picture (a decider, with a ready reel).
-         */
-        canShare: boolean
-
-        reel: {
-            id: string
-            /**
-             * making | ready | failed
-             */
-            status: string
-
-            readyAt: string | null
-            content: SeasonReelContentWire | null
-        } | null
-    }
-
-    export interface SkillAttemptWire {
-        id: string
-        challengeId: string
-        athleteId: string
-        /**
-         * Coaches see the full name; families their own child's first name.
-         */
-        athleteName: string
-
-        /**
-         * awaiting_upload | processing | scored | needs_review | rejected | failed
-         */
-        status: string
-
-        /**
-         * none | stored | purged — the raw clip, never downloadable.
-         */
-        clipState: string
-
-        value: number | null
-        confidence: number | null
-        /**
-         * SKILL_RESULT_FLAGS the worker raised (why a coach checks it).
-         */
-        flags: string[]
-
-        durationS: number | null
-        createdAt: string
-        scoredAt: string | null
-        retentionUntil: string | null
-        /**
-         * The recorder (or their family) or the coach may delete it.
-         */
-        canDelete: boolean
-
-        /**
-         * Scored by the demo engine, not from the clip (`sample-result.ts`): the apps show "Sample
-         * result". Server-set from the runner that scored it; a client never works it out.
-         */
-        sample: boolean
-
-        /**
-         * Where the clip was scored (`processing-place.ts`): the succeeded job that scored it, Doha, the
-         * EU or the US; null for the demo engine or before it was scored. The apps say "Analysed on secure
-         * servers in the EU" (or "in the US") from it; never worked out by a client.
-         */
-        processedIn: "doha" | "eu" | "us" | null
-    }
-
-    export interface SkillBoardRowWire {
-        rank: number
-        value: number
-        at: string
-        /**
-         * Coaches and the family's own child only; null for every other row a family sees.
-         */
-        athleteId: string | null
-
-        /**
-         * Full name for coaches; a first name for the own child or a named, consented row.
-         */
-        name: string | null
-
-        own: boolean
-    }
-
-    export interface SkillChallengeDetailWire {
-        challenge: SkillChallengeWire
-        team: {
-            id: string
-            name: string
-            sportKey: string
-        }
-        coach: boolean
-        /**
-         * The academy shows names to families (only consented children are named).
-         */
-        showNames: boolean
-
-        leaderboard: SkillBoardRowWire[]
-        /**
-         * The leaderboard ranks at least one score the demo engine made ("Sample result").
-         */
-        sample: boolean
-
-        /**
-         * Where the scores the leaderboard ranks were processed: the farthest from Doha of them (see
-         * `SkillAttemptWire.processedIn`); null when none was scored on a real job.
-         */
-        processedIn: "doha" | "eu" | "us" | null
-
-        /**
-         * Coaches: every attempt; families: their own athletes' attempts.
-         */
-        attempts: SkillAttemptWire[]
-
-        /**
-         * The caller's own athletes who may record (video analysis consent); others are listed apart.
-         */
-        recorders: {
-            athleteId: string
-            firstName: string
-            consented: boolean
-        }[]
-    }
-
-    export interface SkillChallengeWire {
-        id: string
-        teamId: string
-        sportKey: string
-        /**
-         * A SKILL_CHALLENGE_KINDS key; the apps label it with `skillLabelKey(sportKey, kind)`.
-         */
-        kind: string
-
-        unit: "count" | "s"
-        better: "higher" | "lower"
-        windowS: number | null
-        note: string | null
-        /**
-         * open | closed (a closed challenge, or one past `closesAt`, takes no attempts).
-         */
-        status: string
-
-        closesAt: string | null
-        createdAt: string
-        /**
-         * Counted attempts (coaches: the team's; families: their own athletes').
-         */
-        attempts: number
-
-        /**
-         * Athletes on the leaderboard.
-         */
-        ranked: number
-
-        /**
-         * Coaches: attempts waiting for their check.
-         */
-        toReview: number
-    }
-
-    export interface SkillOwnAthleteWire {
-        athleteId: string
-        firstName: string
-    }
-
-    export interface SkillTeamChallengesWire {
-        team: {
-            id: string
-            name: string
-            sportKey: string
-        }
-        coach: boolean
-        /**
-         * Coaches: the kinds this sport offers (from `sport()` through `skillChallengesFor`).
-         */
-        catalogue: string[]
-
-        challenges: SkillChallengeWire[]
-    }
-
-    export interface SkillTeamWire {
-        id: string
-        name: string
-        sportKey: string
-        /**
-         * May set and manage challenges (the team's coach).
-         */
-        coach: boolean
-
-        /**
-         * The caller's own athletes on the team (children; themself when 18 or over).
-         */
-        own: SkillOwnAthleteWire[]
-
-        openChallenges: number
-    }
-
-    export interface SkillUploadStartWire {
-        fileId: string
-        uploadId: string
-        partSize: number
-        parts: {
-            partNumber: number
-            url: string
-            sizeBytes: number
-        }[]
-        /**
-         * The Doha bucket's one resumable session (then `parts` is empty); keep it in memory only.
-         */
-        resumable?: {
-            url: string
-            chunkBytes: number
-        }
-
-        expiresAt: string
-    }
-
-    export interface TrialAssessCutWire {
-        sessionId: string
-        /**
-         * Assessments cut now.
-         */
-        created: number
-
-        /**
-         * Assessments the Doha CPU job is cutting now (ready once it finishes).
-         */
-        cutting: number
-
-        /**
-         * Linked, consented trialists without a confident moment of a clip kind.
-         */
-        withoutMoments: number
-
-        /**
-         * Assessments the clip step's result was refused for (nothing of them kept).
-         */
-        failed: number
-    }
-
-    export interface TrialAssessmentWire {
-        id: string
-        /**
-         * cutting | ready | failed
-         */
-        status: string
-
-        clipCount: number
-        blurredTracks: number
-        /**
-         * When these clips and stats are deleted (the trial's retention).
-         */
-        purgeAt: string
-
-        /**
-         * Cut by the demo engine or from a sample session ("Sample result"; `sample-result.ts`).
-         */
-        sample: boolean
-
-        /**
-         * Where the clips were processed (`processing-place.ts`): the session's succeeded analysis and
-         * the succeeded cut, the farthest from Doha of the two; null for the demo engine or before either
-         * succeeded. The apps say "Analysed on secure servers in the EU" (or "in the US") from it.
-         */
-        processedIn: "doha" | "eu" | "us" | null
-    }
-
-    export interface TrialClipPlayWire {
-        /**
-         * A signed link to the clip in the private bucket, valid for five minutes.
-         */
-        url: string
-
-        expiresAt: string
-    }
-
-    export interface TrialClipWire {
-        id: string
-        ord: number
-        /**
-         * goal | save | shot | touch | run
-         */
-        kind: string
-
-        eventTMs: number
-        startMs: number
-        endMs: number
-        /**
-         * People blurred in this clip: everyone but the trialist.
-         */
-        blurredTracks: number
-
-        untrackedBlurred: number
-        wholeBlurs: number
-    }
-
-    export interface TrialVideoSessionWire {
-        id: string
-        slotId: string
-        /**
-         * awaiting_upload | analysing | review | failed
-         */
-        status: string
-
-        /**
-         * none | stored | purged
-         */
-        videoState: string
-
-        durationS: number | null
-        uploadedAt: string | null
-        /**
-         * The raw video is purged on this date (30 days after upload).
-         */
-        retentionUntil: string | null
-
-        runner: string | null
-        gpuSeconds: number
-        credits: number
-        errorCode: string | null
-        createdAt: string
-        /**
-         * The session's tracks and stats were made by the demo engine ("Sample result").
-         */
-        sample: boolean
-
-        /**
-         * Where the session's tracks and stats were processed (`processing-place.ts`): its succeeded
-         * analysis job; null for the demo engine or before the analysis succeeded.
-         */
-        processedIn: "doha" | "eu" | "us" | null
-    }
-
-    export interface TrialVideoSettingsWire {
-        retentionDays: number
-        defaultDays: number
-        minDays: number
-        maxDays: number
-        canEdit: boolean
-    }
-
-    export interface TrialVideoSlotWire {
-        slotId: string
-        teamName: string
-        sportKey: string
-        startsAt: string
-        session: TrialVideoSessionWire | null
-        tracks: TrialVideoTrackWire[]
-        trialists: TrialistVideoWire[]
-        /**
-         * Trialists without a valid consent (blurred, no clips or stats).
-         */
-        withoutConsent: number
-
-        retentionDays: number
-    }
-
-    export interface TrialVideoStatWire {
-        /**
-         * distance_m | top_speed_mps | sprints | … (the video metric catalogue)
-         */
-        metric: string
-
-        value: number
-        confidence: number
-    }
-
-    export interface TrialVideoTrackWire {
-        trackId: string
-        /**
-         * player | goalkeeper | referee
-         */
-        role: string
-
-        bibNumber: number | null
-        numberConfidence: number
-        /**
-         * The trialist linked to this track (consented only), else null.
-         */
-        candidateId: string | null
-    }
-
-    export interface TrialistLookupWire {
-        slotId: string
-        sessionId: string | null
-        trialist: TrialistVideoWire
-    }
-
-    export interface TrialistVideoWire {
-        candidateId: string
-        firstName: string
-        lastName: string
-        /**
-         * open | joined | closed
-         */
-        outcome: string
-
-        /**
-         * Where the trialist's video consent stands (ACA-2158): valid, the footage may be used;
-         * ask_again, a yes to an older consent text (blurred, nothing deleted); refused, a no or a
-         * withdrawal (blurred, clips and stats deleted); missing, never asked (blurred). Only valid
-         * gets a track, clips or stats.
-         */
-        consent: "valid" | "ask_again" | "refused" | "missing"
-
-        trackId: string | null
-        bibNumber: number | null
-        assessment: TrialAssessmentWire | null
-        stats: TrialVideoStatWire[]
-        clips: TrialClipWire[]
-        /**
-         * This trialist's stats or clips were made by the demo engine, not from the video
-         * (`sample-result.ts`): the apps show "Sample result". Server-set; a client never works it out.
-         */
-        sample: boolean
-
-        /**
-         * Where this trialist's stats and clips were processed (see `TrialAssessmentWire.processedIn`);
-         * null without a valid consent, a track, or a succeeded analysis on a real job.
-         */
-        processedIn: "doha" | "eu" | "us" | null
-    }
-
-    export interface VideoActivityJobWire {
-        id: string
-        /**
-         * match_analysis | highlight_reel | skills_attempt
-         */
-        kind: string
-
-        status: string
-        startedAt: string
-        /**
-         * The console page that shows it.
-         */
-        link: string | null
-    }
-
-    /**
-     * A player's season in one team (`GET /video/athletes/:athleteId/analytics`).
-     */
-    export interface VideoAthleteAnalyticsWire {
-        athleteId: string
-        teamId: string
-        seasonKey: string
-        season: VideoSeasonFigureWire[]
-        matches: VideoMatchFigureWire[]
-        windows: {
-            matchId: string
-            startMs: number
-            metric: string
-            value: number
-            confidence: number
-        }[]
-    }
-
-    export interface VideoCalibrationPointWire {
-        landmark: string
-        /**
-         * Shares of the video frame (0..1): across, down.
-         */
-        u: number
-
-        v: number
-    }
-
-    export interface VideoCalibrationWire {
-        matchId: string
-        /**
-         * The fixture's venue as it names it; a calibration is kept once per venue (and sport).
-         */
-        venue: string
-
-        sportKey: string
-        pitch: {
-            lengthM: number
-            widthM: number
-        }
-        /**
-         * The landmarks a coach can mark for this sport, in metres on that pitch.
-         */
-        landmarks: {
-            key: string
-            xM: number
-            yM: number
-        }[]
-
-        /**
-         * The saved calibration for this venue, or null.
-         */
-        calibration: {
-            points: VideoCalibrationPointWire[]
-            setAt: string
-            setByMe: boolean
-        } | null
-    }
-
-    /**
-     * One event on the review timeline (a coach may correct, remove or add events in review).
-     */
-    export interface VideoEventWire {
-        id: string
-        /**
-         * sprint | pass | shot | possession | press | goal | save | set_piece
-         */
-        kind: string
-
-        tMs: number
-        /**
-         * A track of our side, or null (team level). Never an athlete id.
-         */
-        trackId: string | null
-
-        /**
-         * Null for an event a coach added without a spot on the pitch.
-         */
-        xM: number | null
-
-        yM: number | null
-        /**
-         * 1 for an event a coach added or corrected.
-         */
-        confidence: number
-
-        /**
-         * detected | coach_corrected | coach_added
-         */
-        source: string
-
-        editedAt: string | null
-        /**
-         * confirmed (a coach added or corrected it) | needs_review (a guess a coach confirms: a goal,
-         * save, press or set piece, or anything under the family floor) | detected (found by the run, at
-         * or above the floor, untouched). Server-set from the event's kind, source and confidences.
-         */
-        reviewState: VideoReviewStateWire
-
-        /**
-         * ours | theirs | unknown: whose event it is; null before the pipeline knew.
-         */
-        side: "ours" | "theirs" | "unknown" | null
-
-        /**
-         * The half / quarter the event falls in (1-based); null between periods or unknown.
-         */
-        period: number | null
-
-        /**
-         * A pass's receiver: a track of our side (never an opponent).
-         */
-        receiverTrackId: string | null
-
-        /**
-         * Where a pass went.
-         */
-        endXM: number | null
-
-        endYM: number | null
-        /**
-         * A pass's length in metres (start to end), derived.
-         */
-        lengthM: number | null
-
-        /**
-         * forward | backward | lateral against the team's attacking direction; null when not known.
-         */
-        direction: "forward" | "backward" | "lateral" | null
-
-        /**
-         * A pass: complete | incomplete. A set piece: retained | lost | shot.
-         */
-        outcome: string | null
-
-        setPiece: VideoSetPieceWire | null
-        /**
-         * A press: how many players closed the carrier down.
-         */
-        pressers: number | null
-
-        /**
-         * The confidence of the match-data fields above (`confidence` is the event's own).
-         */
-        detailConfidence: number | null
-    }
-
-    export interface VideoEventsWire {
-        matchId: string
-        durationS: number | null
-        pitch: {
-            lengthM: number
-            widthM: number
-        } | null
-        /**
-         * Our side's tracks an event may be tied to; `name` only for a track linked to a consented player.
-         */
-        tracks: {
-            trackId: string
-            shirtNumber: number | null
-            name: string | null
-        }[]
-
-        events: VideoEventWire[]
-        /**
-         * Events removed in the last 30 days (they can be brought back).
-         */
-        removed: {
-            id: string
-            /**
-             * sprint | pass | shot | possession | press | goal | save | set_piece
-             */
-            kind: string
-
-            tMs: number
-            /**
-             * A track of our side, or null (team level). Never an athlete id.
-             */
-            trackId: string | null
-
-            /**
-             * Null for an event a coach added without a spot on the pitch.
-             */
-            xM: number | null
-
-            yM: number | null
-            /**
-             * 1 for an event a coach added or corrected.
-             */
-            confidence: number
-
-            /**
-             * detected | coach_corrected | coach_added
-             */
-            source: string
-
-            editedAt: string | null
-            /**
-             * confirmed (a coach added or corrected it) | needs_review (a guess a coach confirms: a goal,
-             * save, press or set piece, or anything under the family floor) | detected (found by the run, at
-             * or above the floor, untouched). Server-set from the event's kind, source and confidences.
-             */
-            reviewState: VideoReviewStateWire
-
-            /**
-             * ours | theirs | unknown: whose event it is; null before the pipeline knew.
-             */
-            side: "ours" | "theirs" | "unknown" | null
-
-            /**
-             * The half / quarter the event falls in (1-based); null between periods or unknown.
-             */
-            period: number | null
-
-            /**
-             * A pass's receiver: a track of our side (never an opponent).
-             */
-            receiverTrackId: string | null
-
-            /**
-             * Where a pass went.
-             */
-            endXM: number | null
-
-            endYM: number | null
-            /**
-             * A pass's length in metres (start to end), derived.
-             */
-            lengthM: number | null
-
-            /**
-             * forward | backward | lateral against the team's attacking direction; null when not known.
-             */
-            direction: "forward" | "backward" | "lateral" | null
-
-            /**
-             * A pass: complete | incomplete. A set piece: retained | lost | shot.
-             */
-            outcome: string | null
-
-            setPiece: VideoSetPieceWire | null
-            /**
-             * A press: how many players closed the carrier down.
-             */
-            pressers: number | null
-
-            /**
-             * The confidence of the match-data fields above (`confidence` is the event's own).
-             */
-            detailConfidence: number | null
-
-            removedAt: string | null
-        }[]
-
-        /**
-         * Whether the match is in review (the only state that accepts edits).
-         */
-        editable: boolean
-
-        /**
-         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
-         */
-        sample: boolean
-
-        /**
-         * Where the result was analysed (see `VideoMatchWire.processedIn`).
-         */
-        processedIn: "doha" | "eu" | "us" | null
-    }
-
-    export interface VideoHeatmapWire {
-        cols: number
-        rows: number
-        cells: number[]
-    }
-
-    export interface VideoIdentitiesWire {
-        matchId: string
-        teamSide: string
-        pitch: {
-            lengthM: number
-            widthM: number
-        } | null
-        identities: VideoIdentityWire[]
-        roster: VideoRosterEntryWire[]
-        /**
-         * Roster athletes without consent: they stay unidentified and get no numbers.
-         */
-        notConsented: number
-
-        /**
-         * `video.analysis.playerStats` is on: minutes, involvements and heat maps are part of the answer.
-         */
-        playerStats: boolean
-
-        /**
-         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
-         */
-        sample: boolean
-
-        /**
-         * Where the result was analysed (see `VideoMatchWire.processedIn`).
-         */
-        processedIn: "doha" | "eu" | "us" | null
-    }
-
-    export interface VideoIdentityWire {
-        trackId: string
-        teamSide: string
-        role: string
-        shirtNumber: number | null
-        numberConfidence: number
-        avgXM: number
-        avgYM: number
-        /**
-         * Our side (assignable); the other side's tracks are never linked to anyone.
-         */
-        ours: boolean
-
-        athleteId: string | null
-        athleteName: string | null
-        /**
-         * The consented roster athlete wearing that shirt number, for the coach to confirm.
-         */
-        suggestedAthleteId: string | null
-
-        suggestedName: string | null
-        confirmed: boolean
-        metrics: VideoMetricWire[]
-        /**
-         * Where the track spent its time (player stats on): per-mille cells, row-major; else null.
-         */
-        heatmap: VideoHeatmapWire | null
-    }
-
-    export interface VideoJobWire {
-        id: string
-        stage: string
-        status: string
-        attempts: number
-        runner: string
-        gpuSeconds: number
-        credits: number
-        errorCode: string | null
-        finishedAt: string | null
-    }
-
-    export interface VideoLibraryWire {
-        matchId: string
-        sportKey: string
-        /**
-         * Tags and playlists can be changed (the match is in review or approved).
-         */
-        editable: boolean
-
-        /**
-         * The match video is still kept (30 days): its moments can be played.
-         */
-        videoKept: boolean
-
-        /**
-         * The sport's suggested tags.
-         */
-        presets: {
-            key: string
-            colour: VideoTagColourWire
-        }[]
-
-        tags: VideoTagWire[]
-        marks: VideoTagMarkWire[]
-        playlists: VideoPlaylistWire[]
-        /**
-         * Our side's tracks a mark may name; `name` only for a track linked to a still-consented player.
-         */
-        tracks: {
-            trackId: string
-            shirtNumber: number | null
-            name: string | null
-        }[]
-    }
-
-    /**
-     * One match's analytics from the data platform (`GET /video/matches/:id/analytics`).
-     */
-    export interface VideoMatchAnalyticsWire {
-        matchId: string
-        status: string
-        teamSide: string
-        durationS: number | null
-        seasonKey: string
-        /**
-         * Where the windows, edges and network numbers came from: the worker's recompute, the shared sample, or none yet.
-         */
-        source: "worker" | "sample" | null
-
-        trackingStore: VideoTrackingStoreWire | null
-        /**
-         * Our side's tracks; a shirt number only where kept; never a name.
-         */
-        tracks: {
-            trackId: string
-            shirtNumber: number | null
-            athleteId: string | null
-        }[]
-
-        windows: VideoWindowFigureWire[]
-        passEdges: VideoPassEdgeWire[]
-        togetherEdges: VideoTogetherEdgeWire[]
-        network: VideoNetworkFigureWire[]
-    }
-
-    /**
-     * What the pipeline produces for a sport (`videoMatchDataSupport`); anything else "needs the pipeline".
-     */
-    export interface VideoMatchDataSupportWire {
-        passDetail: boolean
-        side: boolean
-        periods: {
-            count: number
-            minutes: number | null
-        }
-        press: boolean
-        setPieces: VideoSetPieceWire[]
-        goalsSaves: boolean
-        tags: boolean
-        /**
-         * Expected goals is never produced: no model with measured error exists.
-         */
-        expectedGoals: false
-    }
-
-    export interface VideoMatchDataWire {
-        matchId: string
-        sportKey: string
-        /**
-         * Our side in the fixture: home | away.
-         */
-        teamSide: string
-
-        durationS: number | null
-        /**
-         * What the pipeline produces for this sport; anything else "needs the pipeline".
-         */
-        support: VideoMatchDataSupportWire
-
-        periods: VideoPeriodWire[]
-        /**
-         * The periods can be marked (the match is in review).
-         */
-        periodsEditable: boolean
-
-        /**
-         * Periods are known but their per-period numbers are not (a coach marked them after the run): a
-         * new analysis recomputes them. The whole-match numbers (period 0) are always there.
-         */
-        periodMetricsPending: boolean
-
-        /**
-         * Our side's tracks the numbers are for; `name` only for a track linked to a still-consented player.
-         */
-        tracks: {
-            trackId: string
-            shirtNumber: number | null
-            name: string | null
-        }[]
-
-        playerMetrics: VideoPeriodMetricWire[]
-        teams: VideoTeamFiguresWire[]
-        passEdges: VideoPassEdgeWire[]
-        /**
-         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
-         */
-        sample: boolean
-
-        /**
-         * Where the result was analysed (see `VideoMatchWire.processedIn`).
-         */
-        processedIn: "doha" | "eu" | "us" | null
-    }
-
-    /**
-     * One approved match's figure for the team or a player, per period (0 = the whole match).
-     */
-    export interface VideoMatchFigureWire {
-        matchId: string
-        fixtureId: string
-        startsAt: string
-        sample: boolean
-        period: number
-        metric: string
-        value: number
-        /**
-         * The team: how many measured players it sums; a player: 1.
-         */
-        players: number
-
-        confidence: number | null
-    }
-
-    /**
-     * What is known of a match's spoken note (never the audio or a link: `VideoMatchNotePlayWire`).
-     */
-    export interface VideoMatchNoteInfoWire {
-        id: string
-        durationS: number
-        recordedAt: string
-        /**
-         * The caller recorded it (a team's other coach may replace or remove it too).
-         */
-        mine: boolean
-    }
-
-    /**
-     * A five-minute signed link to the recording; not cached, one per press, every one audited.
-     */
-    export interface VideoMatchNotePlayWire {
-        url: string
-        expiresAt: string
-        durationS: number
-    }
-
-    export interface VideoMatchNoteWire {
-        matchId: string
-        /**
-         * Null: no note on this match yet.
-         */
-        note: VideoMatchNoteInfoWire | null
-    }
-
-    export interface VideoMatchWire {
-        id: string
-        fixtureId: string
-        teamId: string
-        sportKey: string
-        /**
-         * Our side in the fixture: home | away.
-         */
-        teamSide: string
-
-        startsAt: string
-        /**
-         * awaiting_upload | processing | review | approved | failed
-         */
-        status: string
-
-        /**
-         * none | stored | purged
-         */
-        videoState: string
-
-        durationS: number | null
-        uploadedAt: string | null
-        retentionUntil: string | null
-        createdAt: string
-        approvedAt: string | null
-        job: VideoJobWire | null
-        /**
-         * How many runs this match has had (a retry is a new run).
-         */
-        tries: number
-
-        /**
-         * When the latest run started.
-         */
-        lastTryAt: string | null
-
-        /**
-         * AI credits of the analysis per match minute (one decimal); null before a job ran.
-         */
-        creditsPerMatchMinute: number | null
-
-        counts: {
-            /**
-             * Our side's player tracks.
-             */
-            tracks: number
-
-            /**
-             * Tracks a coach linked to a consented athlete.
-             */
-            identified: number
-
-            /**
-             * Tracks with a suggested athlete still to confirm.
-             */
-            toConfirm: number
-        }
-        /**
-         * The family confidence threshold (numbers below it never reach families).
-         */
-        confidenceThreshold: number
-
-        /**
-         * Made by the demo engine, not from the video (`sample-result.ts`): the apps show "Sample result".
-         * Server-set from the runner that produced it; a client never works it out.
-         */
-        sample: boolean
-
-        /**
-         * Where the result was analysed when outside Doha (`processing-place.ts`): "eu" (the GPU job in
-         * europe-west4) or "us" (its fallback); null for the CPU job in Doha, the demo engine or before a
-         * run ("doha" is never sent). The apps say
-         * "Analysed on secure servers in the EU" (or "in the US") from it; never worked out by a client.
-         */
-        processedIn: "doha" | "eu" | "us" | null
-    }
-
-    export interface VideoMetricWire {
-        metric: string
-        value: number
-        confidence: number
-        /**
-         * At or above the family threshold.
-         */
-        confident: boolean
-    }
-
-    export interface VideoMomentBoardWire {
-        boardId: string
-        title: string
-        placed: number
-        leftOut: number
-    }
-
-    export interface VideoMomentPlacementWire {
-        /**
-         * player (our side) | opponent | ball
-         */
-        kind: string
-
-        trackId: string
-        /**
-         * Pitch metres (x along the length, y across from the far touchline).
-         */
-        xM: number
-
-        yM: number
-        number: number | null
-        /**
-         * Only a coach-confirmed athlete of our roster with a current video analysis consent.
-         */
-        athleteId: string | null
-
-        /**
-         * That athlete's short name ("Adam H."); empty for everyone else.
-         */
-        label: string
-    }
-
-    export interface VideoMomentWire {
-        matchId: string
-        tMs: number
-        durationS: number
-        sportKey: string
-        pitch: {
-            lengthM: number
-            widthM: number
-        }
-        /**
-         * The Coach Studio surface the board uses; null when the sport has no field board.
-         */
-        surfaceId: string | null
-
-        placements: VideoMomentPlacementWire[]
-        /**
-         * Players of either side not seen near this moment (or beyond the board's 60 tokens).
-         */
-        leftOut: number
-
-        /**
-         * Shots in the match, as quick picks for a moment.
-         */
-        keyMoments: {
-            tMs: number
-            kind: string
-        }[]
-
-        /**
-         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
-         */
-        sample: boolean
-
-        /**
-         * Where the result was analysed (see `VideoMatchWire.processedIn`).
-         */
-        processedIn: "doha" | "eu" | "us" | null
-    }
-
-    export interface VideoNetworkFigureWire {
-        /**
-         * Null: the team's own number (density, reciprocity …).
-         */
-        trackId: string | null
-
-        period: number
-        metric: string
-        value: number
-    }
-
-    export interface VideoOperatorRunsWire {
-        month: VideoRunsMonthWire
-        /**
-         * The window in days.
-         */
-        days: number
-
-        academies: VideoRunsAcademyWire[]
-        /**
-         * Runs, footage minutes and compute seconds per kind of work in the window.
-         */
-        kinds: VideoRunsKindWire[]
-
-        failures: VideoRunFailureWire[]
-        recent: VideoRunWire[]
-        rates: VideoRunsRatesWire
-        /**
-         * Footage hours per academy this month, in videos (ai, V21): who is close to or past the plan's
-         * videos. Null when the allowance could not be read just now.
-         */
-        footage: ai.VideoFootageWire | null
-    }
-
-    /**
-     * Completed passes between two of our tracks in a period (0: the whole match): the pass network.
-     */
-    export interface VideoPassEdgeWire {
-        fromTrackId: string
-        toTrackId: string
-        period: number
-        count: number
-    }
-
-    export interface VideoPassEdgeWire {
-        fromTrackId: string
-        toTrackId: string
-        period: number
-        count: number
-    }
-
-    /**
-     * A match's pass map, patterns and quadrant chart for the team's coach (`buildPassMap` in the
-     * domain package). A track carries a number and a label only when a coach confirmed it and its
-     * athlete still has a video consent (re-read on every call); every other track of ours is just its
-     * track id. Never an athlete id, an opponent or a frame.
-     */
-    export interface VideoPassMapWire {
-        matchId: string
-        sportKey: string
-        /**
-         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
-         */
-        sample: boolean
-
-        pitch: {
-            lengthM: number
-            widthM: number
-        }
-        range: {
-            fromMs: number | null
-            toMs: number | null
-        }
-        totals: {
-            /**
-             * Pass events in the range.
-             */
-            events: number
-
-            /**
-             * Confident passes of our listed players (the ones every number below is made of).
-             */
-            counted: number
-
-            /**
-             * No track, or a track the caller did not list (an opponent's pass, an unlinked child's).
-             */
-            unattributed: number
-
-            /**
-             * Ours, but under `PASS_MIN_CONFIDENCE`.
-             */
-            lowConfidence: number
-
-            /**
-             * Counted, but with no spot: in a player's count, not on the map.
-             */
-            unplaced: number
-
-            linked: number
-        }
-        /**
-         * The map points, in time order.
-         */
-        passes: video.PassPoint[]
-
-        players: video.PassPlayerStat[]
-        patterns: {
-            pairs: video.PassPair[]
-            /**
-             * Linked passes by length, as a share of the pitch length.
-             */
-            bands: {
-                short: number
-                medium: number
-                long: number
-            }
-
-            /**
-             * Linked passes that travel more along the pitch than across it, and the others.
-             */
-            lanes: {
-                lengthwise: number
-                across: number
-            }
-
-            /**
-             * Pass origins in `cols` x `rows` cells, row-major from the pitch origin (x along the length).
-             */
-            grid: {
-                cols: number
-                rows: number
-                cells: number[]
-            }
-
-            /**
-             * Pass origins by half of the pitch: `xHalf` 0 is the low-x half, `yHalf` 0 the low-y half.
-             */
-            halves: {
-                xHalf: 0 | 1
-                yHalf: 0 | 1
-                passes: number
-            }[]
-        }
-        quadrant: video.PassQuadrantChart
-    }
-
-    /**
-     * One per-player number for a period (1..n) or the whole match (0).
-     */
-    export interface VideoPeriodMetricWire {
-        trackId: string
-        period: number
-        metric: string
-        value: number
-        confidence: number
-        /**
-         * At or above the family threshold.
-         */
-        confident: boolean
-    }
-
-    /**
-     * A half / quarter of the match in video time.
-     */
-    export interface VideoPeriodWire {
-        /**
-         * 1-based, in order.
-         */
-        index: number
-
-        startMs: number
-        endMs: number
-        /**
-         * coach (marked by a coach, or the marks the worker was told) | detected (the worker found the break).
-         */
-        source: "coach" | "detected"
-
-        confidence: number
-        /**
-         * A detected break waits for a coach to confirm it by marking the periods.
-         */
-        reviewState: "confirmed" | "needs_review"
-    }
-
-    export interface VideoPlaylistWire {
-        id: string
-        title: string
-        note: string | null
-        /**
-         * The playlist's tagged moments in order.
-         */
-        items: {
-            markId: string
-            note: string | null
-        }[]
-
-        createdAt: string
-        updatedAt: string
-    }
-
-    /**
-     * What a recompute request did, and the match's analytics now.
-     */
-    export interface VideoRecomputeWire {
-        /**
-         * worker: queued on the Doha CPU job; sample: the shared results loaded; needs_pipeline: no tracking file; rewrite_pending: the file is being rewritten first.
-         */
-        outcome: "worker" | "sample" | "needs_pipeline" | "rewrite_pending"
-
-        analytics: VideoMatchAnalyticsWire
-    }
-
-    /**
-     * * The match-data types below are written out in full (no `(typeof LIST)[number]` from the domain
-     * * package): Encore's parser reads these signatures and cannot resolve an indexed access type. The
-     * * domain's closed lists (`VIDEO_SET_PIECE_TYPES`, `VIDEO_REVIEW_STATES`, `VIDEO_TAG_COLOURS`) are the
-     * * source of truth; a test (wire-types.test.ts) keeps these unions equal to them.
-     */
-    export type VideoReviewStateWire = "confirmed" | "needs_review" | "detected"
-
-    export interface VideoRosterEntryWire {
-        athleteId: string
-        name: string
-        shirtNumber: number | null
-        /**
-         * A current video analysis consent: only these can be identified.
-         */
-        consented: boolean
-    }
-
-    /**
-     * Why runs failed, by stable code, across the academies.
-     */
-    export interface VideoRunFailureWire {
-        errorCode: string
-        count: number
-    }
-
-    /**
-     * One run, newest first: what ran, how it ended, how long the GPU held it.
-     */
-    export interface VideoRunWire {
-        jobId: string
-        tenantId: string
-        name: string
-        /**
-         * fake | rfdetr | batch | cloudrun
-         */
-        runner: string
-
-        /**
-         * match | highlights | skills | trial_analysis | trial_clips
-         */
-        kind: string
-
-        /**
-         * Footage minutes the run is metered for (0 for the fake and for work on metered footage).
-         */
-        footageMinutes: number
-
-        /**
-         * queued | running | succeeded | failed
-         */
-        status: string
-
-        /**
-         * The stable error code of a failed run (runner_failed, invalid_result, timeout …), else null.
-         */
-        errorCode: string | null
-
-        attempts: number
-        gpuSeconds: number
-        /**
-         * An estimate in micro-US$ from the compute seconds; null while the runner has no rate (cloudrun).
-         */
-        estimatedCostMicros: number | null
-
-        createdAt: string
-        finishedAt: string | null
-    }
-
-    /**
-     * One academy's runs in the window.
-     */
-    export interface VideoRunsAcademyWire {
-        tenantId: string
-        /**
-         * The academy's name (tenancy, read per request).
-         */
-        name: string
-
-        runs: number
-        succeeded: number
-        failed: number
-        /**
-         * Queued or running now.
-         */
-        open: number
-
-        /**
-         * GPU seconds of the runs that finished or ran (cost tracking; the fake runner reports its own).
-         */
-        gpuSeconds: number
-
-        /**
-         * Credits recorded on the runs (0: a run is paid in Video Analytics videos, not credits).
-         */
-        credits: number
-
-        /**
-         * Videos the allowance paid for in the window: settled runs of a real runner (never the fake).
-         */
-        videosUsed: number
-
-        /**
-         * Videos held now for runs still open (reserved, settled or given back when the run ends).
-         */
-        videosHeld: number
-
-        /**
-         * GPU seconds x the GPU's hourly price, in micro-US$ (an estimate, not a bill); priced runners only.
-         */
-        estimatedCostMicros: number
-
-        /**
-         * Runs of a runner with no price yet (the CPU Cloud Run job), left out of the estimate.
-         */
-        unpricedRuns: number
-
-        /**
-         * Footage minutes metered on the runs (the catalogue's per-job rounding; the fake never).
-         */
-        footageMinutes: number
-
-        /**
-         * Those minutes at the owner's price per footage minute, integer minor units; null: no price set.
-         */
-        footageAmountMinor: number | null
-    }
-
-    /**
-     * The runs of one kind of work across the academies in the window.
-     */
-    export interface VideoRunsKindWire {
-        /**
-         * match | highlights | skills | trial_analysis | trial_clips
-         */
-        kind: string
-
-        runs: number
-        footageMinutes: number
-        /**
-         * GPU seconds, or CPU seconds for the Doha job.
-         */
-        computeSeconds: number
-    }
-
-    /**
-     * The GPU spend of the current month (UTC) against the worker's budget, and runs per day.
-     */
-    export interface VideoRunsMonthWire {
-        /**
-         * YYYY-MM.
-         */
-        month: string
-
-        spendMicros: number
-        budgetMicros: number
-        /**
-         * Footage minutes metered this month, across the academies.
-         */
-        footageMinutes: number
-
-        /**
-         * Those minutes at the owner's price, integer minor units; null while no price is set.
-         */
-        footageAmountMinor: number | null
-
-        /**
-         * The last 14 days, oldest first: `YYYY-MM-DD` and the runs started that day.
-         */
-        perDay: {
-            day: string
-            runs: number
-        }[]
-    }
-
-    /**
-     * The rates the view used: both set by an operator, neither has a default.
-     */
-    export interface VideoRunsRatesWire {
-        /**
-         * The owner's price of a footage minute (integer minor units), or null: no price set.
-         */
-        footagePrice: FootageMinutePrice | null
-
-        /**
-         * The CPU job's cost per job-hour in micro-US$, or null: CPU runs are not priced.
-         */
-        cloudRunMicrosPerHour: number | null
-    }
-
-    export interface VideoSamplePurgeAcademyWire {
-        tenantId: string
-        /**
-         * Matches whose result is the demo engine's (any status).
-         */
-        sampleMatches: number
-
-        /**
-         * Skills attempts the demo engine scored.
-         */
-        sampleAttempts: number
-
-        /**
-         * Development `video.*` readings recorded from an approved sample match.
-         */
-        videoReadings: number
-
-        /**
-         * PlayerCard suggestions created from those readings (every status).
-         */
-        suggestions: number
-
-        /**
-         * Of those, how many a coach had already approved or rejected (removed too; counted apart).
-         */
-        suggestionsDecided: number
-
-        /**
-         * `skills.*` progress readings from a sample attempt.
-         */
-        skillReadings: number
-
-        /**
-         * Coach Studio boards opened from a sample match's moment (archived: Studio never deletes).
-         */
-        boards: number
-
-        /**
-         * Keys a real result shares (same athlete, same time): left alone, never guessed.
-         */
-        ambiguous: number
-    }
-
-    /**
-     * Counts for one academy, or the totals. In report mode, what a delete would remove.
-     */
-    export interface VideoSamplePurgeCountsWire {
-        /**
-         * Matches whose result is the demo engine's (any status).
-         */
-        sampleMatches: number
-
-        /**
-         * Skills attempts the demo engine scored.
-         */
-        sampleAttempts: number
-
-        /**
-         * Development `video.*` readings recorded from an approved sample match.
-         */
-        videoReadings: number
-
-        /**
-         * PlayerCard suggestions created from those readings (every status).
-         */
-        suggestions: number
-
-        /**
-         * Of those, how many a coach had already approved or rejected (removed too; counted apart).
-         */
-        suggestionsDecided: number
-
-        /**
-         * `skills.*` progress readings from a sample attempt.
-         */
-        skillReadings: number
-
-        /**
-         * Coach Studio boards opened from a sample match's moment (archived: Studio never deletes).
-         */
-        boards: number
-
-        /**
-         * Keys a real result shares (same athlete, same time): left alone, never guessed.
-         */
-        ambiguous: number
-    }
-
-    export interface VideoSamplePurgeWire {
-        /**
-         * delete | report (production reports unless the owner-confirmed flag was set).
-         */
-        mode: "delete" | "report"
-
-        /**
-         * The server's environment is production (decided server-side, never by the request).
-         */
-        production: boolean
-
-        /**
-         * Academies with anything sample (a match or an attempt the demo engine made).
-         */
-        academies: VideoSamplePurgeAcademyWire[]
-
-        totals: VideoSamplePurgeCountsWire
-    }
-
-    /**
-     * One cited moment a search found: the match and the window to play, and what matched.
-     */
-    export interface VideoSearchResultWire {
-        matchId: string
-        fixtureId: string
-        startsAt: string
-        sourceKind: "event" | "tag_mark" | "playlist" | "playlist_item"
-        sourceId: string
-        tMs: number
-        durationMs: number
-        trackId: string | null
-        /**
-         * Only for a player who is still consented.
-         */
-        athleteId: string | null
-
-        text: string
-        score: number
-    }
-
-    export interface VideoSearchWire {
-        query: string
-        results: VideoSearchResultWire[]
-    }
-
-    /**
-     * One season figure of a player (athleteId set) or the team (null).
-     */
-    export interface VideoSeasonFigureWire {
-        athleteId: string | null
-        metric: string
-        matches: number
-        total: number
-        best: number
-        average: number
-        /**
-         * Counted from matches the demo engine analysed (labelled, kept apart).
-         */
-        sample: boolean
-    }
-
-    export type VideoSetPieceWire = "corner" | "free_kick" | "throw_in" | "penalty" | "goal_kick" | "kick_off"
-
-    export interface VideoSummaryAthleteWire {
-        athleteId: string
-        firstName: string
-        metrics: VideoMetricWire[]
-    }
-
-    export interface VideoSummaryWire {
-        fixtureId: string
-        matches: {
-            matchId: string
-            sportKey: string
-            approvedAt: string
-            /**
-             * The display name of the staff member who approved and shared the numbers (identity's
-             * directory, name only); null when that account is gone or the directory did not answer.
-             */
-            sharedBy: string | null
-
-            athletes: VideoSummaryAthleteWire[]
-            /**
-             * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
-             */
-            sample: boolean
-
-            /**
-             * Where the result was analysed (see `VideoMatchWire.processedIn`).
-             */
-            processedIn: "doha" | "eu" | "us" | null
-        }[]
-    }
-
-    export type VideoTagColourWire = "default" | "accent" | "success" | "warning" | "danger"
-
-    /**
-     * A tag on a moment of the match: a clip window from `tMs`, optionally on an event and one of our tracks.
-     */
-    export interface VideoTagMarkWire {
-        id: string
-        tagId: string
-        tMs: number
-        durationMs: number
-        eventId: string | null
-        /**
-         * A track of our side or null; never an athlete id.
-         */
-        trackId: string | null
-
-        note: string | null
-        createdAt: string
-    }
-
-    export interface VideoTagWire {
-        id: string
-        /**
-         * A sport's suggested tag (its words come from the apps' catalogs), or null for a coach's own.
-         */
-        presetKey: string | null
-
-        /**
-         * The coach's own name (1..40 plain characters), or null for a preset.
-         */
-        name: string | null
-
-        colour: VideoTagColourWire
-    }
-
-    /**
-     * A team's season (`GET /video/teams/:teamId/analytics`).
-     */
-    export interface VideoTeamAnalyticsWire {
-        teamId: string
-        seasonKey: string
-        team: VideoSeasonFigureWire[]
-        /**
-         * Consented players of the team's roster only.
-         */
-        players: VideoSeasonFigureWire[]
-
-        matches: VideoMatchFigureWire[]
-    }
-
-    /**
-     * Counts of one side's events in a period (0: the whole match); an opponent's events are anonymous.
-     */
-    export interface VideoTeamFiguresWire {
-        side: "ours" | "theirs"
-        /**
-         * 0 = the whole match.
-         */
-        period: number
-
-        passesComplete: number
-        passesIncomplete: number
-        shots: number
-        presses: number
-        setPieces: {
-            type: VideoSetPieceWire
-            count: number
-        }[]
-        /**
-         * Events of this side still waiting for a coach's check.
-         */
-        needsReview: number
-    }
-
-    export interface VideoTogetherEdgeWire {
-        aTrackId: string
-        bTrackId: string
-        period: number
-        seconds: number
-    }
-
-    /**
-     * Where a match's tracking file stands.
-     */
-    export interface VideoTrackingStoreWire {
-        state: "stored" | "rewrite_pending" | "deleted"
-        rows: number | null
-        recomputedAt: string | null
-        recomputeWanted: boolean
-        expiresAt: string
-        deletedReason: string | null
-    }
-
-    export interface VideoUploadStartWire {
-        fileId: string
-        uploadId: string
-        partSize: number
-        parts: {
-            partNumber: number
-            url: string
-            sizeBytes: number
-        }[]
-        /**
-         * The Doha bucket's one resumable session (then `parts` is empty): send the bytes to `url` in
-         * order, `chunkBytes` at a time. A bearer URL: keep it in memory only.
-         */
-        resumable?: {
-            url: string
-            chunkBytes: number
-        }
-
-        expiresAt: string
-    }
-
-    export interface VideoWindowFigureWire {
-        trackId: string
-        startMs: number
-        metric: string
-        value: number
-        confidence: number
-        confident: boolean
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -3509,5 +1428,1771 @@ export namespace video_analysis {
             const resp = await this.baseClient.callTypedAPI("POST", `/video/season-reel/${encodeURIComponent(athleteId)}/withdraw`, undefined, {headers})
             return await resp.json() as SeasonReelStateWire
         }
+    }
+
+    export interface VideoActivityJobWire {
+        id: string
+        /**
+         * match_analysis | highlight_reel | skills_attempt
+         */
+        kind: string
+
+        status: string
+        startedAt: string
+        /**
+         * The console page that shows it.
+         */
+        link: string | null
+    }
+
+    export interface FixtureHighlightsWire {
+        fixtureId: string
+        reels: HighlightReelWire[]
+    }
+
+    export interface HighlightClipWire {
+        id: string
+        ord: number
+        /**
+         * goal | save | shot | touch | run
+         */
+        kind: string
+
+        eventTMs: number
+        startMs: number
+        endMs: number
+        /**
+         * People blurred in this clip (tracks the coach didn't confirm to a consented athlete).
+         */
+        blurredTracks: number
+
+        untrackedBlurred: number
+        wholeBlurs: number
+    }
+
+    export interface HighlightCutWire {
+        matchId: string
+        /**
+         * Reels cut now and waiting for the coach.
+         */
+        created: number
+
+        /**
+         * Reels the Doha CPU job is cutting now (they wait for the coach once it finishes).
+         */
+        cutting: number
+
+        /**
+         * Consented, confirmed players without a confident moment of a clip kind.
+         */
+        withoutMoments: number
+
+        /**
+         * Reels the clip step's result was refused for (nothing of them is kept).
+         */
+        failed: number
+
+        /**
+         * The clip step's whole result was refused (nothing of it kept). Absent otherwise.
+         */
+        refused?: boolean
+    }
+
+    export interface HighlightPlayWire {
+        /**
+         * A signed link to the reel in the private bucket, valid for five minutes.
+         */
+        url: string
+
+        expiresAt: string
+    }
+
+    export interface HighlightReelWire {
+        id: string
+        matchId: string
+        fixtureId: string
+        sportKey: string
+        startsAt: string
+        athleteId: string
+        /**
+         * The featured player's first name (the coach's roster, or the family's own child).
+         */
+        firstName: string
+
+        /**
+         * cutting | pending_approval | approved | rejected | withdrawn | failed
+         */
+        status: string
+
+        clipCount: number
+        durationMs: number
+        blurredTracks: number
+        /**
+         * Other consented, confirmed players left visible (a count: never who).
+         */
+        othersVisible: number
+
+        createdAt: string
+        decidedAt: string | null
+        retentionUntil: string | null
+        clips: HighlightClipWire[]
+        /**
+         * Made by the demo engine, not from the video (`sample-result.ts`): the clip runner was the fake
+         * or the match analysis it was cut from was a sample. The apps show "Sample result".
+         */
+        sample: boolean
+
+        /**
+         * Where it was processed (`processing-place.ts`): the succeeded match analysis its moments came
+         * from and the succeeded cut that made its clips, the farthest from Doha of the two; null for the
+         * demo engine or before either succeeded. The apps say "Analysed on secure servers in the EU" (or
+         * "in the US") from it; never worked out by a client.
+         */
+        processedIn: "doha" | "eu" | "us" | null
+    }
+
+    export interface HighlightReviewWire {
+        reel: HighlightReelWire
+        /**
+         * Single use, bound to the coach, the reel and its version; 15 minutes. Null once decided.
+         */
+        approvalToken: string | null
+
+        approvalExpiresAt: string | null
+    }
+
+    export interface SeasonReelAwardWire {
+        awardId: string
+        name: string
+        level: string | null
+        issuedAt: string
+        /**
+         * medal | badge
+         */
+        kind: string
+    }
+
+    export interface SeasonReelContentWire {
+        academyName: string
+        seasonName: string
+        sessions: {
+            attended: number
+            total: number
+            byProgram: SeasonReelProgramWire[]
+        }
+        awards: {
+            medals: number
+            badges: number
+            top: SeasonReelAwardWire[]
+        }
+        moments: SeasonReelMomentWire[]
+        highlights: SeasonReelHighlightWire[]
+        picture: SeasonReelPictureWire
+    }
+
+    export interface SeasonReelHighlightWire {
+        reelId: string
+        fixtureId: string
+        startsAt: string
+        durationMs: number
+        clipCount: number
+    }
+
+    /**
+     * One best moment: goals in a match, a win, or a medal.
+     */
+    export interface SeasonReelMomentWire {
+        /**
+         * goals | win | award
+         */
+        kind: string
+
+        on: string
+        fixtureId?: string
+        goals?: number
+        ours?: number
+        theirs?: number
+        opponent?: string | null
+        awardId?: string
+        name?: string
+        level?: string | null
+    }
+
+    /**
+     * The shared picture: numbers only, never a name, team, opponent or place.
+     */
+    export interface SeasonReelPictureWire {
+        academyName: string
+        seasonName: string
+        sessions: number
+        medals: number
+    }
+
+    export interface SeasonReelProgramWire {
+        label: string
+        count: number
+    }
+
+    export interface SeasonReelStateWire {
+        athleteId: string
+        /**
+         * The child's first name (the family's own child).
+         */
+        firstName: string
+
+        season: {
+            id: string
+            name: string
+            startsOn: string
+            endsOn: string
+        } | null
+        sessions: {
+            attended: number
+            needed: number
+            minimum: number
+        }
+        /**
+         * An active season and enough sessions to make a reel.
+         */
+        eligible: boolean
+
+        consent: {
+            agreed: boolean
+            agreedAt: string | null
+            /**
+             * Who agreed (the child's guardians see it).
+             */
+            agreedByName: string | null
+
+            agreedByYou: boolean
+            /**
+             * The words' version an agreement must name.
+             */
+            textVersion: string
+
+            /**
+             * Agreed to older words: ask again before a reel is shown.
+             */
+            askAgain: boolean
+        }
+        /**
+         * A guardian, or the adult athlete: may agree, withdraw and make again.
+         */
+        canDecide: boolean
+
+        /**
+         * May share the picture (a decider, with a ready reel).
+         */
+        canShare: boolean
+
+        reel: {
+            id: string
+            /**
+             * making | ready | failed
+             */
+            status: string
+
+            readyAt: string | null
+            content: SeasonReelContentWire | null
+        } | null
+    }
+
+    export interface SkillAttemptWire {
+        id: string
+        challengeId: string
+        athleteId: string
+        /**
+         * Coaches see the full name; families their own child's first name.
+         */
+        athleteName: string
+
+        /**
+         * awaiting_upload | processing | scored | needs_review | rejected | failed
+         */
+        status: string
+
+        /**
+         * none | stored | purged — the raw clip, never downloadable.
+         */
+        clipState: string
+
+        value: number | null
+        confidence: number | null
+        /**
+         * SKILL_RESULT_FLAGS the worker raised (why a coach checks it).
+         */
+        flags: string[]
+
+        durationS: number | null
+        createdAt: string
+        scoredAt: string | null
+        retentionUntil: string | null
+        /**
+         * The recorder (or their family) or the coach may delete it.
+         */
+        canDelete: boolean
+
+        /**
+         * Scored by the demo engine, not from the clip (`sample-result.ts`): the apps show "Sample
+         * result". Server-set from the runner that scored it; a client never works it out.
+         */
+        sample: boolean
+
+        /**
+         * Where the clip was scored (`processing-place.ts`): the succeeded job that scored it, Doha, the
+         * EU or the US; null for the demo engine or before it was scored. The apps say "Analysed on secure
+         * servers in the EU" (or "in the US") from it; never worked out by a client.
+         */
+        processedIn: "doha" | "eu" | "us" | null
+    }
+
+    export interface SkillBoardRowWire {
+        rank: number
+        value: number
+        at: string
+        /**
+         * Coaches and the family's own child only; null for every other row a family sees.
+         */
+        athleteId: string | null
+
+        /**
+         * Full name for coaches; a first name for the own child or a named, consented row.
+         */
+        name: string | null
+
+        own: boolean
+    }
+
+    export interface SkillChallengeDetailWire {
+        challenge: SkillChallengeWire
+        team: {
+            id: string
+            name: string
+            sportKey: string
+        }
+        coach: boolean
+        /**
+         * The academy shows names to families (only consented children are named).
+         */
+        showNames: boolean
+
+        leaderboard: SkillBoardRowWire[]
+        /**
+         * The leaderboard ranks at least one score the demo engine made ("Sample result").
+         */
+        sample: boolean
+
+        /**
+         * Where the scores the leaderboard ranks were processed: the farthest from Doha of them (see
+         * `SkillAttemptWire.processedIn`); null when none was scored on a real job.
+         */
+        processedIn: "doha" | "eu" | "us" | null
+
+        /**
+         * Coaches: every attempt; families: their own athletes' attempts.
+         */
+        attempts: SkillAttemptWire[]
+
+        /**
+         * The caller's own athletes who may record (video analysis consent); others are listed apart.
+         */
+        recorders: {
+            athleteId: string
+            firstName: string
+            consented: boolean
+        }[]
+    }
+
+    export interface SkillChallengeWire {
+        id: string
+        teamId: string
+        sportKey: string
+        /**
+         * A SKILL_CHALLENGE_KINDS key; the apps label it with `skillLabelKey(sportKey, kind)`.
+         */
+        kind: string
+
+        unit: "count" | "s"
+        better: "higher" | "lower"
+        windowS: number | null
+        note: string | null
+        /**
+         * open | closed (a closed challenge, or one past `closesAt`, takes no attempts).
+         */
+        status: string
+
+        closesAt: string | null
+        createdAt: string
+        /**
+         * Counted attempts (coaches: the team's; families: their own athletes').
+         */
+        attempts: number
+
+        /**
+         * Athletes on the leaderboard.
+         */
+        ranked: number
+
+        /**
+         * Coaches: attempts waiting for their check.
+         */
+        toReview: number
+    }
+
+    export interface SkillOwnAthleteWire {
+        athleteId: string
+        firstName: string
+    }
+
+    export interface SkillTeamChallengesWire {
+        team: {
+            id: string
+            name: string
+            sportKey: string
+        }
+        coach: boolean
+        /**
+         * Coaches: the kinds this sport offers (from `sport()` through `skillChallengesFor`).
+         */
+        catalogue: string[]
+
+        challenges: SkillChallengeWire[]
+    }
+
+    export interface SkillTeamWire {
+        id: string
+        name: string
+        sportKey: string
+        /**
+         * May set and manage challenges (the team's coach).
+         */
+        coach: boolean
+
+        /**
+         * The caller's own athletes on the team (children; themself when 18 or over).
+         */
+        own: SkillOwnAthleteWire[]
+
+        openChallenges: number
+    }
+
+    export interface SkillUploadStartWire {
+        fileId: string
+        uploadId: string
+        partSize: number
+        parts: {
+            partNumber: number
+            url: string
+            sizeBytes: number
+        }[]
+        /**
+         * The Doha bucket's one resumable session (then `parts` is empty); keep it in memory only.
+         */
+        resumable?: {
+            url: string
+            chunkBytes: number
+        }
+
+        expiresAt: string
+    }
+
+    export interface TrialAssessCutWire {
+        sessionId: string
+        /**
+         * Assessments cut now.
+         */
+        created: number
+
+        /**
+         * Assessments the Doha CPU job is cutting now (ready once it finishes).
+         */
+        cutting: number
+
+        /**
+         * Linked, consented trialists without a confident moment of a clip kind.
+         */
+        withoutMoments: number
+
+        /**
+         * Assessments the clip step's result was refused for (nothing of them kept).
+         */
+        failed: number
+    }
+
+    export interface TrialAssessmentWire {
+        id: string
+        /**
+         * cutting | ready | failed
+         */
+        status: string
+
+        clipCount: number
+        blurredTracks: number
+        /**
+         * When these clips and stats are deleted (the trial's retention).
+         */
+        purgeAt: string
+
+        /**
+         * Cut by the demo engine or from a sample session ("Sample result"; `sample-result.ts`).
+         */
+        sample: boolean
+
+        /**
+         * Where the clips were processed (`processing-place.ts`): the session's succeeded analysis and
+         * the succeeded cut, the farthest from Doha of the two; null for the demo engine or before either
+         * succeeded. The apps say "Analysed on secure servers in the EU" (or "in the US") from it.
+         */
+        processedIn: "doha" | "eu" | "us" | null
+    }
+
+    export interface TrialClipPlayWire {
+        /**
+         * A signed link to the clip in the private bucket, valid for five minutes.
+         */
+        url: string
+
+        expiresAt: string
+    }
+
+    export interface TrialClipWire {
+        id: string
+        ord: number
+        /**
+         * goal | save | shot | touch | run
+         */
+        kind: string
+
+        eventTMs: number
+        startMs: number
+        endMs: number
+        /**
+         * People blurred in this clip: everyone but the trialist.
+         */
+        blurredTracks: number
+
+        untrackedBlurred: number
+        wholeBlurs: number
+    }
+
+    export interface TrialVideoSessionWire {
+        id: string
+        slotId: string
+        /**
+         * awaiting_upload | analysing | review | failed
+         */
+        status: string
+
+        /**
+         * none | stored | purged
+         */
+        videoState: string
+
+        durationS: number | null
+        uploadedAt: string | null
+        /**
+         * The raw video is purged on this date (30 days after upload).
+         */
+        retentionUntil: string | null
+
+        runner: string | null
+        gpuSeconds: number
+        credits: number
+        errorCode: string | null
+        createdAt: string
+        /**
+         * The session's tracks and stats were made by the demo engine ("Sample result").
+         */
+        sample: boolean
+
+        /**
+         * Where the session's tracks and stats were processed (`processing-place.ts`): its succeeded
+         * analysis job; null for the demo engine or before the analysis succeeded.
+         */
+        processedIn: "doha" | "eu" | "us" | null
+    }
+
+    export interface TrialVideoSettingsWire {
+        retentionDays: number
+        defaultDays: number
+        minDays: number
+        maxDays: number
+        canEdit: boolean
+    }
+
+    export interface TrialVideoSlotWire {
+        slotId: string
+        teamName: string
+        sportKey: string
+        startsAt: string
+        session: TrialVideoSessionWire | null
+        tracks: TrialVideoTrackWire[]
+        trialists: TrialistVideoWire[]
+        /**
+         * Trialists without a valid consent (blurred, no clips or stats).
+         */
+        withoutConsent: number
+
+        retentionDays: number
+    }
+
+    export interface TrialVideoStatWire {
+        /**
+         * distance_m | top_speed_mps | sprints | … (the video metric catalogue)
+         */
+        metric: string
+
+        value: number
+        confidence: number
+    }
+
+    export interface TrialVideoTrackWire {
+        trackId: string
+        /**
+         * player | goalkeeper | referee
+         */
+        role: string
+
+        bibNumber: number | null
+        numberConfidence: number
+        /**
+         * The trialist linked to this track (consented only), else null.
+         */
+        candidateId: string | null
+    }
+
+    export interface TrialistLookupWire {
+        slotId: string
+        sessionId: string | null
+        trialist: TrialistVideoWire
+    }
+
+    export interface TrialistVideoWire {
+        candidateId: string
+        firstName: string
+        lastName: string
+        /**
+         * open | joined | closed
+         */
+        outcome: string
+
+        /**
+         * Where the trialist's video consent stands (ACA-2158): valid, the footage may be used;
+         * ask_again, a yes to an older consent text (blurred, nothing deleted); refused, a no or a
+         * withdrawal (blurred, clips and stats deleted); missing, never asked (blurred). Only valid
+         * gets a track, clips or stats.
+         */
+        consent: "valid" | "ask_again" | "refused" | "missing"
+
+        trackId: string | null
+        bibNumber: number | null
+        assessment: TrialAssessmentWire | null
+        stats: TrialVideoStatWire[]
+        clips: TrialClipWire[]
+        /**
+         * This trialist's stats or clips were made by the demo engine, not from the video
+         * (`sample-result.ts`): the apps show "Sample result". Server-set; a client never works it out.
+         */
+        sample: boolean
+
+        /**
+         * Where this trialist's stats and clips were processed (see `TrialAssessmentWire.processedIn`);
+         * null without a valid consent, a track, or a succeeded analysis on a real job.
+         */
+        processedIn: "doha" | "eu" | "us" | null
+    }
+
+    /**
+     * A player's season in one team (`GET /video/athletes/:athleteId/analytics`).
+     */
+    export interface VideoAthleteAnalyticsWire {
+        athleteId: string
+        teamId: string
+        seasonKey: string
+        season: VideoSeasonFigureWire[]
+        matches: VideoMatchFigureWire[]
+        windows: {
+            matchId: string
+            startMs: number
+            metric: string
+            value: number
+            confidence: number
+        }[]
+    }
+
+    export interface VideoCalibrationPointWire {
+        landmark: string
+        /**
+         * Shares of the video frame (0..1): across, down.
+         */
+        u: number
+
+        v: number
+    }
+
+    export interface VideoCalibrationWire {
+        matchId: string
+        /**
+         * The fixture's venue as it names it; a calibration is kept once per venue (and sport).
+         */
+        venue: string
+
+        sportKey: string
+        pitch: {
+            lengthM: number
+            widthM: number
+        }
+        /**
+         * The landmarks a coach can mark for this sport, in metres on that pitch.
+         */
+        landmarks: {
+            key: string
+            xM: number
+            yM: number
+        }[]
+
+        /**
+         * The saved calibration for this venue, or null.
+         */
+        calibration: {
+            points: VideoCalibrationPointWire[]
+            setAt: string
+            setByMe: boolean
+        } | null
+    }
+
+    /**
+     * One event on the review timeline (a coach may correct, remove or add events in review).
+     */
+    export interface VideoEventWire {
+        id: string
+        /**
+         * sprint | pass | shot | possession | press | goal | save | set_piece
+         */
+        kind: string
+
+        tMs: number
+        /**
+         * A track of our side, or null (team level). Never an athlete id.
+         */
+        trackId: string | null
+
+        /**
+         * Null for an event a coach added without a spot on the pitch.
+         */
+        xM: number | null
+
+        yM: number | null
+        /**
+         * 1 for an event a coach added or corrected.
+         */
+        confidence: number
+
+        /**
+         * detected | coach_corrected | coach_added
+         */
+        source: string
+
+        editedAt: string | null
+        /**
+         * confirmed (a coach added or corrected it) | needs_review (a guess a coach confirms: a goal,
+         * save, press or set piece, or anything under the family floor) | detected (found by the run, at
+         * or above the floor, untouched). Server-set from the event's kind, source and confidences.
+         */
+        reviewState: VideoReviewStateWire
+
+        /**
+         * ours | theirs | unknown: whose event it is; null before the pipeline knew.
+         */
+        side: "ours" | "theirs" | "unknown" | null
+
+        /**
+         * The half / quarter the event falls in (1-based); null between periods or unknown.
+         */
+        period: number | null
+
+        /**
+         * A pass's receiver: a track of our side (never an opponent).
+         */
+        receiverTrackId: string | null
+
+        /**
+         * Where a pass went.
+         */
+        endXM: number | null
+
+        endYM: number | null
+        /**
+         * A pass's length in metres (start to end), derived.
+         */
+        lengthM: number | null
+
+        /**
+         * forward | backward | lateral against the team's attacking direction; null when not known.
+         */
+        direction: "forward" | "backward" | "lateral" | null
+
+        /**
+         * A pass: complete | incomplete. A set piece: retained | lost | shot.
+         */
+        outcome: string | null
+
+        setPiece: VideoSetPieceWire | null
+        /**
+         * A press: how many players closed the carrier down.
+         */
+        pressers: number | null
+
+        /**
+         * The confidence of the match-data fields above (`confidence` is the event's own).
+         */
+        detailConfidence: number | null
+    }
+
+    export interface VideoEventsWire {
+        matchId: string
+        durationS: number | null
+        pitch: {
+            lengthM: number
+            widthM: number
+        } | null
+        /**
+         * Our side's tracks an event may be tied to; `name` only for a track linked to a consented player.
+         */
+        tracks: {
+            trackId: string
+            shirtNumber: number | null
+            name: string | null
+        }[]
+
+        events: VideoEventWire[]
+        /**
+         * Events removed in the last 30 days (they can be brought back).
+         */
+        removed: {
+            id: string
+            /**
+             * sprint | pass | shot | possession | press | goal | save | set_piece
+             */
+            kind: string
+
+            tMs: number
+            /**
+             * A track of our side, or null (team level). Never an athlete id.
+             */
+            trackId: string | null
+
+            /**
+             * Null for an event a coach added without a spot on the pitch.
+             */
+            xM: number | null
+
+            yM: number | null
+            /**
+             * 1 for an event a coach added or corrected.
+             */
+            confidence: number
+
+            /**
+             * detected | coach_corrected | coach_added
+             */
+            source: string
+
+            editedAt: string | null
+            /**
+             * confirmed (a coach added or corrected it) | needs_review (a guess a coach confirms: a goal,
+             * save, press or set piece, or anything under the family floor) | detected (found by the run, at
+             * or above the floor, untouched). Server-set from the event's kind, source and confidences.
+             */
+            reviewState: VideoReviewStateWire
+
+            /**
+             * ours | theirs | unknown: whose event it is; null before the pipeline knew.
+             */
+            side: "ours" | "theirs" | "unknown" | null
+
+            /**
+             * The half / quarter the event falls in (1-based); null between periods or unknown.
+             */
+            period: number | null
+
+            /**
+             * A pass's receiver: a track of our side (never an opponent).
+             */
+            receiverTrackId: string | null
+
+            /**
+             * Where a pass went.
+             */
+            endXM: number | null
+
+            endYM: number | null
+            /**
+             * A pass's length in metres (start to end), derived.
+             */
+            lengthM: number | null
+
+            /**
+             * forward | backward | lateral against the team's attacking direction; null when not known.
+             */
+            direction: "forward" | "backward" | "lateral" | null
+
+            /**
+             * A pass: complete | incomplete. A set piece: retained | lost | shot.
+             */
+            outcome: string | null
+
+            setPiece: VideoSetPieceWire | null
+            /**
+             * A press: how many players closed the carrier down.
+             */
+            pressers: number | null
+
+            /**
+             * The confidence of the match-data fields above (`confidence` is the event's own).
+             */
+            detailConfidence: number | null
+
+            removedAt: string | null
+        }[]
+
+        /**
+         * Whether the match is in review (the only state that accepts edits).
+         */
+        editable: boolean
+
+        /**
+         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+         */
+        sample: boolean
+
+        /**
+         * Where the result was analysed (see `VideoMatchWire.processedIn`).
+         */
+        processedIn: "doha" | "eu" | "us" | null
+    }
+
+    export interface VideoHeatmapWire {
+        cols: number
+        rows: number
+        cells: number[]
+    }
+
+    export interface VideoIdentitiesWire {
+        matchId: string
+        teamSide: string
+        pitch: {
+            lengthM: number
+            widthM: number
+        } | null
+        identities: VideoIdentityWire[]
+        roster: VideoRosterEntryWire[]
+        /**
+         * Roster athletes without consent: they stay unidentified and get no numbers.
+         */
+        notConsented: number
+
+        /**
+         * `video.analysis.playerStats` is on: minutes, involvements and heat maps are part of the answer.
+         */
+        playerStats: boolean
+
+        /**
+         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+         */
+        sample: boolean
+
+        /**
+         * Where the result was analysed (see `VideoMatchWire.processedIn`).
+         */
+        processedIn: "doha" | "eu" | "us" | null
+    }
+
+    export interface VideoIdentityWire {
+        trackId: string
+        teamSide: string
+        role: string
+        shirtNumber: number | null
+        numberConfidence: number
+        avgXM: number
+        avgYM: number
+        /**
+         * Our side (assignable); the other side's tracks are never linked to anyone.
+         */
+        ours: boolean
+
+        athleteId: string | null
+        athleteName: string | null
+        /**
+         * The consented roster athlete wearing that shirt number, for the coach to confirm.
+         */
+        suggestedAthleteId: string | null
+
+        suggestedName: string | null
+        confirmed: boolean
+        metrics: VideoMetricWire[]
+        /**
+         * Where the track spent its time (player stats on): per-mille cells, row-major; else null.
+         */
+        heatmap: VideoHeatmapWire | null
+    }
+
+    export interface VideoJobWire {
+        id: string
+        stage: string
+        status: string
+        attempts: number
+        runner: string
+        gpuSeconds: number
+        credits: number
+        errorCode: string | null
+        finishedAt: string | null
+    }
+
+    export interface VideoLibraryWire {
+        matchId: string
+        sportKey: string
+        /**
+         * Tags and playlists can be changed (the match is in review or approved).
+         */
+        editable: boolean
+
+        /**
+         * The match video is still kept (30 days): its moments can be played.
+         */
+        videoKept: boolean
+
+        /**
+         * The sport's suggested tags.
+         */
+        presets: {
+            key: string
+            colour: VideoTagColourWire
+        }[]
+
+        tags: VideoTagWire[]
+        marks: VideoTagMarkWire[]
+        playlists: VideoPlaylistWire[]
+        /**
+         * Our side's tracks a mark may name; `name` only for a track linked to a still-consented player.
+         */
+        tracks: {
+            trackId: string
+            shirtNumber: number | null
+            name: string | null
+        }[]
+    }
+
+    /**
+     * One match's analytics from the data platform (`GET /video/matches/:id/analytics`).
+     */
+    export interface VideoMatchAnalyticsWire {
+        matchId: string
+        status: string
+        teamSide: string
+        durationS: number | null
+        seasonKey: string
+        /**
+         * Where the windows, edges and network numbers came from: the worker's recompute, the shared sample, or none yet.
+         */
+        source: "worker" | "sample" | null
+
+        trackingStore: VideoTrackingStoreWire | null
+        /**
+         * Our side's tracks; a shirt number only where kept; never a name.
+         */
+        tracks: {
+            trackId: string
+            shirtNumber: number | null
+            athleteId: string | null
+        }[]
+
+        windows: VideoWindowFigureWire[]
+        passEdges: VideoPassEdgeWire[]
+        togetherEdges: VideoTogetherEdgeWire[]
+        network: VideoNetworkFigureWire[]
+    }
+
+    /**
+     * What the pipeline produces for a sport (`videoMatchDataSupport`); anything else "needs the pipeline".
+     */
+    export interface VideoMatchDataSupportWire {
+        passDetail: boolean
+        side: boolean
+        periods: {
+            count: number
+            minutes: number | null
+        }
+        press: boolean
+        setPieces: VideoSetPieceWire[]
+        goalsSaves: boolean
+        tags: boolean
+        /**
+         * Expected goals is never produced: no model with measured error exists.
+         */
+        expectedGoals: false
+    }
+
+    export interface VideoMatchDataWire {
+        matchId: string
+        sportKey: string
+        /**
+         * Our side in the fixture: home | away.
+         */
+        teamSide: string
+
+        durationS: number | null
+        /**
+         * What the pipeline produces for this sport; anything else "needs the pipeline".
+         */
+        support: VideoMatchDataSupportWire
+
+        periods: VideoPeriodWire[]
+        /**
+         * The periods can be marked (the match is in review).
+         */
+        periodsEditable: boolean
+
+        /**
+         * Periods are known but their per-period numbers are not (a coach marked them after the run): a
+         * new analysis recomputes them. The whole-match numbers (period 0) are always there.
+         */
+        periodMetricsPending: boolean
+
+        /**
+         * Our side's tracks the numbers are for; `name` only for a track linked to a still-consented player.
+         */
+        tracks: {
+            trackId: string
+            shirtNumber: number | null
+            name: string | null
+        }[]
+
+        playerMetrics: VideoPeriodMetricWire[]
+        teams: VideoTeamFiguresWire[]
+        passEdges: VideoPassEdgeWire[]
+        /**
+         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+         */
+        sample: boolean
+
+        /**
+         * Where the result was analysed (see `VideoMatchWire.processedIn`).
+         */
+        processedIn: "doha" | "eu" | "us" | null
+    }
+
+    /**
+     * One approved match's figure for the team or a player, per period (0 = the whole match).
+     */
+    export interface VideoMatchFigureWire {
+        matchId: string
+        fixtureId: string
+        startsAt: string
+        sample: boolean
+        period: number
+        metric: string
+        value: number
+        /**
+         * The team: how many measured players it sums; a player: 1.
+         */
+        players: number
+
+        confidence: number | null
+    }
+
+    /**
+     * What is known of a match's spoken note (never the audio or a link: `VideoMatchNotePlayWire`).
+     */
+    export interface VideoMatchNoteInfoWire {
+        id: string
+        durationS: number
+        recordedAt: string
+        /**
+         * The caller recorded it (a team's other coach may replace or remove it too).
+         */
+        mine: boolean
+    }
+
+    /**
+     * A five-minute signed link to the recording; not cached, one per press, every one audited.
+     */
+    export interface VideoMatchNotePlayWire {
+        url: string
+        expiresAt: string
+        durationS: number
+    }
+
+    export interface VideoMatchNoteWire {
+        matchId: string
+        /**
+         * Null: no note on this match yet.
+         */
+        note: VideoMatchNoteInfoWire | null
+    }
+
+    export interface VideoMatchWire {
+        id: string
+        fixtureId: string
+        teamId: string
+        sportKey: string
+        /**
+         * Our side in the fixture: home | away.
+         */
+        teamSide: string
+
+        startsAt: string
+        /**
+         * awaiting_upload | processing | review | approved | failed
+         */
+        status: string
+
+        /**
+         * none | stored | purged
+         */
+        videoState: string
+
+        durationS: number | null
+        uploadedAt: string | null
+        retentionUntil: string | null
+        createdAt: string
+        approvedAt: string | null
+        job: VideoJobWire | null
+        /**
+         * How many runs this match has had (a retry is a new run).
+         */
+        tries: number
+
+        /**
+         * When the latest run started.
+         */
+        lastTryAt: string | null
+
+        /**
+         * AI credits of the analysis per match minute (one decimal); null before a job ran.
+         */
+        creditsPerMatchMinute: number | null
+
+        counts: {
+            /**
+             * Our side's player tracks.
+             */
+            tracks: number
+
+            /**
+             * Tracks a coach linked to a consented athlete.
+             */
+            identified: number
+
+            /**
+             * Tracks with a suggested athlete still to confirm.
+             */
+            toConfirm: number
+        }
+        /**
+         * The family confidence threshold (numbers below it never reach families).
+         */
+        confidenceThreshold: number
+
+        /**
+         * Made by the demo engine, not from the video (`sample-result.ts`): the apps show "Sample result".
+         * Server-set from the runner that produced it; a client never works it out.
+         */
+        sample: boolean
+
+        /**
+         * Where the result was analysed when outside Doha (`processing-place.ts`): "eu" (the GPU job in
+         * europe-west4) or "us" (its fallback); null for the CPU job in Doha, the demo engine or before a
+         * run ("doha" is never sent). The apps say
+         * "Analysed on secure servers in the EU" (or "in the US") from it; never worked out by a client.
+         */
+        processedIn: "doha" | "eu" | "us" | null
+    }
+
+    export interface VideoMetricWire {
+        metric: string
+        value: number
+        confidence: number
+        /**
+         * At or above the family threshold.
+         */
+        confident: boolean
+    }
+
+    export interface VideoMomentBoardWire {
+        boardId: string
+        title: string
+        placed: number
+        leftOut: number
+    }
+
+    export interface VideoMomentPlacementWire {
+        /**
+         * player (our side) | opponent | ball
+         */
+        kind: string
+
+        trackId: string
+        /**
+         * Pitch metres (x along the length, y across from the far touchline).
+         */
+        xM: number
+
+        yM: number
+        number: number | null
+        /**
+         * Only a coach-confirmed athlete of our roster with a current video analysis consent.
+         */
+        athleteId: string | null
+
+        /**
+         * That athlete's short name ("Adam H."); empty for everyone else.
+         */
+        label: string
+    }
+
+    export interface VideoMomentWire {
+        matchId: string
+        tMs: number
+        durationS: number
+        sportKey: string
+        pitch: {
+            lengthM: number
+            widthM: number
+        }
+        /**
+         * The Coach Studio surface the board uses; null when the sport has no field board.
+         */
+        surfaceId: string | null
+
+        placements: VideoMomentPlacementWire[]
+        /**
+         * Players of either side not seen near this moment (or beyond the board's 60 tokens).
+         */
+        leftOut: number
+
+        /**
+         * Shots in the match, as quick picks for a moment.
+         */
+        keyMoments: {
+            tMs: number
+            kind: string
+        }[]
+
+        /**
+         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+         */
+        sample: boolean
+
+        /**
+         * Where the result was analysed (see `VideoMatchWire.processedIn`).
+         */
+        processedIn: "doha" | "eu" | "us" | null
+    }
+
+    export interface VideoNetworkFigureWire {
+        /**
+         * Null: the team's own number (density, reciprocity …).
+         */
+        trackId: string | null
+
+        period: number
+        metric: string
+        value: number
+    }
+
+    export interface VideoPassEdgeWire {
+        fromTrackId: string
+        toTrackId: string
+        period: number
+        count: number
+    }
+
+    /**
+     * Completed passes between two of our tracks in a period (0: the whole match): the pass network.
+     */
+    export interface VideoPassEdgeWire {
+        fromTrackId: string
+        toTrackId: string
+        period: number
+        count: number
+    }
+
+    /**
+     * A match's pass map, patterns and quadrant chart for the team's coach (`buildPassMap` in the
+     * domain package). A track carries a number and a label only when a coach confirmed it and its
+     * athlete still has a video consent (re-read on every call); every other track of ours is just its
+     * track id. Never an athlete id, an opponent or a frame.
+     */
+    export interface VideoPassMapWire {
+        matchId: string
+        sportKey: string
+        /**
+         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+         */
+        sample: boolean
+
+        pitch: {
+            lengthM: number
+            widthM: number
+        }
+        range: {
+            fromMs: number | null
+            toMs: number | null
+        }
+        totals: {
+            /**
+             * Pass events in the range.
+             */
+            events: number
+
+            /**
+             * Confident passes of our listed players (the ones every number below is made of).
+             */
+            counted: number
+
+            /**
+             * No track, or a track the caller did not list (an opponent's pass, an unlinked child's).
+             */
+            unattributed: number
+
+            /**
+             * Ours, but under `PASS_MIN_CONFIDENCE`.
+             */
+            lowConfidence: number
+
+            /**
+             * Counted, but with no spot: in a player's count, not on the map.
+             */
+            unplaced: number
+
+            linked: number
+        }
+        /**
+         * The map points, in time order.
+         */
+        passes: video.PassPoint[]
+
+        players: video.PassPlayerStat[]
+        patterns: {
+            pairs: video.PassPair[]
+            /**
+             * Linked passes by length, as a share of the pitch length.
+             */
+            bands: {
+                short: number
+                medium: number
+                long: number
+            }
+
+            /**
+             * Linked passes that travel more along the pitch than across it, and the others.
+             */
+            lanes: {
+                lengthwise: number
+                across: number
+            }
+
+            /**
+             * Pass origins in `cols` x `rows` cells, row-major from the pitch origin (x along the length).
+             */
+            grid: {
+                cols: number
+                rows: number
+                cells: number[]
+            }
+
+            /**
+             * Pass origins by half of the pitch: `xHalf` 0 is the low-x half, `yHalf` 0 the low-y half.
+             */
+            halves: {
+                xHalf: 0 | 1
+                yHalf: 0 | 1
+                passes: number
+            }[]
+        }
+        quadrant: video.PassQuadrantChart
+    }
+
+    /**
+     * One per-player number for a period (1..n) or the whole match (0).
+     */
+    export interface VideoPeriodMetricWire {
+        trackId: string
+        period: number
+        metric: string
+        value: number
+        confidence: number
+        /**
+         * At or above the family threshold.
+         */
+        confident: boolean
+    }
+
+    /**
+     * A half / quarter of the match in video time.
+     */
+    export interface VideoPeriodWire {
+        /**
+         * 1-based, in order.
+         */
+        index: number
+
+        startMs: number
+        endMs: number
+        /**
+         * coach (marked by a coach, or the marks the worker was told) | detected (the worker found the break).
+         */
+        source: "coach" | "detected"
+
+        confidence: number
+        /**
+         * A detected break waits for a coach to confirm it by marking the periods.
+         */
+        reviewState: "confirmed" | "needs_review"
+    }
+
+    export interface VideoPlaylistWire {
+        id: string
+        title: string
+        note: string | null
+        /**
+         * The playlist's tagged moments in order.
+         */
+        items: {
+            markId: string
+            note: string | null
+        }[]
+
+        createdAt: string
+        updatedAt: string
+    }
+
+    /**
+     * What a recompute request did, and the match's analytics now.
+     */
+    export interface VideoRecomputeWire {
+        /**
+         * worker: queued on the Doha CPU job; sample: the shared results loaded; needs_pipeline: no tracking file; rewrite_pending: the file is being rewritten first.
+         */
+        outcome: "worker" | "sample" | "needs_pipeline" | "rewrite_pending"
+
+        analytics: VideoMatchAnalyticsWire
+    }
+
+    /**
+     * * The match-data types below are written out in full (no `(typeof LIST)[number]` from the domain
+     * * package): Encore's parser reads these signatures and cannot resolve an indexed access type. The
+     * * domain's closed lists (`VIDEO_SET_PIECE_TYPES`, `VIDEO_REVIEW_STATES`, `VIDEO_TAG_COLOURS`) are the
+     * * source of truth; a test (wire-types.test.ts) keeps these unions equal to them.
+     */
+    export type VideoReviewStateWire = "confirmed" | "needs_review" | "detected"
+
+    export interface VideoRosterEntryWire {
+        athleteId: string
+        name: string
+        shirtNumber: number | null
+        /**
+         * A current video analysis consent: only these can be identified.
+         */
+        consented: boolean
+    }
+
+    /**
+     * One cited moment a search found: the match and the window to play, and what matched.
+     */
+    export interface VideoSearchResultWire {
+        matchId: string
+        fixtureId: string
+        startsAt: string
+        sourceKind: "event" | "tag_mark" | "playlist" | "playlist_item"
+        sourceId: string
+        tMs: number
+        durationMs: number
+        trackId: string | null
+        /**
+         * Only for a player who is still consented.
+         */
+        athleteId: string | null
+
+        text: string
+        score: number
+    }
+
+    export interface VideoSearchWire {
+        query: string
+        results: VideoSearchResultWire[]
+    }
+
+    /**
+     * One season figure of a player (athleteId set) or the team (null).
+     */
+    export interface VideoSeasonFigureWire {
+        athleteId: string | null
+        metric: string
+        matches: number
+        total: number
+        best: number
+        average: number
+        /**
+         * Counted from matches the demo engine analysed (labelled, kept apart).
+         */
+        sample: boolean
+    }
+
+    export type VideoSetPieceWire = "corner" | "free_kick" | "throw_in" | "penalty" | "goal_kick" | "kick_off"
+
+    export interface VideoSummaryAthleteWire {
+        athleteId: string
+        firstName: string
+        metrics: VideoMetricWire[]
+    }
+
+    export interface VideoSummaryWire {
+        fixtureId: string
+        matches: {
+            matchId: string
+            sportKey: string
+            approvedAt: string
+            /**
+             * The display name of the staff member who approved and shared the numbers (identity's
+             * directory, name only); null when that account is gone or the directory did not answer.
+             */
+            sharedBy: string | null
+
+            athletes: VideoSummaryAthleteWire[]
+            /**
+             * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+             */
+            sample: boolean
+
+            /**
+             * Where the result was analysed (see `VideoMatchWire.processedIn`).
+             */
+            processedIn: "doha" | "eu" | "us" | null
+        }[]
+    }
+
+    export type VideoTagColourWire = "default" | "accent" | "success" | "warning" | "danger"
+
+    /**
+     * A tag on a moment of the match: a clip window from `tMs`, optionally on an event and one of our tracks.
+     */
+    export interface VideoTagMarkWire {
+        id: string
+        tagId: string
+        tMs: number
+        durationMs: number
+        eventId: string | null
+        /**
+         * A track of our side or null; never an athlete id.
+         */
+        trackId: string | null
+
+        note: string | null
+        createdAt: string
+    }
+
+    export interface VideoTagWire {
+        id: string
+        /**
+         * A sport's suggested tag (its words come from the apps' catalogs), or null for a coach's own.
+         */
+        presetKey: string | null
+
+        /**
+         * The coach's own name (1..40 plain characters), or null for a preset.
+         */
+        name: string | null
+
+        colour: VideoTagColourWire
+    }
+
+    /**
+     * A team's season (`GET /video/teams/:teamId/analytics`).
+     */
+    export interface VideoTeamAnalyticsWire {
+        teamId: string
+        seasonKey: string
+        team: VideoSeasonFigureWire[]
+        /**
+         * Consented players of the team's roster only.
+         */
+        players: VideoSeasonFigureWire[]
+
+        matches: VideoMatchFigureWire[]
+    }
+
+    /**
+     * Counts of one side's events in a period (0: the whole match); an opponent's events are anonymous.
+     */
+    export interface VideoTeamFiguresWire {
+        side: "ours" | "theirs"
+        /**
+         * 0 = the whole match.
+         */
+        period: number
+
+        passesComplete: number
+        passesIncomplete: number
+        shots: number
+        presses: number
+        setPieces: {
+            type: VideoSetPieceWire
+            count: number
+        }[]
+        /**
+         * Events of this side still waiting for a coach's check.
+         */
+        needsReview: number
+    }
+
+    export interface VideoTogetherEdgeWire {
+        aTrackId: string
+        bTrackId: string
+        period: number
+        seconds: number
+    }
+
+    /**
+     * Where a match's tracking file stands.
+     */
+    export interface VideoTrackingStoreWire {
+        state: "stored" | "rewrite_pending" | "deleted"
+        rows: number | null
+        recomputedAt: string | null
+        recomputeWanted: boolean
+        expiresAt: string
+        deletedReason: string | null
+    }
+
+    export interface VideoUploadStartWire {
+        fileId: string
+        uploadId: string
+        partSize: number
+        parts: {
+            partNumber: number
+            url: string
+            sizeBytes: number
+        }[]
+        /**
+         * The Doha bucket's one resumable session (then `parts` is empty): send the bytes to `url` in
+         * order, `chunkBytes` at a time. A bearer URL: keep it in memory only.
+         */
+        resumable?: {
+            url: string
+            chunkBytes: number
+        }
+
+        expiresAt: string
+    }
+
+    export interface VideoWindowFigureWire {
+        trackId: string
+        startMs: number
+        metric: string
+        value: number
+        confidence: number
+        confident: boolean
     }
 }

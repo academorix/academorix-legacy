@@ -181,6 +181,7 @@ export namespace scheduling {
         /**
          * PUBLIC BY DESIGN — calendar apps subscribe without credentials. The token in the path is
          * the credential (hashed at rest, revocable); every miss is the same 404, nothing to probe.
+         * The feed's own academy answers the `schedule` gate (ACA-2630): switched off, the feed 404s.
          */
         public async calendarFeedIcs(method: "GET", feedId: string, file: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/feeds/${encodeURIComponent(feedId)}/${encodeURIComponent(file)}`, body, options)
@@ -994,11 +995,6 @@ export namespace scheduling {
 
         until: string
         reason: scheduling.AvailabilityExceptionReason
-
-        /**
-         * The run's record, for undoing it (`imb_…`); null on a dry run or when nothing was created.
-         */
-        batchId: string | null
     }
 
     export interface AvailabilityExceptionsWire {
@@ -1302,7 +1298,6 @@ export namespace scheduling {
         idempotencyKey: string
         /**
          * CSV text (header row: external_id, team, kind, title, start, duration_minutes, location, status).
-         * The feed's own academy answers the `schedule` gate (ACA-2630): switched off, the feed 404s.
          */
         csv?: string
 
@@ -1627,6 +1622,11 @@ export namespace scheduling {
          * Public session ids a commit created (empty on a dry run).
          */
         created: string[]
+
+        /**
+         * The run's record, for undoing it (`imb_…`); null on a dry run or when nothing was created.
+         */
+        batchId: string | null
     }
 
     export interface SessionHistoryRowWire {

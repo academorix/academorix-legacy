@@ -14,259 +14,6 @@ import type { contracts } from "./contracts";
  * authHandler, and `check()` via @academorix/iam.
  */
 export namespace iam {
-    /**
-     * requested: refused, waiting for an owner; confirmed: an owner confirmed it; used: spent.
-     */
-    export type ConfirmationStatus = "requested" | "confirmed" | "used"
-
-    /**
-     * Which way the `dsl` grant is being given.
-     */
-    export type ConfirmationVia = "grant" | "nomination"
-
-    export interface DecideRequest {
-        idempotencyKey: string
-    }
-
-    export interface DecideRequest {
-        idempotencyKey: string
-    }
-
-    export interface DecideRequest {
-        idempotencyKey: string
-    }
-
-    /**
-     * A staff member who may be asked now (the server's answer; the console never works it out).
-     */
-    export interface DslCandidateWire {
-        userId: string
-        name: string
-        /**
-         * They asked someone to be the lead or cancelled a request in the last 90 days: if they accept,
-         * another academy-wide owner confirms first (ACA-2885).
-         */
-        needsConfirmation: boolean
-
-        /**
-         * The end date (`YYYY-MM-DD`) of their in-date safeguarding training (ACA-2886).
-         */
-        trainingValidTo: string
-    }
-
-    /**
-     * A confirmation request, as owners and admins see it. Names from identity per request.
-     */
-    export interface DslConfirmationWire {
-        /**
-         * `dgc_…`
-         */
-        id: string
-
-        subjectUserId: string
-        subjectName: string
-        grantorUserId: string
-        grantorName: string
-        /**
-         * grant: given through iam; nomination: an accepted request.
-         */
-        via: ConfirmationVia
-
-        nominationId: string | null
-        /**
-         * requested: waiting for an owner; confirmed: the grant may go ahead (once).
-         */
-        status: ConfirmationStatus
-
-        createdAt: string
-        expiresAt: string
-        /**
-         * Who confirmed it: an owner's name, or the name Ops shows academies (`confirmedByOps`).
-         */
-        confirmedByName: string | null
-
-        /**
-         * When it was confirmed (ISO), else null (ACA-2885 s2: the owner sees who and when).
-         */
-        confirmedAt: string | null
-
-        /**
-         * An Academorix Ops operator confirmed it (a one-owner academy, ACA-2885 s2).
-         */
-        confirmedByOps: boolean
-
-        /**
-         * The caller may confirm it (an academy-wide owner, own session, not one of the people in it).
-         */
-        canConfirm: boolean
-    }
-
-    /**
-     * Someone who could otherwise be asked, left out by the training filter, and why (ACA-2886).
-     */
-    export interface DslExcludedWire {
-        userId: string
-        name: string
-        /**
-         * training_missing | training_expired | training_unverified
-         */
-        reason: TrainingExclusion
-    }
-
-    /**
-     * Who holds a position now, and since when (ACA-2886).
-     */
-    export interface DslHolderWire {
-        userId: string
-        name: string
-        /**
-         * When they accepted.
-         */
-        since: string
-    }
-
-    /**
-     * One offer, as owners and admins see it. Names come from identity per request, never stored.
-     */
-    export interface DslNominationWire {
-        /**
-         * `dsn_…`
-         */
-        id: string
-
-        nomineeUserId: string
-        nomineeName: string
-        nominatedByUserId: string
-        nominatedByName: string
-        /**
-         * lead | deputy (ACA-2886).
-         */
-        position: DslPosition
-
-        /**
-         * pending | accepted | declined | cancelled | expired
-         */
-        status: NominationStatus
-
-        createdAt: string
-        expiresAt: string
-        decidedAt: string | null
-    }
-
-    /**
-     * One offer, as the person asked sees it.
-     */
-    export interface DslOfferWire {
-        id: string
-        nominatedByName: string
-        /**
-         * lead | deputy (ACA-2886).
-         */
-        position: DslPosition
-
-        status: NominationStatus
-        createdAt: string
-        expiresAt: string
-        decidedAt: string | null
-    }
-
-    /**
-     * Which seat a request is for (ACA-2886): the safeguarding lead, or the deputy who covers.
-     */
-    export type DslPosition = "lead" | "deputy"
-
-    /**
-     * What an offer is now. `expired`: still `pending` in storage, past its end.
-     */
-    export type NominationStatus = "pending" | "accepted" | "declined" | "cancelled" | "expired"
-
-    export interface OfferRequest {
-        idempotencyKey: string
-        /**
-         * The admin offered ownership (`usr_…`).
-         */
-        toUserId: string
-
-        /**
-         * admin (default): keep admin afterwards; leave: every role held here directly goes.
-         */
-        afterwards?: string
-    }
-
-    /**
-     * One Ops confirmation, with the academy it was for (read from the record, for the trail).
-     */
-    export interface OpsDslConfirmResult {
-        tenantId: string
-        confirmation: DslConfirmationWire
-    }
-
-    /**
-     * The academy's open requests as Ops sees them (`canConfirm`: this operator may confirm it now).
-     */
-    export interface OpsDslConfirmationsWire {
-        /**
-         * Academy-wide owners in force now: Ops confirms only when this is exactly 1.
-         */
-        ownerCount: number
-
-        confirmations: DslConfirmationWire[]
-    }
-
-    /**
-     * `GET /iam/safeguarding-lead`: what the requirements centre's drawer shows.
-     */
-    export interface SafeguardingLeadWire {
-        /**
-         * The caller may ask someone (an owner or admin in their own session).
-         */
-        canNominate: boolean
-
-        /**
-         * The academy's open request for the LEAD, if any (one per position).
-         */
-        open: DslNominationWire | null
-
-        /**
-         * The academy's open request for the DEPUTY, if any (ACA-2886).
-         */
-        openDeputy: DslNominationWire | null
-
-        /**
-         * Who holds each position now (ACA-2886); a lead named outside this flow reads as null.
-         */
-        current: {
-            lead: DslHolderWire | null
-            deputy: DslHolderWire | null
-        }
-
-        /**
-         * How many people hold the `dsl` role now, however it was given (the drawer's Name or Change).
-         */
-        holderCount: number
-
-        /**
-         * Who may be asked now, each with in-date safeguarding training (ACA-2886); the same people may
-         * be asked for the lead or the deputy. Empty unless `canNominate`.
-         */
-        candidates: DslCandidateWire[]
-
-        /**
-         * Who would otherwise be offered but has no in-date training, and why; empty unless `canNominate`.
-         */
-        excluded: DslExcludedWire[]
-
-        /**
-         * `dsl` grants waiting for, or holding, another owner's confirmation (the 90-day rule).
-         */
-        confirmations: DslConfirmationWire[]
-    }
-
-    /**
-     * Why a staff member is not offered: no training recorded, it ran out, or nobody verified it.
-     */
-    export type TrainingExclusion = "training_missing" | "training_expired" | "training_unverified"
-
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -886,6 +633,16 @@ export namespace iam {
         }
     }
 
+    /**
+     * requested: refused, waiting for an owner; confirmed: an owner confirmed it; used: spent.
+     */
+    export type ConfirmationStatus = "requested" | "confirmed" | "used"
+
+    /**
+     * Which way the `dsl` grant is being given.
+     */
+    export type ConfirmationVia = "grant" | "nomination"
+
     export interface CreateGrantRequest {
         idempotencyKey: string
         subjectUserId: string
@@ -920,6 +677,157 @@ export namespace iam {
         updatedAt: string
     }
 
+    export interface DecideRequest {
+        idempotencyKey: string
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+    }
+
+    export interface DecideRequest {
+        idempotencyKey: string
+    }
+
+    /**
+     * A staff member who may be asked now (the server's answer; the console never works it out).
+     */
+    export interface DslCandidateWire {
+        userId: string
+        name: string
+        /**
+         * They asked someone to be the lead or cancelled a request in the last 90 days: if they accept,
+         * another academy-wide owner confirms first (ACA-2885).
+         */
+        needsConfirmation: boolean
+
+        /**
+         * The end date (`YYYY-MM-DD`) of their in-date safeguarding training (ACA-2886).
+         */
+        trainingValidTo: string
+    }
+
+    /**
+     * A confirmation request, as owners and admins see it. Names from identity per request.
+     */
+    export interface DslConfirmationWire {
+        /**
+         * `dgc_…`
+         */
+        id: string
+
+        subjectUserId: string
+        subjectName: string
+        grantorUserId: string
+        grantorName: string
+        /**
+         * grant: given through iam; nomination: an accepted request.
+         */
+        via: ConfirmationVia
+
+        nominationId: string | null
+        /**
+         * requested: waiting for an owner; confirmed: the grant may go ahead (once).
+         */
+        status: ConfirmationStatus
+
+        createdAt: string
+        expiresAt: string
+        /**
+         * Who confirmed it: an owner's name, or the name Ops shows academies (`confirmedByOps`).
+         */
+        confirmedByName: string | null
+
+        /**
+         * When it was confirmed (ISO), else null (ACA-2885 s2: the owner sees who and when).
+         */
+        confirmedAt: string | null
+
+        /**
+         * An Academorix Ops operator confirmed it (a one-owner academy, ACA-2885 s2).
+         */
+        confirmedByOps: boolean
+
+        /**
+         * The caller may confirm it (an academy-wide owner, own session, not one of the people in it).
+         */
+        canConfirm: boolean
+    }
+
+    /**
+     * Someone who could otherwise be asked, left out by the training filter, and why (ACA-2886).
+     */
+    export interface DslExcludedWire {
+        userId: string
+        name: string
+        /**
+         * training_missing | training_expired | training_unverified
+         */
+        reason: TrainingExclusion
+    }
+
+    /**
+     * Who holds a position now, and since when (ACA-2886).
+     */
+    export interface DslHolderWire {
+        userId: string
+        name: string
+        /**
+         * When they accepted.
+         */
+        since: string
+    }
+
+    /**
+     * One offer, as owners and admins see it. Names come from identity per request, never stored.
+     */
+    export interface DslNominationWire {
+        /**
+         * `dsn_…`
+         */
+        id: string
+
+        nomineeUserId: string
+        nomineeName: string
+        nominatedByUserId: string
+        nominatedByName: string
+        /**
+         * lead | deputy (ACA-2886).
+         */
+        position: DslPosition
+
+        /**
+         * pending | accepted | declined | cancelled | expired
+         */
+        status: NominationStatus
+
+        createdAt: string
+        expiresAt: string
+        decidedAt: string | null
+    }
+
+    /**
+     * One offer, as the person asked sees it.
+     */
+    export interface DslOfferWire {
+        id: string
+        nominatedByName: string
+        /**
+         * lead | deputy (ACA-2886).
+         */
+        position: DslPosition
+
+        status: NominationStatus
+        createdAt: string
+        expiresAt: string
+        decidedAt: string | null
+    }
+
+    /**
+     * Which seat a request is for (ACA-2886): the safeguarding lead, or the deputy who covers.
+     */
+    export type DslPosition = "lead" | "deputy"
+
     export interface ImportStaffInvitesRequest {
         idempotencyKey: string
         csv: string
@@ -945,6 +853,73 @@ export namespace iam {
         includeRevoked?: boolean
         cursor?: string
         limit?: number
+    }
+
+    /**
+     * What an offer is now. `expired`: still `pending` in storage, past its end.
+     */
+    export type NominationStatus = "pending" | "accepted" | "declined" | "cancelled" | "expired"
+
+    export interface OfferRequest {
+        idempotencyKey: string
+        /**
+         * The admin offered ownership (`usr_…`).
+         */
+        toUserId: string
+
+        /**
+         * admin (default): keep admin afterwards; leave: every role held here directly goes.
+         */
+        afterwards?: string
+    }
+
+    /**
+     * `GET /iam/safeguarding-lead`: what the requirements centre's drawer shows.
+     */
+    export interface SafeguardingLeadWire {
+        /**
+         * The caller may ask someone (an owner or admin in their own session).
+         */
+        canNominate: boolean
+
+        /**
+         * The academy's open request for the LEAD, if any (one per position).
+         */
+        open: DslNominationWire | null
+
+        /**
+         * The academy's open request for the DEPUTY, if any (ACA-2886).
+         */
+        openDeputy: DslNominationWire | null
+
+        /**
+         * Who holds each position now (ACA-2886); a lead named outside this flow reads as null.
+         */
+        current: {
+            lead: DslHolderWire | null
+            deputy: DslHolderWire | null
+        }
+
+        /**
+         * How many people hold the `dsl` role now, however it was given (the drawer's Name or Change).
+         */
+        holderCount: number
+
+        /**
+         * Who may be asked now, each with in-date safeguarding training (ACA-2886); the same people may
+         * be asked for the lead or the deputy. Empty unless `canNominate`.
+         */
+        candidates: DslCandidateWire[]
+
+        /**
+         * Who would otherwise be offered but has no in-date training, and why; empty unless `canNominate`.
+         */
+        excluded: DslExcludedWire[]
+
+        /**
+         * `dsl` grants waiting for, or holding, another owner's confirmation (the 90-day rule).
+         */
+        confirmations: DslConfirmationWire[]
     }
 
     export interface StaffImportResultWire {
@@ -1004,6 +979,11 @@ export namespace iam {
         expiresAt: string
         acceptedAt: string | null
     }
+
+    /**
+     * Why a staff member is not offered: no training recorded, it ran out, or nobody verified it.
+     */
+    export type TrainingExclusion = "training_missing" | "training_expired" | "training_unverified"
 
     export interface UpdateGrantRequest {
         idempotencyKey: string

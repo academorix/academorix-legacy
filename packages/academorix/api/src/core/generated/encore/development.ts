@@ -558,6 +558,7 @@ export namespace development {
          * Row 2.34: live certificates as one printable PDF (one page each), for the academy to print
          * and hand out. Academy staff only — award managers, or the coaches of each award's team
          * (`awards.issue`); anything outside the caller's reach is left out. At most 200 per file.
+         * Each page carries the academy letterhead when the academy has one (spec 057 V.19).
          * Built in memory, never stored; the export is audited (count only, never a name).
          */
         public async exportCertificatesPdf(params: CertificatesPdfRequest): Promise<CertificatesPdfWire> {
@@ -1639,7 +1640,6 @@ export namespace development {
         changed: string[]
         /**
          * Staff only (null for families).
-         * Each page carries the academy letterhead when the academy has one (spec 057 V.19).
          */
         note: string | null
 

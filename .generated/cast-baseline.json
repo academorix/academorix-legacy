@@ -13,11 +13,11 @@
    }
   },
   "apps/academorix/console": {
-   "never": 75,
-   "unknownAs": 22,
+   "never": 73,
+   "unknownAs": 23,
    "any": 0,
    "tests": {
-    "never": 39,
+    "never": 51,
     "unknownAs": 33,
     "any": 0
    }
@@ -34,7 +34,7 @@
   },
   "apps/academorix/landing": {
    "never": 5,
-   "unknownAs": 26,
+   "unknownAs": 25,
    "any": 3,
    "tests": {
     "never": 0,
@@ -43,12 +43,12 @@
    }
   },
   "apps/academorix/mobile": {
-   "never": 27,
+   "never": 26,
    "unknownAs": 6,
    "any": 0,
    "tests": {
     "never": 60,
-    "unknownAs": 21,
+    "unknownAs": 28,
     "any": 0
    }
   },
@@ -58,7 +58,17 @@
    "any": 0,
    "tests": {
     "never": 3,
-    "unknownAs": 14,
+    "unknownAs": 16,
+    "any": 0
+   }
+  },
+  "apps/desktop/src": {
+   "never": 0,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 0,
+    "unknownAs": 0,
     "any": 0
    }
   },
@@ -78,7 +88,7 @@
    "any": 0,
    "tests": {
     "never": 35,
-    "unknownAs": 76,
+    "unknownAs": 75,
     "any": 0
    }
   },
@@ -93,8 +103,8 @@
    }
   },
   "apps/sites/sites": {
-   "never": 0,
-   "unknownAs": 7,
+   "never": 3,
+   "unknownAs": 12,
    "any": 0,
    "tests": {
     "never": 0,
@@ -104,10 +114,10 @@
   },
   "packages/academorix/api": {
    "never": 37,
-   "unknownAs": 22,
+   "unknownAs": 20,
    "any": 0,
    "tests": {
-    "never": 26,
+    "never": 31,
     "unknownAs": 44,
     "any": 0
    }
@@ -123,8 +133,18 @@
    }
   },
   "packages/academorix/cli": {
-   "never": 14,
-   "unknownAs": 1,
+   "never": 0,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 0,
+    "unknownAs": 0,
+    "any": 0
+   }
+  },
+  "packages/academorix/console-notice": {
+   "never": 0,
+   "unknownAs": 0,
    "any": 0,
    "tests": {
     "never": 0,
@@ -172,6 +192,16 @@
     "any": 0
    }
   },
+  "packages/academorix/peripherals": {
+   "never": 0,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 0,
+    "unknownAs": 0,
+    "any": 0
+   }
+  },
   "packages/figentra/analytics": {
    "never": 0,
    "unknownAs": 1,
@@ -199,6 +229,16 @@
    "tests": {
     "never": 1,
     "unknownAs": 1,
+    "any": 0
+   }
+  },
+  "packages/figentra/chunk-reload": {
+   "never": 0,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 0,
+    "unknownAs": 0,
     "any": 0
    }
   },
@@ -383,12 +423,12 @@
    }
   },
   "services/academorix": {
-   "never": 1168,
-   "unknownAs": 17,
+   "never": 1352,
+   "unknownAs": 29,
    "any": 0,
    "tests": {
-    "never": 212,
-    "unknownAs": 25,
+    "never": 408,
+    "unknownAs": 49,
     "any": 0
    }
   },
@@ -402,193 +442,53 @@
     "any": 0
    }
   },
-  "services/community": {
-   "never": 114,
-   "unknownAs": 1,
+  "services/comms": {
+   "never": 0,
+   "unknownAs": 0,
    "any": 0,
    "tests": {
-    "never": 33,
+    "never": 0,
     "unknownAs": 0,
     "any": 0
    }
   },
+  "services/community": {
+   "never": 108,
+   "unknownAs": 2,
+   "any": 0,
+   "tests": {
+    "never": 76,
+    "unknownAs": 1,
+    "any": 0
+   }
+  },
   "services/competitions": {
-   "never": 103,
+   "never": 125,
    "unknownAs": 0,
    "any": 0,
    "tests": {
-    "never": 8,
+    "never": 15,
     "unknownAs": 0,
     "any": 0
    }
   },
   "services/desk": {
-   "never": 34,
+   "never": 41,
    "unknownAs": 3,
    "any": 0,
    "tests": {
-    "never": 4,
-    "unknownAs": 1,
+    "never": 8,
+    "unknownAs": 2,
     "any": 0
    }
   },
   "services/id": {
-   "never": 9,
-   "unknownAs": 3,
-   "any": 0,
-   "tests": {
-    "never": 7,
-    "unknownAs": 9,
-    "any": 0
-   }
-  },
-  "services/pay": {
-   "never": 416,
+   "never": 12,
    "unknownAs": 9,
    "any": 0,
    "tests": {
-    "never": 47,
-    "unknownAs": 1,
-    "any": 0
-   }
-  },
-  "services/planner": {
-   "never": 14,
-   "unknownAs": 0,
-   "any": 0,
-   "tests": {
-    "never": 2,
-    "unknownAs": 0,
-    "any": 0
-   }
-  },
-  "services/platform": {
-   "never": 692,
-   "unknownAs": 24,
-   "any": 0,
-   "tests": {
-    "never": 384,
-    "unknownAs": 58,
-    "any": 0
-   }
-  },
-  "services/platform/service-kit": {
-   "never": 0,
-   "unknownAs": 3,
-   "any": 0,
-   "tests": {
-    "never": 23,
-    "unknownAs": 9,
-    "any": 0
-   }
-  },
-  "services/scripts": {
-   "never": 0,
-   "unknownAs": 0,
-   "any": 0,
-   "tests": {
-    "never": 0,
-    "unknownAs": 0,
-    "any": 0
-   }
-  },
-  "services/showcase": {
-   "never": 28,
-   "unknownAs": 0,
-   "any": 0,
-   "tests": {
-    "never": 0,
-    "unknownAs": 0,
-    "any": 0
-   }
-  },
-  "services/sites": {
-   "never": 22,
-   "unknownAs": 2,
-   "any": 0,
-   "tests": {
-    "never": 17,
-    "unknownAs": 2,
-    "any": 0
-   }
-  },
-  "services/studio": {
-   "never": 71,
-   "unknownAs": 26,
-   "any": 0,
-   "tests": {
     "never": 14,
-    "unknownAs": 2,
-    "any": 0
-   }
-  },
-  "services/venue": {
-   "never": 33,
-   "unknownAs": 0,
-   "any": 0,
-   "tests": {
-    "never": 10,
-    "unknownAs": 0,
-    "any": 0
-   }
-  },
-  "services/vision": {
-   "never": 256,
-   "unknownAs": 1,
-   "any": 0,
-   "tests": {
-    "never": 56,
-    "unknownAs": 0,
-    "any": 0
-   }
-  },
-  "services/workforce": {
-   "never": 92,
-   "unknownAs": 0,
-   "any": 0,
-   "tests": {
-    "never": 41,
-    "unknownAs": 1,
-    "any": 0
-   }
-  },
-  "workers/platform/edge": {
-   "never": 0,
-   "unknownAs": 0,
-   "any": 0,
-   "tests": {
-    "never": 0,
-    "unknownAs": 1,
-    "any": 0
-   }
-  },
-  "apps/oversight": {
-   "never": 4,
-   "unknownAs": 2,
-   "any": 0,
-   "tests": {
-    "never": 35,
-    "unknownAs": 75,
-    "any": 0
-   }
-  },
-  "packages/academorix/console-notice": {
-   "never": 0,
-   "unknownAs": 0,
-   "any": 0,
-   "tests": {
-    "never": 0,
-    "unknownAs": 0,
-    "any": 0
-   }
-  },
-  "packages/figentra/chunk-reload": {
-   "never": 0,
-   "unknownAs": 0,
-   "any": 0,
-   "tests": {
-    "never": 0,
-    "unknownAs": 0,
+    "unknownAs": 28,
     "any": 0
    }
   },
@@ -599,6 +499,116 @@
    "tests": {
     "never": 4,
     "unknownAs": 3,
+    "any": 0
+   }
+  },
+  "services/pay": {
+   "never": 434,
+   "unknownAs": 9,
+   "any": 0,
+   "tests": {
+    "never": 63,
+    "unknownAs": 1,
+    "any": 0
+   }
+  },
+  "services/planner": {
+   "never": 17,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 3,
+    "unknownAs": 0,
+    "any": 0
+   }
+  },
+  "services/platform": {
+   "never": 615,
+   "unknownAs": 12,
+   "any": 0,
+   "tests": {
+    "never": 339,
+    "unknownAs": 32,
+    "any": 0
+   }
+  },
+  "services/platform/service-kit": {
+   "never": 0,
+   "unknownAs": 3,
+   "any": 0,
+   "tests": {
+    "never": 27,
+    "unknownAs": 9,
+    "any": 0
+   }
+  },
+  "services/scripts": {
+   "never": 0,
+   "unknownAs": 3,
+   "any": 0,
+   "tests": {
+    "never": 0,
+    "unknownAs": 0,
+    "any": 0
+   }
+  },
+  "services/showcase": {
+   "never": 31,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 0,
+    "unknownAs": 0,
+    "any": 0
+   }
+  },
+  "services/sites": {
+   "never": 29,
+   "unknownAs": 3,
+   "any": 0,
+   "tests": {
+    "never": 31,
+    "unknownAs": 5,
+    "any": 0
+   }
+  },
+  "services/studio": {
+   "never": 80,
+   "unknownAs": 26,
+   "any": 0,
+   "tests": {
+    "never": 24,
+    "unknownAs": 2,
+    "any": 0
+   }
+  },
+  "services/venue": {
+   "never": 40,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 17,
+    "unknownAs": 1,
+    "any": 0
+   }
+  },
+  "services/vision": {
+   "never": 280,
+   "unknownAs": 1,
+   "any": 0,
+   "tests": {
+    "never": 97,
+    "unknownAs": 0,
+    "any": 0
+   }
+  },
+  "services/workforce": {
+   "never": 217,
+   "unknownAs": 0,
+   "any": 0,
+   "tests": {
+    "never": 124,
+    "unknownAs": 2,
     "any": 0
    }
   }

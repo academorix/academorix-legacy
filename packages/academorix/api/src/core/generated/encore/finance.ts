@@ -7,7 +7,7 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient } from "./base";
-import type { src } from "./site";
+import type { core } from "./core";
 
 /**
  * finance — expenses (four eyes, VAT reclaim), vendors and categories, pay profiles, pay runs
@@ -15,85 +15,6 @@ import type { src } from "./site";
  * ledger (commerce). Money postings go to commerce's ledger through its internal postLedger.
  */
 export namespace finance {
-    export interface BudgetWire {
-        id: string
-        branchScopeId: string
-        categoryId: string
-        /**
-         * Ledger account the actuals come from: `expense:<code>`.
-         */
-        account: string
-
-        /**
-         * "YYYY-MM".
-         */
-        period: string
-
-        amountMinor: number
-        currency: string
-    }
-
-    export interface BulkResultWire {
-        ok: string[]
-        failed: {
-            id: string
-            message: string
-        }[]
-    }
-
-    export interface ExpenseCategoryWire {
-        id: string
-        name: string
-        code: string
-        vatReclaimable: boolean
-        archived: boolean
-    }
-
-    export interface ExpenseViewWire {
-        id: string
-        number: string
-        branch: FinanceRefWire
-        category: {
-            id: string
-            name: string
-            code: string
-        }
-        payee: PayeeWire
-        description: string
-        incurredOn: string
-        net: MoneyWire
-        vat: MoneyWire
-        vatRateBps: number
-        vatReclaimable: boolean
-        vatReclaimReason: string
-        total: MoneyWire
-        receipt: FileRef | null
-        status: string
-        submittedByName: string
-        /**
-         * The submitter's public user id (`usr_…`): who raised the claim, never matched by name; with `mine`, a screen can tell the caller's own claims apart.
-         */
-        submittedById: string
-
-        /**
-         * True when the caller submitted this claim (the server's answer, ACA-763: the screen never compares ids itself).
-         */
-        mine: boolean
-
-        submittedAt: string
-        decidedByName: string | null
-        decidedAt: string | null
-        decisionNote: string | null
-        paidAt: string | null
-        recurringId: string | null
-        overThreshold: boolean
-        can: {
-            decide: boolean
-            pay: boolean
-            blocker: string | null
-        }
-    }
-
     /**
      * A reference to a file held by platform/files — the receipt or tax invoice. Never the bytes.
      */
@@ -102,692 +23,6 @@ export namespace finance {
         name: string
         contentType: string | null
         sizeBytes: number | null
-    }
-
-    export interface FinanceOverviewWire {
-        report: {
-            currency: string
-            from: string
-            to: string
-            total: PnlFiguresWire
-            branches: {
-                revenueMinor: number
-                refundsMinor: number
-                expensesMinor: number
-                payrollMinor: number
-                netMinor: number
-                branchId: string | null
-            }[]
-            months: {
-                revenueMinor: number
-                refundsMinor: number
-                expensesMinor: number
-                payrollMinor: number
-                netMinor: number
-                month: string
-            }[]
-            expensesByCategory: {
-                account: string
-                amountMinor: number
-            }[]
-        }
-        branchNames: { [key: string]: string }
-        ledgerBalanced: boolean
-        transactions: number
-        payables: MoneyWire
-        wagesPayable: MoneyWire
-        vatInput: MoneyWire
-        pendingApproval: number
-        awaitingPayment: number
-        /**
-         * Budget vs actual per budgeted expense category for the period (row 2.60b).
-         */
-        budgets: {
-            account: string
-            budgetMinor: number
-            actualMinor: number
-            varianceMinor: number
-            over: boolean
-        }[]
-    }
-
-    export interface FinanceRefWire {
-        id: string
-        name: string
-    }
-
-    export interface FinanceSettings {
-        approvalThresholdMinor: number
-        receiptRequiredOverMinor: number
-        /**
-         * MS-3 (ACA-814): naming a vendor on a claim needs expenses.view, and a branch manager names
-         * only staff in their grants. Off by default; Ops sets the default, the academy may override.
-         */
-        vendorClaimsNeedView: boolean
-
-        wpsEmployerId: string | null
-        wpsEmployerRoutingCode: string | null
-    }
-
-    export interface FinanceSetupWire {
-        currency: string
-        branches: FinanceRefWire[]
-        categories: ExpenseCategoryWire[]
-        vendors: VendorViewWire[]
-        staff: FinanceRefWire[]
-        policy: {
-            approvalThresholdMinor: number
-            receiptRequiredOverMinor: number
-        }
-        vatRates: {
-            id: string
-            label: string
-            bps: number
-        }[]
-        can: {
-            viewExpenses: boolean
-            submit: boolean
-            approve: boolean
-            approveLarge: boolean
-            pay: boolean
-            manage: boolean
-            viewPayroll: boolean
-            preparePayroll: boolean
-            approvePayroll: boolean
-            exportPayroll: boolean
-            managePayroll: boolean
-            viewReports: boolean
-        }
-    }
-
-    export interface MaskedBankWire {
-        bankName: string
-        accountName: string
-        /**
-         * "AE07 •••• 3456" — the full IBAN is never returned.
-         */
-        ibanMasked: string
-
-        routingCode: string | null
-    }
-
-    export interface MileageClaimWire {
-        expenseId: string
-        fromLabel: string
-        toLabel: string
-        fromVenueId: string | null
-        toVenueId: string | null
-        /**
-         * One way, whole metres.
-         */
-        distanceM: number
-
-        returnTrip: boolean
-        ratePerKmMinor: number
-        amountMinor: number
-        createdAt: string
-    }
-
-    export interface MileagePolicyWire {
-        /**
-         * Claims are open: the flag is on, a rate above 0 and a live category are set.
-         */
-        open: boolean
-
-        ratePerKmMinor: number
-        currency: string
-        categoryId: string | null
-        categoryName: string | null
-        distanceMinM: number
-        distanceMaxM: number
-        rateMaxMinor: number
-        canManage: boolean
-    }
-
-    export interface MoneyWire {
-        amountMinor: number
-        currency: string
-    }
-
-    export interface MoneyWire {
-        amountMinor: number
-        currency: string
-    }
-
-    export interface PayAdjustmentViewWire {
-        id: string
-        staffId: string
-        kind: string
-        label: string
-        amount: MoneyWire
-        addedByName: string
-        addedAt: string
-    }
-
-    export interface PayProfileViewWire {
-        id: string
-        staff: StaffRefWire
-        branch: FinanceRefWire
-        currency: string
-        models: string[]
-        startsOn: string
-        endsOn: string | null
-        salaryMonthly: MoneyWire
-        allowances: {
-            label: string
-            monthlyMinor: number
-        }[]
-        perSession: MoneyWire
-        perMatch: MoneyWire | null
-        assistantRateBps: number
-        commissionBps: number
-        bank: MaskedBankWire | null
-        /**
-         * "•••• 0050" or null.
-         */
-        wpsPersonIdMasked: string | null
-
-        active: boolean
-    }
-
-    export interface PayRunBranchCostWire {
-        branch: FinanceRefWire
-        headcount: number
-        gross: MoneyWire
-        net: MoneyWire
-    }
-
-    export interface PayRunSummaryWire {
-        id: string
-        number: string
-        period: PeriodWire
-        status: string
-        headcount: number
-        gross: MoneyWire
-        deductions: MoneyWire
-        net: MoneyWire
-        preparedByName: string
-        approvedByName: string | null
-        paidAt: string | null
-        warnings: number
-    }
-
-    export interface PayRunViewWire {
-        payslips: PayslipViewWire[]
-        preparedAt: string
-        approvedAt: string | null
-        exportedAt: string | null
-        exportedByName: string | null
-        can: {
-            approve: boolean
-            export: boolean
-            markPaid: boolean
-            edit: boolean
-            blocker: string | null
-        }
-        /**
-         * Why the WPS file can't be produced yet (empty = ready).
-         */
-        wpsProblems: string[]
-
-        branchCosts: PayRunBranchCostWire[]
-        id: string
-        number: string
-        period: PeriodWire
-        status: string
-        headcount: number
-        gross: MoneyWire
-        deductions: MoneyWire
-        net: MoneyWire
-        preparedByName: string
-        approvedByName: string | null
-        paidAt: string | null
-        warnings: number
-    }
-
-    export type PayeeInputWire = {
-        kind: "vendor"
-        vendorId: string
-    } | {
-        kind: "staff"
-        staffId: string
-    }
-
-    export type PayeeWire = {
-        kind: "vendor"
-        vendorId: string
-        name: string
-    } | {
-        kind: "staff"
-        staffId: string
-        name: string
-    }
-
-    export interface PayslipCostShareWire {
-        branch: FinanceRefWire
-        ratio: number
-        gross: MoneyWire
-        net: MoneyWire
-    }
-
-    export interface PayslipLineWire {
-        kind: string
-        label: string
-        quantity: number | null
-        rateMinor: number | null
-        amountMinor: number
-        refs: string[]
-    }
-
-    export interface PayslipViewWire {
-        staff: StaffRefWire
-        branch: FinanceRefWire
-        period: PeriodWire
-        currency: string
-        lines: PayslipLineWire[]
-        gross: MoneyWire
-        deductions: MoneyWire
-        net: MoneyWire
-        fixed: MoneyWire
-        variable: MoneyWire
-        unconfirmedSessions: number
-        warnings: string[]
-        bank: MaskedBankWire | null
-        adjustments: PayAdjustmentViewWire[]
-        costSplit: PayslipCostShareWire[]
-    }
-
-    export interface PeriodWire {
-        start: string
-        end: string
-    }
-
-    export interface Place {
-        /**
-         * The place's name as the claimant knows it.
-         */
-        label: string
-
-        /**
-         * An academy venue (`res_…`) when one was picked.
-         */
-        venueId?: string | null
-    }
-
-    export interface PnlFiguresWire {
-        revenueMinor: number
-        refundsMinor: number
-        expensesMinor: number
-        payrollMinor: number
-        netMinor: number
-    }
-
-    export interface RecurringExpenseViewWire {
-        id: string
-        branch: FinanceRefWire
-        category: FinanceRefWire
-        payee: PayeeWire
-        description: string
-        total: MoneyWire
-        vatRateBps: number
-        cadence: string
-        startsOn: string
-        endsOn: string | null
-        nextOn: string | null
-        generated: number
-        active: boolean
-        /**
-         * The contract / lease (`finance_document` files).
-         */
-        documentFileIds: string[]
-    }
-
-    export interface SaveBudgetRequest {
-        idempotencyKey: string
-        branchScopeId: string
-        categoryId: string
-        period: string
-        amountMinor: number
-    }
-
-    export interface SavePayProfileRequest {
-        id?: string
-        staffId: string
-        branchScopeId: string
-        startsOn: string
-        endsOn: string | null
-        salaryMonthlyMinor: number
-        allowances: {
-            label: string
-            monthlyMinor: number
-        }[]
-        perSessionMinor: number
-        perMatchMinor: number | null
-        assistantRateBps: number
-        commissionBps: number
-        /**
-         * Omit to keep what's stored (the client never has the full IBAN to send back), null to clear,
-         * or new values to replace (an empty `iban` keeps the stored one).
-         */
-        bank?: {
-            bankName: string
-            accountName: string
-            iban: string
-            routingCode: string | null
-        } | null
-
-        /**
-         * Same rule as `bank`.
-         */
-        wpsPersonId?: string | null
-
-        active?: boolean
-        /**
-         * Defaults to the staff directory's name.
-         */
-        displayName?: string
-
-        /**
-         * Defaults to the staff directory's user.
-         */
-        userId?: string | null
-
-        /**
-         * Defaults to the stored one, then the academy's reporting currency.
-         */
-        currency?: string
-
-        idempotencyKey: string
-    }
-
-    export interface SaveRecurringRequest {
-        id?: string
-        branchScopeId: string
-        categoryId: string
-        payee: PayeeInputWire
-        description: string
-        totalMinor: number
-        vatRateBps: number
-        cadence: string
-        startsOn: string
-        endsOn: string | null
-        active?: boolean
-        /**
-         * The contract / lease; replaces the list (omit to keep it). New ids: own `finance_document` uploads.
-         */
-        documentFileIds?: string[]
-
-        idempotencyKey: string
-    }
-
-    export interface SaveStaffAchievementRequest {
-        id?: string
-        kind: string
-        title: string
-        achievedOn: string
-        details: string
-        teamId: string | null
-        idempotencyKey: string
-    }
-
-    export interface SaveStaffBenefitRequest {
-        id?: string
-        kind: string
-        provider: string
-        /**
-         * Yearly value in minor units, or null.
-         */
-        annualMinor: number | null
-
-        /**
-         * Leave days, flights per year …, or null.
-         */
-        quantity: number | null
-
-        renewsOn: string | null
-        notes: string
-        /**
-         * Defaults to the pay profile's currency, then the academy's.
-         */
-        currency?: string
-
-        idempotencyKey: string
-    }
-
-    export interface SaveStaffDocumentRequest {
-        /**
-         * Omit to add.
-         */
-        id?: string
-
-        kind: string
-        title: string
-        /**
-         * The last 4 characters of the number, or null.
-         */
-        numberLast4: string | null
-
-        issuedOn: string | null
-        expiresOn: string | null
-        /**
-         * A clean `staff_document` upload by the caller, or null for none. Omit to keep.
-         */
-        fileId?: string | null
-
-        idempotencyKey: string
-    }
-
-    export interface SaveStaffExperienceRequest {
-        id?: string
-        organisation: string
-        role: string
-        startsOn: string
-        /**
-         * null = current role.
-         */
-        endsOn: string | null
-
-        summary: string
-        idempotencyKey: string
-    }
-
-    export interface StaffAchievementWire {
-        id: string
-        kind: string
-        title: string
-        achievedOn: string
-        details: string
-        teamId: string | null
-    }
-
-    export interface StaffBenefitWire {
-        id: string
-        kind: string
-        provider: string
-        annual: MoneyWire | null
-        quantity: number | null
-        renewsOn: string | null
-        status: string
-        notes: string
-    }
-
-    export interface StaffDocumentWire {
-        id: string
-        kind: string
-        title: string
-        /**
-         * Last 4 characters only — the full number is never stored.
-         */
-        numberLast4: string | null
-
-        issuedOn: string | null
-        expiresOn: string | null
-        /**
-         * valid · expiring (within 60 days) · expired · none (no date).
-         */
-        status: string
-
-        file: {
-            id: string
-            name: string
-            mime: string
-        } | null
-        updatedAt: string
-    }
-
-    export interface StaffExperienceWire {
-        id: string
-        organisation: string
-        role: string
-        startsOn: string
-        endsOn: string | null
-        summary: string
-    }
-
-    export interface StaffExpiryWire {
-        /**
-         * document · benefit
-         */
-        source: string
-
-        id: string
-        label: string
-        date: string
-        status: string
-    }
-
-    export interface StaffFileWire {
-        staffId: string
-        name: string
-        title: string
-        currency: string
-        /**
-         * What the caller may see and change (server-decided).
-         */
-        can: {
-            viewPay: boolean
-            viewExpenses: boolean
-            manageRecords: boolean
-            editCareer: boolean
-        }
-
-        documents: StaffDocumentWire[]
-        experience: StaffExperienceWire[]
-        benefits: StaffBenefitWire[]
-        achievements: StaffAchievementWire[]
-        /**
-         * The pay profile (masked bank) — null without payroll.view or before one exists.
-         */
-        compensation: PayProfileViewWire | null
-
-        /**
-         * Newest first.
-         */
-        payslips: StaffPayslipWire[]
-
-        /**
-         * Paid to the staff member or submitted by them (expenses.view).
-         */
-        expenses: ExpenseViewWire[]
-
-        /**
-         * Documents and benefits with a date, soonest first.
-         */
-        expiries: StaffExpiryWire[]
-    }
-
-    export interface StaffPayslipWire {
-        runId: string
-        number: string
-        period: PeriodWire
-        status: string
-        gross: MoneyWire
-        deductions: MoneyWire
-        net: MoneyWire
-    }
-
-    export interface StaffRefWire {
-        title: string
-        id: string
-        name: string
-    }
-
-    export interface SubmitExpenseRequest {
-        branchScopeId: string
-        categoryId: string
-        payee: {
-            kind: "vendor"
-            vendorId: string
-            userId?: string | null
-        } | {
-            kind: "staff"
-            staffId: string
-            userId?: string | null
-        }
-        description: string
-        incurredOn: string
-        totalMinor: number
-        vatRateBps: number
-        receipt: FileRef | null
-        /**
-         * Defaults to the academy's reporting currency.
-         */
-        currency?: string
-
-        /**
-         * Whether the receipt is the supplier's tax invoice; defaults to "a receipt is attached".
-         */
-        taxInvoice?: boolean
-
-        idempotencyKey: string
-    }
-
-    export interface SubmitMileageRequest {
-        idempotencyKey: string
-        /**
-         * The branch (cost centre, `scp_…`) the journey belongs to.
-         */
-        branchScopeId: string
-
-        /**
-         * One of the caller's own staff records (`stf_…`) when they hold several; default: their only one.
-         */
-        staffId?: string | null
-
-        from: Place
-        to: Place
-        /**
-         * One way, whole metres (100 to 2,000,000).
-         */
-        distanceM: number
-
-        returnTrip: boolean
-        /**
-         * The day of the journey (YYYY-MM-DD), within the last year.
-         */
-        incurredOn: string
-
-        /**
-         * Why: the match, the event (3 to 200 characters).
-         */
-        purpose: string
-    }
-
-    export interface VendorViewWire {
-        id: string
-        name: string
-        taxNumber: string | null
-        defaultCategoryId: string | null
-        archived: boolean
-        /**
-         * Approved-but-unpaid total (the payable balance on the ledger).
-         */
-        owed: MoneyWire
-
-        /**
-         * Papers (`finance_document` files); open with `GET /files/:fileId/download`.
-         */
-        documentFileIds: string[]
     }
 
     export class ServiceClient {
@@ -1002,7 +237,7 @@ export namespace finance {
     from: string
     to: string
     format?: string
-}): Promise<src.QueuedJob> {
+}): Promise<core.QueuedJob> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 format: params.format,
@@ -1012,7 +247,7 @@ export namespace finance {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/finance/ledger/export`, undefined, {query})
-            return await resp.json() as src.QueuedJob
+            return await resp.json() as core.QueuedJob
         }
 
         /**
@@ -1026,7 +261,7 @@ export namespace finance {
         public async exportPayRun(id: string, params: {
     idempotencyKey: string
     format: "bank_csv" | "wps_sif"
-}): Promise<src.QueuedJob> {
+}): Promise<core.QueuedJob> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1039,7 +274,7 @@ export namespace finance {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/finance/pay-runs/${encodeURIComponent(id)}/export`, JSON.stringify(body), {headers})
-            return await resp.json() as src.QueuedJob
+            return await resp.json() as core.QueuedJob
         }
 
         public async financeOverview(params: {
@@ -1690,5 +925,765 @@ export namespace finance {
     vendors: VendorViewWire[]
 }
         }
+    }
+
+    export interface BudgetWire {
+        id: string
+        branchScopeId: string
+        categoryId: string
+        /**
+         * Ledger account the actuals come from: `expense:<code>`.
+         */
+        account: string
+
+        /**
+         * "YYYY-MM".
+         */
+        period: string
+
+        amountMinor: number
+        currency: string
+    }
+
+    export interface FinanceOverviewWire {
+        report: {
+            currency: string
+            from: string
+            to: string
+            total: PnlFiguresWire
+            branches: {
+                revenueMinor: number
+                refundsMinor: number
+                expensesMinor: number
+                payrollMinor: number
+                netMinor: number
+                branchId: string | null
+            }[]
+            months: {
+                revenueMinor: number
+                refundsMinor: number
+                expensesMinor: number
+                payrollMinor: number
+                netMinor: number
+                month: string
+            }[]
+            expensesByCategory: {
+                account: string
+                amountMinor: number
+            }[]
+        }
+        branchNames: { [key: string]: string }
+        ledgerBalanced: boolean
+        transactions: number
+        payables: MoneyWire
+        wagesPayable: MoneyWire
+        vatInput: MoneyWire
+        pendingApproval: number
+        awaitingPayment: number
+        /**
+         * Budget vs actual per budgeted expense category for the period (row 2.60b).
+         */
+        budgets: {
+            account: string
+            budgetMinor: number
+            actualMinor: number
+            varianceMinor: number
+            over: boolean
+        }[]
+    }
+
+    export interface MoneyWire {
+        amountMinor: number
+        currency: string
+    }
+
+    export interface PnlFiguresWire {
+        revenueMinor: number
+        refundsMinor: number
+        expensesMinor: number
+        payrollMinor: number
+        netMinor: number
+    }
+
+    export interface SaveBudgetRequest {
+        idempotencyKey: string
+        branchScopeId: string
+        categoryId: string
+        period: string
+        amountMinor: number
+    }
+
+    export interface SavePayProfileRequest {
+        id?: string
+        staffId: string
+        branchScopeId: string
+        startsOn: string
+        endsOn: string | null
+        salaryMonthlyMinor: number
+        allowances: {
+            label: string
+            monthlyMinor: number
+        }[]
+        perSessionMinor: number
+        perMatchMinor: number | null
+        assistantRateBps: number
+        commissionBps: number
+        /**
+         * Omit to keep what's stored (the client never has the full IBAN to send back), null to clear,
+         * or new values to replace (an empty `iban` keeps the stored one).
+         */
+        bank?: {
+            bankName: string
+            accountName: string
+            iban: string
+            routingCode: string | null
+        } | null
+
+        /**
+         * Same rule as `bank`.
+         */
+        wpsPersonId?: string | null
+
+        active?: boolean
+        /**
+         * Defaults to the staff directory's name.
+         */
+        displayName?: string
+
+        /**
+         * Defaults to the staff directory's user.
+         */
+        userId?: string | null
+
+        /**
+         * Defaults to the stored one, then the academy's reporting currency.
+         */
+        currency?: string
+
+        idempotencyKey: string
+    }
+
+    export interface SaveRecurringRequest {
+        id?: string
+        branchScopeId: string
+        categoryId: string
+        payee: PayeeInputWire
+        description: string
+        totalMinor: number
+        vatRateBps: number
+        cadence: string
+        startsOn: string
+        endsOn: string | null
+        active?: boolean
+        /**
+         * The contract / lease; replaces the list (omit to keep it). New ids: own `finance_document` uploads.
+         */
+        documentFileIds?: string[]
+
+        idempotencyKey: string
+    }
+
+    export interface SaveStaffAchievementRequest {
+        id?: string
+        kind: string
+        title: string
+        achievedOn: string
+        details: string
+        teamId: string | null
+        idempotencyKey: string
+    }
+
+    export interface SaveStaffBenefitRequest {
+        id?: string
+        kind: string
+        provider: string
+        /**
+         * Yearly value in minor units, or null.
+         */
+        annualMinor: number | null
+
+        /**
+         * Leave days, flights per year …, or null.
+         */
+        quantity: number | null
+
+        renewsOn: string | null
+        notes: string
+        /**
+         * Defaults to the pay profile's currency, then the academy's.
+         */
+        currency?: string
+
+        idempotencyKey: string
+    }
+
+    export interface SaveStaffDocumentRequest {
+        /**
+         * Omit to add.
+         */
+        id?: string
+
+        kind: string
+        title: string
+        /**
+         * The last 4 characters of the number, or null.
+         */
+        numberLast4: string | null
+
+        issuedOn: string | null
+        expiresOn: string | null
+        /**
+         * A clean `staff_document` upload by the caller, or null for none. Omit to keep.
+         */
+        fileId?: string | null
+
+        idempotencyKey: string
+    }
+
+    export interface SaveStaffExperienceRequest {
+        id?: string
+        organisation: string
+        role: string
+        startsOn: string
+        /**
+         * null = current role.
+         */
+        endsOn: string | null
+
+        summary: string
+        idempotencyKey: string
+    }
+
+    export interface SubmitExpenseRequest {
+        branchScopeId: string
+        categoryId: string
+        payee: {
+            kind: "vendor"
+            vendorId: string
+            userId?: string | null
+        } | {
+            kind: "staff"
+            staffId: string
+            userId?: string | null
+        }
+        description: string
+        incurredOn: string
+        totalMinor: number
+        vatRateBps: number
+        receipt: finance.FileRef | null
+        /**
+         * Defaults to the academy's reporting currency.
+         */
+        currency?: string
+
+        /**
+         * Whether the receipt is the supplier's tax invoice; defaults to "a receipt is attached".
+         */
+        taxInvoice?: boolean
+
+        idempotencyKey: string
+    }
+
+    export interface BulkResultWire {
+        ok: string[]
+        failed: {
+            id: string
+            message: string
+        }[]
+    }
+
+    export interface ExpenseCategoryWire {
+        id: string
+        name: string
+        code: string
+        vatReclaimable: boolean
+        archived: boolean
+    }
+
+    export interface ExpenseViewWire {
+        id: string
+        number: string
+        branch: FinanceRefWire
+        category: {
+            id: string
+            name: string
+            code: string
+        }
+        payee: PayeeWire
+        description: string
+        incurredOn: string
+        net: MoneyWire
+        vat: MoneyWire
+        vatRateBps: number
+        vatReclaimable: boolean
+        vatReclaimReason: string
+        total: MoneyWire
+        receipt: finance.FileRef | null
+        status: string
+        submittedByName: string
+        /**
+         * The submitter's public user id (`usr_…`): who raised the claim, never matched by name; with `mine`, a screen can tell the caller's own claims apart.
+         */
+        submittedById: string
+
+        /**
+         * True when the caller submitted this claim (the server's answer, ACA-763: the screen never compares ids itself).
+         */
+        mine: boolean
+
+        submittedAt: string
+        decidedByName: string | null
+        decidedAt: string | null
+        decisionNote: string | null
+        paidAt: string | null
+        recurringId: string | null
+        overThreshold: boolean
+        can: {
+            decide: boolean
+            pay: boolean
+            blocker: string | null
+        }
+    }
+
+    export interface FinanceRefWire {
+        id: string
+        name: string
+    }
+
+    export interface FinanceSetupWire {
+        currency: string
+        branches: FinanceRefWire[]
+        categories: ExpenseCategoryWire[]
+        vendors: VendorViewWire[]
+        staff: FinanceRefWire[]
+        policy: {
+            approvalThresholdMinor: number
+            receiptRequiredOverMinor: number
+        }
+        vatRates: {
+            id: string
+            label: string
+            bps: number
+        }[]
+        can: {
+            viewExpenses: boolean
+            submit: boolean
+            approve: boolean
+            approveLarge: boolean
+            pay: boolean
+            manage: boolean
+            viewPayroll: boolean
+            preparePayroll: boolean
+            approvePayroll: boolean
+            exportPayroll: boolean
+            managePayroll: boolean
+            viewReports: boolean
+        }
+    }
+
+    export interface MaskedBankWire {
+        bankName: string
+        accountName: string
+        /**
+         * "AE07 •••• 3456" — the full IBAN is never returned.
+         */
+        ibanMasked: string
+
+        routingCode: string | null
+    }
+
+    export interface MileageClaimWire {
+        expenseId: string
+        fromLabel: string
+        toLabel: string
+        fromVenueId: string | null
+        toVenueId: string | null
+        /**
+         * One way, whole metres.
+         */
+        distanceM: number
+
+        returnTrip: boolean
+        ratePerKmMinor: number
+        amountMinor: number
+        createdAt: string
+    }
+
+    export interface MileagePolicyWire {
+        /**
+         * Claims are open: the flag is on, a rate above 0 and a live category are set.
+         */
+        open: boolean
+
+        ratePerKmMinor: number
+        currency: string
+        categoryId: string | null
+        categoryName: string | null
+        distanceMinM: number
+        distanceMaxM: number
+        rateMaxMinor: number
+        canManage: boolean
+    }
+
+    export interface PayAdjustmentViewWire {
+        id: string
+        staffId: string
+        kind: string
+        label: string
+        amount: MoneyWire
+        addedByName: string
+        addedAt: string
+    }
+
+    export interface PayProfileViewWire {
+        id: string
+        staff: StaffRefWire
+        branch: FinanceRefWire
+        currency: string
+        models: string[]
+        startsOn: string
+        endsOn: string | null
+        salaryMonthly: MoneyWire
+        allowances: {
+            label: string
+            monthlyMinor: number
+        }[]
+        perSession: MoneyWire
+        perMatch: MoneyWire | null
+        assistantRateBps: number
+        commissionBps: number
+        bank: MaskedBankWire | null
+        /**
+         * "•••• 0050" or null.
+         */
+        wpsPersonIdMasked: string | null
+
+        active: boolean
+    }
+
+    export interface PayRunBranchCostWire {
+        branch: FinanceRefWire
+        headcount: number
+        gross: MoneyWire
+        net: MoneyWire
+    }
+
+    export interface PayRunSummaryWire {
+        id: string
+        number: string
+        period: PeriodWire
+        status: string
+        headcount: number
+        gross: MoneyWire
+        deductions: MoneyWire
+        net: MoneyWire
+        preparedByName: string
+        approvedByName: string | null
+        paidAt: string | null
+        warnings: number
+    }
+
+    export interface PayRunViewWire {
+        payslips: PayslipViewWire[]
+        preparedAt: string
+        approvedAt: string | null
+        exportedAt: string | null
+        exportedByName: string | null
+        can: {
+            approve: boolean
+            export: boolean
+            markPaid: boolean
+            edit: boolean
+            blocker: string | null
+        }
+        /**
+         * Why the WPS file can't be produced yet (empty = ready).
+         */
+        wpsProblems: string[]
+
+        branchCosts: PayRunBranchCostWire[]
+        id: string
+        number: string
+        period: PeriodWire
+        status: string
+        headcount: number
+        gross: MoneyWire
+        deductions: MoneyWire
+        net: MoneyWire
+        preparedByName: string
+        approvedByName: string | null
+        paidAt: string | null
+        warnings: number
+    }
+
+    export type PayeeInputWire = {
+        kind: "vendor"
+        vendorId: string
+    } | {
+        kind: "staff"
+        staffId: string
+    }
+
+    export type PayeeWire = {
+        kind: "vendor"
+        vendorId: string
+        name: string
+    } | {
+        kind: "staff"
+        staffId: string
+        name: string
+    }
+
+    export interface PayslipCostShareWire {
+        branch: FinanceRefWire
+        ratio: number
+        gross: MoneyWire
+        net: MoneyWire
+    }
+
+    export interface PayslipLineWire {
+        kind: string
+        label: string
+        quantity: number | null
+        rateMinor: number | null
+        amountMinor: number
+        refs: string[]
+    }
+
+    export interface PayslipViewWire {
+        staff: StaffRefWire
+        branch: FinanceRefWire
+        period: PeriodWire
+        currency: string
+        lines: PayslipLineWire[]
+        gross: MoneyWire
+        deductions: MoneyWire
+        net: MoneyWire
+        fixed: MoneyWire
+        variable: MoneyWire
+        unconfirmedSessions: number
+        warnings: string[]
+        bank: MaskedBankWire | null
+        adjustments: PayAdjustmentViewWire[]
+        costSplit: PayslipCostShareWire[]
+    }
+
+    export interface PeriodWire {
+        start: string
+        end: string
+    }
+
+    export interface Place {
+        /**
+         * The place's name as the claimant knows it.
+         */
+        label: string
+
+        /**
+         * An academy venue (`res_…`) when one was picked.
+         */
+        venueId?: string | null
+    }
+
+    export interface RecurringExpenseViewWire {
+        id: string
+        branch: FinanceRefWire
+        category: FinanceRefWire
+        payee: PayeeWire
+        description: string
+        total: MoneyWire
+        vatRateBps: number
+        cadence: string
+        startsOn: string
+        endsOn: string | null
+        nextOn: string | null
+        generated: number
+        active: boolean
+        /**
+         * The contract / lease (`finance_document` files).
+         */
+        documentFileIds: string[]
+    }
+
+    export interface StaffAchievementWire {
+        id: string
+        kind: string
+        title: string
+        achievedOn: string
+        details: string
+        teamId: string | null
+    }
+
+    export interface StaffBenefitWire {
+        id: string
+        kind: string
+        provider: string
+        annual: MoneyWire | null
+        quantity: number | null
+        renewsOn: string | null
+        status: string
+        notes: string
+    }
+
+    export interface StaffDocumentWire {
+        id: string
+        kind: string
+        title: string
+        /**
+         * Last 4 characters only — the full number is never stored.
+         */
+        numberLast4: string | null
+
+        issuedOn: string | null
+        expiresOn: string | null
+        /**
+         * valid · expiring (within 60 days) · expired · none (no date).
+         */
+        status: string
+
+        file: {
+            id: string
+            name: string
+            mime: string
+        } | null
+        updatedAt: string
+    }
+
+    export interface StaffExperienceWire {
+        id: string
+        organisation: string
+        role: string
+        startsOn: string
+        endsOn: string | null
+        summary: string
+    }
+
+    export interface StaffExpiryWire {
+        /**
+         * document · benefit
+         */
+        source: string
+
+        id: string
+        label: string
+        date: string
+        status: string
+    }
+
+    export interface StaffFileWire {
+        staffId: string
+        name: string
+        title: string
+        currency: string
+        /**
+         * What the caller may see and change (server-decided).
+         */
+        can: {
+            viewPay: boolean
+            viewExpenses: boolean
+            manageRecords: boolean
+            editCareer: boolean
+        }
+
+        documents: StaffDocumentWire[]
+        experience: StaffExperienceWire[]
+        benefits: StaffBenefitWire[]
+        achievements: StaffAchievementWire[]
+        /**
+         * The pay profile (masked bank) — null without payroll.view or before one exists.
+         */
+        compensation: PayProfileViewWire | null
+
+        /**
+         * Newest first.
+         */
+        payslips: StaffPayslipWire[]
+
+        /**
+         * Paid to the staff member or submitted by them (expenses.view).
+         */
+        expenses: ExpenseViewWire[]
+
+        /**
+         * Documents and benefits with a date, soonest first.
+         */
+        expiries: StaffExpiryWire[]
+    }
+
+    export interface StaffPayslipWire {
+        runId: string
+        number: string
+        period: PeriodWire
+        status: string
+        gross: MoneyWire
+        deductions: MoneyWire
+        net: MoneyWire
+    }
+
+    export interface StaffRefWire {
+        title: string
+        id: string
+        name: string
+    }
+
+    export interface SubmitMileageRequest {
+        idempotencyKey: string
+        /**
+         * The branch (cost centre, `scp_…`) the journey belongs to.
+         */
+        branchScopeId: string
+
+        /**
+         * One of the caller's own staff records (`stf_…`) when they hold several; default: their only one.
+         */
+        staffId?: string | null
+
+        from: Place
+        to: Place
+        /**
+         * One way, whole metres (100 to 2,000,000).
+         */
+        distanceM: number
+
+        returnTrip: boolean
+        /**
+         * The day of the journey (YYYY-MM-DD), within the last year.
+         */
+        incurredOn: string
+
+        /**
+         * Why: the match, the event (3 to 200 characters).
+         */
+        purpose: string
+    }
+
+    export interface VendorViewWire {
+        id: string
+        name: string
+        taxNumber: string | null
+        defaultCategoryId: string | null
+        archived: boolean
+        /**
+         * Approved-but-unpaid total (the payable balance on the ledger).
+         */
+        owed: MoneyWire
+
+        /**
+         * Papers (`finance_document` files); open with `GET /files/:fileId/download`.
+         */
+        documentFileIds: string[]
+    }
+
+    export interface FinanceSettings {
+        approvalThresholdMinor: number
+        receiptRequiredOverMinor: number
+        /**
+         * MS-3 (ACA-814): naming a vendor on a claim needs expenses.view, and a branch manager names
+         * only staff in their grants. Off by default; Ops sets the default, the academy may override.
+         */
+        vendorClaimsNeedView: boolean
+
+        wpsEmployerId: string | null
+        wpsEmployerRoutingCode: string | null
     }
 }

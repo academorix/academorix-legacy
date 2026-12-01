@@ -7,6 +7,16 @@
 /*jslint-disable*/
 
 export namespace billing {
+    export type AcademyPlanId = "starter" | "pro" | "business" | "enterprise"
+
+    /**
+     * Where an academy stands with its plan.
+     * trialing  — inside the 15-day trial (Pro features and limits).
+     * active    — a plan has been chosen.
+     * read_only — the trial ended without a plan: reads work, writes are refused.
+     */
+    export type AcademyPlanStatus = "trialing" | "active" | "read_only"
+
     export type AddOnId = "basic_look" | "e_signatures" | "own_domain" | "white_label" | "email_sender" | "whatsapp_number" | "payroll" | "live_streaming" | "developer_api" | "branded_app" | "ads_connector" | "extra_academy" | "extra_branch" | "extra_staff_login" | "premium_support" | "guided_onboarding" | "identity_checks" | "background_checks" | "wearables" | "sms_sender_ae" | "sms_sender_sa"
 
     export type BillingInterval = "month" | "year"

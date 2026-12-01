@@ -40,6 +40,10 @@ export namespace attendance {
             this.reportCredentialLost = this.reportCredentialLost.bind(this)
             this.revokeCredential = this.revokeCredential.bind(this)
             this.saveAttendance = this.saveAttendance.bind(this)
+            this.undoImport = this.undoImport.bind(this)
+            this.undoImportPreview = this.undoImportPreview.bind(this)
+            this.undoMarks = this.undoMarks.bind(this)
+            this.undoMarksPreview = this.undoMarksPreview.bind(this)
         }
 
         /**
@@ -70,11 +74,6 @@ export namespace attendance {
         late: number
         absent: number
         excused: number
-
-        /**
-         * The run's record, for undoing it (`imb_…`); null on a dry run or when nothing was written.
-         */
-        batchId: string | null
     }
 }> {
             // Convert our params into the objects we need for the request
@@ -206,72 +205,6 @@ export namespace attendance {
     holderKind: string
     holderId: string
 }): Promise<CredentialWire> {
-    export interface KeptSessionWire {
-        sessionId: string
-        reasons: string[]
-    }
-
-    export interface MarksUndoPreviewWire {
-        batchId: string
-        undoable: boolean
-        reason: string | null
-        willRemove: number
-        willKeep: number
-        /**
-         * Marks that stay and why (the first 200): session id and athlete id, never a name.
-         */
-        kept: {
-            sessionId: string
-            athleteId: string
-            reasons: string[]
-        }[]
-    }
-
-    export interface UndoImportRequest {
-        idempotencyKey: string
-        /**
-         * Must be true: the person has read the preview.
-         */
-        confirm: boolean
-    }
-
-    export interface UndoImportRequest {
-        idempotencyKey: string
-        /**
-         * Must be true: the person has read the preview.
-         */
-        confirm: boolean
-    }
-
-    export interface UndoPreviewWire {
-        batchId: string
-        /**
-         * false when the import cannot be undone at all (already undone, too old, outside your reach): `reason` says why.
-         */
-        undoable: boolean
-
-        reason: string | null
-        /**
-         * Sessions an undo would remove.
-         */
-        willRemove: number
-
-        /**
-         * Sessions that stay, and why (the first 200).
-         */
-        willKeep: number
-
-        kept: KeptSessionWire[]
-        /**
-         * What the check does NOT cover, so the person reads it before confirming (design note in the ticket).
-         */
-        limits: string
-    }
-
-            this.undoImport = this.undoImport.bind(this)
-            this.undoImportPreview = this.undoImportPreview.bind(this)
-            this.undoMarks = this.undoMarks.bind(this)
-            this.undoMarksPreview = this.undoMarksPreview.bind(this)
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -589,6 +522,11 @@ export namespace attendance {
          * Marks written (0 on a dry run).
          */
         written: number
+
+        /**
+         * The run's record, for undoing it (`imb_…`); null on a dry run or when nothing was written.
+         */
+        batchId: string | null
     }
 
     export interface AttendanceHistoryRowWire {
@@ -712,6 +650,11 @@ export namespace attendance {
         dryRun: boolean
     }
 
+    export interface KeptSessionWire {
+        sessionId: string
+        reasons: string[]
+    }
+
     export interface MarkInput {
         athleteId: string
         status: string
@@ -754,6 +697,22 @@ export namespace attendance {
         minutesLate: number | null
         firstName: string
         lastName: string
+    }
+
+    export interface MarksUndoPreviewWire {
+        batchId: string
+        undoable: boolean
+        reason: string | null
+        willRemove: number
+        willKeep: number
+        /**
+         * Marks that stay and why (the first 200): session id and athlete id, never a name.
+         */
+        kept: {
+            sessionId: string
+            athleteId: string
+            reasons: string[]
+        }[]
     }
 
     export interface RegisterSessionWire {
@@ -833,5 +792,46 @@ export namespace attendance {
 
     export interface TransitionRequest {
         idempotencyKey: string
+    }
+
+    export interface UndoImportRequest {
+        idempotencyKey: string
+        /**
+         * Must be true: the person has read the preview.
+         */
+        confirm: boolean
+    }
+
+    export interface UndoImportRequest {
+        idempotencyKey: string
+        /**
+         * Must be true: the person has read the preview.
+         */
+        confirm: boolean
+    }
+
+    export interface UndoPreviewWire {
+        batchId: string
+        /**
+         * false when the import cannot be undone at all (already undone, too old, outside your reach): `reason` says why.
+         */
+        undoable: boolean
+
+        reason: string | null
+        /**
+         * Sessions an undo would remove.
+         */
+        willRemove: number
+
+        /**
+         * Sessions that stay, and why (the first 200).
+         */
+        willKeep: number
+
+        kept: KeptSessionWire[]
+        /**
+         * What the check does NOT cover, so the person reads it before confirming (design note in the ticket).
+         */
+        limits: string
     }
 }

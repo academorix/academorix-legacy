@@ -6,7 +6,7 @@
 /* jshint ignore:start */
 /*jslint-disable*/
 
-import type { src } from "./site";
+import type { billing } from "./billing";
 
 export namespace approvals {
     export interface ApprovalLinkPressResponse {
@@ -69,7 +69,7 @@ export namespace approvals {
         /**
          * In integer minor units (clients show it with formatMoney).
          */
-        amount: src.Money | null
+        amount: billing.Money | null
     }
 
     export interface OutsideApprovalDeclineRequest {
@@ -94,7 +94,7 @@ export namespace approvals {
         /**
          * In integer minor units (clients show it with formatMoney).
          */
-        amount: src.Money | null
+        amount: billing.Money | null
     }
 
     export interface OutsideApprovalWire {

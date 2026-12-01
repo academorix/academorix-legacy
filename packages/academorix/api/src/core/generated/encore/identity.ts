@@ -8,1950 +8,17 @@
 
 import { BROWSER, makeRecord, mustBeSet, BaseClient, type CallParameters } from "./base";
 import type { contracts } from "./contracts";
-import type { core } from "./planning";
-import type { lib } from "./service_kit";
+import type { core } from "./core";
 import type { oauth } from "./oauth";
-import type { src } from "./site";
+import type { platform } from "./platform";
+import type { service_kit } from "./service_kit";
+import type { site } from "./site";
 
 /**
  * identity — Better Auth (authentication only: credentials, sessions, passkeys, 2FA, magic
  * link, JWT/JWKS, bearer), persons and academy memberships, and the app's single authHandler.
  */
 export namespace identity {
-    /**
-     * What a removal did: counts only, never a name, an address or a key.
-     */
-    export interface AcademyAccessEnded {
-        /**
-         * The person whose access ended (`usr_…`).
-         */
-        userId: string
-
-        /**
-         * The membership's status now.
-         */
-        status: "removed" | "left"
-
-        cause: EndCause
-        sessionsEnded: number
-        sessionsMoved: number
-        grantsRevoked: number
-        invitesRevoked: number
-        apiKeysRevoked: number
-    }
-
-    export interface AcademySignIn {
-        /**
-         * The academy turned `security.signIn.*` on; until then its older settings apply.
-         */
-        optedIn: boolean
-
-        policy: src.SignInPolicy
-    }
-
-    export interface AcademySignInWire {
-        /**
-         * The member who signed in (`usr_…`) and their display name.
-         */
-        userId: string
-
-        name: string
-        /**
-         * ISO time of the sign-in.
-         */
-        at: string
-
-        /**
-         * Coarse labels only ("Chrome", "macOS"); never a user agent or IP.
-         */
-        browser: string | null
-
-        os: string | null
-        /**
-         * First time this device signed in to the account.
-         */
-        newDevice: boolean
-    }
-
-    export interface AcademySignInsResponse {
-        items: AcademySignInWire[]
-        nextCursor: string | null
-    }
-
-    export interface AddDeviceKeyRequest {
-        idempotencyKey: string
-        purpose: DeviceProofPurpose
-        /**
-         * A name the person gives this device ("Work phone"); at most 60 characters.
-         */
-        label?: string
-
-        /**
-         * RegistrationResponseJSON from the platform passkey API.
-         */
-        response: NativePasskeyRegistrationWire
-    }
-
-    export type ApiKeyAccess = "read" | "write"
-
-    export interface ApiKeyList {
-        keys: ApiKeyView[]
-        canManage: boolean
-    }
-
-    export interface ApiKeyView {
-        /**
-         * apk_…
-         */
-        id: string
-
-        name: string
-        /**
-         * The first characters of the key, to recognise it ("amx_k3J9xQ").
-         */
-        prefix: string
-
-        access: ApiKeyAccess
-        /**
-         * The node the key acts within; null = the whole academy.
-         */
-        scopePath: string | null
-
-        /**
-         * Permission group -> level; null = an older key acting with all its creator's grants.
-         */
-        permissions: { [key: string]: "full" | "read" } | null
-
-        /**
-         * After this instant the key no longer works; null = no expiry.
-         */
-        expiresAt: string | null
-
-        createdAt: string
-        createdByName: string
-        lastUsedAt: string | null
-        revokedAt: string | null
-    }
-
-    /**
-     * Which attribute (SAML) or claim (OIDC) carries what.
-     */
-    export interface AttributeMap {
-        email: string
-        name: string
-        groups: string
-    }
-
-    export interface AuthParams {
-        authorization?: string
-        cookie?: string
-        scopePath?: string
-        tenantHint?: string
-        /**
-         * The Ops Worker's signed "this request passed Cloudflare Access" claim (identity/ops-claim.ts). Operator authority
-         * needs a valid one for the session's own user; any other caller's value fails the signature.
-         */
-        opsClaim?: string
-
-        /**
-         * Read only to refuse an academy-website origin (ADR-0021 §4); never trusted for anything.
-         */
-        origin?: string
-    }
-
-    export interface AuthorityMemberWire {
-        userId: string
-        name: string
-        role: string
-        admin: boolean
-        allReach: boolean
-        officeIds: string[]
-        areaIds: string[]
-        sports: string[] | null
-        status: string
-        source: string
-    }
-
-    export interface AuthorizeRequest {
-        /**
-         * The realm's host to return to (`portal.example.com`, `signin.elitegroup.ae`).
-         */
-        host: string
-
-        /**
-         * PKCE S256 challenge from the custom host.
-         */
-        codeChallenge: string
-    }
-
-    export interface AuthorizeRequest {
-        /**
-         * The realm's host to return to (`portal.example.com`, `signin.elitegroup.ae`).
-         */
-        host: string
-
-        /**
-         * PKCE S256 challenge from the custom host.
-         */
-        codeChallenge: string
-    }
-
-    export interface AuthorizeResponse {
-        /**
-         * One-time code for the custom host's callback; valid 60 s, once.
-         */
-        code: string
-
-        expiresAt: string
-    }
-
-    export interface BeginSsoStepUpRequest {
-        /**
-         * Accepted so every write carries one; a step-up start is a new provider round trip each time.
-         */
-        idempotencyKey?: string
-
-        /**
-         * The realm host the person is on (`oversight.nysa.example`); it must be one the realm owns.
-         */
-        returnHost: string
-
-        /**
-         * Where on that host to come back (a plain path; anything else is `/`).
-         */
-        returnPath?: string
-    }
-
-    export interface BeginSsoStepUpResponse {
-        /**
-         * The provider's sign-in page for this confirmation.
-         */
-        startUrl: string
-
-        /**
-         * The connection's label ("NYSA single sign-on", "Microsoft Entra ID"), for the button.
-         */
-        provider: string
-    }
-
-    export interface CancelMemberRecoveryResponse {
-        /**
-         * cancelled: the wait was stopped; closed: the set-up window was closed; ended: it had ended.
-         */
-        outcome: "cancelled" | "closed" | "ended"
-
-        /**
-         * Sessions of the account that were ended now.
-         */
-        sessionsEnded: number
-    }
-
-    export interface CancelMyEmailChangeRequest {
-        idempotencyKey: string
-    }
-
-    export interface ChangeMemberRequest {
-        idempotencyKey: string
-        role?: string
-        admin?: boolean
-        reach?: src.AuthorityReach
-        status?: "active" | "suspended"
-    }
-
-    export interface ChangeMyEmailRequest {
-        idempotencyKey: string
-        newEmail: string
-    }
-
-    export interface ChangeMyPasswordRequest {
-        idempotencyKey: string
-        /**
-         * Required when the account has a password. A credential: never logged.
-         */
-        currentPassword?: string
-
-        /**
-         * A credential: never logged.
-         */
-        newPassword: string
-
-        /**
-         * Sign every other device out (default true).
-         */
-        signOutOtherDevices?: boolean
-    }
-
-    export interface ConfirmMyEmailRequest {
-        idempotencyKey: string
-        code: string
-    }
-
-    export interface ConfirmWebDeletionRequest {
-        /**
-         * From the emailed link (`/delete-account/<token>`).
-         */
-        token: string
-    }
-
-    export interface ConfirmWebDeletionResponse {
-        outcome: WebDeletionOutcome
-    }
-
-    export interface CreateApiKeyRequest {
-        idempotencyKey: string
-        name: string
-        /**
-         * The node the key acts within (one the creator holds); null / absent = the whole academy.
-         */
-        scopePath?: string | null
-
-        /**
-         * Permission group id -> "full" | "read"; a group left out is none. At least one.
-         */
-        permissions: { [key: string]: "full" | "read" }
-
-        /**
-         * ISO instant the key stops working; absent = no expiry.
-         */
-        expiresAt?: string | null
-    }
-
-    export interface DataExportStatusWire {
-        /**
-         * The last request, or null when the member never asked.
-         */
-        last: {
-            requestedAt: string
-            status: ExportStatus
-            /**
-             * When the emailed link stops working (sent only).
-             */
-            expiresAt: string | null
-        } | null
-
-        /**
-         * The earliest time another request is accepted (null = now).
-         */
-        nextAllowedAt: string | null
-    }
-
-    export interface DemoAccountWire {
-        email: string
-        name: string
-        description: string
-        personas: string[]
-        /**
-         * Academy staff who use the web console; null for app-only accounts.
-         */
-        consoleRole: string | null
-    }
-
-    export interface DemoAccountsResponse {
-        accounts: DemoAccountWire[]
-    }
-
-    export interface DesktopAuthorizeRequest {
-        /**
-         * The app's state; it comes back in the callback link and is checked again at the exchange.
-         */
-        state: string
-
-        /**
-         * PKCE S256 challenge made by the app.
-         */
-        codeChallenge: string
-
-        /**
-         * `S256`, the only method (absent means S256: the installed Tauri app never sends it).
-         */
-        codeChallengeMethod?: string
-
-        /**
-         * The callback the page will open: when sent, exactly this environment's
-         * (`academorix://auth/callback` in production, `academorix-staging://auth/callback` elsewhere).
-         * Every code is bound to that address whether or not it is sent; the page opens the one the
-         * answer names.
-         */
-        redirectUri?: string
-    }
-
-    export interface DesktopAuthorizeResponse {
-        /**
-         * One-time code for this environment's callback; valid 60 s, once.
-         */
-        code: string
-
-        expiresAt: string
-        /**
-         * This environment's callback address (no query): the only place the page sends the code.
-         */
-        redirectUri: string
-    }
-
-    export interface DesktopExchangeRequest {
-        code: string
-        /**
-         * The PKCE verifier the challenge was made from.
-         */
-        codeVerifier: string
-
-        /**
-         * The state the app started with.
-         */
-        state: string
-
-        /**
-         * The app's callback address (the Electron app always sends it): the one the code was bound to,
-         * which is this environment's. The installed Tauri app sends none.
-         */
-        redirectUri?: string
-    }
-
-    export interface DesktopExchangeResponse {
-        /**
-         * The app's own session token, for the OS keychain.
-         */
-        token: string
-
-        expiresAt: string
-    }
-
-    export interface DevSignInRequest {
-        email: string
-        /**
-         * Local only: the session counts as signed in with a second factor (see devSessionFactor).
-         */
-        secondFactor?: boolean
-
-        /**
-         * Local only: the second factor was proved just now, so a step-up passes (see devSessionFreshFactor).
-         */
-        freshSecondFactor?: boolean
-
-        /**
-         * Local only: the session counts as made with this method (sign-in by realm: an authority host
-         * accepts `passkey` or `sso` only), so end-to-end tests reach a realm host without a real
-         * passkey ceremony or identity provider. `passkey` also stamps a passkey second factor.
-         */
-        method?: "passkey" | "sso"
-    }
-
-    export interface DevSignInResult {
-        /**
-         * The Better Auth session token — use it as `Authorization: Bearer <token>`.
-         */
-        token: string
-
-        userId: string
-    }
-
-    export type DeviceClient = "web" | "app"
-
-    export interface DeviceKeyOptionsRequest {
-        purpose: DeviceProofPurpose
-    }
-
-    export interface DeviceKeyOptionsResponse {
-        /**
-         * PublicKeyCredentialCreationOptionsJSON: hand it to the platform passkey API as is.
-         */
-        options: PasskeyCreationOptionsWire
-    }
-
-    export interface DeviceKeyWire {
-        /**
-         * The WebAuthn credential id (base64url): the handle to revoke this key by.
-         */
-        credentialId: string
-
-        purpose: DeviceProofPurpose
-        label: string | null
-        createdAt: string
-        lastUsedAt: string | null
-        /**
-         * The platform's attestation format (`none`, `apple`, `android-key`, `packed` ...).
-         */
-        attestationFormat: string
-
-        /**
-         * False for `none` (a browser usually gives none): never "ok" for a missing attestation.
-         */
-        attestationVerified: boolean
-
-        /**
-         * `singleDevice`: the key never leaves this device; `multiDevice`: a synced passkey.
-         */
-        deviceType: string
-
-        backedUp: boolean
-    }
-
-    export type DeviceProofPurpose = "oversight" | "workforce"
-
-    export interface DiscoverWire {
-        /**
-         * `sso`: go to `startUrl`; `methods`: show the realm's other methods.
-         */
-        next: "sso" | "methods"
-
-        sso: {
-            label: string
-            protocol: string
-            required: boolean
-        } | null
-        startUrl: string | null
-    }
-
-    export interface EmailChangeStartedWire {
-        /**
-         * Where the code went (the address the person typed).
-         */
-        sentTo: string
-
-        /**
-         * The code stops working at this time (ISO).
-         */
-        expiresAt: string
-    }
-
-    export interface EmailChangeUndoneWire {
-        restored: true
-        /**
-         * `reset_link_sent`: a password-reset link went to the restored address; `ops_recovery`: Ops.
-         */
-        recovery: "reset_link_sent" | "ops_recovery"
-    }
-
-    export interface EmailChangedWire {
-        /**
-         * The account's address now.
-         */
-        email: string
-
-        /**
-         * The previous address can undo the change until this time (ISO).
-         */
-        undoUntil: string
-
-        setCookie?: string
-        /**
-         * A bearer app's new session token (the frozen desktop console, the phone app on its session
-         * token). Only for a caller that authenticated with a bearer token or a JWT, never for a cookie
-         * session (whose token a page must never read). The API client hands it to the app's token store.
-         */
-        sessionToken?: string
-    }
-
-    /**
-     * Why a membership ended; also the `memberships.end_cause` column (migration 47).
-     */
-    export type EndCause = "removed" | "left" | "deprovisioned"
-
-    export interface ExchangeRequest {
-        host: string
-        code: string
-        codeVerifier: string
-    }
-
-    export interface ExchangeRequest {
-        host: string
-        code: string
-        codeVerifier: string
-    }
-
-    export interface ExchangeResponse {
-        /**
-         * The custom host's session token — the Worker sets it as a host-only `__Host-` cookie.
-         */
-        token: string
-
-        expiresAt: string
-    }
-
-    export type ExportStatus = "queued" | "sent" | "failed" | "expired"
-
-    export type FactorRequirementWire = "none" | "recommended" | "required"
-
-    export interface ForgetOneTrustedDeviceRequest {
-        idempotencyKey: string
-        cookie?: string
-    }
-
-    export interface ForgetTrustedDeviceRequest {
-        idempotencyKey: string
-        cookie?: string
-    }
-
-    export interface ForgotPasswordRequest {
-        email: string
-        /**
-         * The language the request was made in (en | ar) — the email is written in it.
-         */
-        locale?: string
-
-        /**
-         * The browser's origin (the ops Worker forwards it): only the configured ops origin counts.
-         */
-        origin?: string
-    }
-
-    export interface ForgotPasswordResponse {
-        status: "reset_sent"
-    }
-
-    export interface ForgottenTrustedDeviceWire {
-        forgotten: boolean
-        /**
-         * Clears this browser's cookie when the device forgotten was this one.
-         */
-        setCookie?: string
-    }
-
-    export interface ForgottenTrustedDevicesWire {
-        forgotten: number
-        setCookie?: string
-    }
-
-    export interface GroupRoleWire {
-        group: string
-        role: string
-        /**
-         * Organization: `{ academyIds: string[] | null }`. Authority: an AuthorityReach.
-         */
-        reach: { [key: string]: any }
-    }
-
-    export interface HandoffResponse {
-        /**
-         * One-time token for the console's `/handoff` page; valid 60 s, once.
-         */
-        token: string
-
-        expiresAt: string
-    }
-
-    export interface InvitationCreated {
-        id: string
-        emailDomain: string
-        expiresAt: string
-    }
-
-    export interface InvitationLookupWire {
-        state: "open" | "expired" | "used" | "unknown"
-        authority: {
-            shortName: string
-            name: string
-        } | null
-        role: string | null
-        emailDomain: string | null
-        expiresAt: string | null
-    }
-
-    /**
-     * Which address stays primary: A's own (`kept`) or B's (`merged`).
-     */
-    export type KeepEmail = "kept" | "merged"
-
-    export interface LeaveAcademyRequest {
-        idempotencyKey: string
-    }
-
-    export interface LockSessionRequest {
-        idempotencyKey?: string
-        /**
-         * Why: the person pressed Lock (`manual`, the default) or the app's idle timer fired.
-         */
-        reason?: string
-    }
-
-    export interface LookupRequest {
-        email: string
-    }
-
-    export interface LookupResult {
-        email: string
-        methods: string[]
-        socialProviders: string[]
-        workspaces: {
-            tenantId: string
-            slug: string
-            name: string
-            logoUrl: string | null
-            brandColor: string
-            role: string | null
-            lastActiveAt: string | null
-            available: boolean
-        }[]
-        audience: string
-        firstName: string | null
-    }
-
-    export interface MeWire {
-        user: {
-            id: string
-            firstName: string
-            lastName: string
-            email: string
-            /**
-             * The verified phone (E.164) attached through the phone-code flow; null until then.
-             */
-            phone: string | null
-
-            /**
-             * What the member asked to be called (spec 057 V.35); null until set.
-             */
-            preferredName: string | null
-
-            /**
-             * The character avatar the member built (preset ids); null = the one picked from their id.
-             */
-            avatar: MemberAvatarWire | null
-
-            avatarUrl: string | null
-            locale: "en" | "ar" | "ru"
-            /**
-             * false until the address is verified; the app offers a soft, skippable prompt.
-             */
-            emailVerified: boolean
-
-            /**
-             * UAE PASS (16.6): null until linked. `verified` = SOP2/3; the EN / AR names prefill empty
-             * name fields and are never editable. The Emirates ID number is never returned.
-             */
-            verifiedIdentity: {
-                verified: boolean
-                nameEn: string | null
-                nameAr: string | null
-            } | null
-
-            /**
-             * When the account was made (ISO 8601). The apps skip "What's new" for releases that shipped
-             * before it and the dashboard's first-visit story on its first day (ACA-2229).
-             */
-            createdAt: string | null
-        }
-        memberships: {
-            tenant: {
-                id: string
-                name: string
-                slug: string
-                logoUrl: string | null
-                brandColor: string
-                /**
-                 * The academy's home data region (ADR 0046): a registry id, e.g. `uae`.
-                 */
-                dataRegion?: string
-            }
-            personas: string[]
-        }[]
-        /**
-         * null until the session has an active academy (switch-tenant).
-         */
-        activeTenantId: string | null
-
-        personas: string[]
-        grants: {
-            role: string
-            scopePath: string
-            expiresAt: string | null
-        }[]
-        athleteId: string | null
-        staffId: string | null
-        consoleRole: string | null
-        /**
-         * BL 3.1: the academy requires a second factor, the grace period is over and the member has
-         * none. `grants` is empty until they enrol, but `consoleRole` still names their role so the
-         * console keeps the session and sends them to the security page.
-         */
-        factorEnrolmentDue: boolean
-
-        /**
-         * A platform operator suspended the active academy: the apps show the "Suspended" screen.
-         */
-        academySuspended: boolean
-
-        /**
-         * ACA-2778: the realm in use doesn't accept how this session signed in (or it is too old or idle
-         * there): the session has no academy access and the apps send the person to that realm's
-         * sign-in. `slug` is the academy's (its realm sign-in page), null for an organization (its
-         * members reach its single sign-on from the email they sign in with). Null otherwise.
-         */
-        realmSignIn: {
-            kind: string
-            id: string
-            slug: string | null
-        } | null
-    }
-
-    /**
-     * What a client may send: every key optional; the values are checked against the allow-list.
-     */
-    export interface MemberAvatarInput {
-        style?: string | null
-        head?: string | null
-        skin?: string | null
-        hair?: string | null
-        expression?: string | null
-        extras?: string[] | null
-    }
-
-    export interface MemberAvatarWire {
-        style: string | null
-        head: string | null
-        skin: string | null
-        hair: string | null
-        expression: string | null
-        background: string | null
-        extras: string[]
-    }
-
-    /**
-     * Spelled out (Encore's API parser reads this type in the response).
-     */
-    export type MemberRecoveryStatus = "waiting" | "cancelled" | "completed" | "closed" | "refused"
-
-    export interface MemberRecoveryTokenRequest {
-        token: string
-    }
-
-    export interface MemberRecoveryTokenRequest {
-        token: string
-    }
-
-    /**
-     * The view of a request a status read answers with (never a token, a code or an address).
-     */
-    export interface MemberRecoveryView {
-        status: MemberRecoveryStatus
-        /**
-         * Nothing changes before this time (ISO).
-         */
-        waitUntil: string
-
-        /**
-         * After completion: set-up is due until this time (ISO); null before.
-         */
-        enrolUntil: string | null
-
-        /**
-         * The wait was shortened by a verified identity.
-         */
-        shortened: boolean
-    }
-
-    export interface MemberRecoveryWire {
-        /**
-         * Keep it in this browser to read the request again (`/identity/recovery/status`).
-         */
-        statusToken: string
-
-        status: MemberRecoveryStatus
-        /**
-         * Nothing changes before this time (ISO).
-         */
-        waitUntil: string
-
-        /**
-         * After completion: set-up is due until this time (ISO); null before.
-         */
-        enrolUntil: string | null
-
-        /**
-         * The wait was shortened by a verified identity.
-         */
-        shortened: boolean
-    }
-
-    export interface MergeConfirmRequest {
-        idempotencyKey: string
-        /**
-         * Which address stays primary: the kept account's own (`kept`) or the merged one's (`merged`).
-         */
-        keepEmail: KeepEmail
-    }
-
-    export interface MergeDoneWire {
-        status: "done"
-        /**
-         * The primary address after the merge, masked.
-         */
-        primary: string
-
-        /**
-         * The other address, masked: an alias of this account for `aliasDays`.
-         */
-        alias: string
-
-        aliasDays: number
-        membershipsMoved: number
-        passkeysMoved: number
-    }
-
-    export interface MergeProveRequest {
-        idempotencyKey: string
-        ticket: string
-        /**
-         * The kept account's address, typed by the person: B says where it is going.
-         */
-        intoEmail: string
-    }
-
-    export interface MergeProvedWire {
-        mergeId: string
-        /**
-         * The kept account's address, masked.
-         */
-        into: string
-
-        /**
-         * A must confirm by this time.
-         */
-        expiresAt: string
-    }
-
-    export type MergeRole = "kept" | "merged"
-
-    export interface MergeStartWire {
-        mergeId: string
-        /**
-         * The one-time ticket B redeems (shown once; only its hash is kept).
-         */
-        ticket: string
-
-        expiresAt: string
-    }
-
-    /**
-     * Spelled out for Encore's parser (the self-serve and the assisted states).
-     */
-    export type MergeStatus = "awaiting_proof" | "proved" | "pending_approval" | "waiting" | "done" | "declined" | "cancelled" | "lapsed"
-
-    export interface MyAppearanceResponse {
-        appearance: UserAppearanceWire | null
-    }
-
-    export interface MyAvatarResponse {
-        avatar: MemberAvatarWire | null
-    }
-
-    export interface MyEmailChangeWire {
-        pending: PendingEmailChangeWire | null
-        /**
-         * The last change can still be undone from the previous address until this time (ISO).
-         */
-        undoUntil: string | null
-
-        /**
-         * The address is managed by a single sign-on: it can't be changed here.
-         */
-        managedBySso: boolean
-    }
-
-    export interface MyMergeWire {
-        id: string
-        kind: "self" | "assisted"
-        status: MergeStatus
-        /**
-         * Which side the caller is.
-         */
-        role: MergeRole
-
-        /**
-         * The other account's address, masked (null while B has not proved it).
-         */
-        other: string | null
-
-        expiresAt: string | null
-        /**
-         * An approved assisted merge runs at this time.
-         */
-        dueAt: string | null
-
-        /**
-         * Presentation only (the server decides again): the caller may stop it now.
-         */
-        canCancel: boolean
-    }
-
-    export interface MyOperatorRecoveryResponse {
-        /**
-         * The latest request (null: never asked).
-         */
-        request: OperatorRecoveryWire | null
-
-        /**
-         * This session may enrol a new passkey or authenticator app now (an approved request).
-         */
-        canEnrolNow: boolean
-
-        /**
-         * The waiting period in hours (24).
-         */
-        waitHours: number
-    }
-
-    export interface MyProfileResponse {
-        preferredName: string | null
-    }
-
-    export interface MySecurityWire {
-        passkeys: number
-        /**
-         * Two-step verification (TOTP) is on.
-         */
-        totp: boolean
-
-        /**
-         * Unused backup codes (ACA-2707: identity's own hashed codes, made with any second factor); null
-         * when the account has no second factor at all (or they could not be counted).
-         */
-        backupCodesRemaining: number | null
-
-        /**
-         * ACA-2764: the account has a second factor but no unused backup codes left: make new ones. When
-         * the academy requires a second step for the caller's role, this is part of the requirement
-         * (`enrolmentDue` covers it once the grace period is over). False when the codes could not be
-         * counted.
-         */
-        backupCodesNeeded: boolean
-
-        /**
-         * required: the active academy's policy covers a role the caller holds there.
-         */
-        requirement: FactorRequirementWire
-
-        /**
-         * required and not yet enrolled: when the grace period ends (ISO).
-         */
-        graceEndsAt: string | null
-
-        /**
-         * required and the grace period is over, or an academy's reset set-up window is open
-         * (`resetSetupUntil`): the next sign-in asks for enrolment first, and the server answers every
-         * academy request as for a member without access until they enrol (factor-enforcement.ts).
-         */
-        enrolmentDue: boolean
-
-        /**
-         * Factors that satisfy the requirement (both when nothing is required).
-         */
-        accepted: core.AcceptedFactor[]
-
-        /**
-         * The account has a password (a credential account with one set). False for passkey-only, SSO
-         * and magic-link accounts. Display only; the server decides. Two-factor runs with
-         * `allowPasswordless` (better-auth.ts), but only an account on the Ops roster, while the platform
-         * flag `identity.operatorSignIn` is on, manages two-step without a password (verdict SI-3,
-         * operator-sign-in.ts `passwordlessFactorAllowed`). Every other passwordless account is refused
-         * with `OPERATOR_PASSWORDLESS_ROSTER_ONLY` and sets a password first. So a client may offer
-         * "set a password first" to a member, never to an operator: it reacts to the server's refusal
-         * instead of predicting it from this flag (ACA-1450, ID-D12 follow-up 100).
-         */
-        hasPassword: boolean
-
-        /**
-         * An owner or admin of the active academy reset the member's second step (ACA-2767,
-         * staff-factor-reset.ts) and they have not set up a new one yet: until this time (ISO) set-up is
-         * due now (`enrolmentDue`, `requirement: "required"`), with or without an academy policy, so every
-         * app sends them to set-up first and the server withholds academy access until they enrol. Null
-         * when there is no open reset window. A completed self-serve recovery (ACA-2768,
-         * member-recovery.ts) opens the same window for 24 hours, account-wide; the later one is shown.
-         */
-        resetSetupUntil: string | null
-
-        /**
-         * The code mailed to the caller's own address may confirm a step-up now (ACA-2901 f3; the rule
-         * of the step-up endpoints, step-up-email-rule.ts `emailCodeOffered`): never for an operator,
-         * never while a realm's factor is due or for an authority; for a member with a passkey or an
-         * authenticator app only while `identity.emailStepUpForEnrolled` is on. A "Confirm it's you" lists
-         * "Code by email" only when this is true (CTO ruling 30 Nov). Display only; the endpoints check
-         * again.
-         */
-        emailCode: boolean
-
-        /**
-         * The emailed code may UNLOCK the caller's locked session (the lock screen; CTO ruling 30 Nov,
-         * step-up-email-rule.ts `emailUnlockEscape`): what `emailCode` says, and also, whatever the flag,
-         * for a member whose only factor is a passkey. Never for an operator, a due realm factor or an
-         * authority. The lock screen lists "Code by email" only when this is true. Display only; the
-         * endpoints check again.
-         */
-        emailCodeUnlock: boolean
-    }
-
-    /**
-     * One row of the person's own history: a sign-in, or a refused password try (ACA-2771).
-     */
-    export interface MySignInEventWire {
-        /**
-         * How it was made (`password`, `passkey`, `email_link`, `email_code`, `google`, `apple`, `uae_pass`, `sso`); null when not recorded.
-         */
-        method: string | null
-
-        /**
-         * The edge's ISO 3166 country code (a country only: never a city or an IP); null when unknown.
-         */
-        country: string | null
-
-        /**
-         * `succeeded`; `password_failed` (a wrong password); `locked` (the try that paused password sign-in).
-         */
-        outcome: SignInOutcome
-
-        /**
-         * ISO time of the sign-in.
-         */
-        at: string
-
-        /**
-         * Coarse labels only ("Chrome", "macOS"); never a user agent or IP.
-         */
-        browser: string | null
-
-        os: string | null
-        /**
-         * First time this device signed in to the account.
-         */
-        newDevice: boolean
-    }
-
-    export interface MyTrustedDevicesRequest {
-        cookie?: string
-        /**
-         * The phone app shows its own token so the list can say which row is this phone.
-         */
-        deviceToken?: string
-    }
-
-    export interface MyTrustedDevicesWire {
-        devices: TrustedDeviceWire[]
-        /**
-         * How many days the box offers this account now (0: the policy does not offer it).
-         */
-        offerDays: number
-    }
-
-    /**
-     * AuthenticationResponseJSON from the platform passkey API.
-     */
-    export interface NativePasskeyAssertionWire {
-        id: string
-        rawId: string
-        type: "public-key"
-        authenticatorAttachment?: "platform" | "cross-platform"
-        response: {
-            clientDataJSON: string
-            authenticatorData: string
-            signature: string
-            userHandle?: string
-        }
-        clientExtensionResults?: {
-        }
-    }
-
-    export interface NativePasskeyOptionsResponse {
-        options: PasskeyCreationOptionsWire
-        /**
-         * Opaque; send it back with the result. Useless without this session.
-         */
-        challenge: string
-    }
-
-    /**
-     * RegistrationResponseJSON from the platform passkey API.
-     */
-    export interface NativePasskeyRegistrationWire {
-        id: string
-        rawId: string
-        type: string
-        authenticatorAttachment?: string
-        response: {
-            clientDataJSON: string
-            attestationObject: string
-            transports?: string[]
-            authenticatorData?: string
-            publicKey?: string
-            publicKeyAlgorithm?: number
-        }
-        clientExtensionResults?: {
-            credProps?: {
-                rk?: boolean
-            }
-        }
-    }
-
-    export interface NativePasskeySignInOptionsResponse {
-        options: PasskeyRequestOptionsWire
-        /**
-         * Opaque; send it back with the assertion.
-         */
-        challenge: string
-    }
-
-    export interface NativePasskeySignInResponse {
-        /**
-         * The Better Auth session token: the app keeps it in SecureStore as its bearer.
-         */
-        token: string
-    }
-
-    export interface NativePasskeySignInVerifyRequest {
-        challenge: string
-        response: NativePasskeyAssertionWire
-    }
-
-    export interface NativePasskeyVerifyRequest {
-        authorization: string
-        idempotencyKey: string
-        challenge: string
-        name?: string
-        response: NativePasskeyRegistrationWire
-    }
-
-    /**
-     * The passkey the platform created, plus (ACA-2764) the backup codes issued with it: ten new
-     * codes when the account had none left or enrolled through recovery, else none. Shown once by the
-     * app; a replayed request (same idempotency key) answers without them, so they are never kept.
-     */
-    export interface NativePasskeyVerifyResponse {
-        backupCodes: string[]
-        id: string
-        name: string | null
-        createdAt: string
-        deviceType: string | null
-    }
-
-    export interface OperatorRecoveryWire {
-        id: string
-        status: RecoveryStatus
-        createdAt: string
-        /**
-         * No approval before this time (ISO): the waiting period, shown to the requester.
-         */
-        waitUntil: string
-
-        decidedAt: string | null
-        /**
-         * An approval can be used until this time (ISO).
-         */
-        usableUntil: string | null
-    }
-
-    export interface PasskeyClientFailureRequest {
-        /**
-         * Read only to name which of our hosts the report came from; never trusted for anything.
-         */
-        origin?: string
-
-        ceremony: src.PasskeyCeremony
-        /**
-         * The browser's error name (`DOMException.name`, or the app's mapped name).
-         */
-        name: string
-
-        app: src.PasskeyApp
-        /**
-         * Signed out only: the WebAuthn challenge of the sign-in ceremony that failed.
-         */
-        challenge?: string
-    }
-
-    /**
-     * PublicKeyCredentialCreationOptionsJSON (what the platform passkey API takes).
-     */
-    export interface PasskeyCreationOptionsWire {
-        challenge: string
-        rp: {
-            name: string
-            id?: string
-        }
-        user: {
-            id: string
-            name: string
-            displayName: string
-        }
-        pubKeyCredParams: {
-            alg: number
-            type: string
-        }[]
-        timeout?: number
-        excludeCredentials?: PasskeyCredentialDescriptorWire[]
-        authenticatorSelection?: {
-            authenticatorAttachment?: string
-            residentKey?: string
-            requireResidentKey?: boolean
-            userVerification?: string
-        }
-        attestation?: string
-    }
-
-    export interface PasskeyCredentialDescriptorWire {
-        id: string
-        type: string
-        transports?: string[]
-    }
-
-    /**
-     * PublicKeyCredentialRequestOptionsJSON (what the platform passkey API takes).
-     */
-    export interface PasskeyRequestOptionsWire {
-        challenge: string
-        rpId?: string
-        timeout?: number
-        userVerification?: string
-        allowCredentials?: {
-            id: string
-            type: string
-            transports?: string[]
-        }[]
-    }
-
-    export interface PasskeyStepUpOptionsResponse {
-        options: PasskeyRequestOptionsWire
-    }
-
-    export interface PasskeyStepUpVerifyRequest {
-        idempotencyKey: string
-        /**
-         * The browser's assertion (AuthenticationResponseJSON).
-         */
-        response: NativePasskeyAssertionWire
-    }
-
-    export interface PasswordChangedWire {
-        /**
-         * Other sessions ended by the change.
-         */
-        signedOutOthers: number
-
-        /**
-         * The account had no password before (it set its first one).
-         */
-        firstPassword: boolean
-    }
-
-    export interface PasswordPolicyRequest {
-        /**
-         * A reset link's token: answers that account's rule. Omit for sign-up (the platform rule).
-         */
-        token?: string
-    }
-
-    export interface PasswordPolicyResponse {
-        minLength: number
-        maxLength: number
-        breachCheck: boolean
-    }
-
-    export interface PendingEmailChangeWire {
-        /**
-         * The address the change moves to (the person typed it, or their academy proposed it).
-         */
-        newEmail: string
-
-        /**
-         * `academy`: an owner or admin of one of their academies proposed it.
-         */
-        proposedBy: "self" | "academy"
-
-        /**
-         * The proposing academy (`ten_…`) and its name; null for the person's own request.
-         */
-        academyId: string | null
-
-        academyName: string | null
-        /**
-         * The code stops working at this time (ISO).
-         */
-        expiresAt: string
-    }
-
-    export interface ProposeStaffEmailRequest {
-        idempotencyKey: string
-        newEmail: string
-    }
-
-    /**
-     * Spelled out (Encore's API parser reads this type in the request views).
-     */
-    export type RecoveryStatus = "pending" | "approved" | "declined" | "cancelled" | "used" | "lapsed"
-
-    export interface RefreshTokenRequest {
-        /**
-         * The refresh token (`amr_…`) the last start or refresh answered.
-         */
-        refreshToken: string
-    }
-
-    export interface RefreshTokenRequest {
-        /**
-         * The refresh token (`amr_…`) the last start or refresh answered.
-         */
-        refreshToken: string
-    }
-
-    export interface RegisterAccountRequest {
-        email: string
-        /**
-         * null → passwordless (magic link).
-         */
-        password: string | null
-
-        firstName: string
-        lastName: string
-        locale: string
-        callbackURL: string
-        /**
-         * The Cloudflare Turnstile token (action `signup`). Required while `security.turnstile.enforce`
-         * is on, ignored while it is off; never stored or logged.
-         */
-        turnstileToken?: string
-    }
-
-    export interface RegisterAccountResponse {
-        status: "verification_sent"
-        email: string
-        method: "password" | "magic_link"
-        /**
-         * Opaque sign-up claim for `POST /signup/status`. Keep it in the signing-up tab only (memory /
-         * sessionStorage) — never in a URL, a log or analytics.
-         */
-        claim: string
-
-        /**
-         * When this call created a password credential: an httpOnly cookie holding a random nonce, so
-         * that only a verification click from THIS browser keeps the password (ACA-2430,
-         * identity/unproven-access.ts). Otherwise a harmless already-expired cookie (`NO_NONCE_COOKIE`):
-         * the header is always present, because the generated client of a non-browser caller refuses a
-         * response without it. The browser stores it; the client never reads it.
-         */
-        setCookie: string
-    }
-
-    export interface RemoveFromAcademyRequest {
-        idempotencyKey: string
-    }
-
-    export interface ResendRequest {
-        email: string
-        callbackURL: string
-    }
-
-    export interface ResetPasswordRequest {
-        /**
-         * From the emailed link (`/reset-password?token=…`).
-         */
-        token: string
-
-        newPassword: string
-    }
-
-    export interface ResetPasswordResponse {
-        status: "password_reset"
-    }
-
-    export interface ResetStaffSecondStepRequest {
-        idempotencyKey: string
-        /**
-         * Why (5 to 500 characters), shown in the audit log.
-         */
-        reason: string
-    }
-
-    export interface RotateRequest {
-        idempotencyKey?: string
-    }
-
-    export interface RotateResponse {
-        rotated: boolean
-        setCookie?: string
-        /**
-         * A bearer app's new session token (the frozen desktop console, the phone app on its session
-         * token). Only for a caller that authenticated with a bearer token or a JWT, never for a cookie
-         * session (whose token a page must never read). The API client hands it to the app's token store.
-         */
-        sessionToken?: string
-    }
-
-    export interface SaveAppearanceRequest {
-        idempotencyKey: string
-        mode?: string
-        preset?: string
-        textSize?: string
-    }
-
-    export interface SaveMyAvatarRequest {
-        idempotencyKey: string
-        /**
-         * The member's choices; null goes back to the character picked from their id.
-         */
-        avatar: MemberAvatarInput | null
-    }
-
-    export interface SaveMyProfileRequest {
-        idempotencyKey: string
-        preferredName: string | null
-    }
-
-    export interface SecurityEventWire {
-        action: string
-        actorId: string | null
-        subjectId: string | null
-        realmKind: string | null
-        details: { [key: string]: any }
-        at: string
-    }
-
-    export interface SeedAuthorityRequest {
-        /**
-         * Default `nysa`.
-         */
-        slug?: string
-
-        /**
-         * Default `oversight.<slug>.localhost`, `register.<slug>.localhost`, `portal.<slug>.localhost`.
-         */
-        hosts?: {
-            officials: string
-            register: string
-            portal: string
-        }
-    }
-
-    export interface SeededAuthority {
-        authorityId: string
-        hosts: {
-            officials: string
-            register: string
-            portal: string
-        }
-        officials: {
-            email: string
-            userId: string
-            role: string
-            admin: boolean
-        }[]
-    }
-
-    export interface SendStepUpCodeRequest {
-        idempotencyKey: string
-    }
-
-    export interface SendStepUpCodeResponse {
-        /**
-         * The member's own address with the middle hidden ("s•••@example.com").
-         */
-        sentTo: string
-
-        /**
-         * How long the code works.
-         */
-        expiresInMinutes: number
-
-        /**
-         * Asking again sooner than this sends nothing new.
-         */
-        resendAfterSeconds: number
-    }
-
-    export interface SessionLockStatus {
-        /**
-         * This session is locked: only unlocking, signing out and reading the session answer.
-         */
-        locked: boolean
-
-        /**
-         * The active academy's idle lock in minutes (5 to 60; 15 without an academy).
-         */
-        idleLockMinutes: number
-    }
-
-    export interface SignInHistoryRequest {
-        limit?: number
-        /**
-         * `nextCursor` of the previous page.
-         */
-        cursor?: string
-    }
-
-    export interface SignInHistoryRequest {
-        limit?: number
-        /**
-         * `nextCursor` of the previous page.
-         */
-        cursor?: string
-    }
-
-    export interface SignInHistoryResponse {
-        items: MySignInEventWire[]
-        nextCursor: string | null
-    }
-
-    /**
-     * A literal union (not derived from the list): Encore's API parser reads it on the wire.
-     */
-    export type SignInOutcome = "succeeded" | "password_failed" | "locked"
-
-    export interface SignupAvailabilityResponse {
-        /**
-         * false: sign-up is by invitation only (the Ops setting `signup.inviteOnly` is on).
-         */
-        open: boolean
-
-        /**
-         * true while Turnstile is enforced: the sign-up and the sign-in link screens render the widget
-         * (site key `VITE_TURNSTILE_SITE_KEY`) and send its token as `turnstileToken`.
-         */
-        captcha: boolean
-    }
-
-    export interface SignupOutboxRequest {
-        email: string
-    }
-
-    export interface SignupOutboxResponse {
-        /**
-         * `code`: the Ops sign-in email's six-digit code (kind `operator_sign_in` only).
-         */
-        entry: {
-            kind: "verify_email" | "magic_link" | "operator_sign_in"
-            url: string
-            code?: string
-        } | null
-    }
-
-    export interface SignupStatusRequest {
-        claim: string
-    }
-
-    export interface SignupStatusResponse {
-        verified: boolean
-    }
-
-    export interface SsoConnectionWire {
-        id: string
-        protocol: "saml" | "oidc"
-        label: string
-        status: string
-        saml: {
-            entityId: string | null
-            signInUrl: string | null
-            certificate: {
-                fingerprintEnding: string
-                validTo: string
-                daysLeft: number
-            } | null
-            /**
-             * What to give the provider.
-             */
-            serviceProvider: {
-                entityId: string
-                acsUrl: string
-                metadataUrl: string
-            }
-        } | null
-        oidc: {
-            issuer: string | null
-            clientId: string | null
-            /**
-             * Whether a client secret is stored (never the secret).
-             */
-            clientSecretSet: boolean
-
-            redirectUri: string
-        } | null
-        attributeMap: AttributeMap
-        jit: boolean
-        groupToRole: GroupRoleWire[]
-        domains: {
-            domain: string
-            status: string
-            txtName: string
-            txtValue: string
-        }[]
-        scim: {
-            enabled: boolean
-            endpoint: string
-        }
-        lastTest: {
-            passed: boolean
-            at: string
-            steps: TestStep[]
-        } | null
-        revision: number
-    }
-
-    export interface StaffEmailProposalStatusWire {
-        /**
-         * This academy's waiting proposal for the member, or null.
-         */
-        pending: {
-            newEmail: string
-            proposedAt: string
-            expiresAt: string
-        } | null
-    }
-
-    export interface StaffEmailProposalWire {
-        userId: string
-        /**
-         * The proposal (and its code) stops working at this time (ISO).
-         */
-        expiresAt: string
-    }
-
-    export interface StaffSecondStepResetWire {
-        userId: string
-        /**
-         * The member's set-up window closes at this time (ISO): their next sign-in sets up a new factor.
-         */
-        enrolUntil: string
-    }
-
-    export interface StartMemberRecoveryRequest {
-        email: string
-        /**
-         * SHA-256 (base64url) of a verifier the asking browser keeps; the code works only with it.
-         */
-        challenge: string
-
-        /**
-         * The language the page is in: the email is written in it.
-         */
-        locale?: string
-    }
-
-    export interface StartMemberRecoveryResponse {
-        /**
-         * Always this, for every address.
-         */
-        status: "code_sent"
-    }
-
-    export interface StepUpRequest {
-        idempotencyKey: string
-        /**
-         * A code from the authenticator app, or one of the member's backup codes.
-         */
-        code: string
-    }
-
-    /**
-     * The step-up's answer: when it was proved, and the session's new token (session-rotation.ts).
-     */
-    export interface StepUpResponse {
-        confirmedAt: string
-        setCookie?: string
-        /**
-         * A bearer app's new session token (the frozen desktop console, the phone app on its session
-         * token). Only for a caller that authenticated with a bearer token or a JWT, never for a cookie
-         * session (whose token a page must never read). The API client hands it to the app's token store.
-         */
-        sessionToken?: string
-    }
-
-    export interface SwitchTenantRequest {
-        idempotencyKey: string
-        /**
-         * A hint: checked against the caller's memberships. Anything else is not_found.
-         */
-        tenantId: string
-    }
-
-    /**
-     * The new tenancy snapshot, and the session's new token (ACA-2769, session-rotation.ts).
-     */
-    export interface SwitchTenantResponse {
-        account: {
-            id: string
-            name: string
-        } | null
-        tenant: contracts.TenantWire
-        memberships: contracts.TenantMembershipWire[]
-        scopeConfig: contracts.TenantScopeConfigWire
-        scopes: contracts.ScopeNodeWire[]
-        grantedPaths: string[]
-        consoleRole: string | null
-        flags: { [key: string]: boolean }
-        setCookie?: string
-        /**
-         * A bearer app's new session token (the frozen desktop console, the phone app on its session
-         * token). Only for a caller that authenticated with a bearer token or a JWT, never for a cookie
-         * session (whose token a page must never read). The API client hands it to the app's token store.
-         */
-        sessionToken?: string
-    }
-
-    export interface TestStep {
-        step: "reachable" | "certificate" | "attributes" | "groups"
-        passed: boolean
-        /**
-         * A reason word, never a value.
-         */
-        reason?: string
-
-        /**
-         * What each mapped attribute held, as a shape (`email`, `text`, `list:2`), never a value.
-         */
-        sample?: {
-            field: string
-            shape: string
-        }[]
-
-        mapped?: {
-            group: string
-            role: string
-        }[]
-        unmapped?: string[]
-    }
-
-    /**
-     * What a bearer client holds after a start or a refresh.
-     */
-    export interface TokenPair {
-        /**
-         * The access JWT (ten minutes).
-         */
-        accessToken: string
-
-        accessExpiresAt: string
-        /**
-         * The next refresh token: single use.
-         */
-        refreshToken: string
-
-        refreshExpiresAt: string
-    }
-
-    export interface TrustThisDeviceRequest {
-        idempotencyKey: string
-    }
-
-    export interface TrustedDeviceWire {
-        id: string
-        /**
-         * Coarse: "Chrome", "Academorix app".
-         */
-        browser: string
-
-        /**
-         * Coarse: "macOS", "iOS"; null when unknown.
-         */
-        os: string | null
-
-        client: DeviceClient
-        createdAt: string
-        lastUsedAt: string | null
-        expiresAt: string
-        /**
-         * The device this request came from.
-         */
-        current: boolean
-    }
-
-    export interface TrustedThisDeviceWire {
-        /**
-         * When this device stops being trusted (ISO).
-         */
-        expiresAt: string
-
-        days: number
-        /**
-         * A browser's cookie (`__Host-`, HttpOnly): its script never sees the token.
-         */
-        setCookie?: string
-
-        /**
-         * The phone app's token, for its secure storage (never for a browser).
-         */
-        deviceToken?: string
-    }
-
-    export interface UndoEmailChangeRequest {
-        /**
-         * The undo page's own key: a retried request answers what the first one did.
-         */
-        idempotencyKey: string
-
-        /**
-         * The token of the link mailed to the previous address. A credential: never logged.
-         */
-        token: string
-    }
-
-    export interface UserAppearanceWire {
-        /**
-         * light | dark | system
-         */
-        mode: string
-
-        /**
-         * `academy` or a Colour Preset's Product Name
-         */
-        preset: string
-
-        /**
-         * sm | md | lg | xl
-         */
-        textSize: string
-
-        updatedAt: string
-    }
-
-    export interface VerifyMemberRecoveryRequest {
-        email: string
-        code: string
-        /**
-         * The verifier whose SHA-256 was the start step's challenge.
-         */
-        verifier: string
-    }
-
-    export interface WasntMeRequest {
-        idempotencyKey: string
-        /**
-         * The token from the notice's link. A credential: never logged.
-         */
-        token: string
-    }
-
-    /**
-     * The answer of `POST /identity/me/wasnt-me`.
-     */
-    export interface WasntMeResponse {
-        /**
-         * How many sessions ended (this one included).
-         */
-        sessionsEnded: number
-    }
-
-    /**
-     * What the confirm did:
-     * requested             the account is marked for deletion (or already was): sessions ended;
-     * owner_must_transfer   the account owns an academy: transfer ownership in the console first;
-     * operator_must_sign_in an Ops operator: sign in with a second factor and delete it there.
-     */
-    export type WebDeletionOutcome = "requested" | "owner_must_transfer" | "operator_must_sign_in"
-
-    export interface WebDeletionRequest {
-        /**
-         * The address of the account to delete.
-         */
-        email: string
-
-        /**
-         * The site language the visitor asked in: the email and the page it links to use it.
-         */
-        locale?: string
-    }
-
-    export interface WebDeletionRequestResponse {
-        status: "link_sent"
-    }
-
-    export interface WithdrawStaffEmailProposalRequest {
-        idempotencyKey: string
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -2173,12 +240,12 @@ export namespace identity {
          * `GET /identity/authority/me` — the calling official's authority, role and reach.
          */
         public async authorityMe(): Promise<{
-    principal: lib.AuthorityPrincipal
+    principal: service_kit.AuthorityPrincipal
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/identity/authority/me`)
             return await resp.json() as {
-    principal: lib.AuthorityPrincipal
+    principal: service_kit.AuthorityPrincipal
 }
         }
 
@@ -2688,7 +755,7 @@ export namespace identity {
     email: string
     role: string
     admin?: boolean
-    reach: src.AuthorityReach
+    reach: platform.AuthorityReach
     idempotencyKey: string
 }): Promise<InvitationCreated> {
             // Convert our params into the objects we need for the request
@@ -3978,5 +2045,1940 @@ export namespace identity {
     withdrawn: boolean
 }
         }
+    }
+
+    /**
+     * What a removal did: counts only, never a name, an address or a key.
+     */
+    export interface AcademyAccessEnded {
+        /**
+         * The person whose access ended (`usr_…`).
+         */
+        userId: string
+
+        /**
+         * The membership's status now.
+         */
+        status: "removed" | "left"
+
+        cause: EndCause
+        sessionsEnded: number
+        sessionsMoved: number
+        grantsRevoked: number
+        invitesRevoked: number
+        apiKeysRevoked: number
+    }
+
+    export interface AcademySignInWire {
+        /**
+         * The member who signed in (`usr_…`) and their display name.
+         */
+        userId: string
+
+        name: string
+        /**
+         * ISO time of the sign-in.
+         */
+        at: string
+
+        /**
+         * Coarse labels only ("Chrome", "macOS"); never a user agent or IP.
+         */
+        browser: string | null
+
+        os: string | null
+        /**
+         * First time this device signed in to the account.
+         */
+        newDevice: boolean
+    }
+
+    export interface AcademySignInsResponse {
+        items: AcademySignInWire[]
+        nextCursor: string | null
+    }
+
+    export interface AddDeviceKeyRequest {
+        idempotencyKey: string
+        purpose: DeviceProofPurpose
+        /**
+         * A name the person gives this device ("Work phone"); at most 60 characters.
+         */
+        label?: string
+
+        /**
+         * RegistrationResponseJSON from the platform passkey API.
+         */
+        response: NativePasskeyRegistrationWire
+    }
+
+    export interface ApiKeyList {
+        keys: ApiKeyView[]
+        canManage: boolean
+    }
+
+    export interface ApiKeyView {
+        /**
+         * apk_…
+         */
+        id: string
+
+        name: string
+        /**
+         * The first characters of the key, to recognise it ("amx_k3J9xQ").
+         */
+        prefix: string
+
+        access: ApiKeyAccess
+        /**
+         * The node the key acts within; null = the whole academy.
+         */
+        scopePath: string | null
+
+        /**
+         * Permission group -> level; null = an older key acting with all its creator's grants.
+         */
+        permissions: { [key: string]: "full" | "read" } | null
+
+        /**
+         * After this instant the key no longer works; null = no expiry.
+         */
+        expiresAt: string | null
+
+        createdAt: string
+        createdByName: string
+        lastUsedAt: string | null
+        revokedAt: string | null
+    }
+
+    /**
+     * Which attribute (SAML) or claim (OIDC) carries what.
+     */
+    export interface AttributeMap {
+        email: string
+        name: string
+        groups: string
+    }
+
+    export interface AuthorityMemberWire {
+        userId: string
+        name: string
+        role: string
+        admin: boolean
+        allReach: boolean
+        officeIds: string[]
+        areaIds: string[]
+        sports: string[] | null
+        status: string
+        source: string
+    }
+
+    export interface AuthorizeRequest {
+        /**
+         * The realm's host to return to (`portal.example.com`, `signin.elitegroup.ae`).
+         */
+        host: string
+
+        /**
+         * PKCE S256 challenge from the custom host.
+         */
+        codeChallenge: string
+    }
+
+    export interface AuthorizeRequest {
+        /**
+         * The realm's host to return to (`portal.example.com`, `signin.elitegroup.ae`).
+         */
+        host: string
+
+        /**
+         * PKCE S256 challenge from the custom host.
+         */
+        codeChallenge: string
+    }
+
+    export interface AuthorizeResponse {
+        /**
+         * One-time code for the custom host's callback; valid 60 s, once.
+         */
+        code: string
+
+        expiresAt: string
+    }
+
+    export interface BeginSsoStepUpRequest {
+        /**
+         * Accepted so every write carries one; a step-up start is a new provider round trip each time.
+         */
+        idempotencyKey?: string
+
+        /**
+         * The realm host the person is on (`oversight.nysa.example`); it must be one the realm owns.
+         */
+        returnHost: string
+
+        /**
+         * Where on that host to come back (a plain path; anything else is `/`).
+         */
+        returnPath?: string
+    }
+
+    export interface BeginSsoStepUpResponse {
+        /**
+         * The provider's sign-in page for this confirmation.
+         */
+        startUrl: string
+
+        /**
+         * The connection's label ("NYSA single sign-on", "Microsoft Entra ID"), for the button.
+         */
+        provider: string
+    }
+
+    export interface CancelMemberRecoveryResponse {
+        /**
+         * cancelled: the wait was stopped; closed: the set-up window was closed; ended: it had ended.
+         */
+        outcome: "cancelled" | "closed" | "ended"
+
+        /**
+         * Sessions of the account that were ended now.
+         */
+        sessionsEnded: number
+    }
+
+    export interface CancelMyEmailChangeRequest {
+        idempotencyKey: string
+    }
+
+    export interface ChangeMemberRequest {
+        idempotencyKey: string
+        role?: string
+        admin?: boolean
+        reach?: platform.AuthorityReach
+        status?: "active" | "suspended"
+    }
+
+    export interface ChangeMyEmailRequest {
+        idempotencyKey: string
+        newEmail: string
+    }
+
+    export interface ChangeMyPasswordRequest {
+        idempotencyKey: string
+        /**
+         * Required when the account has a password. A credential: never logged.
+         */
+        currentPassword?: string
+
+        /**
+         * A credential: never logged.
+         */
+        newPassword: string
+
+        /**
+         * Sign every other device out (default true).
+         */
+        signOutOtherDevices?: boolean
+    }
+
+    export interface ConfirmMyEmailRequest {
+        idempotencyKey: string
+        code: string
+    }
+
+    export interface ConfirmWebDeletionRequest {
+        /**
+         * From the emailed link (`/delete-account/<token>`).
+         */
+        token: string
+    }
+
+    export interface ConfirmWebDeletionResponse {
+        outcome: WebDeletionOutcome
+    }
+
+    export interface CreateApiKeyRequest {
+        idempotencyKey: string
+        name: string
+        /**
+         * The node the key acts within (one the creator holds); null / absent = the whole academy.
+         */
+        scopePath?: string | null
+
+        /**
+         * Permission group id -> "full" | "read"; a group left out is none. At least one.
+         */
+        permissions: { [key: string]: "full" | "read" }
+
+        /**
+         * ISO instant the key stops working; absent = no expiry.
+         */
+        expiresAt?: string | null
+    }
+
+    export interface DataExportStatusWire {
+        /**
+         * The last request, or null when the member never asked.
+         */
+        last: {
+            requestedAt: string
+            status: ExportStatus
+            /**
+             * When the emailed link stops working (sent only).
+             */
+            expiresAt: string | null
+        } | null
+
+        /**
+         * The earliest time another request is accepted (null = now).
+         */
+        nextAllowedAt: string | null
+    }
+
+    export interface DemoAccountWire {
+        email: string
+        name: string
+        description: string
+        personas: string[]
+        /**
+         * Academy staff who use the web console; null for app-only accounts.
+         */
+        consoleRole: string | null
+    }
+
+    export interface DemoAccountsResponse {
+        accounts: DemoAccountWire[]
+    }
+
+    export interface DesktopAuthorizeRequest {
+        /**
+         * The app's state; it comes back in the callback link and is checked again at the exchange.
+         */
+        state: string
+
+        /**
+         * PKCE S256 challenge made by the app.
+         */
+        codeChallenge: string
+
+        /**
+         * `S256`, the only method (absent means S256: the installed Tauri app never sends it).
+         */
+        codeChallengeMethod?: string
+
+        /**
+         * The callback the page will open: when sent, exactly this environment's
+         * (`academorix://auth/callback` in production, `academorix-staging://auth/callback` elsewhere).
+         * Every code is bound to that address whether or not it is sent; the page opens the one the
+         * answer names.
+         */
+        redirectUri?: string
+    }
+
+    export interface DesktopAuthorizeResponse {
+        /**
+         * One-time code for this environment's callback; valid 60 s, once.
+         */
+        code: string
+
+        expiresAt: string
+        /**
+         * This environment's callback address (no query): the only place the page sends the code.
+         */
+        redirectUri: string
+    }
+
+    export interface DesktopExchangeRequest {
+        code: string
+        /**
+         * The PKCE verifier the challenge was made from.
+         */
+        codeVerifier: string
+
+        /**
+         * The state the app started with.
+         */
+        state: string
+
+        /**
+         * The app's callback address (the Electron app always sends it): the one the code was bound to,
+         * which is this environment's. The installed Tauri app sends none.
+         */
+        redirectUri?: string
+    }
+
+    export interface DesktopExchangeResponse {
+        /**
+         * The app's own session token, for the OS keychain.
+         */
+        token: string
+
+        expiresAt: string
+    }
+
+    export interface DevSignInRequest {
+        email: string
+        /**
+         * Local only: the session counts as signed in with a second factor (see devSessionFactor).
+         */
+        secondFactor?: boolean
+
+        /**
+         * Local only: the second factor was proved just now, so a step-up passes (see devSessionFreshFactor).
+         */
+        freshSecondFactor?: boolean
+
+        /**
+         * Local only: the session counts as made with this method (sign-in by realm: an authority host
+         * accepts `passkey` or `sso` only), so end-to-end tests reach a realm host without a real
+         * passkey ceremony or identity provider. `passkey` also stamps a passkey second factor.
+         */
+        method?: "passkey" | "sso"
+    }
+
+    export interface DevSignInResult {
+        /**
+         * The Better Auth session token — use it as `Authorization: Bearer <token>`.
+         */
+        token: string
+
+        userId: string
+    }
+
+    export type DeviceClient = "web" | "app"
+
+    export interface DeviceKeyOptionsRequest {
+        purpose: DeviceProofPurpose
+    }
+
+    export interface DeviceKeyOptionsResponse {
+        /**
+         * PublicKeyCredentialCreationOptionsJSON: hand it to the platform passkey API as is.
+         */
+        options: PasskeyCreationOptionsWire
+    }
+
+    export interface DeviceKeyWire {
+        /**
+         * The WebAuthn credential id (base64url): the handle to revoke this key by.
+         */
+        credentialId: string
+
+        purpose: DeviceProofPurpose
+        label: string | null
+        createdAt: string
+        lastUsedAt: string | null
+        /**
+         * The platform's attestation format (`none`, `apple`, `android-key`, `packed` ...).
+         */
+        attestationFormat: string
+
+        /**
+         * False for `none` (a browser usually gives none): never "ok" for a missing attestation.
+         */
+        attestationVerified: boolean
+
+        /**
+         * `singleDevice`: the key never leaves this device; `multiDevice`: a synced passkey.
+         */
+        deviceType: string
+
+        backedUp: boolean
+    }
+
+    export type DeviceProofPurpose = "oversight" | "workforce"
+
+    export interface DiscoverWire {
+        /**
+         * `sso`: go to `startUrl`; `methods`: show the realm's other methods.
+         */
+        next: "sso" | "methods"
+
+        sso: {
+            label: string
+            protocol: string
+            required: boolean
+        } | null
+        startUrl: string | null
+    }
+
+    export interface EmailChangeStartedWire {
+        /**
+         * Where the code went (the address the person typed).
+         */
+        sentTo: string
+
+        /**
+         * The code stops working at this time (ISO).
+         */
+        expiresAt: string
+    }
+
+    export interface EmailChangeUndoneWire {
+        restored: true
+        /**
+         * `reset_link_sent`: a password-reset link went to the restored address; `ops_recovery`: Ops.
+         */
+        recovery: "reset_link_sent" | "ops_recovery"
+    }
+
+    export interface EmailChangedWire {
+        /**
+         * The account's address now.
+         */
+        email: string
+
+        /**
+         * The previous address can undo the change until this time (ISO).
+         */
+        undoUntil: string
+
+        setCookie?: string
+        /**
+         * A bearer app's new session token (the frozen desktop console, the phone app on its session
+         * token). Only for a caller that authenticated with a bearer token or a JWT, never for a cookie
+         * session (whose token a page must never read). The API client hands it to the app's token store.
+         */
+        sessionToken?: string
+    }
+
+    /**
+     * Why a membership ended; also the `memberships.end_cause` column (migration 47).
+     */
+    export type EndCause = "removed" | "left" | "deprovisioned"
+
+    export interface ExchangeRequest {
+        host: string
+        code: string
+        codeVerifier: string
+    }
+
+    export interface ExchangeRequest {
+        host: string
+        code: string
+        codeVerifier: string
+    }
+
+    export interface ExchangeResponse {
+        /**
+         * The custom host's session token — the Worker sets it as a host-only `__Host-` cookie.
+         */
+        token: string
+
+        expiresAt: string
+    }
+
+    export type ExportStatus = "queued" | "sent" | "failed" | "expired"
+
+    export interface ForgetOneTrustedDeviceRequest {
+        idempotencyKey: string
+        cookie?: string
+    }
+
+    export interface ForgetTrustedDeviceRequest {
+        idempotencyKey: string
+        cookie?: string
+    }
+
+    export interface ForgotPasswordRequest {
+        email: string
+        /**
+         * The language the request was made in (en | ar) — the email is written in it.
+         */
+        locale?: string
+
+        /**
+         * The browser's origin (the ops Worker forwards it): only the configured ops origin counts.
+         */
+        origin?: string
+    }
+
+    export interface ForgotPasswordResponse {
+        status: "reset_sent"
+    }
+
+    export interface ForgottenTrustedDeviceWire {
+        forgotten: boolean
+        /**
+         * Clears this browser's cookie when the device forgotten was this one.
+         */
+        setCookie?: string
+    }
+
+    export interface ForgottenTrustedDevicesWire {
+        forgotten: number
+        setCookie?: string
+    }
+
+    export interface GroupRoleWire {
+        group: string
+        role: string
+        /**
+         * Organization: `{ academyIds: string[] | null }`. Authority: an AuthorityReach.
+         */
+        reach: { [key: string]: any }
+    }
+
+    export interface HandoffResponse {
+        /**
+         * One-time token for the console's `/handoff` page; valid 60 s, once.
+         */
+        token: string
+
+        expiresAt: string
+    }
+
+    export interface InvitationCreated {
+        id: string
+        emailDomain: string
+        expiresAt: string
+    }
+
+    export interface InvitationLookupWire {
+        state: "open" | "expired" | "used" | "unknown"
+        authority: {
+            shortName: string
+            name: string
+        } | null
+        role: string | null
+        emailDomain: string | null
+        expiresAt: string | null
+    }
+
+    /**
+     * Which address stays primary: A's own (`kept`) or B's (`merged`).
+     */
+    export type KeepEmail = "kept" | "merged"
+
+    export interface LeaveAcademyRequest {
+        idempotencyKey: string
+    }
+
+    export interface LockSessionRequest {
+        idempotencyKey?: string
+        /**
+         * Why: the person pressed Lock (`manual`, the default) or the app's idle timer fired.
+         */
+        reason?: string
+    }
+
+    export interface LookupRequest {
+        email: string
+    }
+
+    export interface LookupResult {
+        email: string
+        methods: string[]
+        socialProviders: string[]
+        workspaces: {
+            tenantId: string
+            slug: string
+            name: string
+            logoUrl: string | null
+            brandColor: string
+            role: string | null
+            lastActiveAt: string | null
+            available: boolean
+        }[]
+        audience: string
+        firstName: string | null
+    }
+
+    export interface MeWire {
+        user: {
+            id: string
+            firstName: string
+            lastName: string
+            email: string
+            /**
+             * The verified phone (E.164) attached through the phone-code flow; null until then.
+             */
+            phone: string | null
+
+            /**
+             * What the member asked to be called (spec 057 V.35); null until set.
+             */
+            preferredName: string | null
+
+            /**
+             * The character avatar the member built (preset ids); null = the one picked from their id.
+             */
+            avatar: MemberAvatarWire | null
+
+            avatarUrl: string | null
+            locale: "en" | "ar" | "ru"
+            /**
+             * false until the address is verified; the app offers a soft, skippable prompt.
+             */
+            emailVerified: boolean
+
+            /**
+             * UAE PASS (16.6): null until linked. `verified` = SOP2/3; the EN / AR names prefill empty
+             * name fields and are never editable. The Emirates ID number is never returned.
+             */
+            verifiedIdentity: {
+                verified: boolean
+                nameEn: string | null
+                nameAr: string | null
+            } | null
+
+            /**
+             * When the account was made (ISO 8601). The apps skip "What's new" for releases that shipped
+             * before it and the dashboard's first-visit story on its first day (ACA-2229).
+             */
+            createdAt: string | null
+        }
+        memberships: {
+            tenant: {
+                id: string
+                name: string
+                slug: string
+                logoUrl: string | null
+                brandColor: string
+                /**
+                 * The academy's home data region (ADR 0046): a registry id, e.g. `uae`.
+                 */
+                dataRegion?: string
+            }
+            personas: string[]
+        }[]
+        /**
+         * null until the session has an active academy (switch-tenant).
+         */
+        activeTenantId: string | null
+
+        personas: string[]
+        grants: {
+            role: string
+            scopePath: string
+            expiresAt: string | null
+        }[]
+        athleteId: string | null
+        staffId: string | null
+        consoleRole: string | null
+        /**
+         * BL 3.1: the academy requires a second factor, the grace period is over and the member has
+         * none. `grants` is empty until they enrol, but `consoleRole` still names their role so the
+         * console keeps the session and sends them to the security page.
+         */
+        factorEnrolmentDue: boolean
+
+        /**
+         * A platform operator suspended the active academy: the apps show the "Suspended" screen.
+         */
+        academySuspended: boolean
+
+        /**
+         * ACA-2778: the realm in use doesn't accept how this session signed in (or it is too old or idle
+         * there): the session has no academy access and the apps send the person to that realm's
+         * sign-in. `slug` is the academy's (its realm sign-in page), null for an organization (its
+         * members reach its single sign-on from the email they sign in with). Null otherwise.
+         */
+        realmSignIn: {
+            kind: string
+            id: string
+            slug: string | null
+        } | null
+    }
+
+    /**
+     * What a client may send: every key optional; the values are checked against the allow-list.
+     */
+    export interface MemberAvatarInput {
+        style?: string | null
+        head?: string | null
+        skin?: string | null
+        hair?: string | null
+        expression?: string | null
+        extras?: string[] | null
+    }
+
+    export interface MemberAvatarWire {
+        style: string | null
+        head: string | null
+        skin: string | null
+        hair: string | null
+        expression: string | null
+        background: string | null
+        extras: string[]
+    }
+
+    /**
+     * Spelled out (Encore's API parser reads this type in the response).
+     */
+    export type MemberRecoveryStatus = "waiting" | "cancelled" | "completed" | "closed" | "refused"
+
+    export interface MemberRecoveryTokenRequest {
+        token: string
+    }
+
+    export interface MemberRecoveryTokenRequest {
+        token: string
+    }
+
+    /**
+     * The view of a request a status read answers with (never a token, a code or an address).
+     */
+    export interface MemberRecoveryView {
+        status: MemberRecoveryStatus
+        /**
+         * Nothing changes before this time (ISO).
+         */
+        waitUntil: string
+
+        /**
+         * After completion: set-up is due until this time (ISO); null before.
+         */
+        enrolUntil: string | null
+
+        /**
+         * The wait was shortened by a verified identity.
+         */
+        shortened: boolean
+    }
+
+    export interface MemberRecoveryWire {
+        /**
+         * Keep it in this browser to read the request again (`/identity/recovery/status`).
+         */
+        statusToken: string
+
+        status: MemberRecoveryStatus
+        /**
+         * Nothing changes before this time (ISO).
+         */
+        waitUntil: string
+
+        /**
+         * After completion: set-up is due until this time (ISO); null before.
+         */
+        enrolUntil: string | null
+
+        /**
+         * The wait was shortened by a verified identity.
+         */
+        shortened: boolean
+    }
+
+    export interface MergeConfirmRequest {
+        idempotencyKey: string
+        /**
+         * Which address stays primary: the kept account's own (`kept`) or the merged one's (`merged`).
+         */
+        keepEmail: KeepEmail
+    }
+
+    export interface MergeDoneWire {
+        status: "done"
+        /**
+         * The primary address after the merge, masked.
+         */
+        primary: string
+
+        /**
+         * The other address, masked: an alias of this account for `aliasDays`.
+         */
+        alias: string
+
+        aliasDays: number
+        membershipsMoved: number
+        passkeysMoved: number
+    }
+
+    export interface MergeProveRequest {
+        idempotencyKey: string
+        ticket: string
+        /**
+         * The kept account's address, typed by the person: B says where it is going.
+         */
+        intoEmail: string
+    }
+
+    export interface MergeProvedWire {
+        mergeId: string
+        /**
+         * The kept account's address, masked.
+         */
+        into: string
+
+        /**
+         * A must confirm by this time.
+         */
+        expiresAt: string
+    }
+
+    export type MergeRole = "kept" | "merged"
+
+    export interface MergeStartWire {
+        mergeId: string
+        /**
+         * The one-time ticket B redeems (shown once; only its hash is kept).
+         */
+        ticket: string
+
+        expiresAt: string
+    }
+
+    /**
+     * Spelled out for Encore's parser (the self-serve and the assisted states).
+     */
+    export type MergeStatus = "awaiting_proof" | "proved" | "pending_approval" | "waiting" | "done" | "declined" | "cancelled" | "lapsed"
+
+    export interface MyAppearanceResponse {
+        appearance: UserAppearanceWire | null
+    }
+
+    export interface MyAvatarResponse {
+        avatar: MemberAvatarWire | null
+    }
+
+    export interface MyEmailChangeWire {
+        pending: PendingEmailChangeWire | null
+        /**
+         * The last change can still be undone from the previous address until this time (ISO).
+         */
+        undoUntil: string | null
+
+        /**
+         * The address is managed by a single sign-on: it can't be changed here.
+         */
+        managedBySso: boolean
+    }
+
+    export interface MyMergeWire {
+        id: string
+        kind: "self" | "assisted"
+        status: MergeStatus
+        /**
+         * Which side the caller is.
+         */
+        role: MergeRole
+
+        /**
+         * The other account's address, masked (null while B has not proved it).
+         */
+        other: string | null
+
+        expiresAt: string | null
+        /**
+         * An approved assisted merge runs at this time.
+         */
+        dueAt: string | null
+
+        /**
+         * Presentation only (the server decides again): the caller may stop it now.
+         */
+        canCancel: boolean
+    }
+
+    export interface MyOperatorRecoveryResponse {
+        /**
+         * The latest request (null: never asked).
+         */
+        request: OperatorRecoveryWire | null
+
+        /**
+         * This session may enrol a new passkey or authenticator app now (an approved request).
+         */
+        canEnrolNow: boolean
+
+        /**
+         * The waiting period in hours (24).
+         */
+        waitHours: number
+    }
+
+    export interface MyProfileResponse {
+        preferredName: string | null
+    }
+
+    /**
+     * One row of the person's own history: a sign-in, or a refused password try (ACA-2771).
+     */
+    export interface MySignInEventWire {
+        /**
+         * How it was made (`password`, `passkey`, `email_link`, `email_code`, `google`, `apple`, `uae_pass`, `sso`); null when not recorded.
+         */
+        method: string | null
+
+        /**
+         * The edge's ISO 3166 country code (a country only: never a city or an IP); null when unknown.
+         */
+        country: string | null
+
+        /**
+         * `succeeded`; `password_failed` (a wrong password); `locked` (the try that paused password sign-in).
+         */
+        outcome: SignInOutcome
+
+        /**
+         * ISO time of the sign-in.
+         */
+        at: string
+
+        /**
+         * Coarse labels only ("Chrome", "macOS"); never a user agent or IP.
+         */
+        browser: string | null
+
+        os: string | null
+        /**
+         * First time this device signed in to the account.
+         */
+        newDevice: boolean
+    }
+
+    export interface MyTrustedDevicesRequest {
+        cookie?: string
+        /**
+         * The phone app shows its own token so the list can say which row is this phone.
+         */
+        deviceToken?: string
+    }
+
+    export interface MyTrustedDevicesWire {
+        devices: TrustedDeviceWire[]
+        /**
+         * How many days the box offers this account now (0: the policy does not offer it).
+         */
+        offerDays: number
+    }
+
+    /**
+     * AuthenticationResponseJSON from the platform passkey API.
+     */
+    export interface NativePasskeyAssertionWire {
+        id: string
+        rawId: string
+        type: "public-key"
+        authenticatorAttachment?: "platform" | "cross-platform"
+        response: {
+            clientDataJSON: string
+            authenticatorData: string
+            signature: string
+            userHandle?: string
+        }
+        clientExtensionResults?: {
+        }
+    }
+
+    export interface NativePasskeyOptionsResponse {
+        options: PasskeyCreationOptionsWire
+        /**
+         * Opaque; send it back with the result. Useless without this session.
+         */
+        challenge: string
+    }
+
+    /**
+     * RegistrationResponseJSON from the platform passkey API.
+     */
+    export interface NativePasskeyRegistrationWire {
+        id: string
+        rawId: string
+        type: string
+        authenticatorAttachment?: string
+        response: {
+            clientDataJSON: string
+            attestationObject: string
+            transports?: string[]
+            authenticatorData?: string
+            publicKey?: string
+            publicKeyAlgorithm?: number
+        }
+        clientExtensionResults?: {
+            credProps?: {
+                rk?: boolean
+            }
+        }
+    }
+
+    export interface NativePasskeySignInOptionsResponse {
+        options: PasskeyRequestOptionsWire
+        /**
+         * Opaque; send it back with the assertion.
+         */
+        challenge: string
+    }
+
+    export interface NativePasskeySignInResponse {
+        /**
+         * The Better Auth session token: the app keeps it in SecureStore as its bearer.
+         */
+        token: string
+    }
+
+    export interface NativePasskeySignInVerifyRequest {
+        challenge: string
+        response: NativePasskeyAssertionWire
+    }
+
+    export interface NativePasskeyVerifyRequest {
+        authorization: string
+        idempotencyKey: string
+        challenge: string
+        name?: string
+        response: NativePasskeyRegistrationWire
+    }
+
+    /**
+     * The passkey the platform created, plus (ACA-2764) the backup codes issued with it: ten new
+     * codes when the account had none left or enrolled through recovery, else none. Shown once by the
+     * app; a replayed request (same idempotency key) answers without them, so they are never kept.
+     */
+    export interface NativePasskeyVerifyResponse {
+        backupCodes: string[]
+        id: string
+        name: string | null
+        createdAt: string
+        deviceType: string | null
+    }
+
+    export interface OperatorRecoveryWire {
+        id: string
+        status: RecoveryStatus
+        createdAt: string
+        /**
+         * No approval before this time (ISO): the waiting period, shown to the requester.
+         */
+        waitUntil: string
+
+        decidedAt: string | null
+        /**
+         * An approval can be used until this time (ISO).
+         */
+        usableUntil: string | null
+    }
+
+    export interface PasskeyClientFailureRequest {
+        /**
+         * Read only to name which of our hosts the report came from; never trusted for anything.
+         */
+        origin?: string
+
+        ceremony: site.PasskeyCeremony
+        /**
+         * The browser's error name (`DOMException.name`, or the app's mapped name).
+         */
+        name: string
+
+        app: site.PasskeyApp
+        /**
+         * Signed out only: the WebAuthn challenge of the sign-in ceremony that failed.
+         */
+        challenge?: string
+    }
+
+    /**
+     * PublicKeyCredentialCreationOptionsJSON (what the platform passkey API takes).
+     */
+    export interface PasskeyCreationOptionsWire {
+        challenge: string
+        rp: {
+            name: string
+            id?: string
+        }
+        user: {
+            id: string
+            name: string
+            displayName: string
+        }
+        pubKeyCredParams: {
+            alg: number
+            type: string
+        }[]
+        timeout?: number
+        excludeCredentials?: PasskeyCredentialDescriptorWire[]
+        authenticatorSelection?: {
+            authenticatorAttachment?: string
+            residentKey?: string
+            requireResidentKey?: boolean
+            userVerification?: string
+        }
+        attestation?: string
+    }
+
+    export interface PasskeyCredentialDescriptorWire {
+        id: string
+        type: string
+        transports?: string[]
+    }
+
+    /**
+     * PublicKeyCredentialRequestOptionsJSON (what the platform passkey API takes).
+     */
+    export interface PasskeyRequestOptionsWire {
+        challenge: string
+        rpId?: string
+        timeout?: number
+        userVerification?: string
+        allowCredentials?: {
+            id: string
+            type: string
+            transports?: string[]
+        }[]
+    }
+
+    export interface PasskeyStepUpOptionsResponse {
+        options: PasskeyRequestOptionsWire
+    }
+
+    export interface PasskeyStepUpVerifyRequest {
+        idempotencyKey: string
+        /**
+         * The browser's assertion (AuthenticationResponseJSON).
+         */
+        response: NativePasskeyAssertionWire
+    }
+
+    export interface PasswordChangedWire {
+        /**
+         * Other sessions ended by the change.
+         */
+        signedOutOthers: number
+
+        /**
+         * The account had no password before (it set its first one).
+         */
+        firstPassword: boolean
+    }
+
+    export interface PasswordPolicyRequest {
+        /**
+         * A reset link's token: answers that account's rule. Omit for sign-up (the platform rule).
+         */
+        token?: string
+    }
+
+    export interface PasswordPolicyResponse {
+        minLength: number
+        maxLength: number
+        breachCheck: boolean
+    }
+
+    export interface PendingEmailChangeWire {
+        /**
+         * The address the change moves to (the person typed it, or their academy proposed it).
+         */
+        newEmail: string
+
+        /**
+         * `academy`: an owner or admin of one of their academies proposed it.
+         */
+        proposedBy: "self" | "academy"
+
+        /**
+         * The proposing academy (`ten_…`) and its name; null for the person's own request.
+         */
+        academyId: string | null
+
+        academyName: string | null
+        /**
+         * The code stops working at this time (ISO).
+         */
+        expiresAt: string
+    }
+
+    export interface ProposeStaffEmailRequest {
+        idempotencyKey: string
+        newEmail: string
+    }
+
+    /**
+     * Spelled out (Encore's API parser reads this type in the request views).
+     */
+    export type RecoveryStatus = "pending" | "approved" | "declined" | "cancelled" | "used" | "lapsed"
+
+    export interface RefreshTokenRequest {
+        /**
+         * The refresh token (`amr_…`) the last start or refresh answered.
+         */
+        refreshToken: string
+    }
+
+    export interface RefreshTokenRequest {
+        /**
+         * The refresh token (`amr_…`) the last start or refresh answered.
+         */
+        refreshToken: string
+    }
+
+    export interface RegisterAccountRequest {
+        email: string
+        /**
+         * null → passwordless (magic link).
+         */
+        password: string | null
+
+        firstName: string
+        lastName: string
+        locale: string
+        callbackURL: string
+        /**
+         * The Cloudflare Turnstile token (action `signup`). Required while `security.turnstile.enforce`
+         * is on, ignored while it is off; never stored or logged.
+         */
+        turnstileToken?: string
+    }
+
+    export interface RegisterAccountResponse {
+        status: "verification_sent"
+        email: string
+        method: "password" | "magic_link"
+        /**
+         * Opaque sign-up claim for `POST /signup/status`. Keep it in the signing-up tab only (memory /
+         * sessionStorage) — never in a URL, a log or analytics.
+         */
+        claim: string
+
+        /**
+         * When this call created a password credential: an httpOnly cookie holding a random nonce, so
+         * that only a verification click from THIS browser keeps the password (ACA-2430,
+         * identity/unproven-access.ts). Otherwise a harmless already-expired cookie (`NO_NONCE_COOKIE`):
+         * the header is always present, because the generated client of a non-browser caller refuses a
+         * response without it. The browser stores it; the client never reads it.
+         */
+        setCookie: string
+    }
+
+    export interface RemoveFromAcademyRequest {
+        idempotencyKey: string
+    }
+
+    export interface ResendRequest {
+        email: string
+        callbackURL: string
+    }
+
+    export interface ResetPasswordRequest {
+        /**
+         * From the emailed link (`/reset-password?token=…`).
+         */
+        token: string
+
+        newPassword: string
+    }
+
+    export interface ResetPasswordResponse {
+        status: "password_reset"
+    }
+
+    export interface ResetStaffSecondStepRequest {
+        idempotencyKey: string
+        /**
+         * Why (5 to 500 characters), shown in the audit log.
+         */
+        reason: string
+    }
+
+    export interface RotateRequest {
+        idempotencyKey?: string
+    }
+
+    export interface RotateResponse {
+        rotated: boolean
+        setCookie?: string
+        /**
+         * A bearer app's new session token (the frozen desktop console, the phone app on its session
+         * token). Only for a caller that authenticated with a bearer token or a JWT, never for a cookie
+         * session (whose token a page must never read). The API client hands it to the app's token store.
+         */
+        sessionToken?: string
+    }
+
+    export interface SaveAppearanceRequest {
+        idempotencyKey: string
+        mode?: string
+        preset?: string
+        textSize?: string
+    }
+
+    export interface SaveMyAvatarRequest {
+        idempotencyKey: string
+        /**
+         * The member's choices; null goes back to the character picked from their id.
+         */
+        avatar: MemberAvatarInput | null
+    }
+
+    export interface SaveMyProfileRequest {
+        idempotencyKey: string
+        preferredName: string | null
+    }
+
+    export interface SeedAuthorityRequest {
+        /**
+         * Default `nysa`.
+         */
+        slug?: string
+
+        /**
+         * Default `oversight.<slug>.localhost`, `register.<slug>.localhost`, `portal.<slug>.localhost`.
+         */
+        hosts?: {
+            officials: string
+            register: string
+            portal: string
+        }
+    }
+
+    export interface SeededAuthority {
+        authorityId: string
+        hosts: {
+            officials: string
+            register: string
+            portal: string
+        }
+        officials: {
+            email: string
+            userId: string
+            role: string
+            admin: boolean
+        }[]
+    }
+
+    export interface SendStepUpCodeRequest {
+        idempotencyKey: string
+    }
+
+    export interface SendStepUpCodeResponse {
+        /**
+         * The member's own address with the middle hidden ("s•••@example.com").
+         */
+        sentTo: string
+
+        /**
+         * How long the code works.
+         */
+        expiresInMinutes: number
+
+        /**
+         * Asking again sooner than this sends nothing new.
+         */
+        resendAfterSeconds: number
+    }
+
+    export interface SessionLockStatus {
+        /**
+         * This session is locked: only unlocking, signing out and reading the session answer.
+         */
+        locked: boolean
+
+        /**
+         * The active academy's idle lock in minutes (5 to 60; 15 without an academy).
+         */
+        idleLockMinutes: number
+    }
+
+    export interface SignInHistoryRequest {
+        limit?: number
+        /**
+         * `nextCursor` of the previous page.
+         */
+        cursor?: string
+    }
+
+    export interface SignInHistoryRequest {
+        limit?: number
+        /**
+         * `nextCursor` of the previous page.
+         */
+        cursor?: string
+    }
+
+    export interface SignInHistoryResponse {
+        items: MySignInEventWire[]
+        nextCursor: string | null
+    }
+
+    /**
+     * A literal union (not derived from the list): Encore's API parser reads it on the wire.
+     */
+    export type SignInOutcome = "succeeded" | "password_failed" | "locked"
+
+    export interface SignupAvailabilityResponse {
+        /**
+         * false: sign-up is by invitation only (the Ops setting `signup.inviteOnly` is on).
+         */
+        open: boolean
+
+        /**
+         * true while Turnstile is enforced: the sign-up and the sign-in link screens render the widget
+         * (site key `VITE_TURNSTILE_SITE_KEY`) and send its token as `turnstileToken`.
+         */
+        captcha: boolean
+    }
+
+    export interface SignupOutboxRequest {
+        email: string
+    }
+
+    export interface SignupOutboxResponse {
+        /**
+         * `code`: the Ops sign-in email's six-digit code (kind `operator_sign_in` only).
+         */
+        entry: {
+            kind: "verify_email" | "magic_link" | "operator_sign_in"
+            url: string
+            code?: string
+        } | null
+    }
+
+    export interface SignupStatusRequest {
+        claim: string
+    }
+
+    export interface SignupStatusResponse {
+        verified: boolean
+    }
+
+    export interface SsoConnectionWire {
+        id: string
+        protocol: "saml" | "oidc"
+        label: string
+        status: string
+        saml: {
+            entityId: string | null
+            signInUrl: string | null
+            certificate: {
+                fingerprintEnding: string
+                validTo: string
+                daysLeft: number
+            } | null
+            /**
+             * What to give the provider.
+             */
+            serviceProvider: {
+                entityId: string
+                acsUrl: string
+                metadataUrl: string
+            }
+        } | null
+        oidc: {
+            issuer: string | null
+            clientId: string | null
+            /**
+             * Whether a client secret is stored (never the secret).
+             */
+            clientSecretSet: boolean
+
+            redirectUri: string
+        } | null
+        attributeMap: AttributeMap
+        jit: boolean
+        groupToRole: GroupRoleWire[]
+        domains: {
+            domain: string
+            status: string
+            txtName: string
+            txtValue: string
+        }[]
+        scim: {
+            enabled: boolean
+            endpoint: string
+        }
+        lastTest: {
+            passed: boolean
+            at: string
+            steps: TestStep[]
+        } | null
+        revision: number
+    }
+
+    export interface StaffEmailProposalStatusWire {
+        /**
+         * This academy's waiting proposal for the member, or null.
+         */
+        pending: {
+            newEmail: string
+            proposedAt: string
+            expiresAt: string
+        } | null
+    }
+
+    export interface StaffEmailProposalWire {
+        userId: string
+        /**
+         * The proposal (and its code) stops working at this time (ISO).
+         */
+        expiresAt: string
+    }
+
+    export interface StaffSecondStepResetWire {
+        userId: string
+        /**
+         * The member's set-up window closes at this time (ISO): their next sign-in sets up a new factor.
+         */
+        enrolUntil: string
+    }
+
+    export interface StartMemberRecoveryRequest {
+        email: string
+        /**
+         * SHA-256 (base64url) of a verifier the asking browser keeps; the code works only with it.
+         */
+        challenge: string
+
+        /**
+         * The language the page is in: the email is written in it.
+         */
+        locale?: string
+    }
+
+    export interface StartMemberRecoveryResponse {
+        /**
+         * Always this, for every address.
+         */
+        status: "code_sent"
+    }
+
+    export interface StepUpRequest {
+        idempotencyKey: string
+        /**
+         * A code from the authenticator app, or one of the member's backup codes.
+         */
+        code: string
+    }
+
+    /**
+     * The step-up's answer: when it was proved, and the session's new token (session-rotation.ts).
+     */
+    export interface StepUpResponse {
+        confirmedAt: string
+        setCookie?: string
+        /**
+         * A bearer app's new session token (the frozen desktop console, the phone app on its session
+         * token). Only for a caller that authenticated with a bearer token or a JWT, never for a cookie
+         * session (whose token a page must never read). The API client hands it to the app's token store.
+         */
+        sessionToken?: string
+    }
+
+    export interface SwitchTenantRequest {
+        idempotencyKey: string
+        /**
+         * A hint: checked against the caller's memberships. Anything else is not_found.
+         */
+        tenantId: string
+    }
+
+    /**
+     * The new tenancy snapshot, and the session's new token (ACA-2769, session-rotation.ts).
+     */
+    export interface SwitchTenantResponse {
+        account: {
+            id: string
+            name: string
+        } | null
+        tenant: contracts.TenantWire
+        memberships: contracts.TenantMembershipWire[]
+        scopeConfig: contracts.TenantScopeConfigWire
+        scopes: contracts.ScopeNodeWire[]
+        grantedPaths: string[]
+        consoleRole: string | null
+        flags: { [key: string]: boolean }
+        setCookie?: string
+        /**
+         * A bearer app's new session token (the frozen desktop console, the phone app on its session
+         * token). Only for a caller that authenticated with a bearer token or a JWT, never for a cookie
+         * session (whose token a page must never read). The API client hands it to the app's token store.
+         */
+        sessionToken?: string
+    }
+
+    export interface TestStep {
+        step: "reachable" | "certificate" | "attributes" | "groups"
+        passed: boolean
+        /**
+         * A reason word, never a value.
+         */
+        reason?: string
+
+        /**
+         * What each mapped attribute held, as a shape (`email`, `text`, `list:2`), never a value.
+         */
+        sample?: {
+            field: string
+            shape: string
+        }[]
+
+        mapped?: {
+            group: string
+            role: string
+        }[]
+        unmapped?: string[]
+    }
+
+    /**
+     * What a bearer client holds after a start or a refresh.
+     */
+    export interface TokenPair {
+        /**
+         * The access JWT (ten minutes).
+         */
+        accessToken: string
+
+        accessExpiresAt: string
+        /**
+         * The next refresh token: single use.
+         */
+        refreshToken: string
+
+        refreshExpiresAt: string
+    }
+
+    export interface TrustThisDeviceRequest {
+        idempotencyKey: string
+    }
+
+    export interface TrustedDeviceWire {
+        id: string
+        /**
+         * Coarse: "Chrome", "Academorix app".
+         */
+        browser: string
+
+        /**
+         * Coarse: "macOS", "iOS"; null when unknown.
+         */
+        os: string | null
+
+        client: DeviceClient
+        createdAt: string
+        lastUsedAt: string | null
+        expiresAt: string
+        /**
+         * The device this request came from.
+         */
+        current: boolean
+    }
+
+    export interface TrustedThisDeviceWire {
+        /**
+         * When this device stops being trusted (ISO).
+         */
+        expiresAt: string
+
+        days: number
+        /**
+         * A browser's cookie (`__Host-`, HttpOnly): its script never sees the token.
+         */
+        setCookie?: string
+
+        /**
+         * The phone app's token, for its secure storage (never for a browser).
+         */
+        deviceToken?: string
+    }
+
+    export interface UndoEmailChangeRequest {
+        /**
+         * The undo page's own key: a retried request answers what the first one did.
+         */
+        idempotencyKey: string
+
+        /**
+         * The token of the link mailed to the previous address. A credential: never logged.
+         */
+        token: string
+    }
+
+    export interface UserAppearanceWire {
+        /**
+         * light | dark | system
+         */
+        mode: string
+
+        /**
+         * `academy` or a Colour Preset's Product Name
+         */
+        preset: string
+
+        /**
+         * sm | md | lg | xl
+         */
+        textSize: string
+
+        updatedAt: string
+    }
+
+    export interface VerifyMemberRecoveryRequest {
+        email: string
+        code: string
+        /**
+         * The verifier whose SHA-256 was the start step's challenge.
+         */
+        verifier: string
+    }
+
+    export interface WasntMeRequest {
+        idempotencyKey: string
+        /**
+         * The token from the notice's link. A credential: never logged.
+         */
+        token: string
+    }
+
+    /**
+     * The answer of `POST /identity/me/wasnt-me`.
+     */
+    export interface WasntMeResponse {
+        /**
+         * How many sessions ended (this one included).
+         */
+        sessionsEnded: number
+    }
+
+    /**
+     * What the confirm did:
+     * requested             the account is marked for deletion (or already was): sessions ended;
+     * owner_must_transfer   the account owns an academy: transfer ownership in the console first;
+     * operator_must_sign_in an Ops operator: sign in with a second factor and delete it there.
+     */
+    export type WebDeletionOutcome = "requested" | "owner_must_transfer" | "operator_must_sign_in"
+
+    export interface WebDeletionRequest {
+        /**
+         * The address of the account to delete.
+         */
+        email: string
+
+        /**
+         * The site language the visitor asked in: the email and the page it links to use it.
+         */
+        locale?: string
+    }
+
+    export interface WebDeletionRequestResponse {
+        status: "link_sent"
+    }
+
+    export interface WithdrawStaffEmailProposalRequest {
+        idempotencyKey: string
+    }
+
+    export interface SecurityEventWire {
+        action: string
+        actorId: string | null
+        subjectId: string | null
+        realmKind: string | null
+        details: { [key: string]: any }
+        at: string
+    }
+
+    export type FactorRequirementWire = "none" | "recommended" | "required"
+
+    export interface MySecurityWire {
+        passkeys: number
+        /**
+         * Two-step verification (TOTP) is on.
+         */
+        totp: boolean
+
+        /**
+         * Unused backup codes (ACA-2707: identity's own hashed codes, made with any second factor); null
+         * when the account has no second factor at all (or they could not be counted).
+         */
+        backupCodesRemaining: number | null
+
+        /**
+         * ACA-2764: the account has a second factor but no unused backup codes left: make new ones. When
+         * the academy requires a second step for the caller's role, this is part of the requirement
+         * (`enrolmentDue` covers it once the grace period is over). False when the codes could not be
+         * counted.
+         */
+        backupCodesNeeded: boolean
+
+        /**
+         * required: the active academy's policy covers a role the caller holds there.
+         */
+        requirement: FactorRequirementWire
+
+        /**
+         * required and not yet enrolled: when the grace period ends (ISO).
+         */
+        graceEndsAt: string | null
+
+        /**
+         * required and the grace period is over, or an academy's reset set-up window is open
+         * (`resetSetupUntil`): the next sign-in asks for enrolment first, and the server answers every
+         * academy request as for a member without access until they enrol (factor-enforcement.ts).
+         */
+        enrolmentDue: boolean
+
+        /**
+         * Factors that satisfy the requirement (both when nothing is required).
+         */
+        accepted: core.AcceptedFactor[]
+
+        /**
+         * The account has a password (a credential account with one set). False for passkey-only, SSO
+         * and magic-link accounts. Display only; the server decides. Two-factor runs with
+         * `allowPasswordless` (better-auth.ts), but only an account on the Ops roster, while the platform
+         * flag `identity.operatorSignIn` is on, manages two-step without a password (verdict SI-3,
+         * operator-sign-in.ts `passwordlessFactorAllowed`). Every other passwordless account is refused
+         * with `OPERATOR_PASSWORDLESS_ROSTER_ONLY` and sets a password first. So a client may offer
+         * "set a password first" to a member, never to an operator: it reacts to the server's refusal
+         * instead of predicting it from this flag (ACA-1450, ID-D12 follow-up 100).
+         */
+        hasPassword: boolean
+
+        /**
+         * An owner or admin of the active academy reset the member's second step (ACA-2767,
+         * staff-factor-reset.ts) and they have not set up a new one yet: until this time (ISO) set-up is
+         * due now (`enrolmentDue`, `requirement: "required"`), with or without an academy policy, so every
+         * app sends them to set-up first and the server withholds academy access until they enrol. Null
+         * when there is no open reset window. A completed self-serve recovery (ACA-2768,
+         * member-recovery.ts) opens the same window for 24 hours, account-wide; the later one is shown.
+         */
+        resetSetupUntil: string | null
+
+        /**
+         * The code mailed to the caller's own address may confirm a step-up now (ACA-2901 f3; the rule
+         * of the step-up endpoints, step-up-email-rule.ts `emailCodeOffered`): never for an operator,
+         * never while a realm's factor is due or for an authority; for a member with a passkey or an
+         * authenticator app only while `identity.emailStepUpForEnrolled` is on. A "Confirm it's you" lists
+         * "Code by email" only when this is true (CTO ruling 30 Nov). Display only; the endpoints check
+         * again.
+         */
+        emailCode: boolean
+
+        /**
+         * The emailed code may UNLOCK the caller's locked session (the lock screen; CTO ruling 30 Nov,
+         * step-up-email-rule.ts `emailUnlockEscape`): what `emailCode` says, and also, whatever the flag,
+         * for a member whose only factor is a passkey. Never for an operator, a due realm factor or an
+         * authority. The lock screen lists "Code by email" only when this is true. Display only; the
+         * endpoints check again.
+         */
+        emailCodeUnlock: boolean
+    }
+
+    export interface AcademySignIn {
+        /**
+         * The academy turned `security.signIn.*` on; until then its older settings apply.
+         */
+        optedIn: boolean
+
+        policy: platform.SignInPolicy
+    }
+
+    export type ApiKeyAccess = "read" | "write"
+
+    export interface AuthParams {
+        authorization?: string
+        cookie?: string
+        scopePath?: string
+        tenantHint?: string
+        /**
+         * The Ops Worker's signed "this request passed Cloudflare Access" claim (identity/ops-claim.ts). Operator authority
+         * needs a valid one for the session's own user; any other caller's value fails the signature.
+         */
+        opsClaim?: string
+
+        /**
+         * Read only to refuse an academy-website origin (ADR-0021 §4); never trusted for anything.
+         */
+        origin?: string
     }
 }

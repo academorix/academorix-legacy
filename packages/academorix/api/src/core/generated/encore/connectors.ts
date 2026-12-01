@@ -7,7 +7,7 @@
 /*jslint-disable*/
 
 import type { channels } from "./channels";
-import type { src } from "./site";
+import type { site } from "./site";
 
 export namespace connectors {
     export interface AiConnectOptionsWire {
@@ -19,7 +19,7 @@ export namespace connectors {
         /**
          * Why none shows (null when they do): a client may say "not switched on here", nothing more.
          */
-        hiddenReason: src.AiConnectHiddenReason | null
+        hiddenReason: site.AiConnectHiddenReason | null
 
         /**
          * The address the buttons point at (null when none shows).
@@ -29,7 +29,7 @@ export namespace connectors {
         /**
          * Claude, ChatGPT, Cursor and Codex, in that order (empty when none shows).
          */
-        hosts: src.AiConnectHostOption[]
+        hosts: site.AiConnectHostOption[]
 
         /**
          * ACA-2748: the WhatsApp and Telegram buttons the person may use here, in that order, whatever

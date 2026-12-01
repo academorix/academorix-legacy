@@ -68,7 +68,7 @@ with a bearer token, so they don't apply here.
 ## Desk hardware (receipt printer, cash drawer, card terminal)
 
 The desk's receipt printer (Epson and Star over TCP, Sunmi and PAX built-in) and cash drawer are reached only through
-`useDeskPeripherals()` (`lib/use-desk-peripherals.ts`), the ports of `@academorix/peripherals` built by the desk
+`useDeskPeripherals()` (`src/hooks/use-desk-peripherals.ts`), the ports of `@academorix/peripherals` built by the desk
 hardware home [`peripherals/`](peripherals/README.md) over the local Expo modules `modules/receipt-printer` and
 `modules/cash-drawer` (ACA-2792). Every device is off until the academy's Ops switch and this device's setting are
 both on. Vendor SDKs are linked only by the `development-printer` EAS profile (`ACADEMORIX_DESK_PRINTER_VENDORS`,
@@ -154,7 +154,7 @@ run's `ios-screenshots` / `android-screenshots` artifacts).
 - **Cost estimate:** about **20 to 40 minutes a run** (two sessions). The weekly run alone is 4 or 5
   runs, about 80 to 200 minutes a month: roughly USD 2 to 14 over the free 60. Each preview build
   adds a run (about USD 2 to 4 once the free minutes are used). Check the Expo usage page after
-  the first runs. `scripts/functions/simulators-workflow.mjs` (its unit test) refuses a per-change
+  the first runs. `scripts/functions/simulators-workflow.function.mjs` (its unit test) refuses a per-change
   trigger, a schedule that is not one weekly cron, a cap at or over 115 minutes, a missing minute
   log or a run without the end-of-run estimate.
 

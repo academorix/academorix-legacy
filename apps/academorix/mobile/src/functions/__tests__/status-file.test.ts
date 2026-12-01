@@ -22,7 +22,7 @@ import {
   statusView,
   type StatusFetch,
   type StatusWordsDeps,
-} from "../status-file";
+} from "../status-file.function";
 
 const NOW = Date.parse("2026-11-30T22:00:00Z");
 const iso = (ms: number) => new Date(ms).toISOString();

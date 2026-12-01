@@ -2,8 +2,8 @@ import { rememberLink, systemPathFor } from "@/src/functions/deep-link.function"
 import { joinPathOf } from "@/src/functions/join-link.function";
 import { magicLinkPathOf } from "@/src/functions/magic-link.function";
 import { hiddenModuleAt } from "@/src/functions/modules.function";
-import { noteIncomingLink } from "@/src/functions/opening-model";
-import { oauthConnectPathOf } from "@/src/functions/oauth-connect";
+import { noteIncomingLink } from "@/src/functions/opening-model.function";
+import { oauthConnectPathOf } from "@/src/functions/oauth-connect.function";
 import { sharePathOf } from "@/src/functions/share.function";
 
 /*

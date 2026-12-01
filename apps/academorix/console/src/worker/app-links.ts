@@ -1,7 +1,7 @@
 // The Academorix phone app's link files on the sign-in host (ACA-2726). An outside assistant sends
 // the person to the OAuth consent page, `https://auth.<apex>/oauth/authorize?…`; on a phone with
 // the app these files let iOS and Android open that one path in the app, whose "Connect an outside
-// assistant" sheet is the consent screen (apps/academorix/mobile app/ai/connect.tsx, lib/oauth-connect.ts).
+// assistant" sheet is the consent screen (apps/academorix/mobile src/app/ai/connect.tsx, src/functions/oauth-connect.function.ts).
 // Without the app, or where the files can't be verified, the browser shows the web consent page
 // as before (apps/academorix/console/src/routes/oauth-authorize.tsx). Nothing else on this host opens the app.
 //

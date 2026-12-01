@@ -246,7 +246,7 @@ of these endpoints can become a tool. Tests: `ai-activity-rules.test.ts` and the
   says. Once those grants end, the header path is gone for that academy. Where OAuth is off (production until the
   switch-on), nothing changes. The phone app's "Connect an outside assistant" sheet is the OAuth consent screen
   instead (threat SA, `consentDecider`), and Connected apps lists OAuth grants, the remaining pasted-token grants and
-  the linked chat channels (ACA-2755) together, each with Revoke or Unlink (`apps/academorix/mobile/src/functions/oauth-connect.ts`
+  the linked chat channels (ACA-2755) together, each with Revoke or Unlink (`apps/academorix/mobile/src/functions/oauth-connect.function.ts`
   `connectedApps`, tested in `oauth-connect.test.ts`). Its tests: `connectors/retirement-rule.test.ts` and `connectors/retirement.test.ts`
   (revoke, expiry, a token from academy A never working in B, no header path on `/mcp`).
   Connector grants v2 (ACA-2716, `connectors.ts`):

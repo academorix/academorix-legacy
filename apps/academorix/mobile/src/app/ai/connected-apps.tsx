@@ -36,7 +36,7 @@ import {
   scopeLabelKey,
   type ConnectedApp,
   type ConnectedChannel,
-} from "@/src/functions/oauth-connect";
+} from "@/src/functions/oauth-connect.function";
 import { verticalScrollProps } from "@/src/functions/scroll.function";
 import { useToast } from "@/src/functions/toast.function";
 

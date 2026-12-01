@@ -3,7 +3,7 @@ import { PICTOGRAMS } from "@academorix/brand/pictograms";
 import { openingSchedule } from "@academorix/ui/opening";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { OPENING_BEATS } from "../opening-beats";
+import { OPENING_BEATS } from "../../constants/opening-beats.constant";
 import {
   BEAT_LATE_MS,
   beatCrossed,
@@ -20,7 +20,7 @@ import {
   welcomeSkippedProps,
   type OpeningEnd,
   type OpeningPlan,
-} from "../opening-model";
+} from "../opening-model.function";
 
 /* ACA-2835: the first-open opening on the phone (boards MobileFirstOpenTimelineP1 / P2, Beats, States). */
 
@@ -175,7 +175,7 @@ describe("the link memory", () => {
   beforeEach(() => vi.resetModules());
 
   it("deep link: remembers a link for this run and tells a playing opening", async () => {
-    const m = await import("../opening-model");
+    const m = await import("../opening-model.function");
     const heard = vi.fn();
     const off = m.subscribeLinkOpened(heard);
     expect(m.openedByLink()).toBe(false);

@@ -529,13 +529,15 @@ test("the real repository tree: no errors (warnings are the drift the owner shou
   assert.match(shown.out, /check-runway: \d+ errors?, \d+ warnings? \(\d+ runway files?\)/);
 });
 
-test("the real repository tree: the owner's cut-off for Encore Cloud is before the go or no-go (30 Nov)", () => {
-  const day = (d) => runCheck({ root: repo, today: new Date(`${d}T12:00:00Z`) });
-  assert.equal(day("2026-11-28").errors.filter((f) => f.id === "A5").length, 0);
-  // errorAfter (2026-11-29) is the first day of the error, a day before the go or no-go.
-  for (const d of ["2026-11-29", "2026-11-30", "2026-12-01"]) {
-    const late = day(d).errors.filter((f) => f.id === "A5");
-    assert.ok(late.length >= 2, `${d}: staging and production of the backend are errors`);
-    assert.ok(late.every((f) => f.file === "services/runway.yaml"));
+test("the real repository tree: Encore Cloud runs staging and production inside our GCP projects, no legacy path", () => {
+  // CTO, 1 Dec (ACA-2962): the root file has no legacy.encore-cloud block and a gcp account holds the projects,
+  // so A5 says nothing about the backend on any day, before or after the old cut-off.
+  for (const d of ["2026-11-28", "2026-11-29", "2026-12-01", "2027-06-01"]) {
+    const r = runCheck({ root: repo, today: new Date(`${d}T12:00:00Z`) });
+    assert.deepEqual(
+      [...r.errors, ...r.warnings].filter((f) => f.id === "A5"),
+      [],
+      `${d}: no A5 finding`,
+    );
   }
 });

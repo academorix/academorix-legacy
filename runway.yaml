@@ -35,10 +35,20 @@ accounts:
     provider: sanity
     purpose: the landing's Sanity project and the hosted studio
     status: confirmed
+  gcp:
+    provider: gcp
+    purpose: Google Cloud, one project per environment (owner, 27 Nov); Encore Cloud runs the backend's production and staging inside these projects
+    status: confirmed
+    billing: the Figentra Google Cloud billing account, the company's only one (by name only; its id is never written in a file)
+    projects:
+      production: { project: academorix-prod, region: me-central1 }
+      staging: { project: academorix-staging, region: europe-west1 }
+    note: project ids and regions as infra/gcp-app/envs/*.tfvars and infra/gcp-bootstrap.sh give them; production is in Doha (me-central1)
   encore-cloud:
     provider: encore
-    purpose: Encore Cloud's own staging and prod environments (the legacy path; the AWS variants replace them)
+    purpose: Encore Cloud builds and rolls out the backend; production and staging run INSIDE our GCP projects (account gcp; Encore envs production-gcp in Doha, staging-gcp), dev and pull request previews on Encore's own hosting
     status: confirmed
+    note: not a legacy path (CTO, 1 Dec). The AWS variants (staging-aws, production-aws on ks) stay a planned move, picked by the repository variables STAGING_ENCORE_ENV and PROD_ENCORE_ENV
 
 environments:
   ci:
@@ -159,12 +169,6 @@ managed:
     owner: mobile-revamp
     backup: vendor
     note: EAS build, submit and update services
-
-legacy:
-  encore-cloud:
-    endsWhen: the repository variables STAGING_ENCORE_ENV=staging-aws and PROD_ENCORE_ENV=prod-aws are both set, so the AWS variants carry every deploy
-    errorAfter: "2026-11-29"
-    note: the date is the owner's (18 Nov) and must come before both the go or no-go on Mon 30 Nov and the Oryx import, provisional for Thu 3 Dec; from 2026-11-29 the check turns the Encore Cloud legacy warning into an error, so the cut-over to the AWS variants has to be done by then
 
 approval:
   gate: approve-production

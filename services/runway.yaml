@@ -55,12 +55,10 @@ environments:
     data: none
   staging:
     trigger: push to main, or workflow_dispatch env=staging (backend.yml; tests first, rollout by sha with skip_tests)
-    target: Encore env staging, or the variable STAGING_ENCORE_ENV
+    target: Encore env named by the variable STAGING_ENCORE_ENV (staging-gcp, which Encore Cloud runs inside our GCP project academorix-staging, europe-west1; the account gcp in the root file), or staging when it is unset
     hosts: [staging.api.academorix.com]
     approval: none
     account: encore-cloud
-    state: legacy
-    endsWhen: the repository variables STAGING_ENCORE_ENV=staging-aws and PROD_ENCORE_ENV=prod-aws are both set, so the AWS variants carry every deploy
     data: none
   staging-aws:
     trigger: "workflow_dispatch env=staging-aws (backend.yml, the env alone; #968), or the staging run when STAGING_ENCORE_ENV is staging-aws"
@@ -72,12 +70,10 @@ environments:
     data: none
   production:
     trigger: workflow_dispatch env=prod on main only (also the rollback path with an input sha); after approve-production
-    target: Encore env prod, or the variable PROD_ENCORE_ENV (prod or prod-aws only)
+    target: Encore env named by the variable PROD_ENCORE_ENV, production-gcp or prod-aws only (backend.yml refuses anything else); production-gcp is run by Encore Cloud inside our GCP project academorix-prod in Doha (me-central1; the account gcp in the root file)
     hosts: [api.academorix.com]
     approval: approve-production
     account: encore-cloud
-    state: legacy
-    endsWhen: the repository variables STAGING_ENCORE_ENV=staging-aws and PROD_ENCORE_ENV=prod-aws are both set, so the AWS variants carry every deploy
     data: special
   production-aws:
     trigger: the same production run when the variable PROD_ENCORE_ENV is prod-aws (backend.yml accepts prod or prod-aws only)

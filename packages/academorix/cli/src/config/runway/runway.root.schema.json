@@ -251,7 +251,7 @@
       "additionalProperties": false,
       "required": ["provider", "purpose"],
       "properties": {
-        "provider": { "enum": ["aws", "cloudflare", "expo", "encore", "sanity"] },
+        "provider": { "enum": ["aws", "cloudflare", "expo", "encore", "gcp", "sanity"] },
         "id": {
           "type": "string",
           "pattern": "^\\d{12}$",
@@ -261,6 +261,26 @@
           "type": "string",
           "pattern": "^[A-Z][A-Z0-9_]*$",
           "description": "Name of the repository variable that holds the id."
+        },
+        "billing": {
+          "type": "string",
+          "minLength": 1,
+          "description": "gcp: the billing account BY NAME only; its id is never written here."
+        },
+        "projects": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["project", "region"],
+            "properties": {
+              "project": { "type": "string", "pattern": "^[a-z][a-z0-9-]{4,28}[a-z0-9]$" },
+              "region": { "type": "string", "pattern": "^[a-z]+-[a-z]+[0-9]+$" }
+            }
+          },
+          "description": "gcp: environment -> the project id (not a secret) and its region, as infra/gcp-* gives them."
         },
         "purpose": { "type": "string", "minLength": 1 },
         "status": { "enum": ["confirmed", "owner-to-confirm"] },

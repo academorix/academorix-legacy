@@ -11,7 +11,8 @@
 //   A3  W  account alias not defined in the root; AWS aliases with no id (one summary); an id written in a unit file;
 //       E  two aliases with one id; a confirmed AWS alias with no id; the id copies in infra configs differ from the root's `ks`
 //   A4  E  an environment's account belongs to the provider its kind implies
-//   A5  W  Encore Cloud staging / production (the legacy path); E on and from the root's `errorAfter` date
+//   A5  W  Encore Cloud staging / production while the root's `legacy.encore-cloud` declares that path (or an
+//          environment says state: legacy); E on and from the root's `errorAfter` date
 //   A6  E  an AWS environment names no account
 //   D1  E  personal / special data only in the root's regions (or a named exception); edge / none only for data none; W region unknown
 //   D2  E  data other than none needs a backup (on the unit, or on the component)
@@ -292,9 +293,14 @@ export function runRules({ root, units = [], rootFile = null, today = new Date()
       }
 
       // A5: the Encore Cloud legacy path (staging / production only; dev and preview stay on Encore Cloud by design).
+      // Encore Cloud staging / production are legacy only while the root declares it: since 1 Dec (CTO) Encore
+      // Cloud runs them inside our own GCP projects, and the root has no legacy.encore-cloud block.
       if (
         d.kind === "encore-service-group" &&
-        (env.state === "legacy" || (account === "encore-cloud" && STRICT.includes(logical)))
+        (env.state === "legacy" ||
+          (account === "encore-cloud" &&
+            STRICT.includes(logical) &&
+            r.legacy?.["encore-cloud"] !== undefined))
       ) {
         const ends = r.legacy?.["encore-cloud"]?.endsWhen ?? env.endsWhen ?? "no end is stated";
         const after = r.legacy?.["encore-cloud"]?.errorAfter;

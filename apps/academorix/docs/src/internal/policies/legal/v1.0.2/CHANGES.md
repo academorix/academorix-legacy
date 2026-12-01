@@ -1,8 +1,8 @@
 # Academorix legal documents v1.0.2: changes against v1.0.1
 
-The history of the text before this version is in `apps/academorix/docs/src/internal/policies/legal/v1.0/CHANGES.md` and
-`apps/academorix/docs/src/internal/policies/legal/v1.0.1/CHANGES.md`. Versions 1.0 and 1.0.1 stay in `apps/academorix/docs/src/internal/policies/legal/v1.0/` and
-`apps/academorix/docs/src/internal/policies/legal/v1.0.1/` exactly as they were published (their `SHA256SUMS` unchanged): they are the archive,
+The history of the text before this version is in `docs/legal/v1.0/CHANGES.md` and
+`docs/legal/v1.0.1/CHANGES.md`. Versions 1.0 and 1.0.1 stay in `docs/legal/v1.0/` and
+`docs/legal/v1.0.1/` exactly as they were published (their `SHA256SUMS` unchanged): they are the archive,
 and every acceptance of them keeps the version and the hash that was accepted.
 
 ## 1. Terms: the pilot agreement and the trial clause, 29 November 2026 (ACA-2753)
@@ -32,12 +32,12 @@ The change is **not material**; the version stays 1.0.2.
   right and nobody gains a duty. Version 1.0.2 becomes current when the release that carries it reaches
   production, with no forced re-acceptance. An academy that accepted v1.0 or v1.0.1 is not asked to accept
   again; its acceptance keeps the version and the hash it accepted (`LEGAL_DOCUMENTS` in
-  `packages/academorix/domain/src/core/platform/requirements.ts`: `material: false`, `supersedes: "1.0.1"`, in
-  `LEGAL_VERSIONS` of `packages/academorix/domain/src/core/platform/legal-acceptance.ts`). A new acceptance records v1.0.2
+  `packages/academorix/domain/src/requirements.ts`: `material: false`, `supersedes: "1.0.1"`, in
+  `LEGAL_VERSIONS` of `packages/academorix/domain/src/legal-acceptance.ts`). A new acceptance records v1.0.2
   and its hash.
 - **Version line.** The Terms print "Version 1.0.2" and no effective date: the effective date of a version
   is the day the release that carries it reaches production, as for v1.0.1, so no date is written into the
   text. (Privacy and the DPA keep their v1.0.1 version line, "Version 1.0 · Effective 1 December 2026".)
 - **Pins:** `SHA256SUMS` in this folder; the website's generated modules come from this folder
-  (`node packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs`), and `--check` also proves that v1.0 and v1.0.1 still render to the
+  (`node tools/scripts/legal-v1.mjs`), and `--check` also proves that v1.0 and v1.0.1 still render to the
   modules production served.

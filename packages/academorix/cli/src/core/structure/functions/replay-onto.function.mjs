@@ -33,6 +33,7 @@ import {
   stepEdits,
 } from "./replay-record.function.mjs";
 import { isPinnedFingerprint } from "./gitleaks-fingerprint.function.mjs";
+import { isLegalRecordPath } from "./legal-record.function.mjs";
 import { relativeSpecifiers, resolveSpecifier, specifierFor } from "./move-engine.function.mjs";
 
 /** The repository the CLI runs from: its TypeScript parses, its oxfmt formats (the tree carried into may have no install). */
@@ -1174,7 +1175,10 @@ export function transplant({ repoRoot, onto, from, to, mapRef = onto, record = n
       continue;
     }
     const ours = nowFiles.has(f.dest) ? blobAt(repoRoot, onto, f.dest) : null;
-    const textual = !binary(theirs) && !binary(base) && !binary(ours);
+    // a file of a versioned legal record folder is the record itself (SHA256SUMS pins it, acceptances hash it): it is
+    // carried as development's bytes, never re-pointed, normalised or merged line by line
+    const legal = isLegalRecordPath(f.dest) || isLegalRecordPath(f.path);
+    const textual = !legal && !binary(theirs) && !binary(base) && !binary(ours);
     const nb = textual ? normalize(base, f.path, map.fromFiles, from, f.dest) : null;
     const nt = textual ? normalize(theirs, f.path, toFiles, to, f.dest) : null;
     if (nt) {
@@ -1185,7 +1189,7 @@ export function transplant({ repoRoot, onto, from, to, mapRef = onto, record = n
         if (fx.file === f.dest && editKind(fx) === "text")
           nt.text = applyTextEdit(nt.text, fx).text;
     }
-    work.push({ f, ours, base, theirs, textual, nb, nt });
+    work.push({ f, ours, base, theirs, textual, legal, nb, nt });
   }
   // both sides through the repository's formatter, as the restructured files went through it
   const fb = formatTexts(
@@ -1202,7 +1206,7 @@ export function transplant({ repoRoot, onto, from, to, mapRef = onto, record = n
     w.nt.text = ft.get(w.f.dest);
     devText.set(w.f.dest, { base: w.nb.text, theirs: w.nt.text });
   }
-  for (const { f, ours, base, theirs, textual, nb, nt } of work) {
+  for (const { f, ours, base, theirs, textual, legal, nb, nt } of work) {
     let result;
     if (ours === null) {
       result = nt ? Buffer.from(nt.text, "utf8") : theirs;
@@ -1215,8 +1219,10 @@ export function transplant({ repoRoot, onto, from, to, mapRef = onto, record = n
         spots.push({
           file: f.dest,
           path: f.path,
-          kind: "binary",
-          note: "both sides changed a binary file: development's side wins",
+          kind: legal ? "legal record" : "binary",
+          note: legal
+            ? "both sides changed a file of a versioned legal record folder: development's bytes win, as written"
+            : "both sides changed a binary file: development's side wins",
         });
       }
       f.result = "merged";

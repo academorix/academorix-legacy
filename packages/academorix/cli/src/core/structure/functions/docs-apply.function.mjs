@@ -18,6 +18,7 @@ import { fixups as defaultFixups } from "../../../config/structure/docs-fixups.c
 import * as defaults from "../../../config/structure/docs-homes.config.mjs";
 import { collectionOf } from "./docs-plan.function.mjs";
 import { makeMapper, rewriteReferences, treeOracle } from "./docs-rewrite.function.mjs";
+import { isLegalRecordPath } from "./legal-record.function.mjs";
 
 const git = (root, ...args) =>
   execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
@@ -121,7 +122,9 @@ export function planRewrites(root, plan, { active, moving, cfg = defaults }) {
   const notes = [];
   const index = `${plan.internalRoot}/README.md`; // written from the map, old paths and all
   for (const file of [...files].sort()) {
-    if (file === index || skipped(file, cfg) || pinned.has(file)) continue;
+    // a versioned legal record folder is never rewritten, pinned by SHA256SUMS or not (its CHANGES.md, README)
+    if (file === index || skipped(file, cfg) || pinned.has(file) || isLegalRecordPath(file))
+      continue;
     const e = moving.has(file) ? plan.files[file] : undefined;
     if (e && !e.to) continue; // deleted or merged: nothing to rewrite
     const newFile = e?.to ?? file;

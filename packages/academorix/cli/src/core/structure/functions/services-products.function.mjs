@@ -19,6 +19,7 @@ import { readerEdits } from "./services-apply.function.mjs";
 import { repairRelativeReads } from "./services-reads.function.mjs";
 import { listServices } from "./services-plan.function.mjs";
 import { repairStaleReferences } from "./stale-paths.function.mjs";
+import { isLegalRecordPath } from "./legal-record.function.mjs";
 
 /** The shared code of the services: it is no service, so it sits in the platform product under a name that says what it is. */
 export const SERVICE_KIT_FROM = "services/lib";
@@ -275,7 +276,9 @@ function trackedText(repo) {
     encoding: "utf8",
     maxBuffer: 1 << 28,
   });
-  return listed.split("\0").filter((f) => f && !BINARY.test(f) && existsSync(join(repo, f)));
+  return listed
+    .split("\0")
+    .filter((f) => f && !BINARY.test(f) && !isLegalRecordPath(f) && existsSync(join(repo, f)));
 }
 
 const TOKEN =
@@ -481,7 +484,9 @@ export function repairStale(repo, { under = ["services/"], dryRun = false } = {}
     encoding: "utf8",
     maxBuffer: 1 << 28,
   });
-  const files = listed.split("\0").filter((f) => f && existsSync(join(repo, f)));
+  const files = listed
+    .split("\0")
+    .filter((f) => f && !isLegalRecordPath(f) && existsSync(join(repo, f)));
   const read = (path) => {
     const file = join(repo, path);
     return existsSync(file) && statSync(file).isFile() ? readFileSync(file, "utf8") : undefined;

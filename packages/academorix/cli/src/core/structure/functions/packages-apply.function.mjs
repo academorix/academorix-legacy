@@ -16,6 +16,7 @@ import {
   verifyResolves,
 } from "./move-engine.function.mjs";
 import { pendingMoves } from "./packages-plan.function.mjs";
+import { isLegalRecordPath } from "./legal-record.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const FIXUPS_FILE = join(here, "../../../config/structure/packages-fixups.json");
@@ -41,7 +42,7 @@ const tracked = (repoRoot) =>
     .toString("utf8")
     .split("\0")
     .filter(Boolean)
-    .filter((f) => !NO_REWRITE.some((p) => f.startsWith(p)))
+    .filter((f) => !NO_REWRITE.some((p) => f.startsWith(p)) && !isLegalRecordPath(f))
     // an applied migration is immutable, even in a comment
     .filter((f) => !/(^|\/)migrations\//.test(f));
 

@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: proves `structure replay --onto`: a development range is carried onto a restructured tree through the move map (renamed files merged three-way at their new place, new files placed where their folder's files went, tests by the tests' vote, deletions followed, copies of one file paired by their paths), development's side wins where both changed a line and the spot is listed, the rewriter re-points what the carried lines name (specifiers, the climb to the root and paths joined to it, file and folder URLs, registry strings, repo paths of moved files and folders, in shell, regex and part-joined forms), a key the restructure deleted stays deleted, every carried file holds development's lines, a stale path and a removed line left in an extracted file are listed until the record resolves them, the committed m1 transplant record is well formed, a file the restructure deleted is listed, a second run writes nothing, a gitleaks fingerprint pinned to a commit survives a replay byte for byte, and the transplant refuses a dirty tree or the wrong commit.
+// Purpose: proves `structure replay --onto`: a development range is carried onto a restructured tree through the move map (renamed files merged three-way at their new place, new files placed where their folder's files went, tests by the tests' vote, deletions followed, copies of one file paired by their paths), development's side wins where both changed a line and the spot is listed, the rewriter re-points what the carried lines name (specifiers, the climb to the root and paths joined to it, file and folder URLs, registry strings, repo paths of moved files and folders, in shell, regex and part-joined forms), a key the restructure deleted stays deleted, every carried file holds development's lines, a stale path and a removed line left in an extracted file are listed until the record resolves them, the committed m1 transplant record is well formed, a file the restructure deleted is listed, a second run writes nothing, a gitleaks fingerprint pinned to a commit survives a replay byte for byte, a versioned legal record folder is carried as development's bytes and never re-pointed, and the transplant refuses a dirty tree or the wrong commit.
 // Boundary: builds throwaway git repositories under the OS temp directory; never touches the real repository.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands)
@@ -42,6 +42,7 @@ import {
   fingerprintSpans,
   isPinnedFingerprint,
 } from "../../src/core/structure/functions/gitleaks-fingerprint.function.mjs";
+import { isLegalRecordPath } from "../../src/core/structure/functions/legal-record.function.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
@@ -768,6 +769,96 @@ test("transplant: a planted .gitleaksignore fingerprint survives a replay unchan
     got,
     /^# fixture in app\/src\/functions\/rate\.ts$/m,
     "a comment line says where the file lives now",
+  );
+  assert.deepEqual(r.stale, []);
+  assert.deepEqual(r.missing, []);
+});
+
+const LEGAL_V1 = "docs/legal/v1.0";
+const NEW_LEGAL = "docs/internal/policies/legal";
+
+test("a versioned legal record folder is recognised at any depth, and only a version folder", () => {
+  assert.equal(isLegalRecordPath("docs/legal/v1.0.2/CHANGES.md"), true);
+  assert.equal(
+    isLegalRecordPath("apps/academorix/docs/src/internal/policies/legal/v1.0.2/CHANGES.md"),
+    true,
+  );
+  assert.equal(isLegalRecordPath("docs/legal/v2.2/SHA256SUMS"), true);
+  assert.equal(isLegalRecordPath("./docs/legal/v1.0/terms.en.md"), true);
+  assert.equal(isLegalRecordPath("docs/legal/pilot-agreement.md"), false);
+  assert.equal(isLegalRecordPath("docs/legal/drafts/terms.md"), false);
+  assert.equal(
+    isLegalRecordPath("docs/legal/v1.0"),
+    false,
+    "the folder itself is not a file in it",
+  );
+  assert.equal(isLegalRecordPath("apps/web/lib/marketing/content/legal-version.ts"), false);
+  assert.equal(isLegalRecordPath(undefined), false);
+});
+
+test("transplant: a versioned legal record folder is carried as development's bytes, never re-pointed", () => {
+  const repo = join(root, `r${(n += 1)}`);
+  mkdirSync(repo, { recursive: true });
+  git(repo, "init", "-q");
+  git(repo, "config", "user.name", "replay test");
+  git(repo, "config", "user.email", "replay-test@example.invalid");
+  const CHANGES = `# v1.0\n\nThe text is ${LEGAL_V1}/terms.md; prices in app/src/lib/price.ts.\n`;
+  write(repo, {
+    "app/src/lib/price.ts": PRICE,
+    "app/src/lib/rate.ts": "export const rate = 2;\n",
+    [`${LEGAL_V1}/terms.md`]: "Terms, version 1.0.\n",
+    [`${LEGAL_V1}/CHANGES.md`]: CHANGES,
+    "docs/legal/README.md": `The record: ${LEGAL_V1}/terms.md.\n`,
+  });
+  git(repo, "commit", "-q", "-m", "base");
+  const base = git(repo, "rev-parse", "HEAD");
+  git(repo, "checkout", "-q", "-b", "dev");
+  // development adds a version (naming the old paths, as its published text does) and amends the old one's history
+  const V101 = `# v1.0.1\n\nSince ${LEGAL_V1}/CHANGES.md: app/src/lib/rate.ts is 2.\n`;
+  const CHANGES_DEV = `${CHANGES}\nAmended: see docs/legal/v1.0.1/CHANGES.md and app/src/lib/rate.ts.\n`;
+  write(repo, {
+    "docs/legal/v1.0.1/CHANGES.md": V101,
+    "docs/legal/v1.0.1/terms.md": "Terms, version 1.0.1.\n",
+    [`${LEGAL_V1}/CHANGES.md`]: CHANGES_DEV,
+  });
+  git(repo, "commit", "-q", "-m", "development");
+  const to = git(repo, "rev-parse", "HEAD");
+  // the restructure moves the record folders and the code, and (the wb1 defect) re-points a path inside the record
+  git(repo, "checkout", "-q", "-b", "restructured", base);
+  mkdirSync(join(repo, "docs/internal/policies"), { recursive: true });
+  git(repo, "mv", "docs/legal", NEW_LEGAL);
+  mkdirSync(join(repo, "app/src/functions"), { recursive: true });
+  git(repo, "mv", "app/src/lib/price.ts", "app/src/functions/price.ts");
+  git(repo, "mv", "app/src/lib/rate.ts", "app/src/functions/rate.ts");
+  write(repo, {
+    [`${NEW_LEGAL}/v1.0/CHANGES.md`]: CHANGES.replace(LEGAL_V1, `${NEW_LEGAL}/v1.0`).replace(
+      "app/src/lib/price.ts",
+      "app/src/functions/price.ts",
+    ),
+  });
+  git(repo, "commit", "-q", "-m", "restructure");
+  const onto = git(repo, "rev-parse", "HEAD");
+  const r = transplant({ repoRoot: repo, onto, from: base, to });
+  const at = (p) => r.files.find((f) => f.path === p);
+  assert.equal(at("docs/legal/v1.0.1/CHANGES.md").dest, `${NEW_LEGAL}/v1.0.1/CHANGES.md`);
+  assert.equal(
+    readFileSync(join(repo, NEW_LEGAL, "v1.0.1/CHANGES.md"), "utf8"),
+    V101,
+    "a new version's text is development's bytes: no path in it re-pointed",
+  );
+  assert.equal(
+    readFileSync(join(repo, NEW_LEGAL, "v1.0/CHANGES.md"), "utf8"),
+    CHANGES_DEV,
+    "both sides changed a record file: development's bytes win whole, the restructure's re-pointing is gone",
+  );
+  assert.ok(
+    r.spots.some((s) => s.file === `${NEW_LEGAL}/v1.0/CHANGES.md` && s.kind === "legal record"),
+    "the both-changed record file is listed",
+  );
+  assert.equal(
+    r.rewrites.some((w) => isLegalRecordPath(w.file)),
+    false,
+    "no rewrite lands in a record folder",
   );
   assert.deepEqual(r.stale, []);
   assert.deepEqual(r.missing, []);

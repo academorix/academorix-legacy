@@ -28901,6 +28901,8 @@
   "error.code.invalid_cursor": "La referencia de la página ya no es válida. Vuelve a cargar la lista.",
   "error.code.invalid_date": "Una fecha o una hora no es válida.",
   "error.code.safety_consent_wording_changed": "El texto de este consentimiento ha cambiado. Actualiza la app, lee el nuevo texto y vuelve a responder.",
+  "error.code.safety_adult_decides_consent": "Ahora esta decisión le corresponde al propio deportista.",
+  "error.code.people_adult_decides_consent": "Ahora esta decisión le corresponde al propio deportista.",
   "error.code.safety_rtp_already_moved": "Otro entrenador ya movió a este niño a otra etapa; actualiza para ver lo último.",
   "setting.signup.inviteOnly": "Registro solo por invitación",
   "error.code.safety_rtp_unknown_stage": "No se conoce esa etapa de vuelta al juego. Actualiza e inténtalo de nuevo.",

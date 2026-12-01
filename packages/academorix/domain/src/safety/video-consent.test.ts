@@ -37,12 +37,9 @@ const entry = (kind: ConsentCenterKind, granted: boolean): ConsentEntry => ({
 describe("video analysis consent (ADR 0041)", () => {
   it("is its own opt-in kind, decided by an adult athlete for themselves", () => {
     expect(CONSENT_CENTER_KINDS).toContain("video_analysis");
-    expect(SELF_DECIDED_CONSENT_KINDS).toEqual([
-      "ai",
-      "video_analysis",
-      "leaderboard_name",
-      "skills_challenges",
-    ]);
+    // R6 (ACA-2584): from 18 the athlete decides every kind, this one included.
+    expect(SELF_DECIDED_CONSENT_KINDS).toContain("video_analysis");
+    expect(SELF_DECIDED_CONSENT_KINDS).toEqual(CONSENT_CENTER_KINDS);
   });
 
   it("no decision means no; photo, video and AI do not stand in for it", () => {

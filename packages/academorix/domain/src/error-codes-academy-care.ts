@@ -655,6 +655,9 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_choose_at_least_one_part_or_reset",
   "safety_500_athletes_per_call_at_most",
   "safety_adult_decides_ai",
+  // R6 hotfix (ACA-2584): from 18 a guardian decides no consent kind
+  "safety_adult_decides_consent",
+  "people_adult_decides_consent",
   // added with the integrate/launch merge (fourth launch merge: batch 2)
   "attendance_observedat_must_be_iso_date_time",
   "attendance_sentat_must_be_iso_date_time",

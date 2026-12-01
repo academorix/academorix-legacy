@@ -29835,6 +29835,8 @@
   "console.home.enrolment.title": "Inscription",
   "mobile.marketing.offer.tag": "Offre",
   "error.code.safety_consent_wording_changed": "La formulation de ce consentement a changé. Mettez à jour l’app, lisez la nouvelle formulation, puis répondez de nouveau.",
+  "error.code.safety_adult_decides_consent": "C’est désormais à l’athlète lui-même de décider.",
+  "error.code.people_adult_decides_consent": "C’est désormais à l’athlète lui-même de décider.",
   "console.rest.till.method.card_on_file": "Carte enregistrée",
   "marketing.ab.summary": "{variants} variantes · {share} % en test · selon {metric} · après {hours} h",
   "help.related.venue.label": "Lieu",

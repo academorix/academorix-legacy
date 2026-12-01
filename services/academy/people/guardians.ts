@@ -11,6 +11,7 @@ import {
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 
+import { ADULT_DECIDES_CONSENT, guardianDecidesConsent } from "../../lib/adult-consent";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -315,7 +316,12 @@ interface SetConsentsRequest {
   guardianUserId?: string;
 }
 
-/** Guardians record their own decision; staff record one on a guardian's behalf. */
+/**
+ * Guardians record their own decision; staff record one on a guardian's behalf. R6 (ACA-2584, CTO
+ * ruling FIG-88, 28 Nov; main hotfix 1 Dec): from the athlete's 18th birthday neither takes a new
+ * decision on any kind (`people_adult_decides_consent`), nor for an athlete with no readable birth
+ * date (fails closed); only the athlete decides. Decisions already on record are not changed.
+ */
 export const setConsents = api(
   { expose: true, auth: true, method: "PUT", path: "/people/athletes/:athleteId/consents" },
   async (req: SetConsentsRequest): Promise<GuardianViewWire> =>
@@ -341,6 +347,11 @@ export const setConsents = api(
             const v = await loadViewer(em, a);
             const { athlete: athleteInner } = await visibleAthlete(em, v, req.athleteId);
             const as = guardianOrStaff(v, athleteInner, "guardians.manage", "record consent");
+            // R6: a guardian's decision (theirs, or staff recording it for them) never counts for
+            // an athlete of 18 or over, or of unknown age. After the access check, so another
+            // family's athlete still answers as before.
+            if (!guardianDecidesConsent(athleteInner.dateOfBirth))
+              throw coded.failedPrecondition("people_adult_decides_consent", ADULT_DECIDES_CONSENT);
             const targetInner =
               as === "guardian" ? (req.guardianUserId ?? a.userID) : req.guardianUserId;
             if (as === "guardian" && targetInner !== a.userID)

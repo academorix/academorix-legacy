@@ -16,6 +16,7 @@ import { createHmac } from "node:crypto";
 import { files, iam, notifications, scheduling } from "~encore/clients";
 import { coded } from "../../lib/errors";
 import { ownLoginOf } from "../../lib/own-login";
+import { ADULT_DECIDES_CONSENT, guardianDecidesConsent } from "../../lib/adult-consent";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
@@ -176,13 +177,23 @@ export async function requireGuardian(em: Em, a: Caller, athleteId: string): Pro
 }
 
 /**
- * Who may read and decide one athlete's consents: a guardian always; an adult athlete (18+) for
- * themself, only for the "ai" (C9) and "video_analysis" (ADR 0041) decisions
- * (SELF_DECIDED_CONSENT_KINDS: adult athletes decide those for themselves). Anyone else
- * gets not_found (another family's child is indistinguishable from none).
+ * Who may read and decide one athlete's consents: a guardian reads always and decides only while
+ * the athlete is a child; an adult athlete (18+) reads and decides every kind for themself
+ * (SELF_DECIDED_CONSENT_KINDS, R6). Anyone else gets not_found (another family's child is
+ * indistinguishable from none). R6 (ACA-2584, CTO ruling FIG-88, 28 Nov; main hotfix 1 Dec): from
+ * the 18th birthday a guardian's NEW decision on any kind is refused
+ * (`safety_adult_decides_consent`; "ai" keeps its older code), and so is one for an athlete with no
+ * readable birth date (fails closed, `guardianDecidesConsent`). Decisions already on record are not
+ * changed.
  */
 export const ADULT_DECIDES_AI =
   "From 18 an athlete decides Academorix AI for themself, in their own Consent Centre";
+
+/** R6: refuse a new consent decision a guardian would make for an adult (or unknown-age) athlete. */
+export function refuseGuardianDecisionForAdult(x: Pick<Athlete, "dateOfBirth">): void {
+  if (!guardianDecidesConsent(x.dateOfBirth))
+    throw coded.failedPrecondition("safety_adult_decides_consent", ADULT_DECIDES_CONSENT);
+}
 
 export async function requireConsentDecider(
   em: Em,
@@ -196,6 +207,9 @@ export async function requireConsentDecider(
     // From 18 an athlete decides Academorix AI for themself, not their guardian (owner decision).
     if (kind === "ai" && ageOf(athlete) >= 18)
       throw coded.failedPrecondition("safety_adult_decides_ai", ADULT_DECIDES_AI);
+    // R6: from 18 the athlete decides every other kind too (unknown age fails closed); the
+    // guardian still reads (`kind === null`).
+    if (kind !== null) refuseGuardianDecisionForAdult(athlete);
     return { athlete, asSelf: false };
   }
   if ((await selfAthleteOf(em, a.userID)) === athleteId) {

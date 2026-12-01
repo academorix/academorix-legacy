@@ -620,8 +620,9 @@ export const setConsent = api(
       const out = await write(a, "setConsent", req.idempotencyKey, async (em) => {
         if (!(CONSENT_CENTER_KINDS as readonly string[]).includes(req.kind))
           throw coded.invalidArgument("safety_unknown_consent", "Unknown consent");
-        // A guardian decides every kind; an adult athlete only their own "ai" (C9) and
-        // "video_analysis" (ADR 0041) decisions.
+        // A guardian decides every kind while the athlete is a child; from 18 only the athlete
+        // decides, every kind (R6: a guardian's new decision answers
+        // `safety_adult_decides_consent`, and so does one for an athlete of unknown age).
         const { athlete: x, asSelf } = await requireConsentDecider(em, a, req.athleteId, req.kind);
         // From 18 only the athlete's own "ai" decision counts, so their first "yes" is recorded
         // even when a guardian's lapsed "yes" is the latest row.

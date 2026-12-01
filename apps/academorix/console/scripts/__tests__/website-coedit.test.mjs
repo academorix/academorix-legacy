@@ -243,3 +243,20 @@ test("a read-only academy gets a read-only shared editor (the server's canEdit, 
   );
   assert.match(src, /const editable = canEditShared\(shared\) && state\?\.canEdit === true;/);
 });
+
+test("a site session whose chunk failed to load is closed, never saved or editable (ACA-2931)", () => {
+  // useSiteLiveDoc's state when the lazy doc-session import is rejected (collaboration.tsx).
+  const failed = {
+    status: "unavailable",
+    synced: false,
+    error: "load_failed",
+    refused: null,
+  };
+  const status = sharedStatus({ ...base, state: failed });
+  assert.deepEqual(status, { kind: "closed" });
+  assert.equal(canEditShared(status), false);
+  // No session at all reads "connecting": also not saved, also not editable.
+  const none = sharedStatus({ ...base, state: null });
+  assert.equal(none.kind, "connecting");
+  assert.equal(canEditShared(none), false);
+});

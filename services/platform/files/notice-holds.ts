@@ -18,6 +18,7 @@ import {
   noticeHoldChange,
   sourceAlong,
   sourceHoldReason,
+  sourcesToRecord,
   STAFF_PHOTO_PURPOSE,
   staffPhotoCopies,
   type ChainLink,
@@ -267,8 +268,9 @@ async function applyChanges(
 /**
  * One academy's library copies (ACA-2965; #8d d2): hold the family-visible copies of a staff photo
  * that is not cleared for families (notice pending, replaced, its staff member left, gone), restore
- * the rest. The source photo id of each copy is recorded on the way (whatever the flag), so a
- * later deleted link never loses it. No answer (flag or tenancy), no change.
+ * the rest. The source photo id of each copy is recorded on the way, so a later deleted link
+ * never loses it, only with the flag on (#8d d4, option (b): `sourcesToRecord`; off, the sweep
+ * writes no source id and only releases). No answer (flag or tenancy), no change.
  */
 export async function noticeHoldTenant(
   tenantId: string,
@@ -294,8 +296,9 @@ export async function noticeHoldTenant(
         )
       : [];
     const found = staffPhotoCopies(files, MAX_COPY_DEPTH, await sourcesBySha(em, shas));
-    // Record each copy's source photo id once (never overwritten), so it outlives the chain.
-    const record = found.filter((c) => c.record);
+    // Record each copy's source photo id once (never overwritten), so it outlives the chain; only
+    // with the flag on (#8d d4).
+    const record = sourcesToRecord(flagOn, found);
     if (record.length) {
       const rows = await em.find(FileRow, {
         id: { $in: record.map((c) => fileKey(c.copy.id)) },

@@ -449,7 +449,8 @@ async function reuseEarlier(
       ],
       idempotencyKey: req.idempotencyKey,
     });
-    // ACA-683 #8d: a staff photo keeps its content hash from the moment it exists.
+    // ACA-683 #8d: a staff photo keeps its content hash from the moment it exists (flag on only,
+    // #8d d4: `noteStaffPhotoHash` reads the flag before it decodes or writes anything).
     if (f.purpose === STAFF_PHOTO_PURPOSE)
       await noteStaffPhotoHash(a.tenantID, f.id as string, ORIGINAL, bytes, f.mime);
     if (isDerivable(f))

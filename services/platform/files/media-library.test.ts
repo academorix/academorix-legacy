@@ -699,12 +699,25 @@ describe("staff photo copies held by source photo state (ACA-683 #8d d2)", () =>
   const held = async (w: OpsWorld, id: string) => (await rowOf(w, id)).noticeHeldAt != null;
 
   it("records the source photo id on the copy at copy time, and on a copy of the copy", async () => {
-    flag(false);
+    // Only with the flag on (#8d d4, option (b)).
+    flag(true);
     const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
     const c = await postedCopy(A, staff.id);
     expect(String((await rowOf(A, c.id)).staffPhotoSourceId)).toBe(fileKey(staff.id));
     const c2 = await postedCopy(A, c.id);
     expect(String((await rowOf(A, c2.id)).staffPhotoSourceId)).toBe(fileKey(staff.id));
+  });
+
+  it("flag off: no source photo id at copy time or from the sweep; on, the sweep records it (#8d d4)", async () => {
+    flag(false);
+    const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
+    const c = await postedCopy(A, staff.id);
+    expect((await rowOf(A, c.id)).staffPhotoSourceId ?? null).toBeNull();
+    await noticeHoldTenant(A.tenantId, false);
+    expect((await rowOf(A, c.id)).staffPhotoSourceId ?? null).toBeNull();
+    // Turned on while the chain still stands: the sweep records it.
+    await noticeHoldTenant(A.tenantId, true);
+    expect(String((await rowOf(A, c.id)).staffPhotoSourceId)).toBe(fileKey(staff.id));
   });
 
   it("a replaced photo's copies are held (reason not_current) and stay held", async () => {
@@ -747,7 +760,8 @@ describe("staff photo copies held by source photo state (ACA-683 #8d d2)", () =>
   });
 
   it("a withdrawn photo (file gone) holds every copy down the chain, for good", async () => {
-    flag(false);
+    // The source photo id is recorded at copy time only with the flag on (#8d d4).
+    flag(true);
     const staff = await seed(A, "staff_official_photo", { ownerId: newPublicId("staff") });
     const c = await postedCopy(A, staff.id);
     const c2 = await postedCopy(A, c.id);

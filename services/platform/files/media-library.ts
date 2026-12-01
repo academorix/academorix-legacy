@@ -29,6 +29,7 @@ import { copyChain, noticeHideOn, sourcePhotoRow } from "./notice-holds";
 import { copyRefusedForNotice, copySourceOf, familyVisibleTarget } from "./notice-hold";
 import { getOrm } from "./orm";
 import { sha256Of } from "./reuse";
+import { hashRecordingAllowed } from "./staff-photo-hash";
 import { refuseStaffPhotoCopy } from "./staff-photo-hashes";
 import { DEFAULT_MEDIA_TAKEDOWN_DAYS, MEDIA_TAKEDOWN_DAYS_RANGE } from "./settings-definitions";
 
@@ -596,6 +597,8 @@ export const copyLibraryMedia = api(
               req.idempotencyKey,
             );
           const allowance = storageRefusalBytes((await tenancy.planLimits()).plan);
+          // #8d d4 (option (b)): the copy's source photo id is stored only with the flag on.
+          const recordSource = hashRecordingAllowed(await noticeHideOn());
           const id = newPublicId("file");
           const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", id)}`;
           await careFiles.upload(key, bytes, { contentType: mime });
@@ -606,9 +609,11 @@ export const copyLibraryMedia = api(
             if (!still) throw coded.notFound("files_file_not_found", "file not found");
             if (allowance !== null)
               assertRoomFor(req.purpose, allowance, await storedBytes(em), bytes.length);
-            // #8d d2: the staff photo the copy carries, per source photo id, recorded whatever the
-            // flag, so a later deleted link (a withdrawn or replaced photo) never loses it.
-            const carried = copySourceOf(await copyChain(em, still));
+            // #8d d2: the staff photo the copy carries, per source photo id, so a later deleted
+            // link (a withdrawn or replaced photo) never loses it. #8d d4: only with the flag on;
+            // off, the chain isn't walked for it and nothing is written (the sweep records it
+            // once the flag is on, while the chain still stands).
+            const carried = recordSource ? copySourceOf(await copyChain(em, still)) : null;
             return em.create(FileRow, {
               id: id as never,
               tenantId: a.tenantID as never,

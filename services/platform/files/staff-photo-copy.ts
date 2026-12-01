@@ -171,7 +171,8 @@ export const copyStaffPhoto = api(
         await discardCopy(a, requestKey).catch(() => undefined);
         throw e;
       }
-      // ACA-683 #8d: the copy is a staff photo of this academy: its content hash is kept here.
+      // ACA-683 #8d: the copy is a staff photo of this academy: its content hash is kept here (flag
+      // on only, #8d d4: off, nothing is decoded or written).
       await noteStaffPhotoHash(a.tenantID, id, ORIGINAL, bytes, src.mime);
       return { fileId: id };
     }),

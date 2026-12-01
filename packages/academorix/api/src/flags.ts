@@ -2525,7 +2525,10 @@ export const CAPABILITY_FLAGS = {
    * public see whose DECODED pixels exactly match a staff photo that is not shown and acknowledged
    * (pending, waiting for the notice, withdrawn, replaced) is refused
    * (`files_upload_matches_staff_photo`, services/platform/files/staff-photo-hashes.ts); off,
-   * nothing is decoded or compared (staff photo hashes are still recorded). OFF everywhere,
+   * nothing is decoded or compared, and (#8d d4, CTO ruling 0) nothing about a staff photo's bytes
+   * is processed or stored either: no hash is recorded (upload, copy, widths, the backfill cron
+   * returns before any read) and no copy's source photo id is written; turned on, the backfill
+   * hashes the staff photos that exist then. OFF everywhere,
    * platform only (crons read it, no member behind them): HIGH risk, it stays off until the
    * adversarial verify passes. Off releases every hold within one sweep (5 minutes).
    */

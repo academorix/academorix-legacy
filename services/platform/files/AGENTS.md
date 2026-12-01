@@ -168,10 +168,10 @@
   member left, or an unknown state) is refused with `files_upload_matches_staff_photo`: the row,
   its scan entry and its object go, audited `file.staff_photo_match_refused` (file ids only).
   Staff photo hashes live in `staff_photo_hashes` (original + each derived width, recorded at
-  upload, copy and derive, whatever the flag; they outlive the file so a withdrawn photo keeps
-  matching) and are backfilled by `files-staff-photo-hash-backfill` (15 minutes) and on demand
-  before each check. Exact only: a crop, resize or lossy re-encode passes (perceptual hashing is a
-  phase-2 item); no face detection or recognition.
+  upload, copy and derive; they outlive the file so a withdrawn photo keeps matching) and are
+  backfilled by `files-staff-photo-hash-backfill` (15 minutes) and on demand before each check.
+  Exact only: a crop, resize or lossy re-encode passes (perceptual hashing is a phase-2 item); no
+  face detection or recognition.
 - Adversarial verify fixes (ACA-683 #8d d3). The decoder is chosen by the bytes (`ftyp` brand),
   never the declared type alone (a PNG declared as HEIC is still compared by its pixels). Every
   decoded form of an upload is compared (`decodedImageForms`): the stored pixels, the pixels with
@@ -183,6 +183,17 @@
   and the matched staff photo ids only), so a library item whose chain says nothing (uploaded
   before it was a staff photo, or the same picture cleared on another staff record) can't carry a
   staff photo that is not cleared.
+- Flag off = no processing (ACA-683 #8d d4, CTO ruling 0 + option (b)). Nothing about a staff
+  photo's bytes is read, decoded, hashed or stored unless `staffPhoto.hideUnacknowledgedPublished`
+  is ON (`hashRecordingAllowed`; unreadable counts as off for recording): the backfill cron reads
+  the flag first and per academy and returns before any read or write; `completeUpload`, the reuse
+  path, the cross-academy copy and derive's 256 / 1024 px widths (oriented rows included) go
+  through `noteStaffPhotoHash` / `staffPhotoUploadGate`, which read the flag before downloading or
+  decoding; `files.staff_photo_source_id` is written neither by `copyLibraryMedia` nor by the
+  notice sweep (`sourcesToRecord`) with the flag off. When it turns on, the backfill covers the
+  photos that exist then; one withdrawn or deleted while it was off can't be matched (ACA-2993
+  item 15). Files migrations 15 and 16 stay (an empty table and a null column are inert). Any new
+  path that hashes a staff photo or writes a source id reads the flag first.
 
 ## PII
 

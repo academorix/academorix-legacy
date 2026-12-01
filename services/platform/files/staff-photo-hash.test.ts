@@ -10,6 +10,7 @@ import {
   decodedImageHash,
   hashCheckedUpload,
   hashesMatch,
+  hashRecordingAllowed,
   imageHashes,
   matchVerdict,
   MAX_FRAMES,
@@ -417,5 +418,13 @@ describe("adversarial re-uploads (ACA-683 #8d d3)", () => {
       hashesMatch({ pixel: null, bytes: "" }, { pixelSha256: "px1:other", byteSha256: "" }),
     ).toBe(false);
     expect(pixelCandidates({ pixel: null, oriented: null, frames: [], bytes: "x" })).toEqual([]);
+  });
+});
+
+describe("flag off = no processing (ACA-683 #8d d4, CTO ruling 0)", () => {
+  it("staff photo bytes are processed and stored only with the flag on; unreadable counts as off", () => {
+    expect(hashRecordingAllowed(true)).toBe(true);
+    expect(hashRecordingAllowed(false)).toBe(false);
+    expect(hashRecordingAllowed(null)).toBe(false);
   });
 });

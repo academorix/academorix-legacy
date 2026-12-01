@@ -9,6 +9,7 @@ import {
   noticeHoldChange,
   sourceAlong,
   sourceHoldReason,
+  sourcesToRecord,
   staffPhotoCopies,
   type ChainLink,
   type SourcePhotoState,
@@ -288,5 +289,31 @@ describe("hold by source photo state (#8d d2)", () => {
     expect(ask(true)).toBe(true);
     expect(ask(null)).toBe(true);
     expect(ask(false)).toBe(false);
+  });
+});
+
+describe("flag off = no source photo id written (#8d d4, option (b))", () => {
+  it("the sweep records a copy's source photo id only with the flag on", () => {
+    const found = [
+      { copy: COPY, sourceId: STAFF.id, record: true },
+      { copy: COPY2, sourceId: STAFF.id, record: false },
+    ];
+    expect(sourcesToRecord(true, found)).toEqual([found[0]]);
+    // Off or unreadable: no `staff_photo_source_id` value is written (the sweep still releases).
+    expect(sourcesToRecord(false, found)).toEqual([]);
+    expect(sourcesToRecord(null, found)).toEqual([]);
+  });
+
+  it("with the flag off the library refuses nothing and every hold is released (d2 / #8c)", () => {
+    expect(
+      copyRefusedForNotice({
+        flagOn: false,
+        target: "community_media",
+        chain: [{ ...COPY, held: true, staffPhotoSourceId: STAFF.id }, STAFF],
+        rootPending: true,
+      }),
+    ).toBe(false);
+    for (const notCleared of [true, false, null]) expect(holdWanted(false, notCleared)).toBe(false);
+    expect(noticeHoldChange(true, holdWanted(false, true))).toBe("restore");
   });
 });

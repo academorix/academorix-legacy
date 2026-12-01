@@ -14,6 +14,7 @@ import { NOTICE_HIDE_FLAG, STAFF_PHOTO_PURPOSE } from "./notice-hold";
 import { getOrm } from "./orm";
 import {
   hashCheckedUpload,
+  hashRecordingAllowed,
   imageHashes,
   matchVerdict,
   ORIENTED,
@@ -34,12 +35,19 @@ import {
  *     a width word and two hashes: no name, no staff or user id, no image. It is written when the
  *     photo is uploaded (`completeUpload`, the reuse path, `copyStaffPhoto`, i.e. before it is
  *     submitted, so before any approval) and when its widths are derived, and it outlives the file,
- *     so a withdrawn, replaced, rejected or purged photo keeps matching. Recording does not depend
- *     on the flag (a photo withdrawn while the flag is off must still match once it is on).
+ *     so a withdrawn, replaced, rejected or purged photo keeps matching.
+ *   - Flag off = no processing (#8d d4, CTO ruling 0 + option (b); `hashRecordingAllowed`): every
+ *     path that records (upload / completeUpload, the reuse path, the cross-academy copy, the
+ *     256 / 1024 px widths, the oriented row, the backfill) reads the flag FIRST and, unless it is
+ *     on, returns before reading a byte, decoding or writing a row. When the flag turns on, the
+ *     backfill hashes the staff photos that exist then; a photo withdrawn or deleted while it was
+ *     off can't be matched (accepted: ACA-2993 item 15).
  *   - Backfill: the `files-staff-photo-hash-backfill` cron (every 15 minutes, per academy, under
  *     the academy's own RLS context) hashes every staff photo file (original and widths) that has
  *     none yet, and the check below does the same for its academy first, so the store is complete
- *     before any comparison. Photos deleted before this shipped are gone and cannot be hashed.
+ *     before any comparison. It reads the flag before anything else, and again for each academy
+ *     (returning before that academy's first read with it off). Photos deleted before this shipped
+ *     are gone and cannot be hashed.
  *   - Check: an upload into a family-visible slot (`hashCheckedUpload`) is hashed from the STORED
  *     bytes once they can no longer change (after `completeUpload` moved the row out of `pending`,
  *     so no upload link stores into it again) and compared; a match with any staff photo that is
@@ -65,7 +73,11 @@ export const MATCH_CODE = "files_upload_matches_staff_photo";
 export const MATCH_MESSAGE =
   "This photo is a staff member's official photo that isn't cleared for families yet, so it can't be used here.";
 
-/** The flag as the platform reads it; null when the store did not answer (counts as on). */
+/**
+ * The flag as the platform reads it; null when the store did not answer (counts as on for a match,
+ * as off for recording: `hashRecordingAllowed`). Platform-wide (no academy override), so this is
+ * also each academy's value.
+ */
 export async function matchFlagOn(): Promise<boolean | null> {
   try {
     const f = await config.platformCapabilityFlag({ key: NOTICE_HIDE_FLAG });
@@ -102,11 +114,13 @@ async function writeHash(
   );
 }
 
-/**
- * Record a staff photo image's hashes (its original: `variant` ORIGINAL; a derived width: its size
- * word). Best effort: a failure is logged and the backfill picks the file up again.
- */
-export async function noteStaffPhotoHash(
+/** Whether staff photo hashes may be worked out and stored now (#8d d4): the flag is on. */
+export async function hashRecordingOn(): Promise<boolean> {
+  return hashRecordingAllowed(await matchFlagOn());
+}
+
+/** Decode and store one image's hashes (the flag already read on). Best effort, as below. */
+async function recordHash(
   tenantId: string,
   fileId: string,
   variant: string,
@@ -123,6 +137,23 @@ export async function noteStaffPhotoHash(
       error: errorClass(e),
     });
   }
+}
+
+/**
+ * Record a staff photo image's hashes (its original: `variant` ORIGINAL, with its oriented form; a
+ * derived width: its size word). Every caller (upload reuse, the cross-academy copy, derive's
+ * widths) goes through here: with the flag not on nothing is decoded and no row is written (#8d
+ * d4). Best effort: a failure is logged and the backfill picks the file up again.
+ */
+export async function noteStaffPhotoHash(
+  tenantId: string,
+  fileId: string,
+  variant: string,
+  bytes: Uint8Array,
+  mime: string,
+): Promise<void> {
+  if (!(await hashRecordingOn())) return;
+  await recordHash(tenantId, fileId, variant, bytes, mime);
 }
 
 /** A staff photo file (scanning or clean) that misses a hash: its original's or a width's. */
@@ -155,13 +186,25 @@ interface MissingRow {
 /**
  * Hash this academy's staff photo files that have no hash yet (originals and widths), at most
  * `limit` files. `incomplete` when a stored object could not be read (other than gone) or more
- * files are left: the store is then not known to be complete.
+ * files are left: the store is then not known to be complete. `flagOn` as already read (read here
+ * when not given). Not on (#8d d4): no byte is read or hashed and no row written; only whether a
+ * file is missing a hash is looked up (rows, never bytes), so a match can still refuse on it.
  */
 export async function hashMissingStaffPhotos(
   tenantId: string,
   limit: number,
+  flagOn?: boolean | null,
 ): Promise<{ hashed: number; incomplete: boolean }> {
+  const on = hashRecordingAllowed(flagOn === undefined ? await matchFlagOn() : flagOn);
   const orm = await getOrm();
+  if (!on) {
+    const missing = await withTenant(orm, { tenantID: tenantId }, (em) =>
+      em.execute<{ id: string }[]>(
+        `SELECT f.id::text AS id FROM files f WHERE ${MISSING_WHERE} LIMIT 1`,
+      ),
+    );
+    return { hashed: 0, incomplete: missing.length > 0 };
+  }
   const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>
     em.execute<MissingRow[]>(`${MISSING_SQL} ORDER BY f.created_at LIMIT ?`, [limit + 1]),
   );
@@ -275,7 +318,7 @@ export async function staffPhotoMatch(
   if (flagOn === false) return none;
   try {
     if (!(await hasStaffPhotos(tenantId))) return none;
-    const fill = await hashMissingStaffPhotos(tenantId, ON_DEMAND_LIMIT);
+    const fill = await hashMissingStaffPhotos(tenantId, ON_DEMAND_LIMIT, flagOn);
     const h = await imageHashes(await bytes(), mime);
     const matches = await matchesOf(tenantId, h);
     const cleared = matches.some((m) => m.live && m.ownerId)
@@ -313,7 +356,8 @@ async function refuse(
 /**
  * `completeUpload`'s check, after its transaction moved the row out of `pending` (the stored bytes
  * can no longer change). Refused: the row, its scan entry and its object go, then the refusal is
- * audited and thrown. A staff photo upload records its hash here instead (whatever the flag).
+ * audited and thrown. A staff photo upload records its hash here instead, only with the flag on
+ * (#8d d4: off, its bytes are not even downloaded).
  */
 export async function staffPhotoUploadGate(
   a: AuthData & { tenantID: string },
@@ -321,8 +365,9 @@ export async function staffPhotoUploadGate(
   idempotencyKey: string,
 ): Promise<void> {
   if (f.purpose === STAFF_PHOTO_PURPOSE) {
+    if (!(await hashRecordingOn())) return;
     const bytes = await careFiles.download(f.objectKey).catch(() => null);
-    if (bytes) await noteStaffPhotoHash(a.tenantID, f.fileId, ORIGINAL, bytes, f.mime);
+    if (bytes) await recordHash(a.tenantID, f.fileId, ORIGINAL, bytes, f.mime);
     return;
   }
   const v = await staffPhotoMatch(a.tenantID, f.purpose, f.mime, async () => {
@@ -382,16 +427,24 @@ async function backfillTenants(): Promise<string[]> {
   return rows.map((r) => toPublicId("tenant", r.tenant_id));
 }
 
-/** One backfill run over every academy (cron; also safe to trigger by hand). */
+/**
+ * One backfill run over every academy (cron; also safe to trigger by hand). CTO ruling 0 (#8d d4):
+ * the flag is read before anything else (off: not even the academies are listed), and again per
+ * academy, so an academy is skipped before its first read (no bucket read, no decode, no
+ * `staff_photo_hashes` row, no call beyond the flag read) once the flag is off for it.
+ */
 export async function backfillStaffPhotoHashes(): Promise<{
   tenants: number;
   hashed: number;
   incomplete: number;
 }> {
   const out = { tenants: 0, hashed: 0, incomplete: 0 };
+  if (!(await hashRecordingOn())) return out;
   for (const tenantId of await backfillTenants()) {
     try {
-      const r = await hashMissingStaffPhotos(tenantId, BACKFILL_LIMIT);
+      const flagOn = await matchFlagOn();
+      if (!hashRecordingAllowed(flagOn)) continue;
+      const r = await hashMissingStaffPhotos(tenantId, BACKFILL_LIMIT, flagOn);
       out.tenants += 1;
       out.hashed += r.hashed;
       if (r.incomplete) out.incomplete += 1;

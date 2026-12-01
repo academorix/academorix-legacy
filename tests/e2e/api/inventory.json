@@ -139415,7 +139415,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/api.ts:649"
+   "source": "services/platform/files/api.ts:650"
   },
   {
    "service": "files",
@@ -139527,7 +139527,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:876"
+   "source": "services/platform/files/api.ts:877"
   },
   {
    "service": "files",
@@ -139616,7 +139616,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/api.ts:931"
+   "source": "services/platform/files/api.ts:932"
   },
   {
    "service": "files",
@@ -139729,7 +139729,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/media-library.ts:528"
+   "source": "services/platform/files/media-library.ts:529"
   },
   {
    "service": "files",
@@ -139800,7 +139800,7 @@
     ],
     "name": "MediaTakedownWire"
    },
-   "source": "services/platform/files/media-library.ts:448"
+   "source": "services/platform/files/media-library.ts:449"
   },
   {
    "service": "files",
@@ -139897,7 +139897,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/files/media-library.ts:349"
+   "source": "services/platform/files/media-library.ts:350"
   },
   {
    "service": "files",
@@ -140060,7 +140060,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/api.ts:470"
+   "source": "services/platform/files/api.ts:471"
   },
   {
    "service": "files",
@@ -140386,7 +140386,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:1052"
+   "source": "services/platform/files/api.ts:1053"
   },
   {
    "service": "files",
@@ -140437,7 +140437,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/api.ts:1279"
+   "source": "services/platform/files/api.ts:1280"
   },
   {
    "service": "files",
@@ -141226,7 +141226,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:1343"
+   "source": "services/platform/files/api.ts:1344"
   },
   {
    "service": "files",
@@ -141325,7 +141325,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:1235"
+   "source": "services/platform/files/api.ts:1236"
   },
   {
    "service": "files",
@@ -141368,7 +141368,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/media-library.ts:807"
+   "source": "services/platform/files/media-library.ts:812"
   },
   {
    "service": "files",
@@ -141465,7 +141465,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/files/media-library.ts:728"
+   "source": "services/platform/files/media-library.ts:733"
   },
   {
    "service": "files",
@@ -141532,7 +141532,7 @@
      "noticePending"
     ]
    },
-   "source": "services/platform/files/media-library.ts:751"
+   "source": "services/platform/files/media-library.ts:756"
   },
   {
    "service": "files",
@@ -141593,7 +141593,7 @@
      "hidden"
     ]
    },
-   "source": "services/platform/files/media-library.ts:674"
+   "source": "services/platform/files/media-library.ts:679"
   },
   {
    "service": "files",
@@ -141629,7 +141629,7 @@
      "restored"
     ]
    },
-   "source": "services/platform/files/notice-holds.ts:387"
+   "source": "services/platform/files/notice-holds.ts:390"
   },
   {
    "service": "files",
@@ -141735,7 +141735,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/api.ts:1517"
+   "source": "services/platform/files/api.ts:1518"
   },
   {
    "service": "files",
@@ -141832,7 +141832,7 @@
      "urls"
     ]
    },
-   "source": "services/platform/files/api.ts:1590"
+   "source": "services/platform/files/api.ts:1591"
   },
   {
    "service": "files",
@@ -141889,7 +141889,7 @@
      "owners"
     ]
    },
-   "source": "services/platform/files/api.ts:1253"
+   "source": "services/platform/files/api.ts:1254"
   },
   {
    "service": "files",
@@ -141987,7 +141987,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:1140"
+   "source": "services/platform/files/api.ts:1141"
   },
   {
    "service": "files",
@@ -142459,7 +142459,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/api.ts:1169"
+   "source": "services/platform/files/api.ts:1170"
   },
   {
    "service": "files",
@@ -143048,7 +143048,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/media-library.ts:1019"
+   "source": "services/platform/files/media-library.ts:1024"
   },
   {
    "service": "files",
@@ -143100,7 +143100,7 @@
      "objects"
     ]
    },
-   "source": "services/platform/files/media-library.ts:913"
+   "source": "services/platform/files/media-library.ts:918"
   },
   {
    "service": "files",
@@ -143152,7 +143152,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/files/notice-holds.ts:425"
+   "source": "services/platform/files/notice-holds.ts:428"
   },
   {
    "service": "files",
@@ -143204,7 +143204,7 @@
      "hidden"
     ]
    },
-   "source": "services/platform/files/media-library.ts:864"
+   "source": "services/platform/files/media-library.ts:869"
   },
   {
    "service": "files",
@@ -143694,7 +143694,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/staff-photo-copy.ts:188"
+   "source": "services/platform/files/staff-photo-copy.ts:189"
   },
   {
    "service": "files",
@@ -143797,7 +143797,7 @@
      "incomplete"
     ]
    },
-   "source": "services/platform/files/staff-photo-hashes.ts:410"
+   "source": "services/platform/files/staff-photo-hashes.ts:463"
   },
   {
    "service": "files",
@@ -144229,7 +144229,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:1461"
+   "source": "services/platform/files/api.ts:1462"
   },
   {
    "service": "files",

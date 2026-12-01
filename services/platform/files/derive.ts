@@ -212,7 +212,8 @@ export async function deriveFile(tenantId: string, fileId: string): Promise<Vari
     return [];
   }
   // ACA-683 #8d: a staff photo's widths are the copies anyone is ever handed (and can save and
-  // upload again), so each one's content hash is kept beside the original's.
+  // upload again), so each one's content hash is kept beside the original's. Flag on only (#8d
+  // d4): off, `noteStaffPhotoHash` returns before decoding and no row (oriented included) is written.
   if (f.purpose === STAFF_PHOTO_PURPOSE) {
     await noteStaffPhotoHash(tenantId, fileId, ORIGINAL, original, f.mime);
     for (const [v, bytes] of rendered)

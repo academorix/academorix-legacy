@@ -42,7 +42,10 @@ import { SVG_MIME } from "./svg-sanitize";
  * Every staff official photo keeps these hashes (its original and each derived width the academy
  * ever serves, 256 and 1024 px WebP, since those are the only copies anyone can download) in
  * `staff_photo_hashes`, which outlives the file: a withdrawn, replaced, rejected or purged photo
- * still matches after its file is gone.
+ * still matches after its file is gone. Recorded only while the flag is on (#8d d4, CTO ruling 0,
+ * `hashRecordingAllowed`): with it off no staff photo byte is read, decoded or hashed and no row
+ * is written; the backfill covers the photos that exist when it turns on (a photo withdrawn or
+ * deleted while it was off can't be matched: ACA-2993 item 15).
  *
  * An upload is REFUSED when it matches any staff photo that is not, right now, a shown photo whose
  * staff member acknowledged the notice: pending review, waiting for the notice acknowledgement,
@@ -69,6 +72,16 @@ export const ORIGINAL = "";
  * other than 1; its byte hash is '' since no such file is stored).
  */
 export const ORIENTED = "oriented";
+
+/**
+ * Whether staff photo bytes may be processed at all (#8d d4, CTO ruling 0 + option (b)): read,
+ * decoded, hashed, and their hashes (`staff_photo_hashes`, the oriented form included) or a copy's
+ * source photo id (`files.staff_photo_source_id`) stored. Only while the flag
+ * `staffPhoto.hideUnacknowledgedPublished` is ON for the academy: off, or unreadable (`null`),
+ * nothing about a staff photo's bytes is processed or stored (an unreadable flag is no consent to
+ * process; the match itself still counts it as on and refuses, `matchVerdict`).
+ */
+export const hashRecordingAllowed = (flagOn: boolean | null): boolean => flagOn === true;
 
 /**
  * Upload purposes only staff, operators or a machine ever read, so a staff photo there reaches no

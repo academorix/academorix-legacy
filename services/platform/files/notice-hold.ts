@@ -28,9 +28,10 @@
  *
  * All of it is behind the platform flag `staffPhoto.hideUnacknowledgedPublished` (off everywhere
  * until the adversarial verify passes). Off: nothing is refused and every hold is released (the
- * flag is the kill switch). An unreadable flag counts as on for a refusal (fail safe) and as "no
- * answer" for the sweep, which then changes nothing (a hold is never dropped, nor placed, on an
- * answer it didn't get).
+ * flag is the kill switch), and no copy's source photo id is written (#8d d4, option (b):
+ * `sourcesToRecord`; the media library's copy stores none either). An unreadable flag counts as
+ * on for a refusal (fail safe) and as "no answer" for the sweep, which then changes nothing (a
+ * hold is never dropped, nor placed, on an answer it didn't get).
  */
 
 /** The platform flag gating both parts (read with `config.platformCapabilityFlag`). */
@@ -229,7 +230,20 @@ export function sourceAlong(
 }
 
 /**
- * The staff photo a new library copy carries (recorded on it at copy time): the source itself
+ * The copies whose source photo id the sweep writes now (`staff_photo_source_id`, #8d d2): those
+ * with none recorded yet, and only with the flag ON (#8d d4, CTO ruling 0 + option (b), the rule
+ * of `hashRecordingAllowed`): off or unreadable, none is written (the sweep still releases).
+ */
+export function sourcesToRecord<T extends { record: boolean }>(
+  flagOn: boolean | null,
+  found: readonly T[],
+): T[] {
+  return flagOn === true ? found.filter((c) => c.record) : [];
+}
+
+/**
+ * The staff photo a new library copy carries (recorded on it at copy time, only with the flag on,
+ * #8d d4; `media-library.ts` doesn't even walk the chain for it otherwise): the source itself
  * when it is a staff photo, else what the source recorded, else the staff photo its chain starts
  * at; null when it carries none.
  */

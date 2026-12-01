@@ -182,3 +182,32 @@ describe("staff photo content match (ACA-683 #8d)", () => {
     await noteStaffPhotoHash(A.tenantId, id, ORIGINAL, png, "image/png");
   });
 });
+
+/*
+ * ACA-683 #8d d4 (CTO ruling 0 + option (b)): flag off = no processing. A staff photo uploaded with
+ * the flag off keeps no hash, the backfill and `noteStaffPhotoHash` write nothing; once the flag is
+ * on, the backfill covers it. Written for the test track (not run on box 1); the pure proof (zero
+ * reads, zero rows, per path) is staff-photo-hash-gate.test.ts.
+ */
+describe("flag off = no staff photo hash (ACA-683 #8d d4)", () => {
+  const rowsOf = async (w: OpsWorld, id: string) =>
+    withTenant(await getOrm(), w.owner, (em) =>
+      em.execute<{ variant: string }[]>(
+        `SELECT variant FROM staff_photo_hashes WHERE file_id = ?::uuid`,
+        [fromPublicId("file", id)],
+      ),
+    );
+
+  it("uploaded, noted and backfilled with the flag off: no row; turned on, the backfill hashes it", async () => {
+    world({ flag: false });
+    const png = await picture(10).png().toBuffer();
+    const id = await staffPhoto(A, png);
+    expect(await rowsOf(A, id)).toEqual([]);
+    expect(await backfillStaffPhotoHashes()).toEqual({ tenants: 0, hashed: 0, incomplete: 0 });
+    await noteStaffPhotoHash(A.tenantId, id, ORIGINAL, png, "image/png");
+    expect(await rowsOf(A, id)).toEqual([]);
+    world({ flag: true });
+    expect((await backfillStaffPhotoHashes()).hashed).toBeGreaterThan(0);
+    expect((await rowsOf(A, id)).length).toBeGreaterThan(0);
+  });
+});

@@ -23,6 +23,7 @@ import {
   Receipt,
   Smartphone,
   TriangleExclamation,
+  Video,
 } from "@gravity-ui/icons";
 import { Button, Card, SearchField, Tabs } from "@heroui/react";
 import { useState } from "react";
@@ -86,6 +87,7 @@ const ICONS: Record<ConnectorId, typeof Code> = {
   resend: Envelope,
   webhooks: Code,
   accounting: Receipt,
+  xbotgo: Video,
 };
 
 /** Shown connectors: `soon` ones always, the rest only while their module is on. */
@@ -153,6 +155,7 @@ function useConnectorStates(): Record<ConnectorId, ConnectorState> {
         }
       : UNKNOWN,
     accounting: SOON,
+    xbotgo: SOON,
   };
 }
 

@@ -91,9 +91,12 @@ When the check fails:
 - **By design** (class `by-design`, each with its reason in the allow-list's `rulings`): OAuth / OIDC /
   PKCE authorization codes; the `.ics` calendar feed (read-only, revocable, rotatable token); RFC 8058
   one-click unsubscribe; short links that carry no credential; the Esri browser key
-  (referrer-restricted); the pickup QR (single use, short expiry).
-- **Capability URLs** (class `capability`): the player card share `/s/`, the certificate QR `/c/`, the
-  academy website's draft preview `~preview` and the marketing double opt-in confirm link. Each stays
+  (referrer-restricted); the pickup QR (single use, short expiry); and (u5, CTO 1 Dec ~09:40Z) the
+  certificate QR `/c/`, which opens ONLY the certificate's public face (name as printed, award, date,
+  academy): no profile, contact or other records. `apps/web/scripts/certificate-public-face.test.mjs`
+  proves the `/c/` route keeps only those fields of any answer.
+- **Capability URLs** (class `capability`): the player card share `/s/`, the academy website's draft
+  preview `~preview` and the marketing double opt-in confirm link. Each stays
   in the path only while it is **unguessable** (at least 128 random bits), **expiring**, **revocable**,
   served with **`Referrer-Policy: no-referrer`** and **noindex** (`X-Robots-Tag` or the robots meta).
   `ci/scripts/capability-urls.mjs` holds the evidence for each condition, route by route, and its test

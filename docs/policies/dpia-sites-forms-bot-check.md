@@ -15,7 +15,7 @@ option), and there is no "off" value.
 | --- | --- | --- |
 | Purpose | Tell people from bots on an academy website's forms (trial requests, enquiries) | Same |
 | Checks | Honeypot field; challenge signed per render and per host (HMAC, secret `SitesFormSigningKey`); refused under 3 s, over 2 h or on reuse; proof of work in the browser (SHA-256, 16 zero bits); rate limits per visitor network (5 / 10 min) and per site host (60 / h) | Cloudflare Turnstile replaces the proof of work; every other first-party check still runs |
-| Data in | The visitor's IP address (for the limit, kept only as a rate-limit counter), the hidden fields | Also: the visitor's IP address and browser signals, seen by Cloudflare in its network; the widget token and the IP sent to Cloudflare `siteverify` (secret `TurnstileSecretKey`) |
+| Data in | The visitor's IP address (for the limit, kept only as a rate-limit counter), the hidden fields | Also: the visitor's IP address and browser signals, seen by Cloudflare in its network; the widget token sent to Cloudflare `siteverify` (secret `TurnstileSecretKey`); no visitor IP is sent to `siteverify` (1 Dec 2026) |
 | Where | Our own hosts, in the region that holds academy data (Doha, Qatar today; ACA-2125); **no third party** | Cloudflare's global network, **outside our hosting region** |
 | Pages | Form pages; the page policy is unchanged (`script-src 'self'`) | Form pages only: `https://challenges.cloudflare.com` in `script-src` and `frame-src` there and nowhere else (`formPageContentSecurityPolicy`); `connect-src` stays `'self'` |
 | Subjects | Visitors to an academy website, who may include guardians and children | Same |

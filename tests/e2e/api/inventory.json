@@ -139415,7 +139415,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/api.ts:645"
+   "source": "services/platform/files/api.ts:649"
   },
   {
    "service": "files",
@@ -139527,7 +139527,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:862"
+   "source": "services/platform/files/api.ts:876"
   },
   {
    "service": "files",
@@ -139616,7 +139616,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/api.ts:917"
+   "source": "services/platform/files/api.ts:931"
   },
   {
    "service": "files",
@@ -140060,7 +140060,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/api.ts:466"
+   "source": "services/platform/files/api.ts:470"
   },
   {
    "service": "files",
@@ -140386,7 +140386,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:1038"
+   "source": "services/platform/files/api.ts:1052"
   },
   {
    "service": "files",
@@ -140437,7 +140437,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/api.ts:1265"
+   "source": "services/platform/files/api.ts:1279"
   },
   {
    "service": "files",
@@ -141226,7 +141226,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:1329"
+   "source": "services/platform/files/api.ts:1343"
   },
   {
    "service": "files",
@@ -141325,7 +141325,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:1221"
+   "source": "services/platform/files/api.ts:1235"
   },
   {
    "service": "files",
@@ -141735,7 +141735,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/api.ts:1503"
+   "source": "services/platform/files/api.ts:1517"
   },
   {
    "service": "files",
@@ -141826,7 +141826,7 @@
      "urls"
     ]
    },
-   "source": "services/platform/files/api.ts:1572"
+   "source": "services/platform/files/api.ts:1586"
   },
   {
    "service": "files",
@@ -141883,7 +141883,7 @@
      "owners"
     ]
    },
-   "source": "services/platform/files/api.ts:1239"
+   "source": "services/platform/files/api.ts:1253"
   },
   {
    "service": "files",
@@ -141981,7 +141981,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:1126"
+   "source": "services/platform/files/api.ts:1140"
   },
   {
    "service": "files",
@@ -142453,7 +142453,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/api.ts:1155"
+   "source": "services/platform/files/api.ts:1169"
   },
   {
    "service": "files",
@@ -144223,7 +144223,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:1447"
+   "source": "services/platform/files/api.ts:1461"
   },
   {
    "service": "files",
@@ -170670,7 +170670,7 @@
     ],
     "name": "SignupOutboxResponse"
    },
-   "source": "services/platform/identity/signup.ts:553"
+   "source": "services/platform/identity/signup.ts:552"
   },
   {
    "service": "identity",
@@ -179796,7 +179796,7 @@
     ],
     "name": "AccountStatus"
    },
-   "source": "services/platform/identity/signup.ts:585"
+   "source": "services/platform/identity/signup.ts:584"
   },
   {
    "service": "identity",
@@ -186665,7 +186665,7 @@
      "status"
     ]
    },
-   "source": "services/platform/identity/signup.ts:510"
+   "source": "services/platform/identity/signup.ts:509"
   },
   {
    "service": "identity",
@@ -186705,7 +186705,7 @@
     ],
     "name": "SignupStatusResponse"
    },
-   "source": "services/platform/identity/signup.ts:493"
+   "source": "services/platform/identity/signup.ts:492"
   },
   {
    "service": "live",
@@ -498924,7 +498924,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/coaching/wearables/src/modules/wearables/actions/footbar-webhook.action.ts:95"
+   "source": "services/coaching/wearables/src/modules/wearables/actions/footbar-webhook.action.ts:150"
   },
   {
    "service": "wearables",

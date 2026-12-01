@@ -30,6 +30,75 @@ Authority, `docs/integrations/uae-pass-onboarding.md`). Academorix uses it as a 
 Whether DPA Annex C and Privacy §8 must name UAE PASS (and the other sign-in providers) is open with legal
 (`docs/legal/v1.0/CHANGES.md`, section 10, item 15).
 
+## Cloudflare Turnstile
+
+Cloudflare Turnstile is Cloudflare's check that tells people from bots without a puzzle. Academorix has one managed
+widget per environment on its own hosts (`infra/cloudflare/turnstile.tf`, ACA-2952 wave f1):
+
+- **Purpose:** keep bots off console sign-up and the web sign-in link (ACA-2430), the landing help chat and the
+  Help Centre Assistant (public AI), and, as an opt-in exception after counsel, academy website forms
+  (`docs/policies/dpia-sites-forms-bot-check.md`).
+- **Data categories:** in the visitor's browser, Cloudflare's script runs small challenges that read browser and
+  device signals (proof of work, proof of space, probing web APIs, browser quirks and human behaviour); Cloudflare
+  sees the visitor's IP address because the browser connects to it. Turnstile does not read what the person types
+  into the form. Our server then sends Cloudflare `siteverify` the widget token only; since 1 Dec 2026 it no longer
+  sends the visitor's IP address (`remoteip`, optional in Cloudflare's API; data minimisation). Cloudflare answers
+  success, the host and the form's `action`. We keep none of it: the token and the secret are never logged or
+  returned.
+- **Data subjects:** visitors to those pages: prospective academy staff and owners (sign-up, sign-in), members of
+  the public and guardians (landing, Help Centre), and visitors to an academy website, who may include children.
+- **Location and transfer:** Cloudflare's global network, outside the UAE. Cloudflare processes metadata in its
+  data centres in the United States and Europe. Cloudflare gives no regional guarantee for `siteverify`. Transfer
+  basis from the UAE: **for counsel**.
+- **Retention:** on our side, nothing (the check answers reason codes only). On Cloudflare's side: under the
+  Turnstile Privacy Addendum and the Cloudflare DPA, **not yet read; for counsel to confirm**.
+- **Legal basis:** security of the service and of the forms (the existing assessment uses legitimate interest,
+  `dpia-sites-forms-bot-check.md`); **for counsel to confirm** under the UAE PDPL.
+- **Safeguards:** off until switched on per environment (`security.turnstile.enforce`, `ai.publicHelp.turnstile`,
+  `sites.forms.botCheck` default `first-party`); the script loads only when the server asks for the check, never at
+  page load; widget limited to our own hosts; server checks the host and `action`; fails closed; no IP address sent
+  to `siteverify`; widget pre-clearance is not used, so no `cf_clearance` cookie is set on our hosts; Cloudflare is
+  the processor under its customer DPA.
+- **When it runs:** only in an environment where both keys are placed and a switch is on. On 1 Dec 2026 every switch
+  is off.
+
+## Cloudflare Page Shield
+
+Cloudflare Page Shield (now called client-side security) watches the scripts our public sites and the console run,
+so a script nobody added (a compromised tag, an injected dependency) is seen. It is a zone setting, applied as code
+(`infra/cloudflare/page-shield/`, ACA-2952 wave f4):
+
+- **Purpose:** security monitoring of the scripts that run on our pages.
+- **Data categories:** Cloudflare adds a report-only Content Security Policy header to a sample of HTML responses.
+  The visitor's browser then sends Cloudflare a report for each script it runs; Cloudflare sees the visitor's IP
+  address and browser in transit. Cloudflare keeps, per script: the script URL, the host it was seen on, **the URL
+  of the page where it was first seen and the most recent pages it was seen on (up to 10), including the path**,
+  and first and last seen times. On the Free plan (both zones) Cloudflare does not offer connection or cookie
+  monitoring or page attribution in the dashboard, so no cookie names are kept; whether it still collects page URLs
+  on Free is **not stated** (a read-only check is re-run on `academorix.online`, see the DPIA addendum). The setting
+  "connection URL path off" keeps a script's outbound connections as hosts only; it does not change what is kept
+  of the page URL.
+- **Data subjects:** today, visitors to `academorix.online` only (staging-aws and internal tools, fake data only):
+  Academorix staff and testers. Off on `academorix.com` (production and GCP staging: landing, Help Centre, console,
+  academy sites), so no staff, guardian, member of the public or child visiting it is reported.
+- **Location and transfer:** Cloudflare's network; reports go to Cloudflare's own endpoint
+  (`csp-reporting.cloudflare.com`), never through our Workers or logs. Metadata is processed in Cloudflare's data
+  centres in the United States and Europe; the zones are not on Enterprise, so the Customer Metadata Boundary is not
+  in use. Transfer basis from the UAE: **for counsel**.
+- **Retention:** Cloudflare deletes what it knows of a script after 30 days without a report. A script that keeps
+  being reported keeps its record, including the first page it was seen on, for as long as it is reported. How
+  long Cloudflare keeps the raw reports is not stated.
+- **Legal basis:** security of the service; **for counsel to confirm** under the UAE PDPL.
+- **Safeguards:** monitor mode only (nothing is blocked); Cloudflare reporting endpoint pinned on and connection URL
+  path pinned off (`page-shield.mjs` refuses any other value); alerts off; the config holds zone names, switches and
+  a role mailbox only; dashboard access limited to the Academorix Cloudflare account's members (who holds access: to
+  confirm); Cloudflare is the processor under its customer DPA. Open risk before `academorix.com` goes on: page
+  paths may carry record ids or a one-time code (DPIA addendum,
+  `docs/policies/dpia-cloudflare-turnstile-page-shield-addendum-2026-12-01.md`).
+- **When it runs:** monitor mode on `academorix.online` since 1 Dec 2026, the test bed. Off on `academorix.com`
+  (CTO, 1 Dec 2026): it had been switched on there earlier that day, and nothing had been collected (0 scripts,
+  0 page URLs on both zones). It goes on there again only through a reviewed change after the DPIA addendum's checks.
+
 ## The register
 
 As of the catalogue date in `PROCESSOR_CATALOGUE_AS_OF`, with the rows added since. "Not yet confirmed" means the
@@ -77,6 +146,8 @@ only (audited); while it is off, a request that carries athlete data is refused.
 | Amazon Web Services (databases, files) | Where the academy's data lives. | Our UAE cell (me-central-1) | all of an academy's data | In use |
 | Encore Cloud | Runs and deploys the backend. | Not yet confirmed | service logs and traces (no payloads on sensitive routes) | In use |
 | Cloudflare (CDN, firewall, Workers, custom hostnames, Tunnel, Access) | Serves the websites and apps, filters attacks, and fronts our self-hosted tools. | Global | web traffic and form submissions; Twenty traffic through the Tunnel | In use |
+| Cloudflare Turnstile | Tells people from bots on console sign-up, the web sign-in link, the public AI help chat and Help Centre Assistant, and (an opt-in exception after counsel) academy website forms. | Global | the visitor's IP address and browser signals (in Cloudflare's network; no form content); the widget token sent to siteverify (never the IP address) | Off by default |
+| Cloudflare Page Shield (client-side security) | Lists the scripts our websites and the console run, to catch a script nobody added. | Global | the visitor's IP address and browser (in transit, the browser's report); kept: script URLs, the host, and the page URL (with its path) where a script was first and last seen | Off by default |
 | Cloudflare Stream | Clips and live streams in the academy community. | Global | children's video; live streams; replays | Off by default |
 | Sentry | Crash and error reports. | EU | None | In use |
 | GlitchTip (self-hosted) | Crash and error reports on our own servers. | Our UAE cell (me-central-1) | None | Off until configured |

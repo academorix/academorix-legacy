@@ -470,6 +470,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "the from-18 rule for the Footbar data-sharing consent (ACA-2674): on in development and staging, off in production until its staging run; then on for good and removed",
     removal: "services/coaching/wearables/README.md (Who gives the Footbar consent)",
   },
+  "wearables.webhookAuthV2": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason:
+      "the Footbar webhook's token rotation, replay window and rate limits (ACA-2952, HIGH): on in development and staging, off in production until verified there; then on for good and removed",
+    removal: "services/coaching/wearables/README.md (Webhook authentication)",
+  },
   "collaboration.liveBoards": {
     owner: "coaching",
     permanent: true,
@@ -1250,19 +1257,19 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "the platform kill switch for venue cameras and recorders (ACA-2830, ACA-2832): stops every camera at once",
   },
-  "staffPhoto.hideUnacknowledgedPublished": {
-    owner: "safety",
-    expires: "2027-01-31",
-    reason:
-      "HIGH-risk rollout (ACA-683 promotions #8c and #8d): off until the adversarial verify passes, then on everywhere and the flag removed",
-    removal: "ACA-2964",
-  },
   "workforce.staffStatus": {
     owner: "platform",
     expires: "2027-03-31",
     reason:
       "server only (ACA-1837): off everywhere until the screens exist and a Platform Operator turns it on for an academy",
     removal: "services/academy/workforce/README.md",
+  },
+  "staffPhoto.hideUnacknowledgedPublished": {
+    owner: "safety",
+    expires: "2027-01-31",
+    reason:
+      "HIGH-risk rollout (ACA-683 promotions #8c and #8d): off until the adversarial verify passes, then on everywhere and the flag removed",
+    removal: "ACA-2964",
   },
   "console.shell.v2": {
     owner: "build-lane",

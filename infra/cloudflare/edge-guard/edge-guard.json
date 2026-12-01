@@ -25,7 +25,7 @@
     "prod": {
       "zone": "academorix.com",
       "api": ["api.academorix.com"],
-      "landing": ["academorix.com", "www.academorix.com"],
+      "landing": ["academorix.com", "www.academorix.com", "apps.academorix.com"],
       "help": ["help.academorix.com", "docs.academorix.com"]
     }
   },

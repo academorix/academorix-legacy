@@ -162,15 +162,15 @@ export function verdictCodes(verdict: TurnstileVerdict | null | undefined): stri
     .slice(0, 5);
 }
 
-/** The siteverify form body. The address is sent only when our own Worker vouched for it. */
-export function verifyBody(input: {
-  secret: string;
-  token: string;
-  remoteIp: string | null;
-}): URLSearchParams {
-  const body = new URLSearchParams({ secret: input.secret, response: input.token });
-  if (input.remoteIp) body.set("remoteip", input.remoteIp);
-  return body;
+/**
+ * The siteverify form body: the secret and the token only. The visitor's IP address is never sent
+ * (`remoteip` is optional in Cloudflare's API; data minimisation, ACA-2952, 1 Dec 2026).
+ *
+ * @param input - the secret key and the widget token; neither is ever logged or returned.
+ * @returns the `application/x-www-form-urlencoded` body for siteverify.
+ */
+export function verifyBody(input: { secret: string; token: string }): URLSearchParams {
+  return new URLSearchParams({ secret: input.secret, response: input.token });
 }
 
 /** The words a refusal carries (the website shows its own words; these are for API callers). */

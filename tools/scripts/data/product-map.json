@@ -327,7 +327,7 @@
    "files": 733,
    "source": 344,
    "tests": 106,
-   "lines": 89422,
+   "lines": 89499,
    "database": null,
    "tables": []
   },
@@ -373,7 +373,7 @@
    "files": 695,
    "source": 398,
    "tests": 285,
-   "lines": 161583,
+   "lines": 161624,
    "database": null,
    "tables": []
   },
@@ -526,7 +526,7 @@
    "files": 25,
    "source": 16,
    "tests": 4,
-   "lines": 5599,
+   "lines": 5632,
    "database": null,
    "tables": []
   },
@@ -1363,10 +1363,10 @@
     "os:integrations"
    ],
    "shell": false,
-   "files": 61,
-   "source": 44,
-   "tests": 12,
-   "lines": 7899,
+   "files": 64,
+   "source": 46,
+   "tests": 13,
+   "lines": 8654,
    "database": "wearables",
    "tables": [
     "athlete_placements",
@@ -1422,10 +1422,10 @@
     "os:experience"
    ],
    "shell": false,
-   "files": 230,
-   "source": 110,
-   "tests": 65,
-   "lines": 64376,
+   "files": 232,
+   "source": 111,
+   "tests": 66,
+   "lines": 64437,
    "database": "marketing",
    "tables": [
     "audiences",
@@ -1530,10 +1530,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 37,
+   "files": 38,
    "source": 28,
    "tests": 5,
-   "lines": 5248,
+   "lines": 5483,
    "database": "showcase",
    "tables": [
     "handoffs",
@@ -1573,7 +1573,7 @@
    "files": 416,
    "source": 217,
    "tests": 146,
-   "lines": 90677,
+   "lines": 90672,
    "database": "assistant",
    "tables": [
     "ai_drafts",
@@ -1933,10 +1933,10 @@
     "os:files"
    ],
    "shell": false,
-   "files": 134,
-   "source": 66,
-   "tests": 52,
-   "lines": 23742,
+   "files": 138,
+   "source": 68,
+   "tests": 53,
+   "lines": 24567,
    "database": "files",
    "tables": [
     "erasure_certificates",
@@ -2002,10 +2002,10 @@
     "os:security-center"
    ],
    "shell": false,
-   "files": 432,
-   "source": 215,
-   "tests": 157,
-   "lines": 89638,
+   "files": 434,
+   "source": 216,
+   "tests": 158,
+   "lines": 89683,
    "database": "identity",
    "tables": [
     "account",
@@ -2499,10 +2499,10 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 8022,
-    "source": 4059,
-    "tests": 1638,
-    "lines": 1199569
+    "files": 8027,
+    "source": 4062,
+    "tests": 1640,
+    "lines": 1200419
    },
    "care": {
     "files": 496,
@@ -2553,10 +2553,10 @@
     "lines": 0
    },
    "platform": {
-    "files": 4858,
-    "source": 2564,
-    "tests": 1369,
-    "lines": 710344
+    "files": 4864,
+    "source": 2567,
+    "tests": 1371,
+    "lines": 711326
    },
    "shop": {
     "files": 69,
@@ -2565,10 +2565,10 @@
     "lines": 3610
    },
    "showcase": {
-    "files": 179,
+    "files": 180,
     "source": 121,
     "tests": 25,
-    "lines": 25531
+    "lines": 25766
    },
    "sites": {
     "files": 744,
@@ -2636,7 +2636,7 @@
     "files": 59,
     "source": 35,
     "tests": 15,
-    "lines": 10554
+    "lines": 10587
    },
    "os:collaboration": {
     "files": 47,
@@ -2657,34 +2657,34 @@
     "lines": 9098
    },
    "os:experience": {
-    "files": 296,
-    "source": 154,
-    "tests": 77,
-    "lines": 71531
+    "files": 298,
+    "source": 155,
+    "tests": 78,
+    "lines": 71592
    },
    "os:files": {
-    "files": 134,
-    "source": 66,
-    "tests": 52,
-    "lines": 23742
+    "files": 138,
+    "source": 68,
+    "tests": 53,
+    "lines": 24567
    },
    "os:identity": {
-    "files": 474,
-    "source": 238,
-    "tests": 170,
-    "lines": 94421
+    "files": 476,
+    "source": 239,
+    "tests": 171,
+    "lines": 94466
    },
    "os:integrations": {
-    "files": 61,
-    "source": 44,
-    "tests": 12,
-    "lines": 7899
+    "files": 64,
+    "source": 46,
+    "tests": 13,
+    "lines": 8654
    },
    "os:marketing": {
-    "files": 230,
-    "source": 110,
-    "tests": 65,
-    "lines": 64376
+    "files": 232,
+    "source": 111,
+    "tests": 66,
+    "lines": 64437
    },
    "os:pricing": {
     "files": 292,
@@ -2699,10 +2699,10 @@
     "lines": 61640
    },
    "os:security-center": {
-    "files": 432,
-    "source": 215,
-    "tests": 157,
-    "lines": 89638
+    "files": 434,
+    "source": 216,
+    "tests": 158,
+    "lines": 89683
    },
    "os:settings": {
     "files": 142,
@@ -2729,10 +2729,10 @@
     "lines": 81735
    },
    "os:unknown": {
-    "files": 14331,
+    "files": 14332,
     "source": 7452,
     "tests": 2891,
-    "lines": 2107689
+    "lines": 2108037
    },
    "os:verification": {
     "files": 58,
@@ -2762,7 +2762,7 @@
     "files": 738,
     "source": 416,
     "tests": 233,
-    "lines": 153733
+    "lines": 153728
    },
    "ui": {
     "files": 144,
@@ -2775,16 +2775,16 @@
  "matrix": {
   "academorix": {
    "platform": {
-    "links": 2464,
-    "sites": 3754
+    "links": 2467,
+    "sites": 3756
    },
    "unplaced": {
     "links": 99,
     "sites": 107
    },
    "academorix": {
-    "links": 1793,
-    "sites": 2452
+    "links": 1794,
+    "sites": 2453
    },
    "care": {
     "links": 123,
@@ -2841,16 +2841,16 @@
   },
   "platform": {
    "platform": {
-    "links": 2232,
-    "sites": 3535
+    "links": 2235,
+    "sites": 3539
    },
    "unplaced": {
     "links": 76,
     "sites": 78
    },
    "academorix": {
-    "links": 466,
-    "sites": 531
+    "links": 467,
+    "sites": 532
    },
    "care": {
     "links": 28,
@@ -2967,8 +2967,8 @@
   },
   "showcase": {
    "platform": {
-    "links": 83,
-    "sites": 128
+    "links": 84,
+    "sites": 130
    },
    "showcase": {
     "links": 66,
@@ -34869,13 +34869,13 @@
   },
   {
    "path": "services/comms/showcase/media.ts",
-   "line": 102,
+   "line": 103,
    "lines": [
-    102,
-    223,
-    237,
-    248,
-    270
+    103,
+    251,
+    265,
+    276,
+    298
    ],
    "from": "services/comms/showcase",
    "to": "services/comms/community",
@@ -34902,9 +34902,9 @@
   },
   {
    "path": "services/comms/showcase/media.ts",
-   "line": 110,
+   "line": 111,
    "lines": [
-    110
+    111
    ],
    "from": "services/comms/showcase",
    "to": "services/coaching/development",
@@ -37928,9 +37928,9 @@
   },
   {
    "path": "services/platform/files/media-library.ts",
-   "line": 167,
+   "line": 176,
    "lines": [
-    167
+    176
    ],
    "from": "services/platform/files",
    "to": "services/platform/tenancy",
@@ -37954,9 +37954,9 @@
   },
   {
    "path": "services/platform/files/media-library.ts",
-   "line": 175,
+   "line": 184,
    "lines": [
-    175
+    184
    ],
    "from": "services/platform/files",
    "to": "services/comms/community",
@@ -37978,9 +37978,9 @@
   },
   {
    "path": "services/platform/files/media-library.ts",
-   "line": 176,
+   "line": 185,
    "lines": [
-    176
+    185
    ],
    "from": "services/platform/files",
    "to": "services/coaching/development",
@@ -37998,6 +37998,32 @@
    ],
    "toPaths": [
     "services/coaching/development/media-library.ts"
+   ]
+  },
+  {
+   "path": "services/platform/files/notice-holds.ts",
+   "line": 80,
+   "lines": [
+    80
+   ],
+   "from": "services/platform/files",
+   "to": "services/platform/tenancy",
+   "via": "client",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:files"
+   ],
+   "toLabels": [
+    "billing",
+    "os:tenancy",
+    "os:compliance-privacy"
+   ],
+   "names": [
+    "staffPhotosShown"
+   ],
+   "toPaths": [
+    "services/platform/tenancy/staff-photos.ts"
    ]
   },
   {
@@ -138280,10 +138306,10 @@
    ],
    "linksOut": 408,
    "sitesOut": 651,
-   "linksIn": 1260,
-   "sitesIn": 1452,
+   "linksIn": 1261,
+   "sitesIn": 1453,
    "shellIn": 0,
-   "kernelOut": 2464,
+   "kernelOut": 2467,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-care.ts:105",
@@ -138507,10 +138533,10 @@
    "linksIn": 45,
    "sitesIn": 45,
    "shellIn": 17,
-   "kernelOut": 83,
+   "kernelOut": 84,
    "worst": [
     {
-     "from": "services/comms/showcase/media.ts:102",
+     "from": "services/comms/showcase/media.ts:103",
      "to": "services/comms/community",
      "sites": 5,
      "names": [
@@ -138565,7 +138591,7 @@
      ]
     },
     {
-     "from": "services/comms/showcase/media.ts:102",
+     "from": "services/comms/showcase/media.ts:103",
      "to": "services/comms/community",
      "sites": 5,
      "names": [
@@ -139064,8 +139090,8 @@
    ],
    "linksOut": 303,
    "sitesOut": 717,
-   "linksIn": 316,
-   "sitesIn": 533,
+   "linksIn": 317,
+   "sitesIn": 534,
    "shellIn": 0,
    "kernelOut": 749,
    "worst": [

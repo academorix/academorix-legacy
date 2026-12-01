@@ -5,7 +5,6 @@ import { warn } from "encore.dev/log";
 import { config } from "~encore/clients";
 
 import { coded, withCode } from "../../lib/errors";
-import { edgeClient } from "../../lib/rate-limit";
 import { readAppSecret } from "../../lib/secrets";
 import {
   enforcementFrom,
@@ -35,7 +34,8 @@ import {
  *   "unset" value read as missing (ACA-2736).
  * - Cloudflare: siteverify, 5 s; unreachable or not 2xx = refused.
  *
- * Never logs or returns the secret, the token or the visitor's address.
+ * Never logs or returns the secret, the token or the visitor's address, and never sends the
+ * address to siteverify (data minimisation, ACA-2952): the body is the secret and the token only.
  */
 
 const turnstileSecretKey = secret("TurnstileSecretKey");
@@ -124,16 +124,6 @@ function refusal(kind: TurnstileRefusal): APIError {
   return withCode(APIError.unavailable(message), "assistant_turnstile_unavailable");
 }
 
-/** The visitor's address for siteverify, only when our own Worker vouched for it. */
-function vouchedIp(): string | null {
-  try {
-    const c = edgeClient();
-    return c.trusted && c.ip ? c.ip : null;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * The gate: resolves when the check is off or passed; throws a coded refusal otherwise. Called
  * after the AI's own switch and before the per-visitor limit and any model call.
@@ -152,7 +142,7 @@ export async function requirePublicTurnstile(
   let verdict: TurnstileVerdict;
   try {
     verdict = await (testing.verify ?? cloudflareVerify)(
-      verifyBody({ secret: pre.secret, token: pre.token, remoteIp: vouchedIp() }),
+      verifyBody({ secret: pre.secret, token: pre.token }),
     );
   } catch (e) {
     warn("public AI turnstile verification unavailable; refusing (fail closed)", {

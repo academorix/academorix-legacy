@@ -1099,6 +1099,26 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * The Footbar webhook's hardened intake (ACA-2952, HIGH; `services/coaching/wearables/src/modules/
+   * wearables/functions/webhook-auth.function.ts`). Footbar offers no signed webhooks and publishes
+   * no source IP ranges (developer guide, checked 1 Dec 2026), so with it on: the path token
+   * `FootbarWebhookPathToken` may hold a rotation pair `<new>,<old>` (both accepted, compared in
+   * constant time) and a value under 32 characters counts as unset; an event outside the replay
+   * window (older than 24 h, or 5 min ahead) is acked and dropped; dedupe keys expire after 8 days;
+   * each client network is rate limited (every request, and wrong tokens on their own). Off, the
+   * intake is as before: one token compared whole, no window, no limit. A flag store that can't
+   * be read keeps the last answer. On in development and staging; OFF in production until it is
+   * verified there, then a Platform Operator turns it on. Global only.
+   */
+  "wearables.webhookAuthV2": {
+    label: "Footbar webhook: token rotation, replay window and rate limits",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Guardian attestation (ACA-2550, Legal v2.2 T04; `services/academy/people/guardian-attestation.ts`):
    * a guardian states they are 18 or older and the child's parent or legal guardian, or act with
    * that person's authority (`GUARDIAN_ATTESTATION_TEXT`, `@academorix/domain`), before asking for a
@@ -2450,6 +2470,16 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Staff status (ACA-1837, services/academy/workforce): a coach or staff member shows a status word
+   * (on the pitch, in a session, off today, at a tournament) that clears itself, optionally worked out
+   * from the schedule and the clock-in; families and the front desk read the WORD only, never a place.
+   * Server only so far (the screens wait for their board). OFF in every environment until a Platform
+   * Operator turns it on for one academy (the tenant override in the operator console's flag list);
+   * it is not in the owner's all-on list. The endpoints also need the `workforce` module and refuse
+   * with `workforce_status_off` while this flag is off, whatever a client shows.
+   */
+  "workforce.staffStatus": offEverywhere("Workforce: staff status word", true),
+  /**
    * Staff photo notice, the two remaining leaks (ACA-683 promotion #8c, ACA-2964 / ACA-2965): while
    * a staff member has not acknowledged the photo notice line (`staff.photo.requireAcknowledgement`,
    * on by default), (a) a published Showcase output carrying their photo is hidden from families
@@ -2468,16 +2498,6 @@ export const CAPABILITY_FLAGS = {
     "Staff photos: hide published family-visible copies until the notice is acknowledged",
     false,
   ),
-  /**
-   * Staff status (ACA-1837, services/academy/workforce): a coach or staff member shows a status word
-   * (on the pitch, in a session, off today, at a tournament) that clears itself, optionally worked out
-   * from the schedule and the clock-in; families and the front desk read the WORD only, never a place.
-   * Server only so far (the screens wait for their board). OFF in every environment until a Platform
-   * Operator turns it on for one academy (the tenant override in the operator console's flag list);
-   * it is not in the owner's all-on list. The endpoints also need the `workforce` module and refuse
-   * with `workforce_status_off` while this flag is off, whatever a client shows.
-   */
-  "workforce.staffStatus": offEverywhere("Workforce: staff status word", true),
   /**
    * The console's new shell (console revamp R1-04 to R1-15, docs/plans/console-revamp-2026-11-13.md
    * section 4): the new frame, rail, top bar, panel slot, account menu, Settings window and Activity.

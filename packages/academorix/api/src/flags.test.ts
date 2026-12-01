@@ -1151,6 +1151,24 @@ describe("staff and coaches flags (3.18c)", () => {
   });
 });
 
+describe("wearables.webhookAuthV2 (ACA-2952, HIGH)", () => {
+  it("is on in development and staging, off in production, global only", () => {
+    for (const env of APP_ENVS)
+      expect([env, defaultFlags(env)["wearables.webhookAuthV2"]]).toEqual([
+        env,
+        env !== "production",
+      ]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "wearables.webhookAuthV2", "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "wearables.webhookAuthV2", "tenant", true)).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "wearables.webhookAuthV2", "user", true)).toBe(
+      "not_overridable",
+    );
+    expect(FLAG_META["wearables.webhookAuthV2"]?.owner).toBe("coaching");
+  });
+});
+
 describe("support.ai.redaction (ACA-2896, HIGH)", () => {
   const KEY = "support.ai.redaction";
 

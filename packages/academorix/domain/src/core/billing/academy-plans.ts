@@ -361,7 +361,8 @@ export function aiCreditAllowance(plan: string | null): number | null {
 /**
  * Sidekick credits per month (one credit = US$0.01 of provider cost, ADR 0038). Owner decision
  * D3 (2026-11-15, replacing 2026-11-12's 500 / 1,000 / 3,000 / 10,000): Starter 500, Pro 1,000,
- * Business 2,000, Enterprise 6,000 (more by contract). Past it, AED 0.10 a credit (catalogue).
+ * Business 2,000, Enterprise 6,000 (more by contract). Past it the AI pauses until the 1st (top-up
+ * packs are used first); nothing is charged per credit, so there is no overage price (ACA-3005).
  */
 export const AI_TOKEN_CREDITS_PER_MONTH: Readonly<Record<AcademyPlanId, number | null>> = {
   starter: 500,

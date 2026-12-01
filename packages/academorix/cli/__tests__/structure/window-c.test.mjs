@@ -250,6 +250,26 @@ test("--apply makes the tree the plan describes, and the plan of the result is t
   assert.equal(pendingCount(root, plan, { template: tpl }), 0);
 });
 
+test("a climbing import resolves file before folder index, as TypeScript does", () => {
+  const root = fixture({
+    "packages/platform/ui/src/util/preferences.tsx": "export const p = 1;\n",
+    "packages/platform/ui/src/util/preferences/picker.tsx": "export const q = 1;\n",
+    "packages/platform/ui/src/util/kit/index.ts": "export const k = 1;\n",
+    "packages/platform/ui/src/util/bare/a.ts": "export const a = 1;\n",
+    "packages/platform/ui/src/sections/deep/cards.tsx":
+      'import { p } from "../../util/preferences";\nimport { k } from "../../util/kit";\nimport { a } from "../../util/bare";\nvoid p; void k; void a;\n',
+  });
+  const result = applyWindowCPlan(root, buildWindowCPlan(root), { template: template() });
+  const cards = get(root, "packages/shared/ui/core/src/sections/deep/cards.tsx");
+  assert.match(cards, /from "#util\/preferences"/, "the file wins over the folder");
+  assert.match(cards, /from "#util\/kit\/index"/, "a folder with an index keeps /index");
+  assert.match(cards, /from "\.\.\/\.\.\/util\/bare"/, "a folder with no index is left as it was");
+  assert.ok(
+    result.imports.unresolved.some((u) => u.endsWith("../../util/bare (a folder with no index)")),
+    "and reported",
+  );
+});
+
 test("applying twice is a no-op", () => {
   const root = fixture();
   const tpl = template();

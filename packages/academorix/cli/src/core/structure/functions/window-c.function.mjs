@@ -672,8 +672,15 @@ export function applyHashImports(repo, { includeGated = false } = {}) {
           unresolved.push(`${f}: ${spec} (does not resolve)`);
           return all;
         }
-        const isDirIndex = !idx.files.has(base) && idx.dirs.has(base);
-        const target = isDirIndex ? `${base}/index` : base;
+        // TypeScript and the bundlers try the file (base, base.ts, ...) before the folder's index: `util/preferences`
+        // next to a `util/preferences/` folder is preferences.tsx. A folder with no index does not resolve.
+        const asFile = idx.files.has(base) || RESOLVE_EXT.some((e) => idx.files.has(base + e));
+        const asIndex = RESOLVE_EXT.some((e) => idx.files.has(`${base}/index${e}`));
+        if (!asFile && !asIndex) {
+          unresolved.push(`${f}: ${spec} (a folder with no index)`);
+          return all;
+        }
+        const target = asFile ? base : `${base}/index`;
         if (target.startsWith(src)) return `${head}${q}#${target.slice(src.length)}${q}`;
         const other = memberOf(target);
         if (other && other.dir !== m.dir) {

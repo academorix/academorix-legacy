@@ -25,7 +25,7 @@ import { fill } from "@/src/constants/marketing/copy.constant";
 
 import { Status } from "#components/land/kit/base";
 import { Cta } from "#components/land/kit/cta";
-import { CurrencyPicker } from "#components/land/util/preferences/index";
+import { CurrencyPicker } from "#components/land/util/preferences";
 import { useSiteCopy } from "#components/land/util/site-copy";
 import { Amounts } from "./amounts";
 import { formatPrice } from "./format";

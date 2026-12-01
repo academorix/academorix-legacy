@@ -16,6 +16,7 @@ import { readAppSecret } from "../../lib/secrets";
 import { warn } from "encore.dev/log";
 import { createHmac } from "node:crypto";
 import { files, iam, notifications, scheduling } from "~encore/clients";
+import { ADULT_DECIDES_CONSENT, guardianDecidesConsent } from "../../lib/adult-consent";
 import { coded } from "../../lib/errors";
 import { ownLoginOf } from "../../lib/own-login";
 import { athleteOwnLoginGate } from "./own-login-flag";
@@ -180,12 +181,14 @@ export async function requireGuardian(em: Em, a: Caller, athleteId: string): Pro
 }
 
 /**
- * Who may read and decide one athlete's consents: a guardian reads always and decides while the
- * athlete is a child; an adult athlete (18+) reads and decides every kind for themself
- * (SELF_DECIDED_CONSENT_KINDS, R6). Anyone else gets not_found (another family's child is
- * indistinguishable from none). R6 (ACA-2584, CTO ruling FIG-88, 28 Nov): from 18 a guardian's NEW
- * decision on any kind is refused (`safety_adult_decides_consent`; "ai" keeps its older code);
- * their answer from the athlete's childhood stands until the athlete answers. With
+ * Who may read and decide one athlete's consents: a guardian reads always and decides only while
+ * the athlete is a child by a readable birth date; an adult athlete (18+) reads and decides every
+ * kind for themself (SELF_DECIDED_CONSENT_KINDS, R6). Anyone else gets not_found (another family's
+ * child is indistinguishable from none). R6 (ACA-2584, CTO ruling FIG-88, 28 Nov; main hotfix 1
+ * Dec): from 18 a guardian's NEW decision on any kind is refused (`safety_adult_decides_consent`;
+ * "ai" keeps its older code), and so is one for an athlete with no readable birth date (fails
+ * closed, `guardianDecidesConsent`); their answer from the athlete's childhood stands until the
+ * athlete answers. With
  * `identity.athleteOwnLogin` on (ACA-2775, the 18th-birthday handover) the stricter rule applies on
  * top: from 18 a guardian (a former guardian after the handover) neither reads nor decides
  * (`safety_adult_decides_consents`); off, or a flag store that can't be read, R6 alone applies.
@@ -193,13 +196,20 @@ export async function requireGuardian(em: Em, a: Caller, athleteId: string): Pro
 export const ADULT_DECIDES_AI =
   "From 18 an athlete decides Academorix AI for themself, in their own Consent Centre";
 
-/** R6: the refusal of a guardian's (or a guardian's paper form's) new decision for an adult. */
-export const ADULT_DECIDES_CONSENT =
-  "From 18 an athlete decides their own consents, in their own Consent Centre. Their earlier answers stand until they do.";
+/**
+ * R6: the refusal of a guardian's (or a guardian's paper form's) new decision for an adult or an
+ * athlete of unknown age. The neutral wording main's hotfix uses (no name, no reason); one copy, in
+ * services/lib/adult-consent.ts.
+ */
+export { ADULT_DECIDES_CONSENT };
 
-/** R6: refuse a new decision a guardian (or their paper form) would make for this athlete from 18. */
+/**
+ * R6: refuse a new decision a guardian (or their paper form) would make for this athlete from 18,
+ * or while their birth date is missing or unreadable (fails closed, `guardianDecidesConsent`, the
+ * same rule main's hotfix uses).
+ */
 export function refuseGuardianDecisionForAdult(x: Pick<Athlete, "dateOfBirth">): void {
-  if (!guardianDecides(ageOf(x)))
+  if (!guardianDecidesConsent(x.dateOfBirth))
     throw coded.failedPrecondition("safety_adult_decides_consent", ADULT_DECIDES_CONSENT);
 }
 
@@ -223,7 +233,8 @@ export async function requireConsentDecider(
     // decides. The stricter rule, so it is checked before R6.
     if (!guardianDecides(ageOf(athlete)) && (await athleteOwnLoginGate.flag()))
       throw coded.failedPrecondition("safety_adult_decides_consents", ADULT_DECIDES_CONSENTS);
-    // R6: from 18 the athlete decides every other kind too; the guardian still reads.
+    // R6: from 18 the athlete decides every other kind too (an unknown or unreadable birth date
+    // fails closed); the guardian still reads.
     if (kind !== null) refuseGuardianDecisionForAdult(athlete);
     return { athlete, asSelf: false };
   }

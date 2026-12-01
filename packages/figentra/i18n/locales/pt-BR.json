@@ -37011,7 +37011,7 @@
   "mobile.settings.ownConsents": "Meus consentimentos",
   "mobile.settings.ownConsentsDescription": "Fotos, compartilhamento médico, transporte, IA da Academorix e mais: você decide",
   "mobile.settings.ownConsentsToAnswer": "A partir dos 18 você decide os seus consentimentos: alguns aguardam a sua resposta",
-  "error.code.safety_adult_decides_consent": "A partir dos 18, o atleta decide os próprios consentimentos, na sua própria central de consentimentos. As respostas anteriores valem até que ele responda.",
+  "error.code.safety_adult_decides_consent": "Agora esta decisão é do próprio atleta.",
   "error.code.people_trial_video_adult_trialist_decides": "A partir dos 18, o participante experimental decide o próprio consentimento de vídeo da avaliação. O responsável não pode mais respondê-lo.",
   "error.code.people_trial_video_adult_signs_own_form": "A partir dos 18, só pode ser arquivado um formulário assinado pelo próprio participante experimental.",
   "factor.useAnotherWay": "Usar outra forma",

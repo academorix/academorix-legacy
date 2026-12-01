@@ -37026,7 +37026,7 @@
   "mobile.settings.ownConsents": "मेरी सहमतियाँ",
   "mobile.settings.ownConsentsDescription": "फ़ोटो, मेडिकल जानकारी साझा करना, परिवहन, Academorix AI और बहुत कुछ: फ़ैसला आपका",
   "mobile.settings.ownConsentsToAnswer": "18 साल से आप अपनी सहमतियाँ तय करते हैं: कुछ आपके जवाब का इंतज़ार कर रही हैं",
-  "error.code.safety_adult_decides_consent": "18 साल की उम्र से खिलाड़ी अपने सहमति केंद्र में अपनी सहमतियाँ खुद तय करते हैं। तब तक पहले के जवाब लागू रहते हैं।",
+  "error.code.safety_adult_decides_consent": "अब यह निर्णय खिलाड़ी का अपना है।",
   "error.code.people_trial_video_adult_trialist_decides": "18 साल की उम्र से ट्रायल खिलाड़ी ट्रायल वीडियो की सहमति ख़ुद तय करता है। उसका अभिभावक अब इसका जवाब नहीं दे सकता।",
   "error.code.people_trial_video_adult_signs_own_form": "18 साल की उम्र से सिर्फ़ वही फ़ॉर्म फ़ाइल में रखा जा सकता है जिस पर ट्रायल खिलाड़ी ने ख़ुद हस्ताक्षर किए हों।",
   "console.staffPhoto.approvedOn": "{date} को मंज़ूर",

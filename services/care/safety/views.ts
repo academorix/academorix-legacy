@@ -44,6 +44,7 @@ import {
 } from "@academorix/domain";
 
 import { toPublicId } from "@academorix/db";
+import { guardianDecidesConsent } from "../../lib/adult-consent";
 import { cancelPending, cancelRunning } from "./emergency-cancel";
 import {
   ageOf,
@@ -369,7 +370,8 @@ export function photoInForce(
 /**
  * The Consent Centre for one athlete. `asSelf`: the caller is the adult athlete reading their own
  * (R6: they decide every kind); otherwise a guardian, who may decide only while the athlete is a
- * child (`canDecide`, the server's answer the apps follow).
+ * child by a readable birth date (`canDecide`, the server's answer the apps follow; an unknown or
+ * unreadable birth date fails closed, `guardianDecidesConsent`, as the write path does).
  */
 export async function consentView(
   em: Em,
@@ -389,7 +391,7 @@ export async function consentView(
       .filter((e) => CONSENT_CENTER_KINDS.includes(e.kind) && visible.includes(e.kind))
       .sort((a, b) => b.at.localeCompare(a.at)),
     viewer: asSelf ? "self" : "guardian",
-    canDecide: asSelf || guardianDecides(ageOf(x)),
+    canDecide: asSelf || guardianDecidesConsent(x.dateOfBirth),
   };
 }
 

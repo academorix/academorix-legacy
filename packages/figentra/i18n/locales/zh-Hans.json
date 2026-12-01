@@ -7051,7 +7051,7 @@
   "mobile.settings.ownConsents": "我的同意",
   "mobile.settings.ownConsentsDescription": "照片、健康信息共享、交通、Academorix AI 等：由您决定",
   "mobile.settings.ownConsentsToAnswer": "年满 18 岁后由您决定各项同意：部分事项正等待您的回答",
-  "error.code.safety_adult_decides_consent": "年满 18 岁后，运动员在自己的同意中心自行决定各项同意。在其回答之前，此前的回答继续有效。",
+  "error.code.safety_adult_decides_consent": "现在由运动员本人决定。",
   "error.code.people_trial_video_adult_trialist_decides": "年满 18 岁后，试训者自行决定试训视频同意。其监护人不能再作答。",
   "error.code.people_trial_video_adult_signs_own_form": "年满 18 岁后，只能存档试训者本人签署的表格。",
   "factor.useAnotherWay": "使用其他方式",

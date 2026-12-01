@@ -111,6 +111,29 @@ export GIT_NO_REPLACE_OBJECTS=1
 # The files of the secret scan, the hooks and the gate: a train changing one is the owner's call (REVIEW, exit 4).
 review_paths=(.gitleaks.toml .gitleaksignore packages/academorix/cli/src/core/scripts/deploy/scan-train-commits.sh packages/academorix/cli/src/core/scripts/ci/secret-scan.sh
   packages/academorix/cli/src/core/scripts/ci/full-checks.sh lefthook.yml packages/academorix/cli/src/core/scripts/hooks/git-hooks.script.mjs .github/workflows/full-checks.yml)
+# Window B (ACA-2958 wb2, gate-files item 4): the workflows reach the scanners through the CLI
+# (secrets-all-refs.yml: node packages/academorix/cli/bin/academorix.mjs ci secret-scan all; the hooks through
+# `academorix hooks install|check`), so every file on that path is a scanner file too: the entry, the runner, the
+# command registry, the secret-scan and hooks commands and runSteps, which spawns the script (the static import
+# closure of bin/academorix.mjs and those three commands), and the every-ref workflow.
+review_paths+=(.github/workflows/secrets-all-refs.yml
+  packages/academorix/cli/bin/academorix.mjs
+  packages/academorix/cli/src/config/legacy-scripts.config.mjs
+  packages/academorix/cli/src/contracts/command.contract.mjs
+  packages/academorix/cli/src/core/commands/ci/secret-scan.command.mjs
+  packages/academorix/cli/src/core/commands/hooks/check.command.mjs
+  packages/academorix/cli/src/core/commands/hooks/install.command.mjs
+  packages/academorix/cli/src/core/commands/index.mjs
+  packages/academorix/cli/src/core/commands/tools.registry.mjs
+  packages/academorix/cli/src/core/functions/define-command.function.mjs
+  packages/academorix/cli/src/core/functions/help.function.mjs
+  packages/academorix/cli/src/core/functions/legacy-scripts.function.mjs
+  packages/academorix/cli/src/core/functions/parse-args.function.mjs
+  packages/academorix/cli/src/core/functions/registry.function.mjs
+  packages/academorix/cli/src/core/functions/repo-root.function.mjs
+  packages/academorix/cli/src/core/functions/run-steps.function.mjs
+  packages/academorix/cli/src/core/functions/run.function.mjs
+  packages/academorix/cli/src/core/index.mjs)
 # Every file the box mise (2026.11.9) reads from the repository root: each can pick which binary a tool name runs
 # (gitleaks and lefthook among them). Confirmed on the box with `mise config ls` in a scratch folder holding every
 # candidate (with and without MISE_ENV), and with a garbage file mise fails to parse (lockfiles, miserc):

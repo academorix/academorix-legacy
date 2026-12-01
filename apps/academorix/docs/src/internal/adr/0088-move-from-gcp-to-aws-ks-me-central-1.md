@@ -1,16 +1,22 @@
-# 0088 — Move from GCP to AWS (KS, me-central-1): every Encore environment and every self-managed piece leaves Google Cloud for the KS account in the UAE
+# 0088 — Move from GCP to AWS (KS, me-central-1), with GCP Doha kept ready: AWS in the UAE is the target, Google Cloud in Doha stays ready, and one residency profile per environment switches between them
 
 - Status: Proposed. The owner decided the move on 1 Dec 2026 (~11:45Z, through the CTO: "we will migrate all
   things from Google to AWS"). This ADR plans it; nothing is created, copied or switched by it. It lands after
   the Window B merge. Revised the same day (~15:00Z) with the CTO's rulings: the T3 trace check defined
   (section 4.3), the tracking issue FIG-92, the secrets appendix (appendix A) and the cutover preconditions
-  (section 4.1).
+  (section 4.1). Revised again (revision a3) with the CTO's rulings of ~15:40Z on the FIG-92 r0 residency
+  inventory: AWS in the UAE (me-central-1) is the **target**, Google Cloud in Doha (me-central1) is kept
+  **ready**, and a **dual-cloud switch** through one residency profile per environment (FIG-92 r1) moves an
+  environment from one to the other in either direction (section 0); the rulings are recorded in section 0.1.
+  This revision is docs-only and lands before FIG-92 r1.
 - Date: 2026-12-01
-- Deciders: the owner (the decision); Idris (CTO, the brief and the data-loss question to the owner); drafted by
-  Claude
+- Deciders: the owner (the decision; on 1 Dec ~15:30Z: keep both clouds available and switch to whichever is
+  settled); Idris (CTO, the briefs, the rulings of section 0.1 and the data-loss question to the owner); drafted
+  by Claude
 - Supersedes (once accepted): the "interim home" status of Google Cloud in `runway.yaml` (accounts `gcp-prod`,
-  `gcp-staging`, `figentra-ops`) and `services/runway.yaml` (production-gcp, staging-gcp); the storage region of
-  [ADR 0073](0073-video-analysis-cpu-doha.md) (Doha becomes the UAE). It does not change
+  `gcp-staging`, `figentra-ops`) and `services/runway.yaml` (production-gcp, staging-gcp), which becomes "kept
+  ready" (section 0); the fixed storage region of [ADR 0073](0073-video-analysis-cpu-doha.md) (the store follows
+  the environment's residency profile: Doha on the GCP profile, the UAE on the AWS profile). It does not change
   [ADR 0044](0044-platform-infrastructure-self-hosted-ops.md) (its AWS stacks already target the KS account) or
   [ADR 0046](0046-regional-cells-data-residency.md) (one Encore environment per region still holds).
 - Builds on: the first-time setup in
@@ -22,8 +28,13 @@
   production-aws)", created 1 Dec 2026, a child of FIG-88, related to ACA-96) tracks the environments, the
   owner steps and the preconditions of section 4.1; ACA-96 ("6.1 Recreate staging and create production in
   the UAE account (KS)", Done on 30 Nov, although no `staging-aws` or `prod-aws` environment exists in Encore
-  today, see section 1.1) is not reopened. The follow-ups in section 9 go to the orchestrator.
-- Runbook: [gcp-to-aws-cutover.md](../runbooks/gcp-to-aws-cutover.md) (steps only).
+  today, see section 1.1) is not reopened. FIG-92 also carries the residency work: r0, the read-only
+  inventory of every residency and cloud fact (done 1 Dec, findings F1 to F7), and r1, the residency profile,
+  the cloud adapters, the pending UAE legal set and the residency-switch runbook (to be built after this
+  revision lands). The follow-ups in section 9 go to the orchestrator.
+- Runbooks: [gcp-to-aws-cutover.md](../runbooks/gcp-to-aws-cutover.md) (steps only; the first switch, GCP Doha
+  to AWS UAE); `residency-switch.md` in the same folder, both directions (GCP Doha to AWS UAE and back), is
+  written by FIG-92 r1 and does not exist yet.
 
 ## Context
 
@@ -44,8 +55,63 @@
 - **The first `staging-aws` failed on CloudFront** and was deleted on 18 Nov (uae-environment-checklist.md,
   "What stays as it is"): Encore reached me-central-1, but the new account was not yet allowed to create the
   CloudFront distribution Encore makes for the public `brand-assets` bucket.
+- **Both clouds stay available (owner, 1 Dec ~15:30Z; CTO ruling).** The owner asked for a work tree that can
+  run on either AWS or Google Cloud for data residency, keeping both available and switching to whichever is
+  settled. The CTO set AWS in the UAE as the target and Google Cloud in Doha as kept ready. No signed academy
+  contract fixes storage in Qatar (owner confirmed).
+- **Where data is stored is stated in code and texts in many places.** The FIG-92 r0 inventory (1 Dec, read on
+  `development` `57164a86b4`) found about 10,600 residency and cloud hits in about 1,000 files: the registry
+  `packages/academorix/domain/src/core/platform/data-regions.ts`, `DATA_LOCATION` in
+  `packages/academorix/domain/src/core/company-facts.ts`, the family consent's storage place
+  (`packages/academorix/domain/src/core/safety/family-consent.ts` lines 95 to 110), the legal v2.2 texts, the
+  landing, the console and the DPIAs. Today they say Doha, Qatar.
 
 ## Decision
+
+### 0. Target, ready cloud and the switch (revision a3)
+
+- **Target: AWS in the UAE**, the KS account, me-central-1, Encore environments `staging-aws` and `prod-aws`
+  (section 2).
+- **Kept ready: Google Cloud in Doha**, me-central1, Encore environments `production-gcp` and `staging-gcp`.
+  Their Encore environments, the `infra/gcp-*` code, the GCP runbooks and the GCP residency profile are not
+  deleted while this decision stands (section 4.2, step 6). Ready does not mean the academies' data stays in
+  Doha after a move: the hosting texts promise to delete the old region's copies, backups included, within 90
+  days after a move is complete (DPA v1.0.1 section 8, `legal/v1.0.1/dpa.en.md` line 96; pilot agreement 6.9),
+  and that promise holds unless a new legal version (ruling R1) changes it. Whether ready means warm (running
+  and billed) or cold (re-created from code and Encore's environment when needed) is the owner's question Q15.
+  While Google Cloud billing is closed (B1), it is neither.
+- **The switch: one residency profile per environment** (FIG-92 r1; not built yet). Each Encore environment
+  has exactly one profile with these fields: cloud (`gcp` or `aws`), region code (`me-central1` or
+  `me-central-1`), storage country, display place (ruling R5) and the legal text set key (`v2.2-qatar`, live,
+  or `uae-draft`, pending review and not servable). Every non-legal statement of where data is stored (the
+  console's data-location line, the landing's hosting flag, docs) reads the profile; versioned legal and
+  consent texts do not (ruling R1). Cloud-specific adapters are chosen by the profile, never by an `if cloud`
+  in feature code: image safety (Google SafeSearch or Amazon Rekognition, ruling R2), the vision worker (CPU
+  and GPU), the video store, the file scan and the public asset URLs. The registry is corrected with it: today
+  region `uae` in `data-regions.ts` says `cloud: "aws"` and `me-central-1` but hosting "Doha, Qatar" (finding
+  F6); r1 makes `uae` AWS me-central-1 "United Arab Emirates" and adds `qatar` as GCP me-central1 "Doha, Qatar"
+  for `production-gcp` and `staging-gcp`. A residency type that reaches an Encore endpoint is a written-out
+  union, never computed from a const array (finding F7).
+- **A switch moves an environment's data from one cloud to the other**, in either direction, with the
+  residency-switch runbook (FIG-92 r1, both directions). Sections 3 and 4 of this ADR are its first use, GCP
+  Doha to AWS UAE, and [gcp-to-aws-cutover.md](../runbooks/gcp-to-aws-cutover.md) holds those steps.
+
+#### 0.1 The CTO's rulings on the FIG-92 r0 inventory (1 Dec ~15:40Z, binding for r1)
+
+| # | Ruling | Where this ADR applies it |
+| --- | --- | --- |
+| R1 (F3) | Storage words inside **any versioned legal or consent text** never follow the profile: the family consent (its storage place was set in version 2026-11-28.1 and is unchanged in the current 2026-11-29.1, `family-consent.ts` lines 95 to 110), the privacy policy, the DPA and the trust-page claims under legal v2.2. r1 makes them refuse to change without a new legal or consent version: a test switches the profile with the same version and the build or check fails, naming the text. A residency switch therefore needs that new version and the 14-day notice; whether guardians re-consent or get notice is decided by the owner and the privacy lead at switch time. It is a hard step of the residency-switch runbook. Only non-legal statements (the console's data-location line, docs and the like) read the profile directly | precondition P8; section 5, B7; the cutover runbook, phase 0 |
+| R2 (F1) | **Image safety on AWS is Amazon Rekognition in eu-west-1 (Ireland)**: there is no me-central-1 endpoint. Transient analysis only (`DetectModerationLabels`; no collections; nothing stored), behind the **same US/EU-processing-with-consent gate** as the other processing outside the storage region, and named in the sub-processor list and the DPIA addendum **draft**. Wherever the gate is off, the default stays **fail-closed**: the photo is held for a moderator. Later, an in-region option: an open moderation model on our own GPU in me-central-1 | precondition P3; section 6 |
+| R3 (F4) | There is no "Stackra KMS" item in this ADR. The real check is any Google Cloud KMS key or Workload Identity Federation (GitHub OIDC to Google Cloud) used by Academorix CI or infrastructure, listed from the r0 inventory | section 1.3; the cutover runbook |
+| R4 (F5) | This ADR is revised (AWS UAE target, GCP Doha ready, the dual-cloud switch, R1 and R2) and lands docs-only before r1 | this revision |
+| R5 | Display words: AWS is "United Arab Emirates" or "UAE", with **no city** (we never claim what we cannot show); Google Cloud keeps "Doha, Qatar" | section 0; section 2, Residency |
+| R6 | F2 accepted: on AWS, until r1's adapter lands, `chooseImageModeration` returns no provider (`services/community/community/src/modules/feed/services/image-scan/registry.ts` lines 21 to 28), so every community photo is held for a moderator (fail-closed). F6 and F7 are fixed in r1 as section 0 says | precondition P3 |
+| Cutover rule (~15:25Z) | Production does not restart, on AWS or on Google Cloud, until hotfix #6 (consent given by an athlete's own login) is merged on `main`. A hard step in the residency-switch runbook and in the cutover runbook | precondition P9 |
+
+Where the 14-day notice is written: the ruling calls it the notice that v2.2 promises. On `development` it is
+in DPA v1.0.1 (`legal/v1.0.1/dpa.en.md` line 96), the pilot agreement (6.8) and the DPA v1.1 draft
+(`dpa-v1.1-draft.md` line 36); the English v2.2 texts in `legal/v2.2/` carry no 14-day line (read 1 Dec). The
+privacy lead confirms which text binds before the first switch (Q16).
 
 ### 1. Inventory: everything on Google Cloud
 
@@ -90,6 +156,24 @@ Encore Cloud lists no `staging-aws` or `prod-aws` environment today (environment
 in the console only: open question Q7). Google Secret Manager holds only the figentra-ops secrets; the
 backend's secrets are Encore's. DNS is on Cloudflare, not Cloud DNS.
 
+#### 1.3 Google Cloud KMS keys and Workload Identity Federation (ruling R3)
+
+The check of ruling R3, from the FIG-92 r0 inventory (Part 1 section 5, rows KMS and Workload identity) and
+re-read on `development` on 1 Dec. **Application code uses no KMS key** (KMS: none in `services/`). The
+infrastructure and CI uses below exist, so they are listed rather than recorded as "none":
+
+| Item | What it is | State | Source |
+| --- | --- | --- | --- |
+| Cloud KMS key ring `academorix-vision` with keys `video`, `eval`, `models` (me-central1, CMEK for the three vision buckets) | Google Cloud KMS, infrastructure | code only, never applied (gcp-vision.md, Status) | `infra/gcp-vision/main.tf` lines 99, 106, 126, 141; `infra/gcp-vision/scripts/bootstrap.sh` lines 108, 168, 189 (the API, the create permissions and `roles/cloudkms.admin` for the deploy account) |
+| Workload Identity pool `github`, provider `academorix-legacy` (GitHub OIDC to the `tf-plan` / `tf-deploy` service accounts), per project: academorix-staging, academorix-prod, figentra-ops | WIF, CI | made by the bootstrap script; whether each pool exists in the projects today is not visible from the repository | `infra/gcp-bootstrap.sh` lines 251 and 264; `infra/gcp-app/runway.yaml` lines 38, 41, 45 (`GCP_STAGING_WIF_PROVIDER`, `GCP_PRODUCTION_WIF_PROVIDER`, `FIGENTRA_OPS_PRODUCTION_WIF_PROVIDER`); `.github/workflows/infra-gcp.yml` lines 174, 274, 351, 432, 497, 556; gcp-infra.md lines 90 and 361 |
+| Workload Identity provider `academorix-vision` (GitHub OIDC to the vision deploy accounts) | WIF, CI | made by the vision bootstrap; the root is never applied | `infra/gcp-vision/scripts/bootstrap.sh` line 120; `infra/gcp-vision/runway.yaml` lines 37 and 40 (`GCP_VISION_STAGING_WIF_PROVIDER`, `GCP_VISION_PRODUCTION_WIF_PROVIDER`); `.github/workflows/infra-gcp-vision.yml` lines 151, 250, 312, 373, 462 |
+
+Not WIF, but keyless in the same way: the backend's own Google calls (Cloud Vision SafeSearch, the GCS video
+store's `signBlob`) take a token from the Cloud Run metadata server (`safesearch.ts`, `gcs-video.function.ts`
+line 164). On AWS the equivalents are GitHub OIDC to AWS roles (the `infra/platform` CI stacks) and the
+services' task roles (appendix A, class c). While Google Cloud is kept ready (section 0), these pools and
+providers stay; they go only if the owner drops Google Cloud.
+
 ### 2. AWS target: Encore on AWS in the KS account, me-central-1
 
 Two Encore environments, created in Encore Cloud and connected to the KS account, both in me-central-1, with
@@ -123,11 +207,13 @@ and [infrastructure overview](https://encore.dev/docs/platform/infrastructure/in
   (it would mean databases Encore does not manage, so no migrations, no roles, no gate), and about 43 small
   instances, each billed by the hour with its own storage and backups, cost several times one. Rejected.
 
-**Residency.** Personal and special-category data are stored in me-central-1 only: RDS, ElastiCache, S3 and
-Secrets Manager of `prod-aws`. Cloudflare-first is unchanged: Cloudflare runs everything that stores no
-personal data and the edge (Workers, maintenance mode, Access); signed-in AI stays in Encore. Allowed
-processing outside the UAE stays as decided (AI in the EU or the US, `runway.yaml` line 115; the GPU, section
-6; the SafeSearch photo check in the EU, precondition P3). What leaves me-central-1, as on GCP: CloudFront serves the public `brand-assets` bucket (academy logos)
+**Residency.** On the AWS profile, personal and special-category data are stored in me-central-1 only: RDS,
+ElastiCache, S3 and Secrets Manager of `prod-aws`. It is shown as "United Arab Emirates" or "UAE", with no
+city (ruling R5). On the GCP profile they are stored in me-central1, shown as "Doha, Qatar". Cloudflare-first
+is unchanged: Cloudflare runs everything that stores no personal data and the edge (Workers, maintenance mode,
+Access); signed-in AI stays in Encore. Allowed processing outside the storage region stays as decided (AI in
+the EU or the US, `runway.yaml` line 115; the GPU, section 6; on AWS, the photo check in eu-west-1 behind the
+consent gate, ruling R2 and precondition P3). What leaves me-central-1, as on GCP: CloudFront serves the public `brand-assets` bucket (academy logos)
 from its global edge; Encore's own traces and logs are on Encore's platform (where is open question Q3, already
 raised in uae-environment-checklist.md, rule 2).
 
@@ -148,7 +234,7 @@ question (Q1).
 running on production-gcp** at the time of the window, with no data. Today that is `a69f0d87c1` (deployed
 28 Nov 20:01Z, Encore `env_list`), which has none of the preconditions of section 4.1. The write freeze (P2)
 must run on production-gcp to freeze it, so production-gcp is first deployed at a commit that carries P1 to
-P4 (possible only once B1 brings the project back), and `prod-aws` at that same commit. Encore
+P4, P9 and P10 (possible only once B1 brings the project back), and `prod-aws` at that same commit. Encore
 creates every database, its roles and the full schema by running every migration, so ownership, grants, RLS
 policies and `schema_migrations` are Encore's own. Only rows are then copied. Encore records one version per
 database in `schema_migrations` and runs only higher numbers (`migration-order-lib.mjs` lines 4 and 423), so
@@ -235,11 +321,14 @@ preconditions.
 | --- | --- | --- | --- | --- |
 | P1 | **A cloud-independent safeguarding backlog alert.** Today the alert is a Cloud Monitoring policy on the `safety-dsl-rota` subscription's oldest unacknowledged age (`infra/gcp-app/monitoring.tf` lines 22 to 31), and it went down with GCP. Its replacement is app-level: an Encore cron in the safety service measures the oldest waiting DSL-rota item, alerts Better Stack and notifies the DSL rota through the existing safeguarding path, with neutral text and no child or case detail; a healthy run pings a heartbeat, so a dead cron or a failed measurement alerts too | landed on `development`, running on production-gcp and on `staging-aws`, and a test alert seen in Better Stack from `staging-aws` | agent lane `fix/safeguarding-backlog-alert-2026-12-01` (CTO-promoted 1 Dec, HIGH); lands through Lukas; the threshold matches the GCP policy's `dsl_rota_backlog_threshold_seconds` | the safeguarding issue that lane names; FIG-92 |
 | P2 | **The API write-freeze switch.** A flag-guarded read-only mode: writes answer `503` with `Retry-After`, reads are served, health endpoints work. Webhooks answer `503` too (providers retry onto AWS after the cutover). Safeguarding and emergency writes are never refused, and each is also appended to an encrypted write-ahead replay journal that is replayed into `prod-aws` after the final copy (section 3). Sign-in stays open; its session rows are dropped. Crons pause during the freeze except the safety crons, whose writes are journaled. Only the platform operator can switch it, and each switch is audited. The edge maintenance switch (ACA-2928) still covers the console, Ops and Oversight hosts | landed with its replay tool, deployed to production-gcp with the flag OFF, switched on and off once on `staging-aws` | agent lane `feat/api-write-freeze-2026-12-01` (HIGH; ships with its flag off in production; lands after Window B with the migration) | FIG-88, ACA-96; FIG-92 |
-| P3 | **SafeSearch on AWS: decided, Amazon Rekognition `DetectModerationLabels` in eu-west-1 (Ireland).** Rekognition is **not offered in me-central-1** (nor in me-south-1). AWS's [Rekognition endpoints page](https://docs.aws.amazon.com/general/latest/gr/rekognition.html), read 1 Dec 2026, lists no Middle East region except il-central-1 (moderation only). eu-west-1 is chosen because today's check already runs in the EU (Google Vision's EU endpoint, `safesearch.ts` lines 13 to 22, disclosed as EU processing), and eu-west-1 has the highest default rate (50 transactions per second). **What crosses:** the photo's bytes only, in the request body. No name, user id, academy id, caption or file key goes with it, and only the moderation labels come back. A community photo can show identifiable people, children among them, so the image is personal data. The data stays in the EU, with a new processor: AWS replaces Google. The KS account's AWS Organizations AI services opt-out policy must cover Rekognition, so that images are not kept to improve the service. **Consent and DPIA:** no new consent, because EU processing of the photo check is already disclosed. The DPIA and the sub-processor list change from Google Vision (EU) to AWS Rekognition (eu-west-1). The hold policy (LIKELY or VERY_LIKELY adult, violence or racy content holds) maps to Rekognition's top-level categories and a confidence threshold, set in the rehearsal. **No fail-closed photo hold at cutover:** the provider must be live and verified on `staging-aws` before the window, or every community photo would wait for a moderator. Credentials: the service's role if Encore allows it (Q1), else a new secret pair through the normal secret process | the provider is built and selected for the AWS environments, a clean photo and a held test image are checked on `staging-aws`, the DPIA line and the sub-processor list are updated, the opt-out policy is set | an agent lane builds it; the owner and the privacy lead sign off the DPIA and the sub-processor change (Q13) | FIG-92 |
+| P3 | **Image safety on AWS (ruling R2): Amazon Rekognition `DetectModerationLabels` in eu-west-1 (Ireland).** Rekognition is **not offered in me-central-1** (nor in me-south-1). AWS's [Rekognition endpoints page](https://docs.aws.amazon.com/general/latest/gr/rekognition.html), read 1 Dec 2026, lists no Middle East region except il-central-1 (moderation only). eu-west-1 matches the EU processing already disclosed for today's check (Google Vision's EU endpoint, `safesearch.ts` lines 13 to 22) and has the highest default rate (50 transactions per second). **Transient only:** `DetectModerationLabels` on the photo's bytes in the request body; no face collections, nothing stored by us or kept by the provider for its own use (the KS account's AWS Organizations AI services opt-out policy must cover Rekognition). No name, user id, academy id, caption or file key goes with the image, and only the moderation labels come back. A community photo can show identifiable people, children among them, so the image is personal data. **Gate:** the call is made only behind the **same US/EU-processing-with-consent gate** as the other processing outside the storage region. **Fail-closed:** wherever the gate is off, or until r1's adapter lands (ruling R6), the photo is held for a moderator. **Sub-processor list and DPIA:** Amazon Rekognition (eu-west-1, image moderation, transient) is named in the sub-processor list and the DPIA addendum as a **draft**, for the owner and the privacy lead (Q13). The hold policy (LIKELY or VERY_LIKELY adult, violence or racy content holds) maps to Rekognition's top-level categories and a confidence threshold, set in the rehearsal. Credentials: the service's role if Encore allows it (Q1), else a new secret pair through the normal secret process. **Later, in region:** an open moderation model on our own GPU in me-central-1 (section 6) would keep the check in the UAE | the adapter is built by FIG-92 r1 and selected by the AWS profile; on `staging-aws` a clean photo passes and a held test image is held with the gate on, and every photo is held with the gate off; the sub-processor and DPIA drafts are written; the opt-out policy is set | FIG-92 r1 builds it; the owner and the privacy lead sign off the drafts (Q13) | FIG-92 |
 | P4 | **The vision store and jobs move.** The video store moves from GCS (`gcs-video.function.ts`) to an S3 bucket in me-central-1, and the CPU job runner moves from the Cloud Run Admin API client (`cloudrun-client.function.ts`) to an ECS task on Fargate in me-central-1. The GPU runs on Modal until the AWS G and VT quota is granted (section 6); production's runner stays `fake` until then | S3 store and ECS runner landed, a synthetic clip analysed end to end on `staging-aws` | agent lane (to be started); the owner raises the quota (B3) | FIG-92 |
 | P5 | **A backups-and-restore runbook for RDS.** [backups-and-restore.md](../runbooks/backups-and-restore.md) covers Cloud SQL only. The RDS version covers automated backups and PITR retention (7 days or more, as on Cloud SQL), manual snapshots before the window, a restore into a NEW instance, and a restore drill on `staging-aws` with the restore check (`restore-check.script.mjs`) | runbook landed, one restore drill on `staging-aws` recorded with its timings | agent lane (docs) writes it; the owner runs the drill commands | FIG-92 |
 | P6 | **Rename the `video-batch-poll` cron title**, because the AWS Batch stack was retired on 27 Nov. It is **already done in code**: commit `d9bcf93051` (28 Nov) titles it "Video analysis: reconcile remote jobs (timeouts, lost callbacks, leftover outputs)" (`services/vision/video-analysis/src/infra/cron.ts` line 24, the Ops cron catalogue line 901). Production-gcp still runs `a69f0d87c1`, which has the old "reconcile AWS Batch jobs" title | the AWS environments run a commit that contains `d9bcf93051` (true of any commit carrying P1 and P2) | none left to build; checked in the `prod-aws` cron listing | FIG-92 |
 | P7 | **A scan for stored `storage.googleapis.com` URLs before ANY GCP deletion.** The known source is public `brand-assets` URLs (`brand-assets.function.ts` lines 41 and 42: academy logos and site share images), which can sit in database columns, Sanity documents, cached site pages and sent emails. The scan is read-only: every text and JSON column of every database, read through the `BYPASSRLS` role, plus the Sanity datasets. **Plan:** stored URLs are rewritten in the freeze, after the copy, from the GCS prefix to the new public URL of the S3 bucket behind CloudFront, column by column, with a count of 0 left as the check. Sent emails cannot be rewritten, so the GCS `brand-assets` bucket stays publicly readable until the owner decides (Q14), and its deletion waits for that answer | scan result recorded (counts per column, no values), rewrite rehearsed on `staging-aws` | agent lane (script, read-only on production); the owner decides how long the old public bucket stays | FIG-92 |
+| P8 | **A new legal and consent version for the UAE, and the 14-day notice (ruling R1).** The storage words of the family consent, the privacy policy, the DPA and the trust page do not follow the profile, so moving production's storage from Doha to the UAE needs the UAE legal set (`uae-draft`, written by r1 from v2.2 with only the storage facts changed, pending review) approved and made live as a new version, a new family consent version, and the academies' 14-day written notice sent before the move starts. Whether guardians re-consent or get notice is decided at switch time | the new versions are live, the notice was sent at least 14 days before the window, the re-consent or notice decision is recorded | the owner and the privacy lead (Qossai reviews the UAE diff list); r1 writes the draft set | FIG-92 |
+| P9 | **Hotfix #6 merged on `main`** (consent given by an athlete's own login; CTO cutover rule, ~15:25Z). Production does not restart on AWS or on Google Cloud before it | merged on `main` and in the commit deployed in step 3 | the hotfix lane; landed by Lukas | hotfix #6 |
+| P10 | **The residency profile (FIG-92 r1) landed.** `staging-aws` and `prod-aws` carry the AWS profile (me-central-1, "United Arab Emirates" / "UAE", no city), `production-gcp` and `staging-gcp` the GCP profile ("Doha, Qatar"); every non-legal place that states where data is stored reads it; the planted test proves a wrong profile cannot state the wrong country; the residency-switch runbook (both directions) exists | landed on `development` and in the commit deployed in step 3 | FIG-92 r1 (HIGH; its flag is named by r1) | FIG-92 |
 
 #### 4.2 Steps
 
@@ -247,14 +336,15 @@ preconditions.
    load seed and synthetic data only (staging-gcp data is test data, so it is not migrated; Q6 asks whether
    any of it is needed). Smoke: `/health`, sign-in, one write per service area, a file upload and signed
    download, a Pub/Sub round trip (the pub/sub canary heartbeat), a cron tick (the Better Stack scheduler
-   heartbeat), the maintenance switch, the write freeze on and off (P2), a SafeSearch check (P3), then
-   **the T3 trace check** (section 4.3).
+   heartbeat), the maintenance switch, the write freeze on and off (P2), the image-safety check with the
+   consent gate on and off (P3), the data-location line showing "United Arab Emirates" with no city (P10),
+   then **the T3 trace check** (section 4.3).
 2. **Rehearse the data plan on `staging-aws`** with a copy of staging-gcp (if readable) or a synthetic
    dataset of production's shape: timings per database, the `BYPASSRLS` question, the checksum script, the
    bucket copy, the journal replay (P2), the URL rewrite (P7). The rehearsal's timings set the production
    window.
-3. **Production, in a write-freeze window** announced in advance (status page, academies), once P1 to P7
-   are done:
+3. **Production, in a write-freeze window** announced in advance (status page, academies; the academies'
+   14-day written notice of P8 sent first), once P1 to P10 are done:
    - maintenance mode on for the console, Ops and Oversight hosts (the edge switch, ACA-2928), and the API
      write freeze on for production-gcp (P2); the status page says that everyone signs in again afterwards;
    - Pub/Sub backlogs at zero; crons paused except the safety crons (P2);
@@ -271,9 +361,13 @@ preconditions.
    Stack heartbeats green (the safeguarding backlog heartbeat of P1 included), then maintenance off. The
    decision point: from here on, rollback loses writes.
 6. **GCP stays read-only for 7 days** (no writes reach it once the domain has moved; nobody deletes
-   anything). After 7 days, and **only on the owner's word** and after P7's answer, the projects are deleted
-   (Encore: delete the environments and approve the infrastructure deletion, which Encore never does by
-   itself; then the projects).
+   anything). Then Google Cloud is **kept ready** (section 0): the Encore environments, the `infra/gcp-*`
+   code, the GCP profile and the Workload Identity providers of section 1.3 stay, so the residency-switch
+   runbook can move back. The academies' data copies in Doha, backups included, are deleted within the 90
+   days the hosting texts promise (section 0), **only on the owner's word** and after P7's answer; the
+   switch back then copies from AWS, not from old Doha data. Deleting the projects themselves (Encore: delete
+   the environments and approve the infrastructure deletion, which Encore never does by itself) happens only
+   if the owner drops Google Cloud as the ready cloud.
 
 #### 4.3 The T3 trace check
 
@@ -316,7 +410,7 @@ or response body of a sensitive endpoint).
 | B4 | **Encore AWS environments.** Create `staging-aws` and `prod-aws` in Encore Cloud (Fargate, RDS), connect the KS account through the IAM role with Encore's external ID, region me-central-1, right-size (uae-environment-checklist.md steps 11, 11b, 12) | owner | The role is the only cross-account access; agents never run `aws` or `encore` against the account |
 | B5 | **Secrets per environment.** 124 names ([appendix A](#appendix-a-secret-names-on-aws)): 5 are not needed; 14 needed ones carry `type:production` and follow a new production environment by themselves; the other 105 needed ones are bound to `production-gcp`'s id and must be set for `prod-aws` (97 if the 8 AWS key secrets of class c are replaced by roles); staging the same for `staging-aws` | owner (values), the sync script | Infisical → Encore sync (infisical.md); values never typed by hand; the keys in section 3 must be identical |
 | B6 | Encore confirms me-central-1 support and node types (Q1) | owner or CTO with Encore | |
-| B7 | Privacy: the move from Doha to the UAE changes the stated storage location | owner, privacy lead | Privacy notice, DPIAs (video, venue recorder), records of processing; the UAE was always the stated target (`runway.yaml` line 17) |
+| B7 | Privacy: the move from Doha to the UAE changes the stated storage location | owner, privacy lead | Ruling R1 and precondition P8: versioned legal and consent texts change only through a new version and the 14-day notice; re-consent or notice is decided at switch time. Also the DPIAs (video, venue recorder), the records of processing and the sub-processor list (Rekognition, P3, as a draft); the UAE was always the stated target (`runway.yaml` line 17) |
 
 ### 6. Video GPU
 
@@ -329,6 +423,11 @@ or response body of a sensitive endpoint).
 - **Until then:** the runner stays `fake` in production, as it is today on GCP (ADR 0073, Context). The CPU
   path moves from a Cloud Run job to an ECS task on Fargate in me-central-1, and the store from GCS to S3
   (precondition P4).
+- **Image moderation in region, later (ruling R2):** once a GPU runs in me-central-1, an open moderation model
+  on it could replace Rekognition in eu-west-1, so the photo check stays in the UAE. Not planned yet.
+- The vision worker, the video store and the GPU region are adapters chosen by the residency profile (section
+  0), so the GCP path (Cloud Run in Doha, the GPU in europe-west4) stays available while Google Cloud is kept
+  ready.
 
 ### 7. Costs (estimate)
 
@@ -371,10 +470,16 @@ For the owner:
 - **Q6** Any staging-gcp data worth keeping, or start `staging-aws` from seed data only?
 - **Q11** Delete figentra-ops on GCP, or move Chatwoot, Twenty and GlitchTip to the AWS stacks of
   `infra/platform` that already describe them (ADR 0044)? Was figentra-ops ever applied?
-- **Q13** (with the privacy lead) Approve Amazon Rekognition in eu-west-1 as the SafeSearch processor in
-  place of Google Vision's EU endpoint, and the matching DPIA and sub-processor changes (P3).
+- **Q13** (with the privacy lead) Approve Amazon Rekognition in eu-west-1 (transient, behind the
+  US/EU-processing-with-consent gate) as the image-safety processor on AWS, and the sub-processor and DPIA
+  addendum drafts (ruling R2, P3).
 - **Q14** How long the old public `brand-assets` bucket on GCS stays readable for links in emails already
   sent (P7).
+- **Q15** Google Cloud kept ready: warm (the environments keep running and are billed) or cold (re-created
+  from code and Encore's environment when a switch back is wanted)? (section 0)
+- **Q16** (with the privacy lead) Which text carries the 14-day notice and the 90-day deletion of the old
+  region's copies under legal v2.2, and do the new UAE versions keep them? Re-consent or notice for the
+  guardians at the switch (ruling R1, P8).
 
 For the CTO (and Encore):
 
@@ -391,22 +496,30 @@ For the CTO (and Encore):
 
 ### 9. Follow-ups (not built by this ADR)
 
-The code and docs the cutover depends on are now the preconditions P1 to P7 (section 4.1), tracked by FIG-92.
-Left for the orchestrator's Backlog:
+The code and docs the cutover depends on are now the preconditions P1 to P10 (section 4.1), tracked by
+FIG-92. FIG-92 r1 builds the residency profile, the cloud adapters, the pending UAE legal set and the
+residency-switch runbook (section 0, P3, P8, P10). Left for the orchestrator's Backlog:
 
-- `runway.yaml`, `services/runway.yaml` and the `infra-gcp*` units updated, then retired with the projects;
-  `infra/gcp-vision` gets an AWS twin with P4.
+- `runway.yaml`, `services/runway.yaml` and the `infra-gcp*` units updated to say AWS is the target and
+  Google Cloud is kept ready (retired only if the owner drops Google Cloud); `infra/gcp-vision` gets an AWS
+  twin with P4.
 - The T3 trace check (section 4.3) has no script yet; until one exists it is run by hand from section 4.3.
 
 ## Consequences
 
-- One provider for the backend, the scan, the ops tools and the video store; personal data stored in the UAE
-  only (processing outside it stays as disclosed: the AI routes, the GPU, the SafeSearch check in the EU).
+- AWS is the target for the backend, the scan, the ops tools and the video store; on the AWS profile personal
+  data is stored in the UAE only (processing outside it stays as disclosed: the AI routes, the GPU, and the
+  photo check in eu-west-1 behind the consent gate).
+- Google Cloud in Doha stays ready, and the residency profile makes the choice a switch, not a rewrite: one
+  profile per environment, adapters chosen by it, and non-legal statements of the storage place reading it.
+  Versioned legal and consent texts never follow it, so every switch of production's storage country needs a
+  new legal and consent version and the 14-day notice (ruling R1).
 - Production answers 503 today (billing closed) and comes back either on GCP (billing restored) or on AWS once
-  B1 to B5 and P1 to P7 are done; the order is fixed by the blockers, not by engineering.
+  B1 to B5 and P1 to P10 are done; on either cloud, not before hotfix #6 is merged on `main` (P9). The order is
+  fixed by the blockers, not by engineering.
 - Encore keeps owning the infrastructure, so the move is mostly configuration; the real work is the data copy
-  and the preconditions of section 4.1 (the safeguarding alert, the write freeze, SafeSearch, the vision
-  store and jobs).
+  and the preconditions of section 4.1 (the safeguarding alert, the write freeze, image safety, the vision
+  store and jobs, the legal versions, the residency profile).
 - The owner's secret step shrinks to 105 names for `prod-aws` (97 if Encore allows the task roles), out of
   124 (appendix A).
 - Production costs about US$280 to 385 a month right-sized, plus staging and the platform stacks (section 7).
@@ -414,8 +527,9 @@ Left for the orchestrator's Backlog:
 
 ## Revival trigger
 
-Revisit if Encore cannot run in me-central-1 (Q1), if AWS refuses the quotas (B3), or if the owner restores
-Google Cloud as the production home.
+Revisit if Encore cannot run in me-central-1 (Q1), if AWS refuses the quotas (B3), or if the owner settles
+on Google Cloud in Doha as the production home: then production switches back with the residency-switch
+runbook (AWS UAE to GCP Doha) and this ADR's target changes, while AWS is kept ready in the same way.
 
 ## Appendix A. Secret names on AWS
 

@@ -1,4 +1,4 @@
-# Academorix AI, the shared widget: design boards (ACA-2942, 2026-11-30, fixed three times 2026-12-01)
+# Academorix AI, the shared widget: design boards (ACA-2942, 2026-11-30, fixed four times 2026-12-01)
 
 The board for item 2 of ACA-2942: one Academorix AI widget for the landing, the Help Centre, the console, Ops and the
 phone app (academy sites follow the landing's row for the launcher; their own board comes with item 5). It shows the
@@ -88,6 +88,36 @@ states. Screen boards carry no notes: what each one shows, and every caption lin
    `.scr`, each listed under Tokens below.
 5. **The search key cap (⌘K) is 11 px in both languages**, the `mono` key-cap size; the Arabic console drew it at 15.
 
+## Fourth fix of 1 Dec 2026 (brand re-check on 73cc27e8aa: BLOCK)
+
+Every token value below is read from the code on `development`, never drawn by eye.
+
+1. **The key's edge is the keyline, never red.** The third fix declared `--key-edge` as the danger colour into black,
+   so the lime main key (Book a demo, New invoice) wore a maroon edge and ledge. The boards now carry the code's own
+   definition, word for word from `packages/figentra/theming/css/controls.css` (the file `apps/web` imports, so this is
+   what the live landing's `Cta` primary draws): Paper `--key-edge: var(--keyline)` (graphite), Night
+   `--key-edge: color-mix(in oklab, var(--accent) 55%, oklch(0 0 0))` (the lime darkened, a green close to the Night
+   `--keyline`). The key is drawn as `.button--primary` draws it: a 1.5 px inset keyline all round and a 3 px ledge
+   inside the 36 px height, travelling down when pressed (ui.md 5g.4 "The ledge"). No board has a danger key, so the
+   danger mapping and the `.btn.danger-key` style are gone.
+2. **The phone's main action has no ledge** (ui.md C1): the phone Approve is the solid lime key with no edge and no
+   travel.
+3. **The selected ring is drawn.** `--lit-edge` was used and defined nowhere, so the selected item had no ring. It is
+   now the code's accent tint (`controls.css`: Paper accent 50 % into accent-soft, Night 40 %), and a segment's chosen
+   item uses the code's `--segment` fill with `--segment-lit-edge` (ui.md "Selected / current", C2). The ring shows on
+   the Help, Console and Ops navigation's current item, `.seg`, `.opt`, `.srow.lit` and an open source number.
+4. **Gravity icons on the web, Lucide on the phone** (ui.md rules index "Gravity on web, Lucide on mobile", 4 Icons).
+   Every icon on the web boards is now the `@gravity-ui/icons` glyph (2.23.1, the path data copied from the package
+   `apps/web` uses), each tagged `data-icon="gravity:<name>"`; every icon on the phone boards is the exact
+   `lucide-react-native` node (1.73.0, the package `apps/mobile` uses), tagged `data-icon="lucide:<name>"`. The phone's
+   earlier icons were drawn in the Lucide style but were not Lucide's shapes. The mapping is under Icons below; the
+   mirroring rule is unchanged.
+5. **Smaller notes.** Controls set their own line (1.25) so a label sits in the middle of its 36 or 44 px box in both
+   languages (Arabic running text keeps 17 on 1.8); the composer's text is centred in its field. The phone's home
+   indicator sits above a sheet and its dimming, as on iOS. A date never breaks across lines, like money. The Ops pill
+   says "Ask about academies" (sentence case). The approval expiry follows the code (Facts). The Help Centre article
+   adds the price past the monthly credits (Facts).
+
 ## The boards
 
 | Row | Boards | What it shows |
@@ -108,6 +138,14 @@ states. Screen boards carry no notes: what each one shows, and every caption lin
   the plan's monthly credits, oldest-expiring first (the same file, owner decision 2026-11-12).
 - **Dates.** The boards' day is Saturday 28 November 2026; every weekday and date pair matches the 2026 calendar.
 - **Invoices** follow the default terms, due 7 days after issue (`invoicing.dueDays`), counted to 28 Nov 2026.
+- **Approval expiry.** A previewed change waits 15 minutes for the person's yes (`services/insights/assistant`:
+  the `confirmations` keyspace in `cache.ts`, "15 minutes, single use" in `confirmations.ts`; an approval never outlives
+  it, `approvals/control-rule.ts` `CONTROL_TTL_MS`). The phone's clock reads 9:41, so every approval card on the web
+  (Help, StatesWeb 5) and the phone (StatesPhone 5) says it waits until 09:56. The earlier "1 Dec, 23:40" and
+  "23:40 tonight" were not what the code does.
+- **Past the monthly credits.** `packages/academorix/domain/src/academy-plans.ts` (`AI_TOKEN_CREDITS_PER_MONTH`): "Past
+  it, AED 0.10 a credit"; packs are spent before that price (`pricing-catalogue.ts`: "the ledger applies them before
+  overage"). The Help Centre article says so: "Past your plan's monthly credits and any pack, a credit costs AED 0.10."
 - **Plans.** Plan names come from `packages/academorix/domain/src/academy-plans.ts`: Starter, Pro, Business,
   Enterprise. They stay Latin inside Arabic text, isolated (`<bdi>`), as the catalogue writes them (خطة Pro).
 - **Money** sits in an isolated left-to-right run and never breaks across lines.
@@ -127,11 +165,51 @@ Every value comes from code or is declared here as board-local.
   defines it for dark only), `--scrim` (the background at 55 %), `--glass` (the surface at 72 % Paper, 70 % Night),
   `--launch-shadow` (the floating launcher's soft shadow), and the clip-poster ground `--pitch`, `--pitch-deep`,
   `--chalk-line`.
-- Board-local, on `.scr` (raw values the theme has no token for): `--key-edge` (the danger key's bottom edge and
-  border, `--danger` 60 % into black), `--tabbar-shadow` (the phone tab bar's float shadow, black at 25 %),
+- The controls roles are `packages/figentra/theming/css/controls.css`, word for word, on `.paper` (its light block)
+  and `.night` (its dark block): `--key-edge` (Paper `var(--keyline)`, Night `color-mix(in oklab, var(--accent) 55%,
+  oklch(0 0 0))`), `--lit-edge` (Paper `color-mix(in oklab, var(--accent) 50%, var(--accent-soft))`, Night 40 %) and
+  `--segment-lit-edge` (the same mix of `--chart-accent` into `--segment`). `--keyline` itself is theme.css's.
+- Board-local, on `.scr` (raw values the theme has no token for): `--tabbar-shadow` (the phone tab bar's float shadow, black at 25 %),
   `--play-ink` and `--play-ground` (the clip poster's play button: white on black at 45 %), `--island` (the Dynamic
   Island, black: hardware) and `--sys-dim` (the iOS system dimming behind a form sheet, black at 30 %). No other
-  raw colour sits outside a custom property.
+  raw colour sits outside a custom property, and every `var()` on the boards has a definition on the board.
+
+## Icons
+
+Web boards (Landing, Landing 390, Help, Console, Ops, StatesWeb): `@gravity-ui/icons`. Phone boards (Phone,
+StatesPhone): `lucide-react-native`. The AI mark, the logos, the illustrations and the status bar are not icons.
+
+| Was (drawn in the Lucide style) | Web: Gravity | Phone: Lucide |
+| --- | --- | --- |
+| close | `xmark` | `x` |
+| chevron down / right | `chevron-down` / `chevron-right` | `chevron-down` / `chevron-right` |
+| send (arrow up) | `arrow-up` | `arrow-up` |
+| stop | `stop-fill` | `square` (filled) |
+| check | `check` | `check` |
+| clock | `clock` | `clock` |
+| warning | `triangle-exclamation` | `triangle-alert` |
+| try again | `arrow-rotate-right` | `rotate-cw` |
+| offline | `cloud-slash` (as the console's offline states) | `wifi-off` |
+| needs approval | `hand` (as `AiStatus`) | `hand` |
+| new tab | `arrow-up-right-from-square` | |
+| search | `magnifier` | |
+| source page | `file-text` | |
+| home / today | `house` | `house` |
+| schedule, session | `calendar` | `calendar` (the session row's pitch glyph was not Lucide) |
+| invoices list | `list-ul` | |
+| messages, support | `comment` | `message-square` |
+| athletes / squads | `persons` | `users` |
+| me | | `user` |
+| matches | `flag` | |
+| finance | `circle-dollar` | |
+| notifications | `bell` | |
+| new | `plus` | |
+| language | `globe` | |
+| menu | `bars` | |
+| Ops, security | `shield` | |
+| academies (Ops) | `cubes-3` (as the Ops navigation, `apps/operator` app-shell) | |
+| plans and billing | `credit-card` | |
+| plan history | `clock-arrow-rotate-left` | |
 
 ## Arabic, read by a native reader before the build
 
@@ -143,6 +221,8 @@ Every value comes from code or is declared here as board-local.
   boards).
 - The Help Centre article's new lines: «حزمة رصيد إضافية»، «يبقى رصيد الحزمة صالحًا 12 شهرًا من يوم الشراء. ويُستخدم
   بعد رصيد خطتك الشهري، بدءًا بالحزمة الأقرب انتهاءً.» and the question «اشترِ 2,000 رصيد إضافي.».
+- The approval expiry: «تنتظر موافقتك حتى 09:56» (web) and «تنتظر حتى 09:56» (phone).
+- The Help Centre article's overage line: «بعد رصيد خطتك الشهري وأي حزمة، يُحتسب الرصيد الواحد بسعر AED 0.10.»
 - Time ranges read from start to end in reading order: "09:00 إلى 10:30", each time isolated.
 - Avatar tiles carry an Arabic initial (ن، ر، ك، خ، ه), never Latin initials.
 - The session is "تدريب تحت 10 يوم السبت" everywhere (list, chip, change card); a stopped answer ends on a whole word.

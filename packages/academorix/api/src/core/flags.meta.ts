@@ -461,7 +461,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "platform",
     expires: "2027-03-31",
     reason:
-      "ACA-2952 app-bound links (the app's magic link, the family invite) carry the token in the fragment: on in development and staging; OFF in production until the app release that reads the fragment is live (an older build reads only the query)",
+      "ACA-2952 / ACA-2989 app-bound links (the app's magic link, the family invite, the operator's support link) carry the token in the fragment: on in development and staging; OFF in production until the app release that reads the fragment is live (an older build reads only the query)",
     removal: "ACA-2952",
   },
   "identity.tokenRevocationCheck": {

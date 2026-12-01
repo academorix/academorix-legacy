@@ -24,7 +24,6 @@
  *
  * No price or count is typed here: counts (tasks, steps, items) are read from the documents.
  */
-import { TRIAL_DAYS } from "../../../../../functions/marketing/plan-facts.function";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
 import { COLLECTIONS, collectionOfHub, hubMode, itemsOf } from "../../collections.constant";
@@ -41,13 +40,14 @@ import type {
 } from "../../schema";
 import { LEGAL, legalCardSummary, legalHubIntro } from "../legal.constant";
 import { RESOURCES } from "../resources.constant";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
 
 /** How many items a collection has in the snapshot (the seed), in English. */
 const countOf = (collection: LibraryCollection): number =>
   itemsOf(collection, LOCAL_LIBRARY[COLLECTIONS[collection].type].en as readonly LibraryDoc[])
     .length;
 
-const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day free trial`;
+const TRIAL_LABEL = `Start ${TRIAL_DAYS_TOKEN}-day free trial`;
 
 /** A screen captured from the boards (`scripts/land-shot.mjs`), drawn live once built. */
 const shot = (

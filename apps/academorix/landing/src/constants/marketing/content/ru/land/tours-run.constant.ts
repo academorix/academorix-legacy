@@ -205,8 +205,8 @@ export const STRINGS: Record<string, string> = {
     "Зарплатный файл WPS для ОАЭ и реестр банковских переводов",
   "Bank details masked on screen, in full only inside the export":
     "Банковские реквизиты скрыты на экране и видны полностью только в выгрузке",
-  "Included on Business with 25 employees and on Enterprise with 100. As an add-on on Starter and Pro:":
-    "Входит в Business на 25 сотрудников и в Enterprise на 100. Как дополнение на Starter и Pro:",
+  "Included on Business with {{plan:addon.payroll.business.included}} employees and on Enterprise with {{plan:addon.payroll.enterprise.included}}. As an add-on on Starter and Pro:":
+    "Входит в Business на {{plan:addon.payroll.business.included}} сотрудников и в Enterprise на {{plan:addon.payroll.enterprise.included}}. Как дополнение на Starter и Pro:",
   "The November pay run with salary, allowances and session pay for each person, approved, with the WPS salary file and the bank sheet to export and IBANs masked":
     "Ноябрьская ведомость с окладом, надбавками и оплатой занятий по каждому человеку, одобренная, с WPS-файлом и банковским реестром для выгрузки и скрытыми IBAN",
   "The November pay run approved, with the WPS salary file to export":

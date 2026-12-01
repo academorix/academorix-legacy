@@ -94,6 +94,7 @@ import { DEMO_HREF } from "@/src/functions/marketing/site.function";
 import {
   getCatalogue,
   withCatalogue as withPrices,
+  withPlanValues,
   withPriceTokens,
 } from "@/src/constants/website/catalogue.constant";
 import { gateSignupCtas } from "@/src/functions/website/signup-gate.function";
@@ -430,7 +431,9 @@ export async function getNavigation(locale: Locale = DEFAULT_LOCALE): Promise<Na
   // A link to the Apps store leaves the menus where the store does not serve (ACA-2608), before the
   // store links that stay are resolved to the store's address.
   const open = withoutClosedStore(chipped, storeOpen(process.env.NEXT_PUBLIC_APP_ENV));
-  return withSignupGate(withoutPaths(localizeHrefs(open, locale), hiddenPaths(settings)), locale);
+  // The menus' plan values ("Start {{plan:trial.days}}-day free trial") from the catalogue.
+  const valued = await withPlanValues(open, locale);
+  return withSignupGate(withoutPaths(localizeHrefs(valued, locale), hiddenPaths(settings)), locale);
 }
 
 /**

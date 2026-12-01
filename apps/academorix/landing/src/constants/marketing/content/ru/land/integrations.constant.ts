@@ -157,8 +157,8 @@ export const STRINGS: Record<string, string> = {
   "Signed events on invoices, registrations and attendance go to Zapier or your own endpoint, with retries and a delivery log.":
     "Подписанные события по счетам, регистрациям и посещаемости уходят в Zapier или на ваш адрес приёма, с повторами и журналом доставки.",
   "The developer API": "API для разработчиков",
-  "Keys, a requests meter and private apps your academy builds. Included from Business, with 100,000 requests a month.":
-    "Ключи, счётчик запросов и частные приложения, которые создаёт ваша академия. Входит в тариф Business: 100,000 запросов в месяц.",
+  "Keys, a requests meter and private apps your academy builds. Included from Business, with {{plan:addon.developer_api.business.included}} requests a month.":
+    "Ключи, счётчик запросов и частные приложения, которые создаёт ваша академия. Входит в тариф Business: {{plan:addon.developer_api.business.included}} запросов в месяц.",
   "Tell us which tool": "Расскажите, какой инструмент нужен",
   "QuickBooks, Xero, Odoo, Google Calendar, Zendesk, Freshdesk and Tawk.to are on the way because academies asked. Write to hello@academorix.com with the tool you need.":
     "QuickBooks, Xero, Odoo, Google Calendar, Zendesk, Freshdesk и Tawk.to скоро появятся, потому что их просили академии. Напишите на hello@academorix.com, какой инструмент нужен вам.",
@@ -569,8 +569,8 @@ export const STRINGS: Record<string, string> = {
   "Signed events with retries and a delivery log, and an API from Business. What it does with your data, how to connect it, and the questions academies ask.":
     "Подписанные события с повторами и журналом доставки, а с тарифа Business ещё и API. Что он делает с вашими данными, как подключить и ответы на вопросы академий.",
   "Your events, your tools": "Ваши события, ваши инструменты",
-  "Send academy events to your own systems, with retries and a delivery log, and read your own data through the developer API. Included from Business, with 100,000 requests a month.":
-    "Отправляйте события академии в свои системы, с повторами и журналом доставки, и читайте свои данные через API для разработчиков. Входит в тариф Business: 100,000 запросов в месяц.",
+  "Send academy events to your own systems, with retries and a delivery log, and read your own data through the developer API. Included from Business, with {{plan:addon.developer_api.business.included}} requests a month.":
+    "Отправляйте события академии в свои системы, с повторами и журналом доставки, и читайте свои данные через API для разработчиков. Входит в тариф Business: {{plan:addon.developer_api.business.included}} запросов в месяц.",
   "Webhooks and API for Academorix": "Вебхуки и API для Academorix",
   // ACA-2280: the provider page's Connectors preview, sample screens, pricing and setup.
   "{name} in the console's Connectors: what it does and what it can access":

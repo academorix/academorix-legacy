@@ -253,6 +253,8 @@ export const STRINGS: Record<string, string> = {
   "/ month, billed yearly": "/ мес. при оплате за год",
   Inputs: "Исходные данные",
   "{athletes} athletes · {branches}": "{athletes} спортсменов · {branches}",
+  // The plan-limit form ("{{plan:starter.branches}} branch") and the count label (siteSettings.labels.pricing.branchOne).
+  "{{plan:starter.branches}} branch": "{{plan:starter.branches}} филиал",
   "1 branch": "1 филиал",
   "{count} branches": "Филиалов: {count}",
   "{plan} plan": "Тариф {plan}",

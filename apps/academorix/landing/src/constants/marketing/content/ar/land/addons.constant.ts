@@ -699,9 +699,10 @@ export const STRINGS: Record<string, string> = {
     "تسجيلات المباريات والتدريبات تتحول إلى أرقام يعتمدها مدرّبوك، تُقاس برقم القميص ولا تُقاس بالوجه أبداً.",
   "Footage turned into numbers": "التسجيلات تتحول إلى أرقام",
   "an hour of footage beyond your plan's allowance": "للساعة من التسجيل فوق حصة خطتك",
-  "Or 10 hours for {{price:pack.video_10h}}": "أو 10 ساعات بـ {{price:pack.video_10h}}",
-  "Included each month: 2 hours on Starter, 4 hours on Pro, 8 hours on Business and 24 hours on Enterprise":
-    "المشمول شهرياً: ساعتان على البداية، و4 ساعات على الاحترافية، و8 ساعات على الأعمال، و24 ساعة على المؤسسات",
+  "Or {{plan:pack.video_10h.hours}} hours for {{price:pack.video_10h}}":
+    "أو {{plan:pack.video_10h.hours}} ساعات بـ {{price:pack.video_10h}}",
+  "Included each month: {{plan:starter.video_hours}} hours on Starter, {{plan:pro.video_hours}} hours on Pro, {{plan:business.video_hours}} hours on Business and {{plan:enterprise.video_hours}} hours on Enterprise":
+    "المشمول شهرياً: {{plan:starter.video_hours}} ساعات على البداية، و{{plan:pro.video_hours}} ساعات على الاحترافية، و{{plan:business.video_hours}} ساعات على الأعمال، و{{plan:enterprise.video_hours}} ساعة على المؤسسات",
   Tracking: "التتبّع",
   "By shirt number": "برقم القميص",
   "U10 Boys v Gulf Stars FC · whole match": "فتيان تحت 10 سنوات ضد Gulf Stars FC · المباراة كاملة",
@@ -797,7 +798,8 @@ export const STRINGS: Record<string, string> = {
     "سعر تحليل الفيديو حسب الخطة، بـ {{currency}} شهرياً وللساعة",
   "Footage hours included, a month": "ساعات التسجيل المشمولة شهرياً",
   "Each extra hour": "كل ساعة إضافية",
-  "Ten hours at once (5 matches)": "عشر ساعات دفعة واحدة (5 مباريات)",
+  "{{plan:pack.video_10h.hours|Word}} hours at once ({{plan:pack.video_10h.videos}} matches)":
+    "{{plan:pack.video_10h.hours|Word}} ساعات دفعة واحدة ({{plan:pack.video_10h.videos}} مباريات)",
 
   "Does it recognise faces?": "هل يتعرف على الوجوه؟",
   "No. Players are matched by shirt number, and a coach confirms every match before anyone is linked.":
@@ -828,10 +830,10 @@ export const STRINGS: Record<string, string> = {
   "Payslips and the UAE WPS salary file each month, with bank details masked on every screen.":
     "قسائم الراتب وملف الرواتب WPS الإماراتي كل شهر، مع إخفاء البيانات المصرفية في كل شاشة.",
   "The month, in four moves": "الشهر في أربع خطوات",
-  "a month on Starter, {{price:addon.payroll.pro}} on Pro, with 5 employees":
-    "شهرياً على البداية، و{{price:addon.payroll.pro}} على الاحترافية، لخمسة موظفين",
-  "Included on Business for 25 and Enterprise for 100":
-    "مشمولة في الأعمال لـ25 موظفاً وفي المؤسسات لـ100",
+  "a month on Starter, {{price:addon.payroll.pro}} on Pro, with {{plan:addon.payroll.starter.included}} employees":
+    "شهرياً على البداية، و{{price:addon.payroll.pro}} على الاحترافية، لـ{{plan:addon.payroll.starter.included}} موظفين",
+  "Included on Business for {{plan:addon.payroll.business.included}} and Enterprise for {{plan:addon.payroll.enterprise.included}}":
+    "مشمولة في الأعمال لـ{{plan:addon.payroll.business.included}} موظفاً وفي المؤسسات لـ{{plan:addon.payroll.enterprise.included}}",
   "Then {{price:addon.payroll.starter.unit}} an employee a month":
     "ثم {{price:addon.payroll.starter.unit}} لكل موظف شهرياً",
   "Leave your email and we write to you once, the day Payroll and WPS opens. We charge nothing before then.":
@@ -981,8 +983,8 @@ export const STRINGS: Record<string, string> = {
     "ملف الرواتب WPS الإماراتي فقط. وينشئ أيضاً ورقة تحويل مصرفي بسيطة يمكن لبوابات المصارف استيرادها.",
   "{{price:addon.background_checks.starter.unit}} a check, on every plan":
     "{{price:addon.background_checks.starter.unit}} للفحص، في كل الخطط",
-  "100,000 requests a month included on Business, 1,000,000 on Enterprise":
-    "100,000 طلب شهرياً مشمولة في الأعمال، و1,000,000 في المؤسسات",
+  "{{plan:addon.developer_api.business.included}} requests a month included on Business, {{plan:addon.developer_api.enterprise.included}} on Enterprise":
+    "{{plan:addon.developer_api.business.included}} طلب شهرياً مشمولة في الأعمال، و{{plan:addon.developer_api.enterprise.included}} في المؤسسات",
   "Pay day, sorted.": "يوم الدفع، مُرتَّب.",
   "We set up a practice academy with payroll switched on, so you see a pay run before you pay for anything.":
     "نجهّز أكاديمية تجريبية مع تفعيل الرواتب، لترى دورة رواتب قبل أن تدفع أي شيء.",
@@ -1077,18 +1079,18 @@ export const STRINGS: Record<string, string> = {
   "Fair use is 500 envelopes a month on every plan.": "الاستخدام العادل 500 مغلف شهرياً في كل الخطط.",
   "{{price:meter.video.footage_minutes}} an hour of footage beyond your plan's allowance":
     "{{price:meter.video.footage_minutes}} لساعة التسجيل فوق حصة خطتك",
-  "{{price:addon.payroll.starter}} a month on Starter, {{price:addon.payroll.pro}} on Pro, with 5 employees":
-    "{{price:addon.payroll.starter}} شهرياً على البداية، و{{price:addon.payroll.pro}} على الاحترافية، لخمسة موظفين",
+  "{{price:addon.payroll.starter}} a month on Starter, {{price:addon.payroll.pro}} on Pro, with {{plan:addon.payroll.starter.included}} employees":
+    "{{price:addon.payroll.starter}} شهرياً على البداية، و{{price:addon.payroll.pro}} على الاحترافية، لـ{{plan:addon.payroll.starter.included}} موظفين",
   "Forms back, signed.": "النماذج تعود موقَّعة.",
   "We set up a practice academy with e-signatures switched on, so you can send a waiver and sign it yourself before you decide.":
     "نجهّز أكاديمية تجريبية مع تفعيل التوقيعات الإلكترونية، لتُرسل إقراراً وتوقّعه بنفسك قبل أن تقرر.",
   "Developer API: Keys and webhooks to connect your own systems":
     "واجهة المطورين: مفاتيح وخطافات ويب لربط أنظمتك",
   "Your systems, connected": "أنظمتك، متصلة",
-  "requests a month included on Business, 1,000,000 on Enterprise":
-    "طلب شهرياً مشمولة في الأعمال، و1,000,000 في المؤسسات",
-  "Then {{price:meter.api.requests}} per 10,000 requests":
-    "ثم {{price:meter.api.requests}} لكل 10,000 طلب",
+  "requests a month included on Business, {{plan:addon.developer_api.enterprise.included}} on Enterprise":
+    "طلب شهرياً مشمولة في الأعمال، و{{plan:addon.developer_api.enterprise.included}} في المؤسسات",
+  "Then {{price:meter.api.requests}} per {{plan:meter.api.requests.per}} requests":
+    "ثم {{price:meter.api.requests}} لكل {{plan:meter.api.requests.per}} طلب",
   "athlete.http": "athlete.http",
   Send: "أرسل",
   GET: "GET",
@@ -1251,7 +1253,8 @@ export const STRINGS: Record<string, string> = {
   "Developer API price by plan, in {{currency}} a month":
     "سعر واجهة المطورين حسب الخطة، بـ {{currency}} شهرياً",
   "Requests included, a month": "الطلبات المشمولة شهرياً",
-  "Each 10,000 requests beyond that": "كل 10,000 طلب إضافي",
+  "Each {{plan:meter.api.requests.per}} requests beyond that":
+    "كل {{plan:meter.api.requests.per}} طلب إضافي",
   "What can a key reach?": "إلى ماذا يصل المفتاح؟",
   "Only what you pick, and never more than you can do yourself. Medical, safeguarding, messages, pay and bank details are never offered to a key.":
     "إلى ما تختاره فقط، ولا يتجاوز أبداً ما تستطيع فعله بنفسك. ولا تُعرض البيانات الطبية وبيانات الحماية والرسائل والرواتب والبيانات المصرفية على أي مفتاح أبداً.",

@@ -14,13 +14,9 @@
  * The trust wording (the security section) is being rewritten by the design lane: it carries the
  * board's current words, in one place, so it is easy to replace.
  */
-import {
-  ACADEMY_PLAN_CURRENCY,
-  ACADEMY_PLANS,
-  ADD_ONS,
-  PLAN_CATALOGUE,
-} from "../../../../../functions/marketing/plan-facts.function";
+import { ACADEMY_PLANS, ADD_ONS } from "../../../../../functions/marketing/plan-facts.function";
 
+import { planValue } from "../../../prices/plan-tokens";
 import { price } from "../../../prices/tokens.constant";
 import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
@@ -30,15 +26,14 @@ const DL_EN = DATA_LOCATION.en;
 /* ─── Price book reads ──────────────────────────────────────────────────────────────────── */
 
 const ENTERPRISE = ACADEMY_PLANS.enterprise;
-const n = (v: number) => v.toLocaleString("en-US");
 
 /** "2,000 athletes and 5 academies, more as agreed". */
 const CAPACITY = (() => {
   const athletes = ENTERPRISE.limits.athletes;
   const academies = ENTERPRISE.organization.academies;
   const parts = [
-    athletes === null ? "Unlimited athletes" : `${n(athletes)} athletes`,
-    academies === null ? "unlimited academies" : `${n(academies)} academies`,
+    athletes === null ? "Unlimited athletes" : `${planValue("enterprise.athletes")} athletes`,
+    academies === null ? "unlimited academies" : `${planValue("enterprise.academies")} academies`,
   ];
   return `${parts.join(" and ")}, more as agreed`;
 })();
@@ -46,7 +41,7 @@ const CAPACITY = (() => {
 /** "From <Enterprise price> a month, 12 months. No VAT charged": the price is a token. */
 const PRICE = (() => {
   const from = ENTERPRISE.priceFrom ? "From " : "";
-  const term = PLAN_CATALOGUE.enterprise.minimumTermMonths;
+  const term = planValue("enterprise.term_months");
   return `${from}${price("plan.enterprise.month")} a month, ${term} months. No VAT charged`;
 })();
 
@@ -61,7 +56,7 @@ const OWN_DOMAIN = (() => {
   return `Add-on, ${price("addon.own_domain.starter")} a month, on every plan`;
 })();
 
-const BILLING = `One invoice from us, in ${ACADEMY_PLAN_CURRENCY}`;
+const BILLING = `One invoice from us, in ${planValue("plans.currency")}`;
 
 /* ─── The data region ───────────────────────────────────────────────────────────────────── */
 

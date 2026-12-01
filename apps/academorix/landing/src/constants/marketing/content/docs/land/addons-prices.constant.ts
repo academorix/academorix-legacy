@@ -23,6 +23,7 @@ import {
   type AddOnId,
 } from "../../../../../functions/marketing/plan-facts.function";
 
+import { planValue } from "../../../prices/plan-tokens";
 import { NOT_ON_SALE_TEXT } from "../../../prices/book.constant";
 import {
   PRODUCTION_ADD_ON_CONFIG,
@@ -250,16 +251,15 @@ export function capsuleOf(slug: AddOnSlug): AoCapsule {
     const hours = ACADEMY_PLAN_IDS.map(
       (p: AcademyPlanId) => PLAN_CATALOGUE[p].allowances["video.footage_minutes"] / 60,
     );
-    const pack = VIDEO_PACKS.video_10h;
     return {
       lead: price("meter.video.footage_minutes"),
       leadNote: "an hour of footage beyond your plan's allowance",
       lines: [
-        `Or ${pack.footageHours} hours for ${price("pack.video_10h")}`,
+        `Or ${planValue("pack.video_10h.hours")} hours for ${price("pack.video_10h")}`,
         `Included each month: ${andList(
           ACADEMY_PLAN_IDS.map(
             (p: AcademyPlanId, i: number) =>
-              `${n(hours[i] ?? 0)} hour${hours[i] === 1 ? "" : "s"} on ${NAME(p)}`,
+              `${planValue(`${p}.video_hours`)} hour${hours[i] === 1 ? "" : "s"} on ${NAME(p)}`,
           ),
         )}`,
         "Needs any plan",
@@ -272,14 +272,14 @@ export function capsuleOf(slug: AddOnSlug): AoCapsule {
       const on = d.perPlan[p];
       return { p, q: on.kind === "included" ? (on.quantity ?? 0) : 0 };
     });
-    const m = METERS["api.requests"];
+    const included = (p: AcademyPlanId) => planValue(`addon.developer_api.${p}.included`);
     return {
-      lead: n(inc[0]?.q ?? 0),
+      lead: inc[0] ? included(inc[0].p) : "",
       leadNote: `requests a month included on ${inc
-        .map((x, i) => (i === 0 ? `${NAME(x.p)}` : `${n(x.q)} on ${NAME(x.p)}`))
+        .map((x, i) => (i === 0 ? `${NAME(x.p)}` : `${included(x.p)} on ${NAME(x.p)}`))
         .join(", ")}`,
       lines: [
-        `Then ${price("meter.api.requests")} per ${n(m.per)} requests`,
+        `Then ${price("meter.api.requests")} per ${planValue("meter.api.requests.per")} requests`,
         needsLine("developer_api", ""),
       ],
     };
@@ -341,9 +341,12 @@ export function capsuleOf(slug: AddOnSlug): AoCapsule {
           .map((p) => `${tok(id, p)} on ${NAME(p)}`)
           .join(", ")}`;
     if (def.billing === "year") leadNote += ", billed yearly";
-    const inc = sold.map((p) => onPlan(id, p)).find((o) => o.kind === "price" && o.includedUnits);
-    if (unit && inc && inc.kind === "price" && inc.includedUnits)
-      leadNote += `, with ${inc.includedUnits} ${unit.many}`;
+    const incPlan = sold.find((p) => {
+      const o = onPlan(id, p);
+      return o.kind === "price" && o.includedUnits;
+    });
+    if (unit && incPlan)
+      leadNote += `, with ${planValue(`addon.${id}.${incPlan}.included`)} ${unit.many}`;
   } else if (included.length) {
     lead = "Included";
     leadNote = `on ${andList(included.map(NAME))}`;
@@ -351,7 +354,9 @@ export function capsuleOf(slug: AddOnSlug): AoCapsule {
   if (sold.length && included.length) {
     const qty = included.map((p) => {
       const on = onPlan(id, p);
-      return on.kind === "included" && on.quantity ? `${NAME(p)} for ${n(on.quantity)}` : NAME(p);
+      return on.kind === "included" && on.quantity
+        ? `${NAME(p)} for ${planValue(`addon.${id}.${p}.included`)}`
+        : NAME(p);
     });
     lines.push(`Included on ${andList(qty)}`);
   }
@@ -410,7 +415,7 @@ export function tableOf(slug: AddOnSlug): AoPriceTable {
     rows.push({
       label: "Footage hours included, a month",
       cells: ACADEMY_PLAN_IDS.map((p: AcademyPlanId) => ({
-        text: n(PLAN_CATALOGUE[p].allowances["video.footage_minutes"] / 60),
+        text: planValue(`${p}.video_hours`),
         kind: "price" as const,
       })),
     });
@@ -419,11 +424,10 @@ export function tableOf(slug: AddOnSlug): AoPriceTable {
       cells: same(price("meter.video.footage_minutes"), "price"),
     });
     rows.push({
-      label: `Ten hours at once (${VIDEO_PACKS.video_10h.videos} matches)`,
+      label: `${planValue("pack.video_10h.hours", "Word")} hours at once (${planValue("pack.video_10h.videos")} matches)`,
       cells: same(price("pack.video_10h"), "price"),
     });
   } else if (slug === "developer-api") {
-    const m = METERS["api.requests"];
     rows.push({
       label: ROW_PRICE,
       cells: ACADEMY_PLAN_IDS.map((p: AcademyPlanId) => planCell("developer_api", p)),
@@ -433,12 +437,12 @@ export function tableOf(slug: AddOnSlug): AoPriceTable {
       cells: ACADEMY_PLAN_IDS.map((p: AcademyPlanId) => {
         const on = ADD_ONS.developer_api.perPlan[p];
         return on.kind === "included" && on.quantity
-          ? { text: n(on.quantity), kind: "price" as const }
+          ? { text: planValue(`addon.developer_api.${p}.included`), kind: "price" as const }
           : { text: "None", kind: "no" as const };
       }),
     });
     rows.push({
-      label: `Each ${n(m.per)} requests beyond that`,
+      label: `Each ${planValue("meter.api.requests.per")} requests beyond that`,
       cells: ACADEMY_PLAN_IDS.map((p: AcademyPlanId) =>
         ADD_ONS.developer_api.perPlan[p].kind === "included"
           ? { text: price("meter.api.requests"), kind: "price" as const }

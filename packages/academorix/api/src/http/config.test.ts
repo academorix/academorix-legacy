@@ -75,7 +75,7 @@ describe("config over http", () => {
     expect((await api.bootstrap(input)).status.state).toBe("maintenance");
   });
 
-  it("sends one hint, the invite before the workspace", async () => {
+  it("never puts an invite token in the URL (ACA-2952 gap G3); one hint at most", async () => {
     const s = server();
     const api = createHttpClient({ baseURL: BASE, auth: { kind: "cookie" }, fetch: s.fetch });
     await api.bootstrap({
@@ -83,8 +83,9 @@ describe("config over http", () => {
       version: "2",
       hint: { invite: "ten_x.y", workspace: "elite" },
     });
-    expect(s.calls[0]!.url).toContain("invite=ten_x.y");
-    expect(s.calls[0]!.url).not.toContain("workspace=");
+    expect(s.calls[0]!.url).not.toContain("invite=");
+    expect(s.calls[0]!.url).not.toContain("ten_x.y");
+    expect(s.calls[0]!.url).toContain("workspace=elite");
   });
 
   it("maintenance blocks every call but config's, without a request", async () => {

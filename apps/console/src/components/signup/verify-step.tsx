@@ -176,7 +176,9 @@ export function VerifyStep({
 /**
  * Watches the claim and, once the address is verified (on any device), continues this tab:
  * an existing session (the link was opened in this browser) → on; a password sign-up → sign in
- * with the in-memory password; otherwise say what to do. Runs the continuation once.
+ * with the in-memory password; otherwise say what to do. Runs the continuation once. While the
+ * server asks for Turnstile on password sign-in (ACA-2952 wave 2, `passwordCaptcha`) there is no
+ * token to sign in with here, so it goes straight to the password form, which renders the check.
  */
 function useAutoContinue(
   pending: PendingSignup,
@@ -194,6 +196,11 @@ function useAutoContinue(
     done.current = onSignedIn;
   }, [takePassword, onSignedIn]);
   const verified = status.data?.verified === true;
+  const passwordAsked = useSignupAvailability().data?.passwordCaptcha === true;
+  const asked = useRef(passwordAsked);
+  useEffect(() => {
+    asked.current = passwordAsked;
+  }, [passwordAsked]);
 
   useEffect(() => {
     if (!verified || started.current) return;
@@ -205,7 +212,7 @@ function useAutoContinue(
       if (await identity.session().catch(() => null)) return live && done.current();
       if (pending.method === "magic_link") return live && setState("magic_elsewhere");
       const pw = take.current();
-      if (!pw) return live && setState("needs_password");
+      if (!pw || asked.current) return live && setState("needs_password");
       try {
         const outcome = await identity.signInPassword({ email: pending.email, password: pw });
         if (!live) return;
@@ -313,30 +320,45 @@ function OtherDevice({ email, onSignedIn }: { email: string; onSignedIn: () => v
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Cloudflare Turnstile on password sign-in (ACA-2952 wave 2): rendered only when the server asks.
+  const captcha = turnstileMode(useSignupAvailability().data?.passwordCaptcha);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!password) return setError(t("console.signup.error.passwordEmpty"));
+    if (captcha === "unconfigured") return setError(t("console.turnstile.unconfigured"));
+    if (captcha === "on" && !turnstileToken) return setError(t("console.turnstile.required"));
     setBusy(true);
     setError(null);
     try {
-      const outcome = await identity.signInPassword({ email, password });
+      const outcome = await identity.signInPassword({
+        email,
+        password,
+        ...(captcha === "on" && turnstileToken ? { turnstileToken } : {}),
+      });
       if (outcome.status === "signed_in") onSignedIn();
       else setError(t("console.signup.error.generic"));
     } catch (err) {
+      const refused = isIdentityError(err) ? turnstileRefusalCode(err.detail) : null;
       setError(
-        isIdentityError(err, "invalid_credentials")
-          ? t("console.signup.verify.wrongPassword")
-          : isIdentityError(err, "rate_limited")
-            ? t("console.signup.error.rateLimited")
-            : isNetworkFailure(err)
-              ? t("auth.error.network")
-              : isIdentityError(err)
-                ? err.message
-                : t("console.signup.error.generic"),
+        refused
+          ? t.dynamic(`error.code.${refused}`, t("console.signup.error.generic"))
+          : isIdentityError(err, "invalid_credentials")
+            ? t("console.signup.verify.wrongPassword")
+            : isIdentityError(err, "rate_limited")
+              ? t("console.signup.error.rateLimited")
+              : isNetworkFailure(err)
+                ? t("auth.error.network")
+                : isIdentityError(err)
+                  ? err.message
+                  : t("console.signup.error.generic"),
       );
     } finally {
       setBusy(false);
+      // A token is single use: ask the widget for a new one (a no-op while it is off).
+      if (captcha === "on") setTurnstileReset((n) => n + 1);
     }
   }
 
@@ -358,6 +380,12 @@ function OtherDevice({ email, onSignedIn }: { email: string; onSignedIn: () => v
           setPassword(v);
           setError(null);
         }}
+      />
+      <TurnstileField
+        action="password-sign-in"
+        mode={captcha}
+        resetKey={turnstileReset}
+        onToken={setTurnstileToken}
       />
       <Button fullWidth isPending={busy} type="submit">
         {t("console.signup.verify.signInContinue")}

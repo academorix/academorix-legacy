@@ -32,4 +32,17 @@ describe("error reporting host (GlitchTip-ready)", () => {
     expect(options).not.toMatch(/replay/i);
     expect(options).not.toMatch(/tracesSampleRate:\s*[1-9]|enableTracing:\s*true/);
   });
+
+  it("every navigation breadcrumb goes through the scrub, never as it came (ACA-2952 gap G2)", () => {
+    const init = read("./error-reporting.ts");
+    const options = init.slice(
+      init.indexOf("Sentry.init({"),
+      init.indexOf("});", init.indexOf("Sentry.init({")),
+    );
+    expect(options).toMatch(/beforeBreadcrumb:\s*keptBreadcrumb/);
+    expect(init).toMatch(
+      /b\.category === "navigation" \|\| b\.category === "passkey" \? scrubBreadcrumb\(b\) : null/,
+    );
+    expect(init).not.toMatch(/category === "navigation" \? b :/);
+  });
 });

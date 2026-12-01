@@ -1,3 +1,4 @@
+import { CREDENTIAL_PAGE } from "./credential-links.ts";
 // Host map (ADR 0014 §1, row 20.37), applied by the console Worker before assets, under the
 // environment's base domain (`APEX` var in wrangler.jsonc — `academorix.com` in production, the
 // staging domain once it exists, "" = no host map):
@@ -331,5 +332,8 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
 const NO_REFERRER = /^\/(?:i\/[^/]+|invite\/accept|sign-in|sign-up|onboarding(?:\/.*)?)\/?$/i;
 
 export function referrerPolicyFor(pathname: string): string {
-  return NO_REFERRER.test(pathname) ? "no-referrer" : SECURITY_HEADERS["Referrer-Policy"]!;
+  // ACA-2952: every page that receives a credential (credential-links.ts) sends none either.
+  return NO_REFERRER.test(pathname) || CREDENTIAL_PAGE.test(pathname)
+    ? "no-referrer"
+    : SECURITY_HEADERS["Referrer-Policy"]!;
 }

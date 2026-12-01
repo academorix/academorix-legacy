@@ -1,5 +1,5 @@
 /*
- * "This wasn't me" (`/security/wasnt-me?token=…`, ACA-2901 f4): the page an email-unlock notice
+ * "This wasn't me" (`/security/wasnt-me#token=…`, ACA-2901 f4; ACA-2952: the token in the fragment): the page an email-unlock notice
  * links to, as pure rules so its order is tested without React (wasnt-me.test.ts).
  *
  *   no token / a malformed one   "invalid": nothing is sent
@@ -13,8 +13,8 @@
  *   used / expired / invalid      the link's own line (the server's answer); never a guess
  *
  * The server decides everything (the flag, the token, the member, the check); the page only asks
- * and reports. The token is a credential: it stays in this page's address and request, never in
- * storage or a log.
+ * and reports. The token is a credential: it never stays in the address (boot takes it out of the
+ * fragment, lib/link-credentials.ts), in `next` or a log.
  */
 
 /** The token from the page's query, when it has the link's shape; null otherwise. */
@@ -23,9 +23,11 @@ export function wasntMeTokenFrom(search: string): string | null {
   return /^wm1\.[A-Za-z0-9_-]{10,1024}\.[A-Za-z0-9_-]{20,128}$/.test(token) ? token : null;
 }
 
-/** This page's own address for a token (where sign-in comes back to). */
-export const wasntMePagePath = (token: string): string =>
-  `/security/wasnt-me?token=${encodeURIComponent(token)}`;
+/**
+ * This page's own address (where sign-in comes back to): the bare page. ACA-2952: the token is held
+ * since boot (lib/link-credentials.ts), never in `next`.
+ */
+export const wasntMePagePath = (_token: string): string => "/security/wasnt-me";
 
 /** What the server's refusal means for the page. */
 export type WasntMeRefusal =

@@ -7495,5 +7495,6 @@
   "status.banner.affected.app": "Academorix 应用",
   "status.banner.open": "系统状态",
   "status.banner.close": "关闭状态横幅",
-  "status.banner.postedOn": "状态页面上"
+  "status.banner.postedOn": "状态页面上",
+  "status.banner.details": "状态页面上的详情"
 }

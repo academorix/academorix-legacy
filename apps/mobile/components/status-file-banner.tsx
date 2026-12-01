@@ -1,17 +1,22 @@
 import { STATUS_FILE_PATH, type StatusFile } from "@academorix/domain";
+import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions/locales";
 import * as WebBrowser from "expo-web-browser";
+import { LinkButton } from "heroui-native";
 import { CalendarClock, TriangleAlert } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { AppState } from "react-native";
+import { AppState, Text, View } from "react-native";
 
 import { BannerBar } from "@/components/ui/banner-bar";
+import { bannerTone } from "@/components/ui/banner-bar-model";
 import { consoleUrl } from "@/lib/console-url";
+import { time, weekdayDayMonth } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import {
   holdStatusFile,
   readStatusFile,
   STATUS_HOLD_EMPTY,
   startStatusPoller,
+  statusBannerWords,
   statusView,
   type StatusFetch,
   type StatusView,
@@ -24,9 +29,11 @@ import {
  * (lib/status-file.ts decides everything; this file only wires AppState, fetch and the screen).
  *
  *   maintenance under way   the root renders the existing <MaintenanceScreen>
- *   incident / maintenance  <StatusFileBanner>: the existing feedback banner (BannerBar) with the
- *   to come                 status page's title (the owner-approved template text the operator
- *                           posted), "System status" to the report, and a close control
+ *   incident / maintenance  <StatusFileBanner>: the existing feedback banner (BannerBar). The first
+ *   to come                 line is the localised line for the stage; the posted title follows as a
+ *                           muted line only when the post carries the app's language, otherwise
+ *                           "Details on the status page" opens the post beside "System status"
+ *                           (bb3, CTO 1 Dec 2026); a close control
  *   anything unreadable     nothing: the app behaves exactly as it did before, except that
  *                           maintenance under way already on screen is kept through up to two
  *                           failed reads in a row (lib/status-file.ts `holdStatusFile`)
@@ -77,7 +84,44 @@ export function useStatusFile(): { view: StatusView; dismiss: (key: string) => v
   return { view: statusView(hold.file, dismissed), dismiss };
 }
 
-/** The banner for an incident or maintenance to come; nothing for any other view. */
+/** Opens a page of the status page in the in-app browser. */
+const openStatusPage = (url: string) =>
+  void WebBrowser.openBrowserAsync(url).catch(() => undefined);
+
+/** A link in the banner: underlined words in the bar's tone, a 44 pt target. */
+function BannerLink({
+  label,
+  testID,
+  fg,
+  onPress,
+}: {
+  label: string;
+  testID: string;
+  fg: string;
+  onPress: () => void;
+}) {
+  return (
+    <LinkButton
+      size="sm"
+      testID={testID}
+      accessibilityLabel={label}
+      className="h-auto min-h-11 px-2"
+      hitSlop={6}
+      onPress={onPress}
+    >
+      <LinkButton.Label className={`font-body-semibold text-sm underline ${fg}`}>
+        {label}
+      </LinkButton.Label>
+    </LinkButton>
+  );
+}
+
+/**
+ * The banner for an incident or maintenance to come; nothing for any other view. The localised line
+ * is first; then the posted title (muted, one line) with "System status" at the trailing side, or,
+ * when the post does not carry the app's language, "Details on the status page" beside
+ * "System status" under the line.
+ */
 export function StatusFileBanner({
   view,
   onDismiss,
@@ -85,25 +129,71 @@ export function StatusFileBanner({
   view: StatusView;
   onDismiss: (key: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   if (view.kind !== "banner") return null;
-  const statusLabel = t("support.help.systemStatus");
-  const line = view.title ?? statusLabel;
+  const { fg } = bannerTone(view.tone);
+  const statusLabel = t("status.banner.open");
+  const words = statusBannerWords(view, {
+    language: ACADEMORIX_LOCALES.get(locale).catalog,
+    t,
+    date: (iso) => weekdayDayMonth(new Date(iso)),
+    time,
+  });
+  const secondary = words.secondary;
+  const postedOn = t("status.banner.postedOn");
   return (
     <BannerBar
       tone={view.tone}
       icon={view.state === "incident" ? TriangleAlert : CalendarClock}
       testID={view.state === "incident" ? "banner.statusIncident" : "banner.statusMaintenance"}
       role={view.state === "incident" ? "alert" : "summary"}
-      accessibilityLabel={line}
-      actionLabel={statusLabel}
-      onAction={() => void WebBrowser.openBrowserAsync(view.url).catch(() => undefined)}
-      actionTestID="banner.status.open"
-      dismissLabel={t("common.toast.dismiss")}
+      accessibilityLabel={
+        secondary.kind === "title" ? `${words.line} ${postedOn}: ${secondary.title}` : words.line
+      }
+      {...(secondary.kind === "title"
+        ? {
+            actionLabel: statusLabel,
+            onAction: () => openStatusPage(view.url),
+            actionTestID: "banner.status.open",
+          }
+        : {})}
+      dismissLabel={t("status.banner.close")}
       onDismiss={() => onDismiss(view.dismissKey)}
       dismissTestID="banner.status.dismiss"
     >
-      {line}
+      <View className="min-w-0 flex-1 gap-1">
+        <Text testID="banner.status.line" className={`font-body text-sm leading-5 ${fg}`}>
+          {words.line}
+        </Text>
+        {secondary.kind === "title" ? (
+          <Text
+            testID="banner.status.title"
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            className="font-body text-xs leading-4 text-muted"
+          >
+            {`${postedOn} `}
+            <Text style={{ writingDirection: secondary.lang === "ar" ? "rtl" : "ltr" }}>
+              {secondary.title}
+            </Text>
+          </Text>
+        ) : (
+          <View className="-ms-2 flex-row flex-wrap items-center">
+            <BannerLink
+              label={t("status.banner.details")}
+              testID="banner.status.details"
+              fg={fg}
+              onPress={() => openStatusPage(secondary.url)}
+            />
+            <BannerLink
+              label={statusLabel}
+              testID="banner.status.open"
+              fg={fg}
+              onPress={() => openStatusPage(view.url)}
+            />
+          </View>
+        )}
+      </View>
     </BannerBar>
   );
 }

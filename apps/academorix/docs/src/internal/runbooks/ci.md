@@ -11,21 +11,65 @@ organization to GitHub Team (or makes the repository public), enforcement is dis
 a pull request unless **encore tests** and **verify** are green on its latest commit, nobody pushes to `main`
 directly, and nobody force-pushes it. Nothing in CI below relies on the ruleset being enforced.
 
+## 0. Which workflow runs when (CI trim, owner 1 Dec 2026, FIG-88)
+
+GitHub Actions minutes are billed, and box-green already runs every suite on a pull request's head on our own
+machines before Mergify merges it (`.mergify.yml`). So a pull request runs only **ci**, **deploy-plan** and
+**security-scans**, plus the few workflows whose paths are their own folder. The heavy suites run once, on the push
+that lands a change, and every trimmed workflow keeps a run by hand (`workflow_dispatch`). The deploy guards
+(`approve-production`, `environment-gate-check`, the deploy jobs' `if`s) are unchanged.
+`packages/academorix/cli/__tests__/ci/pr-trigger-branches.test.mjs` pins this table's triggers.
+
+| Workflow | When it runs | Why |
+| --- | --- | --- |
+| `ci` (**verify**) | every pull request; push to `main`, `development`, `integrate/**` (not `integrate/train-*`); merge group; by hand | the one hosted gate on a pull request: format, lint, typecheck, build, tests (§1, §3) |
+| `deploy-plan` | pull request and push into `main` or `integrate/**` | which deploy units a change reaches: a deploy guard |
+| `security-scans` | pull request touching a lockfile, a manifest, `osv-scanner.toml`, `mise.toml` or `.github/**`; push to `main`, `development`; nightly; by hand | OSV-Scanner, actionlint, zizmor |
+| `previews` | pull request into `main` or `integrate/**` touching `apps/academorix/console/**`, `apps/academorix/landing/**`, `apps/academorix/mobile/**`, `packages/**`, `pnpm-lock.yaml` (else skipped) | review links: console, website, mobile update |
+| `seed coverage` | pull request into `main` touching `services/platform/service-kit/seed/**`, `services/**/src/database/seeders/**`, `services/**/src/database/migrations/**` or a seed-named file under `services/` (else skipped); by hand | the demo world fills every tenant-owned table |
+| `plumbing-tests` | pull request touching `.github/actions/**`, `backend.yml`, the CLI's shell tests, `ci-*.sh`, `cost-gate.sh`, `encore-test-db-reset.sh` (else skipped); by hand | the CI plumbing's stub tests; not required |
+| `video-worker-tests` | pull request / push into `main` touching `workers/vision/video-analysis/**` (else skipped); by hand | the worker's CPU pytest |
+| `backend` (**encore tests**) | push to `main`, `development`, `integrate/**` (not `integrate/train-*`) touching what an Encore test reads; by hand. **Not on pull requests** | the full Encore suite once per landing; `main` → staging deploy, `integrate/launch` → dev deploy, prod by hand after `/approve` (unchanged) |
+| `e2e` | push to `main`, `development`; by hand. **Not on pull requests** | the Playwright suites once per landing |
+| `api-e2e` | by hand (unchanged; never was on pull requests) | the ~45-minute API sweep |
+| `backend memory` | push to `main`, `development` touching `services/**`, `packages/**`, the lockfile or its scripts; by hand. **Not on pull requests** | the backend's memory budget |
+| `desktop-e2e` | push to `main`, `development` touching `apps/academorix/console/src-tauri/**`; by hand. **Not on pull requests** | the Tauri shell smoke (macOS / Windows minutes) |
+| `secrets-doctor` | push to `main`, `development` touching the manifest, the secrets tools, secret-declaring code or `.github/**`; nightly; by hand (its `staging` job: nightly and by hand only). **Not on pull requests** | every secret has a manifest row; staging has them |
+| `infra-platform` | push into `development` touching `infra/platform/**` (no-cloud `test` only); by hand (deploy, drift). **Not on pull requests** | AWS infra (push to `main` and nightly drift stay paused until ACA-96) |
+| `infra-gcp`, `infra-gcp-vision` | **disabled**: by hand only, and an apply is the owner's call (ADR 0088, GCP → AWS) | the files stay for the move's export and teardown |
+| `machine-fault-retry` | after a failed `ci` / `backend` / `e2e` run: attempt 1 decides, attempt 2 only logs, attempt 3+ never starts | one retry per run at most (§7) |
+| `approve-production` | called by every production deploy job | the owner's `/approve` (last section) |
+| `environment-gate-check` | by hand | checks the production Environments |
+| `frontends` | push to `main`, `integrate/launch` touching a frontend; by hand | deploys the Workers |
+| `release` | push to `main`; by hand (mobile) | versions and the mobile release |
+| `full-checks` | push to `integrate/**`, `train/**`; merge group | the box gate's checks on a train |
+| `secrets-all-refs` | nightly; by hand | gitleaks over every ref |
+| `browser-run` | nightly; by hand; called | Cloudflare browser shots |
+| `landing-touch-targets`, `ui-measure` | push to their `measure/*` branch touching what they measure; by hand | report-first measurements |
+| `sites-smoke`, `measure-hosted` | push to their `measure/*` branch; by hand (sites-smoke) | report-first measurements |
+| `content-import`, `seed-staging`, `update snapshots`, `mobile-e2e` | by hand | one-off operations |
+| `desktop-release` | tag `desktop-v*`; by hand | the desktop app release |
+
+**Required checks after the trim.** `main`'s ruleset lists **verify** and **encore tests**. **verify** still runs
+on every pull request. **encore tests** no longer runs on pull requests, so a pull request into `main` can never
+show it: once GitHub enforces the ruleset (GitHub Team), the owner removes **encore tests** from `main`'s required
+checks, or `backend.yml` gets its `pull_request` trigger back. Mergify's only condition, `box-green`, is a commit
+status the build box posts, so the queue into `development` is unaffected. Agents never change branch protection.
+
 ## 1. The gates
 
 | Event | encore tests (backend.yml) | verify (ci.yml) |
 | --- | --- | --- |
-| Pull request into `development`, `staging`, `integrate/**` or `launch/**` | the **affected** Encore tests, one parallel job per service (more than 9 jobs: as few duration shards as they need) | affected workspaces (`turbo --affected`) when every change sits in a workspace tree, else everything |
-| Pull request into `main` | the **full** suite, 9 shards (nothing only when every changed file is a note, `*.md`) | everything |
+| Pull request into `development`, `staging`, `integrate/**` or `launch/**` | not run (CI trim, §0): box-green runs every suite on the head before it merges | affected workspaces (`turbo --affected`) when every change sits in a workspace tree, else everything |
+| Pull request into `main` | not run (CI trim, §0); the push to `main` after the merge runs the full suite before the staging deploy | everything |
 | Push to `integrate/**` | the **full** suite, every commit, never cancelled | everything |
-| Push to `development` (every merge) | not run on this push (backend.yml's push branches are `main` and `integrate/**`; box-green runs every suite on the pull request's head before it merges) | everything, every commit, never cancelled (ACA-2356 step 3) |
+| Push to `development` (every merge) | the **full** suite (CI trim, §0); no deploy | everything, every commit, never cancelled (ACA-2356 step 3) |
 | Push to `integrate/launch` | as above, then the **dev** deploy once both checks are green | everything |
 | Push to `main` | the **full** suite before the staging deploy. Only with `ENCORE_REUSE_PROOF=true` (off by default, §4): skipped when this exact tree already passed it | everything |
 | Manual run | full suite, or none for a deploy-only run (`skip-tests` / `sha`), then the chosen deploy (staging, staging-aws = the UAE rehearsal env alone, dev, prod); staging, staging-aws and prod run only when dispatched from `main`, dev only from `integrate/launch` (ACA-1798), otherwise the deploy job is skipped | everything |
 
-A pull request into `integrate/**` gets a fast, focused answer; everything that lands is still tested in full on the
-push that follows the merge, and a pull request into `main` runs the full suite (merging it only on green is the
-discipline above). Pushes run
+A pull request gets **verify** and box-green; everything that lands is still tested in full on the push that follows
+the merge (§0). Pushes run
 backend.yml when anything an Encore test reads changes: `services/`, `packages/`, `apps/`, `docs/`, `tools/`,
 `tests/`, `tools/ci/`, the root manifests and the backend CI.
 
@@ -40,9 +84,13 @@ The Workers (landing, console, academy websites, ops console, help centre: `fron
 (`release.yml`) are not gates. `review-loop.md` section 3 shows which push updates which environment and section 1
 which URL shows what; their production runs are in "Production approval" below.
 
-The demo seed coverage job (`encore test (seed)`, hours, never gating) runs on pull requests into `main` only.
+The demo seed coverage job (`encore test (seed)`, hours, never gating) runs on pull requests into `main` only, and
+only when they touch the seed or a migration (§0).
 
 ## 2. Which Encore tests a pull request into integrate runs
+
+**Dormant since the CI trim (§0):** `backend.yml` has no `pull_request` trigger, so this selection runs only if the
+owner puts it back. The planner and its tests stay.
 
 The `changes` job runs `pnpm academorix ci encore-affected --github-output` on GitHub's merge commit, so the change
 set is `HEAD^1..HEAD`: exactly what the tested tree changes on its base. It is read with
@@ -166,6 +214,8 @@ status and the first error lines into the verdict.
 
 The deploy job needs **encore tests** green on the pushed commit. **By default every push to `main` runs the full
 suite (9 shards).**
+Since the CI trim (§0) no pull request runs `backend.yml`, so no `encore-proof` is written and the reuse mode below
+has nothing to prove from: every push to `main` runs the full suite, whatever `ENCORE_REUSE_PROOF` says.
 
 **The reuse mode is off.** It is behind the repository variable **`ENCORE_REUSE_PROOF`**: only the exact value
 `true` turns it on; unset, empty or anything else keeps the full suite on every push to `main`. The owner turns it

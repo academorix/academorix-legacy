@@ -6,7 +6,8 @@
 # PAUSED (ACA-2133, CTO ruling 23 Nov): paused until ACA-96 (AWS UAE): the OIDC bootstrap and the
 # me-central-1 launch block. The KS account has no GitHub OIDC provider or CI roles yet, so every push,
 # nightly and same-repo PR diff run failed, and a run that is always red hides a real one. Until then
-# only `workflow_dispatch` and the no-cloud `test` job on pull requests run; the `diff` job is off.
+# only `workflow_dispatch` and the no-cloud `test` job on a push into development (pull requests until the
+# CI trim, FIG-88) run; the `diff` job is off.
 # Restore the push and schedule triggers (commented out below) and the `diff` job's `if` when the
 # bootstrap has run (ACA-96).
 #
@@ -44,15 +45,18 @@
 name: infra-platform
 
 on:
-  pull_request:
-    branches: [main, "integrate/**"]
+  # CI trim (owner 1 Dec, FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): was pull requests into main /
+  # integrate/**; now the push that lands a change into development runs the no-cloud `test` job. development
+  # ONLY: deploy-staging's `if` needs main, and a push to main stays paused (below), so this push never deploys.
+  push:
+    branches: [development]
     paths:
       - infra/platform/**
       - services/**/buckets.ts
       - services/**/bucket.service.ts
       - services/platform/files/src/modules/files/actions/scan.action.ts
       - .github/workflows/infra-platform.yml
-  # Paused until ACA-96 (see the header); restore when the AWS bootstrap has run:
+  # Paused until ACA-96 (see the header); restore when the AWS bootstrap has run (merge its `main` into the push above):
   # push:
   #   branches: [main]
   #   paths:

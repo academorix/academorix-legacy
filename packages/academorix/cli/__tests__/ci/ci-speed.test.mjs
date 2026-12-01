@@ -4,7 +4,8 @@
 //     service for an affected selection, encore-affected.mjs testMatrix), keeps its runner from the matrix, and keeps
 //     the full-suite names "encore test (n/N)" that the push-to-main proof counts;
 //   - ci.yml verifies every merge into development in full (pull requests are narrowed to the affected workspaces);
-//   - nothing here moved a deploy: backend.yml's push branches and its deploy job's needs are what they were.
+//   - nothing here moved a deploy: backend.yml's deploy job's needs are what they were; its push branches gained
+//     development in the CI trim (owner 1 Dec, FIG-88), where the deploy job never starts (pr-trigger-branches.test.mjs).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -56,9 +57,14 @@ test("backend.yml test job: full-suite rows keep the name the push-to-main proof
   assert.deepEqual(gate.needs, ["changes", "test"]);
 });
 
-test("backend.yml: no deploy moved (push branches and the deploy job's needs as before)", () => {
+test("backend.yml: no deploy moved (push branches as before plus development, the deploy job's needs as before)", () => {
   const wf = read("backend.yml");
-  assert.deepEqual(wf.on.push.branches, ["main", "integrate/**", "!integrate/train-*"]);
+  assert.deepEqual(wf.on.push.branches, [
+    "main",
+    "development",
+    "integrate/**",
+    "!integrate/train-*",
+  ]);
   assert.deepEqual(wf.jobs.deploy.needs, ["encore-tests", "approve-production"]);
 });
 

@@ -14,8 +14,14 @@ name: landing-touch-targets
 on:
   # A measurement run before this file is on the default branch (workflow_dispatch needs it there): the Build Box
   # pushes a branch of exactly this name at the commit to measure. Report only (no `enforce` on a push).
+  # CI trim (owner 1 Dec, FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): such a push runs it only when it
+  # changes what it measures (the landing, the spec, this file); a run by hand measures any commit.
   push:
     branches: ["measure/landing-touch-targets"]
+    paths:
+      - apps/academorix/landing/**
+      - apps/e2e/src/__tests__/landing/touch-targets.test.ts
+      - .github/workflows/landing-touch-targets.yml
   workflow_dispatch:
     inputs:
       enforce:

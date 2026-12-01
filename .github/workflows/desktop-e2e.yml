@@ -1,8 +1,10 @@
 # desktop-e2e: build the Tauri shell and run the tauri-driver smoke (apps/academorix/console/src-tauri/e2e).
 name: desktop-e2e
+# CI trim (owner 1 Dec, FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): was pull requests into main;
+# now the push that lands a change to the Tauri shell (main, development) and by hand. Same paths.
 on:
-  pull_request:
-    branches: [main]
+  push:
+    branches: [main, development]
     paths: [apps/academorix/console/src-tauri/**, .github/workflows/desktop-e2e.yml]
   workflow_dispatch:
 concurrency:

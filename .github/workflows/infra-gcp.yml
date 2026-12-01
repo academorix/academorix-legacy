@@ -46,23 +46,12 @@
 # `issues: write`. Every job runs on GitHub-hosted runners; actions are pinned to commit SHAs.
 name: infra-gcp
 
+# DISABLED (CI trim, owner 1 Dec, FIG-88): every environment moves from Google Cloud to AWS (KS, me-central-1),
+# ADR 0088 (apps/academorix/docs/src/internal/adr/0088-move-from-gcp-to-aws-ks-me-central-1.md), and the owner's
+# ruling is no staging-gcp / production-gcp roll. The pull_request, push and nightly schedule triggers are removed;
+# the file stays (the move's export and teardown read it). Only a deliberate run by hand is left, and an `apply`
+# by hand is a GCP roll: the owner's call alone. The jobs below are unchanged and never start on their own.
 on:
-  pull_request:
-    branches: [main, "integrate/**"]
-    paths:
-      - infra/gcp-*
-      - infra/gcp-*/**
-      - infra/figentra-ops/**
-      - .github/workflows/infra-gcp.yml
-  push:
-    branches: [main]
-    paths:
-      - infra/gcp-*
-      - infra/gcp-*/**
-      - infra/figentra-ops/**
-      - .github/workflows/infra-gcp.yml
-  schedule:
-    - cron: "47 1 * * *" # 05:47 UAE
   workflow_dispatch:
     inputs:
       action:

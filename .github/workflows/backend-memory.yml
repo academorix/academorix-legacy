@@ -13,8 +13,10 @@
 name: backend memory
 
 on:
-  pull_request:
-    branches: [main]
+  # CI trim (owner 1 Dec, FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): was pull requests into
+  # main; now the push that lands a change (main, development) and by hand. Same paths.
+  push:
+    branches: [main, development]
     paths:
       - services/**
       - packages/**

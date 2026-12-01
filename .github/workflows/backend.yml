@@ -3,16 +3,14 @@
 # environments (Encore → app → Settings → Git: no auto-deploy), so this is the only path. Which URL
 # shows what: apps/academorix/docs/src/internal/runbooks/review-loop.md.
 #
-#   pull_request into development, staging, integrate/** or launch/** → the AFFECTED tests → "encore tests"
-#                          (early answer; the `changes` job picks them with packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs
-#                          and runs one parallel job per service they belong to (ACA-2356), or, past 9
-#                          such jobs, spreads them over as few shards as they need, one per ~5 minutes;
-#                          shared foundations — services/platform/service-kit, a backend package, the lockfile, the
-#                          app's config, the test runner, this file — run the full suite)
-#   pull_request into main → the FULL suite, 9 shards → "encore tests"  (the gate for merging; listed
-#                          as required in main's ruleset, which GitHub Free does NOT enforce on this
-#                          private repo: never merge on red; skipped, green, only for notes, *.md).
-#                          The PR's own Encore preview environment (pr<N>) is Encore's, not this file's.
+#   pull_request           → NOT RUN (CI trim, owner 1 Dec, FIG-88): box-green runs every suite on a pull
+#                          request's head on our machines before it merges, so a hosted run per PR push
+#                          paid twice. The `pull_request` / `merge_group` branches of the `changes` job's
+#                          Plan step stay for a manual re-enable; nothing triggers them now. "encore tests"
+#                          was a required check of main's ruleset: the owner drops it there (or re-adds
+#                          the trigger) — apps/academorix/docs/src/internal/runbooks/ci.md §0.
+#   push to development    → the FULL suite → "encore tests"   (every merge; no deploy: the deploy job
+#                          runs only for main and integrate/launch)
 #   push to integrate/**   → the FULL suite → "encore tests"   (every commit that lands; never cancelled)
 #   push to integrate/launch  → … + ci.yml "verify" → deploy DEV: the Encore environment named
 #                               by the repository variable DEV_ENCORE_ENV (a separate environment,
@@ -53,25 +51,16 @@
 name: backend
 
 on:
-  # integrate/** too: agent branches merge into an integration branch first, and CI (not the
-  # laptop's pre-push hook) is the gate that runs the whole suite. No `paths` on pull requests: the
-  # gate check must always report, so the `changes` job decides instead and "encore tests" passes
-  # when nothing the backend depends on changed.
-  pull_request:
-    # launch/** too: a pull request into the launch base (launch/merged-2026-11-16) ran only ci.yml's verify, so
-    # no backend test ran for a change to a service before it reached main. It gets the same AFFECTED tests as
-    # a pull request into integrate/** (the `changes` job's Plan step: anything but main selects).
-    # development and staging too (CTO, 25 Nov): a pull request into either runs the same affected tests.
-    # packages/academorix/cli/__tests__/ci/pr-trigger-branches.test.mjs pins the list.
-    branches: [main, development, staging, "integrate/**", "launch/**"]
-  # The merge queue (needs Enterprise Cloud for a private repository; not on our plan yet). A merge group is the exact tree that
-  # would land on main: the full suite, like a pull request into main. No path filter exists for this event, which is right: the
-  # gate must always report.
-  merge_group:
+  # CI trim (owner 1 Dec, FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): no `pull_request` and no
+  # `merge_group` any more. box-green runs every suite on a pull request's head before Mergify merges it into
+  # development; this workflow runs on the push that follows (development, main, integrate/**) and by hand.
+  # packages/academorix/cli/__tests__/ci/pr-trigger-branches.test.mjs pins it.
   push:
-    # Not integrate/train-*: a train always has an open pull request, whose run tests the same commit and reports
-    # the required checks. A push run as well ran every suite twice per train commit (ACA-2029).
-    branches: [main, "integrate/**", "!integrate/train-*"]
+    # development too (CI trim): every merge into it runs the full suite once, after box-green. No deploy:
+    # the deploy job's `if` admits only main and integrate/launch.
+    # integrate/** stays: integrate/launch is the dev deploy (deploy jobs unchanged). Not integrate/train-*:
+    # a train is tested by box-green (ACA-2029: a push run as well ran every suite twice per train commit).
+    branches: [main, development, "integrate/**", "!integrate/train-*"]
     # Everything an Encore test reads: the backend, the packages, and the data tests scan at run time
     # (apps/ and packages/ catalogs, locales, apps/academorix/docs/src/internal/domain-connect, apps/e2e fixtures).
     paths:

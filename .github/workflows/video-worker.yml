@@ -19,6 +19,9 @@ on:
     paths:
       - workers/vision/video-analysis/**
       - .github/workflows/video-worker.yml
+  # CI trim (owner 1 Dec, FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): the paths above are already the
+  # worker's own folder; a run by hand is added.
+  workflow_dispatch:
 
 concurrency:
   group: video-worker-tests-${{ github.ref }}

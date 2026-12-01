@@ -13,20 +13,19 @@
 name: seed coverage
 
 on:
+  # CI trim (owner 1 Dec, FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): only a change to the seed or to
+  # what it must fill runs it, else it skips: the seed kit and its coverage test, every service's seeders, every
+  # migration (a new table is what leaves a table empty), any seed-named file under services/ (the tenancy world
+  # actions among them), and this file. Was: everything the backend run watches.
   pull_request:
     branches: [main]
     paths:
-      - services/**
-      - packages/**
-      - apps/**
-      - apps/academorix/docs/src/internal/**
-      - tests/**
-      - package.json
-      - pnpm-lock.yaml
-      - pnpm-workspace.yaml
-      - .npmrc
+      - services/platform/service-kit/seed/**
+      - services/**/src/database/seeders/**
+      - services/**/src/database/migrations/**
+      - services/**/*seed*
+      - services/**/*seed*/**
       - .github/workflows/seed-coverage.yml
-      - .github/actions/**
   workflow_dispatch:
 
 permissions:

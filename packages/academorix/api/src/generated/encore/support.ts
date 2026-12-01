@@ -72,6 +72,8 @@ export namespace support {
         memberName: string
     }
 
+    export type AffectedKey = "all" | "signIn" | "console" | "academyWebsites" | "payments" | "notifications" | "app"
+
     export interface AiProviderSwitchWrite {
         /**
          * The `version` the change was made from; a newer stored switch answers `aborted`.
@@ -2355,6 +2357,86 @@ export namespace support {
         endedAt?: string | null
     }
 
+    /**
+     * Written out (not `(typeof X)[number]`): the type reaches endpoint signatures, and Encore's parser
+     * cannot read an indexed access on a `const` array. The arrays below are checked against it.
+     */
+    export type StatusNoticeKind = "incident" | "maintenance"
+
+    export interface StatusNoticePreviewWire {
+        subject: {
+            en: string
+            ar: string
+        }
+        text: {
+            en: string
+            ar: string
+        }
+        /**
+         * How many academies the send would reach (owners and admins of each; demo academies never).
+         */
+        academies: number
+
+        /**
+         * True when this text was already sent for this incident or maintenance (a send is refused).
+         */
+        alreadySent: boolean
+
+        previewToken: string
+    }
+
+    export interface StatusNoticeRequest {
+        kind: StatusNoticeKind
+        /**
+         * incident: the Ops platform incident id; maintenance: its reference (3 to 64 of [A-Za-z0-9._:/-]).
+         */
+        ref: string
+
+        text: StatusNoticeText
+        affected: AffectedKey
+        /**
+         * Investigating, Identified, Monitoring: when the next update will be posted (ISO).
+         */
+        nextUpdateAt?: string | null
+
+        /**
+         * Resolved: since when everything has worked normally (ISO).
+         */
+        normalSince?: string | null
+
+        /**
+         * Scheduled maintenance: the window (ISO).
+         */
+        startsAt?: string | null
+
+        endsAt?: string | null
+        /**
+         * Scheduled maintenance: keep "Other parts of Academorix will keep working." (only when true).
+         */
+        othersKeepWorking?: boolean
+
+        /**
+         * Every academy (demo academies never), or only `academies`.
+         */
+        allAcademies: boolean
+
+        /**
+         * The academies named when not all (1 to MAX_ACADEMIES ids).
+         */
+        academies?: string[]
+    }
+
+    export interface StatusNoticeSentWire {
+        academies: number
+        recipients: number
+        sent: number
+        failed: number
+        skipped: number
+        sentAt: string
+    }
+
+    export type StatusNoticeText = "investigating" | "identified" | "monitoring" | "resolved" | "scheduled" | "completed"
+
     export interface SupportActivityEntryWire {
         at: string
         operatorName: string
@@ -2821,6 +2903,8 @@ export namespace support {
             this.operatorSafeguardingLeadConfirmations = this.operatorSafeguardingLeadConfirmations.bind(this)
             this.operatorSalesLeads = this.operatorSalesLeads.bind(this)
             this.operatorStarterPolicies = this.operatorStarterPolicies.bind(this)
+            this.operatorStatusNoticePreview = this.operatorStatusNoticePreview.bind(this)
+            this.operatorStatusNoticeSend = this.operatorStatusNoticeSend.bind(this)
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
             this.operatorTenant = this.operatorTenant.bind(this)
             this.operatorTenantAddOns = this.operatorTenantAddOns.bind(this)
@@ -4398,6 +4482,85 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/starter-policies`)
             return await resp.json() as OperatorStarterPoliciesWire
+        }
+
+        public async operatorStatusNoticePreview(params: StatusNoticeRequest): Promise<StatusNoticePreviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/status-notice/preview`, JSON.stringify(params))
+            return await resp.json() as StatusNoticePreviewWire
+        }
+
+        public async operatorStatusNoticeSend(params: {
+    idempotencyKey: string
+    kind: StatusNoticeKind
+    /**
+     * incident: the Ops platform incident id; maintenance: its reference (3 to 64 of [A-Za-z0-9._:/-]).
+     */
+    ref: string
+
+    text: StatusNoticeText
+    affected: AffectedKey
+    /**
+     * Investigating, Identified, Monitoring: when the next update will be posted (ISO).
+     */
+    nextUpdateAt?: string | null
+
+    /**
+     * Resolved: since when everything has worked normally (ISO).
+     */
+    normalSince?: string | null
+
+    /**
+     * Scheduled maintenance: the window (ISO).
+     */
+    startsAt?: string | null
+
+    endsAt?: string | null
+    /**
+     * Scheduled maintenance: keep "Other parts of Academorix will keep working." (only when true).
+     */
+    othersKeepWorking?: boolean
+
+    /**
+     * Every academy (demo academies never), or only `academies`.
+     */
+    allAcademies: boolean
+
+    /**
+     * The academies named when not all (1 to MAX_ACADEMIES ids).
+     */
+    academies?: string[]
+
+    previewToken: string
+    reason: string
+    ownerApproval: string
+}): Promise<StatusNoticeSentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                academies:         params.academies,
+                affected:          params.affected,
+                allAcademies:      params.allAcademies,
+                endsAt:            params.endsAt,
+                kind:              params.kind,
+                nextUpdateAt:      params.nextUpdateAt,
+                normalSince:       params.normalSince,
+                othersKeepWorking: params.othersKeepWorking,
+                ownerApproval:     params.ownerApproval,
+                previewToken:      params.previewToken,
+                reason:            params.reason,
+                ref:               params.ref,
+                startsAt:          params.startsAt,
+                text:              params.text,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/status-notice/send`, JSON.stringify(body), {headers})
+            return await resp.json() as StatusNoticeSentWire
         }
 
         /**

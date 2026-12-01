@@ -2247,7 +2247,7 @@
    "files": 166,
    "source": 86,
    "tests": 63,
-   "lines": 29388,
+   "lines": 29407,
    "database": "support",
    "tables": [
     "account_grants",
@@ -2554,7 +2554,7 @@
     "files": 4842,
     "source": 2556,
     "tests": 1363,
-    "lines": 704542
+    "lines": 704561
    },
    "shop": {
     "files": 69,
@@ -2712,7 +2712,7 @@
     "files": 191,
     "source": 102,
     "tests": 68,
-    "lines": 31986
+    "lines": 32005
    },
    "os:tasks-approvals": {
     "files": 61,

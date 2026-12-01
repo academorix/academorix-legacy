@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
-import { toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { pgArrayLiteral, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import {
   WIDGET_CONNECT_KEY_NAME,
   WIDGET_CONNECT_MINUTES,
@@ -44,7 +44,6 @@ import {
   newId,
   newWidgetKey,
   notFound,
-  pgArray,
   provenShopLeftAt,
   readKey,
   requireWidgets,
@@ -530,7 +529,7 @@ export const approveWidgetConnect = api(
                   newId(),
                   WIDGET_CONNECT_KEY_NAME[row.platform],
                   newWidgetKey("live"),
-                  pgArray([row.shop]),
+                  pgArrayLiteral([row.shop]),
                   userId(a),
                   row.platform,
                   row.shop,
@@ -674,7 +673,7 @@ export const disconnectWidgetConnection = api(
                       grace_until = CASE WHEN ? AND grace_until IS NOT NULL AND grace_until > now()
                                          THEN now() ELSE grace_until END
                 WHERE tenant_id = ?::uuid AND id = ?`,
-              [pgArray(sites), stops, stops, userId(a), stops, tid(em), r.id],
+              [pgArrayLiteral(sites), stops, stops, userId(a), stops, tid(em), r.id],
             );
             return { row: r, stops };
           });

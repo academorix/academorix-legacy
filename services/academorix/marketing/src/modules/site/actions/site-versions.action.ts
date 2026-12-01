@@ -29,9 +29,9 @@ import { dayIn } from "./site-offers.action";
 import { resultsRefsOf } from "../functions/site-results.function";
 import {
   feeRefsOf,
+  feesOf,
   saveSiteV2,
   sectionOwnRefs,
-  type FeesChoices,
   type SiteEditorV2Wire,
 } from "./site-v2.action";
 import {
@@ -278,7 +278,7 @@ export function withoutGone(
     sections: p.sections.map((s): SiteSectionV2 => {
       if (isLive(s)) {
         if (!Array.isArray(s.items)) return s;
-        const own = s as unknown as FeesChoices;
+        const own = feesOf(s);
         const fees = s.kind === "fees";
         return {
           ...s,
@@ -288,7 +288,7 @@ export function withoutGone(
         } as SiteSectionV2;
       }
       if ((s.kind as string) === "results") {
-        const items = (s as unknown as { items?: SiteChoice[] }).items;
+        const items = (s as { items?: SiteChoice[] }).items;
         return Array.isArray(items)
           ? ({ ...s, items: keep(items) } as unknown as SiteSectionV2)
           : s;

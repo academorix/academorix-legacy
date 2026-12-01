@@ -5,7 +5,7 @@ import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
-import { createDeliveryLedger, deliveryIdOf, type TrayNotification } from "./push-dedupe";
+import { createDeliveryLedger, deliveryIdOf, type TrayNotification } from "./push-dedupe.function";
 import { easProjectId, isExpoPushToken } from "./push-token.function";
 
 /**

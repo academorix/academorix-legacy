@@ -1,0 +1,5 @@
+{
+  "title": "التطبيق",
+  "root": true,
+  "pages": ["get-the-app", "family", "athlete", "coach", "notifications", "troubleshooting"]
+}

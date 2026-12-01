@@ -133,6 +133,12 @@ export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
     "a Video Analytics pack paid through platform Stripe Checkout (off until billing.packs.video); Elite's plan has no checkout",
   "tenancy.video_top_up_spends":
     "which video pack paid which video job; written only when a paid pack is spent (see tenancy.video_top_ups)",
+  "video-allowance.video_top_ups":
+    "the Video Analytics packs carved out of tenancy (ACA-2796): filled only by a paid pack or the per-academy copy, both behind carve.video_allowance.enabled (off everywhere)",
+  "video-allowance.video_top_up_spends":
+    "which video pack paid which video job, after the carve (ACA-2796); written only when a paid pack is spent (see video-allowance.video_top_ups)",
+  "video-allowance.video_allowance_copies":
+    "one bookkeeping row per academy once its packs were copied from tenancy (ACA-2796); written only with carve.video_allowance.enabled on",
   "tenancy.tenant_subscriptions":
     "a Stripe Billing subscription from self-serve checkout; Elite's plan is arranged by sales (choosePlan)",
   "finance.finance_settings":

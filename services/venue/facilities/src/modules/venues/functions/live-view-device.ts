@@ -9,6 +9,7 @@ import type { RecorderLiveCheckWire } from "./live-view-wire";
 import { getOrm } from "../../../database/orm";
 import { recorderOf } from "./recorder-device";
 import { keyHash } from "./recorder-rules";
+import { gate } from "../../facilities/functions/gate.function";
 
 /*
  * The coach live view, the recorder's side (ACA-2833, ADR 0081). When a coach's player connects to the recorder on
@@ -42,6 +43,7 @@ export const recorderLiveCheck = api(
   async (req: RecorderLiveCheckRequest): Promise<RecorderLiveCheckWire> =>
     guard(async () => {
       const { tenantId, rec, auth } = await recorderOf(req.credential);
+      await gate.requireModuleForAcademy("facilities", tenantId);
       if (!isLiveTicket(req.ticket)) return NO;
       const now = Date.now();
       const orm = await getOrm();

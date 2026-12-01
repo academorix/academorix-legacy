@@ -23,7 +23,13 @@ import {
   communityReadinessReason,
   communityStateAfterEdit,
 } from "@academorix/domain";
-import { decodeCursor, encodeCursor, fromPublicId, newPublicId } from "@academorix/db";
+import {
+  decodeCursor,
+  encodeCursor,
+  fromPublicId,
+  newPublicId,
+  pgArrayLiteral,
+} from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { files } from "~encore/clients";
 
@@ -63,7 +69,6 @@ import {
 } from "../../external_publishing/services/external-records.service";
 import { applyImageCheck, checkPostImages, needsImageScan } from "../services/image-scan";
 import { followersOf, moderatorIds, sendNotices, type Notice } from "../services/notify.service";
-import { pgArrayLiteral } from "../services/pg-array-literal";
 import { postEvent } from "../../realtime/functions/signals.function";
 import { homeQuickReactions } from "../services/quick-reactions";
 import { countWrite } from "../services/rate.service";
@@ -1060,7 +1065,7 @@ export const viewStory = api(
  * configured (ADR 0034) and for anyone who can't post.
  */
 export const requestClipUpload = api(
-  { expose: true, auth: true, method: "POST", path: "/community/clips" },
+  { expose: true, auth: true, method: "POST", path: "/community/clips", sensitive: true },
   async (_req: {
     idempotencyKey: Header<"Idempotency-Key">;
   }): Promise<{ assetRef: string; uploadUrl: string; expiresAt: string; maxSeconds: number }> =>

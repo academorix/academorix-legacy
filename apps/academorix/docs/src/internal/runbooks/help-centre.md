@@ -10,10 +10,46 @@ GitHub Environment approval. Nothing below needs a secret value from an agent.
 
 ## What the Help Centre needs in Cloudflare
 
-Only the Worker and its two Custom Domains. No KV namespace, no D1 database, no R2 bucket, no Worker
-secret: every page is prerendered at build and served from the Worker's own static assets
-(`apps/academorix/docs/open-next.config.ts`). The Worker's one variable, `ACADEMORIX_APP_ENV`, is in
-`apps/academorix/docs/wrangler.jsonc` per environment.
+The Worker, its two Custom Domains, and the two bindings of the "Was this page helpful?" store
+(ACA-2690; the "Was this section helpful? / Report an issue" row under a reference section uses the
+same store): a Workers Analytics Engine dataset (`HELP_FEEDBACK`; Cloudflare creates it on the first
+write and keeps each data point three months) and a Workers Rate Limiting counter
+(`HELP_FEEDBACK_LIMITER`, namespaces 3001-3004). Both are declared per environment in
+`apps/academorix/docs/wrangler.jsonc`, so a deploy makes them; nobody creates anything by hand. No KV
+namespace, no D1 database, no R2 bucket: every page is prerendered at build and served from the
+Worker's own static assets (`apps/academorix/docs/open-next.config.ts`). The Worker's one variable,
+`ACADEMORIX_APP_ENV`, is in `apps/academorix/docs/wrangler.jsonc` per environment.
+
+The Worker has one secret, `HELP_FEEDBACK_KEY`: the HMAC key the store's rate limiter uses to turn
+a network (an IPv4 address or an IPv6 /64) and the day into its counter key, so every isolate makes
+the same key for one network and the edge counter counts per network, while nobody without the key
+can work an address back from it. The key is never stored with an answer and never logged. Only the
+owner sets it (owner step 2a below); until it is set the store still answers, with a random key per
+isolate (the edge then counts per isolate, so the effective limit is looser).
+
+Invocation logs and traces are off in every environment (`observability` in
+`apps/academorix/docs/wrangler.jsonc`, held by `apps/academorix/docs/scripts/check-worker-entry.mjs`): an invocation log
+would keep each request's address, user agent and location. Do not turn them on, even to debug: use
+a short live tail instead, and say so in the incident notes.
+
+### Reading the feedback
+
+Support reads the answers with the Analytics Engine SQL API (an account token with "Account
+Analytics: Read", held by the owner; never in this repo). One row per answer: `index1` the product,
+`blob1` the page path, `blob2` the language, `blob3` `yes` / `no`, `blob4` the note (e-mail
+addresses, links and numbers already taken out), `blob5` the section id for an answer under a
+reference section ("Report an issue" is a no with a note; empty for the whole page), `double1` 1 for
+yes. For example:
+
+```sql
+SELECT blob1 AS page, sum(double1) AS yes, count() - sum(double1) AS no
+FROM academorix_help_feedback
+WHERE timestamp > now() - INTERVAL '30' DAY
+GROUP BY page ORDER BY no DESC
+```
+
+Treat a note as possibly personal (a reader can still type a name): read it in place, never copy it
+into a ticket, a chat or a sheet.
 
 | Environment | Worker | Custom Domain |
 | --- | --- | --- |
@@ -38,6 +74,12 @@ own answers a plain "Nothing here" page from the console Worker (`apps/academori
    is the one that already deploys the landing and the ops console (it created
    `staging.ops.academorix.com`). It needs *Workers Scripts: Edit* on the account and *Workers
    Routes / DNS: Edit* on the `academorix.com` zone; nothing to change if those deploys work.
+2a. **The limiter key, once per environment (owner only).** A random value of at least 32
+   characters from the owner's secret store, never reused between environments, never in this repo
+   or a chat. Cloudflare → **Workers & Pages** → the Worker (`academorix-docs-staging`, then
+   `academorix-docs-staging-aws`, `academorix-docs-dev` and, for production, `academorix-docs`) →
+   **Settings** → **Variables and Secrets** → **Add** → type **Secret**, name
+   `HELP_FEEDBACK_KEY`. Changing it later is safe: it only restarts the day's counts.
 3. **Staging.** After the PR reaches `main`, the push runs `frontends.yml` (target `all`), or run it
    by hand: GitHub → Actions → **frontends** → **Run workflow** → env `staging`, target `docs`. The
    first deploy creates the Worker `academorix-docs-staging`, the Custom Domain
@@ -58,8 +100,8 @@ own answers a plain "Nothing here" page from the console Worker (`apps/academori
    step 3, on `academorix-docs`). Nobody adds a DNS record by hand.
    - Check: `https://help.academorix.com/robots.txt` allows crawling and names the sitemap;
      `https://help.academorix.com/sitemap.xml` lists the English articles;
-     `curl -sI https://docs.academorix.com/getting-started` answers `301` with
-     `location: https://help.academorix.com/getting-started`.
+     `curl -sI https://docs.academorix.com/start` answers `301` with
+     `location: https://help.academorix.com/start`.
    - Turn on the in-app **Help** links: the platform setting `support.helpCentre.url` is empty by
      default (ACA-2124: until the Help Centre serves this host, the console and the phone app show
      no Help Centre link and no article list). Once the checks above pass, set it to

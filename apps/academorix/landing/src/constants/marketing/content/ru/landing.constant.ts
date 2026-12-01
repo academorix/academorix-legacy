@@ -3,7 +3,7 @@
  */
 export const STRINGS: Record<string, string> = {
   "Start free trial": "Начать бесплатно",
-  "Start 15-day free trial": "Начать 15 дней бесплатно",
+  "Start {{plan:trial.days}}-day free trial": "Начать {{plan:trial.days}} дней бесплатно",
   "Open dashboard": "Открыть панель",
   "Learn more": "Подробнее",
   "Start a 15-day free trial with every Pro feature and no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.":

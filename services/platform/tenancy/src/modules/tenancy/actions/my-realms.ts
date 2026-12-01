@@ -1,4 +1,4 @@
-import { toPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
+import { toPublicId, tryFromPublicId, withGlobal, pgArrayLiteral } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { identity } from "~encore/clients";
 
@@ -46,12 +46,6 @@ interface AuthorityFacts {
   host: string | null;
 }
 
-/**
- * A uuid[] parameter as Postgres's array text (`{a,b}`), as tenancy's other raw reads bind one: the
- * ORM passes a JS array as separate values, so `ANY(?::uuid[])` got one bare uuid (22d r6).
- */
-const pgArray = (uuids: readonly string[]): string => `{${uuids.join(",")}}`;
-
 const hostOfSlug = (slug: string | null) => {
   const apex = hostMap().apex;
   return slug && apex ? `${slug}.${apex}` : null;
@@ -81,7 +75,7 @@ export const myRealms = api(
             ? em.execute<TenantFacts[]>(
                 `SELECT id::text AS id, name, slug, logo_url FROM tenants
                   WHERE id = ANY(?::uuid[]) AND status = 'active'`,
-                [pgArray(tenantUuids)],
+                [pgArrayLiteral(tenantUuids)],
               )
             : Promise.resolve([]),
           em.execute<AccountFacts[]>(
@@ -103,7 +97,7 @@ export const myRealms = api(
                           ORDER BY (h.surface = 'officials') DESC, h.verified_at LIMIT 1) AS host
                    FROM authorities au
                   WHERE au.id = ANY(?::uuid[]) AND au.status = 'active'`,
-                [pgArray(authorityUuids)],
+                [pgArrayLiteral(authorityUuids)],
               )
             : Promise.resolve([]),
         ]),

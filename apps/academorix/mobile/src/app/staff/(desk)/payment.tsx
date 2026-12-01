@@ -68,7 +68,7 @@ import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { useSharedDesk } from "@/src/components/shared-desk/shared-desk";
 import { useStaffTaskDone } from "@/src/functions/staff-task.function";
-import { useDeskPeripherals } from "@/src/functions/use-desk-peripherals";
+import { useDeskPeripherals } from "@/src/hooks/use-desk-peripherals";
 import { deskActionAllowed } from "@/src/functions/shared-desk-policy.function";
 import { useToast } from "@/src/functions/toast.function";
 import { FormField } from "@/src/components/ui/form-field";

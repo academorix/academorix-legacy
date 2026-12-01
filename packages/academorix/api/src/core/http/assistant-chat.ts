@@ -116,24 +116,26 @@ const str = (v: unknown): string => (typeof v === "string" ? v : "");
 function parseFrame(data: unknown): AssistantChatFrame | null {
   if (typeof data !== "object" || data === null) return null;
   const f = data as Record<string, unknown>;
+  // Read as the frame only after a case below has checked the fields its kind needs.
+  const frame = f as unknown as AssistantChatFrame;
   switch (f.t) {
     case "thread":
     case "step":
     case "ask":
     case "approval":
     case "blocks":
-      return typeof f.turnId === "string" ? (f as unknown as AssistantChatFrame) : null;
+      return typeof f.turnId === "string" ? frame : null;
     case "ui":
       return typeof f.turnId === "string" &&
         typeof f.uiId === "string" &&
         typeof f.action === "string"
-        ? (f as unknown as AssistantChatFrame)
+        ? frame
         : null;
     case "delta":
-      return typeof f.text === "string" ? (f as unknown as AssistantChatFrame) : null;
+      return typeof f.text === "string" ? frame : null;
     case "done":
     case "error":
-      return f as unknown as AssistantChatFrame;
+      return frame;
     default:
       return null;
   }

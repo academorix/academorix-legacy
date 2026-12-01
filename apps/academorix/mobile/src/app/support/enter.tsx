@@ -8,21 +8,28 @@ import { Text, View } from "react-native";
 import { Icon } from "@/src/components/ui/icon";
 import { useT } from "@/src/components/i18n/i18n";
 import { SupportEnterError, useSession } from "@/src/components/session/session";
-import { supportTokenFrom } from "@/src/functions/support-session.function";
+import {
+  clearSupportToken,
+  peekSupportToken,
+  supportTokenFrom,
+} from "@/src/functions/support-session.function";
 
 /**
- * `academorix://support/enter?token=…` — the operator-signed deep link from the Operator Console
+ * `academorix://support/enter#token=…` — the operator-signed deep link from the Operator Console
  * (spec 046, criterion 3.8), the only way a support session reaches the app. The token is pinned
  * in memory on the API client by the session (never stored, never logged), the server must report
  * an Acting-For Marker, and the app then opens at its root with the Impersonation Banner showing
- * from the first screen. This route is replaced straight away, so the token leaves the history.
+ * from the first screen. ACA-2989: the token rides in the link's fragment; `+native-intent.tsx` holds it
+ * in memory and this screen reads it and clears it, so no path or query ever carries it. The older
+ * `?token=` form is still read for operator builds from before the move. This route is replaced
+ * straight away, so nothing stays in the history.
  */
 export default function SupportEnter() {
   const t = useT();
   const params = useLocalSearchParams<{ token?: string | string[] }>();
   const { enterSupportSession } = useSession();
   // Read once: the param is cleared straight after, so later renders never see the token.
-  const [token] = useState(() => supportTokenFrom(params.token));
+  const [token] = useState(() => peekSupportToken() ?? supportTokenFrom(params.token));
   const [failure, setFailure] = useState<SupportEnterError["reason"] | null>(
     token ? null : "invalid",
   );
@@ -33,6 +40,7 @@ export default function SupportEnter() {
     started.current = true;
     // Take the token out of the route's params as soon as it has been read.
     router.setParams({ token: undefined });
+    clearSupportToken();
     if (!token) return;
     void enterSupportSession(token).then(
       () => {

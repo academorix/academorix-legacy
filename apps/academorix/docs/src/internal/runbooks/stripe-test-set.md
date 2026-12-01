@@ -39,11 +39,11 @@ only, and the metadata carries the run id only.
 ```bash
 cd <your clone of the repo>
 # Put the test key into STRIPE_TEST_SECRET_KEY in this shell only (from Infisical), then:
-pnpm stripe:test-set --account acct_XXXXXXXX --out apps/academorix/docs/src/internal/policies/legal/evidence/t13
+pnpm academorix deploy stripe-test-set --account acct_XXXXXXXX --out apps/academorix/docs/src/internal/policies/legal/evidence/t13
 # One or more scenarios again:
-pnpm stripe:test-set --account acct_XXXXXXXX --out apps/academorix/docs/src/internal/policies/legal/evidence/t13 --only S5
+pnpm academorix deploy stripe-test-set --account acct_XXXXXXXX --out apps/academorix/docs/src/internal/policies/legal/evidence/t13 --only S5
 # Another plan's fee (default pro, 100 bps), currency (default aed) or amount (default 10000 minor units):
-pnpm stripe:test-set --account acct_XXXXXXXX --out apps/academorix/docs/src/internal/policies/legal/evidence/t13 --plan starter
+pnpm academorix deploy stripe-test-set --account acct_XXXXXXXX --out apps/academorix/docs/src/internal/policies/legal/evidence/t13 --plan starter
 ```
 
 The command prints one line per scenario and writes `t13-stripe-test-set-<run id>.md` and `.json` into

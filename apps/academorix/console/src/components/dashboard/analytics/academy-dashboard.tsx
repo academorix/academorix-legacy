@@ -5,7 +5,7 @@ import { useAnalyticsOverview, useFlag, useSessionFillForecast } from "@academor
 import type { DashboardWidgetInstance, WidgetConfig } from "@academorix/domain";
 import { useActiveScope, useAllOfLevel, useScopeLevels } from "@academorix/tenancy";
 import { Button } from "@heroui/react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { SummaryTable } from "@/components/platform/summary-table";
@@ -23,6 +23,7 @@ import { useOverview } from "../refine";
 import { useOnboardingResumeCard } from "@/components/onboarding/resume-card";
 
 import { useOnboardingChecklistCard } from "../onboarding/onboarding-checklist";
+import { HeadNewButton } from "@/components/platform/shell/rail/new-menu";
 import { RaiseConcernAction } from "../safety/raise-concern-action";
 import { useFamiliesToChaseCard } from "../families/families-to-chase";
 import {
@@ -32,7 +33,8 @@ import {
 } from "../studio/dashboard-studio";
 import { ErrorNote, PageHeader, Panel } from "../ui";
 import { ChartCard } from "./chart-card";
-import { AssistantBrief, BranchSegment, LiveStrip } from "./home-parts";
+import { AssistantBrief, BranchSegment, HomePeriodPicker, LiveStrip } from "./home-parts";
+import { DEFAULT_HOME_PERIOD, periodMonths, periodWeeks } from "./home-period-model";
 import { EngagementWidget } from "./engagement-widget";
 import { BarsChart, TrendChart } from "./charts";
 import { useMetricFormat } from "./format";
@@ -50,6 +52,10 @@ import { StaffTodayWidget } from "../workforce/staff-today-widget";
  * DEFAULT_LAYOUT. The header scope switcher narrows it to one branch; money needs
  * `reports.finance` (a branch manager never gets the revenue widget). Every tile and chart
  * opens the report behind it.
+ *
+ * The page head (ACA-2679, the boards): the period picker ("This term"), the dashboard's own
+ * controls and the one lime button, New. "Raise a concern" is not in the head: it sits on the live
+ * strip's row, always in reach and never among the head's buttons.
  */
 
 const link = "type-small text-link underline-offset-4 hover:underline";
@@ -139,6 +145,8 @@ export function AcademyDashboard() {
     label: t("console.analytics.academyDashboard.academyOverview"),
   });
   const defaults = useMemo(() => overviewLayoutFor(role), [role]);
+  // The head's "This term" picker: a view choice that narrows the charts below, not a stored setting.
+  const [period, setPeriod] = useState(DEFAULT_HOME_PERIOD);
   const handoverOn = useFlag("workforce.handover") === true;
 
   // This dashboard's widget registry. A widget the role may not see says so (`permission`).
@@ -163,7 +171,7 @@ export function AcademyDashboard() {
           t("console.studio.period", { widget: t("console.analytics.series.attendance") }),
           WEEKS.map((id) => ({ id, label: t(`console.studio.weeks.${id}`) })),
         ),
-        render: (c) => <AttendanceTrend weeks={c.period as Weeks} />,
+        render: (c) => <AttendanceTrend weeks={periodWeeks(period, c.period as Weeks)} />,
       },
       {
         id: "academy.funnel",
@@ -180,7 +188,7 @@ export function AcademyDashboard() {
           }),
           MONTHS.map((id) => ({ id, label: t(`console.studio.months.${id}`) })),
         ),
-        render: (c: WidgetConfig) => <Revenue months={c.period as Months} />,
+        render: (c: WidgetConfig) => <Revenue months={periodMonths(period, c.period as Months)} />,
       },
       {
         id: "academy.today",
@@ -220,7 +228,7 @@ export function AcademyDashboard() {
         render: () => <EngagementWidget />,
       },
     ],
-    [t, handoverOn],
+    [t, handoverOn, period],
   );
 
   return (
@@ -230,12 +238,16 @@ export function AcademyDashboard() {
       header={(customize) => (
         // HomeHero's live strip above the head, DashOwner's branch segment under it.
         <div className="space-y-3">
-          <LiveStrip />
+          <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
+            <LiveStrip />
+            <RaiseConcernAction variant="ghost" />
+          </div>
           <PageHeader
             actions={
               <>
-                <RaiseConcernAction />
+                <HomePeriodPicker value={period} onChange={setPeriod} />
                 {customize}
+                <HeadNewButton />
               </>
             }
             description={<OverviewDescription />}

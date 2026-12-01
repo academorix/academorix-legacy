@@ -72,7 +72,7 @@ they never lengthen it.
 | After | Further updates as facts change. Help the academy. Final report after the investigation. Review. |
 
 Print the deadlines for a given awareness time, in UTC and Gulf time, with what is due next:
-`node packages/academorix/cli/src/core/scripts/deploy/breach-clock.mjs --aware <ISO time with offset> [--contained <ISO>]` (`pnpm breach:clock`).
+`node packages/academorix/cli/src/core/scripts/deploy/breach-clock.mjs --aware <ISO time with offset> [--contained <ISO>]` (`pnpm academorix deploy breach-clock`).
 Paste its output into the record when it is opened. The tool refuses a time without a zone, so the clock is
 never read in the wrong zone.
 

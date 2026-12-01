@@ -80,8 +80,8 @@ export const STRINGS: Record<string, string> = {
   "Medical and safeguarding detail stays restricted": "التفاصيل الطبية وتفاصيل الحماية تبقى مقيّدة",
   "From sign-up to your first register": "من التسجيل إلى أول سجل حضور",
   Start: "ابدأ",
-  "Book a demo, or start the 15-day free trial with no card.":
-    "احجز عرضاً توضيحياً، أو ابدأ التجربة المجانية لمدة 15 يوماً دون بطاقة.",
+  "Book a demo, or start the {{plan:trial.days}}-day free trial with no card.":
+    "احجز عرضاً توضيحياً، أو ابدأ التجربة المجانية لمدة {{plan:trial.days}} يوماً دون بطاقة.",
   "Bring your data": "أحضر بياناتك",
   "We import families, athletes and groups from your spreadsheets, and open balances come across as invoices.":
     "نستورد العائلات والرياضيين والمجموعات من جداولك، وتنتقل الأرصدة المفتوحة على شكل فواتير.",
@@ -911,11 +911,11 @@ export const STRINGS: Record<string, string> = {
   "A lapsed check blocks the coach from being assigned to a class.":
     "الفحص المنتهي يمنع تعيين المدرّب في فصل.",
   "Monthly or yearly": "شهرياً أو سنوياً",
-  "Pay monthly, or once a year and pay for 10 months. Enterprise is a 12-month contract that can start with your school year.":
-    "ادفع شهرياً، أو مرة في السنة وادفع عن 10 أشهر. وباقة Enterprise عقد لمدة 12 شهراً يمكن أن يبدأ مع سنتك الدراسية.",
+  "Pay monthly, or once a year and pay for {{plan:plans.annual_months}} months. Enterprise is a {{plan:enterprise.term_months}}-month contract that can start with your school year.":
+    "ادفع شهرياً، أو مرة في السنة وادفع عن {{plan:plans.annual_months}} أشهر. وباقة Enterprise عقد لمدة {{plan:enterprise.term_months}} شهراً يمكن أن يبدأ مع سنتك الدراسية.",
   "One invoice from us": "فاتورة واحدة منا",
-  "The organisation that subscribes gets one invoice from us for all its sites, in AED. No VAT is charged on Academorix prices.":
-    "تحصل المؤسسة المشتركة على فاتورة واحدة منا لكل مواقعها، بالدرهم. ولا تُفرض ضريبة قيمة مضافة على أسعار Academorix.",
+  "The organisation that subscribes gets one invoice from us for all its sites, in {{plan:plans.currency}}. No VAT is charged on Academorix prices.":
+    "تحصل المؤسسة المشتركة على فاتورة واحدة منا لكل مواقعها، بعملة {{plan:plans.currency}}. ولا تُفرض ضريبة قيمة مضافة على أسعار Academorix.",
   "Unlimited staff logins on Business and Enterprise. Each coach sees only the schools and classes they deliver.":
     "حسابات موظفين غير محدودة في Business وEnterprise. ويرى كل مدرّب المدارس والفصول التي يقدّمها فقط.",
   "Pupil data stays minimal: first name, class and medical notes where needed. Access is logged, and personal data is hosted on Google Cloud in Doha, Qatar.":
@@ -926,11 +926,14 @@ export const STRINGS: Record<string, string> = {
   "The bursar's billing contact and purchase order process":
     "جهة اتصال الفوترة لدى المحاسب وإجراءات أمر الشراء",
   "Plans school programmes choose": "الباقات التي تختارها البرامج المدرسية",
-  "750 athletes · unlimited staff": "750 رياضياً · موظفون بلا حدود",
+  "{{plan:business.athletes}} athletes · unlimited staff":
+    "{{plan:business.athletes}} رياضياً · موظفون بلا حدود",
 
-  "2,000 athletes · 5 academies": "2,000 رياضي · 5 أكاديميات",
+  "{{plan:enterprise.athletes}} athletes · {{plan:enterprise.academies}} academies":
+    "{{plan:enterprise.athletes}} رياضي · {{plan:enterprise.academies}} أكاديميات",
   "From {{price:plan.enterprise.month}}": "ابتداءً من {{price:plan.enterprise.month}}",
-  "a month, 12 months": "شهرياً، لمدة 12 شهراً",
+  "a month, {{plan:enterprise.term_months}} months":
+    "شهرياً، لمدة {{plan:enterprise.term_months}} شهراً",
   "No VAT charged. Starter and Pro suit a single school club.":
     "دون ضريبة قيمة مضافة. باقتا Starter وPro تناسبان نادياً مدرسياً واحداً.",
   "From first call to first club": "من أول اتصال إلى أول نادٍ",

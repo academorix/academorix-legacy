@@ -40,6 +40,7 @@ import {
   SPORT_STATUSES,
 } from "../lists.constant";
 import { siteSettings } from "./site-settings.constant";
+import { CONSOLE_CONTENT_DOCUMENT_TYPES } from "./console-content.constant";
 import { HELP_DOCUMENT_TYPES } from "./help.constant";
 
 /** Document types rendered through the page builder (and translated per document). */
@@ -715,10 +716,12 @@ export const DOCUMENT_TYPES = [
   legal,
   ...LIBRARY_DOCUMENT_TYPES,
   ...HELP_DOCUMENT_TYPES,
+  ...CONSOLE_CONTENT_DOCUMENT_TYPES,
   navigation,
   siteSettings,
 ];
 export const LIBRARY_SUPPORT_TYPES = [richText];
 export { LIBRARY_TYPES } from "./library.constant";
+export { CONSOLE_CONTENT_TYPES } from "./console-content.constant";
 export { HELP_TYPES } from "./help.constant";
 export const NAVIGATION_TYPES = [navMenu, ...FEATURED_TYPES];

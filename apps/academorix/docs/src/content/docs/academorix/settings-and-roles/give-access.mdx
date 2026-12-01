@@ -1,0 +1,60 @@
+---
+title: Give, change and remove access
+description: Give someone a role on part of your academy, narrow it with a condition or an end date, and take it away again.
+product: academorix
+section: settings-and-roles
+status: none
+appliesTo: [console]
+updated: 2026-11-30
+sources:
+  - "apps/academorix/console/src/components/dashboard/settings/users-access-page.tsx"
+  - "apps/academorix/console/src/components/dashboard/settings/registry.ts"
+  - "packages/academorix/iam/src/core/permissions/permissions.ts"
+permission: iam.grants.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+Access is given as grants. A grant gives one role on one part of your structure, and it covers
+everything below that part. A condition or an end date can narrow it. One person can hold several
+grants. Your academy may use other words.
+
+## See who has access
+
+Open **Settings → Roles and permissions**. **Members** lists each person with their role, scope,
+grants and status: **Active**, **Starts later**, **Expired** or **No access**. Open a person to see
+what they can do, their teams, their invites and their last sign-in.
+
+## Give access
+
+1. Open **Settings → Roles and permissions** and open the person.
+2. Choose **Grant access**, or **Add grant** if they already have one.
+3. Choose the **Role**.
+4. Under **Where**, choose the part of your structure. The grant covers it and everything under
+   it.
+5. Optionally narrow it with **Only for (optional)**, or end it on a date with **Ends on
+   (optional)**. Add a **Note** if it helps.
+6. Choose **Save grant**.
+
+A grant's role and place can't be changed. To change either, revoke the grant and give a new one.
+
+## Remove access
+
+- One grant: open the person, then choose **Revoke** on the grant.
+- Everything for several people: select them in **Members** and choose **Remove access**. Every
+  grant they hold is revoked at once, and they keep their staff record. Your own access is skipped.
+
+## What happens next
+
+The person can do what their grants allow, and nothing more. A grant with an end date stops on that
+day, and the person's status then shows **Expired**.
+
+## Related
+
+- [Roles and what each can do](/academorix/settings-and-roles/roles)
+- [Check what someone can do](/academorix/settings-and-roles/explain-access)
+- [Create a custom role](/academorix/settings-and-roles/custom-roles)
+- [Invite staff and coaches](/academorix/people/invite-staff)

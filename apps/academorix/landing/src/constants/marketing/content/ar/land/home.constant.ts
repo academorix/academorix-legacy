@@ -17,7 +17,7 @@ export const STRINGS: Record<string, string> = {
   "Who's in, who's paid, who's collecting?": "من حضر، ومن دفع، ومن سيستلم؟",
   "Every owner asks the same three things at five o'clock. Academorix answers them on one screen, live from the registers, the front desk and the family app, for every sport and every venue.":
     "كل مالك يسأل الأسئلة الثلاثة نفسها عند الخامسة مساءً. يجيب Academorix عنها في شاشة واحدة، مباشرة من سجلات الحضور والاستقبال وتطبيق العائلة، لكل رياضة وكل موقع.",
-  "15 days free. No card needed.": "15 يوماً مجاناً. دون بطاقة.",
+  "{{plan:trial.days}} days free. No card needed.": "{{plan:trial.days}} يوماً مجاناً. دون بطاقة.",
   "The owner's home at 17:00 for Elite Sports Academy: 41 athletes in of 44 expected across four sessions, AED 3,375.00 overdue on 11 invoices, and 12 pickups due by 18:30 with one new person waiting for approval.":
     "الصفحة الرئيسية للمالك عند 17:00 في Elite Sports Academy: حضر 41 رياضياً من أصل 44 متوقعاً في أربع حصص، وفواتير متأخرة بقيمة AED 3,375.00 على 11 فاتورة، و12 عملية استلام قبل 18:30 مع شخص جديد بانتظار الموافقة.",
   "Register taken at 17:02: Omar Haddad, U12 Girls volleyball, 11 of 12 present":
@@ -319,8 +319,8 @@ export const STRINGS: Record<string, string> = {
     "موقع عام لأكاديمية مبني من بياناتها: جدول هذا الأسبوع، وبطاقة حجز تجربة مجانية، وثلاثة فروع مع الاتجاهات",
   "Made from your own teams, timetable and branches, in your crest and colours.":
     "مبني من فرقك وجدولك وفروعك، بشعارك وألوانك.",
-  "Four plans, sized by athletes, branches and staff, and a 15-day free trial. Guardian safety, the coach, family and athlete apps and a website are in every plan.":
-    "أربع خطط بحسب عدد الرياضيين والفروع والموظفين، وتجربة مجانية لمدة 15 يوماً. ميزات سلامة أولياء الأمور وتطبيقات المدرب والعائلة والرياضي وموقع إلكتروني في كل خطة.",
+  "{{plan:plans.count|Word}} plans, sized by athletes, branches and staff, and a {{plan:trial.days}}-day free trial. Guardian safety, the coach, family and athlete apps and a website are in every plan.":
+    "{{plan:plans.count|Word}} خطط بحسب عدد الرياضيين والفروع والموظفين، وتجربة مجانية لمدة {{plan:trial.days}} يوماً. ميزات سلامة أولياء الأمور وتطبيقات المدرب والعائلة والرياضي وموقع إلكتروني في كل خطة.",
   "AI credits a month": "نقاط الذكاء الاصطناعي شهرياً",
   "a month": "شهرياً",
   "Nothing stops in the middle of the month: you are warned at 80% and at 100% of an allowance":
@@ -333,8 +333,8 @@ export const STRINGS: Record<string, string> = {
     "نظام التشغيل للأكاديميات الرياضية: الجدولة والحضور وتطوير اللاعبين وحماية الأطفال والمدفوعات في منصة واحدة. تطبيق جوال للمدربين والعائلات والرياضيين، ولوحة تحكم ويب للمالكين والمديرين.",
   [`Access is scoped to each person's role, medical details are shown only to the right staff, families can see who viewed their child's data, and child data stays out of product analytics. ${DL_EN.long} ${DL_EN.processing} The Trust centre has the detail.`]: `يُحدَّد الوصول بحسب دور كل شخص، ولا تظهر التفاصيل الطبية إلا للموظفين المناسبين، وتستطيع العائلات معرفة من اطّلع على بيانات طفلها، وتبقى بيانات الأطفال خارج تحليلات المنتج. ${DL_AR.long} ${DL_AR.processing} التفاصيل في مركز الثقة.`,
   "Set up in a day": "جاهز للعمل في يوم",
-  "Start a 15-day free trial with no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.":
-    "ابدأ تجربة مجانية لمدة 15 يوماً دون بطاقة، أو شاهد Academorix مع رياضاتك وفروعك وفرقك في عرض توضيحي مدته 30 دقيقة.",
+  "Start a {{plan:trial.days}}-day free trial with no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.":
+    "ابدأ تجربة مجانية لمدة {{plan:trial.days}} يوماً دون بطاقة، أو شاهد Academorix مع رياضاتك وفروعك وفرقك في عرض توضيحي مدته 30 دقيقة.",
   // home v3: the day thread, every sport one card, languages, academy websites
   "The busiest hour, handled": "أكثر ساعات اليوم ازدحاماً، تحت السيطرة",
   "At five o'clock the registers open on three courts, children arrive at the desk and parents ask who is collecting whom. Academorix runs that hour, and the rest of the day, for every sport you teach.":

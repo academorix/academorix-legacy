@@ -15,6 +15,8 @@ import { phoneCodeLengthOf } from "../phone-code";
 import { normalizeEmail } from "../policy";
 import type {
   AuthMethod,
+  AuthorityInvitationAccepted,
+  AuthorityInvitationLookup,
   IdentitySession,
   LinkedAccount,
   LookupResult,
@@ -502,6 +504,13 @@ export function fromBetterAuthClient(
     // No Idempotency-Key: each call mints a fresh code (identity custom-host-sign-in.ts).
     authorizeCustomHost: (input) =>
       api<{ code: string; expiresAt: string }>("/identity/custom-host/authorize", input),
+
+    // Oversight invitations (identity authority-members.action.ts, ACA-2998 F22): the token is the
+    // secret and rides the BODY; the lookup is public, the accept needs this session's cookie.
+    authorityInvitation: (token) =>
+      api<AuthorityInvitationLookup>("/public/authority/invitations/lookup", { token }),
+    acceptAuthorityInvitation: (token) =>
+      api<AuthorityInvitationAccepted>("/authority/invitations/accept", { token }),
 
     // Single sign-on (identity sso.ts): a redirect address, built here and never fetched.
     ssoStartUrl({ connection, host }) {

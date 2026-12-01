@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import { planRuns } from "./functions/screenshot-runs.mjs";
+import { planRuns } from "./functions/screenshot-runs.function.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const compareScript = fileURLToPath(new URL("./compare-screenshots.mjs", import.meta.url));

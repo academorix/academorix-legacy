@@ -7,7 +7,7 @@ import { type EndpointMutationOptions, useEndpointInfiniteQuery, useEndpointMuta
 import { endpointSpecs } from "../query-keys";
 
 /*
- * support: hooks for 31 registry endpoint(s). Tenant and scope are never parameters
+ * support: hooks for 33 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -26,6 +26,10 @@ export const useInfiniteApiKeyRequestList = (params: Omit<NonNullable<In<"apiKey
 /** `PUT /support/tickets/:id/close` (support.closeTicket); the idempotency key is added here, and `mutate` takes the bare `id`. Refreshes: support. */
 export const useCloseSupportTicketMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.closeSupportTicket, (api, input: In<"closeSupportTicket">) => api.closeSupportTicket(input), options, (id: In<"closeSupportTicket">["id"]) => ({ id }));
+
+/** `GET /public/console-content` (support.consoleContent). Idle while `opts.enabled` is false. */
+export const useSignInSlides = (params: In<"signInSlides">, opts: { enabled?: boolean } = {}) =>
+  useEndpointQuery<In<"signInSlides">, Out<"signInSlides">>(E.signInSlides, params, (api, p) => api.signInSlides(p), { enabled: opts.enabled ?? true, staleTime: 300000, retry: false, refetchOnWindowFocus: false });
 
 /** `POST /support/tickets` (support.createTicket); the idempotency key is added here. Refreshes: support. */
 export const useCreateSupportTicketMutation = (options?: EndpointMutationOptions) =>
@@ -146,3 +150,7 @@ export const useSupportRouting = (opts: { enabled?: boolean } = {}) =>
 /** `GET /support/session` (support.supportSession). Idle while `opts.enabled` is false. */
 export const useSupportSession = (opts: { enabled?: boolean } = {}) =>
   useEndpointQuery(E.supportSession, {}, (api) => api.supportSession(), { enabled: opts.enabled ?? true, staleTime: 30000, retry: false, refetchInterval: 60000 });
+
+/** `GET /support/whats-new` (support.whatsNew). Idle while `opts.enabled` is false. */
+export const useWhatsNewNotes = (params: In<"whatsNewNotes">, opts: { enabled?: boolean } = {}) =>
+  useEndpointQuery<In<"whatsNewNotes">, Out<"whatsNewNotes">>(E.whatsNewNotes, params, (api, p) => api.whatsNewNotes(p), { enabled: opts.enabled ?? true, staleTime: 300000, retry: false });

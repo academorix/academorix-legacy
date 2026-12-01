@@ -20,7 +20,7 @@ rule 8, 7.8 sign-in, section 8 requests, section 10 operations), the rules that 
 | Special risk | Small numbers that point at a child or a family (a 1 in a small place); a named record of a child; safeguarding counts; AI over authority figures; officials' sessions |
 | Recipients | Officials of the same authority, inside their **reach** (the whole jurisdiction, their offices, chosen areas or sports); an outside party is `not_found` and learns nothing. The requester and the second approver of a named record, and nobody else. The academy: it sees who opened its record (the three logs of each opening) and its own scorecard. The public: level A only (the register). Sub-processors below |
 | Lawful basis | **Placeholder, to be set with each authority and its counsel.** Expected: the authority's statutory supervision of licensed academies (its own controllership; Academorix a processor under a data-processing agreement); the academy's legal duty to report to its licensing authority for the aggregated figures; for a named record the legal basis the requester states (`getRequestOptions`) and the academy's own decision to share. The aggregate use of incident data needs a basis not yet written (study 02, section 7) |
-| Retention | Approved reports and what they are built from follow the owner's decision of 15 Nov 2026 (same as messages): **7 years after the athlete leaves for under-18s, 2 years for adults** (the figures hold no athlete, so what is kept is the authority's store of reports and logs; to confirm below). Export files: **24 hours**, then deleted; the export log line: 7 years. A named record view: expires with its request and is never cached on a client. The position an inspector shares with an "I need help" request: kept only on the open request, for the supervisor who answers it, and removed when it is acknowledged (assumed; DPO to confirm). A complaint's text: kept nowhere. The Assistant's questions: kept nowhere. Audit lines: retention class to be set in `packages/figentra/audit` (7 years proposed). An official's account is erased with their identity account |
+| Retention | Approved reports and what they are built from follow the owner's decision of 15 Nov 2026 (same as messages): **7 years after the athlete leaves for under-18s, 2 years for adults** (the figures hold no athlete, so what is kept is the authority's store of reports and logs; to confirm below). Export files: **24 hours**, then deleted; the export log line: 7 years. A named record view: expires with its request and is never cached on a client. The position an inspector shares with an "I need help" request: kept only on the open request, for the supervisor who answers it, and removed when it is acknowledged (assumed; DPO to confirm). A complaint's text: kept nowhere. The Assistant's questions: kept nowhere. Audit lines: retention class to be set in `packages/figentra/audit` (7 years proposed). An official's account is erased with their identity account. An authority's copy of a document shared for a named record: the authority's own legal retention, at most 366 days on the platform, and not reached by the academy's erasure (**DRAFT** position, section "Erasure and an authority's copy of a named record") |
 
 ## Flows
 
@@ -119,6 +119,38 @@ European region** (open question 6).
 - **Outside parties by accident.** Map tiles (above), notifications and exports are the places data could
   leave; none carries a child, and tiles move into the region before real use.
 
+## Erasure and an authority's copy of a named record
+
+Status: **DRAFT (ACA-2917): privacy's write-up of the CTO's working position of 30 Nov 2026. Counsel reviews it
+(an outside-party step); until then it is a position, not a decision, and nothing here is built beyond what
+ACA-2880 records.**
+
+When an academy shares a named record for an approved request (flow 3), the documents it attaches are copied into
+the authority's own store: `authority_files` and `authority/<aut id>/…` in the private `care-files` bucket
+(`services/platform/files`, ACA-2880 wave 0, behind the `oversightNamedRecords` flag, off in production). That copy is
+the authority's record, held for its supervision, not a file of the academy.
+
+- **Working position.** An authority's copy of a named record follows **the authority's own legal retention, not the
+  academy's erasure**. An academy's erasure (or a member's account erase in that academy) deletes the academy's own
+  data; it does not reach a copy an authority already holds. An erasure request about that copy is the authority's to
+  answer, as controller of its supervision records, under its own law.
+- **A cascade stays possible.** Each copy keeps the source tenant id and the source file id (`source_tenant_id`,
+  `source_file_id`). They are never returned to an official; they serve only an erasure rule and the academy's own
+  log. No file name is kept. A cascade can therefore be added later without moving data.
+- **Our ceiling.** Whatever the authority's retention, the platform keeps a copy at most 366 days after it was shared
+  (`keep_until`); the hourly purge then deletes the object and the row. A longer retention that the authority's law
+  requires is kept in the authority's own systems, not ours (to confirm with counsel and in each authority's DPA).
+- **What is never copied.** Medical, safeguarding, a photo of a person, a video or a message: only document purposes
+  are shared, so the position covers the documents of an approved request and nothing else.
+- **What the academy and the family are told.** The academy sees each opening in its three logs. Its notice and the
+  DPA must say that a record shared with a licensing authority, under the legal basis the requester stated, is then
+  held by that authority under its own retention. Wording for counsel; the DPA and the Privacy notice are not changed
+  by this draft.
+- **Open: a cascade rule.** Whether to build a rule that, on an academy's erasure, acts on the authority's copies of
+  that academy found by `source_tenant_id` / `source_file_id`: delete them, tell the authority so it decides, or
+  leave them to the authority's retention (the working position). Open question 11 below; the record-of-processing
+  line is in `apps/academorix/docs/src/internal/policies/processor-register.md` ("Oversight authorities").
+
 ## Open questions for the DPO
 
 1. **Banded safety counts.** Counts that are not counts of children (concerns raised, referrals,
@@ -145,6 +177,10 @@ European region** (open question 6).
    retention of the masked callback number and the log.
 10. **Officials' data.** Whether an official's approved photo, name and role shown to academies are covered by
     the authority's own notice, and how an official's name stays in audit lines after their account is erased.
+11. **Erasure and authority copies** (ACA-2917, **DRAFT**). Confirm or change the working position above: an
+    authority's copy of a named record follows the authority's own legal retention, not the academy's erasure. Say
+    whether a cascade rule should be built (delete the copies, tell the authority to decide, or none), and what the
+    academy's notice and the DPA must say. Counsel reviews; that review is an outside-party step.
 
 ## Owner decisions still open
 

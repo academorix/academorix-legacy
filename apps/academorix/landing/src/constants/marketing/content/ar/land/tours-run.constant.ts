@@ -201,8 +201,8 @@ export const STRINGS: Record<string, string> = {
   "UAE WPS salary file and a bank transfer sheet": "ملف رواتب WPS للإمارات وكشف تحويل بنكي",
   "Bank details masked on screen, in full only inside the export":
     "بيانات البنك مخفية على الشاشة، وكاملة داخل التصدير فقط",
-  "Included on Business with 25 employees and on Enterprise with 100. As an add-on on Starter and Pro:":
-    "مشمول في Business لـ 25 موظفاً وفي Enterprise لـ 100. وكإضافة في Starter وPro:",
+  "Included on Business with {{plan:addon.payroll.business.included}} employees and on Enterprise with {{plan:addon.payroll.enterprise.included}}. As an add-on on Starter and Pro:":
+    "مشمول في Business لـ {{plan:addon.payroll.business.included}} موظفاً وفي Enterprise لـ {{plan:addon.payroll.enterprise.included}}. وكإضافة في Starter وPro:",
   "The November pay run with salary, allowances and session pay for each person, approved, with the WPS salary file and the bank sheet to export and IBANs masked":
     "كشف رواتب نوفمبر بالراتب والبدلات وأجر الحصص لكل شخص، معتمد، مع ملف WPS وكشف البنك للتصدير وأرقام IBAN مخفية",
   "The November pay run approved, with the WPS salary file to export":

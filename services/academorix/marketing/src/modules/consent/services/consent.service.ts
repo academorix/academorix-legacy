@@ -7,7 +7,7 @@ import {
   type EffectiveConsentValue,
   type MarketingChannel,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, pgArrayLiteral } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 import { notifications } from "~encore/clients";
@@ -57,7 +57,8 @@ const toRecord = (r: Row): ConsentRecord => ({
   at: new Date(r.at).toISOString(),
 });
 
-const uuids = (ids: readonly string[]) => `{${ids.map((u) => fromPublicId("user", u)).join(",")}}`;
+/** A Postgres uuid[] literal of these public user ids. */
+const uuids = (ids: readonly string[]) => pgArrayLiteral(ids.map((u) => fromPublicId("user", u)));
 
 /** Every record of these users, oldest first (inside `withTenant`). */
 export async function ledgerOf(

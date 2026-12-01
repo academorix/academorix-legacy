@@ -565,7 +565,7 @@ async function notifyClashDeciders(approvalId: string, sessionPath: string): Pro
         title: i.title,
         body: i.body,
         createdAt: i.createdAt,
-        data: i.data as unknown as Record<string, string | number | boolean | null>,
+        data: scalarData(i.data),
       })),
     });
   } catch (e) {
@@ -815,6 +815,10 @@ async function notifyRequesters(decided: DecidedApproval[], deciderUserId: strin
   }
 }
 
+/** An intent's `data` bag as the wire's scalar map; the producers only ever put scalars in it. */
+const scalarData = (data: unknown): Record<string, string | number | boolean | null> =>
+  data as Record<string, string | number | boolean | null>;
+
 const wireOf = (i: NotificationIntent) => ({
   category: i.category,
   kind: i.kind,
@@ -824,7 +828,7 @@ const wireOf = (i: NotificationIntent) => ({
   title: i.title,
   body: i.body,
   createdAt: i.createdAt,
-  data: i.data as unknown as Record<string, string | number | boolean | null>,
+  data: scalarData(i.data),
 });
 
 /**

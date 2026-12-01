@@ -1,4 +1,10 @@
-import { fromPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import {
+  fromPublicId,
+  toPublicId,
+  tryFromPublicId,
+  withTenant,
+  pgArrayLiteral,
+} from "@academorix/db";
 import { api } from "encore.dev/api";
 
 import { guard } from "#lib/errors";
@@ -30,9 +36,6 @@ export interface SiteTrialTeam {
 
 const STAFF_REF = /^stf_[A-Za-z0-9]{6,40}$/;
 
-/** A uuid list as one Postgres array literal for `= ANY(?::uuid[])` (the ORM would expand an array). */
-const pgArray = (uuids: readonly string[]): string => `{${uuids.join(",")}}`;
-
 /** `POST /internal/scheduling/site-trial-teams` — the team of each named trial session. */
 export const siteTrialTeams = api(
   { expose: false, method: "POST", path: "/internal/scheduling/site-trial-teams" },
@@ -46,7 +49,7 @@ export const siteTrialTeams = api(
         em.execute<{ id: string; team_id: string; coach: string | null }[]>(
           `SELECT id::text AS id, team_id::text AS team_id, coach_staff_ids[1] AS coach FROM events
             WHERE tenant_id = ?::uuid AND id = ANY(?::uuid[]) AND kind = 'trial'`,
-          [fromPublicId("tenant", req.tenantId), pgArray(ids)],
+          [fromPublicId("tenant", req.tenantId), pgArrayLiteral(ids)],
         ),
       );
       return {

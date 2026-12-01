@@ -1,0 +1,43 @@
+---
+title: غيّر موعد مباراة أو ألغها
+description: حدّد وقتًا أو ملعبًا جديدًا للمباراة، أو ألغها، واعرف من يرى التغيير.
+product: competitions
+section: fixtures
+status: competition
+appliesTo: [console]
+updated: 2026-12-01
+sources:
+  - "apps/academorix/console/src/components/dashboard/competition/fixtures-reschedule.tsx"
+  - "apps/academorix/console/src/components/dashboard/competition/fixtures-drawer.tsx"
+permission: competitions.manage
+shots: []
+review: pending
+assistant: false
+---
+
+<WhoFor roles={["owner", "admin"]} />
+
+يمكنك تغيير موعد المباراة التي لم تُلعب بعد أو إلغاؤها.
+
+## غيّر موعد مباراة
+
+1. افتح المباراة من **المباريات**.
+2. في **تغيير موعد المباراة**، اختر **تاريخ البداية الجديد** و**وقت البداية الجديد**.
+3. غيّر **الملعب** إن تغيّر أيضًا.
+4. اختر **تغيير الموعد**.
+
+الأوقات بتوقيت أكاديميتك. وتنتقل الحصة في الجدول مع المباراة. ويرى المدربون والعائلات الموعد الجديد،
+ويخبرك النموذج بعدد اللاعبين في القائمة. وإذا تعارض الموعد الجديد مع غيره أو كان في الماضي، يخبرك
+Academorix بذلك.
+
+## ألغِ مباراة
+
+1. افتح المباراة.
+2. اختر **إلغاء المباراة**.
+3. أكّد الإلغاء. تُزال المباراة من الجدول، ولا يمكن التراجع عن ذلك.
+
+لا يمكن إلغاء مواجهة في الكأس، لأن نتيجتها تحدد من يتأهل.
+
+## ذو صلة
+
+- [أدخل نتيجة](/competitions/fixtures/enter-a-result)

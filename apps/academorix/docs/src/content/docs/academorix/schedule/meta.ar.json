@@ -1,0 +1,10 @@
+{
+  "title": "الجدول",
+  "pages": [
+    "sessions",
+    "create-sessions",
+    "move-or-cancel",
+    "calendar-sync",
+    "bookings-and-credits"
+  ]
+}

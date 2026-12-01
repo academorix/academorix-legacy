@@ -13,7 +13,13 @@ import {
   type SiteDocumentV2,
   type SiteDownloadLookup,
 } from "@academorix/domain";
-import { fromPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import {
+  fromPublicId,
+  toPublicId,
+  tryFromPublicId,
+  withTenant,
+  pgArrayLiteral,
+} from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
@@ -76,8 +82,6 @@ export const DOWNLOAD_TENANT = { bucket: "site-download-tenant", max: 10_000, wi
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const pgArray = (xs: readonly string[]): string => `{${xs.join(",")}}`;
-
 const system = (tenantId: string) => ({
   authData: authAs({ tenantID: tenantId, name: "Website" }),
 });
@@ -108,7 +112,7 @@ async function rowsByKey(em: EntityManager, keys: readonly string[]): Promise<Do
   if (!ok.length) return [];
   return em.execute<DownloadRow[]>(
     `SELECT ${COLUMNS} FROM site_downloads WHERE tenant_id = ?::uuid AND key = ANY(?::text[])`,
-    [tid(em), pgArray(ok)],
+    [tid(em), pgArrayLiteral(ok)],
   );
 }
 
@@ -276,13 +280,13 @@ export async function noteDownloadUse(
       `UPDATE site_downloads SET removed_at = now(), removed_by = ?::uuid
         WHERE tenant_id = ?::uuid AND purged_at IS NULL AND removed_at IS NULL
           AND key = ANY(?::text[])`,
-      [userUuid, tid(em), pgArray(dropped.filter(isSiteDownloadKey))],
+      [userUuid, tid(em), pgArrayLiteral(dropped.filter(isSiteDownloadKey))],
     );
   if (keys.length)
     await em.execute(
       `UPDATE site_downloads SET removed_at = NULL, removed_by = NULL
         WHERE tenant_id = ?::uuid AND removed_at IS NOT NULL AND key = ANY(?::text[])`,
-      [tid(em), pgArray(keys.filter(isSiteDownloadKey))],
+      [tid(em), pgArrayLiteral(keys.filter(isSiteDownloadKey))],
     );
 }
 
@@ -550,7 +554,7 @@ export async function removeSiteDownloads(
     em.execute(
       `UPDATE site_downloads SET purged_at = now()
         WHERE tenant_id = ?::uuid AND key = ANY(?::text[]) AND purged_at IS NULL`,
-      [tid(em), pgArray(rows.map((r) => r.key))],
+      [tid(em), pgArrayLiteral(rows.map((r) => r.key))],
     ),
   );
   await recordSystemAudit(
@@ -607,13 +611,13 @@ export async function sweepSiteDownloads(tenantId: string, now = new Date()): Pr
     if (back.length)
       await em.execute(
         `UPDATE site_downloads SET unused_since = NULL WHERE tenant_id = ?::uuid AND key = ANY(?::text[])`,
-        [tid(em), pgArray(back)],
+        [tid(em), pgArrayLiteral(back)],
       );
     if (unusedNow.length)
       await em.execute(
         `UPDATE site_downloads SET unused_since = ?
           WHERE tenant_id = ?::uuid AND key = ANY(?::text[]) AND unused_since IS NULL`,
-        [now, tid(em), pgArray(unusedNow)],
+        [now, tid(em), pgArrayLiteral(unusedNow)],
       );
   });
   return removeSiteDownloads(tenantId, expired);

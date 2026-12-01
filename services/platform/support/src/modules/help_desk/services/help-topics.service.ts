@@ -16,11 +16,11 @@ import { articlesFor } from "../../support/functions/help-articles.function";
  */
 
 /** Public config, not secrets — same values as apps/academorix/cms/src/constants/env.constant.ts. */
-const SANITY_PROJECT_ID = "8h1qe8ww";
-const SANITY_DATASET = "production";
-const SANITY_API_VERSION = "2025-09-01";
+export const SANITY_PROJECT_ID = "8h1qe8ww";
+export const SANITY_DATASET = "production";
+export const SANITY_API_VERSION = "2025-09-01";
 export const TOPICS_TTL_MS = 5 * 60_000;
-const FETCH_TIMEOUT_MS = 3_000;
+export const FETCH_TIMEOUT_MS = 3_000;
 
 export type HelpLocale = "en" | "ar" | "ru";
 

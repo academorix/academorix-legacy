@@ -1,6 +1,6 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Facts, Paragraph, Title } from "../components/parts";
-import { emailMarkup } from "../components/markup";
+import { emailMarkup, invoiceMarkupFor, markupList, type InvoiceFacts } from "../components/markup";
 import { bilingual, type EmailLocale } from "../i18n";
 
 export interface PaymentDueEmailProps {
@@ -11,6 +11,11 @@ export interface PaymentDueEmailProps {
   /** Pre-formatted with `formatMoney` (integer minor units upstream — never floats). */
   amount: string;
   dueOn: string;
+  /**
+   * The same amount as integer minor units plus the ISO currency, and the ISO due date, for the
+   * Gmail Invoice markup (ACA-2874). Omitted: the email goes out without that markup.
+   */
+  invoice?: InvoiceFacts | null;
   payUrl: string;
   preferencesUrl: string;
   locale?: EmailLocale;
@@ -230,11 +235,10 @@ export default function PaymentDueEmail(p: PaymentDueEmailProps) {
       locale={p.locale}
       preferencesUrl={p.preferencesUrl}
       eyebrow={{ label: t.eyebrow, tone: "neutral" }}
-      markup={emailMarkup(t.preview(p), {
-        type: "ViewAction",
-        name: t.cta(p.amount),
-        url: p.payUrl,
-      })}
+      markup={markupList(
+        emailMarkup(t.preview(p), { type: "ViewAction", name: t.cta(p.amount), url: p.payUrl }),
+        invoiceMarkupFor(p.academy, p.invoiceNumber, p.invoice, "due", p.payUrl),
+      )}
     >
       <Title>{t.title(p.invoiceNumber)}</Title>
       <Paragraph>{t.body(p)}</Paragraph>
@@ -259,6 +263,7 @@ PaymentDueEmail.PreviewProps = {
   athleteName: "Adam Al Mansoori",
   amount: "AED 450.00",
   dueOn: "1 Oct 2026",
+  invoice: { amountMinor: 45_000, currency: "AED", dueOn: "2026-10-01" },
   payUrl: "https://console.academorix.com/pay/inv_1",
   preferencesUrl: "https://console.academorix.com/notifications/preferences",
 } satisfies PaymentDueEmailProps;

@@ -1,0 +1,48 @@
+---
+title: "خادم MCP"
+description: "اربط Claude أو ChatGPT أو Cursor أو أي عميل MCP بحساب العائلة، لمعرفة الأرصدة وحجز الحصص بكلمات عادية."
+product: developers
+section: mcp
+status: none
+appliesTo: [app, console]
+updated: "2026-11-29"
+sources:
+  - "apps/academorix/docs/src/internal/api/actions.json"
+  - "services/academorix/assistant/src/modules/ai_consent/functions/mcp/billing-tools.ts"
+  - "packages/academorix/domain/src/core/ai/ai-permissions.ts"
+permission: none
+shots: []
+review: pending
+assistant: false
+---
+
+<ApiColumns>
+<ApiMain>
+<McpServer />
+</ApiMain>
+<ApiSample>
+
+<ApiSampleLabel kind="server" />
+
+<Tabs items={["JSON"]}>
+<Tab value="JSON">
+
+```json
+{
+  "mcpServers": {
+    "academorix": {
+      "url": "https://api.academorix.com/assistant/mcp",
+      "headers": {
+        "X-Academorix-Connector": "$TOKEN"
+      }
+    }
+  }
+}
+```
+
+</Tab>
+</Tabs>
+
+</ApiSample>
+<SectionFeedback section="mcp-server" />
+</ApiColumns>

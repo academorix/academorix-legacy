@@ -11,7 +11,7 @@ import {
   runsOnStaging,
   stagingProblems,
   workflowProblems,
-} from "../maestro-staging.mjs";
+} from "../maestro-staging.function.mjs";
 
 const repo = fileURLToPath(new URL("../../../../../../", import.meta.url));
 const read = (path: string) => readFileSync(join(repo, path), "utf8");

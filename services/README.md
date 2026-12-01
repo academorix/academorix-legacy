@@ -137,7 +137,10 @@ id. A wrong prefix is rejected before SQL runs; internal UUIDs never leave the A
 typed request / response wire types (`lib/contracts`, `*/wire.ts`), checked against the client
 contract by `lib/contracts.test.ts`. Cross-tenant misses are `not_found`. Lists are cursor-
 paginated (limit ≤ 100). Writes take an `Idempotency-Key` header, deduped for 24h per tenant
-in the cache (best effort; money keeps its own durable table).
+in the cache (best effort; money keeps its own durable table). A credential in a request or
+response (a token, code, password, secret, cookie or a link that carries one) means
+`sensitive: true`, so Encore keeps no payload in traces; `ci/scripts/check-sensitive-credential-fields.mjs`
+enforces it (`docs/standards/security.md` section 2).
 
 **Money** is a double-entry ledger in integer minor units (`services/money/commerce/ledger.ts`): no
 entity stores a balance or an amount paid; both are sums over the ledger.

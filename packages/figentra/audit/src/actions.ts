@@ -1268,6 +1268,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "security",
   ),
+  // ACA-2769: the person asked for their account to be deleted (or it was erased), so every
+  // membership they held ended with it (identity/account-deletion-access.ts). The user id only.
+  "academy_member.account_deleted": a(
+    "Left the academy: account deleted",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
   "staff_invite.created": a("Staff invited", "access", "staff_invite", "create", "security"),
   "staff_invite.revoked": a(
     "Staff invite revoked",
@@ -2850,6 +2859,25 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "Upload refused: it matches a staff photo not cleared for families",
     "athletes",
     "file",
+    "delete",
+    "security",
+  ),
+  // ACA-683 #8d d5: a person's staff photo hashes deleted with them (30-day leaver purge, late
+  // return, account erasure). Target the staff record; counts only (rows, photos, held copies kept,
+  // unheld copies); never a copy's id, a hash or a name.
+  "file.staff_photo_hashes_removed": a(
+    "Staff photo hashes deleted with the staff member's photos",
+    "athletes",
+    "staff",
+    "delete",
+    "security",
+  ),
+  // ACA-683 #8d d5: hashes of staff photo uploads never attached to a staff record, deleted a day
+  // after their file is gone (the backfill cron). Counts only.
+  "file.staff_photo_hash_orphans_removed": a(
+    "Unattached staff photo upload hashes deleted",
+    "athletes",
+    "consistency_check",
     "delete",
     "security",
   ),

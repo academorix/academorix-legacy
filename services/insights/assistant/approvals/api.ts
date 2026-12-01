@@ -131,6 +131,7 @@ export const sweepApprovalSets = api(
     const now = req.at ? new Date(req.at) : new Date();
     const deleteBefore = new Date(now.getTime() - APPROVAL_SET_KEEP_DAYS * DAY);
     const orm = await getOrm();
+    // guard-queries: global known_tenants lists every tenant for the cron
     const rows = await orm.em
       .fork()
       .getConnection()

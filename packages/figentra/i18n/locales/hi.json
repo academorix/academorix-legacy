@@ -38193,5 +38193,9 @@
   "status.banner.details": "स्थिति पेज पर विवरण",
   "error.code.safety_pickup_code_no_longer_valid": "यह कोड अब मान्य नहीं है।",
   "error.code.safety_pickup_check_unavailable": "अभी पिकअप की जाँच नहीं हो सकती। बच्चे को अपने पास रखें और पिकअप प्रभारी को कॉल करें।",
-  "mobile.labels.authState.suspended": "पुष्टि ज़रूरी है"
+  "mobile.labels.authState.suspended": "पुष्टि ज़रूरी है",
+  "console.people.guardianReturn.category.removed": "अकादमी से हटाया गया",
+  "console.people.guardianReturn.category.left": "अकादमी छोड़ दी",
+  "console.people.guardianReturn.category.deprovisioned": "संगठन ने पहुँच हटा दी",
+  "console.people.guardianReturn.category.account_deleted": "खाता हटाया गया"
 }

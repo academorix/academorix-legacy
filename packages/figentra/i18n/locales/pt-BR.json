@@ -38424,5 +38424,9 @@
   "status.banner.details": "Detalhes na página de status",
   "error.code.safety_pickup_code_no_longer_valid": "O código não é mais válido.",
   "error.code.safety_pickup_check_unavailable": "Não é possível verificar a retirada agora. Fique com a criança e ligue para o responsável pelas retiradas.",
-  "mobile.labels.authState.suspended": "Precisa de confirmação"
+  "mobile.labels.authState.suspended": "Precisa de confirmação",
+  "console.people.guardianReturn.category.removed": "Remoção da academia",
+  "console.people.guardianReturn.category.left": "Saída da academia",
+  "console.people.guardianReturn.category.deprovisioned": "Acesso removido pela organização",
+  "console.people.guardianReturn.category.account_deleted": "Conta excluída"
 }

@@ -38407,5 +38407,9 @@
   "status.banner.details": "Détails sur la page d'état",
   "error.code.safety_pickup_code_no_longer_valid": "Ce code n'est plus valide.",
   "error.code.safety_pickup_check_unavailable": "Impossible de vérifier la sortie pour le moment. Gardez l'enfant avec vous et appelez le responsable des sorties.",
-  "mobile.labels.authState.suspended": "À confirmer"
+  "mobile.labels.authState.suspended": "À confirmer",
+  "console.people.guardianReturn.category.removed": "Retrait de l'académie",
+  "console.people.guardianReturn.category.left": "Départ de l'académie",
+  "console.people.guardianReturn.category.deprovisioned": "Accès retiré par l'organisation",
+  "console.people.guardianReturn.category.account_deleted": "Compte supprimé"
 }

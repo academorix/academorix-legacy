@@ -198,7 +198,13 @@ export async function issueInviteAs(
 }
 
 export const issueAcademyInvite = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/academy-invites" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/academy-invites",
+    sensitive: true,
+  },
   async (
     req: IssueInviteRequest,
   ): Promise<{ invite: AcademyInviteWire; code: string; emailSent: boolean }> =>

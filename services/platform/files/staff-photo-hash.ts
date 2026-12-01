@@ -41,8 +41,11 @@ import { SVG_MIME } from "./svg-sanitize";
  *
  * Every staff official photo keeps these hashes (its original and each derived width the academy
  * ever serves, 256 and 1024 px WebP, since those are the only copies anyone can download) in
- * `staff_photo_hashes`, which outlives the file: a withdrawn, replaced, rejected or purged photo
- * still matches after its file is gone. Recorded only while the flag is on (#8d d4, CTO ruling 0,
+ * `staff_photo_hashes`, which outlives the file: a withdrawn, replaced or rejected photo still
+ * matches after its file is gone, while the person is staff or inside the 30-day leaver window.
+ * It is personal data (it can single out that person's photo) and does not outlive the person: the
+ * leaver purge, a late return and the account erasure delete it (#8d d5,
+ * `staff-photo-hash-removal.ts`). Recorded only while the flag is on (#8d d4, CTO ruling 0,
  * `hashRecordingAllowed`): with it off no staff photo byte is read, decoded or hashed and no row
  * is written; the backfill covers the photos that exist when it turns on (a photo withdrawn or
  * deleted while it was off can't be matched: ACA-2993 item 15).

@@ -205,7 +205,7 @@ export interface MergeStartWire {
 
 /** `POST /identity/me/merges` — see the header. */
 export const startMerge = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/merges" },
+  { expose: true, auth: true, method: "POST", path: "/identity/me/merges", sensitive: true },
   async (_req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<MergeStartWire> =>
     guard(async () => {
       await requireAccountMerge();
@@ -273,7 +273,7 @@ export interface MergeProvedWire {
 
 /** `POST /identity/me/merges/prove` — see the header. Called by B's own session. */
 export const proveMerge = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/merges/prove" },
+  { expose: true, auth: true, method: "POST", path: "/identity/me/merges/prove", sensitive: true },
   async (req: MergeProveRequest): Promise<MergeProvedWire> =>
     guard(async () => {
       await requireAccountMerge();

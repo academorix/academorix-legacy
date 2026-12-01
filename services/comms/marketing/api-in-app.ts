@@ -376,7 +376,7 @@ export const inAppResults = api(
  * code and message as an unknown host, so a hidden site can't be told from one that isn't there.
  */
 export const websiteBar = api(
-  { expose: true, auth: false, method: "GET", path: "/sites/bar" },
+  { expose: true, auth: false, method: "GET", path: "/sites/bar", sensitive: true },
   async (req: {
     host: Query<"host">;
     locale?: Query<"locale">;

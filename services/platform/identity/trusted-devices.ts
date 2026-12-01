@@ -244,7 +244,13 @@ export const trustThisDevice = api(
 
 /** `GET /identity/me/trusted-devices` — see the header. */
 export const myTrustedDevices = api(
-  { expose: true, auth: true, method: "GET", path: "/identity/me/trusted-devices" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/identity/me/trusted-devices",
+    sensitive: true,
+  },
   async (req: MyTrustedDevicesRequest): Promise<MyTrustedDevicesWire> =>
     guard(async () => {
       const a = caller();
@@ -272,7 +278,13 @@ export const myTrustedDevices = api(
 
 /** `DELETE /identity/me/trusted-devices/:id` — "Forget this device". */
 export const forgetMyTrustedDevice = api(
-  { expose: true, auth: true, method: "DELETE", path: "/identity/me/trusted-devices/:id" },
+  {
+    expose: true,
+    auth: true,
+    method: "DELETE",
+    path: "/identity/me/trusted-devices/:id",
+    sensitive: true,
+  },
   async (req: ForgetOneTrustedDeviceRequest): Promise<ForgottenTrustedDeviceWire> =>
     guard(async () => {
       const a = caller();
@@ -306,7 +318,13 @@ export const forgetMyTrustedDevice = api(
 
 /** `DELETE /identity/me/trusted-devices` — "Forget all devices". */
 export const forgetMyTrustedDevices = api(
-  { expose: true, auth: true, method: "DELETE", path: "/identity/me/trusted-devices" },
+  {
+    expose: true,
+    auth: true,
+    method: "DELETE",
+    path: "/identity/me/trusted-devices",
+    sensitive: true,
+  },
   async (_req: ForgetTrustedDeviceRequest): Promise<ForgottenTrustedDevicesWire> =>
     guard(async () => {
       const a = caller();

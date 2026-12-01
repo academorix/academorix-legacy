@@ -133,7 +133,8 @@ export const GuardianLinkRow = defineEntity({
     updatedAt: p.datetime().columnType("timestamptz"),
     /**
      * ACA-2769 b1 (migration 32): when an `ended` link ended, who ended it (the actor of the
-     * removal) and the cause category (removed | left | deprovisioned). Kept after a later
+     * removal) and the cause category (removed | left | deprovisioned | account_deleted,
+     * migration 33). Kept after a later
      * re-link as the record of the last end; null for a link that never ended.
      */
     endedAt: p.datetime().columnType("timestamptz").nullable(),

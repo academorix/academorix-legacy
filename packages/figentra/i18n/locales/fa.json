@@ -35385,5 +35385,9 @@
   "status.banner.details": "جزئیات در صفحه وضعیت",
   "error.code.safety_pickup_code_no_longer_valid": "این کد دیگر معتبر نیست.",
   "error.code.safety_pickup_check_unavailable": "اکنون امکان بررسی تحویل کودک نیست. کودک را نزد خود نگه دارید و با مسئول تحویل تماس بگیرید.",
-  "mobile.labels.authState.suspended": "نیاز به تأیید"
+  "mobile.labels.authState.suspended": "نیاز به تأیید",
+  "console.people.guardianReturn.category.removed": "حذف از آکادمی",
+  "console.people.guardianReturn.category.left": "ترک آکادمی",
+  "console.people.guardianReturn.category.deprovisioned": "دسترسی توسط سازمان لغو شد",
+  "console.people.guardianReturn.category.account_deleted": "حساب حذف شد"
 }

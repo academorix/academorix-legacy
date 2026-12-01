@@ -35385,5 +35385,9 @@
   "status.banner.details": "Details auf der Statusseite",
   "error.code.safety_pickup_code_no_longer_valid": "Der Code ist nicht mehr gültig.",
   "error.code.safety_pickup_check_unavailable": "Die Abholung kann gerade nicht geprüft werden. Behalten Sie das Kind bei sich und rufen Sie die für Abholungen zuständige Person an.",
-  "mobile.labels.authState.suspended": "Bestätigung nötig"
+  "mobile.labels.authState.suspended": "Bestätigung nötig",
+  "console.people.guardianReturn.category.removed": "Aus der Akademie entfernt",
+  "console.people.guardianReturn.category.left": "Akademie verlassen",
+  "console.people.guardianReturn.category.deprovisioned": "Zugang von der Organisation entzogen",
+  "console.people.guardianReturn.category.account_deleted": "Konto gelöscht"
 }

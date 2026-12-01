@@ -117,7 +117,13 @@ export const nativePasskeySignInOptions = api(
 );
 
 export const nativePasskeySignInVerify = api(
-  { expose: true, auth: false, method: "POST", path: "/identity/passkeys/native/sign-in/verify" },
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/identity/passkeys/native/sign-in/verify",
+    sensitive: true,
+  },
   async (req: NativePasskeySignInVerifyRequest): Promise<NativePasskeySignInResponse> =>
     guard(async () => {
       await hitIp(signupAttempts, PASSKEY_SIGN_IN_LIMIT);

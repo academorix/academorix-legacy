@@ -15,6 +15,9 @@
  *                                                   organization (an owner, or its directory through
  *                                                   single sign-on or SCIM) took away the person's
  *                                                   only way into the academy
+ *   account-deletion-access.ts                      the same removal in every academy the person
+ *                                                   belongs to, when they ask for their account to be
+ *                                                   deleted and again when it is erased (ACA-2769)
  *
  * Every path runs `endAccess`, in this order, each step a no-op the second time:
  *   1. the membership becomes `removed` (or `left`) with who, when and why (migration 47): every
@@ -29,8 +32,13 @@
  *      or own-login invite addressed to them (people), so an old invite can't bring them back, and
  *      every calendar feed link they made (scheduling), which a calendar app fetches with no
  *      sign-in at all; and their guardian links there end, with a hold on their return that only a
- *      staff-confirmed fresh invite lifts (people, ACA-2769 b1);
+ *      staff-confirmed fresh invite lifts (people, ACA-2769 b1), an account deletion included
+ *      (cause `account_deleted`, its own category, ACA-2769 c1); and every live pickup code they
+ *      issued there is cancelled (safety, ACA-2769 c1);
  *   5. one audit entry and one security event.
+ * Steps 2 to 5 each run even when an earlier one failed (ACA-2769 cv): each only takes something
+ * away, so one service being down never leaves the rest live or loses the audit entry; the first
+ * failure is still the answer, thrown once every step has run (academy-removal-rule.ts `endSteps`).
  * Between 2 and 3 the academy's revoked-before stamp moves (token-revocation.ts, ACA-2919): every
  * credential the person was issued before the removal is refused in this academy within 5 s, a JWT
  * and an API key included, never in their other academies. One mechanism for every end of access.
@@ -56,7 +64,7 @@ import { normalizeEmail } from "@academorix/identity";
 import { fromPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { config, iam, notifications, people, scheduling, tenancy } from "~encore/clients";
+import { config, iam, notifications, people, safety, scheduling, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, tenantCaller } from "../../lib/authz";
@@ -69,12 +77,14 @@ import {
   auditActionOf,
   canonicalUserId,
   endedStatusOf,
+  endSteps,
   leaveRefusal,
   planSessions,
   removalRefusal,
   type EndCause,
   type EndVia,
   type RemovalRefusal,
+  type SessionPlan,
 } from "./academy-removal-rule";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -191,7 +201,12 @@ function refusalError(r: RemovalRefusal) {
     : coded.failedPrecondition(r.code, r.message);
 }
 
-/** The steps 1 to 5 above, for one person in the academy `a` is bound to. */
+/**
+ * The steps 1 to 5 above, for one person in the academy `a` is bound to. Every call it makes to
+ * another service carries `a` itself, never the request's own AuthData: an account deletion runs it
+ * for each of the person's academies from one request (or from the erase cron, with none), each
+ * time with AuthData bound to that academy (account-deletion-access.ts).
+ */
 export async function endAccess(
   a: AuthData & { tenantID: string },
   input: { userId: string; cause: EndCause; via: EndVia; rootPath: string },
@@ -221,63 +236,118 @@ export async function endAccess(
     return { id: row.id, before: row.status, endedAt: done ? new Date(done.ended_at) : new Date() };
   });
 
+  // Steps 2 to 5 each run even when an earlier one failed (ACA-2769 cv): every one only takes
+  // something away, so going on is always the safer way. The first failure is thrown at the end.
+  const steps = endSteps((step, e) =>
+    warn("academy access end: a step failed; the others still ran", {
+      step,
+      userId,
+      tenantId,
+      cause: input.cause,
+      error: e instanceof Error ? e.message : String(e),
+    }),
+  );
+
   // 2. Grants and pending staff invites (iam, bound by the same AuthData).
-  const account = await db.queryRow<{ email: string }>`
-    SELECT email FROM "user" WHERE id = ${userUuid}`;
-  const { grantsRevoked, invitesRevoked } = await iam.endMemberAccess({
-    subjectUserId: userId,
-    email: account ? normalizeEmail(account.email) : null,
-    cause: input.cause,
-  });
+  const { grantsRevoked, invitesRevoked } = await steps.run(
+    "grants",
+    async () => {
+      const account = await db.queryRow<{ email: string }>`
+        SELECT email FROM "user" WHERE id = ${userUuid}`;
+      return iam.endMemberAccess(
+        {
+          subjectUserId: userId,
+          email: account ? normalizeEmail(account.email) : null,
+          cause: input.cause,
+        },
+        { authData: a },
+      );
+    },
+    { grantsRevoked: 0, invitesRevoked: 0 },
+  );
 
   // ACA-2919: the academy's stamp, before any session ends (the one mechanism, token-revocation.ts).
-  // It throws when it can't be written, so a removal never answers "done" while an old token could
-  // still act here. Repeating a removal moves it again; the person has no membership here by then.
-  await revokeTokensBefore({ userId, tenantId, cause: input.cause, actorId: a.userID });
+  // When it can't be written the removal still answers an error (thrown at the end), so it never
+  // answers "done" while an old token could still act here. Repeating a removal moves it again; the
+  // person has no membership here by then. An account deletion moves the person's stamp for every
+  // academy at once (a deleted account keeps no credential anywhere); the stamp names no academy then
+  // (token-revocation.ts).
+  await steps.run(
+    "token_stamp",
+    async () => {
+      await revokeTokensBefore(
+        input.cause === "account_deleted"
+          ? { userId, cause: input.cause, actorId: a.userID }
+          : { userId, tenantId, cause: input.cause, actorId: a.userID },
+      );
+    },
+    undefined,
+  );
 
   // 3. Sessions: ended, or moved to the default academy (the oldest membership still active).
-  const sessions = await db.queryAll<{
-    id: string;
-    activeTenantId: string | null;
-    impersonated: boolean;
-    hostBound: boolean;
-  }>`
-    SELECT id, lower("activeTenantId") AS "activeTenantId",
-      "impersonationId" IS NOT NULL AS impersonated,
-      ("realmKind" IS NOT NULL OR "customHost" IS NOT NULL) AS "hostBound"
-    FROM "session" WHERE "userId" = ${userUuid} AND lower("activeTenantId") = ${tenantId}`;
-  const remaining = await activeMembershipsOf(userId);
-  const plan = planSessions(tenantId, sessions, remaining[0]?.tenantId ?? null);
-  if (plan.end.length)
-    await db.exec`
-      DELETE FROM "session" WHERE "userId" = ${userUuid} AND id = ANY(${plan.end}::text[])`;
-  if (plan.move.length && plan.moveTo)
-    await db.exec`
-      UPDATE "session" SET "activeTenantId" = ${plan.moveTo}
-      WHERE "userId" = ${userUuid} AND id = ANY(${plan.move}::text[])
-        AND lower("activeTenantId") = ${tenantId}`;
+  const noSessions: SessionPlan = { end: [], move: [], moveTo: null };
+  const plan = await steps.run(
+    "sessions",
+    async () => {
+      const sessions = await db.queryAll<{
+        id: string;
+        activeTenantId: string | null;
+        impersonated: boolean;
+        hostBound: boolean;
+      }>`
+        SELECT id, lower("activeTenantId") AS "activeTenantId",
+          "impersonationId" IS NOT NULL AS impersonated,
+          ("realmKind" IS NOT NULL OR "customHost" IS NOT NULL) AS "hostBound"
+        FROM "session" WHERE "userId" = ${userUuid} AND lower("activeTenantId") = ${tenantId}`;
+      const remaining = await activeMembershipsOf(userId);
+      const planned = planSessions(tenantId, sessions, remaining[0]?.tenantId ?? null);
+      if (planned.end.length)
+        await db.exec`
+          DELETE FROM "session" WHERE "userId" = ${userUuid} AND id = ANY(${planned.end}::text[])`;
+      if (planned.move.length && planned.moveTo)
+        await db.exec`
+          UPDATE "session" SET "activeTenantId" = ${planned.moveTo}
+          WHERE "userId" = ${userUuid} AND id = ANY(${planned.move}::text[])
+            AND lower("activeTenantId") = ${tenantId}`;
+      return planned;
+    },
+    noSessions,
+  );
 
   // 4. API keys the person made in the academy (dead already: their creator is no longer a member).
   // `created_by` and `revoked_by` are text (Better Auth's user id, the bare uuid, as api-keys.ts
   // writes them): compared and written as text. A `::uuid` cast here made the statement fail for
   // every removal ("operator does not exist: text = uuid", ACA-2769), after steps 1 to 3 had run.
-  const keys = await withTenant(orm, { tenantID: tenantId }, (em) =>
-    em.execute<{ id: string; name: string }[]>(
-      `UPDATE api_keys SET revoked_at = now(), revoked_by = ?::text
-        WHERE created_by = ?::text AND revoked_at IS NULL RETURNING id::text AS id, name`,
-      [tryFromPublicId("user", a.userID), userUuid],
-    ),
+  const keys = await steps.run(
+    "api_keys",
+    () =>
+      withTenant(orm, { tenantID: tenantId }, (em) =>
+        em.execute<{ id: string; name: string }[]>(
+          `UPDATE api_keys SET revoked_at = now(), revoked_by = ?::text
+            WHERE created_by = ?::text AND revoked_at IS NULL RETURNING id::text AS id, name`,
+          [tryFromPublicId("user", a.userID), userUuid],
+        ),
+      ),
+    [] as { id: string; name: string }[],
   );
-  for (const k of keys) {
-    const keyId = toPublicId("apiKey", k.id);
-    await recordAudit(a, tenantId, {
-      action: "api_key.revoked",
-      scopePath: input.rootPath,
-      target: { type: "api_key", id: keyId, label: k.name },
-      reason: "creator no longer has access",
-      dedupeKey: `api_key.revoked:${keyId}`,
-    });
-  }
+  // An account deletion names no key: the key's name was chosen by the person who is leaving.
+  const accountDeleted = input.cause === "account_deleted";
+  await steps.run(
+    "api_key_audit",
+    async () => {
+      for (const k of keys) {
+        const keyId = toPublicId("apiKey", k.id);
+        await recordAudit(a, tenantId, {
+          action: "api_key.revoked",
+          scopePath: input.rootPath,
+          target: { type: "api_key", id: keyId, label: accountDeleted ? null : k.name },
+          reason: accountDeleted ? "creator deleted their account" : "creator no longer has access",
+          dedupeKey: `api_key.revoked:${keyId}`,
+        });
+      }
+    },
+    undefined,
+  );
 
   // 4b. What the person holds in the academy without a session (ACA-2769 e1v): their open family
   // and own-login invites (accepting one would make the membership active again and bring the
@@ -289,26 +359,45 @@ export async function endAccess(
   // with when, who and the cause category), and the academy holds their return: any later path that
   // finds the same person (a sibling's registration, staff linking, an import) makes a pending link
   // and an invite that waits for staff to confirm it, never an active link or a grant.
-  const { linksEnded: guardianLinksEnded } = await people.endGuardianLinks({
-    subjectUserId: userId,
-    cause: input.cause,
-  });
-  const { invitesRevoked: familyInvitesRevoked } = await people.endFamilyInvites({
-    subjectUserId: userId,
-  });
-  const { feedsRevoked } = await scheduling.endMemberFeeds({ subjectUserId: userId });
+  const { linksEnded: guardianLinksEnded } = await steps.run(
+    "guardian_links",
+    () => people.endGuardianLinks({ subjectUserId: userId, cause: input.cause }, { authData: a }),
+    { linksEnded: 0 },
+  );
+  const { invitesRevoked: familyInvitesRevoked } = await steps.run(
+    "family_invites",
+    () => people.endFamilyInvites({ subjectUserId: userId }, { authData: a }),
+    { invitesRevoked: 0 },
+  );
+  const { feedsRevoked } = await steps.run(
+    "calendar_feeds",
+    () => scheduling.endMemberFeeds({ subjectUserId: userId }, { authData: a }),
+    { feedsRevoked: 0 },
+  );
+  // ACA-2769 c1 (CTO ruling 1 Dec 2026): every live pickup code the person issued here is cancelled
+  // (a code is a bearer secret at the gate; it would still release a child). Ids and a count only.
+  const { codesCancelled: pickupCodesCancelled } = await steps.run(
+    "pickup_codes",
+    () => safety.endIssuedPickupCodes({ subjectUserId: userId }, { authData: a }),
+    { codesCancelled: 0 },
+  );
 
   // 5. One audit entry, one security event, the owners' notice.
   const membershipId = change ? toPublicId("tenantMember", change.id) : null;
   const endedAt = (change?.endedAt ?? new Date()).toISOString();
   if (change)
-    await recordAudit(a, tenantId, {
-      action: auditActionOf(input.cause),
-      scopePath: input.rootPath,
-      target: { type: "user", id: userId, label: null },
-      changes: [{ field: "status", before: change.before, after: status, class: "public" }],
-      dedupeKey: `${auditActionOf(input.cause)}:${membershipId}:${endedAt}`,
-    });
+    await steps.run(
+      "audit",
+      () =>
+        recordAudit(a, tenantId, {
+          action: auditActionOf(input.cause),
+          scopePath: input.rootPath,
+          target: { type: "user", id: userId, label: null },
+          changes: [{ field: "status", before: change.before, after: status, class: "public" }],
+          dedupeKey: `${auditActionOf(input.cause)}:${membershipId}:${endedAt}`,
+        }),
+      undefined,
+    );
   const counts = {
     sessionsEnded: plan.end.length,
     sessionsMoved: plan.move.length,
@@ -316,29 +405,42 @@ export async function endAccess(
     invitesRevoked,
     apiKeysRevoked: keys.length,
   };
-  const held = { guardianLinksEnded, familyInvitesRevoked, feedsRevoked };
-  if (change || [...Object.values(counts), ...Object.values(held)].some((n) => n > 0))
+  const held = { guardianLinksEnded, familyInvitesRevoked, feedsRevoked, pickupCodesCancelled };
+  const stepsFailed = steps.failed.length;
+  if (
+    change ||
+    stepsFailed ||
+    [...Object.values(counts), ...Object.values(held)].some((n) => n > 0)
+  )
     await recordSecurityEvent({
       action: "academy_access.ended",
       actorId: a.userID,
       subjectId: userId,
       realm: { kind: "academy", id: tenantId },
-      details: { cause: input.cause, ...counts, ...held },
+      details: { cause: input.cause, ...counts, ...held, stepsFailed },
     });
-  if (keys.length) {
-    const owners = await iam.rootOwners();
-    await sendIntents(
-      (r, o) => notifications.emitIntents(r, o),
-      apiKeysRevokedIntents({
-        owners: owners.userIds,
-        creatorUserId: userId,
-        revoked: keys.length,
-        dedupeKey: `${membershipId ?? userId}:${endedAt}`,
-        at: endedAt,
-      }),
-      "identity",
+  if (keys.length)
+    await steps.run(
+      "owners_notice",
+      async () => {
+        const owners = await iam.rootOwners({ authData: a });
+        await sendIntents(
+          (r, o) => notifications.emitIntents(r, o ?? { authData: a }),
+          apiKeysRevokedIntents({
+            owners: owners.userIds,
+            creatorUserId: userId,
+            revoked: keys.length,
+            dedupeKey: `${membershipId ?? userId}:${endedAt}`,
+            at: endedAt,
+          }),
+          "identity",
+        );
+      },
+      undefined,
     );
-  }
+  // Every step ran; the first failure is the answer (a removal is retried, a deletion's academy is
+  // counted as failed and the erase job runs it again, each step a no-op where it already ran).
+  steps.rethrow();
   return { userId, status, cause: input.cause, ...counts };
 }
 

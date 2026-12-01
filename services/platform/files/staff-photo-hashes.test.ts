@@ -10,7 +10,7 @@ import { careFiles } from "./bucket";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
 import { backfillStaffPhotoHashes, noteStaffPhotoHash } from "./staff-photo-hashes";
-import { ORIGINAL } from "./staff-photo-hash";
+import { imageHashes, ORIGINAL, pixelCandidates } from "./staff-photo-hash";
 import { storeUpload } from "./upload";
 
 /*
@@ -239,5 +239,66 @@ describe("the staff photo flag per academy (ACA-683 #8d d4b)", () => {
       code: "failed_precondition",
     });
     expect(await upload(B, "community_media", png, "image/png")).toBeTruthy();
+  });
+});
+
+/*
+ * ACA-683 #8d d6 (CTO promoted, 1 Dec): `matchesOf` binds the upload's decoded forms as ONE Postgres
+ * array literal (`pgArrayLiteral`). MikroORM 7.2.10 writes a JS array param as 'a', 'b': one element
+ * answers 22P02 and two or more 42601, so before d6 every lookup failed and the fail-closed gate
+ * refused every upload for the wrong reason. Each case puts two forms in play (an EXIF-tagged PNG
+ * gives its stored pixels and its oriented pixels), with the flag on for academy A only. The
+ * sweep's byte-hash lookup (notice-holds `sourcesBySha`) is fixed and tested in the any-array-live
+ * lane (fix/any-array-live-2026-12-01), not here.
+ */
+describe("the upload's decoded forms bind as one array (ACA-683 #8d d6)", () => {
+  /** The flag on for the test academy A only (the store's per-academy answer); nothing cleared. */
+  const flagOnForA = () => {
+    vi.spyOn(config, "academyCapabilityFlag").mockImplementation(async (req) => ({
+      on: req.tenantId === A.tenantId,
+      source: "store",
+    }));
+    vi.spyOn(tenancy, "staffPhotosShown").mockResolvedValue({ fileIds: [], noticePending: [] });
+  };
+
+  /** A PNG carrying EXIF orientation 6: two decoded forms (as stored, and turned upright). */
+  const tagged = async (seed: number) =>
+    picture(seed).withMetadata({ orientation: 6 }).png().toBuffer();
+
+  it("MATCH: an upload whose upright form (the second of its two) is a held staff photo is refused", async () => {
+    flagOnForA();
+    const upload2 = await tagged(30);
+    const forms = pixelCandidates(await imageHashes(upload2, "image/png"));
+    expect(forms).toHaveLength(2);
+    // The held staff photo is the upright picture only: it matches the SECOND form, not the first,
+    // and not by bytes, so only a lookup that reads the whole array finds it.
+    const upright = await sharp(upload2).rotate().png().toBuffer();
+    const held = await imageHashes(upright, "image/png");
+    expect(held.pixel).toBe(forms[1]);
+    expect(held.pixel).not.toBe(forms[0]);
+    const heldId = await staffPhoto(A, upright);
+    // Another held staff photo with two forms of its own: two rows per photo in play.
+    await staffPhoto(A, await tagged(31));
+    const sent = vi.spyOn(auditRecorded, "publish");
+    await expect(upload(A, "community_media", upload2, "image/png")).rejects.toMatchObject({
+      code: "failed_precondition",
+    });
+    const audit = sent.mock.calls
+      .map(([m]) => m)
+      .find((m) => m.action === "file.staff_photo_match_refused");
+    // A real match (the held photo named), not the fail-closed "state unknown" refusal.
+    const changes = Object.fromEntries((audit?.changes ?? []).map((c) => [c.field, c.after]));
+    expect(changes.stateUnknown).toBe(false);
+    expect(String(changes.matchedStaffPhotos)).toContain(heldId);
+  });
+
+  it("NON-MATCH: a different image with two forms is allowed while two-form staff photos are held", async () => {
+    flagOnForA();
+    await staffPhoto(A, await tagged(32));
+    await staffPhoto(A, await tagged(33));
+    const other = await tagged(34);
+    expect(pixelCandidates(await imageHashes(other, "image/png"))).toHaveLength(2);
+    const id = await upload(A, "community_media", other, "image/png");
+    expect((await fileRow(A, id))?.status).toBe("scanning");
   });
 });

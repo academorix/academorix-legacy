@@ -253,6 +253,7 @@ export const createGuestInvoice = api(
     method: "POST",
     path: "/internal/commerce/guest-invoices",
     tags: ["writes-as-caller"],
+    sensitive: true,
   },
   async (req: GuestInvoiceRequest): Promise<GuestInvoiceWire> =>
     guard(async () => {
@@ -275,6 +276,7 @@ export const createGuestInvoiceForTenant = api(
     auth: false,
     method: "POST",
     path: "/internal/commerce/guest-invoices/for-tenant",
+    sensitive: true,
   },
   async (req: GuestInvoiceRequest & { tenantId: string }): Promise<GuestInvoiceWire> =>
     guard(async () => {

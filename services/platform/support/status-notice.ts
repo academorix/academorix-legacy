@@ -121,7 +121,13 @@ function rendered(n: CheckedNotice): RenderedNotice {
 }
 
 export const operatorStatusNoticePreview = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/status-notice/preview" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/status-notice/preview",
+    sensitive: true,
+  },
   async (req: StatusNoticeRequest): Promise<StatusNoticePreviewWire> =>
     guard(async () => {
       await operatorWith("support");
@@ -140,7 +146,13 @@ export const operatorStatusNoticePreview = api(
 );
 
 export const operatorStatusNoticeSend = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/status-notice/send" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/status-notice/send",
+    sensitive: true,
+  },
   async (
     req: Idem &
       StatusNoticeRequest & { previewToken: string; reason: string; ownerApproval: string },

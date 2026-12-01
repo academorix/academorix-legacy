@@ -16,6 +16,7 @@ import {
   END_CAUSES,
   END_VIAS,
   endedStatusOf,
+  endSteps,
   familyReturnHeld,
   heldByAcademy,
   leaveRefusal,
@@ -174,6 +175,7 @@ describe("causes", () => {
       ["removed", "removed", "academy_member.removed"],
       ["left", "left", "academy_member.left"],
       ["deprovisioned", "removed", "academy_member.deprovisioned"],
+      ["account_deleted", "left", "academy_member.account_deleted"],
     ]);
   });
 });
@@ -279,5 +281,50 @@ describe("familyReturnHeld (ACA-2769 b1)", () => {
     expect(familyReturnHeld(m, [], null)).toBe(false);
     expect(familyReturnHeld(m, ["athlete"], null)).toBe(false);
     expect(familyReturnHeld(m, ["family", "coach"], null)).toBe(false);
+  });
+});
+
+describe("endSteps: every step of an access end runs, the first failure is the answer (ACA-2769 cv)", () => {
+  it("runs the steps after a failed one and answers `none` for it", async () => {
+    const heard: string[] = [];
+    const steps = endSteps((step) => heard.push(step));
+    const ran: string[] = [];
+    const links = await steps.run(
+      "guardian_links",
+      async () => {
+        ran.push("guardian_links");
+        throw new Error("people is down");
+      },
+      { linksEnded: 0 },
+    );
+    const codes = await steps.run(
+      "pickup_codes",
+      async () => {
+        ran.push("pickup_codes");
+        return { codesCancelled: 2 };
+      },
+      { codesCancelled: 0 },
+    );
+    expect(links).toEqual({ linksEnded: 0 });
+    expect(codes).toEqual({ codesCancelled: 2 });
+    expect(ran).toEqual(["guardian_links", "pickup_codes"]);
+    expect(steps.failed).toEqual(["guardian_links"]);
+    expect(heard).toEqual(["guardian_links"]);
+    expect(() => steps.rethrow()).toThrow("people is down");
+  });
+
+  it("throws the first failure, not a later one", async () => {
+    const steps = endSteps();
+    await steps.run("grants", () => Promise.reject(new Error("first")), null);
+    await steps.run("sessions", () => Promise.reject(new Error("second")), null);
+    expect(steps.failed).toEqual(["grants", "sessions"]);
+    expect(() => steps.rethrow()).toThrow("first");
+  });
+
+  it("throws nothing when every step ran", async () => {
+    const steps = endSteps();
+    expect(await steps.run("audit", async () => 1, 0)).toBe(1);
+    expect(steps.failed).toEqual([]);
+    expect(() => steps.rethrow()).not.toThrow();
   });
 });

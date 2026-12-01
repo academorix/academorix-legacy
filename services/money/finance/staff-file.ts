@@ -170,7 +170,13 @@ const benefitView = (r: StaffBenefit, today: string): StaffBenefitWire => ({
 
 /** `GET /finance/staff/:staffId/file` — the staff file, filtered by what the caller may see. */
 export const staffFile = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/staff/:staffId/file" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/finance/staff/:staffId/file",
+    sensitive: true,
+  },
   async ({ staffId }: { staffId: string }): Promise<StaffFileWire> =>
     guard(async () => {
       const a = me();

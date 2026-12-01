@@ -838,8 +838,10 @@ export namespace people {
 
     /**
      * Why the person's access ended: the category staff see, never the detail behind it.
+     * `account_deleted` (ACA-2769 c1, CTO ruling 1 Dec 2026) is its own category, never folded into
+     * `left` or `deprovisioned`: staff confirming a later return see the truth.
      */
-    export type GuardianEndCause = "removed" | "left" | "deprovisioned"
+    export type GuardianEndCause = "removed" | "left" | "deprovisioned" | "account_deleted"
 
     export interface GuardianImportResultWire {
         dryRun: boolean
@@ -896,7 +898,8 @@ export namespace people {
 
     /**
      * A guardian's return as staff see it before confirming: the earlier end of the person's access to
-     * the academy as a DATE and a CATEGORY only (removed | left | deprovisioned), never a time, a
+     * the academy as a DATE and a CATEGORY only (removed | left | deprovisioned | account_deleted),
+     * never a time, a
      * reason or anything about why.
      */
     export interface GuardianReturnWire {

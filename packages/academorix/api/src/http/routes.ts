@@ -545,21 +545,28 @@ export const HTTP_ROUTES: HttpRoutes = {
   createAcademy: {
     service: "tenancy",
     endpoint: "POST /signup/academy",
-    impl: (c) => (input) =>
-      wire(
-        c.enc.tenancy.createAcademy({
-          idempotencyKey: input.idempotencyKey,
-          name: input.name,
-          sports: [...input.sports],
-          country: input.country,
-          language: input.language,
-          slug: input.slug,
-          ...(input.dataRegion ? { dataRegion: input.dataRegion } : {}),
-          inviteCode: input.inviteCode,
-          ...(input.attribution ? { attribution: { ...input.attribution } } : {}),
-          ...(input.documentLocale ? { documentLocale: input.documentLocale } : {}),
-        }),
-      ),
+    impl: (c) => async (input) => {
+      // ACA-2769: the answer's credential (a bearer app's new token, already handed to its token
+      // store by the transport, and the Set-Cookie header) is not the screen's: it is dropped here
+      // so it never sits in a query cache.
+      const {
+        setCookie: _cookie,
+        sessionToken: _token,
+        ...created
+      } = await c.enc.tenancy.createAcademy({
+        idempotencyKey: input.idempotencyKey,
+        name: input.name,
+        sports: [...input.sports],
+        country: input.country,
+        language: input.language,
+        slug: input.slug,
+        ...(input.dataRegion ? { dataRegion: input.dataRegion } : {}),
+        inviteCode: input.inviteCode,
+        ...(input.attribution ? { attribution: { ...input.attribution } } : {}),
+        ...(input.documentLocale ? { documentLocale: input.documentLocale } : {}),
+      });
+      return wire(created);
+    },
   },
   academyPlan: {
     service: "tenancy",

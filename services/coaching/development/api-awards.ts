@@ -61,6 +61,7 @@ import { renderCertificatesPdf, type CertificateLetterhead } from "./pdf/certifi
 import { letterheadLogo, letterheadOf } from "../../money/commerce/pdf/invoice-document";
 import type { ActionContext } from "../../lib/kit/action";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 const canManageAwards = (a: Caller) => mayHave(a, "awards.manage");
 
@@ -424,7 +425,7 @@ export const issueAward = api(
               reason: req.reason?.trim() || null,
               issuedAt: new Date(),
               issuedBy: a.userID as never,
-              issuedByName: a.displayName,
+              issuedByName: await callerName(a),
               revokedAt: null,
               revokedReason: null,
               autoKey: null,

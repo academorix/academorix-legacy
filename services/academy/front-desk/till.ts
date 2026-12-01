@@ -40,6 +40,7 @@ import type {
   TillTotalsWire,
 } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Cash handling at the desk (X.71). A cashier opens a till with a float, records cash in / out,
@@ -229,7 +230,7 @@ export async function openTillHandler(
     id: newPublicId("cashierSession"),
     tenantId: a.tenantID as never,
     cashierUserId: a.userID as never,
-    cashierName: a.displayName,
+    cashierName: await callerName(a),
     status: "open",
     currency: tenant.reportingCurrency,
     floatMinor: req.floatMinor,
@@ -314,7 +315,7 @@ export const recordTillMovement = api(
               note,
               at: new Date(),
               byUserId: a.userID as never,
-              byName: a.displayName,
+              byName: await callerName(a),
             });
             await em.flush();
             return { s, m };
@@ -471,7 +472,7 @@ export const takeTillPayment = api(
               receiptNumber: receiptNumber(n, prefix),
               at: new Date(),
               byUserId: a.userID as never,
-              byName: a.displayName,
+              byName: await callerName(a),
             });
             await em.flush();
             return row;
@@ -617,7 +618,7 @@ export const reviewTill = api(
             if (why) throw coded.failedPrecondition("front_desk_failed_precondition", why);
             row.status = "closed";
             row.reviewedBy = a.userID as never;
-            row.reviewedByName = a.displayName;
+            row.reviewedByName = await callerName(a);
             row.reviewedAt = new Date();
             row.reviewNote = note;
             await em.flush();

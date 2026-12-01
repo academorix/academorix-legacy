@@ -487,7 +487,7 @@ export async function submit(
       lead.id,
       "system",
       `Registration request received (${channel === "public_link" ? "public link" : "family app"})`,
-      a ? actorOf(a) : null,
+      a ? await actorOf(a) : null,
     );
     if (req.marketingConsent !== lead.consent.marketing)
       lead.consent = {
@@ -825,7 +825,7 @@ export const decideRegistration = api(
               ? await guardianOf(a.tenantID, pre)
               : null;
           const fx = new Effects(a.tenantID, a);
-          const by = actorOf(a);
+          const by = await actorOf(a);
           const { r, before, view } = await withTenant(orm, a, async (em) => {
             const reg = await registrationOr404(em, req.id);
             const statusBefore = reg.status;

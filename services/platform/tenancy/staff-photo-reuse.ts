@@ -23,6 +23,7 @@ import {
   type MyStaffPhotoWire,
 } from "./staff-photos";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Reusing one's own approved official photo in another academy (ACA-1473, CTO ruling 26 Nov).
@@ -173,7 +174,7 @@ async function previewOf(a: Caller, s: Source) {
         purpose: STAFF_PHOTO_PURPOSE,
         variant: "256",
       },
-      { authData: authAs({ tenantID: s.tenantId, userID: a.userID, name: a.displayName }) },
+      { authData: authAs({ tenantID: s.tenantId, userID: a.userID, name: await callerName(a) }) },
     );
     return urls[0] ?? null;
   } catch (e) {

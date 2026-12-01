@@ -55,6 +55,7 @@ import {
   teamsByIds,
 } from "./shared";
 import { gate } from "../gate";
+import { callerName } from "../caller-name";
 
 /*
  * Leads — the acquisition pipeline before an athlete exists: the kanban board with source
@@ -234,7 +235,7 @@ export const createLead = api(
           requirePermission(a, "leads.manage", scope.path);
           const orm = await getOrm();
           const now = new Date();
-          const by = actorOf(a);
+          const by = await actorOf(a);
           const { l, view } = await withTenant(orm, a, async (em) => {
             const leadRow = em.create(LeadRow, {
               id: newPublicId("lead"),
@@ -261,7 +262,7 @@ export const createLead = api(
               sportKey: req.sportKey ?? null,
               branchScopeId: (req.branchScopeId ?? null) as never,
               ownerUserId: a.userID as never,
-              ownerName: a.displayName,
+              ownerName: await callerName(a),
               consent: {
                 marketing: req.marketingConsent,
                 recordedAt: now.toISOString(),
@@ -280,7 +281,14 @@ export const createLead = api(
               updatedAt: now,
               stageChangedAt: now,
             });
-            logActivity(em, a.tenantID, leadRow.id, "system", `Lead added by ${a.displayName}`, by);
+            logActivity(
+              em,
+              a.tenantID,
+              leadRow.id,
+              "system",
+              `Lead added by ${await callerName(a)}`,
+              by,
+            );
             if (req.note?.trim())
               logActivity(em, a.tenantID, leadRow.id, "note", req.note.trim(), by);
             await em.flush();
@@ -347,7 +355,7 @@ export const updateLead = api(
         },
         async () => {
           const orm = await getOrm();
-          const by = actorOf(a);
+          const by = await actorOf(a);
           const { l, view, changes } = await withScope(orm, a, async (em) => {
             const leadRow = await leadOr404(em, req.id);
             requirePermission(a, "leads.manage", leadRow.scopePath);
@@ -393,7 +401,7 @@ export const updateLead = api(
               leadRow.ownerUserId = (p.ownerUserId ?? null) as never;
               leadRow.ownerName =
                 p.ownerUserId === a.userID
-                  ? a.displayName
+                  ? await callerName(a)
                   : p.ownerUserId
                     ? leadRow.ownerName
                     : null;
@@ -491,7 +499,7 @@ export const moveLead = api(
             });
             if (why) throw coded.failedPrecondition("people_failed_precondition", why);
             const fromStage = leadRow.stage;
-            setStage(em, leadRow, req.to as LeadStage, actorOf(a), req.note?.trim());
+            setStage(em, leadRow, req.to as LeadStage, await actorOf(a), req.note?.trim());
             if (req.to === "lost") leadRow.lostReason = req.lostReason!;
             await em.flush();
             return { l: leadRow, from: fromStage, view: await oneView(em, leadRow, a) };
@@ -571,7 +579,7 @@ export const logLeadActivity = api(
           const { l, out } = await withScope(orm, a, async (em) => {
             const leadRow = await leadOr404(em, req.id);
             requirePermission(a, "leads.manage", leadRow.scopePath);
-            const by = actorOf(a);
+            const by = await actorOf(a);
             logActivity(em, a.tenantID, leadRow.id, req.kind, body, by);
             if (req.followUpOn !== undefined) leadRow.followUpOn = req.followUpOn;
             if (leadRow.stage === "new" && req.kind !== "note")
@@ -647,7 +655,7 @@ export const messageLeads = api(
         },
         async () => {
           const orm = await getOrm();
-          const by = actorOf(a);
+          const by = await actorOf(a);
           const { sent, skipped, recipients, scopePath } = await withScope(orm, a, async (em) => {
             const sentIds: string[] = [];
             const skippedLeads: { leadId: string; name: string; reason: string }[] = [];
@@ -832,7 +840,7 @@ export const bookTrial = api(
               ? await em.findOne(TrialBookingRow, { id: leadRow.trialBookingId as never })
               : null;
             if (prev && prev.status === "booked") prev.status = "cancelled";
-            const by = actorOf(a);
+            const by = await actorOf(a);
             const bookingRow = em.create(TrialBookingRow, {
               id: newPublicId("trialBooking"),
               tenantId: a.tenantID as never,
@@ -946,7 +954,7 @@ export const recordTrial = api(
             bookingRow.status = req.attended ? "attended" : "no_show";
             bookingRow.outcome = req.attended ? (req.outcome ?? null) : null;
             bookingRow.note = req.note?.trim() || null;
-            const by = actorOf(a);
+            const by = await actorOf(a);
             logActivity(
               em,
               a.tenantID,

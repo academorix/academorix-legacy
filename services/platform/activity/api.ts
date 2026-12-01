@@ -28,6 +28,7 @@ import {
 import { mentionablePeople, notifyMentions, type MentionablePerson } from "./notify";
 import { getOrm } from "./orm";
 import { ensureRefs, recordOf } from "./records";
+import { callerName } from "./caller-name";
 
 /*
  * Activity (spec 056 §14, D10): one thread per record — comments with one level of replies,
@@ -416,7 +417,7 @@ export const addComment = api(
               entityId: req.entityId,
               parentId: (req.parentId ?? null) as never,
               authorUserId: a.userID as never,
-              authorName: a.displayName,
+              authorName: await callerName(a),
               body,
               mentions,
               attachments: attached.map((f) => ({
@@ -454,7 +455,7 @@ export const addComment = api(
             entityType: type,
             entityId: req.entityId,
             displayId,
-            authorName: a.displayName,
+            authorName: await callerName(a),
             recipients: mentions.map((m) => m.userId),
           });
           return wire;
@@ -552,7 +553,7 @@ export const editComment = api(
             entityType: saved.entityType,
             entityId: saved.entityId,
             displayId: added.ref,
-            authorName: a.displayName,
+            authorName: await callerName(a),
             recipients: added.ids.map((m) => m.userId),
           });
           return wire;
@@ -631,13 +632,14 @@ export const setCommentState = api(
                 );
               didChange = (action === "resolve") !== !!row.resolvedAt;
               row.resolvedAt = action === "resolve" ? (row.resolvedAt ?? now) : null;
-              row.resolvedBy = action === "resolve" ? (row.resolvedBy ?? a.displayName) : null;
+              row.resolvedBy =
+                action === "resolve" ? (row.resolvedBy ?? (await callerName(a))) : null;
             } else {
               if (row.parentId)
                 throw coded.invalidArgument("activity_pin_first_comment", "Pin the first comment");
               didChange = (action === "pin") !== !!row.pinnedAt;
               row.pinnedAt = action === "pin" ? (row.pinnedAt ?? now) : null;
-              row.pinnedBy = action === "pin" ? (row.pinnedBy ?? a.displayName) : null;
+              row.pinnedBy = action === "pin" ? (row.pinnedBy ?? (await callerName(a))) : null;
             }
             await em.flush();
             return {

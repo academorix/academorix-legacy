@@ -68,6 +68,7 @@ import type {
   TransferViewWire,
 } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Placements: enroll, end an enrollment, and transfers (requested → approved → completed, or
@@ -166,7 +167,7 @@ export const enrollAthlete = api(
                 startedOn: req.startedOn,
                 attributes,
               },
-              actorOf(a),
+              await actorOf(a),
               activeTeamIds.length > 0,
             );
             await em.flush();
@@ -645,7 +646,7 @@ export const requestTransfer = api(
               carryOver: { ...defaultCarryOver(kind), ...req.carryOver },
               status: "requested",
               requestedBy: a.userID as never,
-              requestedByName: a.displayName,
+              requestedByName: await callerName(a),
               requestedAt: new Date(),
               decidedBy: null,
               decidedByName: null,
@@ -747,7 +748,7 @@ export const decideTransfer = api(
             const previousStatus = transfer.status;
             transfer.status = to;
             transfer.decidedBy = a.userID as never;
-            transfer.decidedByName = a.displayName;
+            transfer.decidedByName = await callerName(a);
             transfer.decidedAt = new Date();
             transfer.decisionNote = req.note?.trim() || null;
             if (to === "approved")
@@ -910,7 +911,7 @@ export const completeTransfer = api(
                 "people_your_role_cannot_complete_transfers",
                 "your role can't complete transfers",
               );
-            const completion = await completeTransferIn(em, transfer, actorOf(a));
+            const completion = await completeTransferIn(em, transfer, await actorOf(a));
             await markSweepDue(em, a.tenantID);
             return { t: transfer, r: completion, view: await transferViewOf(em, v, transfer) };
           });

@@ -40,6 +40,8 @@ import {
 import { idempotencyStore, signupAttempts } from "./cache";
 import { db } from "./db";
 import { recordSecurityEvent } from "./security-events-store";
+import { sessionIdOf } from "./session-ref";
+import { callerName } from "./caller-names";
 
 /*
  * Duplicate accounts, link and merge (ACA-2777): the person's own merge. Rules and threat model in
@@ -297,10 +299,10 @@ export const proveMerge = api(
           await hit(signupAttempts, MERGE_PROVE_LIMIT, a.userID);
           const session = await db.queryRow<{ createdAt: Date; secondFactor: string | null }>`
             SELECT "createdAt", "secondFactor" FROM "session"
-            WHERE id = ${a.sessionID ?? ""} AND "userId" = ${uuid} AND "expiresAt" > now()`;
+            WHERE id = ${sessionIdOf(a) ?? ""} AND "userId" = ${uuid} AND "expiresAt" > now()`;
           const proof = proofVerdict({
             method: a.method,
-            sessionId: a.sessionID ?? null,
+            sessionId: sessionIdOf(a) ?? null,
             actingFor: !!a.actingFor,
             readOnly: a.readOnly === true,
             purpose: !!a.purpose,
@@ -440,7 +442,7 @@ export const confirmMerge = api(
             WHERE id = ${m.id}::uuid AND status = 'proved'`;
           const r = await runMerge(m.id, "proved", {
             userId: a.userID,
-            name: a.displayName || "Member",
+            name: (await callerName(a)) || "Member",
           });
           if (!r.ok) throw NOT_FOUND();
           return {
@@ -550,7 +552,10 @@ export const cancelMyMerge = api(
             WHERE id = ${m.id}::uuid AND status = ${m.status}
             RETURNING id::text AS id`;
           if (!ended) throw NOT_FOUND();
-          await tellCancelled(m, a.userID, { userId: a.userID, name: a.displayName || "Member" });
+          await tellCancelled(m, a.userID, {
+            userId: a.userID,
+            name: (await callerName(a)) || "Member",
+          });
           return { status: "cancelled" };
         },
       );

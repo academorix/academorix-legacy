@@ -13,6 +13,7 @@ import { safeSend } from "../../lib/realtime/relay";
 import { hub } from "./fanout";
 import type { DocOutFrame } from "./hub";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 interface SyncHandshake {
   boardId: string;
@@ -44,7 +45,7 @@ export const studioSync = api.streamInOut<SyncHandshake, DocInFrame, DocOutFrame
       key: randomUUID(),
       tenantId: a.tenantID,
       userId: a.userID,
-      name: a.displayName,
+      name: await callerName(a),
       send: (m: DocOutFrame) => {
         safeSend(() => stream.send(m));
       },

@@ -80,6 +80,7 @@ import type {
 } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Reports & analytics. `reports.view` for every report; revenue + arrears also need
@@ -141,13 +142,13 @@ async function rememberCaller(em: Em, a: Caller) {
   const row = await em.findOne(RptPersonRow, { userId: a.userID as never });
   if (row?.erasedAt) return; // an erased member stays masked (ACA-2104)
   if (row) {
-    row.name = a.displayName;
+    row.name = await callerName(a);
     row.updatedAt = new Date();
   } else
     em.create(RptPersonRow, {
       userId: a.userID as never,
       tenantId: a.tenantID as never,
-      name: a.displayName,
+      name: await callerName(a),
       email: "",
       updatedAt: new Date(),
     });
@@ -563,7 +564,7 @@ export const saveReport = api(
                 filters: req.filters as never,
                 groupBy: req.groupBy ?? null,
                 ownerUserId: a.userID as never,
-                ownerName: a.displayName,
+                ownerName: await callerName(a),
                 shared: req.shared,
                 createdAt: new Date(),
               });

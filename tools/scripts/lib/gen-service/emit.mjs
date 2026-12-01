@@ -143,9 +143,11 @@ export function auditPublish(d, id) {
   const im = imports();
   im.add(events, "auditRecorded");
   im.add(`${servicesPrefix(id)}lib/kit/audit`, "makeAuditRecorders");
+  // the actor's name is fetched per write from identity (AuthData carries ids only, ACA-2952)
+  im.add("~encore/clients", "identity");
   return join(
     im.render(),
-    `const recorders = makeAuditRecorders((m) => auditRecorded.publish(m));`,
+    `const recorders = makeAuditRecorders((m) => auditRecorded.publish(m), (req) => identity.callerNames(req));`,
     d.audit.recorders.map((r) => `export const ${r} = recorders.${r};`).join("\n"),
   );
 }

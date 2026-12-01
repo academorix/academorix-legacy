@@ -160,6 +160,16 @@ send the session cookie to every endpoint on the API host, `auth: false` ones to
   declared endpoint can say `meta.sensitive: true`). An endpoint whose data keeps it off tools is added
   there by hand.
 
+**AuthData carries ids only.** Encore writes the authHandler's answer whole into the auth span of every
+sampled request, sensitive or not, and into the `x-encore-meta-authdata` header of every
+service-to-service hop. So AuthData holds ids and authorization state (`AUTH_DATA_KEYS` in
+`packages/figentra/backend-kit/src/core/auth-data.ts`, pinned by its test; the authHandler passes its
+answer through `slimAuthData`): no display name, no email, no session row id. A service that names
+the person who acted fetches the name per request from identity (`services/lib/caller-name.ts`, each
+service's `caller-name.ts`; identity's internal `callerNames` is sensitive). The session travels as
+`sessionRef`, an opaque per-session handle only identity opens (`identity/session-ref.ts`). AuthData
+the server builds for itself names its actor in `actorLabel` ("Calendar sync"), never a person.
+
 `sensitive` keeps the URL path in the trace. **A token in a path is recorded anyway**, so (T2)
 `--only token-paths` fails on any path parameter, exposed or internal, named like a token: one word is
 `token`, `secret`, `signature`, `sig`, `otp`, `password`, `passcode`, `credential`, `jwt`, `bearer`,

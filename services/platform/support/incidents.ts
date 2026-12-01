@@ -24,6 +24,7 @@ import type {
   PlatformIncidentUpdateWire,
   PlatformIncidentWire,
 } from "./wire";
+import { callerName } from "./caller-name";
 
 /*
  * Platform incidents (R1-108d, ACA-1054; boards OpsIncidents, OpsIncident). An outage or a
@@ -224,7 +225,7 @@ export const declareOperatorIncident = api(
                 d.severity,
                 `{${d.areas.join(",")}}`,
                 a.userID,
-                a.displayName,
+                await callerName(a),
                 now,
                 now,
               ],
@@ -233,7 +234,7 @@ export const declareOperatorIncident = api(
               `INSERT INTO platform_incident_updates
                  (id, incident_id, status, severity, body, posted_by, posted_by_name, posted_at)
                VALUES (?::uuid, ?::uuid, 'investigating', ?, ?, ?, ?, ?)`,
-              [uuidv7(), id, d.severity, d.body, a.userID, a.displayName, now],
+              [uuidv7(), id, d.severity, d.body, a.userID, await callerName(a), now],
             );
             const [row] = await em.execute<IncidentRow[]>(
               `${SELECT_INCIDENT} WHERE i.id = ?::uuid`,
@@ -303,7 +304,16 @@ export const postOperatorIncidentUpdate = api(
               `INSERT INTO platform_incident_updates
                  (id, incident_id, status, severity, body, posted_by, posted_by_name, posted_at)
                VALUES (?::uuid, ?::uuid, ?, ?, ?, ?, ?, ?)`,
-              [uuidv7(), uuid, next.status, next.severity, next.body, a.userID, a.displayName, now],
+              [
+                uuidv7(),
+                uuid,
+                next.status,
+                next.severity,
+                next.body,
+                a.userID,
+                await callerName(a),
+                now,
+              ],
             );
             await em.execute(
               `UPDATE platform_incidents

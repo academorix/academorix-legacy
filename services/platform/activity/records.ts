@@ -19,6 +19,7 @@ import { idempotencyStore } from "./cache";
 import { RecordQrRow, RecordRefRow, type RecordQr } from "./entities";
 import { getOrm } from "./orm";
 import { signQrToken, verifyQrToken } from "./secrets";
+import { callerName } from "./caller-name";
 
 /*
  * Record identity (spec 056 §16, D8):
@@ -235,7 +236,7 @@ export const issueRecordQr = api(
               recordType: type,
               publicId: req.publicId,
               createdBy: a.userID as never,
-              createdByName: a.displayName,
+              createdByName: await callerName(a),
               createdAt: new Date(),
               revokedAt: null,
               revokedBy: null,
@@ -284,7 +285,7 @@ export const revokeRecordQr = api(
             const revoking = !row.revokedAt;
             if (revoking) {
               row.revokedAt = new Date();
-              row.revokedBy = a.displayName;
+              row.revokedBy = await callerName(a);
               await em.flush();
             }
             const ref = (await ensureRefs(em, a.tenantID, [row.publicId])).get(row.publicId)!;

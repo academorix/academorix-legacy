@@ -134,7 +134,7 @@ export const stationLookup = api(
       await gate.requireModule("frontDesk", a.tenantID);
       requirePermission(a, STATION_PERMISSION, null);
       // Both windows are counted, and the endpoint refuses while the counter is down (fail closed).
-      const who = `${a.tenantID}:${a.sessionID ?? a.userID}`;
+      const who = `${a.tenantID}:${a.sessionRef ?? a.userID}`;
       for (const rule of stationLookupRules)
         await hit(stationLookups, rule, who, rateLimitNow(), true);
       const parsed = parseStationQuery(q.q ?? "");

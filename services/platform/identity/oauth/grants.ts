@@ -26,6 +26,7 @@ import {
   touchGrantUse,
   type GrantRecord,
 } from "./store";
+import { sessionIdOf } from "../session-ref";
 
 /*
  * Grants after the consent (ACA-2714):
@@ -305,7 +306,8 @@ export async function writeStepUpFor(
       "identity_not_available_in_support_session",
       "not available in a support session",
     );
-  if (a.method === "api_key" || !a.sessionID)
+  const sessionId = sessionIdOf(a);
+  if (a.method === "api_key" || !sessionId)
     throw coded.permissionDenied(
       "identity_oauth_press_only",
       "a write is approved by the person, from their own session",
@@ -321,7 +323,7 @@ export async function writeStepUpFor(
     );
   const rule = writeStepUp(standing.realms);
   if (!rule.required) return rule;
-  const press = await sessionFactsOf(a.sessionID, grant.userId);
+  const press = await sessionFactsOf(sessionId, grant.userId);
   if (!press || writePressRefusal(rule, press, now.getTime()) !== null)
     throw coded.permissionDenied(
       "step_up_required",

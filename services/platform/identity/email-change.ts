@@ -50,6 +50,7 @@ import {
   sessionRotationGate,
   type RotatedCredential,
 } from "./session-rotation";
+import { sessionIdOf } from "./session-ref";
 
 /*
  * Change email (ACA-2771; the rules and the threat model: email-change-rule.ts; the table: migration
@@ -524,7 +525,7 @@ export const confirmMyEmail = api(
         async (): Promise<{ email: string; undoUntil: string }> => {
           await hit(signupAttempts, EMAIL_CHANGE_CONFIRM_LIMIT, a.userID);
           const rotateOthers = await sessionRotationGate.flag();
-          const outcome = await runConfirm(uid, code, a.sessionID, rotateOthers);
+          const outcome = await runConfirm(uid, code, sessionIdOf(a), rotateOthers);
           if (outcome.kind !== "changed") throw REFUSED_CONFIRM[outcome.kind]();
           await tellEmailChanged(a, uid, outcome.result);
           return { email: outcome.result.email, undoUntil: outcome.result.undoUntil.toISOString() };

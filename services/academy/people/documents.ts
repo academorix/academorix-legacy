@@ -23,6 +23,7 @@ import { gate } from "./gate";
 import { getOrm } from "./orm";
 import { documentView, today } from "./views";
 import type { DocumentViewWire } from "./wire";
+import { callerName } from "./caller-name";
 
 /*
  * Document records (passport, ID, medical form …) with expiry and verification. Guardians add
@@ -178,7 +179,7 @@ export const addDocument = api(
               verifiedByName: null,
               verifiedAt: null,
               uploadedBy: a.userID as never,
-              uploadedByName: a.displayName,
+              uploadedByName: await callerName(a),
               uploadedAt: now,
               fileId: null,
               rejectedBy: null,
@@ -356,7 +357,7 @@ export const verifyDocument = api(
             const changedInner2 = !doc.verifiedAt;
             if (changedInner2) {
               doc.verifiedBy = a.userID as never;
-              doc.verifiedByName = a.displayName;
+              doc.verifiedByName = await callerName(a);
               doc.verifiedAt = new Date();
               doc.rejectedBy = null;
               doc.rejectedAt = null;
@@ -605,7 +606,7 @@ export const replaceDocument = api(
               verifiedByName: null,
               verifiedAt: null,
               uploadedBy: a.userID as never,
-              uploadedByName: a.displayName,
+              uploadedByName: await callerName(a),
               uploadedAt: now,
               fileId: null,
               rejectedBy: null,

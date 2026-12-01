@@ -50,6 +50,8 @@ import {
   SITE_ORIGIN_REFUSAL,
   siteRefusal,
 } from "./site-origin-guard";
+import { sessionIdOf } from "./session-ref";
+import { callerName } from "./caller-names";
 
 /**
  * The /auth/* mount (Better Auth with identity's guards in front), exported so a test can serve it
@@ -213,7 +215,7 @@ export const switchTenant = api(
       const a = caller();
       // A cookie / bearer session, or the mobile app's JWT (its `sid` claim names the session
       // it was minted from). An API key or a JWT without `sid` has no session to switch.
-      if (!a.sessionID)
+      if (!sessionIdOf(a))
         throw coded.failedPrecondition(
           "identity_switching_needs_session_sign_in_again",
           "switching needs a session; sign in again to get a new token",
@@ -231,9 +233,9 @@ export const switchTenant = api(
         {
           method: a.method,
           userUuid: fromPublicId("user", a.userID),
-          name: a.displayName,
+          name: await callerName(a),
           personID: a.personID,
-          sessionID: a.sessionID,
+          sessionID: sessionIdOf(a),
           activeTenantId: req.tenantId,
           impersonationId: a.actingFor?.sessionID ?? null,
         },
@@ -257,7 +259,7 @@ export const switchTenant = api(
           // revocation) by up to its own lifetime, and then there is nothing to switch.
           const moved = await db.queryRow<{ id: string }>`
             UPDATE session SET "activeTenantId" = ${req.tenantId}
-            WHERE id = ${a.sessionID} AND "userId" = ${fromPublicId("user", a.userID)}
+            WHERE id = ${sessionIdOf(a)} AND "userId" = ${fromPublicId("user", a.userID)}
               AND "expiresAt" > now()
             RETURNING id`;
           if (!moved)

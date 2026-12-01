@@ -44,6 +44,7 @@ import type {
   AuditSummaryWire,
   RecordHistoryWire,
 } from "./wire";
+import { actorNames } from "./caller-name";
 
 function revealGrant(a: AuthData): RevealGrant {
   return { pii: can(a, "audit.reveal_pii", null), special: can(a, "audit.reveal_special", null) };
@@ -283,7 +284,7 @@ export const revealAuditEvent = api(
             dedupeKey: `reveal:${req.idempotencyKey}`,
             tenantId: a.tenantID,
             scopePath: e.scopePath,
-            actor: actorOf(a),
+            actor: actorOf(a, await actorNames(a)),
             action: "record.viewed",
             target: {
               // A case event shows the case's id and reference only: an old case read carries the

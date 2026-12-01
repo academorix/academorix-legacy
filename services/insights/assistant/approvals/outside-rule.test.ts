@@ -71,7 +71,7 @@ const row = (over: Partial<OutsideApprovalFacts> = {}): OutsideApprovalFacts => 
 });
 const web = (over: Partial<PresserFacts> = {}): PresserFacts => ({
   method: "session_cookie",
-  sessionID: "sess-console",
+  sessionRef: "sess-console",
   ...over,
 });
 const press = (
@@ -204,7 +204,7 @@ describe("a press in Academorix", () => {
   it("self-approval: the credential that asked can't approve its own request", () => {
     const fromMcpSession = row({ requester: mcpSession });
     expect(
-      outsidePressVerdict(fromMcpSession, press({ presser: web({ sessionID: "sess-mcp" }) }), NOW),
+      outsidePressVerdict(fromMcpSession, press({ presser: web({ sessionRef: "sess-mcp" }) }), NOW),
     ).toBe("same_credential");
   });
 
@@ -217,7 +217,7 @@ describe("a press in Academorix", () => {
       expect(
         outsidePressVerdict(
           overSession,
-          press({ presser: web({ method, sessionID: "sess-mcp" }) }),
+          press({ presser: web({ method, sessionRef: "sess-mcp" }) }),
           NOW,
         ),
       ).toBe("same_credential");
@@ -225,7 +225,7 @@ describe("a press in Academorix", () => {
     expect(
       outsidePressVerdict(
         overSession,
-        press({ source: "out_of_band_push", presser: web({ sessionID: "sess-mcp" }) }),
+        press({ source: "out_of_band_push", presser: web({ sessionRef: "sess-mcp" }) }),
         NOW,
       ),
     ).toBe("same_credential");
@@ -233,7 +233,7 @@ describe("a press in Academorix", () => {
     expect(
       outsidePressVerdict(
         row({ requester: connector, askerSession: null }),
-        press({ presser: web({ sessionID: "sess-mcp" }) }),
+        press({ presser: web({ sessionRef: "sess-mcp" }) }),
         NOW,
       ),
     ).toBe("ok");
@@ -244,8 +244,8 @@ describe("a press in Academorix", () => {
       web({ method: "api_key", apiKeyId: "apk_1" }),
       web({ apiKeyAccess: "write" }),
       web({ method: "jwt" }),
-      web({ sessionID: null }), // an OAuth or connector credential carries no session
-      web({ sessionID: "" }),
+      web({ sessionRef: null }), // an OAuth or connector credential carries no session
+      web({ sessionRef: "" }),
       web({ actingFor: { operatorUserID: "usr_op" } }), // a support session acting for them
       web({ purpose: "ai.workflow.coach_brief" }),
       web({ readOnly: true }),
@@ -353,7 +353,7 @@ describe("who asks: one answer for the tool call and the host's reply (ACA-2723 
       oauth: { grantId: "ogr_1", clientName: "Claude", writeStepUp: { required: true } },
       connectorsOn: true,
       grant,
-      sessionID: "sess-1",
+      sessionRef: "sess-1",
     });
     expect(s).toEqual({
       requester: { kind: "oauth", grantId: "ogr_1" },
@@ -371,7 +371,7 @@ describe("who asks: one answer for the tool call and the host's reply (ACA-2723 
         oauth: { grantId: "ogr_1", clientName: null, writeStepUp },
         connectorsOn: false,
         grant: null,
-        sessionID: null,
+        sessionRef: null,
       })?.stepUpRequired;
     expect(of(null)).toBe(true);
     expect(of({ required: true })).toBe(true);
@@ -381,13 +381,13 @@ describe("who asks: one answer for the tool call and the host's reply (ACA-2723 
         oauth: { grantId: "", clientName: null, writeStepUp: { required: false } },
         connectorsOn: false,
         grant: null,
-        sessionID: "sess-1",
+        sessionRef: "sess-1",
       }),
     ).toBeNull();
   });
 
   it("with connector consent in force: the live grant, or nobody (never the session behind it)", () => {
-    expect(outsideStandingOf({ oauth: null, connectorsOn: true, grant, sessionID: "s" })).toEqual({
+    expect(outsideStandingOf({ oauth: null, connectorsOn: true, grant, sessionRef: "s" })).toEqual({
       requester: { kind: "connector", grantId: "acg_1" },
       clientName: "Claude",
       oauthGrantId: null,
@@ -395,16 +395,16 @@ describe("who asks: one answer for the tool call and the host's reply (ACA-2723 
       askerSession: sessionKey("s"),
     });
     expect(
-      outsideStandingOf({ oauth: null, connectorsOn: true, grant: null, sessionID: "s" }),
+      outsideStandingOf({ oauth: null, connectorsOn: true, grant: null, sessionRef: "s" }),
     ).toBeNull();
   });
 
   it("keeps the session the asking message came on, whatever asks, and only a well-formed key (D8)", () => {
     expect(
-      outsideStandingOf({ oauth: null, connectorsOn: true, grant, sessionID: null })?.askerSession,
+      outsideStandingOf({ oauth: null, connectorsOn: true, grant, sessionRef: null })?.askerSession,
     ).toBeNull();
     expect(
-      outsideStandingOf({ oauth: null, connectorsOn: true, grant, sessionID: "" })?.askerSession,
+      outsideStandingOf({ oauth: null, connectorsOn: true, grant, sessionRef: "" })?.askerSession,
     ).toBeNull();
     expect(sessionKeyShape(sessionKey("s"))).toBe(true);
     for (const bad of [null, "", "s:abc", requesterKey({ kind: "connector", grantId: "g" }), 7])
@@ -413,7 +413,7 @@ describe("who asks: one answer for the tool call and the host's reply (ACA-2723 
 
   it("otherwise the person's own session, or nobody", () => {
     expect(
-      outsideStandingOf({ oauth: null, connectorsOn: false, grant: null, sessionID: "s" }),
+      outsideStandingOf({ oauth: null, connectorsOn: false, grant: null, sessionRef: "s" }),
     ).toMatchObject({
       requester: { kind: "session", sessionId: "s" },
       stepUpRequired: false,
@@ -421,7 +421,7 @@ describe("who asks: one answer for the tool call and the host's reply (ACA-2723 
     });
     for (const sessionID of [null, undefined, ""])
       expect(
-        outsideStandingOf({ oauth: null, connectorsOn: false, grant: null, sessionID }),
+        outsideStandingOf({ oauth: null, connectorsOn: false, grant: null, sessionRef: sessionID }),
       ).toBeNull();
   });
 });

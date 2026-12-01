@@ -35,6 +35,7 @@ import { getOrm } from "./orm";
 import { guardianViews, loadBundle } from "./views";
 import type { GuardianViewWire } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Guardian links: link / edit (staff: `guardians.manage`), unlink (never the last guardian of
@@ -210,9 +211,15 @@ export async function saveGuardianLinkAs(
   await publishAthleteUpdated(a.tenantID, athlete.id);
   if (isNew) {
     await afterGuardianLinked(a.tenantID, athlete.id, g.userId, "linked");
-    await inviteGuardians(a.tenantID, athlete.id, { userId: a.userID, name: a.displayName }, a, {
-      hold: opts.holdInvites,
-    });
+    await inviteGuardians(
+      a.tenantID,
+      athlete.id,
+      { userId: a.userID, name: await callerName(a) },
+      a,
+      {
+        hold: opts.holdInvites,
+      },
+    );
   }
   await recordAudit(a, a.tenantID, {
     action: "guardian_link.saved",

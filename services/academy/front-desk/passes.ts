@@ -22,6 +22,7 @@ import { getOrm } from "./orm";
 import { deskDay, requireDeskOrVisitors, type DeskDay } from "./shared";
 import type { DayPassSaleWire, DayPassVenueViewWire, DayPassViewWire } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Day passes (M9): a single-day entry to a venue, sold at the desk as ONE commerce order
@@ -307,6 +308,7 @@ export const sellDayPass = api(
               submit: true,
             });
             const now = new Date();
+            const soldByName = await callerName(a);
             const passes = names.map((holderName) =>
               em.create(PassRow, {
                 id: newPublicId("dayPass"),
@@ -319,7 +321,7 @@ export const sellDayPass = api(
                 status: "valid",
                 soldAt: now,
                 soldBy: a.userID as never,
-                soldByName: a.displayName,
+                soldByName,
                 usedAt: null,
               }),
             );

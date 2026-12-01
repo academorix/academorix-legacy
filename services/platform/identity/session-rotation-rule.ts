@@ -38,10 +38,11 @@ export type RotationCarrier = "cookie" | "token";
 /** How the new token travels back, or null when this caller has no session token to rotate. */
 export function rotationCarrier(a: {
   method: string;
-  sessionID: string | null;
+  /** The session handle (AuthData `sessionRef`): present = the credential is a session. */
+  sessionRef: string | null;
   actingFor?: unknown;
 }): RotationCarrier | null {
-  if (!a.sessionID || a.actingFor) return null;
+  if (!a.sessionRef || a.actingFor) return null;
   if (a.method === "session_cookie") return "cookie";
   if (a.method === "bearer" || a.method === "jwt") return "token";
   return null;

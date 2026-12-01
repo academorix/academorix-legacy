@@ -15,6 +15,7 @@ import {
 } from "./maintenance-switch-rule";
 import { logOperatorAction, operatorFor } from "./operator-console";
 import { validReason } from "./policy";
+import { callerName } from "./caller-name";
 
 /*
  * Maintenance mode (ACA-2928): the API's half of the Ops switch. The switch is a KV record at the
@@ -75,7 +76,7 @@ export const operatorMaintenanceSwitch = api(
             on,
             until,
             reason,
-            byName: a.displayName || a.userID,
+            byName: (await callerName(a)) || a.userID,
             at: new Date().toISOString(),
           };
           await logOperatorAction(

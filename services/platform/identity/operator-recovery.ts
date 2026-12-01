@@ -33,6 +33,7 @@ import { recordAccountChange } from "./account-change";
 import { notifyRequester } from "./recovery-notice";
 import { asSecondFactor } from "./second-factor";
 import { recordSecurityEvent, recordSecurityEventIn } from "./security-events-store";
+import { sessionIdOf } from "./session-ref";
 
 /*
  * Operator recovery (ACA-2707; rules in operator-recovery-rule.ts, migration 38):
@@ -180,9 +181,9 @@ export const myOperatorRecovery = api(
       if (!(await onRosterNow(a.userID)).operator) throw notAvailable();
       const uid = fromPublicId("user", a.userID);
       const row = await latestOf(uid);
-      const session = a.sessionID
+      const session = sessionIdOf(a)
         ? await db.queryRow<{ createdAt: Date }>`
-            SELECT "createdAt" FROM session WHERE id = ${a.sessionID} AND "userId" = ${uid}`
+            SELECT "createdAt" FROM session WHERE id = ${sessionIdOf(a)} AND "userId" = ${uid}`
         : null;
       const canEnrolNow =
         !!row &&

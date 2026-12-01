@@ -62,6 +62,7 @@ import { signupConversion, type SignupAttribution } from "./signup-conversion";
 import { saveNode } from "./tree";
 import { driveProvision, startProvisionIn } from "./workflows";
 import { slugHeld } from "./workspace-slug";
+import { callerName } from "./caller-name";
 
 /*
  * Self-serve sign-up — the academy half (identity's `POST /signup/account` is the account half).
@@ -257,7 +258,7 @@ export interface CreatedAcademyWire extends FoundedAcademyWire {
  * @param switchTo - the switch (identity.switchTenant); a test passes its own
  */
 export async function enterFoundedAcademy(
-  a: Pick<AuthData, "sessionID">,
+  a: Pick<AuthData, "sessionRef">,
   tenantId: string,
   switchTo: (req: {
     idempotencyKey: string;
@@ -265,7 +266,7 @@ export async function enterFoundedAcademy(
   }) => Promise<{ setCookie?: string; sessionToken?: string }> = (req) =>
     identity.switchTenant(req),
 ): Promise<SessionCredential> {
-  if (!a.sessionID) return credentialOf(null);
+  if (!a.sessionRef) return credentialOf(null);
   try {
     return credentialOf(await switchTo({ idempotencyKey: `signup-${tenantId}`, tenantId }));
   } catch (e) {
@@ -455,7 +456,7 @@ export async function foundAcademy(
   const founder = authAs({
     tenantID: t.tenantId,
     userID: a.userID,
-    name: a.displayName,
+    name: await callerName(a),
     grants: [grant("owner", t.rootPath)],
   });
   founder.personID = account.personId;
@@ -527,7 +528,7 @@ export async function foundAcademy(
       await ensureOwnStaffRecord(
         em,
         founder as Caller,
-        { name: a.displayName, title: "admin", email: null, office: true },
+        { name: await callerName(a), title: "admin", email: null, office: true },
         { staffVerified: true },
       );
     // T16: founding the academy accepts the DPA on its behalf (the page says so); recorded with the
@@ -535,7 +536,7 @@ export async function foundAcademy(
     const dpa = await insertSignUpDpaAcceptance(em, {
       tenantId: t.tenantId,
       userId: a.userID,
-      signerName: a.displayName,
+      signerName: await callerName(a),
       signerRole: consoleRoleOf(founder) ?? "owner",
       locale: dpaLocale,
     });
@@ -650,7 +651,7 @@ export async function foundAcademy(
     tenantId: t.tenantId,
     academyName: name,
     to: account.email,
-    founderName: a.displayName,
+    founderName: await callerName(a),
     language: req.language,
     // ACA-2135: a founding academy is told its free months and their end, never "15-day trial".
     foundingUntil: founding.offer ? trial.trialEndsAt.toISOString() : null,

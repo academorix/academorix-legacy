@@ -49,6 +49,7 @@ import { getOrm } from "./orm";
 import { countWrite } from "./rate";
 import { reviewOf, underReview } from "./review";
 import { visiblePost } from "./views";
+import { callerName } from "./caller-name";
 
 /*
  * Sharing one published post to the academy's own public social channels through Buffer
@@ -382,6 +383,7 @@ export const publishPostExternal = api(
             // Never answered: it may be there. Only a person who checked Buffer sends it again.
             if (!req.resend && standing.some((r) => r.state === "unconfirmed"))
               throw APIError.alreadyExists(EXTERNAL_UNCONFIRMED_TEXT);
+            const publishedByName = await callerName(a);
             const rows = chosen.map((ch) =>
               em.create(ExternalPublicationRow, {
                 id: randomUUID(),
@@ -398,7 +400,7 @@ export const publishPostExternal = api(
                 hadClip: p.media.some((m) => m.kind === "video"),
                 taggedAthleteIds: [...p.taggedAthleteIds],
                 publishedBy: a.userID as never,
-                publishedByName: a.displayName,
+                publishedByName,
                 createdAt: new Date(),
                 withdrawnAt: null,
                 withdrawnKind: null,

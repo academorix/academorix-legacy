@@ -25,6 +25,7 @@ import {
 } from "./shared";
 import type { BoardContentWire, StudioBoardViewWire } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Board version history (row 5). Every save, Live Board projection and restore keeps the board as
@@ -53,7 +54,7 @@ const userId = (a: AuthData & { userID: string }) =>
  */
 export async function keepBoardVersion(
   em: EntityManager,
-  a: AuthData & { tenantID: string; userID: string; displayName: string },
+  a: AuthData & { tenantID: string; userID: string },
   b: Board,
   source: BoardVersionSource,
   before: { version: number; title: string; content: Record<string, unknown>; at: Date } | null,
@@ -95,7 +96,7 @@ export async function keepBoardVersion(
       content: b.content,
       source,
       savedBy: userId(a),
-      savedByName: a.displayName,
+      savedByName: await callerName(a),
       savedAt: now,
     });
   }

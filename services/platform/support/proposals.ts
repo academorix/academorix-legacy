@@ -27,6 +27,7 @@ import type {
   OpsProposalStatusWire,
   OpsProposalWire,
 } from "./wire";
+import { callerName } from "./caller-name";
 
 /*
  * Ops proposals (R1-32c, ACA-1015; board OpsProposal). What Academorix offers one lead academy:
@@ -296,7 +297,7 @@ export const createOperatorProposal = api(
                 d.validUntil,
                 d.note,
                 a.userID,
-                a.displayName,
+                await callerName(a),
                 now,
                 now,
               ],
@@ -304,7 +305,7 @@ export const createOperatorProposal = api(
             await em.execute(
               `INSERT INTO ops_proposal_events (id, proposal_id, status, note, by_user, by_name, at)
                VALUES (?::uuid, ?::uuid, 'draft', ?, ?, ?, ?)`,
-              [uuidv7(), id, d.note, a.userID, a.displayName, now],
+              [uuidv7(), id, d.note, a.userID, await callerName(a), now],
             );
             const [row] = await em.execute<ProposalRow[]>(
               `${SELECT_PROPOSAL} WHERE p.id = ?::uuid`,
@@ -372,7 +373,7 @@ export const moveOperatorProposal = api(
             await em.execute(
               `INSERT INTO ops_proposal_events (id, proposal_id, status, note, by_user, by_name, at)
                VALUES (?::uuid, ?::uuid, ?, ?, ?, ?, ?)`,
-              [uuidv7(), uuid, next.status, next.note, a.userID, a.displayName, now],
+              [uuidv7(), uuid, next.status, next.note, a.userID, await callerName(a), now],
             );
             await em.execute(
               `UPDATE ops_proposals

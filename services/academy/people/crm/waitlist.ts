@@ -60,6 +60,7 @@ import {
   windowRef,
 } from "./shared";
 import { gate } from "../gate";
+import { callerName } from "../caller-name";
 
 /*
  * Waitlists and offers. One queue per team (siblings, then returning athletes, then everyone,
@@ -400,7 +401,7 @@ export const removeFromWaitlist = api(
                 { filters: { scope: false } },
               );
               if (o && o.status === "sent")
-                await closeOffer(em, o, "withdrawn", actorOf(a), req.reason.trim(), now);
+                await closeOffer(em, o, "withdrawn", await actorOf(a), req.reason.trim(), now);
             }
             entry.status = "removed";
             entry.note = req.reason.trim();
@@ -510,7 +511,7 @@ export const sendOffer = api(
               team,
               "manual",
               new Date(expiresAt),
-              actorOf(a),
+              await actorOf(a),
               req.planId ?? null,
             );
             if (req.reason?.trim()) o.reason = req.reason.trim();
@@ -526,7 +527,7 @@ export const sendOffer = api(
               em,
               (reg?.leadId as string | null) ?? null,
               "offer",
-              actorOf(a),
+              await actorOf(a),
               `Place offered on ${team.name}`,
             );
             await em.flush();
@@ -650,7 +651,7 @@ export const withdrawOffer = api(
               new Date(),
             );
             if (why) throw coded.failedPrecondition("people_failed_precondition", why);
-            await closeOffer(em, o, "withdrawn", actorOf(a), req.reason.trim());
+            await closeOffer(em, o, "withdrawn", await actorOf(a), req.reason.trim());
             const team = await teamOf(em, o.teamId);
             fx.offer(o, "withdrawn", team.name);
             fx.audit({
@@ -788,7 +789,7 @@ export const respondOffer = api(
         async () => {
           const orm = await getOrm();
           const fx = new Effects(a.tenantID, a);
-          const by = actorOf(a);
+          const by = await actorOf(a);
           const view = await withTenant(orm, a, async (em) => {
             const o = await offerOr404(em, req.offerId);
             const v = await loadViewer(em, a);
@@ -807,7 +808,7 @@ export const respondOffer = api(
             const reason =
               [
                 req.reason?.trim(),
-                onBehalf ? `Recorded by ${a.displayName} on the family's behalf` : null,
+                onBehalf ? `Recorded by ${await callerName(a)} on the family's behalf` : null,
               ]
                 .filter(Boolean)
                 .join(" · ") || null;

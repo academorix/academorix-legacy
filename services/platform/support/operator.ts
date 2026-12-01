@@ -4,7 +4,6 @@ import { api, type Header } from "encore.dev/api";
 import { error as logError, info } from "encore.dev/log";
 import { commerce, identity, safety, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -24,7 +23,7 @@ import { getOrm } from "./orm";
 import { effectiveStatus, requireOperatorFlag } from "./policy";
 import { operatorReason } from "./settings-read";
 import { anyGrantPrivileged, fromAcademy, fromAccount, withPrivileged } from "./store";
-import { logOperatorAction } from "./trail";
+import { logOperatorAction, type TrailActor } from "./trail";
 import { growthSeries, monthlyRevenueMinor, paymentsSummary, revenueSummary } from "./ops-metrics";
 import {
   NO_EXTRAS,
@@ -43,6 +42,7 @@ import type {
   OperatorSubscriptionWire,
   OperatorTenantWire,
 } from "./wire";
+import { callerName } from "./caller-name";
 
 /*
  * The Operator Console's API (spec 046, Requirements 3 and 5). Every route requires the Operator
@@ -605,7 +605,7 @@ export const resolveCountryReview = api(
  * must not leave a session active without its `support_session.*` audit row).
  */
 async function trailSession(
-  a: Pick<AuthData, "userID" | "displayName">,
+  a: TrailActor,
   tenantId: string | null,
   action: string,
   body: string,
@@ -662,7 +662,7 @@ export const enterGrant = api(
               tenantId: (g.scope === "academy" ? g.tenantId : null) as never,
               rootPath: g.scope === "academy" ? g.rootPath : null,
               operatorUserId: a.userID as never,
-              operatorName: a.displayName,
+              operatorName: await callerName(a),
               memberUserId: g.impersonatedUserId as never,
               memberName: g.impersonatedName,
               special: g.special,
@@ -723,7 +723,7 @@ export const enterGrant = api(
             }
           }
           await notifyGrantor(g, "entered", {
-            operatorName: a.displayName,
+            operatorName: await callerName(a),
             sessionId,
             at: now,
           });

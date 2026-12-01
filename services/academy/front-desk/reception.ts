@@ -35,6 +35,7 @@ import type {
   WalkInMatchWire,
 } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Reception (M9): today's board, desk check-in (Arrived / Checked in only) and walk-in lookup.
@@ -432,7 +433,7 @@ export async function performDeskCheckIn(
             stage: req.stage,
             source: req.source ?? "desk",
             recordedBy: a.userID as never,
-            recordedByName: a.displayName,
+            recordedByName: await callerName(a),
             recordedAt: now,
           });
         }

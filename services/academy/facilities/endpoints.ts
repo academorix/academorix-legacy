@@ -70,6 +70,7 @@ import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import type { ActionContext } from "../../lib/kit/action";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Facilities & bookings (M11), ported from the fixture adapter. Resources and sessions are
@@ -1190,7 +1191,11 @@ export const previewFacilityBooking = api(
     }),
 );
 
-export function resolveCustomer(input: CustomerInput, a: AuthData, source: "console" | "family") {
+export async function resolveCustomer(
+  input: CustomerInput,
+  a: AuthData,
+  source: "console" | "family",
+) {
   if (input.kind === "internal")
     return {
       kind: "internal",
@@ -1206,7 +1211,7 @@ export function resolveCustomer(input: CustomerInput, a: AuthData, source: "cons
     return {
       kind: "member",
       userId: input.userId,
-      name: input.name?.trim() || (input.userId === a.userID ? a.displayName : "Member"),
+      name: input.name?.trim() || (input.userId === a.userID ? await callerName(a) : "Member"),
       email: null,
       phone: null,
     };
@@ -1244,7 +1249,7 @@ async function createBooking(
     );
   if (d.kind !== "hold" && d.kind !== "hire")
     throw coded.invalidArgument("facilities_kind_is_hold_hire", "kind is hold | hire");
-  const customer = resolveCustomer(d.customer, a, opts.source);
+  const customer = await resolveCustomer(d.customer, a, opts.source);
   if (d.kind === "hold" && customer.kind !== "internal")
     throw coded.invalidArgument(
       "facilities_hold_is_for_academy_use",
@@ -1858,7 +1863,7 @@ export const bookFacility = api(
               start: req.start,
               end: req.end,
               headcount: req.headcount,
-              customer: { kind: "member", userId: a.userID, name: a.displayName },
+              customer: { kind: "member", userId: a.userID, name: await callerName(a) },
             },
             { acknowledgeWarnings: false, source: "family", idempotencyKey: req.idempotencyKey },
           );

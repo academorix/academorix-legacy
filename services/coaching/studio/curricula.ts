@@ -42,6 +42,7 @@ import type {
 } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Curricula (row 2.34): the academy's ordered teaching programme for a sport, optionally
@@ -306,7 +307,7 @@ export const saveStudioCurriculum = api(
               status: parsed.data.status,
               content: parsed.data.content as unknown as Record<string, unknown>,
               updatedBy: a.userID as never,
-              updatedByName: a.displayName,
+              updatedByName: await callerName(a),
               updatedAt: now,
             };
             let c: CurriculumEntity;

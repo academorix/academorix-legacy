@@ -119,6 +119,7 @@ import type {
   VerifyPickupResultWire,
 } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Coach (and front-desk) endpoints: the session safety view, stage marks, the pickup decision at
@@ -483,7 +484,7 @@ export const pickupPersonPhoto = api(
           throw coded.notFound("safety_photo_not_found", "photo not found");
         await recordAccess(
           em,
-          { userId: a.userID, name: a.displayName, role: primaryRole(a) },
+          { userId: a.userID, name: await callerName(a), role: primaryRole(a) },
           a.tenantID,
           await athleteOr404(em, authorisation.athleteId),
           "photos",
@@ -810,7 +811,7 @@ export const verifyPickup = api(
           authorisationId: (decision.authorisation?.id ?? null) as never,
           codeHint: hash && presented.kind === "code" ? presented.code.slice(-2) : null,
           verifiedBy: a.userID as never,
-          verifiedByName: a.displayName,
+          verifiedByName: await callerName(a),
           at,
           reason: decision.reason,
         });
@@ -985,7 +986,7 @@ export const reportIncident = api(
           suspectedConcussion: req.suspectedConcussion,
           outcome: req.outcome.trim(),
           reportedBy: a.userID as never,
-          reportedByName: a.displayName,
+          reportedByName: await callerName(a),
           reportedAt: new Date(),
           status: "awaiting_sign_off",
           signOff: null,
@@ -1248,7 +1249,7 @@ export const raiseConcern = api(
           severity: req.severity,
           summary: req.summary.trim(),
           raisedBy: a.userID as never,
-          raisedByName: a.displayName,
+          raisedByName: await callerName(a),
           raisedAt: new Date(),
           status: "new",
           assignedTo: null,

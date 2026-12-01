@@ -64,6 +64,7 @@ import type {
   OperatorTenantPaymentsWire,
   OperatorTypeModulesWire,
 } from "./wire";
+import { callerName } from "./caller-name";
 
 /*
  * The ops console MVP (feedback #62, ADR-0015): one academy's page, the account actions on it,
@@ -502,7 +503,7 @@ export const addOperatorNote = api(
               id: id as never,
               tenantId: req.id as never,
               operatorUserId: a.userID as never,
-              operatorName: a.displayName,
+              operatorName: await callerName(a),
               kind: "note",
               action: null,
               body,
@@ -518,7 +519,7 @@ export const addOperatorNote = api(
             kind: "note" as const,
             action: null,
             body,
-            operatorName: a.displayName,
+            operatorName: await callerName(a),
             at: at.toISOString(),
             origin,
           };
@@ -843,7 +844,7 @@ export const setTenantStackingException = api(
                   reason: r.exception.reason,
                   endsAt: r.exception.endsAt,
                   setAt: r.exception.setAt,
-                  setByName: a.displayName,
+                  setByName: await callerName(a),
                 }
               : null,
             changed: r.changed,

@@ -38,6 +38,7 @@ import { academyAddOnList, startAddOn, type AcademyAddOnWire } from "./add-ons";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
 import { planOf } from "./plans";
+import { callerName } from "./caller-name";
 
 /*
  * Installing an app of the Apps store from the console (ACA-2606, board AppsStore F4). The store's
@@ -578,7 +579,9 @@ export const requestAddOn = api(
               [tenant, id, a.userID],
             );
           });
-          const wire = rows[0] ? requestWire(rows[0], new Map([[a.userID, a.displayName]])) : null;
+          const wire = rows[0]
+            ? requestWire(rows[0], new Map([[a.userID, await callerName(a)]]))
+            : null;
           if (!wire) throw coded.notFound("tenancy_add_on_request_not_found", "request not found");
           return wire;
         },

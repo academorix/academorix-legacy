@@ -43,6 +43,7 @@ import {
   type AnyGrant,
 } from "./store";
 import type { SupportActivityWire, SupportGrantWire, SupportSessionWire } from "./wire";
+import { callerName, operatorName } from "./caller-name";
 
 /*
  * Support Grants, the Grantor's side (spec 046, Requirements 1, 2, 4.3):
@@ -136,7 +137,7 @@ export const createGrant = api(
                 "the academy has no root scope",
               );
             let impersonatedUserId = a.userID;
-            let impersonatedName = a.displayName;
+            let impersonatedName = await callerName(a);
             if (req.impersonatedUserId && req.impersonatedUserId !== a.userID) {
               const m = await identity.memberCheck({ userId: req.impersonatedUserId, tenantId });
               if (!m.member)
@@ -152,7 +153,7 @@ export const createGrant = api(
                 id: id as never,
                 tenantId: tenantId as never,
                 grantorUserId: a.userID as never,
-                grantorName: a.displayName,
+                grantorName: await callerName(a),
                 impersonatedUserId: impersonatedUserId as never,
                 impersonatedName,
                 rootPath,
@@ -174,7 +175,7 @@ export const createGrant = api(
               const r = em.create(AccountGrantRow, {
                 id: id as never,
                 grantorUserId: a.userID as never,
-                grantorName: a.displayName,
+                grantorName: await callerName(a),
                 originTenantId: (a.tenantID ?? null) as never,
                 originRootPath: a.tenantID ? rootPath : null,
                 reason,
@@ -390,13 +391,13 @@ export const supportSession = api(
           operatorSession: null,
           actingFor: {
             operatorUserId: a.actingFor.operatorUserID,
-            operatorName: a.actingFor.operatorName,
+            operatorName: (await operatorName(a)) ?? "Operator",
             grantId: a.actingFor.grantID,
             grantScope: a.actingFor.grantScope,
             sessionId: a.actingFor.sessionID,
             special: a.actingFor.special,
             expiresAt: a.actingFor.expiresAt,
-            memberName: a.displayName,
+            memberName: await callerName(a),
           },
         };
       if (a.operator !== true)
@@ -429,7 +430,7 @@ export const supportSession = api(
         // its maximum age is `operatorSession.state`, so the app can tell the three apart.)
         operatorFactor: !!row && operatorFactorPresent(a),
         capabilities: row?.capabilities ?? [],
-        self: row ? { name: row.name || a.displayName, email } : null,
+        self: row ? { name: row.name || (await callerName(a)), email } : null,
         actingFor: null,
         operatorSession: row
           ? {

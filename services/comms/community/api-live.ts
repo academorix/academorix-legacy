@@ -34,6 +34,7 @@ import { VIDEO_OFF, videoCleanupProvider, videoProvider } from "./video/registry
 import { gatedCaller } from "./gate";
 import { requireReady } from "./api-posts";
 import { isAcademyOwner, liveEvidenceHeld } from "./review";
+import { callerName } from "./caller-name";
 
 /*
  * Live sessions (spec 055 Req 7) behind the video-provider interface (ADR 0034; fake provider
@@ -310,7 +311,7 @@ export const startLiveSession = api(
           streamRef: stream.streamRef,
           replayAssetRef: null,
           startedBy: a.userID as never,
-          startedByName: a.displayName,
+          startedByName: await callerName(a),
           withoutConsent: missing,
           cameraConfirmedBy: (missing > 0 ? a.userID : null) as never,
           cameraConfirmedAt: missing > 0 ? at : null,

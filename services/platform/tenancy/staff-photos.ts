@@ -49,6 +49,7 @@ import {
   nextWatermark,
 } from "./staff-photo-leaver-window";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Staff official photos (owner decision 2026-11-14; docs/standards/ui.md "Avatars" › "Staff
@@ -769,7 +770,7 @@ export async function ownStaffRecordFor(a: Caller): Promise<string> {
       : await ensureOwnStaffRecord(
           em,
           a,
-          { name: a.displayName, ...titleFor(a), email: null },
+          { name: await callerName(a), ...titleFor(a), email: null },
           { staffVerified: true },
         );
     return record;
@@ -819,7 +820,7 @@ async function submit(a: Caller, id: string, idempotencyKey: string): Promise<st
   await recordAudit(a, a.tenantID, {
     action: "staff_photo.submitted",
     scopePath: out.path,
-    target: { type: "staff", id: staffId, label: a.displayName },
+    target: { type: "staff", id: staffId, label: await callerName(a) },
     changes: [
       { field: "status", before: out.before, after: "pending", class: "public" },
       { field: "replacedWaiting", after: out.replaced, class: "public" },
@@ -862,7 +863,7 @@ async function withdraw(a: Caller, idempotencyKey: string) {
   await recordAudit(a, a.tenantID, {
     action: "staff_photo.withdrawn",
     scopePath: out.path,
-    target: { type: "staff", id: out.staffId, label: a.displayName },
+    target: { type: "staff", id: out.staffId, label: await callerName(a) },
     changes: [{ field: "status", before: "pending", after: out.after, class: "public" }],
     idempotencyKey,
   });

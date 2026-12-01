@@ -132,6 +132,7 @@ import type {
   TimelineEntryWire,
 } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Athlete profiles: the console list and page, the mobile profile (staff, guardians, coaches,
@@ -321,7 +322,7 @@ async function logMedicalNotesRead(a: Caller, athlete: Athlete): Promise<void> {
     tenantId: a.tenantID,
     athleteId: athlete.id,
     actorUserId: a.userID,
-    actorName: a.displayName,
+    actorName: await callerName(a),
     actorRole: a.grants.find((g) => g.role)?.role ?? "staff",
     reason: "Medical staff (athlete medical notes)",
     eventId: null,
@@ -773,7 +774,7 @@ export async function createAthleteFlow(
   if (team) requirePermission(a, "athletes.enroll", team.scopePath);
   const resolved: ResolvedGuardian[] = [];
   for (const g of req.guardians) resolved.push(await resolveGuardian(a.tenantID, identityOf(g)));
-  const by = actorOf(a);
+  const by = await actorOf(a);
   const payerUserId = req.membership ? (resolved[req.membership.payer]?.userId ?? null) : null;
   const { athlete, enrollment } = await withTenant(orm, a, (em) =>
     placeChild(
@@ -838,7 +839,7 @@ export async function afterCreate(
   await inviteGuardians(
     tenantId,
     athlete.id,
-    { userId: a?.userID ?? null, name: a?.displayName ?? "" },
+    { userId: a?.userID ?? null, name: a ? await callerName(a) : "" },
     a,
     { hold: o.holdInvites },
   );
@@ -1171,7 +1172,7 @@ export const setAthleteStatus = api(
               athlete,
               req.action as AthleteStatusAction,
               req.reason,
-              actorOf(a),
+              await actorOf(a),
             );
             return { athlete, ownChild: v.childIds.has(athlete.id), ...r };
           });
@@ -1255,7 +1256,7 @@ export const bulkUpdateAthletes = api(
                       athlete,
                       act.action as AthleteStatusAction,
                       act.reason,
-                      actorOf(a),
+                      await actorOf(a),
                     )),
                   };
                 });
@@ -1279,7 +1280,7 @@ export const bulkUpdateAthletes = api(
                     athlete,
                     team,
                     {},
-                    actorOf(a),
+                    await actorOf(a),
                     activeTeamIds.length > 0,
                   );
                   await em.flush();
@@ -1504,7 +1505,7 @@ async function commitAthleteImport(
   const failed: { line: number; reason: string }[] = [];
   const incomplete: { line: number; reason: string }[] = [];
   const scope = await homeScope(a, "athletes.import");
-  const by = actorOf(a);
+  const by = await actorOf(a);
   for (const r of report.rows) {
     // V2: rows an earlier attempt of this job finished are skipped on a resume.
     if (rows.run.finishedEarlier(r.line, r.row !== null)) continue;
@@ -1742,7 +1743,7 @@ export async function archiveOneAthlete(
     if (athlete.status === "archived") return null;
     return {
       athlete,
-      ...(await changeStatus(em, athlete, "archive", reason, actorOf(a))),
+      ...(await changeStatus(em, athlete, "archive", reason, await actorOf(a))),
     };
   });
   if (r) await afterStatus(a, r.athlete, r.from, r.ended, reason, null);

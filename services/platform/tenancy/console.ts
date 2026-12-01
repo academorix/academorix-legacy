@@ -55,6 +55,7 @@ import { publishStaff } from "./structure";
 import { activateNode, publishScope, saveNode } from "./tree";
 import { driveProvision, startProvisionIn } from "./workflows";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * The console's structure screens (BE-2, 2026-09-30): Structure, Seasons, Sports, Regions,
@@ -2558,7 +2559,7 @@ export const saveBranchNotes = api(
             const had = (await branchNotes(em, a.tenantID, req.branchId)).notes !== "";
             const saved: BranchNotesWire = {
               notes,
-              notesEditedBy: a.displayName,
+              notesEditedBy: await callerName(a),
               notesEditedAt: new Date().toISOString(),
             };
             await writeNodeProfile(em, req.branchId, "branch", { ...saved });
@@ -2789,7 +2790,7 @@ export async function ensureOwnStaffRecord(
   const profile: StaffProfile = {
     staffId,
     userId: a.userID,
-    name: req.name.trim() || a.displayName,
+    name: req.name.trim() || (await callerName(a)),
     title: TITLE_LABEL[req.title] ?? req.title,
     email: req.email,
     office: req.office,

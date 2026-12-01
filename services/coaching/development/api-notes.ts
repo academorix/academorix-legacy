@@ -28,6 +28,7 @@ import {
 import { getOrm } from "./orm";
 import type { CoachNoteListWire, CoachNoteWire } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
+import { callerName } from "./caller-name";
 
 /*
  * Coach notes (§14.1): free-text observations a coach writes on an athlete, on one of the
@@ -240,7 +241,7 @@ export const addCoachNote = api(
               athleteId: req.athleteId as never,
               teamId: team.id,
               authorUserId: a.userID as never,
-              authorName: a.displayName,
+              authorName: await callerName(a),
               body: req.body.trim(),
               visibility: req.visibility,
               period: req.period?.trim() || null,

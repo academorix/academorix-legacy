@@ -32,6 +32,7 @@ import {
 } from "./views";
 import type { SignableDocumentWire, SignatureRequestWire } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * E-signature requests. `signatureRequests` and `signatureRequest` are generated. The four writes
@@ -159,7 +160,7 @@ export const sendForSignature = api(
                 signerUserIds: signers,
                 status: "pending",
                 requestedBy: a.userID as never,
-                requestedByName: a.displayName,
+                requestedByName: await callerName(a),
                 requestedAt: new Date(),
                 dueOn: req.dueOn ?? null,
                 declineReason: null,
@@ -280,7 +281,7 @@ export const signDocument = api(
               requestId: r.id as never,
               tenantId: a.tenantID as never,
               signerUserId: a.userID as never,
-              signerName: a.displayName,
+              signerName: await callerName(a),
               typedName: req.typedName.trim(),
               drawnSvgPath: req.drawnSvgPath.trim(),
               signedAt,

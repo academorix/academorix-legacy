@@ -60,7 +60,6 @@ const supportSession = (a: AuthData): AuthData => ({
   ...a,
   actingFor: {
     operatorUserID: newPublicId("user"),
-    operatorName: "Sam Support",
     grantID: newPublicId("supportGrant"),
     grantScope: "academy",
     sessionID: newPublicId("impersonationSession"),

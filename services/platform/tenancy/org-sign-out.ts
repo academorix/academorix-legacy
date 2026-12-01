@@ -66,13 +66,13 @@ export const endOrganizationSessions = api(
         async () => {
           const members = await organizationMembers(req.id);
           const academyIds = await organizationAcademyIds(req.id);
-          const keep = req.includeMine === true ? null : (a.sessionID ?? null);
+          const keep = req.includeMine === true ? null : (a.sessionRef ?? null);
           const { ended } = await identity.endOrganizationMemberSessions({
             accountId: req.id,
             actorId: a.userID,
             userIds: members.map((m) => m.userId),
             academyIds,
-            keepSessionId: keep,
+            keepSessionRef: keep,
           });
           const roots = new Map<string, string>();
           for (const tenantId of academyIds) roots.set(tenantId, await rootPathOf(tenantId));

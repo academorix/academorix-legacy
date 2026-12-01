@@ -7,6 +7,7 @@ import { tenantCaller } from "../../lib/authz";
 import { safeSend } from "../../lib/realtime/relay";
 import { hub } from "./fanout";
 import type { SiteOutFrame } from "./hub";
+import { callerName } from "./caller-name";
 
 /** Inbound frame (flat; narrowed by `parseDocClientMessage`). */
 interface SiteInFrame {
@@ -32,7 +33,7 @@ export const websiteSync = api.streamInOut<SiteInFrame, SiteOutFrame>(
       key: randomUUID(),
       tenantId: a.tenantID,
       userId: a.userID,
-      name: a.displayName,
+      name: await callerName(a),
       send: (m: SiteOutFrame) => {
         safeSend(() => stream.send(m));
       },

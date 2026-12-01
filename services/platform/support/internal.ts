@@ -121,7 +121,6 @@ export const impersonationContext = api(
         tenantId: (s.tenantId as string | null) ?? null,
         actingFor: {
           operatorUserID: s.operatorUserId as string,
-          operatorName: s.operatorName,
           grantID: s.grantId as string,
           grantScope: s.grantKind,
           sessionID: s.id as string,

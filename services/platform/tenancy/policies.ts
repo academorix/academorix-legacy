@@ -18,6 +18,7 @@ import {
   type PolicyKind,
 } from "./policy-templates";
 import { approvedTemplate } from "./starter-policies";
+import { callerName } from "./caller-name";
 
 /*
  * The academy's policy texts (row E10): terms, refund and privacy, each with a working Draft
@@ -233,7 +234,7 @@ export const savePolicyDraft = api(
                  SET body = EXCLUDED.body, updated_by = EXCLUDED.updated_by,
                      updated_by_name = EXCLUDED.updated_by_name, updated_at = now()
                RETURNING kind, body, origin, updated_at, updated_by_name`,
-              [kind, req.body, origin, a.userID, a.displayName ?? ""],
+              [kind, req.body, origin, a.userID, (await callerName(a)) ?? ""],
             );
           });
           return draftWire(row!);
@@ -288,6 +289,7 @@ export const startPolicyFromStarter = api(
             await academyFacts(a.tenantID),
             await approvedTemplate(kind),
           );
+          const updatedByName = await callerName(a);
           const [row] = await withTenant(await getOrm(), a, (em) =>
             em.execute<DraftRow[]>(
               `INSERT INTO policy_drafts (tenant_id, kind, body, origin, updated_by, updated_by_name, updated_at)
@@ -296,7 +298,7 @@ export const startPolicyFromStarter = api(
                  SET body = EXCLUDED.body, origin = 'starter', updated_by = EXCLUDED.updated_by,
                      updated_by_name = EXCLUDED.updated_by_name, updated_at = now()
                RETURNING kind, body, origin, updated_at, updated_by_name`,
-              [kind, body, a.userID, a.displayName ?? ""],
+              [kind, body, a.userID, updatedByName],
             ),
           );
           return draftWire(row!);
@@ -350,7 +352,7 @@ export const publishPolicy = api(
                  (tenant_id, kind, version, body, origin, published_by, published_by_name, published_at)
                VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?, now())
                RETURNING kind, version, body, origin, published_at, published_by_name`,
-              [kind, Number(next), draft.body, draft.origin, a.userID, a.displayName ?? ""],
+              [kind, Number(next), draft.body, draft.origin, a.userID, (await callerName(a)) ?? ""],
             );
             await em.execute(`DELETE FROM policy_drafts WHERE kind = ?`, [kind]);
             return { row: row!, previous: Number(next) - 1 };

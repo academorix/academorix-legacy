@@ -123,6 +123,7 @@ import type {
   AutonomyPolicyWire,
 } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Console endpoints. Safety settings, credentials and broadcasts need `safety.manage`; the
@@ -267,7 +268,7 @@ export const safeguardingCase = api(
         if (x)
           await recordAccess(
             em,
-            { userId: a.userID, name: a.displayName, role: primaryRole(a) },
+            { userId: a.userID, name: await callerName(a), role: primaryRole(a) },
             a.tenantID,
             x,
             "safeguarding_case",
@@ -336,7 +337,7 @@ export const caseEvidenceUrl = api(
         if (x)
           await recordAccess(
             em,
-            { userId: a.userID, name: a.displayName, role: primaryRole(a) },
+            { userId: a.userID, name: await callerName(a), role: primaryRole(a) },
             a.tenantID,
             x,
             "safeguarding_case",
@@ -439,7 +440,7 @@ export const updateSafeguardingCase = api(
             {
               at: new Date().toISOString(),
               by: a.userID as never,
-              byName: a.displayName,
+              byName: await callerName(a),
               text: note,
               status: status as never,
             },
@@ -1400,7 +1401,7 @@ export const sendEmergencyBroadcast = api(
             eventIds: sessions.map((s) => s.event.id),
             sessions: sessions.map(sessionRef),
             sentBy: a.userID as never,
-            sentByName: a.displayName,
+            sentByName: await callerName(a),
             sentAt: new Date(),
             closedAt: null,
             notifiedAt: null,
@@ -1669,7 +1670,7 @@ export const confirmEmergencyReached = api(
           r.ackStatus = "reached";
           r.ackNote = null;
           r.ackBy = a.userID as never;
-          r.ackByName = a.displayName;
+          r.ackByName = await callerName(a);
           confirmed.push(u);
         }
         if (confirmed.length) {

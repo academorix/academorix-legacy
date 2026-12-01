@@ -82,6 +82,7 @@ import type {
 } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 // --- helpers ----------------------------------------------------------------------------------
 
@@ -314,7 +315,7 @@ export const recordTestResults = api(
                 testKeys: [],
                 source: "test",
                 recordedBy: a.userID as never,
-                recordedByName: a.displayName,
+                recordedByName: await callerName(a),
                 createdAt: new Date(),
               });
             }
@@ -718,7 +719,7 @@ export const decidePbSuggestion = api(
             }
             s.status = req.decision === "approve" ? "approved" : "rejected";
             s.decidedBy = a.userID as never;
-            s.decidedByName = a.displayName;
+            s.decidedByName = await callerName(a);
             s.decidedAt = new Date();
             s.note = req.note?.trim() || null;
             await em.flush();

@@ -28,6 +28,7 @@ import {
 import type { DrillDraftWire, StudioDrillViewWire } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /** Input checks of `studioDrills`: the generated wrapper runs them after the permission check. */
 export function prepareStudioDrills(
@@ -138,7 +139,7 @@ export const saveStudioDrill = api(
                 sportKey: req.sportKey,
                 boardId: req.boardId === undefined ? drill.boardId : req.boardId,
                 updatedBy: a.userID,
-                updatedByName: a.displayName,
+                updatedByName: await callerName(a),
                 version: drill.version + 1,
                 updatedAt: now,
               });
@@ -167,7 +168,7 @@ export const saveStudioDrill = api(
               category,
               draft: rest,
               updatedBy: a.userID,
-              updatedByName: a.displayName,
+              updatedByName: await callerName(a),
               version: 1,
               updatedAt: now,
               archivedAt: null,
@@ -232,7 +233,7 @@ export async function forkStudioDrillHandler(
     category: copy.category,
     draft: src.draft,
     updatedBy: a.userID,
-    updatedByName: a.displayName,
+    updatedByName: await callerName(a),
     version: 1,
     updatedAt: now,
     archivedAt: null,

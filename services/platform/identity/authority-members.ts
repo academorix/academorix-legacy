@@ -26,6 +26,7 @@ import { db } from "./db";
 import { authorityFacts } from "./authority-principal-store";
 import { recordSecurityEvent } from "./security-events-store";
 import { authPage } from "./mailer";
+import { callerName } from "./caller-names";
 
 /*
  * Oversight officials (sign-in by realm, step c; docs/plans/signin-by-realm-2026-11-16.md).
@@ -452,7 +453,7 @@ export const inviteAuthorityMember = api(
             req,
             {
               userId: a.userID,
-              name: a.displayName,
+              name: await callerName(a),
             },
           );
           return out;

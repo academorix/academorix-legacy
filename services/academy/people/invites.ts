@@ -60,6 +60,7 @@ import {
   guardianAttestationOn,
   type GuardianAttestationWire,
 } from "./guardian-attestation";
+import { callerName } from "./caller-name";
 
 /*
  * Family invites (spec 052, docs/specs/052-athlete-invite/plan.md). A staff-typed guardian
@@ -1548,7 +1549,12 @@ export const changeFamilyInviteEmail = api(
             }),
           );
           for (const x of before.athletes) {
-            await inviteGuardians(a.tenantID, x.id, { userId: a.userID, name: a.displayName }, a);
+            await inviteGuardians(
+              a.tenantID,
+              x.id,
+              { userId: a.userID, name: await callerName(a) },
+              a,
+            );
             // The link moved to another address: the snapshot (photo consent) may differ.
             await publishAthleteUpdated(a.tenantID, x.id);
             await afterGuardianLinked(a.tenantID, x.id, next.userId, "linked");

@@ -77,6 +77,7 @@ import type {
   TeamMedicalStatusWire,
 } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Medical & clearances. Access (`medicalProfileAccess`, reusing safety's on-duty window):
@@ -427,7 +428,7 @@ async function auditRead(
       tenantId: a.tenantID,
       athleteId: x.id,
       actorUserId: a.userID,
-      actorName: a.displayName,
+      actorName: await callerName(a),
       actorRole: a.grants.find((g) => g.role)?.role ?? "staff",
       reason: why,
       eventId: access.eventId,
@@ -462,7 +463,7 @@ async function auditListRead(a: Caller, athletes: CareAthlete[], what: string): 
           tenantId: a.tenantID,
           athleteId: x.id,
           actorUserId: a.userID,
-          actorName: a.displayName,
+          actorName: await callerName(a),
           actorRole: role,
           reason,
           eventId: null,
@@ -999,7 +1000,7 @@ export const recordClearance = api(
                 req.expiresOn ??
                 defaultExpiry(req.kind as keyof typeof CLEARANCE_KINDS, req.issuedOn),
               issuedBy: a.userID as never,
-              issuedByName: a.displayName,
+              issuedByName: await callerName(a),
               reference: req.reference?.trim() || null,
               injuryId: (req.injuryId ?? null) as never,
               recordedAt: new Date(),

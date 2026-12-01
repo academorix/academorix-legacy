@@ -56,6 +56,7 @@ import {
   tenantRef,
   userRef,
 } from "./own-login-gate";
+import { callerName } from "./caller-name";
 
 /*
  * A guardian helps a minor back into their own login (ACA-2776). From the family app, one of the
@@ -472,7 +473,7 @@ export const helpAthleteLogin = api(
             });
           }
           const d: Done = { passkeys: done.passkeysRemoved > 0, invite: invite !== null };
-          const by = a.displayName.replace(/\s+/g, " ").trim().slice(0, 80) || "A guardian";
+          const by = (await callerName(a)).replace(/\s+/g, " ").trim().slice(0, 80) || "A guardian";
           const locales = await localesOf([...c.coGuardians, c.athleteUserId]);
           await notifyAll(a.tenantID, [
             ...c.coGuardians.map((g) => ({

@@ -110,7 +110,7 @@ export const memberAuthData = api(
         ...a,
         operator: false,
         actingFor: null,
-        sessionID: null,
+        sessionRef: null,
         ...(mark
           ? { readOnly: false, aiChannelWrite: { channel: mark.channel, linkId: mark.linkId } }
           : { purpose: req.purpose, readOnly: true }),

@@ -664,7 +664,7 @@ export const createPost = api(
               holdReason: publish.holdReason,
               authorUserId: a.userID as never,
               authorKind: c.actor.kind,
-              authorName: storedAuthorName(c),
+              authorName: await storedAuthorName(c),
               authorMinor: c.actor.minor,
               body,
               media,

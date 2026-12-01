@@ -577,10 +577,10 @@ async function memberAuth(g: PreviewGrant): Promise<AuthData> {
   const r = await iam.resolve({ userID: g.user, tenantID: g.tenant });
   return {
     userID: g.user,
-    displayName: "Website preview",
     personID: null,
     method: "bearer",
-    sessionID: null,
+    sessionRef: null,
+    actorLabel: "Website preview",
     tenantID: g.tenant,
     activeScopePath: null,
     grants: r.grants,

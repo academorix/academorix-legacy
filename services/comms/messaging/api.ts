@@ -99,6 +99,7 @@ import {
 import { reportNotices } from "./report-notices";
 import { sendIntents } from "../../lib/notify-intents";
 import { editWindowMinutes, linkPreviews, pushPreviews } from "./settings-read";
+import { callerName } from "./caller-name";
 
 /*
  * Messaging (M10), ported from the fixture adapter onto Postgres. Contacts and relationships
@@ -345,7 +346,7 @@ function contactsFor(v: Viewer, ctx: Ctx): ContactWire[] {
   return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function plan(
+async function plan(
   v: Viewer,
   ctx: Ctx,
   userIds: readonly string[],
@@ -418,7 +419,7 @@ function plan(
     ? {
         userId: v.a.userID,
         kind: "athlete",
-        name: v.a.displayName,
+        name: await callerName(v.a),
         age: athletes.get(v.selfAthleteId)?.age ?? 99,
         guardianUserIds: athletes.get(v.selfAthleteId)?.guardianUserIds ?? [],
       }
@@ -428,7 +429,7 @@ function plan(
           v.isStaff && !(about.length > 0 && about.every((x) => v.childIds.includes(x)))
             ? "staff"
             : "guardian",
-        name: v.a.displayName,
+        name: await callerName(v.a),
       };
   const p = (group ? planGroupThread : planDirectThread)(
     self,
@@ -686,7 +687,7 @@ async function post(
     threadId: t.id as never,
     senderUserId: a.userID as never,
     senderKind: me?.kind ?? "staff",
-    senderName: a.displayName,
+    senderName: await callerName(a),
     body: body.trim(),
     attachments,
     mentions: validMentions.map((id) => fromPublicId("user", id)),
@@ -743,7 +744,7 @@ async function post(
       attachments: attachments as never,
       sentAt: at.toISOString(),
     },
-    senderName: a.displayName,
+    senderName: await callerName(a),
     mentionedUserIds: mentionPublicIds,
     showPreview,
   });
@@ -759,7 +760,7 @@ async function post(
       attachments: attachments as never,
       sentAt: at.toISOString(),
     },
-    senderName: a.displayName,
+    senderName: await callerName(a),
     mentionedUserIds: mentionPublicIds,
     showPreview,
   });
@@ -1225,7 +1226,7 @@ export const previewThread = api(
       const a = await gatedCaller();
       const v = await viewer(a);
       const ctx = await contextFor(v);
-      const { plan: p, about } = plan(v, ctx, req.userIds, null, req.group === true);
+      const { plan: p, about } = await plan(v, ctx, req.userIds, null, req.group === true);
       // The same role line and avatar the thread will show once it exists (MB-4): the preview
       // used its own wording ("Guardian (copied)", "Staff") that the thread then contradicted.
       const [out] = await withAvatars([
@@ -1268,7 +1269,7 @@ export const startThread = api(
         plan: p,
         about,
         involvesMinor,
-      } = plan(v, await contextFor(v), req.userIds, req.athleteId);
+      } = await plan(v, await contextFor(v), req.userIds, req.athleteId);
       if (!p.ok)
         throw coded.failedPrecondition(
           "messaging_api_not_allowed_now",
@@ -1396,7 +1397,7 @@ async function teamAudience(a: Caller, teamId: string) {
     {
       userId: a.userID as never,
       kind: "staff",
-      name: a.displayName,
+      name: await callerName(a),
       addedBy: "creator",
       minor: false,
     },
@@ -1500,7 +1501,7 @@ export const startGroup = api(
         plan: p,
         about,
         involvesMinor,
-      } = plan(v, await contextFor(v), picked, req.athleteId, true);
+      } = await plan(v, await contextFor(v), picked, req.athleteId, true);
       if (!p.ok)
         throw coded.failedPrecondition(
           "messaging_api_not_allowed_now",
@@ -1690,11 +1691,11 @@ export const replyPrivately = api(
         ? {
             userId: a.userID,
             kind: "athlete",
-            name: a.displayName,
+            name: await callerName(a),
             age: athletes.get(v.selfAthleteId)?.age ?? 99,
             guardianUserIds: athletes.get(v.selfAthleteId)?.guardianUserIds ?? [],
           }
-        : { userId: a.userID, kind: "guardian", name: a.displayName };
+        : { userId: a.userID, kind: "guardian", name: await callerName(a) };
       const p = planDirectThread(
         self,
         [{ userId: src.createdBy, kind: "staff", name: sender?.name ?? "Coach" }],

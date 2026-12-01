@@ -152,7 +152,7 @@ export const addComment = api(
               holdReason: st.holdReason,
               authorUserId: a.userID as never,
               authorKind: c.actor.kind,
-              authorName: storedAuthorName(c),
+              authorName: await storedAuthorName(c),
               authorMinor: c.actor.minor,
               body: req.body.trim(),
               involvesMinor: c.actor.minor || t.involvesMinor,

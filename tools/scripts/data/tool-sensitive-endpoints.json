@@ -136,6 +136,7 @@
     "identity.authorizeRealmHostCode",
     "identity.beginSsoStepUp",
     "identity.betterAuth",
+    "identity.callerNames",
     "identity.cancelMemberRecovery",
     "identity.changeMyPassword",
     "identity.confirmMyEmail",

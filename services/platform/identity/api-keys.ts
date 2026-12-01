@@ -24,6 +24,7 @@ import { API_KEY_PREFIX, hashOf, type ApiKeyAccess } from "./api-key-lookup";
 import { recordAudit } from "./audit-publish";
 import { accountHasFactor } from "./member-factor-guard";
 import { getOrm } from "./orm";
+import { operatorName } from "./caller-names";
 
 /*
  * Academy API keys (Settings → Integrations & API, BL 3.1, S.13).
@@ -175,7 +176,7 @@ async function tellKeyCreated(a: AuthData, keyUuid: string, via: "create" | "rot
     userUuid: fromPublicId("user", a.userID),
     dedupe: keyUuid,
     actor: a.actingFor
-      ? { userId: a.actingFor.operatorUserID, name: a.actingFor.operatorName }
+      ? { userId: a.actingFor.operatorUserID, name: (await operatorName(a)) ?? "Operator" }
       : undefined,
     details: { via },
   });

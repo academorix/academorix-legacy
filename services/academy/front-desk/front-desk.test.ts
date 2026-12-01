@@ -11,6 +11,7 @@ import { VisitorRow } from "./entities";
 import { getOrm } from "./orm";
 import { redactVisitors } from "./visitors";
 import { withTenant } from "@academorix/db";
+import { syntheticName } from "../../lib/synthetic-auth";
 
 /* Ported from the retired fixture adapter's front-desk tests, against the real services. */
 
@@ -440,7 +441,7 @@ describe("visitor log", () => {
       { authData: w.frontDesk },
     );
     expect(e.flags).not.toContain("unescorted_with_minors");
-    expect(e.escortName).toBe(w.frontDesk.displayName);
+    expect(e.escortName).toBe(syntheticName(w.frontDesk));
   });
 
   it("signs a visitor in with the next badge and out once", async () => {

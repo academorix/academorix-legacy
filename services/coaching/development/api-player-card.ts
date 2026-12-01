@@ -48,6 +48,7 @@ import type {
   PlayerCardExtrasWire,
   SpecialCardViewWire,
 } from "./wire";
+import { callerName } from "./caller-name";
 
 /*
  * Player card extras (`PlayerCardApi`): the academy's card settings, coach-awarded special
@@ -309,7 +310,7 @@ export const awardSpecialCard = api(
               title: req.title?.trim() || null,
               awardedOn: now.toISOString().slice(0, 10),
               awardedBy: a.userID as never,
-              awardedByName: a.displayName,
+              awardedByName: await callerName(a),
               createdAt: now,
             });
             await em.flush();

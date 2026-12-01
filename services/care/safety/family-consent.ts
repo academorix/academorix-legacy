@@ -46,6 +46,7 @@ import type {
   FamilyConsentStatusWire,
 } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * First-use family consent (owner decision of 27 Nov 2026, FIG-88; domain safety/family-consent.ts).
@@ -137,7 +138,7 @@ async function decide(
     kind: FAMILY_CONSENT_KIND,
     granted,
     byUser: a.userID as never,
-    byName: a.displayName,
+    byName: await callerName(a),
     at,
     note: null,
     textVersion: FAMILY_CONSENT_VERSION,

@@ -54,6 +54,7 @@ import { bumpVersion, restrictedIn, type GrantWire } from "./grants";
 import { academyGrantShape, assertGuestMayHoldAcademyGrant } from "./org-guest-grants";
 import { getOrm } from "./orm";
 import type { ActionContext } from "../../lib/kit/action";
+import { callerName } from "./caller-name";
 
 /*
  * Staff invites (BE-2, 2026-09-30). Pilot scope: an owner / admin (`iam.grants.manage` on the
@@ -418,7 +419,7 @@ export async function inviteStaffAs(
             hash(token),
             codeHash(code),
             fromPublicId("user", a.userID),
-            a.displayName,
+            await callerName(a),
             now,
             new Date(now.getTime() + TTL_DAYS * DAY),
           ],
@@ -430,7 +431,7 @@ export async function inviteStaffAs(
       const academy = await academyFor(a.tenantID);
       const mail = await renderEmail("staff-invite", {
         academy: academy.frame,
-        inviterName: a.displayName,
+        inviterName: await callerName(a),
         // Their public id picks their cast head in the who row (never their name).
         inviterId: a.userID,
         inviteeFirstName: given ? given.split(/\s+/)[0] || given : "",

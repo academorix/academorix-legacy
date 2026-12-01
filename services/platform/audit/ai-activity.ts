@@ -41,6 +41,7 @@ import { AuditEventRow } from "./entities";
 import { auditRecorded } from "./events";
 import { getOrm } from "./orm";
 import type { AiActivityExportWire, AiActivityPageWire, MyAiActivityPageWire } from "./wire";
+import { callerName, actorNames } from "./caller-name";
 
 /** The academy admin's AI controls and views (ACA-2744, ACA-2745, ACA-2747). */
 const ACTIVITY_FLAG = "ai.policies";
@@ -262,7 +263,7 @@ export const myAiActivity = api(
       return withTenant(await getOrm(), a, async (em) => {
         const page = await readRows(em, f, { from: null, to: null }, before, take, grant);
         // Every row is about the caller: their own name, never another's.
-        for (const i of page.items) i.person = { userId: a.userID, name: a.displayName };
+        for (const i of page.items) i.person = { userId: a.userID, name: await callerName(a) };
         const last = page.items.at(-1);
         return {
           enabled: true,
@@ -320,7 +321,7 @@ export const exportAiActivity = api(
         dedupeKey: `ai-activity-export:${a.userID}:${key}`,
         tenantId: a.tenantID,
         scopePath: a.grantedPaths[0] ?? "academy",
-        actor: actorOf(a),
+        actor: actorOf(a, await actorNames(a)),
         action: "ai_activity.exported",
         target: {
           type: "report",

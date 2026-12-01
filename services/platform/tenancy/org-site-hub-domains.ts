@@ -204,7 +204,6 @@ export const addOrgHubDomain = api(
           const actor = {
             ...actingIn(a, tenantId),
             tenantID: tenantId,
-            displayName: a.displayName,
           };
           const row = await withTenant(await getOrm(), actor, async (em) => {
             const state = await planOf(em);

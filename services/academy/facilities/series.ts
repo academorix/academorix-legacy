@@ -382,7 +382,7 @@ export const createFacilityHireSeries = api(
       const { idempotencyKey, skipClashes, acknowledgeWarnings, ...d } = req;
       const title = checkSeriesDraft(d);
       const rule = ruleOf(d.rule);
-      const customer = resolveCustomer(d.customer, a, "console");
+      const customer = await resolveCustomer(d.customer, a, "console");
       return idempotent(
         idempotencyStore,
         {

@@ -48,6 +48,7 @@ import { DAY, callerLinks, loadCalendar, type CallerLinks } from "./model";
 import { getOrm } from "./orm";
 import type { CalendarFeedCreatedWire, CalendarFeedListWire, CalendarFeedWire } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * ICS subscription feeds. The URL carries a revocable, unguessable token; only its SHA-256
@@ -130,7 +131,10 @@ async function feedOptions(
     ).map((r) => [r.athleteId as string, r.firstName]),
   );
   if (kids.length) {
-    out.push({ owner: { kind: "family", userId: a.userID as Id<"user"> }, name: a.displayName });
+    out.push({
+      owner: { kind: "family", userId: a.userID as Id<"user"> },
+      name: await callerName(a),
+    });
     for (const k of kids)
       out.push({
         owner: { kind: "athlete", athleteId: k as Id<"athlete"> },
@@ -143,7 +147,7 @@ async function feedOptions(
       name: names.get(links.athleteId) ?? "",
     });
   for (const s of links.staffIds)
-    out.push({ owner: { kind: "coach", staffId: s as Id<"staff"> }, name: a.displayName });
+    out.push({ owner: { kind: "coach", staffId: s as Id<"staff"> }, name: await callerName(a) });
   // A team's feed publishes that team's whereabouts: `teams.view` on the team itself (CTO ruling
   // 28 Nov 2026), so a coach reaches their own teams only and a grant elsewhere (a guardian's root
   // grant, a branch) never widens it.

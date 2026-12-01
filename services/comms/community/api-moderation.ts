@@ -55,6 +55,7 @@ import {
 } from "./views";
 import { videoCleanupProvider } from "./video/registry";
 import { gatedCaller } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * The audit catalogue's name for each moderator decision (`<noun>.<past tense>`): the audit
@@ -895,7 +896,7 @@ export const decideModeration = api(
               action,
               reason,
               actorUserId: a.userID as never,
-              actorName: a.displayName,
+              actorName: await callerName(a),
               at: new Date(),
               closesReview,
             });

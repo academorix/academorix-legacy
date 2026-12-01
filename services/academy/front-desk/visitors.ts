@@ -30,6 +30,7 @@ import { deskDay, rememberTenant, requireDeskOrVisitors } from "./shared";
 import { recordSystemAudit } from "./system-audit";
 import type { VisitorLogWire, VisitorViewWire } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * The visitor log (M9): a display name only (no phone / ID numbers), the "never alone with
@@ -73,7 +74,7 @@ const target = (v: Visitor) => ({ type: "visitor" as const, id: v.id, label: v.b
 
 /** A staff escort must be an active member of this academy; returns their name. */
 async function escortName(a: AuthData, userId: string): Promise<string> {
-  if (userId === a.userID) return a.displayName;
+  if (userId === a.userID) return await callerName(a);
   const { contacts } = await identity.contacts({ userIds: [userId] });
   const c = contacts[0];
   if (!c)
@@ -109,7 +110,7 @@ export const visitorLog = api(
           { orderBy: { inAt: "desc" }, limit: 500 },
         );
         const onSite = rows.filter((v) => !v.outAt);
-        const escorts = new Map<string, string>([[a.userID, a.displayName]]);
+        const escorts = new Map<string, string>([[a.userID, await callerName(a)]]);
         for (const v of rows) {
           if (v.escortUserId && v.escortName) escorts.set(v.escortUserId, v.escortName);
           escorts.set(v.checkedInBy as string, v.checkedInByName);
@@ -195,7 +196,7 @@ export const checkInVisitor = api(
               inAt: new Date(),
               outAt: null,
               checkedInBy: a.userID as never,
-              checkedInByName: a.displayName,
+              checkedInByName: await callerName(a),
               redactedAt: null,
             });
             await em.flush();

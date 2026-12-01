@@ -20,7 +20,6 @@ import {
 
 const acting = (special: boolean): ActingFor => ({
   operatorUserID: "usr_op",
-  operatorName: "Support Agent",
   grantID: "sag_x",
   grantScope: "academy",
   sessionID: "ims_x",

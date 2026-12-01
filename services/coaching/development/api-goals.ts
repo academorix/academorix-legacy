@@ -100,6 +100,7 @@ import type {
 } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Goals endpoints. Every handler: tenantCaller → the permission check (`goals.*`, own-teams /
@@ -131,7 +132,8 @@ function entryFor(v: Viewer, ctx: { athlete: { id: string }; manage: boolean; ag
   return goalEntry({ manage: ctx.manage, self, guardian }, ctx.age);
 }
 
-const actorOf = (a: Caller) => ({ userId: a.userID, name: a.displayName });
+/** The person who acted, named per request from identity (AuthData carries ids only, ACA-2952). */
+const actorOf = async (a: Caller) => ({ userId: a.userID, name: await callerName(a) });
 
 async function audit(a: Caller, step: GoalOutbox, idempotencyKey?: string) {
   await recordAudit(a, a.tenantID, {
@@ -457,7 +459,7 @@ export const createGoal = api(
               source: (req.source === "suggested" ? "suggested" : entry.source) as GoalSource,
               target,
               createdBy: a.userID as never,
-              createdByName: a.displayName,
+              createdByName: await callerName(a),
               role: entry.role,
               approvedBy: null,
               approvedByName: null,
@@ -474,7 +476,7 @@ export const createGoal = api(
             pushTimeline(
               g,
               entry.status === "active" ? "created" : "proposed",
-              actorOf(a),
+              await actorOf(a),
               null,
               now,
             );
@@ -602,14 +604,14 @@ export const decideGoal = api(
           if (full) throw coded.failedPrecondition("development_api_goals_not_allowed_now", full);
           g.status = "active";
           g.approvedBy = a.userID as never;
-          g.approvedByName = a.displayName;
+          g.approvedByName = await callerName(a);
           g.startedOn = today();
           if (g.dueDate <= today()) {
             const team = g.teamId ? (await teamsById(em, [g.teamId])).get(g.teamId) : undefined;
             g.dueDate = defaultGoalDueDate(team?.seasonEndsOn ?? null, today());
           }
           g.updatedAt = now;
-          pushTimeline(g, "approved", actorOf(a), req.reason?.trim() || null, now);
+          pushTimeline(g, "approved", await actorOf(a), req.reason?.trim() || null, now);
           return statusChange(em, a.tenantID, g, "approved", "proposed", false, now);
         }
         const reason = req.reason?.trim();
@@ -621,7 +623,7 @@ export const decideGoal = api(
         g.status = "declined";
         g.reason = reason;
         g.updatedAt = now;
-        pushTimeline(g, "declined", actorOf(a), reason, now);
+        pushTimeline(g, "declined", await actorOf(a), reason, now);
         return statusChange(em, a.tenantID, g, "declined", "proposed", false, now);
       });
     }),
@@ -711,7 +713,7 @@ export const checkInGoal = api(
               note: req.note?.trim() || null,
               photoFileIds,
               byUserId: a.userID as never,
-              byName: a.displayName,
+              byName: await callerName(a),
               byRole: self ? "athlete" : "coach",
               createdAt: new Date(),
             });
@@ -822,7 +824,7 @@ export const cheerGoal = api(
               athleteId: g.athleteId,
               message: req.message.trim(),
               byUserId: a.userID as never,
-              byName: a.displayName,
+              byName: await callerName(a),
               createdAt: new Date(),
             });
             await em.flush();
@@ -889,7 +891,7 @@ export const confirmMilestone = api(
         );
         if (why) throw coded.failedPrecondition("development_api_goals_not_allowed_now", why);
         g.milestoneDone = true;
-        return achieve(em, a.tenantID, g, actorOf(a));
+        return achieve(em, a.tenantID, g, await actorOf(a));
       });
     }),
 );
@@ -937,7 +939,7 @@ export const extendGoal = api(
         g.dueDate = req.dueDate;
         g.dueSoonSent = false;
         g.updatedAt = now;
-        pushTimeline(g, "extended", actorOf(a), req.reason?.trim() || null, now);
+        pushTimeline(g, "extended", await actorOf(a), req.reason?.trim() || null, now);
         return statusChange(em, a.tenantID, g, "extended", from, false, now);
       });
     }),
@@ -976,7 +978,7 @@ export const dropGoal = api(
         g.status = "dropped";
         g.reason = reason;
         g.updatedAt = now;
-        pushTimeline(g, "dropped", actorOf(a), reason, now);
+        pushTimeline(g, "dropped", await actorOf(a), reason, now);
         return statusChange(em, a.tenantID, g, "dropped", from, false, now);
       });
     }),

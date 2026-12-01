@@ -36,6 +36,7 @@ import type {
   SupportTicketSummaryWire,
 } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
+import { callerName } from "./caller-name";
 
 /*
  * Support Ticket lifecycle (row 2.50 / gap audit G.14).
@@ -278,7 +279,7 @@ export const postTicketMessage = api(
               ticketId: t.id as never,
               authorKind: "member",
               authorUserId: a.userID as never,
-              authorName: a.displayName,
+              authorName: await callerName(a),
               body: msg.body,
               fileRefs: msg.fileRefs,
               createdAt: now,
@@ -294,7 +295,7 @@ export const postTicketMessage = api(
           return {
             id,
             authorKind: "member" as const,
-            authorName: a.displayName,
+            authorName: await callerName(a),
             body: msg.body,
             fileRefs: msg.fileRefs,
             createdAt: now.toISOString(),
@@ -473,7 +474,7 @@ export const operatorReply = api(
               ticketId: t.id as never,
               authorKind: "operator",
               authorUserId: a.userID as never,
-              authorName: a.displayName,
+              authorName: await callerName(a),
               body: msg.body,
               fileRefs: msg.fileRefs,
               createdAt: now,
@@ -496,7 +497,7 @@ export const operatorReply = api(
           return {
             id,
             authorKind: "operator" as const,
-            authorName: a.displayName,
+            authorName: await callerName(a),
             body: msg.body,
             fileRefs: msg.fileRefs,
             createdAt: now.toISOString(),

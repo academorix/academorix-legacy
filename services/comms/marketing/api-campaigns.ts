@@ -70,6 +70,7 @@ import type {
   CampaignSummaryWire,
   OverviewWire,
 } from "./wire";
+import { callerName } from "./caller-name";
 
 /*
  * Campaigns and single sends (Requirement 2). Reads need `marketing.view`; writes
@@ -1167,7 +1168,7 @@ export const testSendCampaign = api(
             settings: await readSettings(em),
           }));
           const academy = await academyName(a.tenantID);
-          const first = a.displayName.trim().split(/\s+/)[0] ?? "";
+          const first = (await callerName(a)).trim().split(/\s+/)[0] ?? "";
           const bodies: Record<string, string> = {};
           let title = c.name;
           let subject = c.name;

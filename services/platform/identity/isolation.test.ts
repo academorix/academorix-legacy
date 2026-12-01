@@ -124,7 +124,7 @@ describe("identity: auth handler, switch-tenant, membership isolation", () => {
     expect(a.userID).toBe(user.userId);
     expect(a.tenantID).toBe(A.tenantId);
     // The session it was minted from (`sid`), so switch-tenant can serve the mobile app.
-    expect(a.sessionID).toBe((await resolveAuth({ authorization: `Bearer ${token}` })).sessionID);
+    expect(a.sessionRef).toBe((await resolveAuth({ authorization: `Bearer ${token}` })).sessionRef);
   });
 
   it("X-Scope-Path outside the caller's grants is dropped", async () => {

@@ -47,6 +47,7 @@ import type {
 } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Scouting — restricted. Every endpoint needs scouting access (`scouting.read`, or the panel);
@@ -338,7 +339,7 @@ export const addScoutingNote = api(
               subjectKind: s.kind,
               subjectId: subjectId(s),
               authorUserId: a.userID as never,
-              authorName: a.displayName,
+              authorName: await callerName(a),
               visibility: req.visibility,
               rating: req.rating,
               tags: req.tags
@@ -538,7 +539,7 @@ export const saveWatchList = api(
                 name: req.name.trim(),
                 sportKey: req.sportKey,
                 ownerUserId: a.userID as never,
-                ownerName: a.displayName,
+                ownerName: await callerName(a),
                 visibility: req.visibility,
                 entries: [],
                 updatedAt: new Date(),
@@ -609,7 +610,7 @@ export const setWatchListEntry = api(
                   {
                     subject: s as never,
                     addedBy: a.userID as never,
-                    addedByName: a.displayName,
+                    addedByName: await callerName(a),
                     addedAt: new Date().toISOString(),
                     note: req.note?.trim() || null,
                   },

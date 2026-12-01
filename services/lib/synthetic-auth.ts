@@ -24,6 +24,7 @@ export function authAs(opts: {
   tenantID: string | null;
   grants?: GrantData[];
   userID?: string;
+  /** The server actor's fixed label (`actorLabel`): "Calendar sync". Never a person's name. */
   name?: string;
   /** The academy is read-only (its trial ended without a plan). */
   readOnly?: boolean;
@@ -33,12 +34,16 @@ export function authAs(opts: {
   operator?: boolean;
 }): AuthData {
   const grants = opts.grants ?? [];
+  const userID = opts.userID ?? newPublicId("user");
+  // AuthData carries ids only (ACA-2952): a server actor's fixed label rides as `actorLabel` (lib/
+  // caller-name.ts reads it first). A real member's id with no label keeps the name identity holds.
+  const label = opts.name ?? (opts.userID ? undefined : "Test User");
   return {
-    userID: opts.userID ?? newPublicId("user"),
-    displayName: opts.name ?? "Test User",
+    userID,
+    ...(label !== undefined ? { actorLabel: label } : {}),
     personID: null,
     method: "bearer",
-    sessionID: null,
+    sessionRef: null,
     tenantID: opts.tenantID,
     activeScopePath: null,
     grants,
@@ -50,3 +55,6 @@ export function authAs(opts: {
     ...(opts.operator ? { operator: true } : {}),
   };
 }
+
+/** The label a synthetic AuthData was made with (tests); "" when it has none. */
+export const syntheticName = (a: Pick<AuthData, "actorLabel">): string => a.actorLabel ?? "";

@@ -101,6 +101,7 @@ import type {
   SessionTrackerWire,
 } from "./wire";
 import { gate } from "./gate";
+import { callerName } from "./caller-name";
 
 /*
  * Family endpoints. A guardian reads and manages only their own children (another family's
@@ -736,7 +737,7 @@ export const setConsent = api(
             kind: req.kind,
             granted: req.granted,
             byUser: a.userID as never,
-            byName: a.displayName,
+            byName: await callerName(a),
             at: new Date(),
             note: req.note?.trim() || null,
             textVersion,
@@ -948,7 +949,7 @@ export const incident = api(
         if (!guardian)
           await recordAccess(
             em,
-            { userId: a.userID, name: a.displayName, role: primaryRole(a) },
+            { userId: a.userID, name: await callerName(a), role: primaryRole(a) },
             a.tenantID,
             x,
             "incident",
@@ -993,7 +994,7 @@ export const incidentAttachmentUrl = api(
         if (!guardian)
           await recordAccess(
             em,
-            { userId: a.userID, name: a.displayName, role: primaryRole(a) },
+            { userId: a.userID, name: await callerName(a), role: primaryRole(a) },
             a.tenantID,
             x,
             "incident",
@@ -1041,7 +1042,7 @@ export const signOffIncident = api(
         i.status = req.agreed ? "signed_off" : "disputed";
         i.signOff = {
           by: a.userID,
-          byName: a.displayName,
+          byName: await callerName(a),
           at: new Date().toISOString(),
           agreed: req.agreed,
           comment: req.comment?.trim() || null,

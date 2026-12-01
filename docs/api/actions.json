@@ -15,7 +15,7 @@
    "org": 12
   },
   "exposedWritesWithPermission": 729,
-  "exposedWritesWithGuardOnly": 219,
+  "exposedWritesWithGuardOnly": 228,
   "exposedWritesWithAudit": 578,
   "exposedWritesIdempotent": 936,
   "withRisk": 2866,
@@ -50809,7 +50809,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requirePasswordTurnstile"
+   ],
    "roleGates": [],
    "risk": "L4",
    "riskSource": "unknown",
@@ -51167,7 +51169,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requirePasswordTurnstile"
+   ],
    "roleGates": [],
    "risk": "L4",
    "riskSource": "unknown",
@@ -51389,7 +51393,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requirePasswordTurnstile"
+   ],
    "roleGates": [],
    "risk": "L4",
    "riskSource": "unknown",
@@ -51655,7 +51661,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requirePasswordTurnstile"
+   ],
    "roleGates": [],
    "risk": "L4",
    "riskSource": "unknown",
@@ -51787,7 +51795,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requirePasswordTurnstile"
+   ],
    "roleGates": [],
    "risk": "L4",
    "riskSource": "unknown",
@@ -51878,7 +51888,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requirePasswordTurnstile"
+   ],
    "roleGates": [],
    "risk": "L4",
    "riskSource": "unknown",
@@ -51895,8 +51907,8 @@
    },
    "input": {
     "type": "ForgotPasswordRequest",
-    "fields": 3,
-    "hash": "9a6836af6161"
+    "fields": 4,
+    "hash": "34a1f9c0b977"
    },
    "output": {
     "type": "ForgotPasswordResponse",
@@ -53164,7 +53176,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requirePasswordTurnstile"
+   ],
    "roleGates": [],
    "risk": "L4",
    "riskSource": "unknown",
@@ -53208,7 +53222,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requirePasswordTurnstile"
+   ],
    "roleGates": [],
    "risk": "L4",
    "riskSource": "unknown",
@@ -53252,7 +53268,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requirePasswordTurnstile"
+   ],
    "roleGates": [],
    "risk": "L4",
    "riskSource": "unknown",
@@ -53296,7 +53314,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requirePasswordTurnstile"
+   ],
    "roleGates": [],
    "risk": "L4",
    "riskSource": "unknown",
@@ -53830,7 +53850,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requirePasswordTurnstile"
+   ],
    "roleGates": [],
    "risk": "L4",
    "riskSource": "unknown",
@@ -55044,7 +55066,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requirePasswordTurnstile"
+   ],
    "roleGates": [],
    "risk": "L4",
    "riskSource": "unknown",
@@ -55061,8 +55085,8 @@
    },
    "input": {
     "type": "ResetPasswordRequest",
-    "fields": 2,
-    "hash": "04451c1733c1"
+    "fields": 4,
+    "hash": "24f06188c7cf"
    },
    "output": {
     "type": "ResetPasswordResponse",
@@ -55886,7 +55910,7 @@
    },
    "output": {
     "type": "SignupAvailabilityResponse",
-    "hash": "dbc7a1a19a67"
+    "hash": "85472b981d74"
    },
    "source": "services/platform/identity/signup.ts"
   },
@@ -56308,7 +56332,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requirePasswordTurnstile"
+   ],
    "roleGates": [],
    "risk": "L4",
    "riskSource": "unknown",

@@ -327,6 +327,14 @@ describe('owner decision 28 Nov 2026 ("all on now", FIG-88)', () => {
     );
     expect(AI_DAY1_ON).not.toContain("ai.publicHelp.turnstile");
   });
+
+  it("keeps Turnstile on the password forms off (inert) in every environment, global only (ACA-2952 wave 2)", () => {
+    const key = "identity.turnstile.passwordForms";
+    for (const env of APP_ENVS) expect([env, defaultFlags(env)[key]]).toEqual([env, false]);
+    expect(overrideRefusal(FLAG_CATALOGUE, key, "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBe("not_overridable");
+    expect(overrideRefusal(FLAG_CATALOGUE, key, "user", true)).toBe("not_overridable");
+  });
 });
 
 describe("AI platform kill switch", () => {

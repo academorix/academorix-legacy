@@ -162561,7 +162561,7 @@
     ],
     "name": "SignupOutboxResponse"
    },
-   "source": "services/platform/identity/signup.ts:553"
+   "source": "services/platform/identity/signup.ts:565"
   },
   {
    "service": "identity",
@@ -168212,6 +168212,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "turnstileToken",
+     "wireName": "turnstileToken",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -168229,7 +168238,7 @@
     ],
     "name": "ForgotPasswordResponse"
    },
-   "source": "services/platform/identity/password-reset.ts:61"
+   "source": "services/platform/identity/password-reset.ts:73"
   },
   {
    "service": "identity",
@@ -168312,6 +168321,24 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "turnstileToken",
+     "wireName": "turnstileToken",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "origin",
+     "wireName": "Origin",
+     "in": "header",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -168329,7 +168356,7 @@
     ],
     "name": "ResetPasswordResponse"
    },
-   "source": "services/platform/identity/password-reset.ts:108"
+   "source": "services/platform/identity/password-reset.ts:136"
   },
   {
    "service": "identity",
@@ -169030,7 +169057,7 @@
     ],
     "name": "AccountStatus"
    },
-   "source": "services/platform/identity/signup.ts:585"
+   "source": "services/platform/identity/signup.ts:597"
   },
   {
    "service": "identity",
@@ -174944,7 +174971,7 @@
     ],
     "name": "RegisterAccountResponse"
    },
-   "source": "services/platform/identity/signup.ts:305"
+   "source": "services/platform/identity/signup.ts:317"
   },
   {
    "service": "identity",
@@ -174969,15 +174996,19 @@
      },
      "captcha": {
       "type": "boolean"
+     },
+     "passwordCaptcha": {
+      "type": "boolean"
      }
     },
     "required": [
      "open",
-     "captcha"
+     "captcha",
+     "passwordCaptcha"
     ],
     "name": "SignupAvailabilityResponse"
    },
-   "source": "services/platform/identity/signup.ts:239"
+   "source": "services/platform/identity/signup.ts:250"
   },
   {
    "service": "identity",
@@ -175027,7 +175058,7 @@
      "status"
     ]
    },
-   "source": "services/platform/identity/signup.ts:510"
+   "source": "services/platform/identity/signup.ts:522"
   },
   {
    "service": "identity",
@@ -175067,7 +175098,7 @@
     ],
     "name": "SignupStatusResponse"
    },
-   "source": "services/platform/identity/signup.ts:493"
+   "source": "services/platform/identity/signup.ts:505"
   },
   {
    "service": "live",

@@ -23,7 +23,15 @@ export interface IdentityClient {
   /** Identifier-first: which methods and workspaces this email gets. */
   lookup(email: string): Promise<LookupResult>;
 
-  signInPassword(input: { email: string; password: string }): Promise<SignInOutcome>;
+  signInPassword(input: {
+    email: string;
+    password: string;
+    /**
+     * Cloudflare Turnstile token (action `password-sign-in`): the web sends one when the server
+     * asks (ACA-2952 wave 2); the native apps send none.
+     */
+    turnstileToken?: string;
+  }): Promise<SignInOutcome>;
   /**
    * WebAuthn; `email` is optional (discoverable credentials). `autoFill` is the browser's
    * conditional UI: the request stays pending until the person picks a passkey from the email

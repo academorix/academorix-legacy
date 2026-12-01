@@ -5,7 +5,7 @@ import { warn } from "encore.dev/log";
 
 import { coded, guard, withCode } from "../../lib/errors";
 import { clientIp, hit, type RateLimitRule } from "../../lib/rate-limit";
-import { getAuth, resetPageURLFor } from "./better-auth";
+import { getAuth, isTrustedHostname, opsOrigin, resetPageURLFor } from "./better-auth";
 import { signupAttempts } from "./cache";
 import { failureCode, raceToFloor } from "./equal-timing";
 import { rememberLocale } from "./mailer";
@@ -14,6 +14,7 @@ import {
   ORGANIZATION_SSO_ONLY_MESSAGE,
   passwordMessage,
 } from "./password-policy";
+import { requirePasswordTurnstile } from "./turnstile";
 
 /*
  * "Forgot password?" — the console's and the mobile app's way back into a password account.
@@ -30,6 +31,12 @@ import {
  * `Origin` is exactly the configured ops origin (`opsOrigin()`); never a caller-supplied address. Rate limits (cache, hashed keys): 10 / hour per IP and 3 / hour per
  * address for requests; 20 / hour per IP for resets. Better Auth's own limiter stays on outside
  * local. Both endpoints carry a credential (token / password) and are `sensitive`.
+ *
+ * Cloudflare Turnstile (ACA-2952 wave 2, flag `identity.turnstile.passwordForms`, off everywhere):
+ * while on, a browser's request (it has an `Origin`, not the Ops origin) carries `turnstileToken`
+ * (actions `password-reset` and `password-reset-confirm`), checked after the rate limits and
+ * before Better Auth is asked; fail closed (turnstile.ts `requirePasswordTurnstile`). The mobile app
+ * sends no `Origin` and is not asked. The refusal never depends on the address.
  */
 
 export const RESET_LIMITS = {
@@ -52,6 +59,11 @@ interface ForgotPasswordRequest {
   locale?: string;
   /** The browser's origin (the ops Worker forwards it): only the configured ops origin counts. */
   origin?: Header<"Origin">;
+  /**
+   * The Cloudflare Turnstile token (action `password-reset`). Required from a browser while
+   * `identity.turnstile.passwordForms` is on; the native apps send none.
+   */
+  turnstileToken?: string;
 }
 
 export interface ForgotPasswordResponse {
@@ -74,6 +86,15 @@ export const forgotPassword = api(
       const ip = callerIp();
       if (ip) await hit(signupAttempts, RESET_LIMITS.ip, ip);
       await hit(signupAttempts, RESET_LIMITS.email, email);
+      // ACA-2952 wave 2: after the limits (a refused bot still counts), before any address work.
+      await requirePasswordTurnstile({
+        token: req.turnstileToken,
+        action: "password-reset",
+        origin: req.origin,
+        opsOrigin: opsOrigin(),
+        remoteIp: ip,
+        hostAllowed: isTrustedHostname,
+      });
       if (req.locale) rememberLocale(email, req.locale);
       // Better Auth answers `{ status: true }` for an unknown address too and only emails a user that exists; delivery
       // failures are swallowed by the mailer. The email is raced against the shared floor (equal-timing.ts, ACA-1042),
@@ -99,6 +120,13 @@ interface ResetPasswordRequest {
   /** From the emailed link (`/reset-password?token=…`). */
   token: string;
   newPassword: string;
+  /**
+   * The Cloudflare Turnstile token (action `password-reset-confirm`). Required from a browser
+   * while `identity.turnstile.passwordForms` is on.
+   */
+  turnstileToken?: string;
+  /** The browser's origin: a request with one is asked for the token (the Ops origin is not). */
+  origin?: Header<"Origin">;
 }
 
 export interface ResetPasswordResponse {
@@ -134,6 +162,15 @@ export const resetPassword = api(
         );
       const ip = callerIp();
       if (ip) await hit(signupAttempts, RESET_LIMITS.confirmIp, ip);
+      // ACA-2952 wave 2: after the limit, before the token is looked at.
+      await requirePasswordTurnstile({
+        token: req.turnstileToken,
+        action: "password-reset-confirm",
+        origin: req.origin,
+        opsOrigin: opsOrigin(),
+        remoteIp: ip,
+        hostAllowed: isTrustedHostname,
+      });
       try {
         await getAuth().api.resetPassword({ body: { token, newPassword: password } });
       } catch (e) {

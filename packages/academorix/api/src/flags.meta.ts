@@ -345,6 +345,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "operator kill switch for passwordless Ops sign-in, on from day 1 (owner rule 20 Nov: all features on)",
   },
+  "identity.turnstile.passwordForms": {
+    owner: "platform",
+    permanent: true,
+    reason:
+      "ACA-2952 (HIGH, Cloudflare-first wave 2): password sign-in and password reset ask for a Cloudflare Turnstile token from a browser, fail closed; off everywhere until the CTO applies infra/cloudflare and the owner places the keys, then a kill switch kept for good",
+  },
   "identity.emailStepUpForEnrolled": {
     owner: "platform",
     expires: "2027-01-31",

@@ -561,8 +561,10 @@ function create(
       // factor needs a proved one; enrolment answers carry the new codes (backup-codes-plugin.ts).
       // After the operator and lock guards above, which only refuse.
       backupCodesPlugin(),
-      // ACA-2430: Cloudflare Turnstile on the web magic-link request (identity/turnstile.ts).
-      turnstilePlugin({ hostAllowed: isTrustedHostname }),
+      // ACA-2430: Cloudflare Turnstile on the web magic-link request (identity/turnstile.ts), and
+      // ACA-2952 wave 2: on password sign-in and Better Auth's own reset routes, from a browser
+      // that is not the Ops origin, while `identity.turnstile.passwordForms` is on.
+      turnstilePlugin({ hostAllowed: isTrustedHostname, opsOrigin }),
       // Clears the own-verification mark when a /verify-email request ends, even on a refusal.
       ownVerificationPlugin(),
       jwt({

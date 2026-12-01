@@ -3588,14 +3588,14 @@
    "service": "ai",
    "schedule": "55 3 * * *",
    "every": null,
-   "source": "services/platform/ai/src/modules/ai/actions/retention.action.ts"
+   "source": "services/platform/ai/src/infra/cron.ts"
   },
   {
    "name": "ai-video-reservation-expiry",
    "service": "ai",
    "schedule": null,
    "every": "1h",
-   "source": "services/platform/ai/src/modules/ai/actions/video-allowance.action.ts"
+   "source": "services/platform/ai/src/infra/cron.ts"
   },
   {
    "name": "assistant-approval-set-sweep",
@@ -3700,119 +3700,119 @@
    "service": "attendance",
    "schedule": null,
    "every": "1m",
-   "source": "services/academorix/attendance/src/modules/attendance/actions/outbox.action.ts"
+   "source": "services/academorix/attendance/src/infra/cron.ts"
   },
   {
    "name": "audit-retention-sweep",
    "service": "audit",
    "schedule": null,
    "every": "24h",
-   "source": "services/platform/audit/src/modules/audit/actions/retention.action.ts"
+   "source": "services/platform/audit/src/infra/cron.ts"
   },
   {
    "name": "calendar-sync-renew-channels",
    "service": "calendar-sync",
    "schedule": null,
    "every": "1h",
-   "source": "services/academorix/calendar-sync/src/modules/calendar_sync/actions/workers.action.ts"
+   "source": "services/academorix/calendar-sync/src/infra/cron.ts"
   },
   {
    "name": "commerce-credit-expiry",
    "service": "commerce",
    "schedule": "15 0 * * *",
    "every": null,
-   "source": "services/pay/commerce/src/modules/commerce/actions/internal.action.ts"
+   "source": "services/pay/commerce/src/infra/cron.ts"
   },
   {
    "name": "commerce-dunning",
    "service": "commerce",
    "schedule": "0 5 * * *",
    "every": null,
-   "source": "services/pay/commerce/src/modules/commerce/actions/internal.action.ts"
+   "source": "services/pay/commerce/src/infra/cron.ts"
   },
   {
    "name": "commerce-funding-holds",
    "service": "commerce",
    "schedule": null,
    "every": "1m",
-   "source": "services/pay/commerce/src/modules/entitlements/actions/funding.action.ts"
+   "source": "services/pay/commerce/src/infra/cron.ts"
   },
   {
    "name": "commerce-fx-backfill",
    "service": "commerce",
    "schedule": "40 4 * * *",
    "every": null,
-   "source": "services/pay/commerce/src/modules/commerce/actions/internal.action.ts"
+   "source": "services/pay/commerce/src/infra/cron.ts"
   },
   {
    "name": "commerce-guest-contacts-purge",
    "service": "commerce",
    "schedule": "40 1 * * *",
    "every": null,
-   "source": "services/pay/commerce/src/modules/commerce/actions/guest-invoice.action.ts"
+   "source": "services/pay/commerce/src/infra/cron.ts"
   },
   {
    "name": "commerce-job-inputs-sweep",
    "service": "commerce",
    "schedule": null,
    "every": "1h",
-   "source": "services/pay/commerce/src/modules/commerce/actions/job-inputs.action.ts"
+   "source": "services/pay/commerce/src/infra/cron.ts"
   },
   {
    "name": "commerce-outbox-relay",
    "service": "commerce",
    "schedule": null,
    "every": "1m",
-   "source": "services/pay/commerce/src/modules/commerce/actions/outbox.action.ts"
+   "source": "services/pay/commerce/src/infra/cron.ts"
   },
   {
    "name": "commerce-reconcile",
    "service": "commerce",
    "schedule": "30 4 * * *",
    "every": null,
-   "source": "services/pay/commerce/src/modules/commerce/actions/internal.action.ts"
+   "source": "services/pay/commerce/src/infra/cron.ts"
   },
   {
    "name": "commerce-retention-sweep",
    "service": "commerce",
    "schedule": null,
    "every": "24h",
-   "source": "services/pay/commerce/src/modules/commerce/actions/retention.action.ts"
+   "source": "services/pay/commerce/src/infra/cron.ts"
   },
   {
    "name": "commerce-settings-move",
    "service": "commerce",
    "schedule": "17 * * * *",
    "every": null,
-   "source": "services/pay/commerce/src/modules/commerce/actions/internal.action.ts"
+   "source": "services/pay/commerce/src/infra/cron.ts"
   },
   {
    "name": "commerce-unit-expiry",
    "service": "commerce",
    "schedule": "20 0 * * *",
    "every": null,
-   "source": "services/pay/commerce/src/modules/commerce/actions/internal.action.ts"
+   "source": "services/pay/commerce/src/infra/cron.ts"
   },
   {
    "name": "commerce-unresolved-reservations",
    "service": "commerce",
    "schedule": null,
    "every": "1h",
-   "source": "services/pay/commerce/src/modules/entitlements/actions/exceptions.action.ts"
+   "source": "services/pay/commerce/src/infra/cron.ts"
   },
   {
    "name": "commerce-zatca-submit",
    "service": "commerce",
    "schedule": null,
    "every": "5m",
-   "source": "services/pay/commerce/src/modules/commerce/actions/internal.action.ts"
+   "source": "services/pay/commerce/src/infra/cron.ts"
   },
   {
    "name": "community-consent-reconcile",
    "service": "community",
    "schedule": null,
    "every": "15m",
-   "source": "services/community/community/src/modules/data_lifecycle/actions/lifecycle.action.ts"
+   "source": "services/community/community/src/infra/cron.ts"
   },
   {
    "name": "community-image-scan",
@@ -3826,14 +3826,14 @@
    "service": "community",
    "schedule": "10 * * * *",
    "every": null,
-   "source": "services/community/community/src/modules/data_lifecycle/actions/lifecycle.action.ts"
+   "source": "services/community/community/src/infra/cron.ts"
   },
   {
    "name": "config-betterstack-heartbeat",
    "service": "config",
    "schedule": null,
    "every": "1h",
-   "source": "services/platform/config/scheduler-heartbeat.ts"
+   "source": "services/platform/config/src/infra/cron.ts"
   },
   {
    "name": "config-pubsub-canary",
@@ -3903,7 +3903,7 @@
    "service": "files",
    "schedule": null,
    "every": "1h",
-   "source": "services/platform/files/src/modules/files/actions/exports.action.ts"
+   "source": "services/platform/files/src/infra/cron.ts"
   },
   {
    "name": "files-notice-hold-sweep",
@@ -3917,14 +3917,14 @@
    "service": "files",
    "schedule": null,
    "every": "1h",
-   "source": "services/platform/files/src/modules/files/actions/object-cleanup.action.ts"
+   "source": "services/platform/files/src/infra/cron.ts"
   },
   {
    "name": "files-scan-sweep",
    "service": "files",
    "schedule": null,
    "every": "1m",
-   "source": "services/platform/files/src/modules/files/actions/scan.action.ts"
+   "source": "services/platform/files/src/infra/cron.ts"
   },
   {
    "name": "files-staff-photo-hash-backfill",
@@ -3938,21 +3938,21 @@
    "service": "finance",
    "schedule": null,
    "every": "5m",
-   "source": "services/pay/finance/src/modules/finance/actions/op.action.ts"
+   "source": "services/pay/finance/src/infra/cron.ts"
   },
   {
    "name": "finance-job-inputs-sweep",
    "service": "finance",
    "schedule": null,
    "every": "1h",
-   "source": "services/pay/finance/src/modules/reporting/actions/job-inputs.action.ts"
+   "source": "services/pay/finance/src/infra/cron.ts"
   },
   {
    "name": "finance-retention-sweep",
    "service": "finance",
    "schedule": null,
    "every": "24h",
-   "source": "services/pay/finance/src/modules/finance/actions/retention.action.ts"
+   "source": "services/pay/finance/src/infra/cron.ts"
   },
   {
    "name": "frontdesk-visitor-retention",
@@ -3980,14 +3980,14 @@
    "service": "iam",
    "schedule": null,
    "every": "1h",
-   "source": "services/platform/iam/src/modules/staff_invites/actions/invite-reminders.action.ts"
+   "source": "services/platform/iam/src/infra/cron.ts"
   },
   {
    "name": "iam-job-inputs-sweep",
    "service": "iam",
    "schedule": null,
    "every": "1h",
-   "source": "services/platform/iam/src/modules/staff_invites/actions/job-inputs.action.ts"
+   "source": "services/platform/iam/src/infra/cron.ts"
   },
   {
    "name": "identity-account-merge-sweep",
@@ -4050,14 +4050,14 @@
    "service": "identity",
    "schedule": null,
    "every": "24h",
-   "source": "services/id/identity/src/modules/security/events/security-events.event.ts"
+   "source": "services/id/identity/src/infra/cron.ts"
   },
   {
    "name": "identity-sso-domain-sweep",
    "service": "identity",
    "schedule": null,
    "every": "24h",
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts"
+   "source": "services/id/identity/src/infra/cron.ts"
   },
   {
    "name": "identity-verify-code-length",
@@ -4078,77 +4078,77 @@
    "service": "marketing",
    "schedule": null,
    "every": "5m",
-   "source": "services/academorix/marketing/src/modules/website_leads/actions/crm-twenty.action.ts"
+   "source": "services/academorix/marketing/src/infra/cron.ts"
   },
   {
    "name": "marketing-dispatch",
    "service": "marketing",
    "schedule": null,
    "every": "1m",
-   "source": "services/academorix/marketing/src/modules/campaigns/actions/api-campaigns.action.ts"
+   "source": "services/academorix/marketing/src/infra/cron.ts"
   },
   {
    "name": "marketing-job-inputs-sweep",
    "service": "marketing",
    "schedule": null,
    "every": "1h",
-   "source": "services/academorix/marketing/src/modules/campaigns/actions/job-inputs.action.ts"
+   "source": "services/academorix/marketing/src/infra/cron.ts"
   },
   {
    "name": "marketing-site-downloads-sweep",
    "service": "marketing",
    "schedule": null,
    "every": "1h",
-   "source": "services/academorix/marketing/src/modules/site/actions/site-downloads.action.ts"
+   "source": "services/academorix/marketing/src/infra/cron.ts"
   },
   {
    "name": "marketing-site-forms-sweep",
    "service": "marketing",
    "schedule": null,
    "every": "5m",
-   "source": "services/academorix/marketing/src/modules/site/actions/site-forms.action.ts"
+   "source": "services/academorix/marketing/src/infra/cron.ts"
   },
   {
    "name": "marketing-site-images-sweep",
    "service": "marketing",
    "schedule": null,
    "every": "1h",
-   "source": "services/academorix/marketing/src/modules/site/actions/site-images.action.ts"
+   "source": "services/academorix/marketing/src/infra/cron.ts"
   },
   {
    "name": "marketing-site-post-check",
    "service": "marketing",
    "schedule": "30 3 * * *",
    "every": null,
-   "source": "services/academorix/marketing/src/modules/site/actions/site-post-checks.action.ts"
+   "source": "services/academorix/marketing/src/infra/cron.ts"
   },
   {
    "name": "marketing-site-schedules",
    "service": "marketing",
    "schedule": null,
    "every": "1m",
-   "source": "services/academorix/marketing/src/modules/site/actions/site-schedule.action.ts"
+   "source": "services/academorix/marketing/src/infra/cron.ts"
   },
   {
    "name": "marketing-website-leads-retry",
    "service": "marketing",
    "schedule": null,
    "every": "5m",
-   "source": "services/academorix/marketing/src/modules/website_leads/actions/website-leads.action.ts"
+   "source": "services/academorix/marketing/src/infra/cron.ts"
   },
   {
    "name": "marketing-widget-connect-sweep",
    "service": "marketing",
    "schedule": null,
    "every": "24h",
-   "source": "services/academorix/marketing/src/modules/site/actions/site-widget-connect.action.ts"
+   "source": "services/academorix/marketing/src/infra/cron.ts"
   },
   {
    "name": "marketing-widget-keys-sweep",
    "service": "marketing",
    "schedule": null,
    "every": "24h",
-   "source": "services/academorix/marketing/src/modules/site/actions/site-widget-keys.action.ts"
+   "source": "services/academorix/marketing/src/infra/cron.ts"
   },
   {
    "name": "mediaday-meter-jobs",
@@ -4190,49 +4190,49 @@
    "service": "messaging",
    "schedule": "30 3 * * *",
    "every": null,
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts"
+   "source": "services/academorix/messaging/src/infra/cron.ts"
   },
   {
    "name": "notifications-background-jobs",
    "service": "notifications",
    "schedule": null,
    "every": "1m",
-   "source": "services/platform/notifications/src/modules/notifications/actions/jobs.action.ts"
+   "source": "services/platform/notifications/src/infra/cron.ts"
   },
   {
    "name": "notifications-betterstack-heartbeat",
    "service": "notifications",
    "schedule": null,
    "every": "5m",
-   "source": "services/platform/notifications/src/modules/notifications/actions/betterstack-heartbeat.action.ts"
+   "source": "services/platform/notifications/src/infra/cron.ts"
   },
   {
    "name": "notifications-deliveries",
    "service": "notifications",
    "schedule": null,
    "every": "1m",
-   "source": "services/platform/notifications/src/modules/notifications/actions/api.action.ts"
+   "source": "services/platform/notifications/src/infra/cron.ts"
   },
   {
    "name": "notifications-digests",
    "service": "notifications",
    "schedule": null,
    "every": "15m",
-   "source": "services/platform/notifications/src/modules/notifications/actions/api.action.ts"
+   "source": "services/platform/notifications/src/infra/cron.ts"
   },
   {
    "name": "notifications-whatsapp-templates",
    "service": "notifications",
    "schedule": null,
    "every": "1h",
-   "source": "services/platform/notifications/src/modules/whatsapp/actions/whatsapp-templates.action.ts"
+   "source": "services/platform/notifications/src/infra/cron.ts"
   },
   {
    "name": "notifications-workflows",
    "service": "notifications",
    "schedule": null,
    "every": "1m",
-   "source": "services/platform/notifications/src/modules/notifications/actions/jobs.action.ts"
+   "source": "services/platform/notifications/src/infra/cron.ts"
   },
   {
    "name": "ocr-sweep",
@@ -4288,21 +4288,21 @@
    "service": "people",
    "schedule": null,
    "every": "5m",
-   "source": "services/academorix/people/src/modules/crm/actions/sweep.action.ts"
+   "source": "services/academorix/people/src/infra/cron.ts"
   },
   {
    "name": "people-facts-sweep",
    "service": "people",
    "schedule": null,
    "every": "2m",
-   "source": "services/academorix/people/src/modules/athletes/actions/facts-sweep.action.ts"
+   "source": "services/academorix/people/src/infra/cron.ts"
   },
   {
    "name": "people-job-inputs-sweep",
    "service": "people",
    "schedule": null,
    "every": "1h",
-   "source": "services/academorix/people/src/modules/athletes/actions/job-inputs.action.ts"
+   "source": "services/academorix/people/src/infra/cron.ts"
   },
   {
    "name": "people-registration-kit-relay",
@@ -4316,7 +4316,7 @@
    "service": "people",
    "schedule": "30 2 * * *",
    "every": null,
-   "source": "services/academorix/people/src/modules/crm/actions/website-lead.action.ts"
+   "source": "services/academorix/people/src/infra/cron.ts"
   },
   {
    "name": "person-registry-link-expiry",
@@ -4330,28 +4330,28 @@
    "service": "reports",
    "schedule": null,
    "every": "15m",
-   "source": "services/academorix/reports/src/modules/digests/actions/cron.action.ts"
+   "source": "services/academorix/reports/src/infra/cron.ts"
   },
   {
    "name": "reports-job-inputs-sweep",
    "service": "reports",
    "schedule": null,
    "every": "1h",
-   "source": "services/academorix/reports/src/modules/digests/actions/job-inputs.action.ts"
+   "source": "services/academorix/reports/src/infra/cron.ts"
   },
   {
    "name": "reports-weekly-digests",
    "service": "reports",
    "schedule": null,
    "every": "1h",
-   "source": "services/academorix/reports/src/modules/digests/actions/weekly-digest.action.ts"
+   "source": "services/academorix/reports/src/infra/cron.ts"
   },
   {
    "name": "safety-credential-expiry",
    "service": "safety",
    "schedule": "0 4 * * *",
    "every": null,
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts"
+   "source": "services/care/safety/src/infra/cron.ts"
   },
   {
    "name": "safety-dsl-rota-check",
@@ -4372,56 +4372,56 @@
    "service": "safety",
    "schedule": null,
    "every": "5m",
-   "source": "services/care/safety/src/modules/emergency/actions/emergency-heartbeat.action.ts"
+   "source": "services/care/safety/src/infra/cron.ts"
   },
   {
    "name": "safety-emergency-sweep",
    "service": "safety",
    "schedule": null,
    "every": "1m",
-   "source": "services/care/safety/src/modules/emergency/actions/emergency-sweeper.action.ts"
+   "source": "services/care/safety/src/infra/cron.ts"
   },
   {
    "name": "safety-late-pickups",
    "service": "safety",
    "schedule": null,
    "every": "5m",
-   "source": "services/care/safety/src/modules/session_safety/actions/late-pickup.action.ts"
+   "source": "services/care/safety/src/infra/cron.ts"
   },
   {
    "name": "safety-no-lead-reminder",
    "service": "safety",
    "schedule": "0 7 * * *",
    "every": null,
-   "source": "services/care/safety/src/modules/safeguarding/actions/no-lead.action.ts"
+   "source": "services/care/safety/src/infra/cron.ts"
   },
   {
    "name": "safety-retention-sweep",
    "service": "safety",
    "schedule": null,
    "every": "24h",
-   "source": "services/care/safety/src/modules/safeguarding/actions/retention.action.ts"
+   "source": "services/care/safety/src/infra/cron.ts"
   },
   {
    "name": "scheduling-coach-reminders",
    "service": "scheduling",
    "schedule": null,
    "every": "15m",
-   "source": "services/academorix/scheduling/src/modules/scheduling/actions/coach-reminders.action.ts"
+   "source": "services/academorix/scheduling/src/infra/cron.ts"
   },
   {
    "name": "scheduling-smart-rsvp-reminders",
    "service": "scheduling",
    "schedule": null,
    "every": "15m",
-   "source": "services/academorix/scheduling/src/modules/scheduling/actions/smart-reminder.action.ts"
+   "source": "services/academorix/scheduling/src/infra/cron.ts"
   },
   {
    "name": "scheduling-waitlist-offers",
    "service": "scheduling",
    "schedule": null,
    "every": "5m",
-   "source": "services/academorix/scheduling/src/modules/scheduling/actions/waitlist.action.ts"
+   "source": "services/academorix/scheduling/src/infra/cron.ts"
   },
   {
    "name": "showcase-handoffs",
@@ -4456,7 +4456,7 @@
    "service": "video-analysis",
    "schedule": "25 3 * * *",
    "every": null,
-   "source": "services/vision/video-analysis/src/modules/skills_challenges/actions/skills-internal.action.ts"
+   "source": "services/vision/video-analysis/src/infra/cron.ts"
   },
   {
    "name": "studio-event-map-retention",
@@ -4498,91 +4498,91 @@
    "service": "support",
    "schedule": null,
    "every": "1h",
-   "source": "services/platform/support/src/modules/support/actions/health-history.action.ts"
+   "source": "services/platform/support/src/infra/cron.ts"
   },
   {
    "name": "tenancy-custom-domain-health",
    "service": "tenancy",
    "schedule": "0 2 * * *",
    "every": null,
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts"
+   "source": "services/platform/tenancy/src/infra/cron.ts"
   },
   {
    "name": "tenancy-custom-domain-sweep",
    "service": "tenancy",
    "schedule": null,
    "every": "5m",
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts"
+   "source": "services/platform/tenancy/src/infra/cron.ts"
   },
   {
    "name": "tenancy-demo-seed-recover",
    "service": "tenancy",
    "schedule": null,
    "every": "5m",
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts"
+   "source": "services/platform/tenancy/src/infra/cron.ts"
   },
   {
    "name": "tenancy-dunning-sweep",
    "service": "tenancy",
    "schedule": null,
    "every": "1h",
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts"
+   "source": "services/platform/tenancy/src/infra/cron.ts"
   },
   {
    "name": "tenancy-erasure-certificate-sweep",
    "service": "tenancy",
    "schedule": null,
    "every": "24h",
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts"
+   "source": "services/platform/tenancy/src/infra/cron.ts"
   },
   {
    "name": "tenancy-erasure-sweep",
    "service": "tenancy",
    "schedule": null,
    "every": "1h",
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts"
+   "source": "services/platform/tenancy/src/infra/cron.ts"
   },
   {
    "name": "tenancy-erasure-tombstone-sweep",
    "service": "tenancy",
    "schedule": null,
    "every": "24h",
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts"
+   "source": "services/platform/tenancy/src/infra/cron.ts"
   },
   {
    "name": "tenancy-founding-notice-sweep",
    "service": "tenancy",
    "schedule": null,
    "every": "1h",
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts"
+   "source": "services/platform/tenancy/src/infra/cron.ts"
   },
   {
    "name": "tenancy-job-inputs-sweep",
    "service": "tenancy",
    "schedule": null,
    "every": "1h",
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/job-inputs.action.ts"
+   "source": "services/platform/tenancy/src/infra/cron.ts"
   },
   {
    "name": "tenancy-org-owner-backfill",
    "service": "tenancy",
    "schedule": null,
    "every": "6h",
-   "source": "services/platform/tenancy/src/modules/org/actions/org-jobs.action.ts"
+   "source": "services/platform/tenancy/src/infra/cron.ts"
   },
   {
    "name": "tenancy-org-rollups",
    "service": "tenancy",
    "schedule": null,
    "every": "10m",
-   "source": "services/platform/tenancy/src/modules/org/actions/org-jobs.action.ts"
+   "source": "services/platform/tenancy/src/infra/cron.ts"
   },
   {
    "name": "tenancy-realm-host-sweep",
    "service": "tenancy",
    "schedule": null,
    "every": "24h",
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/realms.action.ts"
+   "source": "services/platform/tenancy/src/infra/cron.ts"
   },
   {
    "name": "tenancy-requirements-adopt",
@@ -4596,42 +4596,42 @@
    "service": "tenancy",
    "schedule": null,
    "every": "15m",
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts"
+   "source": "services/platform/tenancy/src/infra/cron.ts"
   },
   {
    "name": "tenancy-staff-photo-purge",
    "service": "tenancy",
    "schedule": null,
    "every": "6h",
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts"
+   "source": "services/platform/tenancy/src/infra/cron.ts"
   },
   {
    "name": "tenancy-staff-transfer-sweep",
    "service": "tenancy",
    "schedule": null,
    "every": "1h",
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts"
+   "source": "services/platform/tenancy/src/infra/cron.ts"
   },
   {
    "name": "tenancy-trial-sweep",
    "service": "tenancy",
    "schedule": null,
    "every": "1h",
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts"
+   "source": "services/platform/tenancy/src/infra/cron.ts"
   },
   {
    "name": "tenancy-type-modules-move",
    "service": "tenancy",
    "schedule": null,
    "every": "10m",
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/type-modules.action.ts"
+   "source": "services/platform/tenancy/src/infra/cron.ts"
   },
   {
    "name": "tenancy-workflows",
    "service": "tenancy",
    "schedule": null,
    "every": "1m",
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/jobs.action.ts"
+   "source": "services/platform/tenancy/src/infra/cron.ts"
   },
   {
    "name": "verification-evidence-retention",
@@ -4645,21 +4645,21 @@
    "service": "video-analysis",
    "schedule": null,
    "every": "10m",
-   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/worker-api.action.ts"
+   "source": "services/vision/video-analysis/src/infra/cron.ts"
   },
   {
    "name": "video-highlights-retention",
    "service": "video-analysis",
    "schedule": "45 3 * * *",
    "every": null,
-   "source": "services/vision/video-analysis/src/modules/highlights/actions/highlights-internal.action.ts"
+   "source": "services/vision/video-analysis/src/infra/cron.ts"
   },
   {
    "name": "video-raw-retention",
    "service": "video-analysis",
    "schedule": "15 3 * * *",
    "every": null,
-   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/internal.action.ts"
+   "source": "services/vision/video-analysis/src/infra/cron.ts"
   },
   {
    "name": "video-season-reel-retention",
@@ -4680,7 +4680,7 @@
    "service": "video-analysis",
    "schedule": "55 3 * * *",
    "every": null,
-   "source": "services/vision/video-analysis/src/modules/trial_day/actions/trial-day-api.action.ts"
+   "source": "services/vision/video-analysis/src/infra/cron.ts"
   },
   {
    "name": "webhooks-purge-deliveries",

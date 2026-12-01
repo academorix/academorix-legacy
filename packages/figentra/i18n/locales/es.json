@@ -17565,6 +17565,7 @@
   "error.code.files_media_cannot_be_used_here": "Los medios de la mediateca no se pueden usar aquí. Sube un archivo en su lugar.",
   "error.code.files_media_manage_required": "Solo los propietarios y administradores de la academia pueden gestionar la mediateca.",
   "error.code.files_media_purpose_not_in_library": "La mediateca solo contiene fotos de la comunidad, de objetivos y del personal.",
+  "error.code.files_media_staff_photo_notice_pending": "Esta foto no puede ir donde la ven las familias hasta que el miembro del personal que aparece en ella acepte el aviso de fotos.",
   "error.code.files_media_takedown_reason_required": "Indica por qué se retira esta foto.",
   "nav.item.media-library": "Mediateca",
   "nav.desc.media-library": "Fotos con consentimiento y su retirada",

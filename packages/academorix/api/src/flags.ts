@@ -2460,6 +2460,21 @@ export const CAPABILITY_FLAGS = {
    */
   "workforce.staffStatus": offEverywhere("Workforce: staff status word", true),
   /**
+   * Staff photo notice, the two remaining leaks (ACA-683 promotion #8c, ACA-2964 / ACA-2965): while
+   * a staff member has not acknowledged the photo notice line (`staff.photo.requireAcknowledgement`,
+   * on by default), (a) a published Showcase output carrying their photo is hidden from families
+   * (its community copy is signed for nobody; never deleted) and comes back by itself once they
+   * acknowledge, and (b) the media library refuses to copy their photo into a slot families see
+   * (a community post), while posts already copied are hidden the same way. Hide and restore are
+   * audited with ids only. OFF everywhere, platform only (crons read it, no member behind them):
+   * HIGH risk, it stays off until the adversarial verify passes. Off releases every hold within
+   * one sweep (5 minutes).
+   */
+  "staffPhoto.hideUnacknowledgedPublished": offEverywhere(
+    "Staff photos: hide published family-visible copies until the notice is acknowledged",
+    false,
+  ),
+  /**
    * The console's new shell (console revamp R1-04 to R1-15, docs/plans/console-revamp-2026-11-13.md
    * section 4): the new frame, rail, top bar, panel slot, account menu, Settings window and Activity.
    * On everywhere from day 1 (owner rule, 20 Nov: every feature ships enabled); an academy or a

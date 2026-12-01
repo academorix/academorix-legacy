@@ -938,6 +938,16 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
     expect(overrideRefusal(FLAG_CATALOGUE, "venue.cameras", "user", true)).toBe("not_overridable");
   });
 
+  it("staff photo notice hide (ACA-683 #8c): off everywhere, platform only, a dated rollout", () => {
+    const KEY = "staffPhoto.hideUnacknowledgedPublished";
+    for (const env of ENVS) expect([env, at(env, KEY)]).toEqual([env, false]);
+    expect(overrideRefusal(FLAG_CATALOGUE, KEY, "tenant", true)).toBe("not_overridable");
+    expect(overrideRefusal(FLAG_CATALOGUE, KEY, "user", true)).toBe("not_overridable");
+    expect(overrideRefusal(FLAG_CATALOGUE, KEY, "global", true)).toBeNull();
+    expect(STAGING_ONLY.has(KEY)).toBe(false);
+    expect(FLAG_META[KEY]).toMatchObject({ owner: "safety", removal: "ACA-2964" });
+  });
+
   it("coach live view (ACA-2833): off everywhere, per academy only, in no all-on list", () => {
     for (const env of ENVS) expect([env, at(env, "venue.cameras.liveView")]).toEqual([env, false]);
     expect(overrideRefusal(FLAG_CATALOGUE, "venue.cameras.liveView", "tenant", true)).toBeNull();

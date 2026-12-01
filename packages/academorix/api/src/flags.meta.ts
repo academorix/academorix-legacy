@@ -1257,6 +1257,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "server only (ACA-1837): off everywhere until the screens exist and a Platform Operator turns it on for an academy",
     removal: "services/academy/workforce/README.md",
   },
+  "staffPhoto.hideUnacknowledgedPublished": {
+    owner: "safety",
+    expires: "2027-01-31",
+    reason:
+      "HIGH-risk rollout (ACA-683 promotion #8c): off until the adversarial verify passes, then on everywhere and the flag removed",
+    removal: "ACA-2964",
+  },
   "console.shell.v2": {
     owner: "build-lane",
     expires: "2026-12-04",

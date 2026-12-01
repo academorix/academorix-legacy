@@ -36961,6 +36961,8 @@
   "error.code.iam_dsl_ops_confirm_not_single_owner": "इस अकादमी के एक से ज़्यादा मालिक हैं, इसलिए इसकी पुष्टि उसका कोई दूसरा मालिक करेगा, Academorix Ops नहीं।",
   "error.code.iam_dsl_ops_confirmer_in_grant": "आप इस अकादमी के मालिक हैं या इस अनुदान से जुड़े व्यक्ति हैं, इसलिए आप इसकी पुष्टि नहीं कर सकते।",
   "error.code.iam_grant_more_time_refused": "यह पहुँच वापस लें और नई समाप्ति तिथि के साथ इसे फिर से दें।",
+  "console.settings.users.nameLead.refused": "यह पहुँच केवल सुरक्षा प्रमुख दे सकते हैं, और मालिक के पास यह नहीं होती। इसके बजाय “सुरक्षा प्रमुख नामित करें” का उपयोग करें: आप किसी को नामित करते हैं, वे स्वीकार करते हैं, और अकादमी में एक ही मालिक होने पर Academorix Ops पुष्टि करता है।",
+  "console.settings.users.nameLead.action": "सुरक्षा प्रमुख नामित करें",
   "console.setup.requirements.lead.changeTitle": "सुरक्षा प्रमुख बदलें",
   "console.setup.requirements.lead.trainingValidTo": "प्रशिक्षण {date} तक वैध",
   "console.setup.requirements.lead.nowTitle": "अभी",

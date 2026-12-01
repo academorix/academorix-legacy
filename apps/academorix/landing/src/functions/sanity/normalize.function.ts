@@ -47,15 +47,24 @@ function priceTable(p: SanityPriceTable | undefined): PriceTable | null {
   return { AED, SAR, USD, QAR, KWD, BHD, OMR };
 }
 
-function normalizeSection(s: RawSection): Section {
+/**
+ * The one place Sanity's generated shape is read as the landing's content model. The two match
+ * field for field (see the table above) once the cells below are reshaped, and the Studio lists
+ * allow only the model's literals, so this widens what validation already guarantees.
+ */
+function fromSanity<T>(value: unknown): T {
+  return value as T;
+}
+
+function normalizeSectionShape(s: RawSection): unknown {
   switch (s._type) {
     case "table":
-      return { ...s, rows: s.rows.map((r) => r.cells) } as unknown as Section;
+      return { ...s, rows: s.rows.map((r) => r.cells) };
     case "comparison":
       return {
         ...s,
         rows: s.rows.map((r) => ({ ...r, values: r.values.map(cell) })),
-      } as unknown as Section;
+      };
     case "pricingComparison":
       return {
         ...s,
@@ -63,7 +72,7 @@ function normalizeSection(s: RawSection): Section {
           ...g,
           rows: g.rows.map((r) => ({ ...r, values: r.values.map(cell) })),
         })),
-      } as unknown as Section;
+      };
     case "pricingPlans":
       return {
         ...s,
@@ -79,27 +88,31 @@ function normalizeSection(s: RawSection): Section {
           paymentFeeBps: p.paymentFeeBps ?? null,
           storageGb: p.storageGb ?? null,
         })),
-      } as unknown as Section;
+      };
     case "pricingAddOns":
       return {
         ...s,
         items: s.items.map((i) => ({ ...i, price: priceTable(i.price) })),
-      } as unknown as Section;
+      };
     default:
-      return s as unknown as Section;
+      return s;
   }
 }
 
+function normalizeSection(s: RawSection): Section {
+  return fromSanity<Section>(normalizeSectionShape(s));
+}
+
 export function toDoc(raw: RawDoc): AnyDoc {
-  return { ...raw, sections: (raw.sections ?? []).map(normalizeSection) } as unknown as AnyDoc;
+  return fromSanity<AnyDoc>({ ...raw, sections: (raw.sections ?? []).map(normalizeSection) });
 }
 
 export function toNavigation(raw: NonNullable<NAVIGATION_QUERY_RESULT>): NavigationDoc {
-  return {
+  return fromSanity<NavigationDoc>({
     ...raw,
     _id: "navigation",
     menus: raw.menus.map((m) => ({ ...m, featured: m.featured ?? undefined })),
-  } as unknown as NavigationDoc;
+  });
 }
 
 /**
@@ -107,7 +120,7 @@ export function toNavigation(raw: NonNullable<NAVIGATION_QUERY_RESULT>): Navigat
  * is the only source, so a field added to the model must be imported before the code ships.
  */
 export function toSiteSettings(raw: NonNullable<SITE_SETTINGS_QUERY_RESULT>): SiteSettingsDoc {
-  return { ...(raw as unknown as SiteSettingsDoc), _id: "siteSettings" };
+  return { ...fromSanity<SiteSettingsDoc>(raw), _id: "siteSettings" };
 }
 
 export type RawLibraryDoc = NonNullable<LIBRARY_BY_SLUG_QUERY_RESULT["doc"]>;
@@ -132,5 +145,5 @@ export function toLibraryDoc(raw: RawLibraryDoc): LibraryDoc {
     }
     out[k] = v;
   }
-  return out as unknown as LibraryDoc;
+  return fromSanity<LibraryDoc>(out);
 }

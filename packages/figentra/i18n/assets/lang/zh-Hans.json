@@ -784,6 +784,8 @@
   "error.code.iam_dsl_ops_confirm_not_single_owner": "该学院有不止一位所有者，因此应由其另一位所有者确认，而不是 Academorix Ops。",
   "error.code.iam_dsl_ops_confirmer_in_grant": "你是该学院的所有者或此授权的相关人员，因此不能确认。",
   "error.code.iam_grant_more_time_refused": "请撤销此访问权限，然后以新的结束日期重新授予。",
+  "console.settings.users.nameLead.refused": "只有儿童保护负责人才能授予此权限，所有者并不持有。请改用“指定儿童保护负责人”：您指定一个人，对方接受，若学院只有一位所有者，则由 Academorix Ops 确认。",
+  "console.settings.users.nameLead.action": "指定儿童保护负责人",
   "error.code.idempotency_key_invalid": "请求的安全密钥无效。请重新加载后重试。",
   "error.code.idempotency_key_required": "请求缺少安全密钥。请重新加载后重试。",
   "error.code.invalid_cursor": "页面引用已失效。请重新加载列表。",

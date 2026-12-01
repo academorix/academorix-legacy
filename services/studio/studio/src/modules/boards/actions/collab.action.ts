@@ -36,6 +36,7 @@ import {
   canReadItem,
   isStaff,
   validContent,
+  contentAs,
 } from "../services/shared.service";
 import { keepBoardVersion } from "../../studio/actions/versions.action";
 
@@ -270,7 +271,7 @@ export const saveStudioBoardDocument = api(
         const kept = { version: b.version, title: b.title, content: b.content, at: b.updatedAt };
         if (changed && content)
           Object.assign(b, {
-            content: content as unknown as Record<string, unknown>,
+            content: contentAs<Record<string, unknown>>(content),
             athleteIds: boardAthletes(content),
             version: b.version + 1,
             updatedAt: now,

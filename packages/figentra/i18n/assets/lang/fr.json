@@ -37131,6 +37131,8 @@
   "error.code.iam_dsl_ops_confirm_not_single_owner": "Cette académie a plusieurs propriétaires : c'est un autre de ses propriétaires qui confirme, pas Academorix Ops.",
   "error.code.iam_dsl_ops_confirmer_in_grant": "Vous êtes propriétaire de cette académie ou concerné par cette attribution : vous ne pouvez pas la confirmer.",
   "error.code.iam_grant_more_time_refused": "Révoquez cet accès et accordez-le à nouveau avec la nouvelle date de fin.",
+  "console.settings.users.nameLead.refused": "Seul un responsable de la protection peut accorder cet accès, et un propriétaire ne l'a pas. Utilisez plutôt « Désigner le responsable de la protection » : vous désignez quelqu'un, cette personne accepte, et Academorix Ops confirme quand l'académie n'a qu'un propriétaire.",
+  "console.settings.users.nameLead.action": "Désigner le responsable de la protection",
   "console.setup.requirements.lead.changeTitle": "Changez le responsable de la protection",
   "console.setup.requirements.lead.trainingValidTo": "Formation valide jusqu'au {date}",
   "console.setup.requirements.lead.nowTitle": "Actuellement",

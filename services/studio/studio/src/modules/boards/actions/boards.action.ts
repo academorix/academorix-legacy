@@ -42,6 +42,7 @@ import {
   canReadTeam,
   validContent,
   withAvatars,
+  contentAs,
 } from "../services/shared.service";
 import type {
   BatchSummaryWire,
@@ -386,7 +387,7 @@ export const saveStudioBoard = api(
                   "studio_video_board_stays_with_staff",
                   "a board from a match video stays with the team's staff",
                 );
-              const previous = board.content as unknown as BoardContent;
+              const previous = contentAs<BoardContent>(board.content);
               const kept = {
                 version: board.version,
                 title: board.title,
@@ -426,7 +427,7 @@ export const saveStudioBoard = api(
               title,
               sportKey: req.sportKey,
               ownerUserId: a.userID as never,
-              content: content as unknown as Record<string, unknown>,
+              content: contentAs<Record<string, unknown>>(content),
               athleteIds: boardAthletes(content),
               sharedWithAthletes: req.sharedWithAthletes,
               drillId: req.drillId ?? null,

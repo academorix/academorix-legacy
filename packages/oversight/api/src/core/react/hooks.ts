@@ -34,6 +34,14 @@ type Arg<K extends Call> = Parameters<OversightCalls[K]>[0];
 type Result<K extends Call> = Awaited<ReturnType<OversightCalls[K]>>;
 type Run<R> = (input: unknown, options?: CallOptions) => Promise<R>;
 
+/**
+ * One call of the API by name, typed by its method. The call set is a union of functions, which
+ * TypeScript cannot call with a generic key, so this is the one place the three hooks below
+ * read it as `Run`; the callers' own types (`Arg`, `Result`) carry the contract.
+ */
+const runOf = <K extends Call>(api: OversightCalls, method: K): Run<Result<K>> =>
+  api[method] as unknown as Run<Result<K>>;
+
 /** The key of a read: `["oversight", <domain root>, <method>, <query>]`. */
 export const oversightKey = (root: string, method: string, query?: unknown) =>
   ["oversight", root, method, query ?? null] as const;
@@ -68,8 +76,7 @@ export function oversightReadOptions<K extends Call>(
   return {
     queryKey: oversightKey(root, method, query),
     // react-query's signal fires when the screen leaves or the query is cancelled: the call stops.
-    queryFn: ({ signal }: { signal: AbortSignal }) =>
-      (api[method] as unknown as Run<Result<K>>)(query, { signal }),
+    queryFn: ({ signal }: { signal: AbortSignal }) => runOf(api, method)(query, { signal }),
     enabled: options.enabled,
     placeholderData: options.keepPrevious ? keepPreviousData : undefined,
     refetchInterval: options.refetchInterval,
@@ -118,10 +125,9 @@ export function oversightInfiniteOptions<K extends PagedCall>(
     // The cursor is not part of the key: every page of one list belongs to one query.
     queryKey: oversightPagesKey(root, method, input),
     queryFn: ({ pageParam, signal }: { pageParam: string | undefined; signal: AbortSignal }) =>
-      (api[method] as unknown as Run<Result<K>>)(
-        pageParam === undefined ? input : { ...input, cursor: pageParam },
-        { signal },
-      ),
+      runOf(api, method)(pageParam === undefined ? input : { ...input, cursor: pageParam }, {
+        signal,
+      }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last: Result<K>) => (last as Page<unknown>).nextCursor,
     enabled: options.enabled,
@@ -226,7 +232,7 @@ export function oversightWriteOptions<K extends Call>(
       const intent = extras?.intentKey ?? hookIntent;
       const given = (input as { idempotencyKey?: string }).idempotencyKey;
       const idempotencyKey = given ?? (intent ? keyOf(intent) : newIdempotencyKey());
-      const result = await (api[method] as unknown as Run<Result<K>>)(
+      const result = await runOf(api, method)(
         { ...input, idempotencyKey },
         extras?.signal ? { signal: extras.signal } : undefined,
       );

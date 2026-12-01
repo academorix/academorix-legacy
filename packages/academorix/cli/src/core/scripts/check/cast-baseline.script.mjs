@@ -102,11 +102,19 @@ export function stripComments(text) {
   return out.join("\n");
 }
 
+/** True when `index` sits inside a double-quoted string on its line (prose such as "view it as any role" is not a cast). */
+function insideString(text, index) {
+  const lineStart = text.lastIndexOf("\n", index - 1) + 1;
+  const quotes = text.slice(lineStart, index).match(/(?<!\\)"/g) ?? [];
+  return quotes.length % 2 === 1;
+}
+
 /** { never, unknownAs, any } for one file's text. */
 export function countCasts(text) {
   const clean = stripComments(text);
   const counts = {};
-  for (const { key, pattern } of CAST_KINDS) counts[key] = (clean.match(pattern) ?? []).length;
+  for (const { key, pattern } of CAST_KINDS)
+    counts[key] = [...clean.matchAll(pattern)].filter((m) => !insideString(clean, m.index)).length;
   return counts;
 }
 

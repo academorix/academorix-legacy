@@ -86,6 +86,12 @@ test("comments are not casts", () => {
   assert.equal(stripComments("a\n// b\nc"), "a\nc");
 });
 
+test("words inside a double-quoted string are not casts", () => {
+  assert.equal(countCasts('{ "Preview the app as any role": "x" }\n').any, 0);
+  assert.equal(countCasts('const a = "as never"; b as never\n').never, 1);
+  assert.equal(countCasts('f("a", b as any)\n').any, 1);
+});
+
 test("each cast is counted once, and `as unknown as never` is one of each", () => {
   assert.deepEqual(countCasts("a as never; b as never"), { never: 2, unknownAs: 0, any: 0 });
   assert.deepEqual(countCasts("a as unknown as never"), { never: 1, unknownAs: 1, any: 0 });

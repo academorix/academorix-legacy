@@ -2103,6 +2103,8 @@
   "error.code.iam_dsl_ops_confirm_not_single_owner": "Higit sa isa ang may-ari ng akademyang ito, kaya ibang may-ari nito ang magkukumpirma, hindi ang Academorix Ops.",
   "error.code.iam_dsl_ops_confirmer_in_grant": "May-ari ka ng akademyang ito o isa sa mga kasama sa pagbibigay na ito, kaya hindi mo ito puwedeng kumpirmahin.",
   "error.code.iam_grant_more_time_refused": "Bawiin ang access na ito at ibigay ulit gamit ang bagong petsa ng pagtatapos.",
+  "console.settings.users.nameLead.refused": "Ang safeguarding lead lang ang puwedeng magbigay ng access na ito, at wala nito ang owner. Gamitin na lang ang “Pangalanan ang safeguarding lead”: magpapangalan ka ng tao, tatanggapin niya, at kukumpirmahin ng Academorix Ops kapag isa lang ang owner ng academy.",
+  "console.settings.users.nameLead.action": "Pangalanan ang safeguarding lead",
   "error.code.idempotency_key_invalid": "Hindi wasto ang safety key ng kahilingan. I-reload at subukan ulit.",
   "error.code.idempotency_key_required": "Walang safety key ang kahilingan. I-reload at subukan ulit.",
   "error.code.invalid_cursor": "Hindi na wasto ang reference ng pahina. I-reload ang listahan.",

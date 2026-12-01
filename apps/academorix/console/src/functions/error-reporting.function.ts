@@ -76,9 +76,9 @@ export function startErrorReporting(
   early = [];
   sentry = null;
   const onError = (e: Event) =>
-    queue({ error: (e as unknown as { error?: unknown }).error ?? e, context: {} });
+    queue({ error: (e as Event & { error?: unknown }).error ?? e, context: {} });
   const onRejection = (e: Event) =>
-    queue({ error: (e as unknown as { reason?: unknown }).reason, context: {} });
+    queue({ error: (e as Event & { reason?: unknown }).reason, context: {} });
   target.addEventListener("error", onError);
   target.addEventListener("unhandledrejection", onRejection);
   return new Promise((resolve) =>

@@ -36961,6 +36961,8 @@
   "error.code.iam_dsl_ops_confirm_not_single_owner": "اس اکیڈمی کے ایک سے زیادہ مالک ہیں، اس لیے اس کی تصدیق اس کا کوئی دوسرا مالک کرے گا، Academorix Ops نہیں۔",
   "error.code.iam_dsl_ops_confirmer_in_grant": "آپ اس اکیڈمی کے مالک ہیں یا اس اجازت میں شامل افراد میں سے ہیں، اس لیے آپ اس کی تصدیق نہیں کر سکتے۔",
   "error.code.iam_grant_more_time_refused": "یہ رسائی منسوخ کریں اور نئی اختتامی تاریخ کے ساتھ دوبارہ دیں۔",
+  "console.settings.users.nameLead.refused": "یہ رسائی صرف تحفظ کا ذمہ دار دے سکتا ہے، اور مالک کے پاس یہ نہیں ہوتی۔ اس کے بجائے «تحفظ کا ذمہ دار نامزد کریں» استعمال کریں: آپ کسی کو نامزد کرتے ہیں، وہ قبول کرتے ہیں، اور اکیڈمی کا ایک ہی مالک ہو تو Academorix Ops تصدیق کرتا ہے۔",
+  "console.settings.users.nameLead.action": "تحفظ کا ذمہ دار نامزد کریں",
   "console.setup.requirements.lead.changeTitle": "تحفظ کا ذمہ دار تبدیل کریں",
   "console.setup.requirements.lead.trainingValidTo": "تربیت {date} تک مؤثر",
   "console.setup.requirements.lead.nowTitle": "ابھی",

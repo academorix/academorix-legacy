@@ -1,6 +1,6 @@
 import { Copy } from "@gravity-ui/icons";
 
-import { IconButton } from "@/components/kit-console/icon-button";
+import { IconButton } from "@academorix/console-kit";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
 

@@ -179,7 +179,7 @@ Also read by the code and not yet listed in that runbook:
 | `BetterStackHeartbeatAccountErase` | identity | optional (production only) | Better Stack heartbeat URL, pinged after every finished run of `identity-erase-deleted-accounts` (hourly); unset = no ping (ACA-2933) |
 | `BetterStackHeartbeatMedicalFlags` | medical | optional (production only) | Better Stack heartbeat URL, pinged after every finished run of `medical-alert-flag-republish` (hourly); unset = no ping (ACA-2933) |
 | `BetterStackHeartbeatMessagingRetention` | messaging | optional (production only) | Better Stack heartbeat URL, pinged after every finished run of `messaging-retention` (daily 03:30 UTC); unset = no ping (ACA-2933) |
-| `BetterStackHeartbeatPubsubCanary` | config | optional (production only) | Better Stack heartbeat URL, pinged when a Pub/Sub canary (published every 5 min on `monitoring-canary`) reaches its subscriber within 15 min; unset = no ping (ACA-2933) |
+| `BetterStackHeartbeatPubsubCanary` | config | optional (production only) | Better Stack heartbeat URL, pinged when a Pub/Sub canary (published every 5 min on `monitoring-canary`) reaches its subscriber within 15 min AND safety's `safety-dsl-rota` routing is healthy (no delay, retry or dead letter past its limit; `docs/runbooks/incident.md` §5b); unset = no ping (ACA-2933) |
 | `EsriApiKey` | facilities | optional | Esri API key: satellite imagery on the venue maps (owner item E2), read through `readAppSecret`, sent only to signed-in `facilities.view` members on an Academorix origin; unset = `available: false`, the map keeps its own base style |
 
 **Tests never call real providers; local secrets are ignored under `encore test`.** Every secret is

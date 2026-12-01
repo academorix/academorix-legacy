@@ -2,7 +2,7 @@ import { Xmark } from "@gravity-ui/icons";
 import { Tabs } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { IconButton } from "@/components/kit-console/icon-button";
+import { IconButton } from "@academorix/console-kit";
 
 /*
  * The aside's content (UI standard W5, W7): tabs at the top when it holds more than one thing,

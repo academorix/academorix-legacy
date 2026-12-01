@@ -1,4 +1,4 @@
-import { assistantEnabled } from "./assistant.mjs";
+import { assistantStatus } from "./assistant.mjs";
 
 /*
  * The Help Centre Assistant's page state (ACA-2732), in memory only: whether the backend has it on
@@ -7,12 +7,22 @@ import { assistantEnabled } from "./assistant.mjs";
  * opens it later). Nothing is stored in the browser.
  */
 
-let enabled: Promise<boolean> | null = null;
+let status: Promise<{ enabled: boolean; siteKey: string | null }> | null = null;
+
+/** The Assistant's status, asked once per page view. */
+function statusOnce(): Promise<{ enabled: boolean; siteKey: string | null }> {
+  status ??= assistantStatus();
+  return status;
+}
 
 /** Whether the Assistant is on, asked once per page view. */
 export function assistantOn(): Promise<boolean> {
-  enabled ??= assistantEnabled();
-  return enabled;
+  return statusOnce().then((s) => s.enabled);
+}
+
+/** The public Turnstile site key while the backend asks for the check (ACA-2952), else null. */
+export function assistantSiteKey(): Promise<string | null> {
+  return statusOnce().then((s) => s.siteKey);
 }
 
 /** The window event the top bar's "Ask the Assistant" sends just before it opens the search dialog. */

@@ -1,0 +1,2 @@
+bucket = "academorix-prod-tfstate"
+prefix = "cloudflare"

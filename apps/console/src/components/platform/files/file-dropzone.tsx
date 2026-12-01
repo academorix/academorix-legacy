@@ -478,11 +478,8 @@ export function FileDropzone(props: FileDropzoneProps) {
         </DropZone.Icon>
         <DropZone.Label>
           {labelText}
-          {isRequired ? (
-            <span className="ms-1 text-danger" aria-label={t("files.dropzone.required")}>
-              *
-            </span>
-          ) : null}
+          {/* Required carries no mark (ui.md 5g.6); a screen reader still hears it. */}
+          {isRequired ? <span className="sr-only">{t("files.dropzone.required")}</span> : null}
         </DropZone.Label>
         <DropZone.Description id={`${fieldId}-desc`}>{descriptionText}</DropZone.Description>
         <DropZone.Trigger isDisabled={isDisabled}>{triggerText}</DropZone.Trigger>

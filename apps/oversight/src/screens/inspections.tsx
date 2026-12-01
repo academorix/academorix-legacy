@@ -21,7 +21,14 @@ import { Button } from "@heroui/react";
 import { useMemo } from "react";
 import { useSearchParams } from "react-router";
 
-import { EmptyState } from "@/components/kit-console/empty-state";
+import {
+  EmptyState,
+  StatusChip,
+  IconButton,
+  usePublishListOrder,
+  PageHeader,
+  PageShell,
+} from "@academorix/console-kit";
 import { EntityLink } from "@/components/entity-link";
 import { NoFiguresYet, useFirstFigures } from "@/components/first-run";
 import {
@@ -32,10 +39,7 @@ import {
   useFindingsText,
   VisitChip,
 } from "@/components/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
 import { ALL, Filters, type ResourceFilter } from "@/components/kit-console/filters";
-import { IconButton } from "@/components/kit-console/icon-button";
-import { usePublishListOrder } from "@/components/kit-console/record-pager";
 import {
   ResourceTable,
   type ResourceColumn,
@@ -43,7 +47,6 @@ import {
 } from "@/components/kit-console/resource-table";
 import { useOffices } from "@/components/map-filters";
 import { PlanInspectionSheet } from "@/components/plan-inspection-sheet";
-import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { InspectionsTabs } from "@/components/inspections-tabs";
 import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";

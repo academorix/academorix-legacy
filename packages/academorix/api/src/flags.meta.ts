@@ -878,6 +878,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "off in production until the AI day-1 switch-on gates; the Help Centre Assistant's own switch beside ai.publicHelp (ACA-2732)",
   },
+  "ai.publicHelp.turnstile": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "ACA-2952 (HIGH, Cloudflare-first wave 1): the public AI asks for a Cloudflare Turnstile token, fail closed; off everywhere until the CTO applies infra/cloudflare and the owner places the keys, then a kill switch kept for good",
+  },
   "ai.publicHelp.dailyCapCredits": {
     owner: "ai",
     permanent: true,

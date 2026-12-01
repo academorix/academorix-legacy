@@ -1815,6 +1815,20 @@ export const CAPABILITY_FLAGS = {
    */
   "ai.publicHelp.docs": offEverywhere("Academorix AI: the Help Centre Assistant", false),
   /**
+   * Cloudflare Turnstile on the public AI (ACA-2952 wave f1; services/insights/assistant/
+   * public-turnstile.ts): while on, `POST /assistant/public/help` and `POST /assistant/public/docs-help`
+   * need a Turnstile token (actions `public-help`, `docs-help`), checked before the per-visitor
+   * limit and any model call. FAIL CLOSED: a missing token, a failed check, another host or form, an
+   * unreachable Cloudflare or an unset key refuse, and an unreadable flag counts as on. The status
+   * endpoints hide the AI while a key is missing. Off in every environment (inert) until the CTO
+   * has applied infra/cloudflare and the owner has placed `TurnstileSecretKey` and
+   * `TurnstileSiteKey`. Global only.
+   */
+  "ai.publicHelp.turnstile": offEverywhere(
+    "Academorix AI: the public AI asks for a Cloudflare Turnstile check",
+    false,
+  ),
+  /**
    * The one switch for the editable price catalogue (website service, `catalogue-resolver.ts`):
    * OFF, billing, Stripe and the public catalogue read the code price book; ON, they read the
    * approved catalogue versions (the code stays the seed and the fallback). Global; one flag so a

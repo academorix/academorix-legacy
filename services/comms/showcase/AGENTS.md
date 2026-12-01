@@ -9,7 +9,11 @@ critical: it reads photos of minors and writes new images of them.
 1. **Sources only through the media library.** A picture is a library item (`community_media`,
    `goal_photo`, `staff_official_photo`) by id; its bytes come from `files.libraryMediaContent`
    (the derived, EXIF-free copy) for a render only. Never an original, never another purpose,
-   never a URL stored. A new source purpose needs a ruling in `decisions.md` first.
+   never a URL stored. A new source purpose needs a ruling in `decisions.md` first. A staff photo
+   whose staff member has not acknowledged the photo notice line (ACA-683, setting
+   `staff.photo.requireAcknowledgement`, on by default) is never offered, added, rendered or
+   published (`familyListing`, `showcase_staff_photo_notice_pending`; unknown counts as waiting);
+   the take-down sweep reads the staff listing (`listedItems`) and never acts on that wait.
 2. **Check at every moment** (`checks.ts`, `worker.ts`, `api-outputs.ts`): adding a picture,
    queueing, the worker's start, publishing, every read. Fail closed: a read that can't be answered
    is a no. The take-down sweep is the one exception: it acts only on answers it got (final).

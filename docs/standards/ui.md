@@ -423,7 +423,7 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
 | Surface | Components | Styling | Never |
 | --- | --- | --- | --- |
 | Console + desktop (`apps/console`, `apps/operator`) | Console: `@heroui/react` v3 + `@heroui-pro/react`, wrapped by `components/platform/*`, plus the base components copied from Stackra one at a time under ADR 0052 (see "Base components" below); Ops: `@heroui/react` v3 + `@heroui-pro/react` | Tailwind v4, tokens from `styles.css` / brand `tokens.css` | another UI kit, raw `<table>`/HeroUI `Table` for lists, inline styles for colour, Stackra's own theme (`@stackra/tokens/themes/*`) |
-| Shared console parts (`packages/figentra/console-kit`, `@academorix/console-kit`) | the product-neutral parts every web console uses (console, Oversight, Ops): the list order for record pagers and the media queries today, then the table, filter, header and state parts as they move one at a time (ACA-1292); an app keeps only a thin wrapper for routing or its own API | HeroUI v3 + HeroUI Pro, tokens from `@academorix/theming`; text through props or `@academorix/i18n` keys | Refine or routing, `@academorix/domain` / `@academorix/api`, product words, a second copy of a kit part in an app |
+| Shared console parts (`packages/figentra/console-kit`, `@academorix/console-kit`) | the product-neutral parts every web console uses (console, Oversight, Ops): the list order and the record pager, the media queries, icon buttons, empty states, status chips, inline help, the page frame and headers today (their words through `ConsoleKitProvider`), then the table, filter and state parts as they move one at a time (ACA-1292); an app keeps only a thin wrapper for routing or its own API | HeroUI v3 + HeroUI Pro, tokens from `@academorix/theming`; text through props or `@academorix/i18n` keys | Refine or routing, `@academorix/domain` / `@academorix/api`, product words, a second copy of a kit part in an app |
 | Academorix parts of the console and Ops (`packages/academorix/web-ui`, `@academorix/web-ui`) | the parts both apps draw, written once: the lockup today, then the auth frame, boot splash, tone chip, password and code fields and the Ops parts that do a console part's job, one per commit (ACA-1252; list in its `AGENTS.md`) | HeroUI v3 + HeroUI Pro, `@academorix/brand` tokens; the console's behaviour kept, a prop added where Ops needs one | `@stackra/ui`, a local twin left in either app |
 | Product apps on a path of the academy host (`apps/venue` at `/venue/*`, `apps/website-editor` at `/website/*`; ADR 0079 and its amendment; section 5k) | the console's stack: `@stackra/ui` base components themed by the same bridge, `@heroui/react` v3 + `@heroui-pro/react`, shared parts from `@academorix/web-ui` and `@academorix/console-kit` | Tailwind v4, `@academorix/brand` tokens and the academy theme from `@academorix/theming`, the console's fonts | a local copy of a console part, an import from `apps/console`, a look of its own |
 | Landing (`apps/web`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
@@ -3150,7 +3150,9 @@ and row height. A page never depends on the style.
 
 A key cap (`ShortcutKbd`) is shown in menus, tooltips, the search field and the
 shortcuts sheet. It is never printed on a button face. Every accent button has a shortcut, shown in its
-tooltip.
+tooltip. In the console the tooltip is `ShortcutTip` (the button's name and its key cap; `ShortcutButton`,
+`PageHeader`, the drawer primary and the confirm dialogs use it), and `scripts/check-keycaps.mjs` fails on a key
+cap inside a button.
 
 What these rules replace, and when:
 
@@ -3312,7 +3314,9 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
 | the same roles in the other scripts (Oversight, `src/styles-languages.css`) | Urdu Noto Sans Arabic, Persian Vazirmatn, Hindi / Bengali / Malayalam / Chinese Noto Sans families, Russian Roboto and Roboto Condensed | upright, weight 800 (Chinese 900), never capitals or italic, no tracking; body 17 on 1.8 for Devanagari, Bengali, Malayalam and the Arabic-script languages, Chinese 16 on 1.7; faces self-hosted and loaded only when a glyph of the script is shown |
 
 - **MUST** Italic condensed capitals only name a place: the page title, a dialog title, a stage heading, the
-  caption of a big number. Never a sentence, a button, a table cell or a label in a form.
+  caption of a big number. Never a sentence, a button, a table cell or a label in a form. In the console the face sits
+  only on `h1` to `h4`, a `*.Heading` part or `Figure` (`scripts/typography-ratchet.test.mjs` fails elsewhere), and a
+  KPI tile sets words and chips in the body face, only a figure in the display face (`kpiValueKind`).
 - **MUST** Sentence case everywhere else. **MUST** Forms read at 16 px; tables and secondary lines at 14 px.
 - **MUST** The lean (`--lean`, minus 12 degrees) is carried only by the page title, the tick that marks the
   current page, the speed bar and the slash; illustrations and the highlight marker lean 10 degrees. Nothing
@@ -3784,7 +3788,9 @@ for the anatomy, the athlete row and the calendar event) and the phone's `Mobile
   on every form, sheet, drawer and dialog (design lane, 16 Nov, replacing the 14 Nov "SHOULD"). Oversight does it in
   one place (`components/field-label.tsx`: `FieldLabel` / `OptionalMark`; the shared Picker, DayField, ClockField,
   CountedText and ChoiceCards take `isOptional` or `isRequired` and write it themselves; `styles.css` takes HeroUI's
-  asterisk off). A hint never repeats the word ("Optional.").
+  asterisk off). The console and Ops take it off in the shared C look (`packages/figentra/theming/css/controls.css`,
+  outside the layers), and the console's `scripts/check-required-marks.mjs` fails on any asterisk mark. A hint never
+  repeats the word ("Optional.").
 - **Validation timing.** **MUST** A field is checked when it loses focus and the whole step when the person presses
   Continue or Save, never on the first keystroke. Once a field shows an error it re-checks as the person types and
   clears as soon as it is right.

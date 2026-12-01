@@ -156,6 +156,8 @@ deletes zero rows.`,
       { export: "relayGrantOutbox", file: "./grant-outbox" },
       // internal (expose: false), called by safety's rota check: the dsl holders in force (ACA-2929)
       { export: "safeguardingLeadHolders", file: "./dsl-rota-source" },
+      // internal (expose: false), called by tenancy's staff-photo leaver check: who may have started or stopped being staff (ACA-2935)
+      { export: "staffStandingChanges", file: "./staff-standing-changes" },
     ],
   },
 });

@@ -33,10 +33,9 @@ import {
   usePrivacyText,
   useSafetyText,
 } from "@/components/kit";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { StatusChip, PageHeader, PageShell } from "@academorix/console-kit";
 import { useAssistantPanel } from "@/lib/assistant";
 import { useAddressValue } from "@/lib/address";
-import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";

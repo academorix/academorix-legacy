@@ -9,8 +9,10 @@ import {
   sourceHref,
   type AssistantResult,
 } from "@/lib/assistant.mjs";
+import { assistantSiteKey } from "@/lib/assistant-view";
 import { COPY } from "@/lib/copy";
 import { langPath, type Lang } from "@/lib/i18n";
+import { turnstileToken } from "@/lib/turnstile.mjs";
 
 import { AiMark } from "./ai-mark";
 import { ArrowIcon } from "./icons";
@@ -23,7 +25,9 @@ type State = { kind: "asking" } | AssistantResult;
  * the Help Centre", the answer with its source numbers, "From these pages" (each page a link in the
  * reader's language), the privacy line, Back and Contact support. The answer is plain text drawn
  * as React elements: nothing the model wrote becomes markup or a link; the links are the server's
- * cited pages. Nothing is kept once the dialog closes.
+ * cited pages. Nothing is kept once the dialog closes. While the backend asks for a Cloudflare
+ * Turnstile check (ACA-2952), the question first gets a single-use token in this view's own box
+ * (shown only when Cloudflare needs the person to act); no token, no question (an error state).
  */
 export function AssistantAnswer({
   question,
@@ -43,13 +47,28 @@ export function AssistantAnswer({
   const [picked, setPicked] = useState<number | null>(null);
   const rows = useRef(new Map<number, HTMLAnchorElement>());
   const headingId = useId();
+  const check = useRef<HTMLDivElement>(null);
 
   // One question per mount: the dialog keys this view by its question.
   useEffect(() => {
     const abort = new AbortController();
-    void askAssistant(question, lang, fetch, abort.signal).then((r) => {
+    void (async () => {
+      // Fail closed: while the check is asked, a question without a token is not sent.
+      const siteKey = await assistantSiteKey();
+      let token: string | undefined;
+      if (siteKey) {
+        const got = check.current
+          ? await turnstileToken({ siteKey, box: check.current, lang, signal: abort.signal })
+          : null;
+        if (!got) {
+          if (!abort.signal.aborted) setState({ kind: "error" });
+          return;
+        }
+        token = got;
+      }
+      const r = await askAssistant(question, lang, fetch, abort.signal, token);
       if (!abort.signal.aborted) setState(r);
-    });
+    })();
     return () => abort.abort();
   }, [question, lang]);
 
@@ -72,6 +91,8 @@ export function AssistantAnswer({
           <bdi>{question}</bdi>
         </p>
       </div>
+      {/* The Turnstile widget's box (ACA-2952): empty unless Cloudflare needs the person to act. */}
+      <div className="flex justify-center empty:hidden" ref={check} />
       <div aria-live="polite" className="flex flex-col gap-3">
         {state.kind === "asking" ? (
           <p className="text-sm text-fd-muted-foreground" role="status">

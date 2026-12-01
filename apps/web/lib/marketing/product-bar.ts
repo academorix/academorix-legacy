@@ -1093,10 +1093,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
         label: "Audiences and consent",
         id: "audiences-and-consent",
       },
-      {
-        label: "Social",
-        id: "social",
-      },
+      // No "Social" topic (ACA-2970): Marketing does not post to social channels.
       {
         label: "Ads",
         id: "ads",

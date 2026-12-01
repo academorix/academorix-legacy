@@ -332,6 +332,13 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // already shows English there whatever the dataset holds (`withLegalEnglish` in the loader); this
   // brings the dataset in line. Diff each live document first: `--replace` discards Studio edits.
   "change-2026-11-29-legal-english.ndjson": LEGAL_ENGLISH_IDS,
+  // ACA-2970 (CTO 1 Dec 2026, landing truth, risk normal): the Marketing page names the channels a
+  // campaign really uses (email, push, text and in-app) and no longer offers WhatsApp marketing,
+  // Meta or social posting as Marketing; Meta and TikTok are the Ads connector's, Coming. English,
+  // Arabic and Russian are rewritten; the twelve languages show English for the changed sentences
+  // until their translation delta. Diff the live page-product-marketing first: `--replace` discards
+  // Studio edits made since the last import.
+  "change-2026-12-01-marketing-channels.ndjson": ["page-product-marketing"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

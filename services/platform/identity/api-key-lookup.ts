@@ -32,7 +32,9 @@ export interface ResolvedApiKey {
 /**
  * The authHandler's lookup: the live key with this exact secret, or null. Stamps
  * `last_used_at` at most once a minute. The transaction can see only the row whose hash it set.
- * An expired key is treated like a revoked one.
+ * An expired key is treated like a revoked one. So is a key whose creator asked to delete their
+ * account (`deletion_requested_at`), was erased (`erased_at`) or no longer exists (inner JOIN):
+ * the key acts as its creator, and a deleted account acts nowhere.
  */
 export async function resolveApiKey(secret: string): Promise<ResolvedApiKey | null> {
   if (!secret.startsWith(API_KEY_PREFIX) || secret.length > 128) return null;
@@ -52,9 +54,10 @@ export async function resolveApiKey(secret: string): Promise<ResolvedApiKey | nu
       }[]
     >(
       `SELECT k.tenant_id, k.created_by, k.access, u.name, k.scope_path, k.permissions
-         FROM api_keys k LEFT JOIN "user" u ON u.id = k.created_by
+         FROM api_keys k JOIN "user" u ON u.id = k.created_by
         WHERE k.key_hash = ? AND k.revoked_at IS NULL
-          AND (k.expires_at IS NULL OR k.expires_at > now())`,
+          AND (k.expires_at IS NULL OR k.expires_at > now())
+          AND u.deletion_requested_at IS NULL AND u.erased_at IS NULL`,
       [hash],
     );
     if (!r) return null;

@@ -9,14 +9,9 @@ import { warn } from "encore.dev/log";
 
 import { runThenBeat } from "../../../../../../platform/service-kit/heartbeat";
 import { readAppSecret } from "../../../../../../platform/service-kit/secrets";
-import { betterStackHeartbeatMessagingRetention } from "../../../infra/secrets";
+import { messagingRetentionHeartbeat } from "../../../infra/secrets";
 
 /** Runs the retention purge, then pings its heartbeat when the run finished. */
 export function afterMessagingRetention<T>(work: () => Promise<T>): Promise<T> {
-  return runThenBeat(
-    "messaging-retention",
-    readAppSecret(betterStackHeartbeatMessagingRetention),
-    warn,
-    work,
-  );
+  return runThenBeat("messaging-retention", readAppSecret(messagingRetentionHeartbeat), warn, work);
 }
